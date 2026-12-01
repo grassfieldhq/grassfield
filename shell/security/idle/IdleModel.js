@@ -67,7 +67,8 @@ var RESUME_WAKE_MS = 1500;
 // Hyprland 0.56.2 sets a monitor's DPMS state to "on" before its commit is accepted and retries a failed commit once only
 // (Monitor.cpp setDPMS, commitDPMSState), and a later "on" is ignored (the state is already on): a display that did not come
 // back stayed black until it was unplugged. After every "on" this module sends (a wake, an unlock, a lock being acquired), a
-// display added, and a resume, the displays are checked: each enabled monitor on and with a mode in Hyprland's answer
+// display added, and a resume, the displays are checked: each enabled monitor on and with a mode in Hyprland's answer, and,
+// with the compositor plugin's feature monitor-presented, a frame presented since it was turned on
 // (../../lib/MonitorRecovery.js failing). One that is not gets its rule applied again (the compositor plugin's forced re-apply,
 // else a DPMS cycle of that monitor alone), checked again, at most WAKE_RECOVERIES times; then the check gives up (the journal
 // says so) and the next "on" this module would skip is sent again (`unverified`).

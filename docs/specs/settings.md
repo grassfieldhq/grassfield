@@ -410,10 +410,10 @@ user accounts, editing shortcuts. Wallpaper is a v1 section since ADR-0016 (loca
   DPMS commit once, two frames later, and then keeps the display marked on (`setDPMS` sets the state before the commit; a
   later "on" is a no-op): the security process checks every "on" it sends, every display added and every resume
   (`shell/security/idle/DisplayCheck.qml`, docs/specs/security.md "Display power-off"): a display listed off or without a
-  mode gets its rule applied again, at most three times (a resume is checked 2 s and 8 s after it). Still not recovered: a
-  display listed on at its size whose commit or link training failed (nothing in Hyprland's IPC tells it apart from a lit
-  one, the plugin's frame probe records nothing while locked, and a re-apply blinks a display, so it is not sent to one that
-  looks fine); a TTY switch and back recovers it. The journal says when a display arrives or leaves ("displays: added
+  mode gets its rule applied again, at most three times (a resume is checked 2 s and 8 s after it). With the compositor
+  plugin's feature `monitor-presented` (compositor.md FR62), a display listed on at its size whose commit failed (no frame
+  presented since its DPMS on) is re-applied too. Still not recovered: one whose link training failed (it presents frames),
+  and without that feature one whose commit failed; a TTY switch and back recovers it. The journal says when a display arrives or leaves ("displays: added
   DP-1"), by its connector only.
 - Displays: once a display has a line in `displays.conf` (any kept change: resolution, refresh rate, rotation, arrangement),
   that line's scale, mode and position win over the user's Omarchy `~/.config/hypr/monitors.lua` for that display in the
