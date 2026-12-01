@@ -51,9 +51,16 @@ desc="migrate: scripts/dev/migrate-qs-imports.py is pinned by its SHA-256 (any c
 check bash -c '[[ "$(sha256sum scripts/dev/migrate-qs-imports.py | cut -d" " -f1)" == "$1" ]] || { echo "scripts/dev/migrate-qs-imports.py changed: security review required, then update the pinned hash" >&2; exit 1; }' _ "$migrate_pinned"
 # What runs the verification is pinned with the tool (the delta review of #37, LOW-4): the CI step (check-migrate.sh) and the two
 # lines of the PKGBUILD that migrate and verify the package. A weakened or removed one would let a changed tree ship.
-check_migrate_pinned=2ff879212f6044bd6f6417d86456febad202c9071112189818a44c539a4140d1
+# Changed on 2026-12-01 (stability audit of 2026-11-30, T1): check-migrate.sh builds the system QML root qmllint reads with
+# scripts/dev/qml-lint-root.sh (Omarchy's Quickshell 0.3.2.r7, which CI pins, declares Quickshell.Hyprland's types in
+# submodules only, and qmllint 6.12 reported every file importing it); the files linted, the warnings counted and the one
+# set-aside are unchanged. What it runs is pinned with it. Security review of this change: pending.
+check_migrate_pinned=e8faf4facd4873375012f8fb83cd2a42dfaf7764aa7b20354d5a28aaf0853302
 desc="migrate: scripts/dev/check-migrate.sh (the CI step that verifies the migrated copy) is pinned by its SHA-256 (any change: security review required)"
 check bash -c '[[ "$(sha256sum scripts/dev/check-migrate.sh | cut -d" " -f1)" == "$1" ]] || { echo "scripts/dev/check-migrate.sh changed: security review required, then update the pinned hash" >&2; exit 1; }' _ "$check_migrate_pinned"
+lint_root_pinned=4ee1f8bd5ace26a6940a322564d4780880f82d0993d310a49cdeb948ac2f8322
+desc="migrate: scripts/dev/qml-lint-root.sh (the system QML root check-migrate.sh lints against) is pinned by its SHA-256 (any change: security review required)"
+check bash -c '[[ "$(sha256sum scripts/dev/qml-lint-root.sh | cut -d" " -f1)" == "$1" ]] || { echo "scripts/dev/qml-lint-root.sh changed: security review required, then update the pinned hash" >&2; exit 1; }' _ "$lint_root_pinned"
 desc="migrate: the PKGBUILD migrates and then verifies the package (both lines exactly, in this order), and just check-quick runs check-migrate"
 check bash -c 'grep -Fxn "  python3 -I \"\$root/scripts/dev/migrate-qs-imports.py\" --in-place \"\$pkgdir/usr/share/grassfield/shell\" || return 1" packaging/arch/PKGBUILD | cut -d: -f1 > "$1" && grep -Fxn "  python3 -I \"\$root/scripts/dev/migrate-qs-imports.py\" --verify --src \"\$root/shell\" \"\$pkgdir/usr/share/grassfield/shell\" || return 1" packaging/arch/PKGBUILD | cut -d: -f1 >> "$1" && [[ $(wc -l < "$1") == 2 && $(( $(tail -1 "$1") - $(head -1 "$1") )) == 2 ]] && grep -qE "^check-quick:.* check-migrate( |$)" justfile' _ "$(mktemp)"
 desc="root: the readable second check (tests/security/root_check.py): ASCII only, no backslash, no regex literal, template string or bracket outside strings; every identifier one the root uses today; imports QtQuick, Quickshell, Quickshell.Io and qs.security.host only, wherever they stand; ShellRoot, SecurityHost and IpcHandler the only types; one SecurityHost; one IpcHandler, target security, the functions state and heartbeat only"

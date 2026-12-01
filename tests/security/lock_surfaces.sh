@@ -598,9 +598,12 @@ expect("lock ownership check: the grace is 500 ms and only restart() and `runnin
 # creates a monitor object, and one sent before Hyprland answered Quickshell's own first query (`j/status`) makes Quickshell
 # drop its start-up query: Hyprland.monitors then stays empty until a monitor event, and the stranded check, the ownership
 # check and verify() never get an answer (the re-lock after a foreign release was inert, the sleep delay ran out unconfirmed).
-#   queries  the shell (shell/ and ui/) has two Hyprland.refreshMonitors() calls: Lock.qml requestMonitors() behind the guard
+#   queries  the shell (shell/ and ui/) has four Hyprland.refreshMonitors() calls: Lock.qml requestMonitors() behind the guard
 #            on the live model's count (Machine.monitorQueryAllowed), through which every lock query goes, and Displays.qml's
-#            Hyprland event handler (opus review of 94ab527, MINOR-2: the bug first came from a Displays start-up call);
+#            Hyprland event handler (opus review of 94ab527, MINOR-2: the bug first came from a Displays start-up call); since
+#            the stability audit of 2026-11-30 (2.1 to 2.3), two more, each behind the same guard written out (the live
+#            model's count above zero): shell/security/idle/DisplayCheck.qml ask() (did the displays come back after an "on"
+#            or a resume) and Displays.qml's lookAgain Timer (the list after a display's rule was applied again);
 #   watcher  monitorAnswers follows the live model, its delegates hand every answer to checkOwnership, and a monitor added
 #            while holding asks for a fresh answer at once (monitorsAdded);
 #   stranded only Hyprland's answers decide; an empty model is "unknown" (LockMachine, unit-tested): no takeover and no stop
@@ -617,7 +620,7 @@ for top in ("shell", "ui"):
 request = code(function(lock, "requestMonitors") or "")
 expect("lock monitor queries: one Hyprland.refreshMonitors() in shell/security, in requestMonitors() behind the empty-model guard (" + ", ".join(refresh_hits) + ")",
        refresh_hits.count("shell/security/lock/Lock.qml") == 1
-       and not any(h.startswith("shell/security/") and h != "shell/security/lock/Lock.qml" for h in refresh_hits)
+       and not any(h.startswith("shell/security/") and h not in ("shell/security/lock/Lock.qml", "shell/security/idle/DisplayCheck.qml") for h in refresh_hits)
        and re.fullmatch(r"\s*if\s*\(!Machine\.monitorQueryAllowed\(Hyprland\.monitors\.values\.length\)\)\s*\{\s*if\s*\(!emptyModelLogged\)\s*console\.warn\(\"[^\"]*\"\);\s*emptyModelLogged\s*=\s*true;\s*return false;\s*\}\s*Hyprland\.refreshMonitors\(\);\s*return true;\s*", request) is not None)
 # The only other call: Displays.qml's handler of Hyprland events (monitors added or removed, configreloaded). Safe: Hyprland
 # events reach QML only once Hyprland answered Quickshell's first query (Quickshell connects its event socket in that answer's
@@ -627,10 +630,23 @@ expect("lock monitor queries: one Hyprland.refreshMonitors() in shell/security, 
 displays = nocomments(read("shell/platform/Displays.qml"))
 handler_m = re.search(r"Connections\s*\{\s*target:\s*Hyprland\s+function onRawEvent\(event:\s*HyprlandEvent\):\s*void\s*\{", displays)
 handler = block_after(displays, handler_m.start()) if handler_m else ""
-expect("monitor queries outside the lock: only Displays.qml's Hyprland event handler (" + ", ".join(refresh_hits) + ")",
-       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/security/lock/Lock.qml"]
+# The wake check (shell/security/idle/DisplayCheck.qml ask()) and Displays.qml's lookAgain Timer each send one, never while the
+# model is empty: the same reason as requestMonitors() (a query that could come before Quickshell's start-up answer would
+# leave the model empty), the guard written as the count read straight before the call.
+display_check = nocomments(read("shell/security/idle/DisplayCheck.qml"))
+ask = code(function(display_check, "ask") or "")
+look_again_m = re.search(r"Timer\s*\{\s*id:\s*lookAgain\b", displays)
+look_again = block_after(displays, look_again_m.start()) if look_again_m else ""
+expect("monitor queries outside the lock: Displays.qml's Hyprland event handler and its lookAgain Timer, DisplayCheck.qml ask() (" + ", ".join(refresh_hits) + ")",
+       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/platform/Displays.qml", "shell/security/idle/DisplayCheck.qml", "shell/security/lock/Lock.qml"]
        and len(re.findall(r"\brefreshMonitors\s*\(", handler)) == 1
        and re.search(r"if\s*\(event\.name\s*===\s*\"monitoradded\"[^{]*\"configreloaded\"\)\s*\{\s*Hyprland\.refreshMonitors\(\);", handler) is not None)
+expect("monitor queries outside the lock: lookAgain asks only while the model is not empty",
+       len(re.findall(r"\brefreshMonitors\s*\(", look_again)) == 1
+       and re.search(r"onTriggered:\s*\{\s*if\s*\(Hyprland\.monitors\.values\.length\s*>\s*0\)\s*Hyprland\.refreshMonitors\(\);\s*\}", look_again) is not None)
+expect("wake check monitor query: ask() returns before it while the model is empty, and sends it once",
+       len(re.findall(r"\brefreshMonitors\s*\(", ask)) == 1
+       and re.search(r"if\s*\(Hyprland\.monitors\.values\.length\s*===\s*0\)\s*\{\s*root\.reason\s*=\s*\"\";\s*return;\s*\}\s*root\.askedAt\s*=\s*root\.answers;\s*Hyprland\.refreshMonitors\(\);", ask) is not None)
 monitors_added = code(function(lock, "monitorsAdded") or "")
 expect("lock monitor queries: verify(), the ownership confirmation, the stranded check, ownershipProbe and monitorsAdded go through requestMonitors()",
        re.search(r"verified\s*=\s*false;\s*requestMonitors\(\);\s*$", code(function(lock, "verify") or "")) is not None
@@ -1067,6 +1083,11 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/lock/Lock.qml#        if (!Machine.fingerprintOfferedOnResume(fingerprintFile.available, root.fingerprintSpent, controller.lockState))#        if (!fingerprintFile.available || root.fingerprintSpent)' \
   'shell/security/lock/Lock.qml#        fingerprintFastEnd.stop();\n        fingerprintReach.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;#        fingerprintFastEnd.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;' \
   'shell/platform/Displays.qml#    Component.onCompleted: {\n        publishDebounce.restart();#    Component.onCompleted: {\n        Hyprland.refreshMonitors();\n        publishDebounce.restart();' \
+  'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)\n                Hyprland.refreshMonitors();#            Hyprland.refreshMonitors();' \
+  'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)#            if (Hyprland.monitors.values.length >= 0)' \
+  'shell/security/idle/DisplayCheck.qml#        if (Hyprland.monitors.values.length === 0) {#        if (false) {' \
+  'shell/security/idle/DisplayCheck.qml#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();\n        Hyprland.refreshMonitors();' \
+  'shell/security/idle/DisplayCheck.qml#    function askPresented(): void {#    function askPresented(): void {\n        Hyprland.refreshMonitors();' \
   'shell/platform/Compositor.qml#        const all = Hyprland.monitors ? Hyprland.monitors.values : [];#        Hyprland.refreshMonitors();\n        const all = Hyprland.monitors ? Hyprland.monitors.values : [];'; do
   IFS='#' read -r file from to <<<"$case_"
   cp "$root/$file" "$mut/$file"
