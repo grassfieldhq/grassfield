@@ -915,6 +915,7 @@
  {"path": "compositor/tests/FileProbeTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/MonitorReapplyTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/InstancesTest.cpp", "layer": "logic"},
+ {"path": "compositor/tests/MonitorPresentedTest.cpp", "layer": "logic"},
  {"path": "tests/shell/placement_settle.sh", "layer": "logic"},
  {"path": "tests/unit/tst_shelluifluidity.qml", "layer": "headless"},
  {"path": "tests/shell/dock_transform.sh", "layer": "headless"},

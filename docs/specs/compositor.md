@@ -191,7 +191,8 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `tiling-arrange` `tiling-layouts`, `tiling-groups` (when `group_front` registered), `tiling-shared-edge` and
   `tiling-split` (when `split` and `unsplit` registered; TL27-TL33); `appearance` (FR53) with `config`; `client-chrome` (ADR-0015 P2) when the per-window toplevel listeners
   registered; `frame-times` (FR54) when the presentation listeners and `hyprctl grassfield-frames` registered;
-  `keyboard-focus` (FR20) with `appmenu`; `stages` only while its flag is on
+  `keyboard-focus` (FR20) with `appmenu`; `monitor-reapply` (FR60) when `monitors_reapply` registered; `monitor-presented`
+  (FR62) when its monitor listeners and `hyprctl grassfield-presented` registered; `stages` only while its flag is on
   (FR33) (`["decorations","minimize","config","appmenu","overview","desktop-focus","desktop-focus-v2","stages-available","cursor-refresh","overview-focus","minimize-effect","window-tiling","layer-pointer","appearance","client-chrome","frame-times","keyboard-focus"]`
   when everything works and the flag is off).
 - **FR10** `hyprctl grassfield` returns the capabilities JSON plus one field, `"version"` (the product version of the plugin, from the VERSION file; GF-013), as its last member. The `capabilities` event is unchanged (no `version`): its wire format is fixed by the unit tests.
@@ -824,6 +825,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `grassfield_compositor_active()` (1 while active); a build without it is judged by its description (`[inactive`), so an
   inactive copy (ABI mismatch, refused duplicate) never blocks the next one (core `Instances.*`). Hyprland 0.56.2 itself
   refuses the same path twice.
+- **FR62** Monitor presented (audit 2026-11-30, 2.1; feature `monitor-presented`, `hyprctl grassfield-presented`): per
+  monitor, whether its output presented a frame since its last DPMS change, mode change, connection or reapply; a boolean
+  per monitor and nothing else, answered while the session is locked too. The security process's display check uses it to
+  tell a monitor Hyprland lists on, at its size, whose DPMS-on or modeset commit failed (black). Contract: "Monitor
+  presented" below.
 
 ## Acceptance criteria (each mapped to a test or scenario; level L0/L1/L2)
 
@@ -889,6 +895,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | FR58 | unit `ToplevelDrag*` (45: the drag target picked in Hyprland's order with its own window properties, floating windows admitted and the dragged one ignored; the release ending the window's drag when the target finishes late or never and kept until the end, the client's offset for a window mapped while attached, no jump for one mapped already (the grab held at the attach), the regrab, a second attach replacing the first and the same one again changing nothing, unmap and role destruction detaching, attach again after a remap, drop, release-then-cancel as a drop, Escape and a destroyed source as a cancel, one live object per source; audit 2026-11-30 1.2: attach, start, release, a lone `dnd_finished` (with the drop first), destroy: clean; the client's destroy ending the drag (a drop after the release, a cancel before); the source or the window destroyed mid-drag, then the object: clean; a drop onto an XWayland window ended unseen, then its late `dnd_finished`; no end kind leaving pointer motion held back); `Protocol.*` (the feature); nested `tests/compositor/toplevel_drag.sh` (T0-T19, C1/C2; also at scale 1.25) with the fixture client `tests/compositor/toplevel-drag-fixture/tdrag.c` | L0 / L1 | unit PASS (2026-11-08, branch feat/toplevel-drag, Hyprland 0.56.2 efb50993); 2026-12-01 (audit 1.2): unit PASS (every suite), the same under ASan/UBSan, Hyprland 0.56.2; nested T8 (no error from an inferred state), T12/T13 (pointer after the drag), T17-T19 NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
 | FR60 | unit `MonitorReapply.*` (the selection: every monitor with an output for nil or "", exactly the named one, an unknown or malformed name selecting none and never every monitor, the forced DPMS on only for an output Hyprland believes on, the per-monitor event, the feature and the verb names) | L0 | 2026-12-01: unit PASS, ASan/UBSan PASS (Hyprland 0.56.2 build; the 0.57.2 API it uses read in v0.57.2's sources, not built); the reapply itself NOT RUN (no DRM output in the agent sandbox): read in Hyprland 0.56.2's and aquamarine 0.15.1's sources |
 | FR61 | unit `Instances.*` (another active copy found, the first copy alone, an inactive copy (answer or description) not blocking, an older active copy without the answer counting, this library and other plugins ignored); `Notices.*` (the notice in French and English) | L0 | 2026-12-01: unit PASS; a second load NOT RUN (no nested session in the agent sandbox) |
+| FR62 | unit `MonitorPresented.*` (unknown until a change or a frame, a change resets, only a frame really presented while the monitor is on counts, the reply: a boolean per valid name in order, unknown monitors, malformed and repeated names left out, the feature and the command) | L0 | 2026-12-01: unit PASS, ASan/UBSan PASS (Hyprland 0.56.2 build); the listeners on a real output NOT RUN (no DRM output, no nested session in the agent sandbox): read in Hyprland 0.56.2's (`Monitor.cpp` onConnect, setDPMS, applyMonitorRule) and aquamarine 0.15.1's (`DRM.cpp` handlePF, invalidateFrame) sources |
 | FR59 | unit `CapturePrivacy.*` (17: capture state from Hyprland's counts, a protected window drawn only while not captured and only with the listeners, whole redraws when a capture begins and ends and at a load during one, the end of a share redrawing only a display whose capture ended and never for a window share, a capture dying before its first copy, the frame-by-frame grim scenario of 2026-11-09, the miniature's plate on whole pixels at 1, 1.25, 1.5 and 2 and over the subsurfaces, start() registering once even after a call that failed midway, the source scanner itself, every plugin function that draws a window's pixels or title asking in its own body with the functions and their uses pinned, and a new draw site of each of the 8 kinds the scan knows (texture, surface state, its texture or buffer, the title, `renderWindow`, `CSurfacePassElement`, the mirror texture) caught, guarded or not); nested `tests/security/lock_privacy.sh` step screenshare (no green px of the Bitwarden fixture's box, plugin loaded) and `tests/compositor/capture_privacy.sh` (still: no cyan px and a flat bar; overview, Stages strip and slow-motion minimize captured: no cyan px, the green twin's controls) | L0 / L1 | 2026-11-09, integrator's bare nested run of e21c2071 (Hyprland 0.56.2-4): `lock_privacy.sh` 38/38 with the plugin (the 98 px gone) and 38/38 without, `chrome.sh` 19/19, `genie.sh` 42/42. After the review of e21c2071 (end redraw filtered, end check, title, subsurfaces, per-function scan): unit PASS; `capture_privacy.sh` NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
 | HV1-HV5 (Hyprland 0.56 and 0.57) | build against 0.56.2 (installed) and 0.57.2 (`compositor/hypr-sysroot.sh`, CI job); unit suite on both builds; clang-tidy on the 0.56 build | L0 | 2026-11-19: both builds clean (0 errors, 0 warnings), unit 634/634 on each; tidy see docs/compat.md; runtime on 0.57 NOT VERIFIED |
 
@@ -928,6 +935,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | plugin (no verb) | feature `layer-pointer`: the pointer focus is re-run at the cursor after a `grassfield-*` layer surface maps or takes the keyboard | FR51-FR52 |
 | shell → plugin | `hl.plugin.grassfield.monitors_reapply(name)` (feature `monitor-reapply`): `name` nil or `""` = every monitor, else exactly that monitor (1-64 of `[A-Za-z0-9._-]`) | returns a boolean (`true`: a reapply was scheduled; `false`: an unknown or malformed name, nothing done); FR60, "Monitor reapply" |
 | plugin → shell | socket2 event `grassfield` (one per monitor whose rule monitors_reapply applied again) | `{"v":"gfc/1","type":"monitor-reapplied","monitor":"<name>","dpms":true\|false}` (FR60) |
+| security → plugin | `hyprctl -j grassfield-presented` (request socket: the line `j/grassfield-presented`; feature `monitor-presented`) | `{"v":"gfc/1","type":"presented","monitors":{"<name>":true\|false,…}}` (FR62, "Monitor presented") |
 | query | `hyprctl grassfield` | capabilities JSON |
 
 The shell sends every verb guarded (`local p = hl.plugin and hl.plugin.grassfield; if p and p.<verb> then
@@ -1118,6 +1126,49 @@ Both commits are enabling modesets, and aquamarine sets a connector's DisplayPor
 (`impl/Atomic.cpp` `addConnectorModeset`): what an output whose link training failed at wake needs (audit 2.3). Limits: a
 commit that fails again (no CRTC for the output yet: aquamarine gives one back only at its next CRTC check) leaves the
 output black until the next call; the shell's next check calls it again.
+
+## Monitor presented
+
+FR62, audit 2026-11-30 (2.1). Code: `MonitorPresented.*` (glue), `core/MonitorPresented.*` (one monitor's state and the reply,
+unit-tested). A monitor whose DPMS-on or modeset commit failed stays in `hyprctl monitors` on, at its normal size, and black
+(Hyprland 0.56.2 records the state before the commit); that list has no word of frames, and the frame probe (FR54) records
+nothing while the session is locked, where nearly every wake happens. This answer tells it, with nothing a lock screen must
+not give away.
+
+**Contract (for the security process and the shell).** Only while the capabilities list `monitor-presented` (a plugin
+without it, or no plugin: Hyprland answers `unknown request`, which a reader takes for "no answer").
+
+- Request: `grassfield-presented` on Hyprland's request socket (`hyprctl grassfield-presented`; `j/grassfield-presented`, as
+  the security process sends it, gives the same JSON). Exact, read-only, no argument.
+- Reply: `{"v":"gfc/1","type":"presented","monitors":{"DP-3":false,"eDP-1":true}}`, one member per monitor in Hyprland's
+  order (`allMonitors`), keyed by Hyprland's `name`. `true`: its output presented a frame since the monitor's last change;
+  `false`: it changed and presented nothing since. A change is a DPMS change (on or off), a mode applied (or a mirror set),
+  the monitor connected or enabled, and a `monitors_reapply` of it. Left out: a monitor the plugin has seen neither change
+  nor present since it was loaded (one already there and idle: its state from before the load is unknown), a name that is
+  not 1 to 64 characters of `[A-Za-z0-9._-]`, a name given twice. Nothing else: no time, no count, no content, so it is
+  answered while the session is locked.
+- Reading it: a monitor listed enabled, on (`dpmsStatus`), at its size, and `false` here about 2 s after it was turned on is
+  black. `false` means nothing while the monitor's DPMS is off (no frame counts then). A monitor not named is judged by
+  Hyprland's list alone.
+
+**Mechanism** (read in Hyprland 0.56.2's sources and aquamarine 0.15.1's). Per monitor, attached when Hyprland adds it
+(`Event::bus()` `monitor.newMon`, before its `onConnect`; `monitor.added`) and to every monitor at load, removed at
+`monitor.destroyMon`:
+- reset by its `CMonitor::m_events` `dpmsChanged` (`setDPMS` emits it before its commit, so a failed commit leaves `false`),
+  `modeChanged` (after `applyMonitorRule`'s commit; a mirror set) and `connect` (end of `onConnect`), and by
+  `monitors_reapply` before its DPMS-on and rule;
+- set by its output's own present event (`IOutput::events.present`: the DRM backend's page-flip completion, `handlePF`) with
+  `SPresentEvent::presented` true, while Hyprland has the monitor enabled with its DPMS on. Hyprland's
+  `CMonitor::m_events.presented` is not used: it fires for every present event, also the `presented = false` one aquamarine
+  sends for a queued frame a modeset cancelled (`invalidateFrame`), and while the session is on another VT. A DPMS-on
+  commit, being an enabling modeset, cancels any flip still queued from before (`commitState`), so no frame of before the
+  reset can count after it. Hyprland's own fade from black after a DPMS on waits for five presented frames: an output that
+  presents none shows black whatever Hyprland believes.
+One flag written per presented frame, nothing else on the compositor thread.
+
+Limits: a frame presented is the CRTC scanning out; a link that trained badly can still show nothing (aquamarine sets a
+DisplayPort link back to good only at a modeset, audit 2.3), and that one reads `true`. A monitor whose DPMS stayed on across
+a suspend keeps the answer it had before (no change happened): the resume's checks judge it by the list alone.
 
 ## S5 results
 

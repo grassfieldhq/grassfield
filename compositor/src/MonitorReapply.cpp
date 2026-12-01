@@ -2,6 +2,7 @@
 
 #include "DeferredFocus.hpp"
 #include "Ipc.hpp"
+#include "MonitorPresented.hpp"
 #include "Plugin.hpp"
 #include "core/MonitorReapply.hpp"
 #include "core/Protocol.hpp"
@@ -74,6 +75,7 @@ namespace {
             if (!chosen[i] || !m || !m->m_output)
                 continue;
             const bool dpms = mr::forcesDpmsOn(m->m_enabled, m->m_dpmsStatus);
+            gf::monitorPresented::reapplied(m->m_name); // its frames count again from here (feature monitor-presented)
             if (dpms) {
                 m->m_dpmsStatus = false; // else setDPMS(true) returns at once, whatever the output shows
                 m->setDPMS(true);

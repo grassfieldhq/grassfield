@@ -8,6 +8,7 @@
 #include "GenieDraw.hpp"
 #include "LayerPointer.hpp"
 #include "Minimize.hpp"
+#include "MonitorPresented.hpp"
 #include "MonitorReapply.hpp"
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
@@ -25,6 +26,7 @@
 #include "core/RunMode.hpp"
 #include "core/FileProbe.hpp"
 #include "core/FrameLog.hpp"
+#include "core/MonitorPresented.hpp"
 #include "core/Stages.hpp"
 
 #include <hyprland/src/desktop/state/WindowState.hpp>
@@ -215,6 +217,10 @@ namespace gf::ipc {
         return state().luaMonitorsReapplyRegistered && monitorReapply::ready();
     }
 
+    bool monitorPresentedAvailable() {
+        return state().hyprctlPresentedCommand != nullptr && monitorPresented::ready();
+    }
+
     namespace {
         std::string currentCapabilities() {
             const auto features = gfc::features(minimizeAvailable(), state().luaConfigRegistered, appmenuAvailable(), overviewAvailable(), desktopFocus::ready(),
@@ -222,7 +228,8 @@ namespace gf::ipc {
                                                 tilingAvailable(), layerPointer::ready(), state().luaConfigRegistered, chrome::ready(),
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
-                                                sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable());
+                                                sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
+                                                monitorPresentedAvailable());
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -918,6 +925,16 @@ namespace gf::ipc {
             return out;
         }
 
+        // `hyprctl grassfield-presented`: per monitor, whether its output presented a frame since its last DPMS change, mode
+        // change, connection or reapply (core/MonitorPresented.hpp). Read-only, no argument, the same JSON for both output formats;
+        // answered while the session is locked too (a boolean per monitor: no time, no count, no content).
+        std::string hyprctlPresented() noexcept {
+            std::string out;
+            if (!guarded("hyprctl grassfield-presented", [&] { out = monitorPresented::json(); }))
+                out = R"({"v":"gfc/1","type":"error"})";
+            return out;
+        }
+
         // `hyprctl grassfield-stages`: the Stages state of the latest `stages` notice (the event carries no state: Hyprland
         // cuts socket2 events at 1024 bytes). Read-only, no argument; the same JSON for both output formats.
         std::string hyprctlStages() noexcept {
@@ -1013,6 +1030,14 @@ namespace gf::ipc {
             if (!s.hyprctlFramesStartCommand)
                 log(Log::WARN, "registerHyprCtlCommand({}) failed; frame-times not advertised", frames::kHyprctlStartCommand);
         }
+        // Optional: without it monitor-presented is not advertised and the security process's display check judges a display
+        // by Hyprland's monitor list alone, as before.
+        if (monitorPresented::ready()) {
+            s.hyprctlPresentedCommand =
+                HyprlandAPI::registerHyprCtlCommand(s.handle, compat::ctlCommand(std::string{monitorPresented::kHyprctlCommand}, hyprctlPresented));
+            if (!s.hyprctlPresentedCommand)
+                log(Log::WARN, "registerHyprCtlCommand({}) failed; monitor-presented not advertised", monitorPresented::kHyprctlCommand);
+        }
 
         return ok;
     }
@@ -1061,6 +1086,10 @@ namespace gf::ipc {
         if (s.hyprctlFramesCommand) {
             HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlFramesCommand);
             s.hyprctlFramesCommand.reset();
+        }
+        if (s.hyprctlPresentedCommand) {
+            HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlPresentedCommand);
+            s.hyprctlPresentedCommand.reset();
         }
     }
 

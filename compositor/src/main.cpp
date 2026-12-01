@@ -13,6 +13,7 @@
 #include "Ipc.hpp"
 #include "LayerPointer.hpp"
 #include "Minimize.hpp"
+#include "MonitorPresented.hpp"
 #include "MonitorReapply.hpp"
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
@@ -285,6 +286,7 @@ namespace {
         step("cursor refresh", [] { gf::cursorRefresh::stop(); }); // trailing-refresh timer removed (its callback is in this library)
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
+        step("monitor presented", [] { gf::monitorPresented::stop(); }); // per-monitor present, DPMS and mode listeners removed
         step("appmenu", [] { gf::appmenuServer::stop(); }); // no wl_resource may point into this library after dlclose
         step("events", [] { gf::ipc::stopEvents(); });      // after the appmenu clears: waiting events posted, timer removed
         step("ipc", [] { gf::ipc::unregisterAll(); });
@@ -478,6 +480,15 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         gf::guarded("monitors reapply start", [&] { monitorReapplyOk = gf::monitorReapply::start(); });
         if (!monitorReapplyOk)
             gf::guarded("monitors reapply rollback", [] { gf::monitorReapply::stop(); });
+        // Optional feature (audit 2026-11-30, 2.1): without it monitor-presented is not advertised and the security process's
+        // display check cannot tell a display listed on but black. Before registerAll: the command registers only when this is
+        // ready.
+        bool monitorPresentedOk = false;
+        gf::guarded("monitor presented start", [&] { monitorPresentedOk = gf::monitorPresented::start(); });
+        if (!monitorPresentedOk) {
+            gf::guarded("monitor presented rollback", [] { gf::monitorPresented::stop(); });
+            gf::log(Log::WARN, "monitor presented listeners failed to register; monitor-presented not advertised");
+        }
         if (!gf::ipc::registerAll())
             gf::log(Log::WARN, "some IPC entry points failed to register");
         // ADR-0036 D78: window-tiling is known now; client-chrome windows' own maximize becomes the plugin's Zoom (Fill).
