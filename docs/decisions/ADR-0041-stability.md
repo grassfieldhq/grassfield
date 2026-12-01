@@ -553,7 +553,7 @@ down, how sleep behaves) is written in the table at the end of this step.
     unlocked (`.dev/security.pid`), waiting for "the session reads locked (state unlocked, stale)" in `.dev/shell.log`,
     then opening Search and the Grassfield menu (they open), choosing Lock Screen, and running `scripts/dev/shell-run.sh
     --security` within 10 s (`LockClient` retries): the session locks.
-  - Residual: a hung (not crashed) security process while unlocked answers nothing and systemd does not restart it: the
+  - Residual (closed by the amendment of 2026-12-01, "The liveness probe watches both processes"): a hung (not crashed) security process while unlocked answers nothing and systemd does not restart it: the
     key's fallback and `LockClient` reach a stand-in that finds the unit active and waits; no lock until it recovers
     (before S2 a hung UI had the same property until step 6a's watchdog; the security process has no watchdog yet).
 - The integrator's nested run of e1a3ff4c (2026-11-09, bare, a frozen checkout): `reload_locked.sh` 87 PASS, 1 FAIL
@@ -1629,6 +1629,56 @@ Goal: no input a process reads from the system, a file or another process can cr
   listener reads gone, a listening one, a plain file and a link do not).
 - NOT VERIFIED here (no DRM device, no Hyprland run): a real crash ending the session at the login screen; owner check in
   `docs/owner-setup/real-session.md` (no red "start-hyprland" banner at login).
+
+### Amendment of 2026-12-01: the liveness probe watches both processes, starts nothing while they beat, and brings the security process back (stability audit of 2026-11-30, 4.4 and G2)
+- Findings. 4.4: the probe of step 6a was a oneshot unit every 30 s whose run cost 46 ms of CPU and 16 processes, among them
+  a 45 MB `qs ipc` client: 1,920 processes and 120 unit starts an hour, more than the idle shell. G2: nothing watched the
+  security process (the lock, idle, the sleep inhibitor, the polkit agent, the password sheets): a hung one kept its logind
+  delay inhibitor while locking nothing, the sleep-lock gate skipped Omarchy's fallback because the unit read
+  active/running, the UI refused everything on its stale beat, and at its start limit (5 starts in 300 s) the unit stayed
+  failed for the session: no lock client, no idle lock, no polkit agent, nothing said.
+- Quickshell 0.3 has no `sd_notify` (its source names neither `NOTIFY_SOCKET` nor `WATCHDOG`), and a QML `Socket` cannot
+  write to systemd's datagram socket, so systemd's own watchdog (`WatchdogSec=`) would need a process per ping. Instead both
+  processes write a heartbeat from their GUI thread and one long-lived probe reads them:
+  - the shell: `$XDG_RUNTIME_DIR/grassfield-shell-beat`, `<pid> <sequence>`, every 3 s (`ShellHealth.qml`, a QML Timer: late
+    frames stretch it a few times at most, far inside the bound; `ProcessHealth.beatPath`, `beatLine`); never in a dev
+    session;
+  - the security process: its lock state (`grassfield-lock-state-<instance>`, a new `seq` every 2 s on real time,
+    `LockPublisher.qml`): the beat the UI already reads. Nothing in the security process changes.
+- The probe (`packaging/bin/grassfield-shell-watchdog`, bash; `grassfield-shell-watchdog.service` is now `Type=simple`,
+  `Restart=always`, `RestartSec=10`, 5 starts in 300 s, the same hardening, `MemoryMax=64M`; its timer starts it 30 s after
+  the session's units and again 30 s after it last stopped, `OnUnitInactiveSec=30s`, which while it runs only meets an
+  active unit) looks every 10 s of awake time (a `read -t` on a pipe of its own: no `sleep`, and a sleep of the computer is
+  one look) and reads both files into variables with builtins: no process, not even a subshell, while both beat (the test
+  runs it on a PATH holding only its fakes for 40 looks and sees no command started). A beat is a line that differs from the
+  last look's. After 8 looks without one (12 when `/proc/pressure` shows cpu `some avg10` at 40 % or memory's at 10 %: the
+  patience under load of step 6a, extended, never skipped) it asks systemd once; only an active/running unit whose MainPID
+  is the beat's writer is judged (a process before its first beat, a dead writer's line, a stopped unit: never), and
+  `session-gone` is asked before acting. Then SIGKILL of that main process, as before; the log line keeps "did not answer
+  ... SIGKILL" for the diagnostic report. Timing: a stall shorter than about 77 s is never killed, one longer than 90 s
+  always is (130 s loaded); step 6a's were 65 and 95 s.
+- The security process: killed the same way when its beat stops, with a notice ("The lock screen and password prompts were
+  restarted"). Found failed (asked after 3 looks without a beat): a notice ("The lock screen and password prompts are not
+  running", with the delay), then `systemctl --user reset-failed` and `start --no-block` of that unit after 30 s, then after
+  twice as long each time (10 minutes at most; back to 30 s after 30 minutes of beats); a beat again withdraws the notice.
+  The recovery lives in the probe rather than in a new `OnFailure=` unit: the probe already sees the unit and its beat, and
+  every failure keeps passing through `failed` and its `OnFailure=omarchy-sleep-lock.service`, so a session that cannot run
+  the process still has Omarchy's sleep lock. The shell's unit is never started or reset (its stop is the loop detector's
+  safe mode). Notices go through `org.freedesktop.Notifications.Notify` (`busctl --user --auto-start=no`), translated in the
+  script (`tr`, gate I1).
+- The sleep-lock gate requires the beat: it skips Omarchy's unit only while the security unit is active/running AND its lock
+  state was modified within 10 s (not in the future); a hung process no longer disarms the fallback.
+- Tests: `tests/shell/shell_watchdog.sh` (29 cases: the steady state starts nothing; the 8th look kills, not the 7th; 12 under
+  load; never a process without its own beat, a stopped or new unit, a link, a session that ends; the security process
+  killed with its notice in English and French; at its start limit: notice, then reset and start after 3, 6 and 12 looks;
+  a beat again withdraws the notice; the shell's unit never started or reset), `tests/shell/shell_beat.sh` (the real
+  `ShellHealth` offscreen writes "<pid> <sequence>" and rewrites it in a session, nothing in a dev session),
+  `tst_processhealth.qml` (`test_beat`), `tests/security/sleep_lock_units.sh` (the gate with a missing, 30 s old, recent,
+  future and linked beat, its name as `LockState.fileName`), `tests/shell/session_services.sh` (the two units),
+  `tests/shell/unit_restart_limits.sh` (the probe's own loop ends).
+- NOT VERIFIED here (no systemd user manager, no compositor): the units under systemd (the timer's elapses while the probe
+  runs, the sandbox with `bash` and `busctl`), the nested proof (`capabilities devBlock 120` stops the beat and the shell is
+  restarted within 100 s with the lock kept; the security process stopped with SIGSTOP is killed and takes its lock back).
 
 ### Step 7: the known incidents as regressions, and the two open ones (T-8, I-2, I-3, I-4, I-5)
 - A package-upgrade simulation in nested: replace the installed-layout copy of `config/hypr` under a running session

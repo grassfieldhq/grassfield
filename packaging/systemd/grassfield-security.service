@@ -14,6 +14,10 @@ Requisite=graphical-session.target
 ConditionEnvironment=GRASSFIELD_SESSION=1
 # A loop of this process ends at its fifth start in five minutes (ADR-0041 step 1b: the compositor then keeps any lock,
 # the known limit); with RestartSec=1 a loop faster than one crash every 59 s reaches it (tests/shell/unit_restart_limits.sh).
+# The unit then stays failed for systemd, but not for the session (ADR-0041 amendment of 2026-12-01, audit G2): the liveness
+# probe (grassfield-shell-watchdog.service) tells the user, resets the failed state and starts it again after 30 s, then after
+# twice as long each time (10 minutes at most). The same probe kills a process that stopped beating (hung) for 80 s, which
+# fails the unit and so restarts it through Restart= and runs OnFailure= below.
 StartLimitIntervalSec=300
 StartLimitBurst=5
 # Fail-safe for lock before sleep (D-12), moved here from grassfield-shell.service at S2 with the inhibitor. With the default
@@ -21,8 +25,9 @@ StartLimitBurst=5
 # restart, so OnFailure= starts Omarchy's sleep-lock unit after each one: it holds a logind delay inhibitor while this
 # process restarts or stays failed and, before a sleep, asks it to lock through Grassfield's `omarchy-shell` stand-in
 # (packaging/shims), which starts it again if needed. Its Grassfield drop-in skips it once this process is up again
-# (active/running; packaging/systemd/sleep-lock-gate, keyed on this unit alone). A logout starts it too, and the gate then
-# skips it (the compositor is gone).
+# (active/running and beating: its lock state rewritten within 10 s, so that a hung process, which keeps its inhibitor, does
+# not; packaging/systemd/sleep-lock-gate, keyed on this unit alone). A logout starts it too, and the gate then skips it (the
+# compositor is gone).
 OnFailure=omarchy-sleep-lock.service
 
 [Service]

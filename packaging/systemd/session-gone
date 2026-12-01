@@ -1,6 +1,6 @@
 #!/bin/sh
 # session-gone: is the Grassfield session's compositor certainly gone? Installed to /usr/lib/grassfield/session-gone, next
-# to the two scripts that ask (they run it as "$(dirname "$0")/session-gone"): the sleep-lock gate
+# to the scripts that ask (they run it as "$(dirname "$0")/session-gone", the probe as "$here/session-gone"): the sleep-lock gate
 # (packaging/systemd/sleep-lock-gate, D-12 / GF-081: a logout must not arm Omarchy's sleep lock) and the shell failure
 # counter (packaging/bin/grassfield-shell-failed, ADR-0041 step 1a: a logout's exit 255 is not a crash).
 #   exit 0  gone for certain: the session's own Wayland socket, or its own Hyprland instance directory (never "some
