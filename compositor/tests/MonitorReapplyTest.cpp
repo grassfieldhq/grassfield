@@ -15,11 +15,15 @@ namespace {
     namespace mr = gf::monitorReapply;
     using gf::monitorReapply::SMonitor;
 
-    const std::vector<SMonitor> kThree = {SMonitor{.name = "eDP-1"}, SMonitor{.name = "DP-3"}, SMonitor{.name = "HDMI-A-1"}};
+    // A function, not a global vector: a static initializer that allocates could throw before main (clang-tidy
+    // bugprone-throwing-static-initialization).
+    std::vector<SMonitor> three() {
+        return {SMonitor{.name = "eDP-1"}, SMonitor{.name = "DP-3"}, SMonitor{.name = "HDMI-A-1"}};
+    }
 } // namespace
 
 TEST(MonitorReapply, AnEmptyRequestNamesEveryMonitorThatHasAnOutput) {
-    std::vector<SMonitor> monitors = kThree;
+    std::vector<SMonitor> monitors = three();
     monitors.push_back(SMonitor{.name = "FALLBACK", .reapplicable = false}); // Hyprland's unsafe fallback, or no output
     const auto s = mr::select("", monitors);
     EXPECT_EQ(s.refusal, Refusal::None);
@@ -27,20 +31,20 @@ TEST(MonitorReapply, AnEmptyRequestNamesEveryMonitorThatHasAnOutput) {
 }
 
 TEST(MonitorReapply, ANameNamesExactlyThatMonitor) {
-    const auto s = mr::select("DP-3", kThree);
+    const auto s = mr::select("DP-3", three());
     EXPECT_EQ(s.refusal, Refusal::None);
     EXPECT_EQ(s.monitors, (std::vector<size_t>{1}));
-    EXPECT_EQ(mr::select("HDMI-A-1", kThree).monitors, (std::vector<size_t>{2}));
+    EXPECT_EQ(mr::select("HDMI-A-1", three()).monitors, (std::vector<size_t>{2}));
 }
 
 TEST(MonitorReapply, AnUnknownNameNamesNothingNeverEveryMonitor) {
     // `hyprctl dispatch dpms off <unknown>` turns every output off (audit 2.1): an unknown name here changes nothing.
     for (const std::string_view name : {"DP-4", "dp-3", "DP-3 ", "DP", "eDP-1-1"}) {
-        const auto s = mr::select(name, kThree);
+        const auto s = mr::select(name, three());
         EXPECT_TRUE(s.monitors.empty()) << name;
         EXPECT_NE(s.refusal, Refusal::None) << name;
     }
-    EXPECT_EQ(mr::select("DP-4", kThree).refusal, Refusal::NoMatch);
+    EXPECT_EQ(mr::select("DP-4", three()).refusal, Refusal::NoMatch);
 }
 
 TEST(MonitorReapply, AMonitorWithoutAnOutputIsNeverNamed) {
@@ -56,7 +60,7 @@ TEST(MonitorReapply, ANameThatIsNoMonitorNameIsRefusedBeforeAnyLookup) {
     const std::string tooLong(65, 'D');
     for (const std::string_view name : {std::string_view{"DP-3\""}, std::string_view{"DP-3;x"}, std::string_view{"*"}, std::string_view{"desc:Foo"},
                                         std::string_view{"DP 3"}, std::string_view{tooLong}}) {
-        const auto s = mr::select(name, kThree);
+        const auto s = mr::select(name, three());
         EXPECT_EQ(s.refusal, Refusal::InvalidName) << name;
         EXPECT_TRUE(s.monitors.empty()) << name;
     }
