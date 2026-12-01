@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import qs.lib
 import qs.platform
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "PopupKinds.js" as PopupKinds
@@ -180,7 +181,7 @@ Singleton {
         root.opening = true;
         try {
             data = payload ? payload : {};
-            screenName = ScreenChoice.pick(screen, Compositor.activeScreenName, Quickshell.screens.map(s => s.name));
+            screenName = ScreenChoice.pick(screen, Compositor.activeScreenName, Screens.names);
             anchorX = x;
             anchorY = y;
             align = alignment;
@@ -201,10 +202,10 @@ Singleton {
 
     // The screen of the open popup went away (a display unplugged): the popup moves to a live screen.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            const next = ScreenChoice.afterScreensChanged(root.kind, root.screenName, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name));
+        function onListChanged(): void {
+            const next = ScreenChoice.afterScreensChanged(root.kind, root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name));
             if (next.close)
                 root.close(); // what it offered is not on any output that remains
             else

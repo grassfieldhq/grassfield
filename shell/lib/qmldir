@@ -1,2 +1,3 @@
 module qs.lib
 singleton Mode 1.0 Mode.qml
+singleton Screens 1.0 Screens.qml

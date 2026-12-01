@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 
@@ -192,7 +193,7 @@ Scope {
 
     Variants {
         id: variants
-        model: Quickshell.screens
+        model: Screens.list
 
         // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
         // qmllint disable uncreatable-type

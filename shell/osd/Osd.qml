@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
@@ -26,7 +27,7 @@ Singleton {
     // changed (ADR-0045 OC-4), everything else on the active display.
     property string output: ""
     // Where the pill shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
-    readonly property string screenName: root.output !== "" && Quickshell.screens.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
+    readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
     readonly property string iconName: kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
@@ -98,7 +99,7 @@ Singleton {
     // The backlight's level, on the built-in display (the active display when none is connected: an all-in-one's panel).
     function showBrightness(): void {
         if (Brightness.available)
-            showBrightnessOf(BrightnessLogic.builtIn(Quickshell.screens.map(s => s.name)), Brightness.level);
+            showBrightnessOf(BrightnessLogic.builtIn(Screens.names), Brightness.level);
     }
 
     function showKeyboard(): void {
@@ -144,7 +145,7 @@ Singleton {
         }
         // An active display that did not answer DDC/CI is asked again (the person asks for it); this key still goes where it went.
         Brightness.keyOn(Compositor.activeScreenName);
-        const target = BrightnessLogic.keyTarget(Compositor.activeScreenName, Quickshell.screens.map(s => s.name), Brightness.available, Brightness.ddc);
+        const target = BrightnessLogic.keyTarget(Compositor.activeScreenName, Screens.names, Brightness.available, Brightness.ddc);
         if (target.kind === "ddc") {
             const level = Brightness.stepOutput(target.output, direction);
             if (level >= 0)

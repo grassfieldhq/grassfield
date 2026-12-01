@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "ProcessHealth.js" as Health
+import qs.lib
 
 // The shell's own health in the journal (owner's report of 2026-11-21: the shell was killed by SIGKILL twice, at 11:16:55 and
 // 11:25:09, with nothing naming the sender, and its memory peaked at 1.3 GB, once 8 minutes after a start, 30 s after a display
@@ -87,12 +88,12 @@ Singleton {
     Timer {
         id: afterDisplays
         interval: 10000
-        onTriggered: root.sample("displays (" + Quickshell.screens.length + ")")
+        onTriggered: root.sample("displays (" + Screens.list.length + ")")
     }
 
     Connections {
-        target: Quickshell
-        function onScreensChanged(): void {
+        target: Screens
+        function onListChanged(): void {
             afterDisplays.restart();
         }
     }

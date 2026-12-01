@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import qs.lib
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
@@ -36,7 +37,7 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: Screens.list
 
         Scope {
             id: perScreen

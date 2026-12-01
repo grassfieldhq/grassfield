@@ -5,6 +5,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import "CaptureModel.js" as Model
@@ -42,7 +43,7 @@ Variants {
             holder = "";
     }
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // A hairline between two groups of the bar (the toolbar's divider height, the menus' separator colour).
     component Divider: Item {

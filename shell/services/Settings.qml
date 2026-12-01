@@ -42,7 +42,7 @@ Singleton {
 
     // The identity of an output by its name ({name, model, serial}); only the name when the output is not known.
     function displayOf(screenName: string): var {
-        return DisplayScope.identity(Quickshell.screens.find(x => x.name === screenName) || {name: screenName});
+        return DisplayScope.identity(Screens.list.find(x => x.name === screenName) || {name: screenName});
     }
     // The Dock settings that apply to `display` ({name, model, serial}): size, position, magnification, magnificationEnabled, autohide.
     function dockFor(display: var): var {

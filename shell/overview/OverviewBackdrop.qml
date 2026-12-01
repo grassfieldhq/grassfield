@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 
 // Overview v2 backdrop (docs/specs/overview.md "Shell contract" 2), one per screen: the dim (and the blur, through
 // BackgroundEffect) of the wallpaper and the desktop on the Bottom layer, namespace grassfield-overview-backdrop.
@@ -15,7 +16,7 @@ Variants {
 
     required property var controller
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type

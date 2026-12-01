@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import qs.lib
 
 // The session's ground (ADR-0040 ID-2, P-1 one ground): the one colour that shows before a Grassfield surface has drawn and
 // after the last one is gone. Each output's wallpaper reports its own (a picture's mean colour, a colour, the artwork's ground:
@@ -13,7 +14,7 @@ Singleton {
 
     // {output name: "#RRGGBB"}.
     property var grounds: ({})
-    readonly property string firstScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
+    readonly property string firstScreen: Screens.list.length > 0 ? Screens.list[0].name : ""
     // The ground of the first screen (the compositor's background), the static default without one.
     readonly property string current: WallpaperConfig.groundFor(root.grounds, root.firstScreen, Tokens.sessionGround)
     // The first screen has reported its ground: until then the compositor keeps what it has (the config's static default,

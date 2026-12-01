@@ -4,6 +4,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.menubar
 import qs.platform
 import qs.services
@@ -17,7 +18,7 @@ import "../services/PopupKinds.js" as PopupKinds
 Variants {
     id: root
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type
@@ -503,7 +504,7 @@ Variants {
         Timer {
             id: prewarmDelay
             interval: 4000
-            running: Quickshell.screens.length > 0 && win.modelData === Quickshell.screens[0]
+            running: Screens.list.length > 0 && win.modelData === Screens.list[0]
             onTriggered: prewarm.active = true
         }
 

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import "Layout.js" as Layout
@@ -67,8 +68,8 @@ Scope {
     // What the plugin is asked for: one strip per output (all in one request, the update replaces them).
     function stripsRequest(): var {
         const out = [];
-        for (let i = 0; i < Quickshell.screens.length; i++) {
-            const s = Quickshell.screens[i];
+        for (let i = 0; i < Screens.list.length; i++) {
+            const s = Screens.list[i];
             out.push({monitor: s.name, hidden: !isShown(s), tiles: geometryOf(s).tiles});
         }
         return out;
@@ -129,7 +130,7 @@ Scope {
     Component.onCompleted: schedule()
 
     Variants {
-        model: Quickshell.screens
+        model: Screens.list
 
         // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
         // qmllint disable uncreatable-type

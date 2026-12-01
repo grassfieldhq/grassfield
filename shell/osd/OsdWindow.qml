@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 
 // Volume/brightness OSD: a compact pill under the menu bar at the top-right (icon + level bar),
@@ -11,7 +12,7 @@ import qs.platform
 Variants {
     id: root
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type

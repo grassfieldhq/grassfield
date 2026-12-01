@@ -119,7 +119,7 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: Screens.list
 
         // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
         // qmllint disable uncreatable-type

@@ -96,7 +96,7 @@ Scope {
                 root.moveDockTo(r.move);
         }
     }
-    readonly property var screenNames: Quickshell.screens.map(s => s.name)
+    readonly property var screenNames: Screens.names
     readonly property string dockScreen: Geometry.dockScreen(chosenScreen, screenNames, Compositor.focusedScreenName, startHint)
 
     function moveDockTo(name: string): void {
@@ -264,7 +264,7 @@ Scope {
 
     function dragInProgress(): bool {
         // A window being destroyed (its output went) still lists itself here: its drag is over.
-        return windows.instances.some(w => w.dragFrom >= 0 && w.screenName !== "" && Quickshell.screens.some(s => s.name === w.screenName));
+        return windows.instances.some(w => w.dragFrom >= 0 && w.screenName !== "" && Screens.list.some(s => s.name === w.screenName));
     }
 
     function rebuild(): void {
@@ -447,7 +447,7 @@ Scope {
         const index = items.indexOf(item);
         let target = null;
         for (let i = 0; i < all.length; i++) {
-            if (all[i].screen.name === dockScreen)
+            if (all[i].screen && all[i].screen.name === dockScreen)
                 target = all[i];
         }
         if (!target && all.length > 0)
@@ -634,13 +634,13 @@ Scope {
     }
 
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
+        function onListChanged(): void {
             root.interruptDrag();
             // The output whose Dock had the keyboard is gone: the mode ends with it (else it would hold the auto-hide of the
             // Dock's next output).
-            if (root.keyboardMode && !Quickshell.screens.some(s => s.name === root.keyboardScreen))
+            if (root.keyboardMode && !Screens.list.some(s => s.name === root.keyboardScreen))
                 root.keyboardMode = false;
         }
     }
@@ -764,7 +764,7 @@ Scope {
             const all = windows.instances;
             let win = all.length > 0 ? all[0] : null;
             for (let i = 0; i < all.length; i++) {
-                if (all[i].screen.name === screen)
+                if (all[i].screen && all[i].screen.name === screen)
                     win = all[i];
             }
             if (win)
@@ -971,7 +971,7 @@ Scope {
     Variants {
         id: windows
 
-        model: Quickshell.screens
+        model: Screens.list
 
         // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
         // qmllint disable uncreatable-type

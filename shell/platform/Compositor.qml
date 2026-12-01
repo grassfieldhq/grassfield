@@ -78,7 +78,7 @@ Singleton {
     readonly property string focusedScreenName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
     // Where a surface opens when nobody named an output (SUPER+N, IPC, keyboard): the active display, the first output only as
     // a last resort (ScreenChoice.js). Every such surface uses this one rule.
-    readonly property string activeScreenName: ScreenChoice.pick("", focusedScreenName, Quickshell.screens.map(s => s.name))
+    readonly property string activeScreenName: ScreenChoice.pick("", focusedScreenName, Screens.names)
 
     // A layer surface with this namespace was unmapped (`closelayer` event). The app switcher activates its target only
     // after its own exclusive surface is gone: Hyprland refuses to focus a window while one exists (FocusState.cpp).
@@ -734,7 +734,7 @@ Singleton {
 
     // The class of an output for its Layouts section (WindowTiling.outputClass from its logical size), "" for no such output.
     function outputClassOf(screenName: string): string {
-        const s = Quickshell.screens.find(o => o.name === screenName);
+        const s = Screens.list.find(o => o.name === screenName);
         return s ? WindowTiling.outputClass(s.width, s.height) : "";
     }
 
@@ -999,7 +999,7 @@ Singleton {
 
     // The screens as WindowTiling takes them ({name, model, x, y, width, height}, logical).
     function screenList(): var {
-        return Quickshell.screens.map(s => ({name: s.name, model: s.model, x: s.x, y: s.y, width: s.width, height: s.height}));
+        return Screens.list.map(s => ({name: s.name, model: s.model, x: s.x, y: s.y, width: s.width, height: s.height}));
     }
 
     // Where the tiling popover opens for a zoom light (global layout coordinates): WindowTiling.popoverAnchor.
@@ -1253,9 +1253,9 @@ Singleton {
 
     // A display plugged or unplugged: the Spaces the displays show are compared again (a removed display ends Show Desktop).
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
+        function onListChanged(): void {
             showDesktopFlow.screensChanged();
         }
     }
@@ -1542,7 +1542,7 @@ Singleton {
         const all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
         const wins = windowsAcross(screenName);
         // Window geometry is logical, so is the size it is scaled against (an output at scale 1.5 or 2 reports device pixels).
-        const size = SpaceGeometry.logicalSize(Quickshell.screens, screenName, mon);
+        const size = SpaceGeometry.logicalSize(Screens.list, screenName, mon);
         for (let i = 0; i < all.length; i++) {
             const ws = all[i];
             if (ws.id <= 0 || !ws.monitor || ws.monitor.name !== screenName)

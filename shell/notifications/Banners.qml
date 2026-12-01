@@ -4,6 +4,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.osd
 import qs.services
 import qs.platform
@@ -31,11 +32,11 @@ PanelWindow {
     // The banners show on the main display (macOS: notifications appear on the display that holds the menu bar and Dock, ADR-0044).
     readonly property string targetName: MainDisplay.screenName !== "" ? MainDisplay.screenName : Compositor.activeScreenName
     readonly property var targetScreen: {
-        for (const s of Quickshell.screens) {
+        for (const s of Screens.list) {
             if (s.name === targetName)
                 return s;
         }
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
+        return Screens.list.length > 0 ? Screens.list[0] : null;
     }
     readonly property int pad: Tokens.spacingLg
     // Space taken by the OSD pill (plus its gap) while it is on this screen.

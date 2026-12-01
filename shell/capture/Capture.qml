@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
@@ -59,10 +60,10 @@ Scope {
 
     // The display the toolbar is on went away (unplugged): the toolbar closes.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            if (root.open && ScreenChoice.gone(root.screenName, Quickshell.screens.map(s => s.name)))
+        function onListChanged(): void {
+            if (root.open && ScreenChoice.gone(root.screenName, Screens.list.map(s => s.name)))
                 root.hide();
         }
     }
@@ -86,7 +87,7 @@ Scope {
         launch.stop();
         pending = null;
         CaptureState.probeRecorder();
-        screenName = ScreenChoice.pick(requestedScreen, Compositor.activeScreenName, Quickshell.screens.map(s => s.name));
+        screenName = ScreenChoice.pick(requestedScreen, Compositor.activeScreenName, Screens.names);
         mode = Model.startMode(Settings.captureMode, canRecord);
         Compositor.refreshToplevels();
         open = true;
