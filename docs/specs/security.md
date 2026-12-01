@@ -434,6 +434,19 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   degraded notice too. Pure logic in `IdleModel.js` (`failuresAfterRun`, `retryDelayMs`, `degraded`), unit-tested in
   `tst_idlemodel.qml`; the wiring is checked by `tests/security/lock_surfaces.sh` (with mutants). Real-session
   behaviour of the progress lines: NOT VERIFIED here (no system bus in the sandbox; L2).
+- A resume the watcher did not see (stability audit of 2026-11-30, G5): the inhibitor is released before a sleep and taken
+  again only when the resume is handled (`afterResume`), so a missed `PrepareForSleep(false)` (the watcher restarting
+  across the sleep, a lost line) left the session without its inhibitor, and so without a lock before the next sleep, for
+  good. While `sleeping`, the module asks logind's `PreparingForSleep` (`busctl get-property ... Manager PreparingForSleep`,
+  true from the delay's start until the sleep job ends) every 5 s (`IdleModel.RESUME_CHECK_MS`; a Timer does not run while
+  the computer sleeps, so the first answers come within 5 s of the resume); two answers "false" in a row
+  (`IdleModel.resumeReads`, `resumeMissed`: so that a signal already on its way is handled first) are the resume, and
+  `afterResume` runs as if the signal had come (it locks a session found unlocked, refreshes the lock's clock, takes the
+  inhibitor again). Nothing is asked while awake. While awake, a Timer checks every 60 s, without a process, that the
+  inhibitor is held or being retried (`IdleModel.inhibitorMissing`) and takes it otherwise. Tests: `tst_idlemodel.qml`
+  (`test_resumeMissed`, `test_resumeMissedWiring`), `tests/security/sleep_resume.sh` (the real module offscreen with a
+  watcher that never sees the resume: handled once from logind's answers; nothing while logind still prepares for sleep;
+  a control without the check stays asleep).
 - No wall clock in `shell/security`: every delay is a Qt Timer. The lock ownership check skips Hyprland answers for
   500 ms after the compositor confirmed the lock (`Lock.qml` `secureGrace`, single-shot Timer; with `Date.now()` a clock
   step back turned the check off for as long as the step, review of 2dfd992); a Timer that is not running means no

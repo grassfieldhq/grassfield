@@ -242,6 +242,46 @@ function prepareForSleep(line) {
     return m ? m[1] === "true" : null;
 }
 
+// ---- A resume that was not seen (stability audit of 2026-11-30, G5) ----
+// The inhibitor is released before a sleep and taken again only by afterResume, on PrepareForSleep(false). A watcher that
+// missed that signal (it was restarting, or gdbus lost the line) left the session without its inhibitor, and so without a lock
+// before the next sleep, for good. So while the module believes the computer sleeps, it asks logind every RESUME_CHECK_MS
+// whether it still prepares for sleep (the Manager's PreparingForSleep property: true from the delay's start until the sleep
+// job ends, after the resume, or until a sleep that was given up). RESUME_CONFIRM_READS answers "false" in a row are a resume
+// (two, so that a PrepareForSleep(false) already on its way is read first, which a single read could race); a Timer does not
+// run while the computer sleeps, so the first answers after the resume come within RESUME_CHECK_MS of it.
+var RESUME_CHECK_MS = 5000;
+var RESUME_CONFIRM_READS = 2;
+// While awake, the inhibitor's state is checked this often (no process: Qt state only); one that is neither held nor
+// being retried is taken again.
+var INHIBITOR_CHECK_MS = 60000;
+
+// `busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PreparingForSleep`
+// ("b true" / "b false"): true, false, or null for anything else (no answer, an error, another type).
+function preparingForSleep(busctlOutput) {
+    var m = String(busctlOutput === undefined || busctlOutput === null ? "" : busctlOutput).match(/^\s*b\s+(true|false)\s*$/);
+    return m ? m[1] === "true" : null;
+}
+
+// The count of "false" answers in a row after one more answer: false adds one, anything else (true, unknown) starts again.
+function resumeReads(count, preparing) {
+    var n = Number(count);
+    if (!isFinite(n) || n < 0)
+        n = 0;
+    return preparing === false ? n + 1 : 0;
+}
+
+// The resume is certain: the module still believes the computer sleeps, and logind said "false" RESUME_CONFIRM_READS times.
+function resumeMissed(sleeping, count) {
+    return sleeping === true && Number(count) >= RESUME_CONFIRM_READS;
+}
+
+// The inhibitor is missing while awake: a real session (never in dev), not between a sleep request and its resume, not held
+// and no retry pending. Anything else is the module's normal course.
+function inhibitorMissing(dev, sleeping, held, retrying) {
+    return dev === false && sleeping === false && held === false && retrying === false;
+}
+
 // ---- The applications' org.freedesktop.ScreenSaver inhibitors, leased by the UI (ADR-0041 step 1, S2) ----
 // The menu bridge serves those inhibitors to the UI process; the idle module runs in the security process. The UI renews a
 // lease every INHIBIT_RENEW_MS while an application holds one (`idle inhibit <seconds>`), and the lease ends by itself
