@@ -7,7 +7,8 @@ import "AppLaunch.js" as AppLaunch
 
 // Trash state for the Dock: empty or not, from ~/.local/share/Trash/files (in a dev session the isolated
 // trash under .dev/apps-home, where the shell's own trash actions put files; ADR-0011).
-// Event-driven: `gio monitor` reports changes; a check also runs at start and on demand.
+// Event-driven: `gio monitor --dir` reports changes, also of a folder that does not exist yet (it reports its creation: on a
+// new account the first item trashed fills the icon); a check also runs at start and on demand.
 // The only modification is emptyNow(), called after the Dock menu's confirmation.
 Singleton {
     id: root
@@ -23,36 +24,66 @@ Singleton {
 
     function refresh(): void {
         check.ask();
-        if (!monitor.running)
+        if (!monitor.running) {
+            monitor.failures = 0;
             monitor.running = true;
+        }
     }
 
-    // Open the trash in the default file manager (gio resolves trash:/// itself). A dev session never opens
-    // trash:///: it is served by the owner's session and would show (and empty) the real trash. It opens the
-    // isolated trash folder as a plain directory instead, and the dev open policy starts Grassfield Files on it
-    // (Apps.openDetached; never the default handler, ADR-0011).
+    // Open the trash in the default file manager. trash:/ (not trash:///): the address KIO announces the Trash's changes under,
+    // so the Files window it opens follows them (audit 2026-11-30, 3.1; gio reads both). A dev session never opens it: it is
+    // served by the owner's session and would show (and empty) the real trash. It opens the isolated trash folder as a plain
+    // directory instead, and the dev open policy starts Grassfield Files on it (Apps.openDetached; never the default handler,
+    // ADR-0011).
     function open(): void {
-        Apps.openDetached(["gio", "open", Apps.devSession ? root.filesPath : "trash:///"]);
+        Apps.openDetached(["gio", "open", Apps.devSession ? root.filesPath : "trash:/"]);
     }
 
-    // Empty Trash (Dock Trash menu; only after its confirmation). The one place that deletes from the trash: a real session asks gio,
-    // a dev session removes the contents of the isolated trash only (AppLaunch.emptyTrashArgv, ADR-0011), never the owner's.
+    // Empty Trash (Dock Trash menu; only after its confirmation). The one place that deletes from the trash: a real session asks
+    // KIO (`ktrash6 --empty`, every trash of the user; KIO records the Trash as empty and tells the open Trash windows), a dev
+    // session removes the contents of the isolated trash only (AppLaunch.emptyTrashArgv, ADR-0011), never the owner's. The
+    // "emptied" sound plays only once the command succeeded.
     function emptyNow(): void {
         const argv = AppLaunch.emptyTrashArgv(Apps.devSession, Apps.appsHome);
         if (argv === null) {
             console.warn("grassfield-shell: empty trash refused, no isolated trash directory");
             return;
         }
-        Quickshell.execDetached(argv);
-        Sounds.play("trash-empty");
-        refreshTimer.restart();
+        if (emptier.running) {
+            console.warn("grassfield-shell: empty trash already running");
+            return;
+        }
+        emptier.command = argv;
+        emptier.running = true;
     }
 
-    // The monitor reports the deletions; this covers a trash directory that did not exist when the monitor started.
+    // The monitor reports the deletions; this covers a change it missed while it was being started again.
     Timer {
         id: refreshTimer
         interval: 800
         onTriggered: root.refresh()
+    }
+
+    // A monitor that ended (gio failed, the folder's file system went away) starts again after a pause; after a few failures in
+    // a row without a single event it waits for the next refresh() (the Dock's hover) instead of starting gio over and over.
+    Timer {
+        id: monitorRetry
+        interval: 5000
+        onTriggered: {
+            if (!monitor.running)
+                monitor.running = true;
+        }
+    }
+
+    Process {
+        id: emptier
+        onExited: exitCode => {
+            if (exitCode === 0)
+                Sounds.play("trash-empty");
+            else
+                console.warn("grassfield-shell: empty trash failed (" + exitCode + ")");
+            refreshTimer.restart();
+        }
     }
 
     Component.onCompleted: refresh()
@@ -84,10 +115,27 @@ Singleton {
 
     Process {
         id: monitor
-        // pdeathsig: the monitor dies with the shell even on SIGKILL.
-        command: ["setpriv", "--pdeathsig", "KILL", "--", "gio", "monitor", root.filesPath]
+        // Failures in a row without an event (monitorRetry).
+        property int failures: 0
+        readonly property int maxFailures: 3
+
+        // pdeathsig: the monitor dies with the shell even on SIGKILL. --dir: a folder that does not exist yet is watched for
+        // its creation (without it gio exits at once, and the icon stopped following the trash on a new account).
+        command: ["setpriv", "--pdeathsig", "KILL", "--", "gio", "monitor", "--dir", root.filesPath]
         stdout: SplitParser {
-            onRead: check.ask()
+            onRead: {
+                monitor.failures = 0;
+                check.ask();
+            }
+        }
+        onRunningChanged: {
+            if (running)
+                return;
+            check.ask();
+            if (failures < maxFailures) {
+                failures += 1;
+                monitorRetry.restart();
+            }
         }
     }
 }
