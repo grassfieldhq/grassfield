@@ -99,8 +99,9 @@ Singleton {
 
     // ---- External displays: brightness over DDC/CI (ADR-0045 OC-4) ----
     // An output without a backlight is driven by Omarchy's `omarchy-brightness-display-ddc <monitor> [N%|+N%|N%-]` (ddcutil
-    // behind it), run as an argument vector, never through a shell. Each connected external output is asked its level once when
-    // it appears (the command with the monitor alone); one that answers is "ok" and the brightness keys (Osd.brightnessStep) and
+    // behind it), run as an argument vector, never through a shell. Each connected external output is asked its level once after
+    // it appears, once the outputs have settled (BrightnessLogic.SETTLE_MS, never during a link training; at once on a brightness
+    // key for it) (the command with the monitor alone); one that answers is "ok" and the brightness keys (Osd.brightnessStep) and
     // Quick Settings' Display slider drive it. At most one command per output at a time: what comes meanwhile waits, merged, the
     // last value winning (BrightnessLogic.js), since a DDC write takes 50 to 200 ms. The level known is the one the command last
     // printed, moved at once by the requests made since. Nothing reads it again on its own (DDC/CI has no change event): a key
@@ -155,7 +156,14 @@ Singleton {
     // it went before (the built-in panel, as for a display that cannot be changed); the next ones drive the display once it
     // answers.
     function keyOn(name: string): void {
-        if (!root.ddcAllowed || !root.ddcCommand || !Object.prototype.hasOwnProperty.call(root.ddc, name))
+        if (!root.ddcAllowed)
+            return;
+        // The outputs are settling: a key on a display not asked yet asks the new displays now (the person asks for it).
+        if (ddcSettle.running && Logic.probeEarly(name, root.ddc)) {
+            root.ddcSettled();
+            return;
+        }
+        if (!root.ddcCommand || !Object.prototype.hasOwnProperty.call(root.ddc, name))
             return;
         const now = Date.now();
         if (!Logic.keyReprobe(root.ddc[name], name, now, root.ddcProbedAt[name]))
@@ -261,17 +269,30 @@ Singleton {
     }
 
     // The outputs changed (or the shell started): forget the outputs that went away at once (a display plugged back is asked
-    // again), look for the command, then ask the new external outputs.
+    // again); the new external outputs are asked once the outputs have settled (Logic.SETTLE_MS without an output added or
+    // removed: never during a link training), or at a brightness key on one of them (keyOn).
     function ddcSync(): void {
         if (!root.ddcAllowed)
             return;
         root.ddc = Logic.forget(root.ddc, root.outputNames);
+        ddcSettle.restart();
+    }
+
+    // Look for the command, then ask the new external outputs.
+    function ddcSettled(): void {
+        ddcSettle.stop();
         // A check still running is left to end (stopping it would start nothing and its empty answer would read as "no
         // command", forgetting every display): it runs once more after, and only that last answer is used.
         if (ddcCheck.running)
             ddcCheck.again = true;
         else
             ddcCheck.running = true;
+    }
+
+    Timer {
+        id: ddcSettle
+        interval: Logic.SETTLE_MS
+        onTriggered: root.ddcSettled()
     }
 
     function ddcProbe(): void {

@@ -350,4 +350,33 @@ TestCase {
         compare(f.entry.status, "ok");
         compare(f.entry.level, 40);
     }
+
+    // Stability audit 2.4: a new display is asked once the outputs have settled (no output added or removed for SETTLE_MS),
+    // never while its link is being trained (a plug, a wake from sleep); a brightness key on one not asked yet asks at once.
+    function test_settle() {
+        verify(Logic.SETTLE_MS >= 10000 && Logic.SETTLE_MS <= 15000, String(Logic.SETTLE_MS));
+        verify(Logic.probeEarly("DP-1", {}));
+        verify(Logic.probeEarly("HDMI-A-1", {"DP-1": Logic.fresh()}));
+        verify(!Logic.probeEarly("DP-1", {"DP-1": Logic.fresh()}), "asked already: its own entry decides (keyReprobe)");
+        for (const n of ["eDP-1", "HEADLESS-2", "WAYLAND-1", "", "DP-1;rm", undefined, null])
+            verify(!Logic.probeEarly(n, {}), String(n));
+        verify(Logic.probeEarly("DP-3", null));
+    }
+
+    // Brightness.qml: an output change forgets the outputs gone at once and only restarts the settle; the command check and the
+    // probe run when it ends (or at a key on a display not asked yet), never straight from the change.
+    function test_settleWiring() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/services/Brightness.qml"), false);
+        xhr.send();
+        const text = xhr.responseText;
+        verify(text.length > 1000, "Brightness.qml read (QML_XHR_ALLOW_FILE_READ=1)");
+        verify(/onOutputNamesChanged: root\.ddcSync\(\)/.test(text));
+        verify(/function ddcSync\(\): void \{\s*if \(!root\.ddcAllowed\)\s*return;\s*root\.ddc = Logic\.forget\(root\.ddc, root\.outputNames\);\s*ddcSettle\.restart\(\);\s*\}/.test(text), "the change only forgets and restarts the settle");
+        verify(/Timer \{\s*id: ddcSettle\s*interval: Logic\.SETTLE_MS\s*onTriggered: root\.ddcSettled\(\)\s*\}/.test(text));
+        verify(/if \(ddcSettle\.running && Logic\.probeEarly\(name, root\.ddc\)\) \{\s*root\.ddcSettled\(\);\s*return;\s*\}/.test(text));
+        // The check that starts the probe is started in ddcSettled alone (and re-run by itself).
+        compare(text.split("\n").filter(l => /ddcCheck\.running = true/.test(l)).length, 1);
+        verify(/function ddcSettled\(\): void \{\s*ddcSettle\.stop\(\);/.test(text));
+    }
 }

@@ -48,7 +48,9 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
    changed while it is connected, else the active display; the banners make room for it there), the same pill as every other kind
    (no new look, ADR-0045 OC-0.7): a backlight change shows on the built-in display (the active display when none is connected, an
    all-in-one's panel); a DDC/CI key shows the level expected at once, and the command's printed answer corrects it.
-   `Brightness.qml` asks each connected external output its level once when it appears (the command with the output alone; the
+   `Brightness.qml` asks each connected external output its level once after it appears, once the outputs have settled
+   (`BrightnessLogic.SETTLE_MS`, 12 s without an output added or removed: ddcutil never talks to a display whose link is still
+   being trained after a plug or a wake, stability audit 2.4; a brightness key on one not asked yet asks at once) (the command with the output alone; the
    compositor's own `HEADLESS-`/`WAYLAND-`/`X11-` outputs are never asked; a display that did not answer is remembered for the
    session by its model and serial number, `$XDG_RUNTIME_DIR/grassfield-ddc-silent-<instance>`, so neither a restart of the shell
    nor another display change asks it again: only a brightness key while it is the active display, at most every 30 s, or a new
