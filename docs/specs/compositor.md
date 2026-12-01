@@ -804,9 +804,14 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   without jumping; a tiled one at its size from before, TL16), snaps away from a tiling place (TL19) and keeps its top below
   the menu bar (FR56); it is never the drag's target, so the tab can drop back into another window's tab strip; the tiling
   preview shows as for any drag (TL17), and a drag ended by the release tiles the place shown or leaves the window where it
-  is, on that output's Desktop; Escape (a cancel without the release) only removes the preview. Protocol errors as the spec
-  mandates (`invalid_source`, `toplevel_attached`, `ongoing_drag`). Mechanism and limits: "Toplevel drag
-  (xdg_toplevel_drag_v1)" below.
+  is, on that output's Desktop; Escape (a cancel without the release) only removes the preview. Protocol errors: only
+  `invalid_source` (a second object for one source, a source passed to `set_selection`), which rests on the client's own
+  resources. Never `toplevel_attached` nor `ongoing_drag`: they would rest on the drag's state as the plugin infers it from
+  the events it sees, and a protocol error disconnects the whole client (audit 2026-11-30, 1.2: Hyprland 0.56.2 ended a drag
+  with `dnd_finished` alone, Chromium destroyed its object, the plugin answered `ongoing_drag` and every Chromium window
+  closed). A second `attach` replaces the first (that window detached as at an unmap); the client's `destroy` during the drag
+  ends it for the window (no tile without the release) and releases the object; no pointer motion is held back once the drag
+  ended, seen or not. Mechanism and limits: "Toplevel drag (xdg_toplevel_drag_v1)" below.
 
 ## Acceptance criteria (each mapped to a test or scenario; level L0/L1/L2)
 
@@ -869,7 +874,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | tiling.md TL17, TL21, FR56 (1.0.0-rc6 report: slow fill, overflow on a smaller display, titlebar under the menu bar; review of 3ca47a4b: fit on every Desktop move) | unit `TilingDwell.TheMenuBarFillsAtOnceWhenNothingIsAbove`, `TilingFitIntoArea.*` (4, `OnlyAMoveFromAnotherOutputsDesktopFits` included); nested `tiling.sh` cases menu-bar-at-once and drag-follows, `tests/compositor/display_fit.sh` (F1-F7) | L0 / L1 | 2026-11-07, Hyprland 0.56.2: display_fit.sh `--source WAYLAND-1 --target GF-REF` PASS 7/7 at scale 1.25, GF-REF (1536x864 logical, work area 1536x840) the smaller target (F3: the moved window 1520x792 at 1448,64, the frame of a window filled there); the earlier claim of a 1.25 run with GF-REF the smaller target was wrong (those runs had GF-REF as the source, review of 3ca47a4b); at scale 1 F1-F5 PASS before the review (WAYLAND-1 the target). tiling.sh A/B at scale 1 (GF-REF alone: the owner's screen asleep, no WAYLAND-1), two runs each: this tree 343 and 341 PASS, main f85396e8 347 and 342 PASS; every case that fails on this tree also fails in a main run (the split, popover, hover, covered, fixed-keys and group-front cases, after a shell overlay that Esc does not close), and main fails menu-bar-at-once and drag-follows in both runs, which this tree passes; the fixed-keys cases checked alone on this tree: Super+Alt+F fills and unfills, the zoom light fills. drag-follows capture shows the window under the pointer right after a jump (the measure's first run had a format bug, fixed). Same day: top_clamp.sh PASS 11/11 at 1.25; minimize.sh 5 repeats at 1, this tree and main alike: everything but 2b, which needs a second display |
 | FR56 | unit `TopClamp.*` (11: the move and resize rules, the output under the frame's top edge (level outputs above the edge: the one sharing most of its width, review of 9ba1d40), the review cases of e0a3734 on stacked and bottom-aligned outputs: SUPER+drag ending on the lower output, bottom-edge and right-edge resizes, a top-edge resize and a move into the lower output's menu bar); nested `tests/compositor/top_clamp.sh` (P foot titlebar drag, C Chromium tab strip, R bottom-edge resize with the titlebar under the menu bar) | L0 / L1 | unit 393/393 PASS (2026-10-25, branch m7-clamp-fix; clang-tidy clean on the changed files); nested top_clamp.sh after the fix 2026-10-26 PASS, 8/8 (Hyprland 0.56.2 efb50993; P1-P3, R0 height 400 -> 500 with R1 top 24 -> 24 (titlebar at -8, under the 24 px bar, left alone), C0-C2); C1 soak shortened to 300 s PASS (103 rounds, every action effective but restore 7/9, no coredump, no plugin exception; RSS slopes not judged at that length); C2: plugin unloaded, a window still maps, plugin loaded again. These nested runs used the build of the Electron branch, which merges this one. 2026-10-26 after the review of 9ba1d40 (tie rule, keyboard-focus events): unit 394/394, top_clamp.sh 8/8 PASS again |
 | FR57 | unit `WindowRim.*` (15: the tokens, the dark appearance only and after the shell's push, none in full screen, the width in whole device pixels and macOS 27's light per point at 1, 1.25, 1.5 and 2, the frame with the titlebar, the snapping, the ring's box and radii, and through Hyprland 0.56.2's border and rounding shader arithmetic: the straight sides' first device pixels, never outside the window's shape, continuous round the arcs); nested `tests/compositor/window_edge.sh` (checks 4 to 6, with and without the plugin), `window_edge.sh c2`, `window_edge.sh cost` | L0 / L1 | 2026-11-03, Hyprland 0.56.2 (efb50993), GF-REF 1920x1080 at 1.25: unit 524/524; `window_edge.sh` PASS with the plugin (200 checks: Settings 66 over 39 on its sides and 65-66 on its arcs, inactive 61 and 60-61; foot's bar top 67 over 40, its sides 63 over 36, no second line under the hairline; Evince, dark theme, 78 over 53; none in light) and without it (no rim, no titlebar); `c2` PASS (unload with two windows open: Hyprland alive, rim and titlebar gone; reload: the shell's push, the rim back at 27 levels; 0 plugin exceptions); `cost 6`: render CPU median 2.17 ms with the rim, 2.13 ms without (p95 2.98 / 2.80 ms), 60 Hz either way; C1 `soak.sh 480` PASS (481 s, 166 rounds, every action type effective, minimize 15/20 and restore 15/15, 0 plugin exceptions, no core dump, the shell kept its PID; RSS slopes not judged at that length) |
-| FR58 | unit `ToplevelDrag*` (31: the drag target picked in Hyprland's order with its own window properties, floating windows admitted and the dragged one ignored; the release ending the window's drag when the target finishes late or never and kept until the end, the client's offset for a window mapped while attached, no jump for one mapped already (the grab held at the attach), the regrab, the protocol errors, unmap and role destruction detaching, attach again after a remap, drop, release-then-cancel as a drop, Escape and a destroyed source as a cancel, one live object per source); `Protocol.*` (the feature); nested `tests/compositor/toplevel_drag.sh` (T0-T16, C1/C2; also at scale 1.25) with the fixture client `tests/compositor/toplevel-drag-fixture/tdrag.c` | L0 / L1 | unit PASS (2026-11-08, branch feat/toplevel-drag, Hyprland 0.56.2 efb50993); nested NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
+| FR58 | unit `ToplevelDrag*` (45: the drag target picked in Hyprland's order with its own window properties, floating windows admitted and the dragged one ignored; the release ending the window's drag when the target finishes late or never and kept until the end, the client's offset for a window mapped while attached, no jump for one mapped already (the grab held at the attach), the regrab, a second attach replacing the first and the same one again changing nothing, unmap and role destruction detaching, attach again after a remap, drop, release-then-cancel as a drop, Escape and a destroyed source as a cancel, one live object per source; audit 2026-11-30 1.2: attach, start, release, a lone `dnd_finished` (with the drop first), destroy: clean; the client's destroy ending the drag (a drop after the release, a cancel before); the source or the window destroyed mid-drag, then the object: clean; a drop onto an XWayland window ended unseen, then its late `dnd_finished`; no end kind leaving pointer motion held back); `Protocol.*` (the feature); nested `tests/compositor/toplevel_drag.sh` (T0-T19, C1/C2; also at scale 1.25) with the fixture client `tests/compositor/toplevel-drag-fixture/tdrag.c` | L0 / L1 | unit PASS (2026-11-08, branch feat/toplevel-drag, Hyprland 0.56.2 efb50993); 2026-12-01 (audit 1.2): unit PASS (every suite), the same under ASan/UBSan, Hyprland 0.56.2; nested T8 (no error from an inferred state), T12/T13 (pointer after the drag), T17-T19 NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
 | FR59 | unit `CapturePrivacy.*` (17: capture state from Hyprland's counts, a protected window drawn only while not captured and only with the listeners, whole redraws when a capture begins and ends and at a load during one, the end of a share redrawing only a display whose capture ended and never for a window share, a capture dying before its first copy, the frame-by-frame grim scenario of 2026-11-09, the miniature's plate on whole pixels at 1, 1.25, 1.5 and 2 and over the subsurfaces, start() registering once even after a call that failed midway, the source scanner itself, every plugin function that draws a window's pixels or title asking in its own body with the functions and their uses pinned, and a new draw site of each of the 8 kinds the scan knows (texture, surface state, its texture or buffer, the title, `renderWindow`, `CSurfacePassElement`, the mirror texture) caught, guarded or not); nested `tests/security/lock_privacy.sh` step screenshare (no green px of the Bitwarden fixture's box, plugin loaded) and `tests/compositor/capture_privacy.sh` (still: no cyan px and a flat bar; overview, Stages strip and slow-motion minimize captured: no cyan px, the green twin's controls) | L0 / L1 | 2026-11-09, integrator's bare nested run of e21c2071 (Hyprland 0.56.2-4): `lock_privacy.sh` 38/38 with the plugin (the 98 px gone) and 38/38 without, `chrome.sh` 19/19, `genie.sh` 42/42. After the review of e21c2071 (end redraw filtered, end check, title, subsurfaces, per-function scan): unit PASS; `capture_privacy.sh` NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
 | HV1-HV5 (Hyprland 0.56 and 0.57) | build against 0.56.2 (installed) and 0.57.2 (`compositor/hypr-sysroot.sh`, CI job); unit suite on both builds; clang-tidy on the 0.56 build | L0 | 2026-11-19: both builds clean (0 errors, 0 warnings), unit 634/634 on each; tidy see docs/compat.md; runtime on 0.57 NOT VERIFIED |
 
@@ -976,10 +981,23 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   and its end are private). libwayland's public protocol logger (`wl_display_add_protocol_logger`,
   `wayland-server-core.h:713-736`) is installed while an object waits for or runs its drag: the request
   `wl_data_device.start_drag` (opcode 0, class `wl_data_device`) naming the object's source begins it; the events
-  `dnd_drop_performed` and `cancelled` on that source end it. Its callback compares an opcode or a few addresses for every
-  other message, records only, and schedules the rest on Hyprland's event loop (`doLater`, `deferredFocus::CLater`). A
-  libwayland destroy listener on the source's `wl_resource` forgets it (and ends the drag); `PROTO::data->dndActive()`
-  (`DataDevice.hpp:145`, which reads `m_dnd.currentSource`) is checked at every step.
+  `dnd_drop_performed`, `cancelled` and `dnd_finished` on that source end it. Hyprland 0.56.2 sends `dnd_finished` alone in
+  two cases (audit 2026-11-30, 1.2): a target that destroys its offer without `wl_data_offer.finish` (`~CWLDataOfferResource`,
+  `DataDevice.cpp:79-85`), and a drop onto an XWayland window (`XWM.cpp:493`, `XdndFinished`); Chromium destroys its
+  object on it. Its callback compares an opcode or a few addresses for every other message, records only, and schedules the
+  rest on Hyprland's event loop (`doLater`, `deferredFocus::CLater`). A libwayland destroy listener on the source's
+  `wl_resource` forgets it (and ends the drag). `PROTO::data->dndActive()` (`DataDevice.hpp:145`, which reads
+  `m_dnd.currentSource`) is checked at every pointer motion: while it is false, every drag still running here ended unseen
+  (a drop onto an XWayland window clears Hyprland's drag with no event to the source, `dropDrag`, then simulates a motion),
+  so no motion is ever held back for a drag Hyprland no longer runs.
+- **Never a protocol error from an inferred state** (audit 2026-11-30, 1.2). Only `invalid_source` is raised: it rests on the
+  client's own resources (a second live object for one source, `set_selection` seen on the wire). `toplevel_attached` and
+  `ongoing_drag` would rest on what the plugin infers (the drag's end, an attached window's role and map state), and a
+  protocol error disconnects the whole client: Chromium destroyed its object after a lone `dnd_finished`, the plugin answered
+  `ongoing_drag`, and every Chromium window closed. So a second `attach` replaces the first (that window is detached as at an
+  unmap; the same toplevel again changes nothing), and the client's `destroy` during the drag ends it for the window
+  (`EndKind::ClientEnded`: a drop after the release, else a cancel: the preview goes, nothing tiles) and releases the object.
+  The client destroying a window of the drag (Chromium's `OnWindowRemoved`) detaches it first, then its destroy is clean.
 - **Following.** The plugin's `input.mouse.move` listener (bus listeners run in registration order, hyprutils
   `CSignalBase::emitInternal`; the plugin's is registered at load) moves the window as the titlebar drag does
   (`setTargetGeom`, `warpPositionSize`, `performSnap`, `topClamp::heldMove`) and calls `gf::tiler::dragMotion`.
@@ -1002,9 +1020,10 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   picked without the window while it stays attached and Hyprland's drag runs (core `excludes()`: Hyprland's own pass would
   send it an enter for its own drag, counter-review of 2dcae1f2);
   from the event loop, the place shown tiles (`tile()`), else, when the drag moved the window, `followOutput` and
-  `fitAfterDrop`. The drag's own end (`dnd_drop_performed`, `cancelled`, the source gone) changes nothing more for a released
-  window; without a release (Escape, the client, the source gone) it only calls `dragDone()`. A window that unmaps while
-  attached is detached (`window.close`), as is one whose role goes (`CXDGToplevelResource::m_events.destroy`).
+  `fitAfterDrop`. The drag's own end (`dnd_drop_performed`, `cancelled`, `dnd_finished`, the source gone, Hyprland's drag gone
+  unseen, the client's destroy) changes nothing more for a released window; without a release (Escape, the client, the source
+  gone, a lone `dnd_finished`) it only calls `dragDone()`. A window that unmaps while attached is detached (`window.close`),
+  as is one whose role goes (`CXDGToplevelResource::m_events.destroy`).
 - **Kept under the pointer.** Chromium attaches its new tab window before mapping it (`attach(toplevel, 267, 18)` in its
   `WAYLAND_DEBUG` trace) and changes its window geometry right after the map (10,10 to 0,0, shadows); Hyprland then fitted the
   980x620 window into the work area, 116 px above the pointer, until the next motion (integrator nested run of 1c576658, T9).
@@ -1014,10 +1033,11 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   `dnd_drop_performed` for a drop nobody accepted, and for a target that finishes without `wl_data_offer.receive`
   (its `finish` handler, 0x972ee0, completes only an offer both accepted and received, else `abortDrag`); Chromium's tab drag
   does not receive, and reads a lone cancel as Escape: the tab goes back (`wayland_window_drag_controller.cc`, `HandleDragEnd`:
-  kCancelled, then a synthesized Escape). The core protocol sends `dnd_drop_performed` when the user performs the drop and
-  `cancelled` possibly after it. So, for a toplevel-drag source whose drag was released, the plugin posts
-  `dnd_drop_performed` from the protocol logger as Hyprland's `cancelled` is being sent (it is marshalled first; core
-  `dropBeforeCancel`, once, never without a release: Escape stays a cancel). Hyprland's own `dnd_drop_performed` (a target
+  kCancelled, then a synthesized Escape). Hyprland also sends `dnd_finished` alone (a target that destroyed its offer, a drop
+  onto an XWayland window). The core protocol sends `dnd_drop_performed` when the user performs the drop, then `cancelled`
+  or `dnd_finished`. So, for a toplevel-drag source whose drag was released, the plugin posts `dnd_drop_performed` from the
+  protocol logger as Hyprland's `cancelled` or lone `dnd_finished` is being sent (it is marshalled first; core
+  `dropBeforeEnd`, once, never without a release: Escape stays a cancel). Hyprland's own `dnd_drop_performed` (a target
   that received and finished) needs none.
 - **invalid_source for a selection.** The logger also sees `wl_data_device.set_selection` (opcode 1) naming a toplevel-drag
   source; `invalid_source` is posted on the manager that made the object from the event loop (never inside the logger walk),
@@ -1027,10 +1047,13 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   interface (the plugin's copy is hidden); the plugin then creates no global (logged) and does not advertise the feature.
 - **Logs** (request budget, FR24): `toplevel drag: drag began`, `attached window <hex>`, `window <hex> follows the pointer`,
   `window <hex> released: its drag ends here`, `window <hex> unmapped: detached`, `window <hex> dropped: tiled into the place
-  shown | stays where it is`, `window <hex> cancelled`, protocol errors at WARN.
+  shown | stays where it is`, `window <hex> cancelled`, `Hyprland's drag ended unseen: cancelled`, `its client destroyed it
+  while its drag ran here: the drag ends (no protocol error)`, `attach while window <hex> is attached: it is detached and
+  replaced (no protocol error)` (WARN), `invalid_source` at WARN.
 - **Re-verify on every Hyprland update** (gate C3; ADR-0036 amendment item 7): the cancel return of `mouseMoveUnified`, the bus
   listeners of `initiateDrag` and its motion's reference surface, `setPointerFocus`'s drag branch, the listener order,
-  `dropDrag`'s drop at any release with the source kept until `wl_data_offer.finish` runs `completeDrag`.
+  `dropDrag`'s drop at any release with the source kept until `wl_data_offer.finish` runs `completeDrag`, the senders of a
+  lone `dnd_finished` (`~CWLDataOfferResource`, `XWM.cpp` `XdndFinished`) and `dropDrag`'s silent end for an XWayland target.
 
 ## S5 results
 

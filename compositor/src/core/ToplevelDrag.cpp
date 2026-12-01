@@ -8,25 +8,30 @@ namespace gf::toplevelDrag {
     Outcome outcomeOf(EndKind kind, bool releaseSeen) {
         switch (kind) {
             case EndKind::DropPerformed: return Outcome::Drop;
-            case EndKind::Cancelled: return releaseSeen ? Outcome::Drop : Outcome::Cancel;
+            case EndKind::Cancelled:
+            case EndKind::Finished:
+            case EndKind::ClientEnded: return releaseSeen ? Outcome::Drop : Outcome::Cancel;
             case EndKind::SourceGone: return Outcome::Cancel;
         }
         return Outcome::Cancel;
     }
 
-    Error CDrag::attach(Id toplevel, bool mapped, int32_t xOffset, int32_t yOffset) {
-        if (m_attached)
-            return Error::ToplevelAttached;
-        m_attached = toplevel;
-        m_mapped   = mapped;
-        m_stepped  = false;
+    std::optional<Id> CDrag::attach(Id toplevel, bool mapped, int32_t xOffset, int32_t yOffset) {
+        if (m_attached == toplevel)
+            return std::nullopt; // attached already: what the pointer holds of it stays
+        const auto replaced = m_attached;
+        m_attached          = toplevel;
+        m_mapped            = mapped;
+        m_stepped           = false;
         // The offset is the client's hint for a window it maps while attached; a mapped window keeps where the pointer holds it.
         m_grab = mapped ? std::nullopt : std::optional<Point>{Point{.x = static_cast<double>(xOffset), .y = static_cast<double>(yOffset)}};
-        return Error::None;
+        return replaced;
     }
 
-    Error CDrag::destroy() const {
-        return m_phase == Phase::Dragging ? Error::OngoingDrag : Error::None;
+    std::optional<End> CDrag::destroy() {
+        if (m_phase != Phase::Dragging)
+            return std::nullopt;
+        return end(EndKind::ClientEnded);
     }
 
     bool CDrag::start() {
@@ -44,7 +49,7 @@ namespace gf::toplevelDrag {
         return End{.outcome = Outcome::Drop, .toplevel = followed ? m_attached : std::nullopt};
     }
 
-    bool CDrag::dropBeforeCancel() {
+    bool CDrag::dropBeforeEnd() {
         if (m_phase != Phase::Dragging || !m_released || m_dropSent)
             return false;
         m_dropSent = true;

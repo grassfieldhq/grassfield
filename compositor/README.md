@@ -36,7 +36,7 @@ Hyprland plugin for the Grassfield session (master-prompt §5.6):
 - toplevel drag (feature `toplevel-drag`, FR58, ADR-0036 amendment 2026-11-08, URR-030): the `xdg_toplevel_drag_manager_v1`
   global (version 1), so a browser tab torn off follows the pointer, drops back into a tab strip (the dragged window is never
   the drag's target) and tiles like any dragged window; Hyprland's own drag and drop is observed through libwayland's protocol
-  logger, never patched;
+  logger, never patched; no protocol error rests on the drag's state as the plugin infers it (audit 2026-11-30, 1.2);
 - shell IPC `gfc/1`: capabilities event on Hyprland's socket2, `hl.plugin.grassfield.{hello, minimize,
   restore, config, appmenu, overview, stages, cursor_refresh, overview_focus}()`, `hyprctl grassfield`.
 

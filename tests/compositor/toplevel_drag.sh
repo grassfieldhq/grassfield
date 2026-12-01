@@ -18,8 +18,10 @@
 #   T6 merge       entering the target unmaps the torn window (the plugin detaches it); leaving attaches and maps it again and
 #                  it follows the pointer again
 #   T7 existing    the source window itself attached (mapped) before start_drag: it moves by the pointer's delta, no jump
-#   T8 errors      attach while attached: toplevel_attached; destroy during the drag: ongoing_drag; a second object for one
-#                  source: invalid_source (each the fixture's protocol error, Hyprland alive)
+#   T8 errors      a second object for one source: invalid_source; the source passed to set_selection: invalid_source (each
+#                  the fixture's protocol error, Hyprland alive). Never an error from the drag's inferred state (audit
+#                  2026-11-30, 1.2): attach while attached replaces the attachment, destroy during the drag ends it (no
+#                  protocol error, the fixture alive)
 #   T9 chromium    (when chromium is installed) the second tab of a two-tab window dragged down: a new chromium window maps and
 #                  follows the pointer; released at the free edge: tiled. Best effort (tab positions are measured on Chromium
 #                  155): a missing second window is reported NOT VERIFIED, not FAIL
@@ -34,6 +36,15 @@
 #   T12 source     the client destroys the wl_data_source mid-drag: a cancel (logged), the window follows no more, no error
 #   T13 role       the client destroys the torn window's xdg_toplevel mid-drag: detached (logged), the drag goes on, no error
 #   T14 killed     the client killed (SIGKILL) while its torn window follows the pointer: Hyprland alive, no plugin exception
+#   T17 finished   (audit 2026-11-30, 1.2) attach, start, release over the target, which destroys its offer without finish:
+#                  Hyprland 0.56.2 sends dnd_finished alone; the plugin's dnd_drop_performed comes first, the client destroys
+#                  its object on dnd_finished as Chromium does: no protocol error; the pointer moved on reaches the windows
+#                  again (wl_pointer.enter: no motion held back by a drag believed running)
+#   T18 client-end the client destroys its object mid-drag (Chromium's own end): no protocol error, the window follows no more,
+#                  the pointer reaches the windows after the release
+#   T19 window     the client destroys the torn window and right after it its object mid-drag (Chromium's OnWindowRemoved):
+#                  no protocol error, the pointer reaches the windows after the release
+#   T12 and T13 check the pointer after the drag too (source destroyed, role destroyed mid-drag)
 #   T15 selection  the drag's source also passed to set_selection: protocol error invalid_source
 #   T16 display    (with a second output) the torn window dragged onto the other output and released there: it takes that
 #                  output (SKIP, NOT VERIFIED, with one output)
@@ -202,6 +213,19 @@ at_xy() { # <title> <x> <y>
 }
 # The fixture of case $1 printed dnd_drop_performed, then cancelled (the protocol's order for a drop nobody completed).
 drop_then_cancel() { awk '/^dnd_drop_performed$/ { d = NR } /^cancelled$/ { c = NR } END { exit !(d && c && d < c) }' "$run/tdrag-$1.out"; }
+# The same for a lone dnd_finished (a target that destroyed its offer without finish).
+drop_then_finished() { awk '/^dnd_drop_performed$/ { d = NR } /^dnd_finished$/ { f = NR } END { exit !(d && f && d < f) }' "$run/tdrag-$1.out"; }
+no_protocol_error() { ! grep -q '^protocol error' "$run/tdrag-$case_name.out"; }
+# Audit 2026-11-30, 1.2: once the drag is over, pointer motion reaches the windows again (a drag the plugin still believed
+# running cancelled every motion: the hover froze for every application). The pointer goes off both windows, then onto the
+# target: the fixture must get a new wl_pointer.enter for it.
+pointer_reaches_windows() {
+  local before
+  pointer abs 300 140 sleep 300
+  before=$(grep -c '^pointer enter target$' "$run/tdrag-$case_name.out" 2>/dev/null)
+  pointer abs 1150 330 sleep 150 abs 1200 350 sleep 400
+  [[ $(grep -c '^pointer enter target$' "$run/tdrag-$case_name.out" 2>/dev/null) -gt ${before:-0} ]]
+}
 tile_of() { # <address>: "<state> <place>" of its tile record ("none none" without one)
   nestctl grassfield-tiling 2>>"$log" | jq -r --arg a "${1#0x}" '[.outputs[].windows[] | select(.address == $a)][0] // {} | "\(.state // "none") \(.place // "none")"'
 }
@@ -317,8 +341,8 @@ else
   check "T7: the fixture starts" false
 fi
 
-# ---- T8: protocol errors ----
-for pair in "attach-twice:xdg_toplevel_drag_v1 0" "destroy-early:xdg_toplevel_drag_v1 1" "source-twice:xdg_toplevel_drag_manager_v1 0" "selection:xdg_toplevel_drag_manager_v1 0"; do
+# ---- T8: protocol errors (only invalid_source; never one from the drag's inferred state, audit 2026-11-30 1.2) ----
+for pair in "source-twice:xdg_toplevel_drag_manager_v1 0" "selection:xdg_toplevel_drag_manager_v1 0"; do
   m=${pair%%:*} want=${pair#*:}
   if start_fixture "$m" "$m"; then
     pointer abs 300 350 sleep 200 down sleep 600 up sleep 300
@@ -328,6 +352,25 @@ for pair in "attach-twice:xdg_toplevel_drag_v1 0" "destroy-early:xdg_toplevel_dr
   fi
   check "T8: $m: Hyprland alive" hypr_alive
 done
+if start_fixture attach-twice attach-twice; then
+  pointer abs 300 350 sleep 200 down sleep 600 up sleep 600
+  check "T8: attach-twice: the second attach was sent" said "attached target"
+  check "T8: attach-twice: no protocol error (the attachment is replaced)" no_protocol_error
+  check_log "T8: attach-twice: the plugin logged the replacement" "is detached and replaced (no protocol error"
+else
+  check "T8: attach-twice: the fixture starts" false
+fi
+check "T8: attach-twice: Hyprland alive" hypr_alive
+if start_fixture destroy-early destroy-early; then
+  pointer abs 300 350 sleep 200 down sleep 600 up sleep 600
+  check "T8: destroy-early: the object destroyed during the drag" said "drag object destroyed"
+  check "T8: destroy-early: no protocol error (the drag ends)" no_protocol_error
+  check_log "T8: destroy-early: the plugin logged the end" "its client destroyed it while its drag ran here: the drag ends"
+  check "T8: destroy-early: the pointer reaches the windows afterwards" pointer_reaches_windows
+else
+  check "T8: destroy-early: the fixture starts" false
+fi
+check "T8: destroy-early: Hyprland alive" hypr_alive
 stop_fixture
 
 # ---- T10, T11: a target that finishes late, or never (review of aa8211de) ----
@@ -382,6 +425,7 @@ if start_fixture source-destroy source-destroy; then
   wait "$p"
   check "source-destroy: the window follows no more" at_xy gf-tdrag-torn "${tx:-0}" "${ty:-0}"
   check "source-destroy: no protocol error" bash -c "! grep -q '^protocol error' '$run/tdrag-source-destroy.out'"
+  check "source-destroy: the pointer reaches the windows afterwards" pointer_reaches_windows
   check "source-destroy: Hyprland alive" hypr_alive
 else
   check "source-destroy: the fixture starts" false
@@ -396,10 +440,50 @@ if start_fixture role-destroy role-destroy; then
   check_log "role-destroy: detached (logged)" "toplevel drag: window ${torn#0x} unmapped: detached"
   check "role-destroy: the drag ended as Hyprland's own" bash -c "grep -qxE 'cancelled|dnd_drop_performed' '$run/tdrag-role-destroy.out'"
   check "role-destroy: no protocol error" bash -c "! grep -q '^protocol error' '$run/tdrag-role-destroy.out'"
+  check "role-destroy: the pointer reaches the windows afterwards" pointer_reaches_windows
   check "role-destroy: Hyprland alive" hypr_alive
 else
   check "role-destroy: the fixture starts" false
 fi
+
+# ---- T17: a lone dnd_finished (audit 2026-11-30, 1.2): attach, start, release, dnd_finished, destroy: clean ----
+if start_fixture offer-destroy offer-destroy; then
+  pointer abs 300 350 sleep 200 down sleep 600 drag 1200 350 sleep 1200 up sleep 600
+  check "offer-destroy: released over the target: drop there" wait_said "drop target"
+  check "offer-destroy: the target destroyed its offer without finish" said "offer destroyed"
+  check "offer-destroy: Hyprland sent dnd_finished" wait_said "dnd_finished"
+  check "offer-destroy: the plugin's dnd_drop_performed came first (the protocol's order)" drop_then_finished offer-destroy
+  check "offer-destroy: the client destroyed its object on dnd_finished" wait_said "drag object destroyed"
+  sleep 0.3
+  check "offer-destroy: no protocol error (Chromium kept its windows)" no_protocol_error
+  check "offer-destroy: the pointer reaches the windows afterwards" pointer_reaches_windows
+  check "offer-destroy: Hyprland alive" hypr_alive
+else
+  check "offer-destroy: the fixture starts" false
+fi
+
+# ---- T18, T19: the client ends the drag itself, or destroys a window of the drag and its object, mid-drag ----
+for m in client-end window-destroy; do
+  if start_fixture "$m" "$m"; then
+    pointer abs 300 350 sleep 200 down sleep 600 drag 600 600 sleep 1800 drag 700 700 sleep 800 up sleep 600 &
+    p=$!
+    sleep 2.2 # the torn window mapped about 0.8 s after the press, the client acted 1 s later
+    check "$m: the client destroyed its object mid-drag" said "drag object destroyed"
+    [[ $m == window-destroy ]] && check "window-destroy: the torn window went first" said "torn window destroyed"
+    read -r tx ty _ _ _ < <(win gf-tdrag-torn)
+    wait "$p"
+    sleep 0.3
+    if [[ $m == client-end ]]; then
+      check "client-end: the window follows no more" at_xy gf-tdrag-torn "${tx:-0}" "${ty:-0}"
+      check_log "client-end: the plugin logged the end" "its client destroyed it while its drag ran here: the drag ends"
+    fi
+    check "$m: no protocol error" no_protocol_error
+    check "$m: the pointer reaches the windows after the release" pointer_reaches_windows
+    check "$m: Hyprland alive" hypr_alive
+  else
+    check "$m: the fixture starts" false
+  fi
+done
 
 # ---- T14: the client killed mid-drag ----
 if start_fixture killed tear; then

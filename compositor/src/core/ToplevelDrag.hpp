@@ -22,20 +22,24 @@ namespace gf::toplevelDrag {
         bool   operator==(const Point&) const = default;
     };
 
-    // The protocol errors the spec mandates.
+    // The protocol errors the plugin raises: invalid_source only, which rests on facts the plugin holds (the live objects of a
+    // source, a set_selection request seen on the wire). The spec's toplevel_attached and ongoing_drag would rest on what the
+    // plugin infers of a drag from the events it observes (Hyprland 0.56.2 ends some drags with dnd_finished alone, or with no
+    // event at all), and a protocol error disconnects the whole client: every window of a browser closed when Chromium
+    // destroyed its object after a dnd_finished the plugin did not count as an end (audit 2026-11-30, 1.2). Where the spec
+    // would raise them, the plugin replaces the attachment or ends the drag instead (attach(), destroy()).
     enum class Error : uint8_t {
         None,
-        InvalidSource,    // xdg_toplevel_drag_manager_v1.error.invalid_source (0): the source has a live toplevel drag already
-        ToplevelAttached, // xdg_toplevel_drag_v1.error.toplevel_attached (0): attach while a toplevel that has its role is attached
-        OngoingDrag,      // xdg_toplevel_drag_v1.error.ongoing_drag (1): destroy after start_drag, before the drag ended
+        InvalidSource, // xdg_toplevel_drag_manager_v1.error.invalid_source (0): the source has a live toplevel drag already
     };
 
     // The drag of the object's wl_data_source.
     enum class Phase : uint8_t {
         Waiting,  // created; wl_data_device.start_drag naming its source not seen yet
-        Dragging, // start_drag seen; neither dnd_drop_performed nor cancelled yet (the pointer may be released already: Hyprland
-                  // 0.56.2 sends dnd_drop_performed only when the target finishes, see release())
-        Ended,    // dropped, cancelled or the source gone: nothing moves any more (a source makes one drag)
+        Dragging, // start_drag seen; no end yet (the pointer may be released already: Hyprland 0.56.2 sends dnd_drop_performed
+                  // only when the target finishes, see release())
+        Ended,    // dropped, finished, cancelled, the source or Hyprland's drag gone, or the object destroyed by its client:
+                  // nothing moves and no pointer motion is held back any more (a source makes one drag)
     };
 
     // How the drag ended, as observed.
@@ -43,6 +47,13 @@ namespace gf::toplevelDrag {
         DropPerformed, // wl_data_source.dnd_drop_performed
         Cancelled,     // wl_data_source.cancelled
         SourceGone,    // the wl_data_source was destroyed (undefined by the spec while attached), or Hyprland's drag ended unseen
+                       // (Hyprland 0.56.2 ends a drop onto an XWayland window with no event to the source, DataDevice.cpp
+                       // dropDrag)
+        Finished,      // wl_data_source.dnd_finished alone: Hyprland 0.56.2 sends only that when the target destroys its offer
+                       // without wl_data_offer.finish (~CWLDataOfferResource) and for a drop onto an XWayland window (XWM.cpp,
+                       // XdndFinished); Chromium destroys its object on it
+        ClientEnded,   // the client destroyed the object while the drag runs here: for the client the drag is over (Chromium
+                       // does so on dnd_finished, on cancelled, and when a window of the drag goes)
     };
 
     // What the end does to the attached window.
@@ -52,8 +63,9 @@ namespace gf::toplevelDrag {
     };
 
     // A drag that the pointer's release ended is a drop, also when Hyprland cancels it because no client accepted it (a
-    // window released over the desktop) or when the target cancels after the release; a cancel without that release (Escape,
-    // the client, the source gone) is not.
+    // window released over the desktop), when the target cancels or finishes after the release, or when the client ends it
+    // after the release; an end without that release (Escape, the client, the source gone, a lone dnd_finished) is not: the
+    // window stays where it is and nothing tiles. dnd_drop_performed is a drop whatever came before.
     Outcome outcomeOf(EndKind kind, bool releaseSeen);
 
     // One step of the window following the pointer.
@@ -81,12 +93,15 @@ namespace gf::toplevelDrag {
 
         // xdg_toplevel_drag_v1.attach. `mapped`: the toplevel is mapped now. A toplevel mapped later is placed at the pointer
         // minus the client's offset; one mapped already keeps the point the pointer holds (holdAt at the attach, else measured
-        // at its first step: it does not jump). ToplevelAttached while a toplevel is attached (the same one included); nothing
-        // changes then.
-        Error attach(Id toplevel, bool mapped, int32_t xOffset, int32_t yOffset);
+        // at its first step: it does not jump). Never a protocol error (Error above): while another toplevel is attached, the
+        // new one replaces it and the one it replaced is returned (the glue detaches it, as at an unmap); the same toplevel
+        // again changes nothing. nullopt when nothing was replaced.
+        std::optional<Id> attach(Id toplevel, bool mapped, int32_t xOffset, int32_t yOffset);
 
-        // xdg_toplevel_drag_v1.destroy: OngoingDrag while the drag runs (accepted before start_drag and after the end).
-        Error destroy() const;
+        // xdg_toplevel_drag_v1.destroy. Never a protocol error (Error above): while the drag runs here, the client's destroy
+        // ends it (EndKind::ClientEnded) and the End is returned as end() returns it; before start_drag or after the end,
+        // nullopt. Either way the object goes.
+        std::optional<End> destroy();
 
         // wl_data_device.start_drag named this object's source and Hyprland's drag runs. False (nothing changes) unless Waiting.
         bool start();
@@ -105,15 +120,20 @@ namespace gf::toplevelDrag {
 
         // Hyprland 0.56.2 sends wl_data_source.cancelled without dnd_drop_performed first for a drop nobody accepted, and for
         // one whose target finished without receiving (Chromium's tab drag); Chromium reads a cancel without a drop as Escape
-        // and puts the tab back (wayland_window_drag_controller.cc HandleDragEnd, HandleDropAndResetState). The core protocol
-        // sends dnd_drop_performed when the user performs the drop, cancelled possibly after it. Called as Hyprland's
-        // cancelled for this source is being sent: true once when the drag was released and no dnd_drop_performed went to the
-        // source yet; the glue then sends dnd_drop_performed first. Never for a cancel without a release (Escape: a revert).
-        bool dropBeforeCancel();
+        // and puts the tab back (wayland_window_drag_controller.cc HandleDragEnd, HandleDropAndResetState). It sends
+        // dnd_finished alone for a target that destroyed its offer without finish and for a drop onto an XWayland window. The
+        // core protocol sends dnd_drop_performed when the user performs the drop, then cancelled or dnd_finished. Called as
+        // Hyprland's cancelled or dnd_finished for this source is being sent: true once when the drag was released and no
+        // dnd_drop_performed went to the source yet; the glue then sends dnd_drop_performed first. Never for an end without a
+        // release (Escape: a revert), nor after the drag ended here: a drop onto an XWayland window ends unseen at the release
+        // (Hyprland 0.56.2 clears its drag with no event), and its late dnd_finished (XdndFinished) reaches the client alone,
+        // which Chromium reads as a completed drop.
+        bool dropBeforeEnd();
 
         // The drag ended. Dragging: Ended, with the outcome (outcomeOf with the release seen) and the toplevel that followed
         // the pointer, unless the release placed it already (it is detached). Waiting (a source cancelled before its drag
-        // began): Ended, nullopt. Ended: nullopt.
+        // began): Ended, nullopt. Ended: nullopt. Afterwards nothing follows and nothing is excluded: the glue holds back no
+        // pointer motion for this drag any more.
         std::optional<End> end(EndKind kind);
 
         // The attached toplevel mapped (another toplevel: nothing).
@@ -230,7 +250,7 @@ namespace gf::toplevelDrag {
     Target pickTarget(ITargetScene& scene, Id dragged);
 
     // One live toplevel-drag object per wl_data_source (invalid_source while it lives; a source whose object is destroyed may
-    // get another one, as KWin allows).
+    // get another one, as KWin allows). Facts, not inferences: the objects and the sources are the client's live resources.
     class CSources {
       public:
         // InvalidSource when `source` has a live object already (nothing changes then).
