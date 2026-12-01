@@ -1148,7 +1148,11 @@ screen): NOT VERIFIED.
 - Lid: one binding, `switch:on:Lid Switch` in `config/hypr/grassfield/system.lua` (real session only, `locked = true`) →
   `/usr/lib/grassfield/grassfield-lid closed`, which first sends `qs ipc -p /usr/share/grassfield/shell call lock lid` on every close
   (it decides nothing about locking; it only switches the laptop panel off and on for clamshell mode,
-  `tests/shell/lid.sh`). `Lock.lockOnLid()` locks at
+  `tests/shell/lid.sh`). Clamshell mode is a state (audit G4): every decision applies it again (`hl.monitor({ output =
+  <panel>, disabled = true })`, idempotent), `system.lua` keeps the panel named by the marker off at each parse (a
+  configuration reload no longer lights it) and runs `reconcile` after each reload, the monitor events settle 1.5 s before
+  a decision (a display gone for a moment during a resume no longer ends clamshell mode), and the panel comes back with
+  `disabled = false` on its rule plus Settings > Displays' rules again, never a configuration reload. `Lock.lockOnLid()` locks at
   once, whether or not logind suspends (`HandleLidSwitchExternalPower=ignore`, a docked lid, a failed suspend), except
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
   `VGA-n`, `TV-n`, `USB-n`; the built-in panel, headless and nested outputs do not count), as macOS and Omarchy's
