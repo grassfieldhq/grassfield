@@ -529,6 +529,7 @@
  {"path": "tests/shell/screenshot_package.sh", "layer": "logic"},
  {"path": "tests/shell/app_rules.sh", "layer": "logic"},
  {"path": "tests/shell/compositor_rebuild.sh", "layer": "logic"},
+ {"path": "tests/shell/forward_release.sh", "layer": "logic"},
  {"path": "tests/shell/qt_platform_theme.sh", "layer": "logic"},
  {"path": "tests/shell/cursor_env.sh", "layer": "logic"},
  {"path": "tests/shell/session_end.sh", "layer": "logic"},

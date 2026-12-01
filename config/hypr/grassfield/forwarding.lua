@@ -9,17 +9,76 @@ local function bind(keys, description, dispatcher, opts)
   hl.bind(keys, dispatcher, opts)
 end
 
+-- A forwarded key's release survives a config reload (audit 2026-11-30, G5). Hyprland drops every hl.timer of the old Lua
+-- state at a reload (0.56.2 CConfigManager::reinitLuaState, cleanTimers), so a reload within the 50 ms between a key-down
+-- and its scheduled key-up left the synthetic key pressed in the client, which repeated it until another key came. Each
+-- key waiting for its release is listed in a file of this Hyprland instance under XDG_RUNTIME_DIR, written only when that
+-- list changes (a held repeating key keeps it as it is); the next parse, the reload's own, sends those releases and removes
+-- the file. Nothing in verify mode (Hyprland --verify-config parses this config with a running instance's signature) nor
+-- without XDG_RUNTIME_DIR or a signature.
+local held_path = (function()
+  local dir, sig = os.getenv("XDG_RUNTIME_DIR"), os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+  if not dir or dir == "" or type(sig) ~= "string" then return nil end
+  local id = sig:gsub("[^%w_]", "")
+  if id == "" then return nil end
+  local ok, compositor = pcall(require, "grassfield.compositor")
+  if not ok or type(compositor) ~= "table" or type(compositor.verifying) ~= "function" or compositor.verifying() then return nil end
+  return dir .. "/grassfield-forward-held-" .. id
+end)()
+local held = {} -- "mods\tkey" -> number of key-ups still scheduled
+local known = {} -- every chord forward() can press: the only ones a dropped release is sent for
+
+local function record_held()
+  if not held_path then return end
+  local lines = {}
+  for id in pairs(held) do lines[#lines + 1] = id end
+  if #lines == 0 then
+    os.remove(held_path)
+    return
+  end
+  table.sort(lines)
+  local f = io.open(held_path, "w")
+  if f then
+    f:write(table.concat(lines, "\n"), "\n")
+    f:close()
+  end
+end
+
 -- Hyprland sends the chord to the focused surface itself (a window or a layer-shell panel such as Search) with explicit
 -- modifiers, so the physically held Alt or Super does not merge into it, and the chord does not run through the binds again
 -- (CTRL+LEFT in bindings.lua is a Spaces bind). The down/up split
 -- follows Omarchy's universal clipboard (default/hypr/bindings/clipboard.lua): one send_shortcut can leave synthetic key
 -- state stuck (https://github.com/hyprwm/Hyprland/discussions/14099).
 local function forward(mods, key)
+  local id = mods .. "\t" .. key
+  known[id] = { mods = mods, key = key }
   return function()
     hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "down" }))
+    local first = not held[id]
+    held[id] = (held[id] or 0) + 1
+    if first then record_held() end
     hl.timer(function()
       hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "up" }))
+      local left = (held[id] or 1) - 1
+      held[id] = left > 0 and left or nil
+      if left <= 0 then record_held() end
     end, { timeout = 50, type = "oneshot" })
+  end
+end
+
+-- The releases a reload dropped (see held_path above), sent at the end of the parse, once every chord is known.
+local function release_dropped()
+  if not held_path then return end
+  local f = io.open(held_path, "r")
+  if not f then return end
+  local text = f:read("a") or ""
+  f:close()
+  os.remove(held_path)
+  for line in text:gmatch("[^\n]+") do
+    local chord = known[line]
+    if chord then
+      hl.dispatch(hl.dsp.send_key_state({ mods = chord.mods, key = chord.key, state = "up" }))
+    end
   end
 end
 
@@ -144,7 +203,10 @@ bind("SUPER + SHIFT + DOWN", "Select to the end of the document", forward("CTRL 
 
 -- Command+Backspace deletes to the start of the line: select to it (Shift+Home), then Backspace, as two chords. The second
 -- goes right after the first one's key-up (50 ms, forward above): a longer wait only lets typed keys land between the two.
+local select_to_line_start, delete_back = forward("SHIFT", "Home"), forward("", "BackSpace")
 bind("SUPER + BACKSPACE", "Delete to the beginning of the line", function()
-  forward("SHIFT", "Home")()
-  hl.timer(forward("", "BackSpace"), { timeout = 60, type = "oneshot" })
+  select_to_line_start()
+  hl.timer(delete_back, { timeout = 60, type = "oneshot" })
 end)
+
+release_dropped()
