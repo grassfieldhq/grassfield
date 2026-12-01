@@ -72,6 +72,11 @@ namespace gf::gfc {
     // its new box at once, not through the 300 ms windowsMove animation over its opening (the window is not seen growing or
     // sliding out from under the menu bar)
     inline constexpr std::string_view kLuaSettle = "settle";
+    // hl.plugin.grassfield.monitors_reapply(name) (feature monitor-reapply; audit 2026-11-30, 2.1-2.3): the monitor's rule
+    // applied again from scratch and its output really turned on again, as at Hyprland's return from another VT; name nil or
+    // "" = every monitor; an unknown name changes nothing. Returns true when it scheduled a reapply; a `monitor-reapplied`
+    // event per monitor (monitorReappliedJson) follows (core/MonitorReapply.hpp, docs/specs/compositor.md "Monitor reapply").
+    inline constexpr std::string_view kLuaMonitorsReapply = "monitors_reapply";
     // `hyprctl grassfield-tiling`: the tiling state (the `tiling` event is only a change notice, ADR-0036).
     inline constexpr std::string_view kHyprctlTilingCommand = "grassfield-tiling";
 
@@ -162,6 +167,9 @@ namespace gf::gfc {
     // off moves with the pointer, drops back into a tab strip and tiles like any dragged window. Informational: the shell needs
     // nothing; advertised while the global is up.
     inline constexpr std::string_view kFeatureToplevelDrag = "toplevel-drag";
+    // hl.plugin.grassfield.monitors_reapply(name) and its monitor-reapplied events (audit 2026-11-30, 2.1-2.3): the shell's
+    // recovery of an output left black after a wake, a DPMS on or a hotplug. Advertised while the verb is registered.
+    inline constexpr std::string_view kFeatureMonitorReapply = "monitor-reapply";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 
     // The advertised list, in a stable order: decorations, then minimize, config, appmenu, overview, desktop-focus and
@@ -169,12 +177,13 @@ namespace gf::gfc {
     // overview-focus, minimize-effect, window-tiling with zoom-fill, layer-pointer, appearance, client-chrome, frame-times, keyboard-focus,
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
-    // tiling-split-titles), toplevel-drag.
+    // tiling-split-titles), toplevel-drag, monitor-reapply.
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
-                                           bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false);
+                                           bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
+                                           bool monitorReapply = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).
@@ -229,6 +238,13 @@ namespace gf::gfc {
     // never sends it and the menu bar keeps its own auto-hide.
     // {"v":"gfc/1","type":"titlebar-reveal","output":"<name>","revealed":true}
     std::string titlebarRevealJson(std::string_view output, bool revealed);
+
+    // monitors_reapply applied the monitor's rule again (feature monitor-reapply), one event per monitor (no event grows with
+    // the number of monitors, ADR-0007): `monitor` its name (at most 64 characters of [A-Za-z0-9._-]), `dpms` true when its
+    // output also got a forced DPMS-on commit (Hyprland believed it on). Posted once Hyprland ran the reapply; a request that
+    // names no monitor posts none.
+    // {"v":"gfc/1","type":"monitor-reapplied","monitor":"DP-3","dpms":true}
+    std::string monitorReappliedJson(std::string_view monitor, bool dpms);
 
     // The line a socket2 subscriber receives for a given payload (without the trailing newline).
     std::string socket2Line(std::string_view json);

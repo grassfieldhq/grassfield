@@ -13,6 +13,7 @@
 #include "Ipc.hpp"
 #include "LayerPointer.hpp"
 #include "Minimize.hpp"
+#include "MonitorReapply.hpp"
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
@@ -283,6 +284,7 @@ namespace {
         step("tiling", [] { gf::tiler::stop(); });                 // records forgotten, its callback removed, "unavailable" posted
         step("cursor refresh", [] { gf::cursorRefresh::stop(); }); // trailing-refresh timer removed (its callback is in this library)
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
+        step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
         step("appmenu", [] { gf::appmenuServer::stop(); }); // no wl_resource may point into this library after dlclose
         step("events", [] { gf::ipc::stopEvents(); });      // after the appmenu clears: waiting events posted, timer removed
         step("ipc", [] { gf::ipc::unregisterAll(); });
@@ -470,6 +472,12 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             gf::guarded("toplevel drag rollback", [] { gf::toplevelDrag::stop(); });
             gf::log(Log::WARN, "toplevel drag global failed to start; toplevel-drag not advertised");
         }
+        // Optional feature (audit 2026-11-30, 2.1-2.3): without it monitor-reapply is not advertised and the shell recovers a
+        // black output with Hyprland's own commands. Before registerAll: the verb registers only when this is ready.
+        bool monitorReapplyOk = false;
+        gf::guarded("monitors reapply start", [&] { monitorReapplyOk = gf::monitorReapply::start(); });
+        if (!monitorReapplyOk)
+            gf::guarded("monitors reapply rollback", [] { gf::monitorReapply::stop(); });
         if (!gf::ipc::registerAll())
             gf::log(Log::WARN, "some IPC entry points failed to register");
         // ADR-0036 D78: window-tiling is known now; client-chrome windows' own maximize becomes the plugin's Zoom (Fill).

@@ -36,6 +36,7 @@ namespace gf::events {
         Tiling,          // id 0 (a change notice: the latest generation wins)
         TileHover,       // id 0 (one zoom light hovered at a time: the latest state wins)
         TitlebarReveal,  // id: a hash of the output's name (revealed / away: two values of one state per output)
+        MonitorReapplied, // id: a hash of the monitor's name (one event per monitor reapplied)
     };
 
     struct Key {
