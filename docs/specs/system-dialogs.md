@@ -315,7 +315,14 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
 - SP1 the stand-ins print exactly the grammar of ADR-0035 D-6 and nothing else on stdout; a cancel prints nothing.
 - SP2 one-time channel: the stand-in creates a Unix socket with a random 128-bit name under
   `$XDG_RUNTIME_DIR/grassfield/picker/` (directory 0700, socket 0600) and a random request id, calls `picker request <id>
-  <path>`, and removes the socket file on every exit. The shell answers `accepted`, `busy` or `locked` within 1 s.
+  <path>`, and removes the socket file on every exit. The shell answers `accepted`, `busy` or `locked` within 8 s.
+- SP2c the stand-in's waits on its helpers (`qs ipc` for the request, `hyprctl -j monitors`, the unit's MainPID from
+  `systemctl`) are each bounded at 8 s (`ACK_SECONDS`; stability audit of 2026-11-30, G3: 23-41 ms idle, 212 ms measured
+  under load, and the first bound of 1 s cut a loaded session's shares). A wait that runs out, or a shell that hangs up or
+  goes silent before any answer, still cancels (SP2b, SP5) but never silently: the user gets the notice "Screen sharing did
+  not start" / "The desktop took too long to answer. Try again." (`org.freedesktop.Notifications.Notify` through
+  `/usr/bin/busctl --user --auto-start=no`, never starting a server; translated in the stand-in's own catalog). The user's
+  Cancel, the shell's `busy` or `locked`, and a lock seen by Hyprland or the marker stay silent.
 - SP2a only the shell takes the request (rc7 audit R7-SEC-02 and its security review): a connection is taken only from a
   peer that runs as the user, in `grassfield-shell.service` under the user's own manager, only slices between, and that is
   that unit's main process as systemd says at check time (`systemctl --user show --property=MainPID`, over the manager's
@@ -354,7 +361,8 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   `unlocked sleeps=<n>` is unlocked, and only while `<n>` is the machine's count of suspends or that count cannot be read) and
   the shell answers `locked`; either
   way the request is cancelled and no picker shows, Grassfield's or stock. Every error counts as locked: `hyprctl` failing or
-  silent for 1 s, output that is not the expected JSON, no monitor, a marker file that exists but cannot be read.
+  silent for 8 s (then with SP2c's notice), output that is not the expected JSON, no monitor, a marker file that exists but
+  cannot be read.
 - SP6 the panel: tabs "Entire Screen" (one live thumbnail per display, the display's name), "Window" (live thumbnails of the
   windows in `XDPH_WINDOW_SHARING_LIST`, grouped by app, title under each, protected windows greyed with "This window can't be
   shared"), "Selection" (crosshair, region relative to its display); the heading "An app wants to share your screen." (the
@@ -366,7 +374,7 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
 - SP8 the recording indicator in the menu bar while an app shares through the portal (xdph's PipeWire streams, ADR-0035 7-9:
   Hyprland's screencast event comes from every capture, the shell's thumbnails too); its menu says what is shared (the
   picker's choice for that stream when it made one), not which app shares it.
-- SP9 no acknowledgement within 1 s and the session not locked: the stand-in removes the socket file, then execs the stock
+- SP9 no acknowledgement within 8 s and the session not locked: the stand-in removes the socket file, then execs the stock
   picker (a late `accepted` finds no socket and shows nothing).
 
 ### Acceptance criteria
@@ -378,7 +386,11 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   `accepted` after the stand-in fell back → the fake shell's connection fails and no panel is shown; a connected fake shell
   that stops writing → nothing printed within 15.5 s; the fake shell's panel closes when the stand-in exits.
 - A-SP3 (L0) locked: with a fake `hyprctl` reporting LOCK, failing, hanging, printing garbage or listing no monitor, and with an
-  unreadable marker, the stand-in prints nothing and starts nothing.
+  unreadable marker, the stand-in prints nothing and starts nothing; only the hang posts SP2c's notice.
+- A-SP2c (L0, G3) a shell that answers in 2.5 s and a `hyprctl` that answers in 2.5 s still give Grassfield's picker and the
+  share; a wait past the bound, an `accepted` with no connection, a refused peer, a shell that hangs up or goes silent each
+  post the notice once (English, and French under `GRASSFIELD_LANG=fr`); the user's Cancel, `busy`, `locked` and a lock
+  post none (`tests/shell/share_picker.sh`).
 - A-SP4 (L1) Chromium "Share screen" in a nested session: the panel shows, a window share streams that window (screenshot of
   the receiving tab), the indicator appears and goes away when the share stops.
 - A-SP5 (L1) two displays: a `region:` selection on the second display streams the selected area (coordinates relative to
@@ -1151,9 +1163,11 @@ apply to every app.
 - AP2b the backend's unit clears `GTK_USE_PORTAL` and `QT_QPA_PLATFORMTHEME`, and `grassfield-shell.service` clears
   `GTK_USE_PORTAL`, so neither waits on the portal at start (ADR-0035 D-4); the shell gives `GTK_USE_PORTAL=1` back to every
   app it starts when `env-grassfield` recorded `GRASSFIELD_APPS_GTK_USE_PORTAL=1` (`Mode.appsGtkPortal`, decision 2b-12).
-  `autostart.lua` starts the backend without waiting for it, and its unit gives a start 5 s; the frontend's unit wants the
-  backend and starts after it (packaged drop-in, decision 2b-14), since the frontend makes its backend proxies once, when it
-  starts.
+  `autostart.lua` starts the backend without waiting for it, and its unit gives a start 30 s (5 s until the stability audit
+  of 2026-11-30, G5: a busy login timed out a backend that was only slow, and the frontend left it out for the session); the
+  frontend's unit wants the backend and starts after it (packaged drop-in, decision 2b-14), since the frontend makes its
+  backend proxies once, when it starts, and the drop-in first waits, 20 s at most, while the backend is still activating (a
+  restart after a failed start, which no start job orders); a backend that runs, is skipped or gave up is not waited for.
 - AP3 `env-grassfield`, when the routing file is readable: `/usr/share/grassfield/xdg` first in `XDG_DATA_DIRS` (once, the
   list or its default kept), `GTK_USE_PORTAL=1`, and `portals` added once to `GDK_DEBUG` (plain GTK 4 apps outside a sandbox
   read the portal only with it; decision 2b-1); never `GTK_THEME`.

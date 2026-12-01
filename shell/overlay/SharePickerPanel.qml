@@ -4,6 +4,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import "../services/SharePicker.js" as Logic
@@ -35,7 +36,7 @@ Dialog {
     // rule, AccessAlert.qml): keys typed for another window when it appears (Up then Return in a terminal) and clicks choose
     // and share nothing. Esc and Cancel always cancel.
     property bool armed: false
-    readonly property var screens: Quickshell.screens
+    readonly property var screens: Screens.list
     readonly property var windows: Logic.ordered(SharePicker.windows, appId => Apps.nameFor(appId))
     readonly property var tiles: root.tab === "window" ? root.windows : root.screens
     readonly property int current: Logic.indexOfKey(root.tab, root.tiles, root.chosen)

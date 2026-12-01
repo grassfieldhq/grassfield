@@ -645,8 +645,9 @@ def crash_details(rows):
 
 # ---- journal ---------------------------------------------------------------------------------------------------------
 
-# The liveness probe's routine runs (grassfield-shell-watchdog.service every 30 s): the user manager's lines that say it ran
-# and ended well. The probe's own lines (a miss, a kill) and any failure of its unit are kept.
+# The liveness probe's routine runs: the user manager's lines that say it ran and ended well. Since the stability audit of
+# 2026-11-30 the probe is one long-lived process (started 30 s after it stops), so there are few such lines; a journal of an
+# older version still has one run every 30 s. The probe's own lines (a miss, a kill) and any failure of its unit are kept.
 PROBE_ROUTINE = re.compile(r"^\S+ \S+ systemd\[\d+\]: (?:(?:Starting|Started|Finished) Grassfield shell liveness probe\b.*"
                            r"|grassfield-shell-watchdog\.service: (?:Deactivated successfully|Consumed .*)\.?)$")
 
@@ -886,7 +887,7 @@ ISO_STAMP = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:[.,]\d+)?(Z|[+-]\d\
 # The known killers, by the trace each leaves in the journal around the signal.
 KILLERS = (
     (re.compile(r"grassfield-shell-watchdog\S*: .*(?:SIGKILL|the kill failed)"),
-     "the liveness probe (grassfield-shell-watchdog): the shell had not answered its question three times in a row"),
+     "the liveness probe (grassfield-shell-watchdog): the shell or the security process had stopped writing its beat for over a minute"),
     (re.compile(r"(?i)killed by the OOM killer|result 'oom-kill'"),
      "a memory limit: the unit's MemoryMax= reached, or the kernel's OOM killer chose a process of the unit"),
     (re.compile(r"(?i)out of memory: kill|oom-kill:|invoked oom-killer|memory cgroup out of memory"),

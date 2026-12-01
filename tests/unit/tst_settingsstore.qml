@@ -363,7 +363,7 @@ TestCase {
     function test_storeWritesWhatWaitsWhenItGoes() {
         const backend = createTemporaryObject(fakeBackend, testCase, {text: '{"version":1}', exists: true});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ConfigStore.qml"));
-        const store = comp.createObject(testCase, {backend: backend});
+        const store = createTemporaryObject(comp, testCase, {backend: backend});
         store.setSoon("material.transparency", 0.3);
         store.setSoon("material.transparency", 0.7);
         compare(backend.writes, 1);

@@ -761,23 +761,31 @@ TEST_F(FileOps, AChangeInTheHomeTrashTellsTheTrashListingsAtOnceAndKeepsTellingD
     EXPECT_TRUE(waitFor([&told] { return told > 0; }, 3000)) << "a removal outside Files reaches the Trash listings";
     EXPECT_TRUE(waitFor([places] { return places->trashEmpty(); }, 3000));
 
-    // A save elsewhere in the configuration folder (watched only for trashrc being replaced) never lists the Trash again.
+    // A save elsewhere (the configuration folder, where KIO keeps trashrc, or the data folder) never lists the Trash again.
     told = 0;
     const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const QString data = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
     for (int i = 0; i < 5; ++i) {
         write(config + QStringLiteral("/unrelated-%1.conf").arg(i));
+        write(data + QStringLiteral("/unrelated-%1.data").arg(i));
         QDeadlineTimer pause(80);
         while (!pause.hasExpired())
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
     }
     waitFor([] { return false; }, 600);
-    EXPECT_EQ(told, 0) << "an unrelated save in the configuration folder told the Trash listings " << told << " times";
-    EXPECT_TRUE(PlacesModel::trashListingPath(QStringLiteral("/h/.local/share/Trash/files"), QStringLiteral("/h/.local/share/Trash/files"), QStringLiteral("/h/.config/trashrc")));
-    EXPECT_TRUE(PlacesModel::trashListingPath(QStringLiteral("/h/.local/share/Trash"), QStringLiteral("/h/.local/share/Trash/files"), QStringLiteral("/h/.config/trashrc")));
-    EXPECT_TRUE(PlacesModel::trashListingPath(QStringLiteral("/h/.config/trashrc"), QStringLiteral("/h/.local/share/Trash/files"), QStringLiteral("/h/.config/trashrc")));
-    EXPECT_FALSE(PlacesModel::trashListingPath(QStringLiteral("/h/.config"), QStringLiteral("/h/.local/share/Trash/files"), QStringLiteral("/h/.config/trashrc")));
-    for (int i = 0; i < 5; ++i)
+    EXPECT_EQ(told, 0) << "an unrelated save told the Trash listings " << told << " times";
+    const QString home = QStringLiteral("/h/.local/share/Trash/files");
+    const QStringList volumes{QStringLiteral("/run/media/h/STICK/.Trash-1000/files")};
+    EXPECT_TRUE(PlacesModel::trashListingPath(QStringLiteral("/h/.local/share/Trash/files"), home, volumes));
+    EXPECT_TRUE(PlacesModel::trashListingPath(QStringLiteral("/h/.local/share/Trash"), home, volumes));
+    EXPECT_TRUE(PlacesModel::trashListingPath(QStringLiteral("/run/media/h/STICK/.Trash-1000/files"), home, volumes));
+    EXPECT_FALSE(PlacesModel::trashListingPath(QStringLiteral("/h/.config/trashrc"), home, volumes)) << "KIO's record is not a trash";
+    EXPECT_FALSE(PlacesModel::trashListingPath(QStringLiteral("/h/.local/share"), home, volumes));
+    EXPECT_FALSE(PlacesModel::trashListingPath(QStringLiteral("/run/media/h/STICK"), home, volumes));
+    for (int i = 0; i < 5; ++i) {
         QFile::remove(config + QStringLiteral("/unrelated-%1.conf").arg(i));
+        QFile::remove(data + QStringLiteral("/unrelated-%1.data").arg(i));
+    }
 
     // A long stream of changes (an item every 40 ms for 1.2 s): the listings are told during the stream, not only after it.
     told = 0;

@@ -429,23 +429,29 @@ bool isDisplayTrialId(const QString &id)
 bool isDisplayLine(const QString &line)
 {
     const QStringList f = line.split(QLatin1Char('\t'));
-    if (f.size() != 6 || f.at(0) != QLatin1String("v1") || !f.at(1).startsWith(QLatin1String("desc:")))
+    if (f.size() != 6 || f.at(0) != QLatin1String("v1"))
         return false;
-    const QString desc = f.at(1).mid(5);
-    if (desc.isEmpty() || desc.toUtf8().size() > 160)
+    if (f.at(1).startsWith(QLatin1String("desc:"))) {
+        const QString desc = f.at(1).mid(5);
+        if (desc.isEmpty() || desc.toUtf8().size() > 160)
+            return false;
+        for (const QChar c : desc) {
+            if (c.unicode() < 0x20 || c.unicode() == 0x7f)
+                return false;
+        }
+    } else if (!f.at(1).startsWith(QLatin1String("output:")) || !isConnectorName(f.at(1).mid(7))) {
         return false;
-    for (const QChar c : desc) {
-        if (c.unicode() < 0x20 || c.unicode() == 0x7f)
+    }
+    if (f.at(2) != QLatin1String("preferred")) {
+        static const QRegularExpression mode(QRegularExpression::anchoredPattern(QStringLiteral("([0-9]{1,5})x([0-9]{1,5})@([0-9]{1,4})(\\.[0-9]{1,3})?")));
+        const QRegularExpressionMatch m = mode.match(f.at(2));
+        if (!m.hasMatch())
+            return false;
+        const int w = m.captured(1).toInt(), h = m.captured(2).toInt();
+        const double hz = (m.captured(3) + m.captured(4)).toDouble();
+        if (w < 1 || w > 16384 || h < 1 || h > 16384 || hz < 1 || hz > 1000)
             return false;
     }
-    static const QRegularExpression mode(QRegularExpression::anchoredPattern(QStringLiteral("([0-9]{1,5})x([0-9]{1,5})@([0-9]{1,4})(\\.[0-9]{1,3})?")));
-    const QRegularExpressionMatch m = mode.match(f.at(2));
-    if (!m.hasMatch())
-        return false;
-    const int w = m.captured(1).toInt(), h = m.captured(2).toInt();
-    const double hz = (m.captured(3) + m.captured(4)).toDouble();
-    if (w < 1 || w > 16384 || h < 1 || h > 16384 || hz < 1 || hz > 1000)
-        return false;
     static const QRegularExpression pos(QRegularExpression::anchoredPattern(QStringLiteral("(-?[0-9]{1,5})x(-?[0-9]{1,5})")));
     const QRegularExpressionMatch p = pos.match(f.at(3));
     if (!p.hasMatch() || std::abs(p.captured(1).toInt()) > 32768 || std::abs(p.captured(2).toInt()) > 32768)

@@ -885,6 +885,7 @@ QObject *FilesApp::createFolderModel(QObject *parent)
     connect(model, &FolderModel::applicationsListed, this, [this](const QVariantMap &paths, const QVariantMap &names) { m_applicationPaths = paths; m_applicationNames = names; });
     connect(this, &FilesApp::tagsChanged, model, &FolderModel::tagsChanged);
     connect(m_places, &PlacesModel::trashChanged, model, &FolderModel::trashChanged);
+    connect(m_places, &PlacesModel::mountsChanged, model, &FolderModel::mountsChanged);
     model->setStyleStore(&m_folderStyles);
     model->setCutUrls(m_cutUrls);
     connect(this, &FilesApp::cutUrlsChanged, model, [this, model] { model->setCutUrls(m_cutUrls); });
@@ -954,7 +955,13 @@ QString FilesApp::uriList(const QList<QUrl> &urls) const
 
 bool FilesApp::sameUrl(const QUrl &a, const QUrl &b) const
 {
-    return a.isValid() && a.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments) == b.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
+    const auto clean = [](const QUrl &u) { return NavLogic::canonicalUrl(u).adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments); };
+    return a.isValid() && clean(a) == clean(b);
+}
+
+QUrl FilesApp::canonicalUrl(const QUrl &url) const
+{
+    return NavLogic::canonicalUrl(url);
 }
 
 bool FilesApp::isDirectChild(const QUrl &parent, const QUrl &child) const
@@ -984,7 +991,8 @@ QUrl FilesApp::locationUrl(const QString &text, const QUrl &base) const
     else if (t.startsWith(QLatin1Char('/')))
         path = t;
     else if (t.contains(QLatin1String(":/")) || t.endsWith(QLatin1Char(':'))) {
-        QUrl url(t.endsWith(QLatin1Char(':')) ? t + QLatin1Char('/') : t);
+        // trash:/// (as gio writes it) is trash:/ (NavLogic::canonicalUrl).
+        const QUrl url = NavLogic::canonicalUrl(QUrl(t.endsWith(QLatin1Char(':')) ? t + QLatin1Char('/') : t));
         if (url.isLocalFile())
             path = url.toLocalFile();
         else
@@ -2062,6 +2070,8 @@ void FilesApp::trash(const QList<QUrl> &urls)
     KIO::CopyJob *job = KIO::trash(urls, KIO::HideProgressInfo);
     attachDelegate(job);
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Trash, urls, QUrl(QStringLiteral("trash:/")), job);
+    // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
+    connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
     track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %1 items to the Trash…"), urls.size()));
 }
 
@@ -4392,9 +4402,17 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
             m_progressTimer.start();
     });
     followAmounts(job, job);
-    // A paste is a job of its own that forwards no amounts (KIO::PasteJob): the copy or move it runs inside does.
-    if (!qobject_cast<KIO::CopyJob *>(job))
+    // A paste is a job of its own that forwards no amounts (KIO::PasteJob): the copy or move it runs inside does. PasteJob says
+    // when it starts that job (copyJobStarted), however late: looking for it for a while missed a copy that a busy machine
+    // started after two seconds, and its window then showed no amounts at all. A paste that is a rename, or of data, has none.
+    if (auto *paste = qobject_cast<KIO::PasteJob *>(job)) {
+        connect(paste, &KIO::PasteJob::copyJobStarted, this, [this, tracked = QPointer<KJob>(job)](KIO::CopyJob *copy) {
+            if (tracked && copy && m_progress.contains(tracked))
+                followAmounts(tracked, copy);
+        });
+    } else if (!qobject_cast<KIO::CopyJob *>(job)) {
         forwardSubjobAmounts(job, 40);
+    }
     connect(job, &QObject::destroyed, this, [this, job] {
         m_progress.remove(job);
         publishJobs();

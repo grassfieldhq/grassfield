@@ -4,6 +4,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import qs.widgets
@@ -31,7 +32,7 @@ import "CenterLogic.js" as CenterLogic
 Variants {
     id: root
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type
@@ -248,7 +249,7 @@ Variants {
             // Where the list's viewport is in the window, read once per tick for every clipped surface (each region mapped
             // it again, every frame of a motion: audit note on the Center's regions).
             readonly property point viewport: {
-                hostItem.tick;
+                void hostItem.tick;
                 return list.mapToItem(null, 0, 0);
             }
 
@@ -336,7 +337,7 @@ Variants {
 
                     required property var modelData
                     readonly property rect box: {
-                        hostItem.tick;
+                        void hostItem.tick;
                         return hostItem.rectOf(region.modelData);
                     }
 

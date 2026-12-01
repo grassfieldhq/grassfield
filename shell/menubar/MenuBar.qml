@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Grassfield.Ui
+import qs.lib
 import qs.notifications
 import qs.platform
 import qs.platform.shortcuts
@@ -275,7 +276,7 @@ Scope {
     Variants {
         id: bars
 
-        model: Quickshell.screens
+        model: Screens.list
 
         // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
         // qmllint disable uncreatable-type
@@ -284,6 +285,9 @@ Scope {
             id: win
 
             required property ShellScreen modelData
+            // This bar's output; "" while a removed output takes the window down (its screen is null then: the bindings below
+            // read this, never `win.screen.name`, audit 2026-11-30 2.4).
+            readonly property string outputName: win.screen ? win.screen.name : ""
 
             // Gate P5: the first frame of this bar counts toward "grassfield-shell: usable" (platform/Usable.qml).
             UsableProbe {
@@ -328,24 +332,24 @@ Scope {
             // Over a full-screen window the bar is drawn on that window's content, not on the wallpaper the tone was measured on: the frosted band then (macOS does the same).
             // Reduce Transparency and Increase Contrast show the band too, as macOS does (ADR-0039 step 25): the opaque band under
             // the first, the frosted one under the second.
-            readonly property bool showBackground: Settings.menubarForScreen(win.screen.name).showBackground || BarTone.assistOf(win.screen.name) || win.fullscreen
+            readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || BarTone.assistOf(win.outputName) || win.fullscreen
                 || Appearance.reduceTransparency || Appearance.increaseContrast
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this
             // output's bar (BarTone, the macOS model): white text over a dark wallpaper, black over a light one, with a faint
             // shadow of the opposite colour (gate A2). On the material it is the appearance's text colour.
             // The glass band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
             // (BarHide.bandOnWallpaper); else the appearance's own material at the worst case (Appearance.barBand).
-            readonly property var bandRange: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.screen.name) : null
-            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.screen.name))
+            readonly property var bandRange: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null
+            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName))
             // Without a measured strip (the artwork, a colour, a picture the bar's tone was not measured on) the band is the
             // appearance's menu glass over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
             // nothing else lies behind it, windows open below it or not. It took Appearance's backdrop of the output before, which is
             // known only while the output shows no window, so a display with a window open drew the band at the worst case,
             // nearly opaque, and a bare one translucent (owner 2026-11-07, "not translucent on every display"). Unknown wallpaper,
             // a bar over windows or a full-screen window: null, the worst case.
-            readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.screen.name, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null
+            readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.outputName, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null
             readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.glassAlphaOver("menu", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)
-            readonly property bool darkTone: BarTone.toneOf(win.screen.name) === "dark"
+            readonly property bool darkTone: BarTone.toneOf(win.outputName) === "dark"
             readonly property var barPalette: darkTone ? Appearance.lightColors : Appearance.darkColors
             readonly property var foreground: Appearance.barForeground(showBackground, band, darkTone)
             readonly property color barText: foreground.text
@@ -534,13 +538,13 @@ Scope {
             // Auto-hide (macOS "Automatically hide and show the menu bar", BarHide.js): the Dock's state machine (AutoHide.js) per
             // output. The bar window keeps its size; only the content slides, and only the edge strip takes input while it is
             // away. Over a full-screen window it sits on the overlay layer (Hyprland draws full-screen windows above the top layer).
-            readonly property string hideMode: BarHide.normalize(Settings.menubarForScreen(win.screen.name).autoHide)
-            readonly property bool fullscreen: Compositor.fullscreenOn(win.screen.name, Compositor.topologyRevision)
+            readonly property string hideMode: BarHide.normalize(Settings.menubarForScreen(win.outputName).autoHide)
+            readonly property bool fullscreen: Compositor.fullscreenOn(win.outputName, Compositor.topologyRevision)
             readonly property bool autoHides: BarHide.hides(hideMode, fullscreen)
             property var hideMachine: AutoHide.create()
             // Over a full-screen window the bar comes and goes with that window's titlebar the plugin reveals at the top edge
             // (ADR-0036 D65, macOS): in view at once while it is revealed, and leaving with it without the grace.
-            readonly property bool titlebarRevealed: fullscreen && Compositor.titlebarRevealedOn(win.screen ? win.screen.name : "")
+            readonly property bool titlebarRevealed: fullscreen && Compositor.titlebarRevealedOn(win.outputName)
             onTitlebarRevealedChanged: {
                 if (!titlebarRevealed)
                     Qt.callLater(win.leaveWithTitlebar);
@@ -594,7 +598,7 @@ Scope {
             // macOS menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (Notification Center) and the Do Not Disturb indicator are not menus.
             readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "input"]
-            readonly property bool tracking: Popups.active && Popups.screenName === (win.screen ? win.screen.name : "") && trackedKinds.indexOf(Popups.kind) >= 0
+            readonly property bool tracking: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
 
             function hoverSwitch(kind: string): void {
                 if (win.tracking && Popups.kind !== kind)
@@ -997,7 +1001,7 @@ Scope {
             // The menu bar window is mapped for the whole session: it hosts the idle reads of the icon shapes (the first output's
             // bar only), so that the Apps panel opens with every icon's shape known (PERF-01).
             IconShapePrewarm {
-                sources: Quickshell.screens.length > 0 && win.screen && Quickshell.screens[0].name === (win.screen ? win.screen.name : "") ? Apps.listedIconSources : []
+                sources: Screens.list.length > 0 && win.screen && Screens.list[0].name === (win.screen ? win.screen.name : "") ? Apps.listedIconSources : []
             }
 
             HoverHandler {
@@ -1059,7 +1063,7 @@ Scope {
             // macOS: with several displays the menu bar of the one that is not active is dimmed (band and content). A single
             // output, no focused output known, or a bar with one of its menus open (the user is using it, whatever output
             // Hyprland counts as focused) is never dimmed.
-            readonly property bool dimmed: Quickshell.screens.length > 1 && Compositor.focusedScreenName !== "" && Compositor.focusedScreenName !== (win.screen ? win.screen.name : "")
+            readonly property bool dimmed: Screens.list.length > 1 && Compositor.focusedScreenName !== "" && Compositor.focusedScreenName !== win.outputName
                 && !(Popups.active && Popups.screenName === (win.screen ? win.screen.name : ""))
             property real dimOpacity: win.dimmed ? Tokens.menubarInactiveOpacity : 1
 

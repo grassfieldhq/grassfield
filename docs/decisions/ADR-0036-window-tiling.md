@@ -450,7 +450,14 @@ macOS: the torn-off window follows the pointer, drops back into a tab bar, and t
    `wl_resource` (libwayland) ends it too, and the public `CWLDataDeviceProtocol::dndActive()` is checked at every step (a
    drag Hyprland ended without either event ends here as a cancel).
 3. *Attach and detach; protocol errors.* `get_xdg_toplevel_drag` on a source that has a live toplevel-drag object:
-   `invalid_source`. `attach` while a toplevel is attached and still has its role: `toplevel_attached` (also for the same
+   `invalid_source`. (Revised 2026-12-01, audit 2026-11-30 1.2: the plugin raises no error that rests on the drag's state as
+   it infers it; Hyprland 0.56.2 ends some drags with `dnd_finished` alone, which now ends the drag too, and the
+   `ongoing_drag` the plugin raised when Chromium destroyed its object after one closed every Chromium window. So `attach`
+   while a toplevel is attached replaces it, that toplevel detached as at an unmap, the same toplevel again changing nothing;
+   and `destroy` during the drag ends it for the window and releases the object. The `toplevel_attached` and `ongoing_drag`
+   errors described next are the first rule, kept as history; the detaching still holds.) `attach` while a toplevel is
+   attached and still has its role:
+   `toplevel_attached` (also for the same
    toplevel again); a toplevel that unmaps while attached is detached (a new `attach` is needed after it maps again), and so
    is one whose role is destroyed. `destroy` after `start_drag` and before `dnd_drop_performed` or `cancelled`:
    `ongoing_drag`; before `start_drag` it is accepted (the error is "drag has not ended"). A source passed to

@@ -14,10 +14,7 @@ python3 -I scripts/dev/migrate-qs-imports.py --out "$tmp/shell" >/dev/null
 # security.qml is kept as it is and still says `import qs.security.host`: the same qs mapping as scripts/dev/qmllint.sh.
 ln -s "$tmp/shell" "$tmp/qs"
 sysqml="$tmp/sysqml"
-mkdir "$sysqml"
-for entry in /usr/lib/qt6/qml/*; do
-  [[ ${entry##*/} == Grassfield ]] || ln -s "$entry" "$sysqml/"
-done
+"$root/scripts/dev/qml-lint-root.sh" "$sysqml"
 mapfile -t files < <(find "$tmp/shell" -name '*.qml' | sort)
 out="$tmp/qmllint.out"
 set +e

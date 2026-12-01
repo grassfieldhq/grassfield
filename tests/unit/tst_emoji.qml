@@ -378,26 +378,26 @@ TestCase {
 
     // ---- Insertion (ES-7) ----
 
-    function state(over) {
+    function insertState(over) {
         return Object.assign({locked: false, rememberedAddress: "0x55aa10", activeAddress: "55aa10", closedSinceOpen: false,
             otherSurfaceOpen: false, expired: false}, over || {});
     }
 
     function test_insertWaitsForTheWindow() {
-        compare(Logic.insertStep(state()), "send", "with or without 0x, the same window");
-        compare(Logic.insertStep(state({activeAddress: ""})), "wait", "the overlay still has the keyboard");
-        compare(Logic.insertStep(state({activeAddress: "77bb20"})), "wait");
-        compare(Logic.insertStep(state({activeAddress: "", expired: true})), "the window did not come back");
+        compare(Logic.insertStep(insertState()), "send", "with or without 0x, the same window");
+        compare(Logic.insertStep(insertState({activeAddress: ""})), "wait", "the overlay still has the keyboard");
+        compare(Logic.insertStep(insertState({activeAddress: "77bb20"})), "wait");
+        compare(Logic.insertStep(insertState({activeAddress: "", expired: true})), "the window did not come back");
     }
 
     function test_insertIsDroppedWhenItCannotGoThere() {
-        compare(Logic.insertStep(state({locked: true})), "locked");
-        compare(Logic.insertStep(state({locked: undefined})), "locked", "an unknown lock state is locked");
+        compare(Logic.insertStep(insertState({locked: true})), "locked");
+        compare(Logic.insertStep(insertState({locked: undefined})), "locked", "an unknown lock state is locked");
         compare(Logic.insertStep(null), "locked");
-        compare(Logic.insertStep(state({rememberedAddress: ""})), "no window");
-        compare(Logic.insertStep(state({rememberedAddress: "not an address"})), "no window");
-        compare(Logic.insertStep(state({closedSinceOpen: true})), "the window closed", "even when an address is active again");
-        compare(Logic.insertStep(state({otherSurfaceOpen: true})), "another surface opened");
+        compare(Logic.insertStep(insertState({rememberedAddress: ""})), "no window");
+        compare(Logic.insertStep(insertState({rememberedAddress: "not an address"})), "no window");
+        compare(Logic.insertStep(insertState({closedSinceOpen: true})), "the window closed", "even when an address is active again");
+        compare(Logic.insertStep(insertState({otherSurfaceOpen: true})), "another surface opened");
     }
 
     function test_insertCommandIsAnArgumentVector() {

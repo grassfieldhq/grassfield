@@ -17,7 +17,7 @@ Item {
     // Bumped when a child node appears or goes: `rows` reads the nodes, which are not properties.
     property int childrenRevision: 0
     readonly property var rows: {
-        node.childrenRevision;
+        void node.childrenRevision;
         const out = [];
         for (let i = 0; i < node.entries.length; i++) {
             const e = node.entries[i];

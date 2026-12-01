@@ -8,7 +8,7 @@ import "../../shell/security/safemode" as SafeMode
 // controller itself (SafeMode.qml, its LazyLoader and its actions) runs under Quickshell in tests/security/safe_mode.sh; the
 // host's wiring is pinned by tests/security/security_unit.sh, lock_surfaces.sh and security_process_scan.py.
 Item {
-    id: top
+    id: hostItem
     width: 600
     height: 600
 
@@ -37,7 +37,7 @@ Item {
         name: "SafeModeModel"
 
         function test_parseLook() {
-            const l = Model.parseLook(top.stoppedAfterLoop);
+            const l = Model.parseLook(hostItem.stoppedAfterLoop);
             verify(l.ok);
             compare(l.marker, true);
             compare(l.active, "inactive");
@@ -72,22 +72,22 @@ Item {
         // The flag present or absent, the unit down or not: safe mode only with the flag and the unit down for good, or at
         // the unit's own start limit (ADR-0056 D-10) with or without the flag.
         function test_wanted() {
-            verify(Model.wanted(Model.parseLook(top.look(1, "inactive", "dead", "success"))), "flag, stopped by the counter");
-            verify(Model.wanted(Model.parseLook(top.look(1, "failed", "failed", "signal"))), "flag, failed");
-            verify(Model.wanted(Model.parseLook(top.look(0, "failed", "failed", "start-limit-hit"))), "no flag, at the start limit");
-            verify(Model.wanted(Model.parseLook(top.look(1, "failed", "failed", "start-limit-hit"))), "flag, at the start limit");
-            verify(!Model.wanted(Model.parseLook(top.look(0, "inactive", "dead", "success"))), "no flag: a stop by hand, or before the autostart");
-            verify(!Model.wanted(Model.parseLook(top.look(0, "failed", "failed", "signal"))), "no flag, a failure on its way to a restart");
-            verify(!Model.wanted(Model.parseLook(top.look(1, "active", "running", "success"))), "a stale flag, the shell back");
-            verify(!Model.wanted(Model.parseLook(top.look(1, "activating", "auto-restart", "signal"))), "a stale flag, a restart under way");
-            verify(!Model.wanted(Model.parseLook(top.look(1, "activating", "start", "success"))), "a stale flag, the shell starting");
-            verify(!Model.wanted(Model.parseLook(top.look(1, "deactivating", "stop-sigterm", "success"))), "stopping");
-            verify(!Model.wanted(Model.parseLook(top.look(1, "reloading", "reload", "success"))));
+            verify(Model.wanted(Model.parseLook(hostItem.look(1, "inactive", "dead", "success"))), "flag, stopped by the counter");
+            verify(Model.wanted(Model.parseLook(hostItem.look(1, "failed", "failed", "signal"))), "flag, failed");
+            verify(Model.wanted(Model.parseLook(hostItem.look(0, "failed", "failed", "start-limit-hit"))), "no flag, at the start limit");
+            verify(Model.wanted(Model.parseLook(hostItem.look(1, "failed", "failed", "start-limit-hit"))), "flag, at the start limit");
+            verify(!Model.wanted(Model.parseLook(hostItem.look(0, "inactive", "dead", "success"))), "no flag: a stop by hand, or before the autostart");
+            verify(!Model.wanted(Model.parseLook(hostItem.look(0, "failed", "failed", "signal"))), "no flag, a failure on its way to a restart");
+            verify(!Model.wanted(Model.parseLook(hostItem.look(1, "active", "running", "success"))), "a stale flag, the shell back");
+            verify(!Model.wanted(Model.parseLook(hostItem.look(1, "activating", "auto-restart", "signal"))), "a stale flag, a restart under way");
+            verify(!Model.wanted(Model.parseLook(hostItem.look(1, "activating", "start", "success"))), "a stale flag, the shell starting");
+            verify(!Model.wanted(Model.parseLook(hostItem.look(1, "deactivating", "stop-sigterm", "success"))), "stopping");
+            verify(!Model.wanted(Model.parseLook(hostItem.look(1, "reloading", "reload", "success"))));
             verify(!Model.wanted({ok: false, marker: true, active: "inactive", sub: "dead", result: "success"}), "not ok");
             verify(!Model.wanted(null));
             verify(!Model.wanted(undefined));
-            verify(Model.stopped(Model.parseLook(top.look(0, "inactive", "dead", "success"))));
-            verify(!Model.stopped(Model.parseLook(top.look(0, "activating", "auto-restart", "success"))));
+            verify(Model.stopped(Model.parseLook(hostItem.look(0, "inactive", "dead", "success"))));
+            verify(!Model.stopped(Model.parseLook(hostItem.look(0, "activating", "auto-restart", "success"))));
         }
 
         // Two looks in a row: a flag read once at a login before the autostart, or a unit passing through "failed", shows
@@ -164,8 +164,8 @@ Item {
 
         // A look that cannot be read changes nothing: no notice on a guess, none hidden either.
         function test_next() {
-            const yes = Model.parseLook(top.stoppedAfterLoop);
-            const no = Model.parseLook(top.running);
+            const yes = Model.parseLook(hostItem.stoppedAfterLoop);
+            const no = Model.parseLook(hostItem.running);
             const unread = Model.parseLook("garbage");
             compare(Model.next(0, yes), 1);
             compare(Model.next(1, yes), 2);
@@ -228,7 +228,7 @@ Item {
         when: windowShown
 
         function make() {
-            const card = createTemporaryObject(cardComponent, top);
+            const card = createTemporaryObject(cardComponent, hostItem);
             verify(card !== null);
             tryAgainSpy.target = card;
             logOutSpy.target = card;

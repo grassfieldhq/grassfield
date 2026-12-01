@@ -13,7 +13,8 @@
 #     cannot be made without root: private_entry compares stat's owner with id -u, the same code path);
 #   - the user rebuild: refuses root, refuses symlinks, installs into the user's cache with 0700 directories and the
 #     build's own stamp last, --status and --session answers for the shell (which turns them into translated notices),
-#     the load into the running Hyprland only on an exact "ok", a missing toolchain, a stale build.
+#     the load into the running Hyprland only when its whole ABI (`hyprctl version -j` abiHash: the commit and the Hypr
+#     library minors) is the build's, and only on an exact "ok", a missing toolchain, a stale build.
 # Layer logic (scripts/dev/test.sh). Writes only under a temporary directory; hyprctl is replaced.
 set -uo pipefail
 
@@ -253,10 +254,25 @@ echo "0.5.0-1" >"$src/VERSION"
 printf 'plugin\n' >"$lib/grassfield-compositor.so"
 echo "$other" >"$lib/grassfield-compositor.abi"
 for t in cmake g++ make pkg-config hyprwayland-scanner; do printf '#!/bin/sh\nexit 0\n' >"$tools/$t"; chmod +x "$tools/$t"; done
-printf '#!/bin/sh\necho "$@" >>"%s/hyprctl.log"\necho ok\n' "$tmp" >"$tmp/hyprctl-ok"
-printf '#!/bin/sh\necho "$@" >>"%s/hyprctl.log"\nprintf "ok\\nerror: plugin refused\\n"\n' "$tmp" >"$tmp/hyprctl-okish"
-printf '#!/bin/sh\necho "error: plugin refused"\nexit 1\n' >"$tmp/hyprctl-no"
-chmod +x "$tmp/hyprctl-ok" "$tmp/hyprctl-okish" "$tmp/hyprctl-no"
+# The fake hyprctl answers `version -j` as Hyprland 0.56.2 does (SystemInfo.cpp: "abiHash" is __hyprland_api_get_hash(), the
+# running Hyprland's whole ABI) with $tmp/running.abi; every other call is logged, then answered.
+fake_hyprctl() { # <file> <answer, a printf format> <exit code>
+  cat >"$1" <<EOF
+#!/bin/sh
+if [ "\$1" = version ]; then
+  printf '{\n    "branch": "v0.57.0",\n    "abiHash": "%s",\n    "flags": []\n}\n' "\$(cat "$tmp/running.abi" 2>/dev/null)"
+  exit 0
+fi
+echo "\$@" >>"$tmp/hyprctl.log"
+printf '$2'
+exit $3
+EOF
+  chmod +x "$1"
+}
+fake_hyprctl "$tmp/hyprctl-ok" 'ok\n' 0
+fake_hyprctl "$tmp/hyprctl-okish" 'ok\nerror: plugin refused\n' 0
+fake_hyprctl "$tmp/hyprctl-no" 'error: plugin refused\n' 1
+echo "$want" >"$tmp/running.abi"
 testenv=(GF_VERSION_H="$tmp/version.h" GF_LIB_DIR="$lib" GF_SRC_DIR="$src" GF_TOOLS_PATH="$tools" XDG_CACHE_HOME="$cache")
 run() { # [env ...] -- args: the script with the test environment; stdout in $tmp/out, stderr in $tmp/err
   env "${testenv[@]}" GF_TEST_FAKE_BUILD=1 HYPRLAND_INSTANCE_SIGNATURE= "$@" >"$tmp/out" 2>"$tmp/err"
@@ -528,6 +544,28 @@ expect "--session: a build from older Grassfield sources is rebuilt and loaded" 
 rm -rf "$cache" "$tmp/hyprctl.log"
 run HYPRLAND_INSTANCE_SIGNATURE="$old_sig" GF_HYPRCTL="$tmp/hyprctl-ok" "$script" --session; rc=$?
 expect "--session: another Hyprland runs: built, not loaded" "$rc $(head -n 1 "$tmp/out") $([[ -e $tmp/hyprctl.log ]] && echo called || echo untouched)" "0 result=built untouched"
+# Audit 2026-11-30, G5: a dependency update under the session. Arch rebuilt hyprland for a new aquamarine: the installed
+# headers give a new ABI with the SAME commit, while the running Hyprland keeps the old libraries. The build for the new ABI
+# must not be loaded into it (its PLUGIN_INIT would refuse itself as a mismatch): the whole ABI decides, not the commit.
+rm -rf "$cache" "$tmp/hyprctl.log"
+sed 's/_aq_0\.16_/_aq_0.15_/' <<<"$want" >"$tmp/running.abi"
+run HYPRLAND_INSTANCE_SIGNATURE="$sig" GF_HYPRCTL="$tmp/hyprctl-ok" "$script" --session; rc=$?
+expect "--session: same commit, older aquamarine running: built, not loaded" \
+  "$rc $(head -n 1 "$tmp/out") $([[ -e $tmp/hyprctl.log ]] && echo called || echo untouched) $([[ -f $so ]] && echo built-for-new-abi)" \
+  "0 result=built untouched built-for-new-abi"
+for dep in hu_0.15 hg_1 hc_0.1 hlg_0.7; do
+  rm -rf "$cache" "$tmp/hyprctl.log"
+  sed "s/_${dep}/_${dep%_*}_9.9/" <<<"$want" >"$tmp/running.abi"
+  run HYPRLAND_INSTANCE_SIGNATURE="$sig" GF_HYPRCTL="$tmp/hyprctl-ok" "$script" --session; rc=$?
+  expect "--session: same commit, another ${dep%_*} minor running: not loaded" \
+    "$rc $(head -n 1 "$tmp/out") $([[ -e $tmp/hyprctl.log ]] && echo called || echo untouched)" "0 result=built untouched"
+done
+rm -rf "$cache" "$tmp/hyprctl.log"
+: >"$tmp/running.abi"
+run HYPRLAND_INSTANCE_SIGNATURE="$sig" GF_HYPRCTL="$tmp/hyprctl-ok" "$script" --session; rc=$?
+expect "--session: the running Hyprland's ABI cannot be read: built, not loaded" \
+  "$rc $(head -n 1 "$tmp/out") $([[ -e $tmp/hyprctl.log ]] && echo called || echo untouched)" "0 result=built untouched"
+echo "$want" >"$tmp/running.abi"
 rm -rf "$cache"
 run HYPRLAND_INSTANCE_SIGNATURE="$sig" GF_HYPRCTL="$tmp/hyprctl-no" "$script" --session; rc=$?
 expect "--session: Hyprland refuses the load: built" "$rc $(head -n 1 "$tmp/out")" "0 result=built"

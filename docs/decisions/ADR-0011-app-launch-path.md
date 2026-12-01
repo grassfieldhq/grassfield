@@ -56,7 +56,8 @@ macOS model, where the Dock quitting never quits an app.
   `.dev/apps-home/data/Trash/files` as a plain directory (`gio open <path>`), never `trash:///` (served by the
   owner's gvfsd-trash). Grassfield Files (which inherits `GRASSFIELD_DEV=1`) hides its Trash sidebar entry, does not
   open the KIO `trash:/` listing and makes Empty Trash a no-op in dev (simplest safe option; no isolated Trash
-  location in Files). Real sessions keep `trash:///` and the Trash place unchanged.
+  location in Files). Real sessions keep the Trash place, and the Dock Trash tile opens `trash:/` there (it opened
+  `trash:///` until the audit of 2026-11-30: Files lists both as `trash:/`, the address KIO announces changes under).
 
 ### Addendum: dev open policy and private bus default (counter-review fix)
 The first fix still let a dev session escape: `gio open <isolated trash folder>` runs the default folder handler, which
@@ -198,3 +199,45 @@ Decision: copy Gatekeeper, from "never run" to "run after consent".
   `tests/unit/tst_fileskiosheets.qml`, nested `tests/apps/files_dt10.sh`.
 - Limits (said in the spec): the download mark is only as present as the browsers and Files make it; files fetched by other
   tools, extracted by other archive tools or copied from FAT volumes carry none.
+
+### Amendment 2026-11-30: what the launch path takes from the shell, helpers that outlive it, memory notices (stability audit, bug 1 and G5)
+Context: the stability audit of 2026-11-30 found that heavy applications started from the shell were killed without a word.
+The shell, a PipeWire client, got RLIMIT_RTTIME clamped to 200 ms (soft and hard) by `libpipewire-module-rt` through RTKit, and
+`uwsm-app --` runs the application in the shell's own process tree (the scope only moves it to another cgroup), so every
+application inherited that hard limit and was SIGKILLed when a realtime audio thread ran 200 ms (Chromium in a Meet call with
+screen sharing). Processes left in the shell's unit died with it, and memory kills were never told.
+- The shell's unit selects a PipeWire client configuration without module-rt (`PIPEWIRE_CONFIG_NAME`, generated before each start
+  by `packaging/bin/grassfield-pipewire-client`: links to the installed client.conf and its drop-ins, plus `module.rt = false`).
+  That variable is the shell's alone: `AppLaunch.scopedArgv` is now `env -u PIPEWIRE_CONFIG_NAME uwsm-app -- <argv>` (`env`
+  execs uwsm-app in the same process, so the scope and the process tree are unchanged). An application that inherited it would
+  run its own PipeWire clients without realtime, and a JACK client on the client configuration instead of jack.conf. The rest of
+  the shell's environment still reaches the applications as before (the rule "the user's environment passes through untouched"
+  is about what the user set; this variable is the shell unit's own).
+- Helpers that must outlive a restart of the shell but are not applications go through `Apps.helperScoped(argv, description)`
+  (`AppLaunch.helperScopeArgv`): `systemd-run --user --scope --collect --quiet --description=<description> -- <argv>` in a real
+  session (as TerminalTheme runs its helper), unchanged in a dev session. Search's `wl-copy` (which keeps serving the copied text:
+  the text was lost when the shell restarted) and `grassfield-session-end` (killed if the shell restarted while it waited for the
+  apps) use it. The description names the unit, never the arguments: the copied text stays out of the unit name and the journal.
+  This narrows the allowed direct `Quickshell.execDetached` list above: `wl-copy` started by the shell is direct only when it does
+  not need to outlive the shell.
+- The Store started from the Launchpad (`AppsController.requestDelete`, `grassfield-store --page=uninstall:<id>`) goes through
+  `Apps.whenScopeKnown` and `Apps.scoped` with `Apps.ownAppEnvironment()`, as Settings and Glance: it had shared the shell's
+  CPU quota and died with each shell restart.
+- The Super+Return terminal binding (`config/hypr/grassfield/bindings.lua`) runs `uwsm-app -- xdg-terminal-exec` in a real session
+  with uwsm-app on the PATH (as Omarchy's own bindings): started straight from the compositor it lived in the compositor's unit.
+  A dev session keeps the plain command.
+- Considered and not done: starting the applications as transient services (`uwsm-app -t service`), which start from the user
+  manager's own limits instead of the shell's. uwsm builds a service's command in its app daemon, from the daemon's environment
+  and the manager's, not the caller's: the environment this path adds (the pointer size the user chose, the session's Qt platform
+  theme, GTK's portal routing, the dev isolation) would be lost; `grassfield-energy` (ADR-0048) manages app scopes only
+  (`app-*.scope`), and the crash notices read scope names. The inherited realtime limit is removed at its source instead; the
+  shell's `LimitCORE=0` is still inherited (ADR-0041 S2: to revisit together).
+- The crash notice also tells memory kills (`packaging/bin/grassfield-crash-watch` header): the user manager's own journal records
+  of a systemd-oomd kill (`SD_MESSAGE_UNIT_OOMD_KILL`) and of a kernel OOM kill (`SD_MESSAGE_UNIT_OUT_OF_MEMORY`) of an app scope,
+  believed only from the watcher's parent (the manager: `_PID`), "<App> was closed to free up memory", with the same rule (the
+  application quit), Reopen, dedupe window and hourly cap as a crash.
+Tests: `tests/unit/tst_applaunch.qml` (scopedArgv, helperScopeArgv), `tests/shell/pipewire_client_conf.sh` (the unit, the
+generator, PipeWire's own merge and a real client as oracle), `tests/shell/crash_watch.sh` (memory notices, mutation-tested).
+Measured on the audit's RTKit bench (Quickshell 0.3.2, PipeWire 1.6.12, RTKit 0.14): a child started by `Quickshell.execDetached`
+had `RLIMIT_RTTIME` 200000/200000 and was SIGKILLed after a 300 ms realtime burst with client.conf; with the generated configuration
+the shell and the child have no limit, RTKit refuses the child realtime and it survives the burst.

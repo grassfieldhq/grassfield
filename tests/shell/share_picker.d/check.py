@@ -57,14 +57,22 @@ suspends = os.path.join(tmp, "suspend-success")
 source = open(os.path.join(root, "packaging/session-bin/hyprland-share-picker")).read()
 check(source.count('STOCK_DIR = "/usr/bin"\n') == 1 and source.count('SUSPEND_STATS = "/sys/power/suspend_stats/success"\n') == 1
       and source.count('SYSTEMCTL = "/usr/bin/systemctl"\n') == 1 and source.count('run([SYSTEMCTL, ') == 1
-      and 'run(["systemctl"' not in source,
+      and 'run(["systemctl"' not in source and source.count('BUSCTL = "/usr/bin/busctl"\n') == 1
+      and source.count('run([BUSCTL, ') == 1 and 'run(["busctl"' not in source,
       "the stand-in runs its stock pickers from /usr/bin and reads the suspends' count from /sys/power")
+# Audit G3 (2026-11-30): the three helpers it waits on answered in 212 ms on a loaded machine; the bound is 5 to 10 s now.
+ack = re.search(r"^ACK_SECONDS = ([0-9.]+)$", source, re.M)
+check(ack is not None and 5 <= float(ack.group(1)) <= 10,
+      "G3: qs ipc, hyprctl and systemctl are each given 5 to 10 s (ACK_SECONDS %s; 1 s cut a loaded session's shares)"
+      % (ack.group(1) if ack else None))
+ACK = float(ack.group(1)) if ack else 1.0
 write(os.path.join(bindir, "hyprland-share-picker"), source.replace('STOCK_DIR = "/usr/bin"\n', 'STOCK_DIR = %r\n' % stock)
       .replace('SYSTEMCTL = "/usr/bin/systemctl"\n', 'SYSTEMCTL = %r\n' % os.path.join(fake, "systemctl"))
+      .replace('BUSCTL = "/usr/bin/busctl"\n', 'BUSCTL = %r\n' % os.path.join(fake, "busctl"))
       .replace('SUSPEND_STATS = "/sys/power/suspend_stats/success"\n', 'SUSPEND_STATS = %r\n' % suspends))
 shutil.copy(os.path.join(root, "packaging/session-bin/hyprland-preview-share-picker"), bindir)
 
-logs = {k: os.path.join(tmp, k + ".log") for k in ("qs", "shell", "hyprctl", "stock")}
+logs = {k: os.path.join(tmp, k + ".log") for k in ("qs", "shell", "hyprctl", "stock", "busctl")}
 picker_dir = os.path.join(run, "grassfield", "picker")
 
 # The stock pickers: their name, arguments, the window list they got, the channel files left when they started, and whether
@@ -81,7 +89,8 @@ with open(%r, "a") as f:
     write(os.path.join(stock, name), '#!/bin/sh\nSIGIGN=$(grep "^SigIgn:" /proc/$$/status) exec python3 -I %s "$@"\n'
           % os.path.join(stock, name + ".py"))
 
-# hyprctl: FAKE_HYPRCTL ok (FAKE_MONITORS), fail, hang, garbage.
+# hyprctl: FAKE_HYPRCTL ok (FAKE_MONITORS), fail, hang (past the stand-in's bound), slow (2.5 s: past the first bound of
+# 1 s, under the one of G3), garbage.
 write(os.path.join(fake, "hyprctl"), """#!/usr/bin/python3 -I
 import os, sys, time
 with open(%r, "a") as f:
@@ -90,7 +99,9 @@ mode = os.environ.get("FAKE_HYPRCTL", "ok")
 if mode == "fail":
     sys.exit(1)
 if mode == "hang":
-    time.sleep(5)
+    time.sleep(30)
+if mode == "slow":
+    time.sleep(2.5)
 print("not json" if mode == "garbage" else os.environ.get("FAKE_MONITORS", "[]"))
 """ % logs["hyprctl"])
 
@@ -165,18 +176,32 @@ elif how == "accept-noconnect":
 elif how in ("busy", "locked", "garbage"):
     print("yes" if how == "garbage" else how, flush=True)
 elif how == "silent":
+    time.sleep(30)
+elif how == "quiet":
     time.sleep(3)
 elif how == "lock-then-silent":
     with open(os.environ["MARKER_PATH"], "w") as f:
         f.write("locked\n")
     time.sleep(3)
 elif how == "late":
-    shell(1.5)
-    time.sleep(1.2)
+    shell(float(os.environ["FAKE_LATE"]) + 0.3)
+    time.sleep(float(os.environ["FAKE_LATE"]))
     print("accepted", flush=True)
+elif how == "slow-accept":
+    time.sleep(2.5)
+    print("accepted", flush=True)
+    shell(0)
 else:
     sys.exit(1)
 """)
+
+# busctl: the notice when a wait ran out (G3), its arguments one JSON line each.
+write(os.path.join(fake, "busctl"), """#!/usr/bin/python3 -I
+import json, sys
+with open(%r, "a") as f:
+    f.write(json.dumps(sys.argv[1:]) + "\\n")
+print("u 7")
+""" % logs["busctl"])
 
 # systemctl: the unit's MainPID is the fake shell's PID (from SHELL_PID_FILE), or FAKE_MAINPID when set.
 write(os.path.join(fake, "systemctl"), """#!/bin/sh
@@ -250,6 +275,17 @@ def finish(p, timeout=25):
 
 def picker(args=(), program="hyprland-share-picker", marker=None, **extra):
     return finish(start(args, program, marker, **extra))
+
+
+def noticed():
+    # The notices the stand-in posted (G3): (summary, body) of each Notify call, in order.
+    return [(c[12], c[13]) for c in read("busctl")
+            if len(c) == 17 and c[10:12] == ["0", ""] and c[14:] == ["0", "0", "-1"] and c[:10] == ["--user", "--auto-start=no", "--timeout=2", "call", "org.freedesktop.Notifications",
+                                           "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
+                                           "susssasa{sv}i", "Grassfield"]]
+
+
+LATE = ("Screen sharing did not start", "The desktop took too long to answer. Try again.")
 
 
 def xdph(out):
@@ -341,26 +377,40 @@ for bad, why in (("/window:999", "a window xdph did not list"), ("/screen:HDMI-A
 
 # A-SP2: the channel.
 out, _, took = shell_answers(None, ["list", "say:cancel"])
-check(out == "" and took < 2, "the shell's cancel prints nothing, at once [%.1f s]" % took)
+check(out == "" and took < 2 and noticed() == [], "the shell's cancel (the user's) prints nothing, at once, and says nothing [%.1f s]" % took)
 out, _, _ = shell_answers(None, ["list", "sayas:%s /screen:DP-1" % ("0" * 32), "say:/window:123456"])
 check(xdph(out) == {"allowToken": False, "type": "window", "handleLo": 123456}, "a line with another id is ignored [%r]" % out)
 out, _, took = shell_answers(None, ["list", "close"])
-check(out == "" and took < 2 and read("stock") == [], "a shell that closes without an answer: nothing, and never the stock picker [%.1f s]" % took)
+check(out == "" and took < 2 and read("stock") == [] and noticed() == [LATE],
+      "a shell that closes without an answer: nothing, never the stock picker, and a notice that sharing did not start (G3) [%.1f s %r]"
+      % (took, noticed()))
 for answer in ("busy", "locked"):
     out, _, took = picker(FAKE_QS=answer)
-    check(out == "" and took < 2 and read("stock") == [], "the shell's %s: nothing printed, no stock picker [%.1f s]" % (answer, took))
+    check(out == "" and took < 2 and read("stock") == [] and noticed() == [],
+          "the shell's %s: nothing printed, no stock picker, no notice [%.1f s]" % (answer, took))
 
 # A-SP2b: every wait is bounded.
 out, _, took = picker(FAKE_QS="accept-noconnect")
-check(out == "" and took < 3.5 and read("stock") == [] and os.listdir(picker_dir) == [],
-      "accepted but no connection: nothing within 2 s of the answer, the socket file gone, no stock picker [%.1f s]" % took)
-p = start(FAKE_QS="late")
+check(out == "" and took < 3.5 and read("stock") == [] and os.listdir(picker_dir) == [] and noticed() == [LATE],
+      "accepted but no connection: nothing within 2 s of the answer, the socket file gone, no stock picker, the notice (G3) "
+      "[%.1f s %r]" % (took, noticed()))
+p = start(FAKE_QS="late", FAKE_LATE=str(ACK + 0.5))
 out, _, took = finish(p)
-time.sleep(1)
+deadline = time.monotonic() + 3
+while time.monotonic() < deadline and not read("shell"):
+    time.sleep(0.05)
 stocks = read("stock")
 events = [e["event"] for e in read("shell")]
-check(len(stocks) == 1 and stocks[0]["left"] == [] and events == ["connect-failed"],
-      "no answer within 1 s: the stock picker runs once the socket file is gone, and a late accepted cannot connect [%r %r]" % (stocks, events))
+check(len(stocks) == 1 and stocks[0]["left"] == [] and events == ["connect-failed"] and ACK <= took < ACK + 1.5,
+      "no answer within ACK_SECONDS: the stock picker runs once the socket file is gone, and a late accepted cannot connect "
+      "[%r %r %.1f s]" % (stocks, events, took))
+# G3: an answer slower than the first bound of 1 s (a loaded machine), under the new one, is the shell's.
+out, _, took = picker(FAKE_QS="slow-accept", FAKE_SCRIPT=json.dumps(["list", "say:/screen:DP-1"]))
+check(out == "[SELECTION]/screen:DP-1\n" and read("stock") == [] and noticed() == [],
+      "G3: a shell that answers in 2.5 s still shows Grassfield's picker, never the stock one [%r %.1f s %r]" % (out, took, read("stock")))
+out, _, took = shell_answers("/screen:DP-1", FAKE_HYPRCTL="slow")
+check(out == "[SELECTION]/screen:DP-1\n" and noticed() == [],
+      "G3: hyprctl answering in 2.5 s is not read as locked: the share goes on [%r %.1f s]" % (out, took))
 def path_taken():
     # Which way a timed case went, for its message: the fake shell's events (connected, its list, eof...) and whether the stock
     # picker ran (the stand-in's 1 s question to the shell went unanswered: a loaded machine, not the case under test).
@@ -368,13 +418,13 @@ def path_taken():
 
 
 out, _, took = shell_answers(None, ["list", "say:wait", "sleep:30"])
-check(out == "" and 15 <= took < 16.5 and read("stock") == [],
-      "a shell that stops writing: nothing, after 15 s without a line [%.1f s; %s]" % (took, path_taken()))
+check(out == "" and 15 <= took < 16.5 and read("stock") == [] and noticed() == [LATE],
+      "a shell that stops writing: nothing, after 15 s without a line, and the notice (G3) [%.1f s; %s]" % (took, path_taken()))
 out, _, took = shell_answers(None, ["list"] + ["sayas:%s wait" % ("0" * 32), "sleep:4"] * 5 + ["say:/screen:DP-1"])
 check(out == "" and 15 <= took < 16.5 and read("stock") == [],
       "lines with another id do not keep the stand-in waiting: nothing, after 15 s [%.1f s; %s]" % (took, path_taken()))
 out, _, took = shell_answers(None, ["list"] + ["say:wait", "sleep:4"] * 5 + ["say:/screen:DP-1"])
-check(xdph(out) == {"allowToken": False, "type": "output", "output": "DP-1"} and took > 19,
+check(xdph(out) == {"allowToken": False, "type": "output", "output": "DP-1"} and took > 19 and noticed() == [],
       "a shell that says wait keeps the stand-in waiting past 15 s for the user's choice [%.1f s]" % took)
 
 # R7-SEC-02: only the shell's unit takes the request. The fake shell connects from this test's cgroup: refused when another
@@ -390,7 +440,7 @@ for desc, extra in (("another unit is expected", {"GRASSFIELD_PICKER_PEER_UNIT":
     out, _, took = shell_answers("/screen:DP-1", **extra)
     seen = [e for e in read("shell") if e["event"] == "list"]
     check(out == "" and 1.8 <= took < 3.5 and read("stock") == [] and os.listdir(picker_dir) == []
-          and all(not e["line"].strip() for e in seen),
+          and all(not e["line"].strip() for e in seen) and noticed() == [LATE],
           "peer refused when %s: no window list sent, nothing printed after the 2 s, no stock picker [%r %.1f s %r]"
           % (desc, out, took, seen))
 out, _, _ = shell_answers("/screen:DP-1")
@@ -418,7 +468,6 @@ answers = {"FAKE_QS": "accept", "FAKE_SCRIPT": json.dumps(["list", "say:/screen:
 for desc, extra, marker in (
         ("Hyprland reports the lock on every display", {"FAKE_MONITORS": locked_monitors}, None),
         ("hyprctl fails", {"FAKE_HYPRCTL": "fail"}, None),
-        ("hyprctl does not answer in 1 s", {"FAKE_HYPRCTL": "hang"}, None),
         ("hyprctl prints no JSON", {"FAKE_HYPRCTL": "garbage"}, None),
         ("Hyprland lists no display", {"FAKE_MONITORS": "[]"}, None),
         ("Hyprland's answer is not a list of displays", {"FAKE_MONITORS": '{"name": "DP-1"}'}, None),
@@ -427,8 +476,15 @@ for desc, extra, marker in (
         ("the shell's marker holds something else", {}, "unlock\n"),
         ("the shell's marker cannot be read", {}, "")):
     out, _, took = picker(marker=marker, **dict(answers, **extra))
-    check(out == "" and read("qs") == [] and read("stock") == [] and took < 2.5,
-          "locked when %s: nothing printed, neither the shell nor the stock picker asked [%.1f s]" % (desc, took))
+    check(out == "" and read("qs") == [] and read("stock") == [] and took < 2.5 and noticed() == [],
+          "locked when %s: nothing printed, neither the shell nor the stock picker asked, no notice [%.1f s]" % (desc, took))
+out, _, took = picker(**dict(answers, FAKE_HYPRCTL="hang"))
+check(out == "" and read("qs") == [] and read("stock") == [] and ACK <= took < ACK + 1.5 and noticed() == [LATE],
+      "hyprctl silent for ACK_SECONDS: counted as locked (nothing printed, nothing asked), and the user told that sharing did "
+      "not start (G3) [%.1f s %r]" % (took, noticed()))
+out, _, _ = picker(GRASSFIELD_LANG="fr", **dict(answers, FAKE_HYPRCTL="hang"))
+check(noticed() == [("Le partage d\u2019\u00e9cran n\u2019a pas d\u00e9marr\u00e9", "Le bureau a mis trop de temps \u00e0 r\u00e9pondre. R\u00e9essayez.")],
+      "the notice in French under GRASSFIELD_LANG=fr [%r]" % noticed())
 out, _, _ = picker(marker="unlocked\n", **answers)
 check(out == "[SELECTION]/screen:DP-1\n", "a marker that says unlocked: the picker is asked [%r]" % out)
 # The shell writes "unlocked sleeps=<n>" where the count of suspends can be read (LockMachine.markerLine): unlocked when n
@@ -453,15 +509,16 @@ out, _, _ = shell_answers("/screen:DP-1", FAKE_MONITORS=blocked_otherwise)
 check(out == "[SELECTION]/screen:DP-1\n", "a display blocked by something else than the lock: the picker is asked [%r]" % out)
 
 # SP9: no shell, unlocked: the stock picker with the same arguments and window list, by the name xdph used.
-for how in ("fail", "silent", "garbage"):
+for how, bound in (("fail", 2.5), ("quiet", 4.5), ("garbage", 2.5), ("silent", ACK + 1.5)):
     out, _, took = picker(["--allow-token"], FAKE_QS=how)
     stocks = read("stock")
     check(len(stocks) == 1 and stocks[0]["name"] == "hyprland-share-picker" and stocks[0]["args"] == ["--allow-token"]
-          and stocks[0]["list"] == WINDOWS and stocks[0]["left"] == [] and took < 2.5,
+          and stocks[0]["list"] == WINDOWS and stocks[0]["left"] == [] and took < bound,
           "the shell's %s: the stock picker, its arguments and window list kept, no channel file left [%.1f s %r]" % (how, took, stocks))
 check(stocks and not stocks[0]["sigpipe_ignored"], "the stock picker runs with SIGPIPE at its default, not ignored as in Python")
 out, _, took = picker(["--allow-token"], FAKE_QS="lock-then-silent")
-check(out == "" and read("stock") == [], "the session locked while the shell was asked: no stock picker either [%r]" % read("stock"))
+check(out == "" and read("stock") == [] and noticed() == [],
+      "the session locked while the shell was asked: no stock picker either, and no notice [%r]" % read("stock"))
 out, _, _ = picker(["--allow-token"], program="hyprland-preview-share-picker", FAKE_QS="fail")
 stocks = read("stock")
 check(len(stocks) == 1 and stocks[0]["name"] == "hyprland-preview-share-picker" and stocks[0]["args"] == ["--allow-token"],

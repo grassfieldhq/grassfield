@@ -160,7 +160,7 @@ QtObject {
             requestId: id,
             request: request,
             transientParent: over
-        }) : null;
+        }) as FilePanel : null;
         if (!panel) {
             // No browser window (--info), or the panel could not be made: nothing is chosen.
             if (over)

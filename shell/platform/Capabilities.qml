@@ -75,8 +75,8 @@ Singleton {
 
     // Test hook (tests/visual waits on it before capturing): `qs ipc call capabilities status` is "pending" until the
     // hello reply arrived or timed out, then "ready present <features>" or "ready degraded". Dev session only (SEC-04).
-    // The shell's liveness probe (packaging/bin/grassfield-shell-watchdog, ADR-0041 step 6a) asks it too and reads no
-    // answer: any answer, the `refused` of a real session included, is the GUI thread answering.
+    // The shell's liveness probe (packaging/bin/grassfield-shell-watchdog) no longer asks it: it reads the beat the shell
+    // writes (ADR-0041, amendment of 2026-11-30).
     IpcHandler {
         target: "capabilities"
 

@@ -44,3 +44,9 @@ Finder's conflict sheet and progress.
 - After D5-4 no `gio`, `cp` or `sh -c` path remains in `DesktopFiles.qml`; that slice adds a grep guard.
 - Slices (plan §7): D5-1 (extract FileOperations; needs M6 and C5), D5-2 (one-shot CLI), D5-3 (the desktop uses it; needs
   D5-2, L4 and L8), D5-4 (remove the old paths, mark this ADR Accepted). Waves 6 and 7.
+- Amendment (audit 2026-11-30, bug 3): the slices above were not all built; the desktop still ran `gio trash`, which kept
+  KIO's listings of the Trash stale. Move to Trash is the first operation done the ADR's way: `grassfield-files --trash --
+  PATH...` (KIO::trash, no window, nothing asked, exit status 0 on success, 1 on failure, 2 for a usage error), run by
+  `DesktopFiles.trash` in a real session. A dev session keeps `gio trash` into the isolated trash under
+  `.dev/apps-home` (the dev build of Files runs with its own isolated homes, so its trash would not be the Dock's). The
+  other desktop operations still run their own commands.

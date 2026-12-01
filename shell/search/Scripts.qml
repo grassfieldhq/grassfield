@@ -34,7 +34,8 @@ Scope {
     readonly property var folders: Scripts.folders(folderSettings, home, dataHome)
     readonly property string defaultFolder: folders[0]
     readonly property string scanTool: Quickshell.shellPath("search/script-scan.py")
-    readonly property string watchTool: Quickshell.shellPath("search/watch-scripts.sh")
+    // The watcher (tests/shell/script_discovery starts a slower one, to hold open the gap a restart of the watcher leaves).
+    property string watchTool: Quickshell.shellPath("search/watch-scripts.sh")
 
     // The last scan: {scripts, problems}.
     property var listing: ({scripts: [], problems: []})
@@ -137,6 +138,14 @@ Scope {
         property bool restart: false
         stdout: SplitParser {
             onRead: root.changed()
+        }
+        // The folders are read again once inotifywait has every watch in place: a file added while the watcher was (re)starting,
+        // for instance just after a folder was added in the settings, had no watch to report it.
+        stderr: SplitParser {
+            onRead: data => {
+                if (data.trim() === "Watches established.")
+                    root.changed();
+            }
         }
         onRunningChanged: {
             if (!running && restart) {

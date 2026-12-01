@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
@@ -51,6 +52,14 @@ Scope {
     property real releasedId: 0
     // The layer surface may be mapped (set at session start, cleared by the compositor's closelayer event).
     property bool surfaceUp: false
+    // SwitcherWindow exists (bound by shell.qml, which builds it when a switch starts and destroys it 30 s after the last one,
+    // stability audit 2026-11-30 4.3). Until it does, no surface of the switcher is mapped: a commit activates at once instead of
+    // waiting for a closelayer that cannot come (layerWait). Built during a switch, it maps and holds the keyboard from then on.
+    property bool surfaceBuilt: true
+    onSurfaceBuiltChanged: {
+        if (surfaceBuilt && active)
+            surfaceUp = true;
+    }
     // App chosen by a commit, activated once the surface is gone.
     property var target: null
 
@@ -67,7 +76,7 @@ Scope {
     }
 
     function freshApps(): var {
-        Apps.revision;
+        void Apps.revision;
         return Model.apps(DockModel.merge, windowsNow(), Apps.lookup, t => Compositor.recency.has(t) ? Compositor.recency.get(t) : 0, excluded);
     }
 
@@ -125,7 +134,7 @@ Scope {
             apps = list;
             holdId = hold;
             screenName = targetScreen();
-            surfaceUp = true;
+            surfaceUp = surfaceBuilt;
             Popups.close();
             apply(Model.reduce(session, first));
             if (session.phase === "pending")
@@ -149,10 +158,10 @@ Scope {
 
     // The screen the session is shown on went away (a display unplugged): the session continues on the active one.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name));
+        function onListChanged(): void {
+            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name));
         }
     }
 

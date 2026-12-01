@@ -196,10 +196,10 @@ Scope {
 
     // The display the Search panel is on went away (unplugged): the panel moves to a live one.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name));
+        function onListChanged(): void {
+            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name));
         }
     }
 
@@ -492,7 +492,7 @@ Scope {
         const argv = stage === "localsearch"
             ? ["timeout", "2", "localsearch", "search", "-f", "-l", String(Ranking.FILE_CANDIDATES), "--", term]
             : ["timeout", "2", "plocate", "-i", "-b", "-l", "1500"].concat(plocateDb !== "" ? ["-d", plocateDb] : [], ["--", term]);
-        const p = searchProc.createObject(root, {seq: seq, term: term, stage: stage, command: argv});
+        const p = searchProc.createObject(root, {seq: seq, term: term, stage: stage, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
@@ -548,7 +548,9 @@ Scope {
             return;
         case "calc":
             hide();
-            Quickshell.execDetached(["wl-copy", "--", item.text]);
+            // wl-copy stays running to serve the copied text: in a scope of its own (a real session) it outlives a restart of
+            // the shell, which stops every process left in the shell's unit (the stability audit of 2026-11-30, G5).
+            Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", item.text], "Grassfield Search copy"));
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.

@@ -175,6 +175,28 @@ A display switched on at its button while the session is in use, after the back-
 unlock, the displays waking, a hot-plug), not within a minute. Pure rules: `DisplaysFile.recoveryDelayMs(attempts, quiet)` and
 `nudgeDelayMs`, `tests/unit/tst_displaysfile.qml`.
 
+## Amendment (2026-12-01, stability audit 2.2) — one display's rule, not a reload
+The reload did not recover the display either: Hyprland 0.56.2 records a monitor that failed to get a mode as configured
+(`Monitor.cpp` applyMonitorRule) and a reload skips it (`MonitorRuleManager.cpp` ensureMonitorStatus, `COMPARISON_FULL_MATCH`).
+Each attempt (same back-off, same nudges) now applies that display's rule again, alone (`shell/lib/MonitorRecovery.js`): the
+compositor plugin's forced re-apply (`hl.plugin.grassfield.monitors_reapply`, feature `monitor-reapply`: the active rule
+cleared, what Hyprland does when the session comes back from a TTY), else a DPMS cycle of that display (`disable`, then
+`enable` 1.5 s later: a later "on" alone is a no-op). The compositor chooses when the request runs, and acts only on a monitor
+it has on and finds by its exact name (an unknown name in the dpms dispatcher means every monitor). No flash of the other
+displays, no reload. `tests/shell/displays_modeless.sh` (its fake Hyprland no longer recovers the display on a reload).
+
+## Amendment (2026-12-01, stability audit 2.4) — a line's key and mode
+- Key: `desc:<description>` as before when no other connected display has that description; `output:<connector>` (a Hyprland
+  output name as the kernel names a connector, `systemguard.h` `isConnectorName`) when two do (identical displays without a
+  serial number). Their lines used to merge into one rule (Hyprland keeps one rule per name: `CMonitorRuleManager::add`) and
+  both displays took the same mode and place. A trial that gives one twin a line gives the other one its own too, and a kept
+  `desc:` line that named both goes.
+- Mode: `preferred` unless the person chose one (a refresh rate) or the display runs another mode than its preferred one (the
+  first of `availableModes`: the kernel lists the preferred mode first). A display that was only moved, scaled or turned no
+  longer pins its exact mode, which Hyprland tries as a custom mode when the EDID is read incompletely (out of range or black).
+- Both forms are read by `displays.lua` and `isDisplayLine`; `tests/shell/session_displays.sh`, `tst_systemguard.cpp`,
+  `tst_settingsdisplays.qml`.
+
 ## Amendment to ADR-0015 (unified toolbar), Q4(b) channel, and ADR-0031 — where the capabilities file lives
 
 Date: 2026-11-19 · Status: accepted (2026-11 audit, apps-misc H1 / settings-portal (b), round 2)

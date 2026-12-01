@@ -3,7 +3,7 @@
 #
 #   grassfield-lid closed      the lid was closed (Hyprland switch bind, config/hypr/grassfield/system.lua)
 #   grassfield-lid opened      the lid was opened
-#   grassfield-lid reconcile   a monitor was added or removed, or the session started
+#   grassfield-lid reconcile   a monitor was added or removed, the configuration was read again, or the session started
 #
 # macOS model: with the lid closed and an external display connected, the computer keeps running on that display (the
 # laptop panel is switched off and its windows move to the external display); with the lid closed and no external display
@@ -19,12 +19,26 @@
 # the lock stays grassfield-security's WlSessionLock + PamContext, no other locker). That matters when logind does not
 # suspend on the lid (HandleLidSwitch=ignore or lock): nothing else would lock then.
 #
+# Clamshell mode is a state, not an event (audit G4). The marker file names the laptop panel while it is switched off; every
+# decision applies the wanted state again, whatever the marker says (Hyprland finds a rule it already applied and changes
+# nothing), and Hyprland's configuration is never read again for it:
+#  - config/hypr/grassfield/system.lua reads the marker at each parse, so a configuration reload (Settings > Displays, Mouse,
+#    Keyboard, a theme change) keeps the panel off instead of lighting it until the next monitor event; it also runs
+#    `reconcile` after each reload;
+#  - the panel comes back with `hl.monitor({ output = <panel>, disabled = false })`, which keeps the rest of a rule of that
+#    name (the user's monitors.lua usually names the panel eDP-1), then the Settings > Displays rules are added again
+#    (grassfield.displays apply), so that one naming the panel by its description wins again, as at a parse. Never a reload:
+#    it re-applied every display's rule while the outputs were coming back from a resume;
+#  - `reconcile` (the monitor events, the reloads) decides once the events have settled for SETTLE seconds, so a display that
+#    disappears for a moment during a resume does not end clamshell mode; the lid's own events decide at once.
+#
 # Test hooks (dev plumbing, ADR-0019): GRASSFIELD_LID_PROC (default /proc/acpi/button/lid), GRASSFIELD_DRM (default
-# /sys/class/drm), GRASSFIELD_LID_LOCK (the lock command), GRASSFIELD_LID_FALLBACK (the stand-in), honoured only in a dev
-# session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside it a stray value is ignored: the lid always
-# asks the installed shell, falls back to the installed stand-in and reads the real lid and display state, so the session
-# environment cannot redirect or drop the lock request (follow-up of the re-review of bf9e280; a fake "external display
-# connected" would have skipped the fallback). XDG_RUNTIME_DIR holds the marker and the lock file.
+# /sys/class/drm), GRASSFIELD_LID_LOCK (the lock command), GRASSFIELD_LID_FALLBACK (the stand-in), GRASSFIELD_LID_SETTLE
+# (seconds, default 1.5), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
+# it a stray value is ignored: the lid always asks the installed shell, falls back to the installed stand-in and reads the
+# real lid and display state, so the session environment cannot redirect or drop the lock request (follow-up of the
+# re-review of bf9e280; a fake "external display connected" would have skipped the fallback). XDG_RUNTIME_DIR holds the
+# marker, the lock file and the stamp of the last reconcile.
 
 set -u
 # The lock request must not be defeatable by the session's environment: a stray QS_MANIFEST or QS_CONFIG_NAME made
@@ -37,13 +51,16 @@ DRM=/sys/class/drm
 RUNTIME=${XDG_RUNTIME_DIR:-/tmp}
 MARKER=$RUNTIME/grassfield-lid-internal-off
 LOCKFILE=$RUNTIME/grassfield-lid.lock
+STAMP=$RUNTIME/grassfield-lid.last
 LOCK_CMD="qs ipc -p /usr/share/grassfield/shell/security.qml call lock lid"
 FALLBACK=/usr/lib/grassfield/omarchy-shims/omarchy-shell
+SETTLE=1.5
 if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 ]]; then
   LID_PROC=${GRASSFIELD_LID_PROC:-$LID_PROC}
   DRM=${GRASSFIELD_DRM:-$DRM}
   LOCK_CMD=${GRASSFIELD_LID_LOCK:-$LOCK_CMD}
   FALLBACK=${GRASSFIELD_LID_FALLBACK:-$FALLBACK}
+  [[ ${GRASSFIELD_LID_SETTLE:-} =~ ^[0-9]{1,2}(\.[0-9]{1,3})?$ ]] && SETTLE=$GRASSFIELD_LID_SETTLE
 fi
 
 # Ask the security process to lock (it decides about clamshell mode). Its answers: ok, already-locked, docked, refused: <why>.
@@ -97,27 +114,59 @@ external_connected() {
   return 1
 }
 
-reconcile() {
+# The panel the marker names, when it names one (anything else in the file names nothing).
+marked_panel() {
+  local name
+  [[ -r $MARKER ]] || return 1
+  name=$(head -c 64 "$MARKER" 2>/dev/null | head -n 1)
+  [[ $name =~ ^(eDP|LVDS|DSI)-[0-9A-Za-z]+$ ]] || return 1
+  printf '%s\n' "$name"
+}
+
+# The panel off: the marker first (system.lua keeps the panel off at the next parse), then the rule, applied again on every
+# decision (idempotent: Hyprland finds the rule it already applies and does nothing).
+panel_off() { # <connector>
+  printf '%s\n' "$1" >"$MARKER.$$" && mv -f "$MARKER.$$" "$MARKER"
+  hyprctl eval "hl.monitor({ output = \"$1\", disabled = true })" >/dev/null 2>&1 || true
+}
+
+# The panel back without reading the configuration again: the rule of its name enabled (the rest of that rule kept), then the
+# Settings > Displays rules added again after it, as a parse orders them.
+panel_on() { # <connector>
+  rm -f "$MARKER"
+  hyprctl eval "hl.monitor({ output = \"$1\", disabled = false }); local d = package.loaded[\"grassfield.displays\"]; if type(d) == \"table\" and type(d.apply) == \"function\" then d.apply(grassfield_dev == true, os.time()) end" >/dev/null 2>&1 || true
+}
+
+# The lid and the displays as they are now, applied: one decision at a time (the lock file), each on the state as it is when
+# it runs.
+decide() {
   local internal
   (
     # Wait for the call that holds the lock instead of leaving (SS-04): it decided on the earlier lid and display state, so
     # the last caller must look again (a lid closed then opened quickly left the panel off). Bounded: a stuck hyprctl.
     flock -w 10 9 || exit 0
     if lid_closed && external_connected && internal=$(internal_connector); then
-      if [[ ! -e $MARKER ]]; then
-        : >"$MARKER"
-        hyprctl eval "hl.monitor({ output = \"$internal\", disabled = true })" >/dev/null 2>&1 || rm -f "$MARKER"
-      fi
-    elif [[ -e $MARKER ]]; then
+      panel_off "$internal"
+    elif internal=$(marked_panel); then
       # Clamshell mode ended with the lid still closed (the external display was unplugged): the computer is no longer in
       # use, so it is locked as on a lid close (SS-02). logind may not suspend here (HandleLidSwitch=ignore or lock), and
       # nothing else would lock then. Asked first, as in `closed`; it only ever locks.
       lid_closed && ! external_connected && lock_on_close
-      # Back to the user's own monitors.lua (scale, position): a reload applies it again.
+      panel_on "$internal"
+    else
       rm -f "$MARKER"
-      hyprctl reload >/dev/null 2>&1 || true
     fi
   ) 9>"$LOCKFILE"
+}
+
+# Monitor events come in bursts (a dock waking, a resume, a configuration reload): each call leaves its stamp and waits SETTLE
+# seconds; only the call whose stamp is still the last one then decides.
+settled() {
+  local mine
+  mine="$$.$RANDOM.$(date +%s%N)"
+  { printf '%s\n' "$mine" >"$STAMP.$$" && mv -f "$STAMP.$$" "$STAMP"; } 2>/dev/null || return 0
+  sleep "$SETTLE"
+  [[ $(head -n 1 "$STAMP" 2>/dev/null) == "$mine" ]]
 }
 
 case ${1:-} in
@@ -126,10 +175,14 @@ case ${1:-} in
     # keeps running and stays unlocked, as on macOS). Sent on every close, whatever /proc says (a lid that only reports
     # through the input switch still locks).
     lock_on_close
-    reconcile
+    decide
     ;;
-  opened | reconcile)
-    reconcile
+  opened)
+    decide
+    ;;
+  reconcile)
+    settled && decide
+    exit 0
     ;;
   *)
     echo "usage: grassfield-lid closed|opened|reconcile" >&2

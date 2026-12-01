@@ -1,0 +1,1126 @@
+[
+ {
+  "id": 48,
+  "type": "PipeWire:Interface:Client",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "change-mask": [
+    "props"
+   ],
+   "props": {
+    "application.language": "C.UTF-8",
+    "application.name": "pacat",
+    "application.process.binary": "pacat",
+    "application.process.host": "vm",
+    "application.process.id": 864,
+    "application.process.machine-id": "bd5fe1f63834477b5f07ee676b0ddeca",
+    "application.process.user": "builder",
+    "client.api": "pipewire-pulse",
+    "clock.power-of-two-quantum": true,
+    "config.name": "pipewire-pulse.conf",
+    "core.name": "pipewire-builder-855",
+    "core.version": "1.6.12",
+    "cpu.max-align": 64,
+    "default.clock.max-quantum": 2048,
+    "default.clock.min-quantum": 32,
+    "default.clock.quantum": 1024,
+    "default.clock.quantum-floor": 4,
+    "default.clock.quantum-limit": 8192,
+    "default.clock.rate": 48000,
+    "default.video.height": 480,
+    "default.video.rate.denom": 1,
+    "default.video.rate.num": 25,
+    "default.video.width": 640,
+    "link.max-buffers": 64,
+    "log.level": 2,
+    "media.name": "pacat",
+    "mem.allow-mlock": true,
+    "mem.warn-mlock": false,
+    "module.id": 2,
+    "object.id": 48,
+    "object.serial": 86,
+    "pipewire.access": "unrestricted",
+    "pipewire.access.effective": "unrestricted",
+    "pipewire.protocol": "protocol-native",
+    "pipewire.sec.gid": 1000,
+    "pipewire.sec.pid": 855,
+    "pipewire.sec.socket": "pipewire-0",
+    "pipewire.sec.uid": 1000,
+    "pulse.server.type": "unix",
+    "settings.check-quantum": false,
+    "settings.check-rate": false
+   }
+  }
+ },
+ {
+  "id": 51,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 0,
+   "max-output-ports": 129,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 0,
+   "n-output-ports": 2,
+   "state": "running",
+   "error": null,
+   "props": {
+    "adapt.follower.spa-node": "",
+    "application.language": "C.UTF-8",
+    "application.name": "pacat",
+    "application.process.binary": "pacat",
+    "application.process.host": "vm",
+    "application.process.id": 864,
+    "application.process.machine-id": "bd5fe1f63834477b5f07ee676b0ddeca",
+    "application.process.user": "builder",
+    "client.api": "pipewire-pulse",
+    "client.id": 48,
+    "clock.quantum-limit": 8192,
+    "factory.id": 7,
+    "library.name": "audioconvert/libspa-audioconvert",
+    "media.class": "Stream/Output/Audio",
+    "media.name": "pacat",
+    "node.autoconnect": true,
+    "node.driver-id": 43,
+    "node.latency": "8192/48000",
+    "node.loop.name": "data-loop.0",
+    "node.name": "pacat",
+    "node.rate": "1/48000",
+    "node.want-driver": true,
+    "object.id": 51,
+    "object.register": false,
+    "object.serial": 87,
+    "port.group": "stream.0",
+    "pulse.attr.maxlength": 4194304,
+    "pulse.attr.minreq": 3840,
+    "pulse.attr.prebuf": 380164,
+    "pulse.attr.tlength": 384000,
+    "pulse.corked": false,
+    "pulse.server.type": "unix",
+    "stream.is-live": true
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "raw",
+      "format": "S16LE",
+      "rate": 48000,
+      "channels": 2,
+      "position": [
+       "FL",
+       "FR"
+      ]
+     }
+    ],
+    "PropInfo": [
+     {
+      "id": "volume",
+      "description": "Volume",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      }
+     },
+     {
+      "id": "mute",
+      "description": "Mute",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     },
+     {
+      "id": "channelVolumes",
+      "description": "Channel Volumes",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "container": "Array"
+     },
+     {
+      "id": "channelMap",
+      "description": "Channel Map",
+      "type": "",
+      "container": "Array"
+     },
+     {
+      "id": "monitorMute",
+      "description": "Monitor Mute",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     },
+     {
+      "id": "monitorVolumes",
+      "description": "Monitor Volumes",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "container": "Array"
+     },
+     {
+      "id": "softMute",
+      "description": "Soft Mute",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     },
+     {
+      "id": "softVolumes",
+      "description": "Soft Volumes",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "container": "Array"
+     },
+     {
+      "name": "monitor.channel-volumes",
+      "description": "Monitor channel volume",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.disable",
+      "description": "Disable Channel mixing",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.min-volume",
+      "description": "Minimum volume level",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.max-volume",
+      "description": "Maximum volume level",
+      "type": {
+       "default": 10.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.normalize",
+      "description": "Normalize Volumes",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.mix-lfe",
+      "description": "Mix LFE into channels",
+      "type": {
+       "default": true,
+       "alt1": true,
+       "alt2": false
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.upmix",
+      "description": "Enable upmixing",
+      "type": {
+       "default": true,
+       "alt1": true,
+       "alt2": false
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.lfe-cutoff",
+      "description": "LFE cutoff frequency",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 1000.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.fc-cutoff",
+      "description": "FC cutoff frequency (Hz)",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 48000.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.rear-delay",
+      "description": "Rear channels delay (ms)",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 1000.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.stereo-widen",
+      "description": "Stereo widen",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 1.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.hilbert-taps",
+      "description": "Taps for phase shift of rear",
+      "type": {
+       "default": 0,
+       "min": 0,
+       "max": 255
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.upmix-method",
+      "description": "Upmix method to use",
+      "type": "none",
+      "params": true,
+      "labels": [
+       "none",
+       "Disabled",
+       "simple",
+       "Simple upmixing",
+       "psd",
+       "Passive Surround Decoding"
+      ]
+     },
+     {
+      "id": "rate",
+      "description": "Rate scaler",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      }
+     },
+     {
+      "id": "quality",
+      "name": "resample.quality",
+      "description": "Resample Quality",
+      "type": {
+       "default": 4,
+       "min": 0,
+       "max": 14
+      },
+      "params": true
+     },
+     {
+      "name": "resample.disable",
+      "description": "Disable Resampling",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "dither.noise",
+      "description": "Add noise bits",
+      "type": {
+       "default": 0,
+       "min": 0,
+       "max": 16
+      },
+      "params": true
+     },
+     {
+      "name": "dither.method",
+      "description": "The dithering method",
+      "type": "none",
+      "params": true,
+      "labels": [
+       "none",
+       "Disabled",
+       "rectangular",
+       "Rectangular dithering",
+       "triangular",
+       "Triangular dithering",
+       "triangular-hf",
+       "Sloped Triangular dithering",
+       "wannamaker3",
+       "Wannamaker 3 dithering",
+       "shaped5",
+       "Lipshitz 5 dithering"
+      ]
+     },
+     {
+      "name": "debug.wav-path",
+      "description": "Path to WAV file",
+      "type": "",
+      "params": true
+     },
+     {
+      "name": "channelmix.lock-volumes",
+      "description": "Disable volume updates",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "audioconvert.filter-graph.disable",
+      "description": "Disable Filter graph updates",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "audioconvert.filter-graph.N",
+      "description": "A filter graph to load",
+      "type": "",
+      "params": true
+     }
+    ],
+    "Props": [
+     {
+      "volume": 1.0,
+      "mute": false,
+      "channelVolumes": [
+       1.0,
+       1.0
+      ],
+      "channelMap": [],
+      "softMute": false,
+      "softVolumes": [],
+      "monitorMute": false,
+      "monitorVolumes": [],
+      "params": [
+       "monitor.channel-volumes",
+       false,
+       "channelmix.disable",
+       false,
+       "channelmix.min-volume",
+       0.0,
+       "channelmix.max-volume",
+       10.0,
+       "channelmix.normalize",
+       false,
+       "channelmix.mix-lfe",
+       true,
+       "channelmix.upmix",
+       true,
+       "channelmix.lfe-cutoff",
+       0.0,
+       "channelmix.fc-cutoff",
+       0.0,
+       "channelmix.rear-delay",
+       0.0,
+       "channelmix.stereo-widen",
+       0.0,
+       "channelmix.hilbert-taps",
+       0,
+       "channelmix.upmix-method",
+       "none",
+       "resample.quality",
+       4,
+       "resample.disable",
+       false,
+       "dither.noise",
+       0,
+       "dither.method",
+       "none",
+       "debug.wav-path",
+       "",
+       "channelmix.lock-volumes",
+       false,
+       "audioconvert.filter-graph.disable",
+       false,
+       "audioconvert.filter-graph",
+       ""
+      ]
+     }
+    ],
+    "Format": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "raw",
+      "format": "S16LE",
+      "rate": 48000,
+      "channels": 2,
+      "position": [
+       "FL",
+       "FR"
+      ]
+     }
+    ],
+    "EnumPortConfig": [
+     {
+      "direction": "Output",
+      "mode": {
+       "default": "none",
+       "alt1": "none",
+       "alt2": "dsp",
+       "alt3": "convert"
+      },
+      "monitor": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "control": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     }
+    ],
+    "PortConfig": [
+     {
+      "direction": "Output",
+      "mode": "dsp",
+      "monitor": true,
+      "control": false,
+      "format": {
+       "mediaType": "audio",
+       "mediaSubtype": "raw",
+       "format": "F32P",
+       "channels": 2,
+       "position": [
+        "FL",
+        "FR"
+       ]
+      }
+     }
+    ],
+    "Latency": [
+     {
+      "direction": "Input",
+      "minQuantum": 0.0,
+      "maxQuantum": 0.0,
+      "minRate": 0,
+      "maxRate": 0,
+      "minNs": 0,
+      "maxNs": 0
+     }
+    ],
+    "ProcessLatency": [],
+    "Tag": [
+     {
+      "direction": "Input"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 54,
+  "type": "PipeWire:Interface:Client",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "change-mask": [
+    "props"
+   ],
+   "props": {
+    "application.language": "C.UTF-8",
+    "application.name": "pw-cat",
+    "application.process.binary": "pw-cat",
+    "application.process.host": "vm",
+    "application.process.id": 868,
+    "application.process.user": "builder",
+    "clock.power-of-two-quantum": true,
+    "core.name": "pipewire-builder-868",
+    "core.version": "1.6.12",
+    "cpu.max-align": 64,
+    "default.clock.max-quantum": 2048,
+    "default.clock.min-quantum": 32,
+    "default.clock.quantum": 1024,
+    "default.clock.quantum-floor": 4,
+    "default.clock.quantum-limit": 8192,
+    "default.clock.rate": 48000,
+    "default.video.height": 480,
+    "default.video.rate.denom": 1,
+    "default.video.rate.num": 25,
+    "default.video.width": 640,
+    "link.max-buffers": 64,
+    "log.level": 0,
+    "mem.allow-mlock": true,
+    "mem.warn-mlock": false,
+    "module.id": 2,
+    "object.id": 54,
+    "object.serial": 92,
+    "pipewire.access": "unrestricted",
+    "pipewire.access.effective": "unrestricted",
+    "pipewire.protocol": "protocol-native",
+    "pipewire.sec.gid": 1000,
+    "pipewire.sec.pid": 868,
+    "pipewire.sec.socket": "pipewire-0",
+    "pipewire.sec.uid": 1000,
+    "settings.check-quantum": false,
+    "settings.check-rate": false
+   }
+  }
+ },
+ {
+  "id": 55,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 0,
+   "max-output-ports": 129,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 0,
+   "n-output-ports": 2,
+   "state": "running",
+   "error": null,
+   "props": {
+    "adapt.follower.spa-node": "",
+    "application.name": "pw-play",
+    "client.id": 54,
+    "clock.quantum-limit": 8192,
+    "factory.id": 9,
+    "library.name": "audioconvert/libspa-audioconvert",
+    "media.category": "Playback",
+    "media.class": "Stream/Output/Audio",
+    "media.filename": "/tmp/run-builder/long.wav",
+    "media.format": "WAV (Microsoft)",
+    "media.name": "/tmp/run-builder/long.wav",
+    "media.role": "Music",
+    "media.type": "Audio",
+    "node.async": true,
+    "node.autoconnect": true,
+    "node.driver-id": 43,
+    "node.latency": "4800/48000",
+    "node.loop.class": "main",
+    "node.loop.name": "main-loop",
+    "node.name": "pw-play",
+    "node.rate": "1/48000",
+    "node.want-driver": true,
+    "object.id": 55,
+    "object.register": false,
+    "object.serial": 93,
+    "port.group": "stream.0",
+    "stream.is-live": true
+   },
+   "params": {
+    "EnumFormat": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "raw",
+      "format": "S16LE",
+      "rate": 48000,
+      "channels": 2,
+      "position": [
+       "FL",
+       "FR"
+      ]
+     }
+    ],
+    "PropInfo": [
+     {
+      "id": "volume",
+      "description": "Volume",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      }
+     },
+     {
+      "id": "mute",
+      "description": "Mute",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     },
+     {
+      "id": "channelVolumes",
+      "description": "Channel Volumes",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "container": "Array"
+     },
+     {
+      "id": "channelMap",
+      "description": "Channel Map",
+      "type": "",
+      "container": "Array"
+     },
+     {
+      "id": "monitorMute",
+      "description": "Monitor Mute",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     },
+     {
+      "id": "monitorVolumes",
+      "description": "Monitor Volumes",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "container": "Array"
+     },
+     {
+      "id": "softMute",
+      "description": "Soft Mute",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     },
+     {
+      "id": "softVolumes",
+      "description": "Soft Volumes",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "container": "Array"
+     },
+     {
+      "name": "monitor.channel-volumes",
+      "description": "Monitor channel volume",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.disable",
+      "description": "Disable Channel mixing",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.min-volume",
+      "description": "Minimum volume level",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.max-volume",
+      "description": "Maximum volume level",
+      "type": {
+       "default": 10.0,
+       "min": 0.0,
+       "max": 10.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.normalize",
+      "description": "Normalize Volumes",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.mix-lfe",
+      "description": "Mix LFE into channels",
+      "type": {
+       "default": true,
+       "alt1": true,
+       "alt2": false
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.upmix",
+      "description": "Enable upmixing",
+      "type": {
+       "default": true,
+       "alt1": true,
+       "alt2": false
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.lfe-cutoff",
+      "description": "LFE cutoff frequency",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 1000.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.fc-cutoff",
+      "description": "FC cutoff frequency (Hz)",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 48000.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.rear-delay",
+      "description": "Rear channels delay (ms)",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 1000.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.stereo-widen",
+      "description": "Stereo widen",
+      "type": {
+       "default": 0.0,
+       "min": 0.0,
+       "max": 1.0
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.hilbert-taps",
+      "description": "Taps for phase shift of rear",
+      "type": {
+       "default": 0,
+       "min": 0,
+       "max": 255
+      },
+      "params": true
+     },
+     {
+      "name": "channelmix.upmix-method",
+      "description": "Upmix method to use",
+      "type": "none",
+      "params": true,
+      "labels": [
+       "none",
+       "Disabled",
+       "simple",
+       "Simple upmixing",
+       "psd",
+       "Passive Surround Decoding"
+      ]
+     },
+     {
+      "id": "rate",
+      "description": "Rate scaler",
+      "type": {
+       "default": 1.0,
+       "min": 0.0,
+       "max": 10.0
+      }
+     },
+     {
+      "id": "quality",
+      "name": "resample.quality",
+      "description": "Resample Quality",
+      "type": {
+       "default": 4,
+       "min": 0,
+       "max": 14
+      },
+      "params": true
+     },
+     {
+      "name": "resample.disable",
+      "description": "Disable Resampling",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "dither.noise",
+      "description": "Add noise bits",
+      "type": {
+       "default": 0,
+       "min": 0,
+       "max": 16
+      },
+      "params": true
+     },
+     {
+      "name": "dither.method",
+      "description": "The dithering method",
+      "type": "none",
+      "params": true,
+      "labels": [
+       "none",
+       "Disabled",
+       "rectangular",
+       "Rectangular dithering",
+       "triangular",
+       "Triangular dithering",
+       "triangular-hf",
+       "Sloped Triangular dithering",
+       "wannamaker3",
+       "Wannamaker 3 dithering",
+       "shaped5",
+       "Lipshitz 5 dithering"
+      ]
+     },
+     {
+      "name": "debug.wav-path",
+      "description": "Path to WAV file",
+      "type": "",
+      "params": true
+     },
+     {
+      "name": "channelmix.lock-volumes",
+      "description": "Disable volume updates",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "audioconvert.filter-graph.disable",
+      "description": "Disable Filter graph updates",
+      "type": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "params": true
+     },
+     {
+      "name": "audioconvert.filter-graph.N",
+      "description": "A filter graph to load",
+      "type": "",
+      "params": true
+     }
+    ],
+    "Props": [
+     {
+      "volume": 1.0,
+      "mute": false,
+      "channelVolumes": [
+       1.0,
+       1.0
+      ],
+      "channelMap": [
+       "FL",
+       "FR"
+      ],
+      "softMute": false,
+      "softVolumes": [
+       1.0,
+       1.0
+      ],
+      "monitorMute": false,
+      "monitorVolumes": [
+       1.0,
+       1.0
+      ],
+      "params": [
+       "monitor.channel-volumes",
+       false,
+       "channelmix.disable",
+       false,
+       "channelmix.min-volume",
+       0.0,
+       "channelmix.max-volume",
+       10.0,
+       "channelmix.normalize",
+       false,
+       "channelmix.mix-lfe",
+       true,
+       "channelmix.upmix",
+       true,
+       "channelmix.lfe-cutoff",
+       0.0,
+       "channelmix.fc-cutoff",
+       0.0,
+       "channelmix.rear-delay",
+       0.0,
+       "channelmix.stereo-widen",
+       0.0,
+       "channelmix.hilbert-taps",
+       0,
+       "channelmix.upmix-method",
+       "none",
+       "resample.quality",
+       4,
+       "resample.disable",
+       false,
+       "dither.noise",
+       0,
+       "dither.method",
+       "none",
+       "debug.wav-path",
+       "",
+       "channelmix.lock-volumes",
+       false,
+       "audioconvert.filter-graph.disable",
+       false,
+       "audioconvert.filter-graph",
+       ""
+      ]
+     }
+    ],
+    "Format": [
+     {
+      "mediaType": "audio",
+      "mediaSubtype": "raw",
+      "format": "S16LE",
+      "rate": 48000,
+      "channels": 2,
+      "position": [
+       "FL",
+       "FR"
+      ]
+     }
+    ],
+    "EnumPortConfig": [
+     {
+      "direction": "Output",
+      "mode": {
+       "default": "none",
+       "alt1": "none",
+       "alt2": "dsp",
+       "alt3": "convert"
+      },
+      "monitor": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      },
+      "control": {
+       "default": false,
+       "alt1": false,
+       "alt2": true
+      }
+     }
+    ],
+    "PortConfig": [
+     {
+      "direction": "Output",
+      "mode": "dsp",
+      "monitor": true,
+      "control": false,
+      "format": {
+       "mediaType": "audio",
+       "mediaSubtype": "raw",
+       "format": "F32P",
+       "channels": 2,
+       "position": [
+        "FL",
+        "FR"
+       ]
+      }
+     }
+    ],
+    "Latency": [
+     {
+      "direction": "Input",
+      "minQuantum": 1.0,
+      "maxQuantum": 1.0,
+      "minRate": 0,
+      "maxRate": 0,
+      "minNs": 0,
+      "maxNs": 0
+     }
+    ],
+    "ProcessLatency": [],
+    "Tag": [
+     {
+      "direction": "Input"
+     }
+    ]
+   }
+  }
+ }
+]

@@ -8,6 +8,8 @@
 #include "GenieDraw.hpp"
 #include "LayerPointer.hpp"
 #include "Minimize.hpp"
+#include "MonitorPresented.hpp"
+#include "MonitorReapply.hpp"
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
@@ -24,6 +26,7 @@
 #include "core/RunMode.hpp"
 #include "core/FileProbe.hpp"
 #include "core/FrameLog.hpp"
+#include "core/MonitorPresented.hpp"
 #include "core/Stages.hpp"
 
 #include <hyprland/src/desktop/state/WindowState.hpp>
@@ -210,6 +213,14 @@ namespace gf::ipc {
         return tilingArrangeAvailable(); // the pointer listeners are the plugin's own (main.cpp), the drag the tile records'
     }
 
+    bool monitorReapplyAvailable() {
+        return state().luaMonitorsReapplyRegistered && monitorReapply::ready();
+    }
+
+    bool monitorPresentedAvailable() {
+        return state().hyprctlPresentedCommand != nullptr && monitorPresented::ready();
+    }
+
     namespace {
         std::string currentCapabilities() {
             const auto features = gfc::features(minimizeAvailable(), state().luaConfigRegistered, appmenuAvailable(), overviewAvailable(), desktopFocus::ready(),
@@ -217,7 +228,8 @@ namespace gf::ipc {
                                                 tilingAvailable(), layerPointer::ready(), state().luaConfigRegistered, chrome::ready(),
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
-                                                sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready());
+                                                sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
+                                                monitorPresentedAvailable());
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -727,6 +739,26 @@ namespace gf::ipc {
             return 0;
         }
 
+        // hl.plugin.grassfield.monitors_reapply(name) (feature monitor-reapply; audit 2026-11-30, 2.1-2.3): the monitor's rule
+        // applied again in full and its output really turned on again, on the event loop (MonitorReapply.hpp). `name` nil or
+        // "": every monitor; a string: exactly that monitor (an unknown name does nothing). Returns a boolean: true when a
+        // reapply was scheduled. Untrusted: copied out of Lua with a fixed limit, validated in core/MonitorReapply. Only
+        // trivially destructible values live in this frame (Lua reports errors with longjmp).
+        int luaMonitorsReapply(lua_State* L) {
+            const bool none = lua_isnoneornil(L, 1);
+            const auto name = readString<tiling::kMaxOutputName + 1>(L, 1);
+            bool       done = false;
+            guarded("hl.plugin.grassfield.monitors_reapply", [&] {
+                if (!none && !name.ok) {
+                    logRequest(Log::WARN, "monitors_reapply: rejected: the argument must be nil or a monitor name of at most {} characters", tiling::kMaxOutputName);
+                    return;
+                }
+                done = monitorReapply::request(none ? std::string_view{} : name.view());
+            });
+            lua_pushboolean(L, done ? 1 : 0);
+            return 1;
+        }
+
         // hl.plugin.grassfield.arrange(json): a layout of the catalogue filled with windows (docs/specs/tiling.md TL6).
         // Untrusted: copied out of Lua with a fixed limit, parsed strictly (core/Tiling.hpp parseArrange), the windows and
         // the output compared with the live ones.
@@ -893,6 +925,16 @@ namespace gf::ipc {
             return out;
         }
 
+        // `hyprctl grassfield-presented`: per monitor, whether its output presented a frame since its last DPMS change, mode
+        // change, connection or reapply (core/MonitorPresented.hpp). Read-only, no argument, the same JSON for both output formats;
+        // answered while the session is locked too (a boolean per monitor: no time, no count, no content).
+        std::string hyprctlPresented() noexcept {
+            std::string out;
+            if (!guarded("hyprctl grassfield-presented", [&] { out = monitorPresented::json(); }))
+                out = R"({"v":"gfc/1","type":"error"})";
+            return out;
+        }
+
         // `hyprctl grassfield-stages`: the Stages state of the latest `stages` notice (the event carries no state: Hyprland
         // cuts socket2 events at 1024 bytes). Read-only, no argument; the same JSON for both output formats.
         std::string hyprctlStages() noexcept {
@@ -957,6 +999,8 @@ namespace gf::ipc {
         s.luaReadFileRegistered     = addLua(gfc::kLuaReadFile, luaReadFile);
         s.luaListFilesRegistered    = addLua(gfc::kLuaListFiles, luaListFiles);
         s.luaSettleRegistered       = addLua(gfc::kLuaSettle, luaSettle); // without it placement.lua's fit animates, as before
+        // Without it the shell recovers a black output with Hyprland's own commands (dpms off and on, a reload).
+        s.luaMonitorsReapplyRegistered = monitorReapply::ready() && addLua(gfc::kLuaMonitorsReapply, luaMonitorsReapply);
         bool ok                = s.luaHelloRegistered && s.luaMinimizeRegistered && s.luaRestoreRegistered && s.luaConfigRegistered;
 
         s.hyprctlCommand = HyprlandAPI::registerHyprCtlCommand(s.handle, compat::ctlCommand(std::string{gfc::kHyprctlCommand}, hyprctlGrassfield));
@@ -986,6 +1030,14 @@ namespace gf::ipc {
             if (!s.hyprctlFramesStartCommand)
                 log(Log::WARN, "registerHyprCtlCommand({}) failed; frame-times not advertised", frames::kHyprctlStartCommand);
         }
+        // Optional: without it monitor-presented is not advertised and the security process's display check judges a display
+        // by Hyprland's monitor list alone, as before.
+        if (monitorPresented::ready()) {
+            s.hyprctlPresentedCommand =
+                HyprlandAPI::registerHyprCtlCommand(s.handle, compat::ctlCommand(std::string{monitorPresented::kHyprctlCommand}, hyprctlPresented));
+            if (!s.hyprctlPresentedCommand)
+                log(Log::WARN, "registerHyprCtlCommand({}) failed; monitor-presented not advertised", monitorPresented::kHyprctlCommand);
+        }
 
         return ok;
     }
@@ -1014,6 +1066,7 @@ namespace gf::ipc {
         removeLua(s.luaReadFileRegistered, gfc::kLuaReadFile);
         removeLua(s.luaListFilesRegistered, gfc::kLuaListFiles);
         removeLua(s.luaSettleRegistered, gfc::kLuaSettle);
+        removeLua(s.luaMonitorsReapplyRegistered, gfc::kLuaMonitorsReapply);
         if (s.hyprctlCommand) {
             HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlCommand);
             s.hyprctlCommand.reset();
@@ -1033,6 +1086,10 @@ namespace gf::ipc {
         if (s.hyprctlFramesCommand) {
             HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlFramesCommand);
             s.hyprctlFramesCommand.reset();
+        }
+        if (s.hyprctlPresentedCommand) {
+            HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlPresentedCommand);
+            s.hyprctlPresentedCommand.reset();
         }
     }
 

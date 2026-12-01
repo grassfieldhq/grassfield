@@ -78,6 +78,9 @@ FocusScope {
                 widest = Math.max(widest, row.implicitWidth);
         }
         rowsWidth = widest;
+        // The Column places its rows at the next polish, so until then the menu is only its padding tall: a caller that
+        // measures before showing (ComboBox places the list over its value) would place a 10 px menu. Lay out now.
+        column.forceLayout();
     }
 
     onDisplayModelChanged: Qt.callLater(measure)

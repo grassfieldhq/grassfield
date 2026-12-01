@@ -173,7 +173,7 @@ TestCase {
         const now = Math.floor(Date.now() / 1000);
         verify(trial.until >= now + 14 && trial.until <= now + 15, String(trial.until));
         // The panel gets narrower (1152 wide): the display on its right follows its edge in the same trial, in place of its kept line.
-        compare(trial.lines, ["v1\tdesc:BOE 0x0BCA\t2880x1800@120.00\t0x0\t2.5\t0", "v1\tdesc:GF Display 27 0001\t2560x1440@60.00\t1152x0\t1\t0"]);
+        compare(trial.lines, ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2.5\t0", "v1\tdesc:GF Display 27 0001\tpreferred\t1152x0\t1\t0"]);
         compare(keepSpy.count, 1);
         compare(keepSpy.signalArguments[0][0], trial.until);
         // One trial at a time.
@@ -323,7 +323,7 @@ TestCase {
     function test_page_arrangeAndUnnamedDisplays() {
         const t = makePage(false, [panelIpc, externalIpc]);
         t.page.arrange([{name: "DP-1", x: -2560, y: 0}]);
-        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\t2560x1440@60.00\t-2560x0\t1\t0"]);
+        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\tpreferred\t-2560x0\t1\t0"]);
         t.page.revert();
         // A display without a description: shown, never written.
         const u = makePage(false, [Object.assign({}, panelIpc, {description: ""})]);
@@ -688,7 +688,7 @@ TestCase {
         compare(c.filter(x => x.isDefault).map(x => x.scale), [1.5]);
         compare(Displays.currentChoice(c, 1.25), c.findIndex(x => x.scale === 1.25));
         // The native choice is a trial line with scale 1, as displays.lua reads it.
-        compare(Displays.lineFor(ownerPanel, {scale: last.scale}), "v1\tdesc:AU Optronics 0x2E8D\t1920x1080@60.06\t0x0\t1\t0");
+        compare(Displays.lineFor(ownerPanel, {scale: last.scale}), "v1\tdesc:AU Optronics 0x2E8D\tpreferred\t0x0\t1\t0");
         // At 100 % the panel still offers the same span (1.25 is kept as a choice in between).
         const at1 = Displays.scaleChoices(Object.assign({}, ownerPanel, {scale: 1}));
         compare(at1[at1.length - 1].scale, 1);
@@ -724,7 +724,12 @@ TestCase {
     }
 
     function test_lines() {
-        compare(Displays.lineFor(panel, {}), "v1\tdesc:BOE 0x0BCA\t2880x1800@120.00\t0x0\t2\t0");
+        // Its preferred mode (the first of its modes) is not pinned: "preferred" (stability audit 2.4); a mode the person chose
+        // (hz), or one the display runs that is not its preferred one, is.
+        compare(Displays.lineFor(panel, {}), "v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0");
+        compare(Displays.lineFor(panel, {hz: 120}), "v1\tdesc:BOE 0x0BCA\t2880x1800@120.00\t0x0\t2\t0");
+        compare(Displays.lineFor(Object.assign({}, panel, {refreshRate: 60}), {x: 10}), "v1\tdesc:BOE 0x0BCA\t2880x1800@60.00\t10x0\t2\t0");
+        compare(Displays.lineFor(Object.assign({}, panel, {modes: []}), {}), "v1\tdesc:BOE 0x0BCA\t2880x1800@120.00\t0x0\t2\t0");
         compare(Displays.lineFor(panel, {scale: 1.666667, hz: 60, transform: 1, x: -1440, y: 12.4}), "v1\tdesc:BOE 0x0BCA\t2880x1800@60.00\t-1440x12\t1.666667\t1");
         // A display that cannot be named this way is never written.
         compare(Displays.lineFor(Object.assign({}, panel, {description: ""}), {}), "");
@@ -740,6 +745,59 @@ TestCase {
         const fresh = ["v1\tdesc:B\t1920x1080@60.00\t0x1080\t1\t0", "v1\tdesc:C\t1920x1080@60.00\t-1920x0\t1\t0"];
         compare(Displays.mergeLines(kept, fresh), [kept[0], fresh[0], fresh[1]]);
         compare(Displays.mergeLines([], fresh), fresh);
+    }
+
+    // Stability audit 2.4: two identical displays without a serial number have the same description. Named by it, their lines
+    // merged into one rule (Hyprland keeps one rule per name) and both took the same mode and place, one over the other. A
+    // description that names one connected display alone is still the key (the choice follows the display); a shared one gives
+    // way to the connector.
+    readonly property var twinA: ({name: "DP-1", description: "GF Twin 24", width: 1920, height: 1080, refreshRate: 60, x: 0, y: 0,
+        scale: 1, transform: 0, modes: [{w: 1920, h: 1080, hz: 60}]})
+    readonly property var twinB: ({name: "DP-2", description: "GF Twin 24", width: 1920, height: 1080, refreshRate: 60, x: 1920, y: 0,
+        scale: 1, transform: 0, modes: [{w: 1920, h: 1080, hz: 60}]})
+
+    function test_twins() {
+        const all = [panel, twinA, twinB];
+        compare(Displays.sharedDescs(all), ["GF Twin 24"]);
+        compare(Displays.sharedDescs([panel, twinA]), []);
+        compare(Displays.keyOf(twinA, all), "output:DP-1");
+        compare(Displays.keyOf(twinB, all), "output:DP-2");
+        compare(Displays.keyOf(panel, all), "desc:BOE 0x0BCA");
+        // Alone (the other one unplugged), the description names it again.
+        compare(Displays.keyOf(twinA, [panel, twinA]), "desc:GF Twin 24");
+        compare(Displays.keyOf(twinA, undefined), "desc:GF Twin 24");
+        // Without a usable description, or a connector name that is not one: not named, as before.
+        compare(Displays.keyOf(Object.assign({}, twinA, {description: ""}), all), "");
+        compare(Displays.keyOf(Object.assign({}, twinA, {name: "DP-1\"x"}), all), "");
+        compare(Displays.lineFor(twinA, {x: -1920}, all), "v1\toutput:DP-1\tpreferred\t-1920x0\t1\t0");
+        compare(Displays.lineFor(twinB, {}, all), "v1\toutput:DP-2\tpreferred\t1920x0\t1\t0");
+        compare(Displays.keyOfLine("v1\toutput:DP-2\tpreferred\t1920x0\t1\t0"), "output:DP-2");
+        compare(Displays.descOfLine("v1\toutput:DP-2\tpreferred\t1920x0\t1\t0"), "");
+        // The other twin of a changed one, and nobody else.
+        compare(Displays.twinsOf(["DP-1"], all).map(m => m.name), ["DP-2"]);
+        compare(Displays.twinsOf(["DP-1", "DP-2"], all), []);
+        compare(Displays.twinsOf(["eDP-1"], all), []);
+        // Two lines for the twins stay two (the bug: one rule for both), and the kept line that named both by their
+        // description goes; the panel's kept line stays.
+        const kept = ["v1\tdesc:GF Twin 24\t1920x1080@60.00\t0x0\t1\t0", "v1\tdesc:BOE 0x0BCA\tpreferred\t-1440x0\t2\t0"];
+        const fresh = [Displays.lineFor(twinA, {x: 1920}, all), Displays.lineFor(twinB, {x: 0}, all)];
+        compare(Displays.mergeLines(kept, fresh, all), [kept[1]].concat(fresh));
+        // Without twins connected, a kept description line stays.
+        compare(Displays.mergeLines(kept, [Displays.lineFor(panel, {x: 5}, [panel, twinA])], [panel, twinA]), [kept[0], "v1\tdesc:BOE 0x0BCA\tpreferred\t5x0\t2\t0"]);
+    }
+
+    readonly property var twinAIpc: ({name: "DP-1", description: "GF Twin 24", width: 1920, height: 1080, physicalWidth: 527, physicalHeight: 296,
+        refreshRate: 60, x: 0, y: 0, scale: 1, transform: 0, availableModes: ["1920x1080@60.00Hz"]})
+    readonly property var twinBIpc: ({name: "DP-2", description: "GF Twin 24", width: 1920, height: 1080, physicalWidth: 527, physicalHeight: 296,
+        refreshRate: 60, x: 1920, y: 0, scale: 1, transform: 0, availableModes: ["1920x1080@60.00Hz"]})
+
+    // The page: moving one of two identical displays gives each its own line, by connector, the other one at its place.
+    function test_page_twinsKeepTheirOwnLines() {
+        const t = makePage(false, [twinAIpc, twinBIpc]);
+        t.backend.conf = ["v1\tdesc:GF Twin 24\t1920x1080@60.00\t0x0\t1\t0"];
+        verify(t.page.nameable);
+        t.page.arrange([{name: "DP-2", x: -1920, y: 0}]);
+        compare(t.backend.calls[0].lines, ["v1\toutput:DP-2\tpreferred\t-1920x0\t1\t0", "v1\toutput:DP-1\tpreferred\t0x0\t1\t0"]);
     }
 
     function test_trialId() {

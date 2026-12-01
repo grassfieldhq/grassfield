@@ -52,6 +52,12 @@ struct GoToTarget {
 };
 GoToTarget goToTarget(const QUrl &location);
 
+// The address Files lists a location under (audit 2026-11-30, 3.1). A trash: URL with an empty authority (`trash:///`, as
+// GLib, the Dock and other programs write it, `trash://`, `trash:`) is `trash:/` (`trash:///0-x` is `trash:/0-x`): kio_trash
+// announces its changes under `trash:/`, and KIO keys its listings by the URL as given, so a Trash opened as `trash:///` never
+// heard of them (it showed emptied items until it was left and opened again). Every other URL is returned unchanged.
+QUrl canonicalUrl(const QUrl &url);
+
 // Sidebar Favorites editing (FP-27; owner report 2026-11-07: "there is no way to pin a folder in the sidebar"). The user's
 // own folders are a list of URLs in display order (QSettings sidebar/favorites), after the standard places; the standard
 // places the user removed are a list of their URLs (sidebar/hidden).

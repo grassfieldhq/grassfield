@@ -24,7 +24,7 @@ Window {
     readonly property alias quitButton: quitButton
     readonly property alias parentLink: parentLink
     readonly property alias sheets: sheets
-    readonly property alias rowList: rowList
+    readonly property alias rowList: rowListView
 
     title: root.inspection.title
     width: Tokens.activityInspectWidth
@@ -43,7 +43,7 @@ Window {
     // token, always leaving the values their room.
     readonly property var headerLabels: [qsTr("Parent Process:"), qsTr("Process Group:"), qsTr("User:"), qsTr("% CPU:"), qsTr("Recent hangs:")]
     readonly property real headerLabelWidth: root.labelWidth(root.headerLabels, header.width)
-    readonly property real rowLabelWidth: root.filesTab ? 0 : root.labelWidth(root.inspection.rowLabels, rowList.width)
+    readonly property real rowLabelWidth: root.filesTab ? 0 : root.labelWidth(root.inspection.rowLabels, rowListView.width)
 
     function labelWidth(labels: var, room: real): real {
         let widest = Tokens.activityInspectLabelWidth;
@@ -226,7 +226,7 @@ Window {
         border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
         ListView {
-            id: rowList
+            id: rowListView
             objectName: "inspectRows"
             anchors.fill: parent
             anchors.margins: Tokens.spacingSm
@@ -238,7 +238,7 @@ Window {
             Accessible.name: tabs.model.find(t => t.id === root.inspection.tab)?.text ?? ""
 
             header: Text {
-                width: rowList.width
+                width: rowListView.width
                 visible: root.filesTab && root.inspection.filesNote !== ""
                 height: visible ? implicitHeight + Tokens.spacingSm : 0
                 textFormat: Text.PlainText
@@ -252,7 +252,7 @@ Window {
             delegate: Loader {
                 id: line
                 required property var modelData
-                width: rowList.width
+                width: rowListView.width
                 sourceComponent: root.filesTab ? fileLine : pairLine
 
                 Component {
@@ -302,7 +302,7 @@ Window {
         }
 
         ScrollBar {
-            flickable: rowList
+            flickable: rowListView
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom

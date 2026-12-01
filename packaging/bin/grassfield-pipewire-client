@@ -1,0 +1,107 @@
+#!/bin/sh
+# grassfield-pipewire-client DIR [SYSCONFDIR DATADIR]
+#
+# The shell's PipeWire client configuration: the installed client.conf, with libpipewire-module-rt off (the stability audit of
+# 2026-11-30, bug 1.1). grassfield-shell.service runs this before the shell (ExecStartPre=-) and selects the result with
+# PIPEWIRE_CONFIG_NAME=DIR/client.conf (ADR-0011 amendment 2026-11-30; docs/specs/security.md, "A shell killed by SIGKILL").
+#
+# Why: the shell is a PipeWire client (Quickshell.Services.Pipewire: services/Audio.qml, AppEnergy.qml, SharePicker.qml). With
+# client.conf, module-rt asks RTKit for realtime, and RTKit's rule makes it clamp RLIMIT_RTTIME of the WHOLE process to 200 ms, soft
+# and hard. Every application the shell starts (`uwsm-app --`, a scope run in the shell's own process tree) inherited that hard
+# limit, so RTKit granted them realtime they would not get otherwise, and the kernel sent a silent SIGKILL to any of them whose
+# realtime thread ran 200 ms without blocking: Chromium's audio threads in a Meet call with screen sharing, and twice the shell
+# itself. The shell needs no realtime (it watches nodes and sets volumes).
+#
+# What it writes, from what PipeWire itself would load for client.conf (src/pipewire/conf.c of PipeWire 1.6):
+#   DIR/client.conf            a symbolic link to the first client.conf of $PIPEWIRE_CONFIG_DIR alone when it is set, else of
+#                              $XDG_CONFIG_HOME/pipewire, ~/.config/pipewire, /etc/pipewire, /usr/share/pipewire (only the last with
+#                              PIPEWIRE_NO_CONFIG=true): the installed file itself, never a copy, so a PipeWire update is followed.
+#   DIR/client.conf.d/L-NAME   a link to every drop-in NAME of client.conf.d, L its level (0 /usr/share/pipewire, 1 /etc/pipewire,
+#                              2 the user's directory; 0 for $PIPEWIRE_CONFIG_DIR): a config named by an absolute path reads its
+#                              drop-ins from DIR/client.conf.d alone, and the prefix keeps PipeWire's order (level by level, by name).
+#   DIR/client.conf.d/9-grassfield-no-rt.conf   context.properties = { module.rt = false }, read last: client.conf loads
+#                              module-rt under the condition `module.rt = !false`.
+# Fail-safe: DIR/client.conf is removed first and linked last. If anything fails it is missing, and PipeWire then loads its own
+# client.conf (conf.c: a PIPEWIRE_CONFIG_NAME it cannot load falls back to client.conf, with a warning): the shell starts as before.
+# Exit status 1 then (the unit ignores it). SYSCONFDIR and DATADIR (default /etc/pipewire, /usr/share/pipewire, PipeWire's own on
+# Arch) are for the tests. POSIX sh and coreutils: it runs before every start of the shell.
+set -u
+umask 077
+
+dir=${1:-}
+sysconf=${2:-/etc/pipewire}
+data=${3:-/usr/share/pipewire}
+case $dir in
+    /*) ;;
+    *) echo "grassfield-pipewire-client: DIR must be an absolute path" >&2; exit 1 ;;
+esac
+conf=$dir/client.conf
+drop=$dir/client.conf.d
+
+fail() {
+    rm -f -- "$conf"
+    echo "grassfield-pipewire-client: $1; the shell uses PipeWire's own client.conf" >&2
+    exit 1
+}
+
+# PipeWire's no-config option (spa_atob: "true" or "1"): only the data directory.
+case ${PIPEWIRE_NO_CONFIG:-} in
+    true|1) noconfig=1 ;;
+    *) noconfig=0 ;;
+esac
+
+# The user's directory as conf.c's get_homeconf_path picks it for NAME: $XDG_CONFIG_HOME/pipewire when it has NAME, else
+# ~/.config/pipewire when it has it; "" when neither does.
+user_dir() {
+    if [ -n "${XDG_CONFIG_HOME:-}" ] && [ -r "$XDG_CONFIG_HOME/pipewire/$1" ]; then
+        printf '%s\n' "$XDG_CONFIG_HOME/pipewire"
+    elif [ -n "${HOME:-}" ] && [ -r "$HOME/.config/pipewire/$1" ]; then
+        printf '%s\n' "$HOME/.config/pipewire"
+    fi
+}
+
+# Every drop-in of DIR2/client.conf.d, linked as LEVEL-NAME.
+link_level() {
+    [ -d "$2/client.conf.d" ] || return 0
+    for f in "$2/client.conf.d"/*.conf "$2/client.conf.d"/.*.conf; do
+        [ -e "$f" ] || [ -L "$f" ] || continue
+        ln -s -- "$f" "$drop/$1-${f##*/}" || fail "cannot link $f"
+    done
+}
+
+main=
+if [ "$noconfig" = 1 ]; then
+    [ -r "$data/client.conf" ] && main=$data/client.conf
+elif [ -n "${PIPEWIRE_CONFIG_DIR:-}" ]; then
+    # Set: PipeWire reads that directory alone, for the file and its drop-ins.
+    [ -r "$PIPEWIRE_CONFIG_DIR/client.conf" ] && main=$PIPEWIRE_CONFIG_DIR/client.conf
+else
+    home=$(user_dir client.conf)
+    if [ -n "$home" ]; then
+        main=$home/client.conf
+    elif [ -r "$sysconf/client.conf" ]; then
+        main=$sysconf/client.conf
+    elif [ -r "$data/client.conf" ]; then
+        main=$data/client.conf
+    fi
+fi
+
+rm -f -- "$conf" || fail "cannot remove the old $conf"
+[ -n "$main" ] || fail "no client.conf found"
+mkdir -p -- "$dir" || fail "cannot make $dir"
+{ rm -rf -- "$drop" && mkdir -- "$drop"; } || fail "cannot make $drop"
+
+if [ "$noconfig" = 1 ]; then
+    link_level 0 "$data"
+elif [ -n "${PIPEWIRE_CONFIG_DIR:-}" ]; then
+    link_level 0 "$PIPEWIRE_CONFIG_DIR"
+else
+    link_level 0 "$data"
+    link_level 1 "$sysconf"
+    home_drop=$(user_dir client.conf.d)
+    [ -z "$home_drop" ] || link_level 2 "$home_drop"
+fi
+printf '%s\n' "# Written by grassfield-pipewire-client: the shell never loads libpipewire-module-rt." \
+    "context.properties = {" "    module.rt = false" "}" >"$drop/9-grassfield-no-rt.conf" || fail "cannot write the no-rt drop-in"
+ln -s -- "$main" "$conf" || fail "cannot link $main"
+exit 0

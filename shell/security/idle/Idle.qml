@@ -59,17 +59,28 @@ Scope {
 
     // The compositor also switches the displays on at a key press or pointer motion, so "off" is sent whenever the state is
     // recomputed, never skipped as already done (a stale "off" would keep the next "off" from being sent); "on" only when this
-    // module had them off (a repeated enable can flicker on some hardware), and always while a lock is being acquired: an
-    // instance restarted with the displays dark starts with displayOff false, and the compositor confirms a lock only once it
-    // has drawn it.
+    // module had them off (a repeated enable can flicker on some hardware), always while a lock is being acquired (an instance
+    // restarted with the displays dark starts with displayOff false, and the compositor confirms a lock only once it has drawn
+    // it), and again after a check gave up on a display that did not come back (displayCheck.unverified). Every "on" is checked
+    // (DisplayCheck.qml, audit 2.1): Hyprland takes an "on" whose commit failed for done, so the state set here is what this
+    // module wants, and the check makes the displays follow it.
     function setDisplays(on: bool): void {
-        if (on && !displayOff && !(Lock.locked && !Lock.holding))
+        if (on && !displayOff && !displayCheck.unverified && !(Lock.locked && !Lock.holding))
             return;
         if (on === displayOff)
             console.info("grassfield-idle: displays " + (on ? "on" : (Lock.locked ? "off (locked, no input)" : "off (inactive)")));
         displayOff = !on;
         const action = on ? "enable" : "disable";
         Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.dpms({ action = \"" + action + "\" })" : "dpms " + (on ? "on" : "off"));
+        if (on)
+            displayCheck.verify("the displays switched on", IdleModel.WAKE_CHECK_MS);
+    }
+
+    // Did the displays come back (after every "on", a display added, a resume)? Display only.
+    DisplayCheck {
+        id: displayCheck
+        displaysOff: root.displayOff
+        sleeping: sleepInhibitor.sleeping
     }
 
     function updateDisplays(): void {
@@ -694,9 +705,14 @@ Scope {
         }
     }
 
+    // The resume also has the displays checked (audit 2.3: nothing else re-initialises an output after a resume): twice, and a
+    // display that did not come back gets its rule applied again (DisplayCheck.afterResume).
     SleepInhibitor {
         id: sleepInhibitor
-        onResumed: resumeWake.restart()
+        onResumed: {
+            resumeWake.restart();
+            displayCheck.afterResume();
+        }
     }
 
     // logind's Lock signal for this session, and its LockedHint (SS-02).
@@ -780,7 +796,10 @@ Scope {
                 autoSleepArmed: root.autoSleepArmed,
                 autoSleepSeconds: root.autoSleepSeconds,
                 autoSleepSuppressed: root.autoSleepSuppressed,
-                autoSleepRetrying: autoSleepRetry.running
+                autoSleepRetrying: autoSleepRetry.running,
+                displayCheck: displayCheck.checking,
+                displayCheckAttempts: displayCheck.attempts,
+                displaysUnverified: displayCheck.unverified
             });
         }
 

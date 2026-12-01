@@ -29,14 +29,14 @@ Scope {
     id: scope
 
     // The one place that decides which screen shows the icons.
-    readonly property string primaryName: !MainDisplay.ready ? "" : Surfaces.iconsScreen(MainDisplay.screenName, Quickshell.screens.map(s => s.name))
+    readonly property string primaryName: !MainDisplay.ready ? "" : Surfaces.iconsScreen(MainDisplay.screenName, Screens.names)
 
     DesktopFiles {
         id: desktopFiles
     }
 
     Variants {
-        model: Quickshell.screens
+        model: Screens.list
 
         // qmllint disable uncreatable-type
         PanelWindow {

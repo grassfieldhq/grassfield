@@ -15,7 +15,7 @@
 #     and its socket is gone;
 #  13 a failed connection does not poison the next request (review of PR #83, MAJOR 2: on Quickshell 0.3.1 one long-lived
 #     Socket never connected again after a failed connection): after case 8, after a socket file nobody listens on, and after
-#     a stand-in that gave up because the shell's answer took over 1 s (a slow `qs ipc`: it ran its stock picker), the next
+#     a stand-in that gave up because the shell's answer took over its bound (a slow `qs ipc`: it ran its stock picker), the next
 #     request shows its panel and its answer reaches xdph; each request has its own socket, and none is left once it ended.
 # The panel's defaults (review of PR #83, MINOR 1; ADR-0035 7-8; owner decision Q14, whose amendment is held behind followAllowToken): in
 # case 1 the panel, as the probe loads it, opens with Remember this choice unticked though xdph passed --allow-token (owner
@@ -159,8 +159,15 @@ ipc() { env "${base_env[@]}" timeout 5 qs ipc -p "$tmp/cfg" call "$@" 2>&1; }
 state() { ipc picker status | python3 -I -c 'import json, sys; d = json.load(sys.stdin); print(sys.argv[1] % d)' "$1"; }
 
 # The stand-in: its stock pickers are recorders; its hyprctl lists the shell's display, unlocked.
+# Its notices (a wait that ran out, audit G3) go to a recorder, never to a session bus.
+printf '#!/bin/sh\necho "$*" >>"%s/busctl.log"\necho "u 1"\n' "$tmp" >"$tmp/sysd/busctl"
+chmod +x "$tmp/sysd/busctl"
 sed -e "s|^STOCK_DIR = \"/usr/bin\"\$|STOCK_DIR = \"$tmp/stock\"|" -e "s|^SYSTEMCTL = \"/usr/bin/systemctl\"\$|SYSTEMCTL = \"$tmp/sysd/systemctl\"|" \
+  -e "s|^BUSCTL = \"/usr/bin/busctl\"\$|BUSCTL = \"$tmp/sysd/busctl\"|" \
   packaging/session-bin/hyprland-share-picker >"$tmp/bin/hyprland-share-picker"
+grep -q "^BUSCTL = \"$tmp/sysd/busctl\"\$" "$tmp/bin/hyprland-share-picker" || { echo "FAIL: share_picker_ipc: the stand-in's busctl could not be redirected"; exit 1; }
+ack=$(sed -n 's/^ACK_SECONDS = \([0-9]*\)\.[0-9]*$/\1/p' packaging/session-bin/hyprland-share-picker)
+[[ $ack =~ ^[0-9]+$ ]] || { echo "FAIL: share_picker_ipc: no ACK_SECONDS in the stand-in"; exit 1; }
 chmod +x "$tmp/bin/hyprland-share-picker"
 printf '#!/bin/sh\necho ran >"%s/stock.ran"\n' "$tmp" >"$tmp/stock/hyprland-share-picker"
 printf '[{"name": "DP-1", "width": 800, "height": 600, "scale": 1, "transform": 0, "solitaryBlockedBy": []},
@@ -292,20 +299,20 @@ check test "$(state '%(shown)s %(popup)s')" == "False "
 rm -f "$refused_sock"
 desc="13 then a request shows its panel and its answer reaches xdph; no socket left"
 check answered_screen
-desc="13 a stand-in whose request took over 1 s (a slow qs ipc) runs its stock picker; the shell's late connection leaves nothing"
+desc="13 a stand-in whose request took over its bound (a slow qs ipc) runs its stock picker; the shell's late connection leaves nothing"
 mkdir -p "$tmp/slow"
 printf '#!/bin/sh
 %q "$@"
 rc=$?
-[ "$2" = -p ] && [ "$5" = picker ] && exec sleep 1.5
+[ "$2" = -p ] && [ "$5" = picker ] && exec sleep %s
 exit $rc
-' "$(command -v qs)" >"$tmp/slow/qs"
+' "$(command -v qs)" "$((ack + 1))" >"$tmp/slow/qs"
 chmod +x "$tmp/slow/qs"
 rm -f "$tmp/stock.ran" "$tmp/standin.out"
 env "${base_env[@]}" GRASSFIELD_SHELL_DIR="$tmp/cfg" PATH="$tmp/sysd:$tmp/slow:$tmp/fake:$PATH" XDPH_WINDOW_SHARING_LIST="$windows" \
   "$tmp/bin/hyprland-share-picker" --allow-token >"$tmp/standin.out" 2>"$tmp/standin.err" &
 standin=$!
-ended_within "$standin" 5 || true
+ended_within "$standin" "$((ack + 4))" || true
 check bash -c '[[ -e $1/stock.ran && ! -s $1/standin.out ]]' _ "$tmp"
 check gone_within
 check test "$(state '%(shown)s %(popup)s')" == "False "

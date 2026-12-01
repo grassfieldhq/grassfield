@@ -205,7 +205,7 @@ function onEvent(state, ctx, name, data) {
     return r;
 }
 
-// A display plugged or unplugged (Quickshell.screens changed).
+// A display plugged or unplugged (Screens.list changed, shell/lib/Screens.qml).
 function onScreensChanged(state, ctx) {
     const r = begin(state);
     if (r.state.records.length > 0)

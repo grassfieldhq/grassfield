@@ -49,7 +49,7 @@ SettingsPage {
     readonly property var monitor: root.monitors.find(m => m.name === root.selected) ?? root.monitors[0] ?? null
     readonly property var choices: root.monitor ? Displays.scaleChoices(root.monitor) : []
     readonly property var rates: root.monitor ? Displays.refreshRates(root.monitor) : []
-    readonly property bool nameable: root.monitor !== null && Displays.descOf(root.monitor) !== ""
+    readonly property bool nameable: root.monitor !== null && Displays.keyOf(root.monitor, root.monitors) !== ""
     readonly property bool settable: root.nameable && root.trialId === ""
     // The backlight as last read. A drag in progress keeps its own value (as Sound's volume does): the reading taken meanwhile
     // would move the knob back under the pointer; the next one follows.
@@ -139,7 +139,7 @@ SettingsPage {
         root.notice = "";
         if (fresh.some(l => l === ""))
             return;
-        const lines = Displays.mergeLines(root.backend.displaysConf(), fresh);
+        const lines = Displays.mergeLines(root.backend.displaysConf(), fresh, root.monitors);
         const id = Displays.trialId(Math.random);
         const until = Math.floor(Date.now() / 1000) + Tokens.settingsDisplayTrialSeconds;
         const error = root.backend.writeDisplayTrial(id, until, lines);
@@ -154,10 +154,20 @@ SettingsPage {
         root.keepRequested(until);
     }
 
+    // The lines of `changes` ([{monitor, change}]), then those of the displays that share a description with one of them (two
+    // identical displays without a serial number are named by connector, and each keeps its own values: Displays.keyOf,
+    // twinsOf).
+    function linesFor(changes: var): var {
+        const out = changes.map(c => Displays.lineFor(c.monitor, c.change, root.monitors));
+        for (const t of Displays.twinsOf(changes.map(c => c.monitor.name), root.monitors))
+            out.push(Displays.lineFor(t, {}, root.monitors));
+        return out;
+    }
+
     function tryChange(change: var): void {
         if (!root.settable)
             return;
-        const fresh = [Displays.lineFor(root.monitor, change)];
+        const changes = [{monitor: root.monitor, change: change}];
         // A new scale or rotation changes the display's size: the displays beside it move with its edge in the same trial, or
         // one with a kept position would end up under it or apart from it (Displays.resized).
         if (change.scale !== undefined || change.transform !== undefined) {
@@ -165,11 +175,11 @@ SettingsPage {
             for (const m of root.monitors) {
                 const p = at[m.name];
                 // A display that cannot be named has no line: it stays where the compositor puts it.
-                if (m.name !== root.monitor.name && p && (p.x !== Math.round(m.x) || p.y !== Math.round(m.y)) && Displays.descOf(m) !== "")
-                    fresh.push(Displays.lineFor(m, {x: p.x, y: p.y}));
+                if (m.name !== root.monitor.name && p && (p.x !== Math.round(m.x) || p.y !== Math.round(m.y)) && Displays.keyOf(m, root.monitors) !== "")
+                    changes.push({monitor: m, change: {x: p.x, y: p.y}});
             }
         }
-        root.tryLines(fresh, change);
+        root.tryLines(root.linesFor(changes), change);
     }
 
     // DisplayKeepSheet's answers. Keep is taken only while the shell says the trial is applied: a Keep pressed before the
@@ -214,11 +224,17 @@ SettingsPage {
     function arrange(positions: var): void {
         if (root.trialId !== "")
             return;
-        const fresh = positions.map(p => {
+        const changes = [];
+        for (const p of positions) {
             const m = root.monitors.find(x => x.name === p.name);
-            return m ? Displays.lineFor(m, {x: p.x, y: p.y}) : "";
-        });
-        root.tryLines(fresh, {arranged: true});
+            // A display the sheet moved that is not there any more: nothing is tried (as before, an empty line).
+            if (!m) {
+                root.tryLines([""], {arranged: true});
+                return;
+            }
+            changes.push({monitor: m, change: {x: p.x, y: p.y}});
+        }
+        root.tryLines(root.linesFor(changes), {arranged: true});
     }
 
     Connections {

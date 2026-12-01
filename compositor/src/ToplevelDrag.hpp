@@ -10,9 +10,13 @@
 //   removes the global and leaves the objects inert.
 // - Hyprland runs the drag and drop itself (CWLDataDeviceProtocol, unchanged). The plugin sees it on the wire through
 //   libwayland's public protocol logger, installed only while a toplevel-drag object waits for or runs its drag:
-//   wl_data_device.start_drag naming the object's source begins it, wl_data_source.dnd_drop_performed / cancelled end it. The
-//   logger callback records only; the work runs from Hyprland's event loop afterwards. A destroy listener on the source's
-//   wl_resource ends it too, and CWLDataDeviceProtocol::dndActive() is checked at every step.
+//   wl_data_device.start_drag naming the object's source begins it, wl_data_source.dnd_drop_performed / cancelled /
+//   dnd_finished end it (Hyprland 0.56.2 sends dnd_finished alone for a target that destroys its offer without finish and for
+//   a drop onto an XWayland window). The logger callback records only; the work runs from Hyprland's event loop afterwards. A
+//   destroy listener on the source's wl_resource ends it too, and so does any pointer motion while
+//   CWLDataDeviceProtocol::dndActive() is false (Hyprland's drag gone unseen). The client's own destroy of the object ends it
+//   as well: the plugin never raises ongoing_drag or toplevel_attached, which would rest on this inferred state and disconnect
+//   the whole client (audit 2026-11-30, 1.2); a second attach replaces the first.
 // - While its drag runs, a mapped attached window follows the pointer (a floating move as the plugin's titlebar drag does:
 //   snapping, the menu bar clamp, the tiling preview through gf::tiler::dragMotion), and the surface under the pointer
 //   other than that window becomes the drag's target (CViewHitTester::windowAt's ignoreWindow, CSeatManager::setPointerFocus;

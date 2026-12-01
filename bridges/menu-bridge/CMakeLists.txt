@@ -25,6 +25,7 @@ set(MENU_BRIDGE_LOGIC
 add_executable(grassfield-menu-bridge
     src/main.cpp
     src/Bridge.cpp src/Bridge.h
+    src/BusLoss.h
     src/LauncherWatcher.cpp src/LauncherWatcher.h
     src/MenuClient.cpp src/MenuClient.h
     src/Log.h

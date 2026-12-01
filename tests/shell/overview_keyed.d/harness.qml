@@ -11,7 +11,9 @@ import qs.overview
 //   - A-11: while the overview zooms open, a thumbnail's offscreen layers keep one size (the zoom is a scale);
 //   - A-06: a window that opens while the overview is open adds its own item only: the other windows keep their items (the same
 //     objects), glide to their new places (their rectangles pass through values between the old and the new), and a drag in
-//     progress on another window survives it; a window that closes takes only its own item.
+//     progress on another window survives it; a window that closes takes only its own item;
+//   - stability audit 2026-11-30, 4.1: the chrome window of each output is mapped only while the overview is open or animating
+//     (not before the first open, not once a close has finished).
 // Prints "overview-keyed: PASS" or the failures.
 ShellRoot {
     id: root
@@ -53,6 +55,15 @@ ShellRoot {
         return out;
     }
 
+    // The chrome windows (OverviewWindow's instances).
+    function chromes(): var {
+        const out = [];
+        const list = ov.chromeWindows ?? [];
+        for (let i = 0; i < list.length; i++)
+            out.push(list[i]);
+        return out;
+    }
+
     function finish(): void {
         if (root.done)
             return;
@@ -91,6 +102,9 @@ ShellRoot {
         property real at: 0
         onTriggered: {
             if (root.step === 0) {
+                const closed = root.chromes();
+                root.check("one chrome per output (" + closed.length + ")", closed.length === 1);
+                root.check("the chrome is not mapped before the first open", closed.every(c => c.visible === false));
                 TestWins.list = [root.w("A", 100, 100), root.w("B", 900, 100), root.w("C", 500, 500)];
                 sampler.running = true;
                 ov.show();
@@ -107,6 +121,7 @@ ShellRoot {
             if (root.step === 2) {
                 if (root.win.progress < 1)
                     return;
+                root.check("the chrome is mapped while open", root.chromes().every(c => c.visible === true));
                 const sizes = new Set(root.layerSizes.map(s => s.split(" ")[0]));
                 const drawn = new Set(root.layerSizes.map(s => s.split(" at ")[1]));
                 root.check("the zoom ran (" + drawn.size + " sizes drawn)", drawn.size >= 3);
@@ -154,6 +169,18 @@ ShellRoot {
                 if (Date.now() - at < 300)
                     return;
                 root.check("the drag ends with its window", root.win.dragKey === "");
+                ov.requestClose();
+                root.step = 7;
+                at = Date.now();
+                return;
+            }
+            if (root.step === 7) {
+                if (ov.open || root.win.progress > 0.001) {
+                    if (Date.now() - at < 5000)
+                        return;
+                    root.check("the overview closes", false);
+                }
+                root.check("the chrome is unmapped once the close has finished", root.chromes().every(c => c.visible === false));
                 root.finish();
             }
         }

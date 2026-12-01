@@ -207,7 +207,7 @@ does not check its gate.
 | search | open, close, query, status | dev | `status` returns what the user types; `query`/`open` inject a query |
 | search | filter | fixtures | visual tests |
 | search | addItem, updateItem, removeItem, importFile, importResult | action | the Settings app's Links and Text Replacements panes (command palette E1b; ADR-0067 D-8; their callers land with E2 and E3, until then `tests/security/ipc_inventory.sh` lists them as pending). Any process of the user can call them, as it could write `commands.json` itself; **nothing they accept is executable**. `commands.json` (`$XDG_CONFIG_HOME/grassfield/`) has one writer, `shell/search/CommandStore.qml`, which runs every request through `CommandsFile.js`, the validator the file reader uses (a request is accepted exactly when a file holding it would be). `addItem(json)`/`updateItem(json)`: `{"list", "item"}`, the list one of `links`, `replacements`, `aiCommands` (key bindings, quick keys and favorites are not reachable over IPC), at most 64 KiB, plain JSON (no duplicate key, no integer beyond 2^53), the link allowlist of D-7 (http, https, mailto without attachment fields, local paths, `file:` with an empty or localhost host); `removeItem(id)`: a `link.`, `text.` or `ai.` id; `importFile(path)`: an absolute path, read by `shell/services/read-import.sh` (never a symbolic link in the last part of the path, a FIFO, a directory, a device, a file of another user or a file over 256 KiB; the open is checked against the path; five seconds at most; nothing is run), the content validated as a `commands.json`, only the links, replacements and AI commands whose id is new are added (what is there wins; bindings in the file are ignored); `importResult()`: the outcome of the last import (`{ok, added, skipped, ignored}` or a reason), no content. Every function answers JSON, `{"ok": true}` or `{"ok": false, "reason"}`, and answers `locked` and changes nothing while the session is locked (`SessionState.refuses`: while `SessionState.locked`, confirmed or not), `loading` before the first read, `file-invalid` while the file on disk fails validation (it is never overwritten: the store serves the last good content until the person has it kept aside, `keepAside()`, which renames it to `commands.json.invalid-<time>` and writes the last good content as a new file), `changed-on-disk` when the file was edited outside while a write ran (the write lands over the edit; the store then writes a valid edit back as the file exactly as the person saved it, or keeps an invalid one in `commands.json.invalid-<time>`; the caller asks again), `busy` with `retryAfterMs` past the rate limit (a token bucket, 10 calls at once then 5 a second, and a duty cycle: each call keeps the next away for nine times the main-thread time it took; measured with a loop of calls on a file at the 256 KiB cap, the store's work was 10.5 to 11.3 % of the shell's main thread and the event loop kept 75 of 80 beats, so the claim is about one tenth, not nothing), a lone surrogate in any string or key is refused (`surrogate`), a write that does not end is killed after 10 s (`write-timeout`), an import that finishes reading after the session locked commits nothing (`locked`), and `not-ready` from the early handler of `shell/shell.qml` before the surface exists. The file is written atomically, 0600 in a 0700 directory, through `write-private.sh` |
-| deferred | release, releaseSurface, status | dev | `tests/shell/deferred_early.sh` (ADR-0056 amendment): with `GRASSFIELD_DEFER_HOLD=1` the deferred surfaces stay unbuilt until `release`; `status` lists what is pending |
+| deferred | release, releaseSurface, status | dev | `tests/shell/deferred_early.sh` (ADR-0056 amendments 1 and 2): with `GRASSFIELD_DEFER_HOLD=1` the on-demand surfaces stay unbuilt until `release`; `status` lists what is pending, built (`live`) and wanted |
 | clipboard | status | dev | returns the clipboard history's items: titles and excerpts are what the user copied (ADR-0034); a real session's helper is reached by no IPC function |
 | emoji | toggle | action | SUPER+CTRL+SPACE (Emoji & Symbols, ADR-0045 OC-3; docs/specs/clipboard.md ES-1): opens the panel at the pointer (it asks Hyprland where the pointer is, `hyprctl cursorpos -j`, read only) or closes it; refused while locked through `SessionState.refuses`. It inserts nothing: only a choice in the panel does, into the window that was active when it opened |
 | emoji | status | dev | the panel's state, counts and the last insertion's outcome (how many recents, whether a glyph waits: it tells what the user inserted) |
@@ -247,7 +247,7 @@ does not check its gate.
 | volume | up, down, mute | action | volume keys |
 | brightness | up, down | action | brightness keys |
 | keyboard | up, down | action | keyboard backlight keys (XF86KbdBrightnessUp/Down) |
-| capabilities | status, devBlock | dev | visual tests wait on `status`; `packaging/bin/grassfield-shell-watchdog` asks `status` as the shell's liveness question (ADR-0041 step 6a) and reads no answer: any answer, this `refused` of a real session included, is the GUI thread answering, so the gate stays and nothing is returned to it. `devBlock` holds the GUI thread 1 to 300 s (the probe's nested proof) |
+| capabilities | status, devBlock | dev | visual tests wait on `status` (until ADR-0041's amendment of 2026-12-01 the liveness probe asked it too; it now reads the shell's beat file and asks nothing). `devBlock` holds the GUI thread 1 to 300 s (the probe's nested proof: the beat stops with the thread) |
 | session | cover, lift | action | `packaging/bin/grassfield-session-end` once every window has gone (ADR-0040 ID-10): `cover` brings up the exit cover, one opaque fade to the ground over every output (it answers the fade's length and lifts itself after `session.exitCoverHoldMs`), `lift` takes it down when the session could not be ended. Neither ends the session; another process of the user can hide the desktop for that long at most |
 | session | state | dev | the exit cover's nested check (`shown` or `hidden`) |
 | security | state, heartbeat | action | the security process's own target (`shell/security.qml`, ADR-0041 step 1, a second `qs` instance at `/usr/share/grassfield/shell/security.qml`): what it hosts (`starting` at S1, `lock idle` since S2, `lock idle polkit secrets` since S3 once the sheets are made) and the lock's public state with the publisher's sequence number (`locked 42`); read by `packaging/bin/grassfield-security-status` and the measurements; never private state, nothing locks or unlocks |
@@ -300,7 +300,15 @@ the passphrase on its standard output to udiskie, its parent (never to a termina
 macOS model: the screen always locks before sleep, and the lock never silently goes away.
 - Since ADR-0041 S2 the lock, idle and the sleep inhibitor run in `grassfield-security.service` (`Restart=always`,
   `RestartSec=1`, 5 starts in 300 s): its `OnFailure=omarchy-sleep-lock.service` arms Omarchy's sleep lock after every
-  failure, the sleep-lock gate below asks its state alone, and the stand-in's `lock lock` starts it. What this section says
+  failure, the sleep-lock gate below asks its state and its beat alone, and the stand-in's `lock lock` starts it.
+  Its liveness (ADR-0041 amendment of 2026-12-01, audit G2): the liveness probe watches its beat (the lock state it rewrites
+  every 2 s, "Lock state across processes") with the shell's patience: 80 s without a new `seq` (120 s loaded) from the
+  unit's own MainPID, and the probe sends it SIGKILL (the unit fails: restart, `OnFailure=`, the lock taken back from the
+  marker) and posts "The lock screen and password prompts were restarted". At its start limit (failed for systemd) the probe
+  posts "The lock screen and password prompts are not running" with the delay, then resets the failed state and starts the
+  unit again after 30 s, twice as long each next time (10 minutes at most; back to 30 s after 30 minutes of beats); a beat
+  again withdraws the notice. Every failure still passes through `failed`, so `OnFailure=` keeps arming Omarchy's sleep lock.
+  `tests/shell/shell_watchdog.sh`. What this section says
   of "the shell" holding the lock, the inhibitor or the lock key's target, before S2, is now the security process's; the
   UI's unit keeps its restart and the failure counter only (it holds no inhibitor and no lock). At its start limit the
   compositor keeps the lock with no client: closing and opening the lid or a sleep (the stand-in resets and starts the
@@ -321,7 +329,10 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   Omarchy 4.5.0 kills `qs` or `quickshell` by name (its `omarchy-restart-shell` runs `quickshell kill -p` on its own
   config, which exits 0). Silent ones: another process's `kill(2)`, and the kernel's realtime CPU limit (RLIMIT_RTTIME:
   PipeWire's module-rt sets 200 ms through RTKit; a thread under SCHED_FIFO/RR that runs that long without sleeping gets
-  the whole process killed). `shell/services/ShellHealth.qml` logs the shell's memory (RSS, PSS, the unit's cgroup by kind),
+  the whole process killed). Since the stability audit of 2026-11-30 (bug 1.1) the shell loads no module-rt: its unit runs
+  `grassfield-pipewire-client` before each start and selects, with `PIPEWIRE_CONFIG_NAME`, the installed client.conf and its
+  drop-ins plus `module.rt = false` (a failure leaves no file, and PipeWire then loads its own client.conf); the apps it starts no
+  longer inherit a 200 ms hard limit either (ADR-0011, amendment 2026-11-30). `shell/services/ShellHealth.qml` logs the shell's memory (RSS, PSS, the unit's cgroup by kind),
   its realtime threads and that limit a minute after the start, 10 s after every display change and every 5 minutes, and
   warns once when a realtime thread runs under such a limit; the unit's `ExecStopPost` (`shell/services/shell-stopped.sh`)
   prints the last sample after a SIGKILL. To name the sender next time, as root: `bpftrace -e 'tracepoint:signal:signal_generate
@@ -343,12 +354,15 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   of them; since S4 that process shows the safe-mode notice while the session is unlocked, with Try Again and Log Out
   ("The security process", S4), so a stopped UI is never a dead end. Written here so that nobody takes a stopped shell
   for a locked one. A frozen shell (its GUI thread blocked, the process alive) fails nothing
-  by itself: `grassfield-shell-watchdog.timer` (ADR-0041 step 6a) asks it `capabilities status` every 30 s and, after three
-  questions in a row of one MainPID left unanswered for 5 s (20 s while the kernel's pressure files show a loaded machine),
-  sends that process SIGKILL (`systemctl --user kill
-  --kill-whom=main`), so the unit fails and the path above applies: the restart, the sleep lock armed, the counter (a hang
-  that repeats ends in its stop). The probe never stops or unlocks; the compositor keeps a lock across the restart.
-  `tests/shell/shell_watchdog.sh`. Tests: `tests/shell/shell_failures.sh` (the decisions, with mutants), `tests/shell/unit_restart_limits.sh` (the lifetime
+  by itself: the liveness probe (`grassfield-shell-watchdog.service`, one long-lived process started by its timer; ADR-0041
+  step 6a as amended on 2026-12-01, audit 4.4) reads the beat the shell's GUI thread rewrites every 3 s
+  (`$XDG_RUNTIME_DIR/grassfield-shell-beat`, `<pid> <sequence>`, `services/ShellHealth.qml`, a real session only) every 10 s,
+  with bash builtins only (no process in the steady state), and after 8 looks in a row without a new beat (12 while the
+  kernel's pressure files show a loaded machine) asks systemd once and, if the unit is active/running and its MainPID wrote
+  that beat, sends that process SIGKILL (`systemctl --user kill --kill-whom=main`), so the unit fails and the path above
+  applies: the restart, the counter (a hang that repeats ends in its stop). A stall shorter than about 77 s is never killed,
+  one longer than 90 s always is (130 s loaded). The probe never stops, starts or resets the shell's unit and never unlocks;
+  the compositor keeps a lock across the restart. `tests/shell/shell_watchdog.sh`, `tests/shell/shell_beat.sh`. Tests: `tests/shell/shell_failures.sh` (the decisions, with mutants), `tests/shell/unit_restart_limits.sh` (the lifetime
   model: a 10 s loop must end), `tests/security/sleep_lock_units.sh`. A stop through systemd is never restarted (systemd
   semantics): logout stops `graphical-session.target`,
   which stops the shell (`PartOf=`), and `Requisite=graphical-session.target` refuses a restart once the target is gone,
@@ -358,7 +372,9 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   status` until `secure`, within logind's window, else it reports "Screen did not lock before suspend"):
   - the drop-in `10-grassfield.conf` no longer disables it unconditionally (`ConditionEnvironment=!GRASSFIELD_SESSION=1`):
     its `ExecCondition=/usr/lib/grassfield/sleep-lock-gate` skips it in the Grassfield session only while
-    grassfield-shell is up (`ActiveState=active` and `SubState=running`). `activating` is not enough (follow-up N1): it
+    grassfield-shell is up (`ActiveState=active` and `SubState=running`; since S2 the security process, and since the
+    amendment of 2026-12-01 (audit G2) only while its lock state was also rewritten within 10 s: a hung process keeps its
+    inhibitor and locks nothing, so a missing, stale, future or linked beat lets Omarchy's unit run). `activating` is not enough (follow-up N1): it
     covers the auto-restart wait after a crash and the shell's start-up, when no Grassfield inhibitor exists. A unit
     skipped by `ExecCondition=` is not failed and not restarted (systemd.service(5)); Omarchy's unit exits after each
     sleep and is started again (`Restart=always`), so a running copy disarms itself after its next sleep once the shell
@@ -370,8 +386,11 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   - Logout (GF-081): `qs` exits 255 when the compositor goes away first, so every logout also fails the unit (255 stays a
     failure: it is also the exit code of a config error). The gate therefore skips only when the session's own compositor
     is certainly gone: its Wayland socket or its own Hyprland instance directory (never "some instance directory": stale
-    ones accumulate) is absent with a searchable parent and a well-formed path. Anything undecidable (unreadable runtime
-    directory, an over-long or odd name, a missing variable) arms the lock. The remaining race is on the safe side: if
+    ones accumulate) is absent with a searchable parent and a well-formed path, or that instance's request socket
+    (`hypr/<signature>/.socket.sock`) refuses a connection (ECONNREFUSED: a crashed compositor leaves its files behind
+    with nothing listening; ADR-0041 amendment of 2026-12-01, "A compositor crash ends the session"). Anything undecidable
+    (unreadable runtime directory, an over-long or odd name, a missing variable, a socket that accepts or times out, a link)
+    arms the lock. The remaining race is on the safe side: if
     the compositor has not yet removed its socket, a logout arms the lock, which is harmless. The session target is not
     used: it still reads inactive when this unit starts at login. Test: `tests/security/sleep_lock_units.sh`.
   - It never talks to Omarchy's shell: in this session `/usr/lib/grassfield/omarchy-shims` is first in PATH, and its
@@ -431,6 +450,19 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   degraded notice too. Pure logic in `IdleModel.js` (`failuresAfterRun`, `retryDelayMs`, `degraded`), unit-tested in
   `tst_idlemodel.qml`; the wiring is checked by `tests/security/lock_surfaces.sh` (with mutants). Real-session
   behaviour of the progress lines: NOT VERIFIED here (no system bus in the sandbox; L2).
+- A resume the watcher did not see (stability audit of 2026-11-30, G5): the inhibitor is released before a sleep and taken
+  again only when the resume is handled (`afterResume`), so a missed `PrepareForSleep(false)` (the watcher restarting
+  across the sleep, a lost line) left the session without its inhibitor, and so without a lock before the next sleep, for
+  good. While `sleeping`, the module asks logind's `PreparingForSleep` (`busctl get-property ... Manager PreparingForSleep`,
+  true from the delay's start until the sleep job ends) every 5 s (`IdleModel.RESUME_CHECK_MS`; a Timer does not run while
+  the computer sleeps, so the first answers come within 5 s of the resume); two answers "false" in a row
+  (`IdleModel.resumeReads`, `resumeMissed`: so that a signal already on its way is handled first) are the resume, and
+  `afterResume` runs as if the signal had come (it locks a session found unlocked, refreshes the lock's clock, takes the
+  inhibitor again). Nothing is asked while awake. While awake, a Timer checks every 60 s, without a process, that the
+  inhibitor is held or being retried (`IdleModel.inhibitorMissing`) and takes it otherwise. Tests: `tst_idlemodel.qml`
+  (`test_resumeMissed`, `test_resumeMissedWiring`), `tests/security/sleep_resume.sh` (the real module offscreen with a
+  watcher that never sees the resume: handled once from logind's answers; nothing while logind still prepares for sleep;
+  a control without the check stays asleep).
 - No wall clock in `shell/security`: every delay is a Qt Timer. The lock ownership check skips Hyprland answers for
   500 ms after the compositor confirmed the lock (`Lock.qml` `secureGrace`, single-shot Timer; with `Date.now()` a clock
   step back turned the check off for as long as the step, review of 2dfd992); a Timer that is not running means no
@@ -1148,7 +1180,11 @@ screen): NOT VERIFIED.
 - Lid: one binding, `switch:on:Lid Switch` in `config/hypr/grassfield/system.lua` (real session only, `locked = true`) →
   `/usr/lib/grassfield/grassfield-lid closed`, which first sends `qs ipc -p /usr/share/grassfield/shell call lock lid` on every close
   (it decides nothing about locking; it only switches the laptop panel off and on for clamshell mode,
-  `tests/shell/lid.sh`). `Lock.lockOnLid()` locks at
+  `tests/shell/lid.sh`). Clamshell mode is a state (audit G4): every decision applies it again (`hl.monitor({ output =
+  <panel>, disabled = true })`, idempotent), `system.lua` keeps the panel named by the marker off at each parse (a
+  configuration reload no longer lights it) and runs `reconcile` after each reload, the monitor events settle 1.5 s before
+  a decision (a display gone for a moment during a resume no longer ends clamshell mode), and the panel comes back with
+  `disabled = false` on its rule plus Settings > Displays' rules again, never a configuration reload. `Lock.lockOnLid()` locks at
   once, whether or not logind suspends (`HandleLidSwitchExternalPower=ignore`, a docked lid, a failed suspend), except
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
   `VGA-n`, `TV-n`, `USB-n`; the built-in panel, headless and nested outputs do not count), as macOS and Omarchy's
@@ -1161,6 +1197,20 @@ screen): NOT VERIFIED.
   `mouse_move_enables_dpms` (`looknfeel.lua`, Omarchy's values) let Hyprland itself wake the displays, so a shell that
   dies meanwhile cannot leave the screen dark. Off in the nested dev session unless `idle devDisplayOff <s>` sets it
   (`lock_privacy.sh display-off`). NOT VERIFIED on hardware (L2†).
+  Every "on" is checked (audit 2.1 to 2.3, `DisplayCheck.qml`, display only: it reads no lock state and locks or unlocks
+  nothing): 2 s after each "on" this module sends, each display added and each resume, Hyprland's monitors are asked for;
+  a display listed off, without a mode, or (with the compositor plugin's feature `monitor-presented`: `hyprctl
+  grassfield-presented`, compositor.md FR62) listed on but without a frame presented since it was turned on gets its rule
+  applied again (`shell/lib/MonitorRecovery.js`: the compositor plugin's
+  forced re-apply, else a DPMS cycle of that display alone; each request first looks the monitor up by its exact name, since
+  Hyprland's dpms dispatcher acts on every monitor when its selector names none), checked again, at most
+  `IdleModel.WAKE_RECOVERIES` (3) times, each logged; then the check gives up, says so, and lets the next "on" through
+  (`unverified`: the "on only when this module had them off" guard is never left stuck). A resume is checked 2 s and 8 s
+  after it. A re-apply is a full modeset of the monitor, a visible blink (the plugin's contract, compositor.md FR60): only a
+  display that did not come back is ever re-applied, never one that did, at a resume either. Nothing is checked or sent
+  while the displays are meant off or a sleep is under way. Limit: a display whose DisplayPort link training failed at a
+  resume (it still presents frames), and, without that plugin feature, one listed on at its size whose commit failed, is not
+  seen. `tests/security/display_check.sh`.
 - A resume from sleep lights the lock screen (2026-11-07, the owner's rc6 report "waking from sleep is very slow"; macOS:
   waking the computer lights its displays, and without input they go off again after the lock screen's delay). Hyprland
   keeps the displays off across a suspend that started with them off (the automatic sleep always does) and the key that

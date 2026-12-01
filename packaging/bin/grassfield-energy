@@ -28,8 +28,12 @@ weight someone else set (Activity Monitor's Efficiency Mode) is left alone.
 
 Audio and video claims (ADR-0048 D-3): the shell passes the ids of the PipeWire stream nodes it sees (--streams); only when
 an app would be limited, and once per run, the helper reads `pw-dump` and maps node -> its `client.id` (set by the server)
--> that Client object's `pipewire.sec.pid` (the pid the server read from the socket). A pid a node carries
-(`pipewire.sec.pid`, `application.process.id`) is a client-set property and is never read. No dump, or no such client: no claim.
+-> that Client object's `pipewire.sec.pid` (the pid the server read from the socket). A PulseAudio client (Chromium, Firefox,
+Spotify, Discord) reaches PipeWire through pipewire-pulse, which opens one connection per client: that pid is then
+pipewire-pulse's (/proc/PID/comm), and the app is the Client's `application.process.id` (sent by the app's own library, so
+client-set: it can only ever keep an app from being limited, never limit one; refused when it names another host or the
+server itself). A pid a node carries (`pipewire.sec.pid`, `application.process.id`) is a client-set property and is never
+read. No dump, or no such client: no claim.
 
 Test seams, honoured only in a dev session (ADR-0019's rule for dev plumbing, as grassfield-report): GRASSFIELD_PROC_ROOT,
 GRASSFIELD_CGROUP_ROOT, GRASSFIELD_ENERGY_NOW (the monotonic clock, seconds), GRASSFIELD_PWDUMP_FILE (a `pw-dump` output). Standard library only.
@@ -65,6 +69,10 @@ SESSION_COMMS = ("Hyprland", "hyprland", "Xwayland", "qs", "quickshell", ".quick
                  "uwsm", "gnome-keyring-d")
 SESSION_PREFIXES = ("xdg-desktop-por", "xdg-document-p", "xdg-permission-", "ibus-", "fcitx", "grassfield-shel",
                     "grassfield-menu", "grassfield-prom", "grassfield-port", "grassfield-secu", "polkit-")
+
+# PipeWire servers that connect on behalf of other programs, by /proc/PID/comm: pipewire-pulse (or the daemon itself when it
+# loads the pulse module) opens one PipeWire connection per PulseAudio client, and the server reads its own pid on that socket.
+RELAY_COMMS = ("pipewire-pulse", "pipewire")
 
 # A dev session (ADR-0019): GRASSFIELD_DEV "1" and GRASSFIELD_SESSION not "1". Only there are the test seams honoured.
 DEV = os.environ.get("GRASSFIELD_DEV") == "1" and os.environ.get("GRASSFIELD_SESSION") != "1"
@@ -184,12 +192,22 @@ def read_pw_dump():
     return data if isinstance(data, list) else None
 
 
-def stream_client_pids(dump, node_ids):
+def relay_pid(pid):
+    """True when `pid`, a Client's pipewire.sec.pid, is a PipeWire server relaying other programs (pipewire-pulse)."""
+    return (read("%s/%d/comm" % (PROC_ROOT, pid), 64) or "").strip() in RELAY_COMMS
+
+
+def stream_client_pids(dump, node_ids, relay=None):
     """The pids behind these PipeWire node ids, from a `pw-dump` list: node id -> info.props["client.id"] (the server sets it,
     a client cannot) -> the Client object of that id -> its props["pipewire.sec.pid"] (read from the socket's credentials).
+    When that pid is a relaying server (`relay`, by default relay_pid: pipewire-pulse for a PulseAudio app), the pid is the
+    Client's props["application.process.id"] instead, the one the app's library sent (client-set: it can only keep an app from
+    being limited), unless it is the server's own or its "application.process.host" names another host.
     Nothing a node says about a pid is read. A node or a client that is missing or malformed gives no pid. PipeWire reuses
     object ids, so the client must be older than the node (a lower object.serial; serials are never reused): a node that
     outlived its client (object.linger) never resolves to a later client that took the same id."""
+    relay = relay_pid if relay is None else relay
+    host = os.uname().nodename
     objects = {}
     for obj in dump if isinstance(dump, list) else []:
         if isinstance(obj, dict) and isinstance(obj.get("id"), int) and isinstance(obj.get("type"), str):
@@ -224,6 +242,10 @@ def stream_client_pids(dump, node_ids):
         if node_serial is None or client_serial is None or client_serial >= node_serial:
             continue
         pid = number(props(client).get("pipewire.sec.pid"))
+        if pid and relay(pid):
+            app = number(props(client).get("application.process.id"))
+            where = props(client).get("application.process.host", host)
+            pid = app if app and app != pid and where == host else None
         if pid:
             out.add(pid)
     return out

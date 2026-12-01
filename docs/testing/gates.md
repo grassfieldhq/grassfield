@@ -45,3 +45,24 @@ after the nested `scripts/gates/rss.sh --nested`, locked and unlocked on two out
 `systemctl --user show -p MemoryPeak,MemoryCurrent grassfield-security.service` after a lock and an unlock: then
 `MemoryHigh` is set to at least twice the locked peak (memory.current counts page cache, kernel memory and the lock
 surfaces' buffers, which RSS misses).
+
+## P2 and the UI's surfaces (stability audit of 2026-11-30, Bug 4; measured 2026-12-01)
+
+The audit's bench: the real UI shell and security process of this tree on a headless sway (1920x1080 outputs, the clients'
+GL on llvmpipe, which puts the "GPU" memory in the RSS: absolute figures overstate a discrete GPU, the ratios and the growth
+hold, and an integrated GPU takes that memory from the RAM anyway), a fake Hyprland IPC, session mode (GRASSFIELD_SESSION=1),
+RSS from `/proc/<pid>/smaps_rollup` 30 to 45 s after the start. Not gate P2 (no Hyprland, no real GPU): a proxy that
+discriminates the changes.
+
+| Build | 1 output | 3 outputs | render threads (1 / 3 outputs) | an output plugged and unplugged, per cycle |
+|---|---|---|---|---|
+| main 0cffbcb (before) | 583 to 590 MB | 1156 MB | 6 / 16 | 583 -> 720 -> 767 -> 784 -> 789 MB (1 output, 4 cycles) |
+| Overview chrome unmapped while closed | 509 MB | 990 MB | 5 / 13 | |
+| + Search, Overview, Apps, OSD, switcher window built on demand, dropped 30 s after use | 481 MB | 970 MB | 4 / 12 | 970 -> 1075 -> 1103 -> 1121 MB (3 outputs) |
+| + Qt's basic render loop in the UI process | 412 MB | 790 to 824 MB | 0 / 0 | 790 -> 799 -> 801 -> 807 MB (3 outputs) |
+
+The security process stayed at 117 to 131 MB unlocked throughout. What remains per output is the wallpaper, the desktop
+icons, the Dock and the menu bar windows; the icons' full-screen transparent window alone is about 50 MB per output on this
+bench (824 -> 670 MB on three outputs without it), the next candidate (drawing the icons in the wallpaper's window). The
+memory the threaded render loop kept after an unplug was jemalloc's (Quickshell's allocator) dirty pages in the arenas of the
+exited render threads: an explicit purge (`mallctl("arena.4096.purge")` through gdb) took the shell from 786 to 559 MB.

@@ -395,23 +395,37 @@ user accounts, editing shortcuts. Wallpaper is a v1 section since ADR-0016 (loca
 - Concurrent writers: the shell (`SettingsStore`) writes by merge. Setters record dirty keys, the file is re-read right before the write and only those keys are replaced, atomically; external edits made within the save delay survive, and keys outside the schema are preserved (the schema forbids them, but a writer never drops what it does not own). A fresh or empty file is created from the full defaults.
 - The Settings app edits by parse and re-serialize (`Store.js`), which cannot keep integers beyond 2^53, duplicate keys or integer-like object keys. A file containing any of them is treated like a malformed file: read-only with a "cannot be edited safely" banner, file untouched. The schema has no such values, so only hand-made files are affected. The detection is shared (`ui/Grassfield/Ui/JsonSafety.js`, also catching duplicate `__proto__` keys and big integers written with a decimal point or exponent); the shell's `SettingsStore` applies it too: it never rewrites such a file (warns once, keeps the changes in memory, `writeBlocked`).
 - Displays after sleep (the owner's rc6 report): a display that comes back on without a mode (Hyprland lists it enabled at
-  0x0: it answered no video modes while asleep) is recovered by the shell (`shell/platform/Displays.qml` `checkModeless`: the
-  configuration read again after 3 s, doubled up to a minute, eight times (about 4.5 minutes); after that every 10 minutes
-  while the session is locked or the displays are off, and once 3 s after the session is unlocked, the displays wake or a
-  display is added or removed (adr/shell-core-ADR-0031-modeless-backoff.md); journal lines "is on without a mode" and
-  "has a mode again", once each, nothing per reload). The shell reads Hyprland's plain `monitors` answer (Quickshell's
+  0x0: it answered no video modes while asleep) is recovered by the shell (`shell/platform/Displays.qml` `checkModeless`:
+  that display's rule applied again, never a configuration reload, which Hyprland 0.56.2 skips for a monitor it recorded as
+  configured (audit 2.2): the compositor plugin's forced re-apply (`hl.plugin.grassfield.monitors_reapply`, feature
+  `monitor-reapply`), else a DPMS cycle of that display alone; only on a display Hyprland has on, so the lock screen's
+  display-off is never undone (`shell/lib/MonitorRecovery.js`); after 3 s, doubled up to a minute, eight times (about 4.5
+  minutes); after that every 10 minutes while the session is locked or the displays are off, and once 3 s after the session
+  is unlocked, the displays wake or a display is added or removed (adr/shell-core-ADR-0031-modeless-backoff.md); journal lines
+  "is on without a mode" and "has a mode again", once each, nothing per attempt). The shell reads Hyprland's plain `monitors` answer (Quickshell's
   query), which lists every enabled output that is not a mirror whatever its mode (Hyprland 0.56.2 `MonitorState`: the
   plain list is the enabled non-mirror outputs, `monitors all` adds the disabled ones and the mirrors), so a mirrored
   display (a `mirror` rule in the user's `monitors.lua`; Settings offers no mirroring) that comes back without a mode is
-  not seen and not recovered; Omarchy's own check reads `monitors all` for that reason. Not recovered either: Hyprland 0.56.2 retries a failed DPMS commit once, two frames later, and then keeps the
-  display marked on (`setDPMS` sets the state before the commit; a later "on" is a no-op), so a display too slow to wake can
-  stay black with `dpmsStatus` true until it is unplugged; nothing in Hyprland's IPC tells it apart from a lit one. The
-  journal now says when a display arrives or leaves ("displays: added DP-1"), by its connector only.
+  not seen and not recovered; Omarchy's own check reads `monitors all` for that reason. Hyprland 0.56.2 retries a failed
+  DPMS commit once, two frames later, and then keeps the display marked on (`setDPMS` sets the state before the commit; a
+  later "on" is a no-op): the security process checks every "on" it sends, every display added and every resume
+  (`shell/security/idle/DisplayCheck.qml`, docs/specs/security.md "Display power-off"): a display listed off or without a
+  mode gets its rule applied again, at most three times (a resume is checked 2 s and 8 s after it). With the compositor
+  plugin's feature `monitor-presented` (compositor.md FR62), a display listed on at its size whose commit failed (no frame
+  presented since its DPMS on) is re-applied too. Still not recovered: one whose link training failed (it presents frames),
+  and without that feature one whose commit failed; a TTY switch and back recovers it. The journal says when a display arrives or leaves ("displays: added
+  DP-1"), by its connector only.
 - Displays: once a display has a line in `displays.conf` (any kept change: resolution, refresh rate, rotation, arrangement),
   that line's scale, mode and position win over the user's Omarchy `~/.config/hypr/monitors.lua` for that display in the
   Grassfield session (`config/hypr/grassfield/displays.lua` runs after it; Hyprland takes the last matching rule), so a scale
   set in `monitors.lua` or with Omarchy's own scaling tool does not apply there: change it in Settings > Displays. The Omarchy
   session keeps reading `monitors.lua` only. `GDK_SCALE` (XWayland apps) stays Omarchy's single session-wide value.
+  A line names its display by description, or by connector (`output:DP-2`) when two connected displays share a description
+  (two identical displays without a serial number: by description both took the same rule, one over the other; the other
+  one is given its own line in the same trial, and a kept line naming both by their description goes). Its mode is
+  `preferred` unless the person chose a refresh rate or the display runs another mode than its preferred one (the first of
+  its modes): a display only moved, scaled or turned keeps Hyprland's choice (stability audit 2.4). `Displays.js` `keyOf`,
+  `lineFor`, `mergeLines`; `displays.lua` and `systemguard.h` `isDisplayLine` read the same two forms.
 - Displays > Brightness of an external display (ADR-0045 OC-4) needs DDC/CI on in the display's own menu, the `i2c-dev` kernel module and read-write access to `/dev/i2c-*` (ddcutil's udev rule or the `i2c` group); some displays, TVs, docks and adapters have no DDC/CI, and then there is no row. The slider does not follow a change made elsewhere while the pane is open (the brightness keys, the display's buttons): the level is read again only when the display is selected or a drag ends. A slow display answers a write in up to about a second, so a drag lands in a few steps. Omarchy's command never sets less than 1 % (a drag to 0 reads back 1 %). Not verified on hardware: the cloud session that built it had no display and no i2c bus.
 - Without the AT-SPI bus the Qt accessibility tree is not published (Accessible properties are set but only verified by code review, not by a screen reader).
 - ADR-0045 (OC-0.7, honesty rule): what no system service exposes still opens Omarchy's own script in Omarchy's terminal, behind a macOS 27 sheet that says why: the first fingerprint setup and its removal (fprintd's install and the PAM edits), the security key's setup and removal (pam-u2f, the key's registration), Remote Login's first setup (OpenSSH, the firewall rule, the authorized key), hibernation's setup and removal (the swap file, initramfs and boot entry), Dictation's install, model and removal (voxtype's model picker is interactive; Settings does not edit voxtype's own configuration), and the disk password when UDisks2 does not answer. Those are terminal windows, not Grassfield surfaces.

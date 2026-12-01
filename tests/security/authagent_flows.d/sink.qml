@@ -8,7 +8,7 @@ import qs.security
 // a click past the guard. A request that ends while the sink has the keys leaves it lingering, so the rest of a password never
 // reaches the window underneath (check of 38dbfe8, MEDIUM-B). Also the hold after a request (afterRequest).
 Item {
-    id: top
+    id: hostItem
     width: 800
     height: 600
 
@@ -54,13 +54,13 @@ Item {
             SheetSession.displaysOff = false;
             SheetSession.starting = false;
             SheetSession.sleeping = false;
-            compare(top.agentC.status, Component.Ready, top.agentC.errorString());
-            ag = createTemporaryObject(top.agentC, top);
+            compare(hostItem.agentC.status, Component.Ready, hostItem.agentC.errorString());
+            ag = createTemporaryObject(hostItem.agentC, hostItem);
             verify(ag);
         }
 
         function mkflow(msg, extra) {
-            return createTemporaryObject(flowC, top, Object.assign({message: msg}, extra || {}));
+            return createTemporaryObject(flowC, hostItem, Object.assign({message: msg}, extra || {}));
         }
         function arriveFlow(f) {
             ag.agentMock.isActive = true;

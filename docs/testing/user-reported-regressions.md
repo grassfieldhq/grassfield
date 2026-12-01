@@ -316,8 +316,13 @@ None of these reports came with a diagnostic report.
   - Omarchy's session recovers it (omarchy-hyprland-monitor-watch); Grassfield's autostart did not port that recovery.
 - Fix: 70dea8b0 (PR #10, merge f85396e8): the shell reloads the configuration while a display has no mode (after 3 s,
   doubling, at most 60 s); regression test: tests/shell/displays_modeless.sh, tests/unit/tst_displaysfile.qml
-  - not fixed: a display too slow to wake can stay black while Hyprland marks it on (docs/specs/settings.md).
-- Verification: tests: tests/shell/displays_modeless.sh, tests/unit/tst_displaysfile.qml; reporter's check pending
+  - 2026-12 stability audit (2.1 to 2.3): the reload never recovered it (Hyprland 0.56.2 skips a monitor recorded as
+    configured; the test passed only through its fake). That display's rule is now applied again alone (the compositor
+    plugin's forced re-apply, else a DPMS cycle of that display), the security process checks every "on", display added and
+    resume and re-applies what did not come back (docs/specs/security.md "Display power-off").
+  - not fixed: a display listed on at its size whose commit failed is not seen (docs/specs/settings.md).
+- Verification: tests: tests/shell/displays_modeless.sh, tests/security/display_check.sh, tests/unit/tst_displaysfile.qml,
+  tests/unit/tst_monitorrecovery.qml; reporter's check pending
 - First shipped version: 1.0.0-rc7
 
 ### URR-022: Waking from sleep was very slow
@@ -760,7 +765,11 @@ None of these reports came with a diagnostic report.
   external displays)
 - Reproduction: Files > Trash > Empty Trash; the items stay shown for a while before the view empties; sometimes.
 - Cause: Files' Trash listing was not told of Empty Trash and kept its old rows until a later refresh.
-- Fix: merge 65960a6f (the Trash view follows Empty Trash).
+- Fix: merge 65960a6f (the Trash view follows Empty Trash). The stability audit of 2026-11-30 (bug 3) found four more
+  causes, fixed in source since: the Dock opened `trash:///`, a listing KIO never told; KIO's 3-minute cache gave an
+  old listing back (nothing invalidated it without kded6); a folder shown inside the Trash kept its rows; the sidebar read
+  KIO's record, which gio never updates. Regression test: tests/unit/files/tst_trashlisting.cpp (the rows shown and KIO's
+  cache after changes made outside Files, on a private session bus).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
 - First shipped version:
 

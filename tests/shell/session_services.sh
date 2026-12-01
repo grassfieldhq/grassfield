@@ -29,10 +29,14 @@ os.makedirs(d + "/BAT0"); open(d + "/BAT0/capacity", "w").write("17\n"); open(d 
 print("battery", m.read_battery(d))
 os.environ["GRASSFIELD_POWER_SUPPLY"] = d + "/none"
 print("exit-without-battery", m.main())
+# The next reading (stability audit 2026-11-30, 4.4): 30 s at or near a level, longer while the next level is far, at most 5 min.
+print("intervals", [round(m.next_interval(c, 30.0)) for c in (100, 50, 26, 22, 21, 20, 15, 11, 6, 5, 3, None)])
 PY
 out=$(python3 -I "$tmp/battery.py" "$root")
 desc="low battery: one warning each time the charge falls through 20, 10 and 5 percent; re-armed by charging or going above 20"
 check grep -qx "levels None 20 None None 10 None 5 None None 20 None 20 None" <<<"$out"
+desc="low battery: the next reading comes before a fast drain (2 %/min) can pass the next level: 5 min when full, 30 s near a level"
+check bash -c 'grep -qx "intervals \[300, 300, 90, 30, 30, 150, 75, 30, 30, 30, 30, 30\]" <<<"$1"' _ "$out"
 desc="low battery: reads sysfs, and a machine without a battery exits cleanly"
 check bash -c 'grep -qx "no battery None" <<<"$1" && grep -qx "battery (17, .Discharging.)" <<<"$1" && grep -qx "exit-without-battery 0" <<<"$1"' _ "$out"
 
@@ -164,21 +168,23 @@ check bash -c ': >"$2/db.lck"; : >"$2/ipc.log"
   env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 GRASSFIELD_PACMAN_WATCH_SETTLE=0 GRASSFIELD_PACMAN_WATCH_LOCK="$2/db.lck" GRASSFIELD_PACMAN_WATCH_LOCK_WAIT=2 GRASSFIELD_PACMAN_WATCH_IPC="$2/ipc.sh" FAKE_IPC_LOG="$2/ipc.log" timeout 30 "$1" >/dev/null
   [[ $(cat "$2/ipc.log") == "asked call update check system" ]] || { echo "not asked after the bound"; exit 1; }' _ "$h" "$watch_dir"
 rm -rf "$watch_dir"
-# ADR-0041 step 6a (SQ-5 A): the shell's liveness probe, a timer every 30 s and its oneshot service; both start with the
-# session and skip themselves outside it; the probe's logic is tests/shell/shell_watchdog.sh.
+# ADR-0041 step 6a (SQ-5 A), amended 2026-12-01 (audit 4.4, G2): the liveness probe of the shell and of the security process,
+# one long-lived service its timer starts with the session (and again if it stopped); both skip themselves outside the session;
+# the probe's logic is tests/shell/shell_watchdog.sh.
 t=$pk/systemd/grassfield-shell-watchdog.timer
 u=$pk/systemd/grassfield-shell-watchdog.service
-desc="grassfield-shell-watchdog.timer: every 30 s from its start, accurate to a second, starts its service, session-only, part of the session target, started by autostart and installed by the PKGBUILD"
-check bash -c 'grep -qx "OnActiveSec=30s" "$1" && grep -qx "OnUnitActiveSec=30s" "$1" && grep -qx "AccuracySec=1s" "$1" && grep -qx "Unit=grassfield-shell-watchdog.service" "$1" &&
+desc="grassfield-shell-watchdog.timer: starts its service 30 s after its own start and 30 s after the service last stopped (never every 30 s while it runs), accurate to a second, session-only, part of the session target, started by autostart and installed by the PKGBUILD"
+check bash -c 'grep -qx "OnActiveSec=30s" "$1" && grep -qx "OnUnitInactiveSec=30s" "$1" && ! grep -q "^OnUnitActiveSec=" "$1" && grep -qx "AccuracySec=1s" "$1" && grep -qx "Unit=grassfield-shell-watchdog.service" "$1" &&
   grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "PartOf=graphical-session.target" "$1" && grep -qx "Requisite=graphical-session.target" "$1" &&
   grep -qE "^  local services = \".* grassfield-shell-watchdog.timer\"$" "$2/config/hypr/grassfield/autostart.lua" &&
   grep -qF "packaging/systemd/grassfield-shell-watchdog.timer\" \"\$pkgdir/usr/lib/systemd/user/grassfield-shell-watchdog.timer\"" "$2/packaging/arch/PKGBUILD"' _ "$t" "$root"
-desc="grassfield-shell-watchdog.service: oneshot, runs the probe, session-only, hardened, Quickshell's option variables and the probe's test variable cleared, its runtime directory kept, a start timeout past the loaded bound, no restart of its own, installed by the PKGBUILD"
-check bash -c 'grep -qx "Type=oneshot" "$1" && grep -qx "ExecStart=/usr/lib/grassfield/grassfield-shell-watchdog" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" &&
+desc="grassfield-shell-watchdog.service: one long-lived probe (Type=simple), restarted after 10 s whatever ends it, a loop of it ended by a start limit (the timer tries again), session-only, hardened, Quickshell's option variables and the probe's test variables cleared, installed by the PKGBUILD"
+check bash -c 'grep -qx "Type=simple" "$1" && grep -qx "ExecStart=/usr/lib/grassfield/grassfield-shell-watchdog" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" &&
+  grep -qx "Restart=always" "$1" && grep -qx "RestartSec=10" "$1" && grep -qx "StartLimitIntervalSec=300" "$1" && grep -qx "StartLimitBurst=5" "$1" &&
   grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "ProtectSystem=strict" "$1" && grep -qx "ProtectHome=read-only" "$1" && grep -qx "ReadWritePaths=%t" "$1" &&
   grep -qx "PrivateNetwork=yes" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qx "CapabilityBoundingSet=" "$1" &&
-  grep -qx "UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE" "$1" && grep -qx "RuntimeDirectoryPreserve=yes" "$1" && grep -qx "TimeoutStartSec=45" "$1" &&
-  ! grep -q "^Restart=" "$1" && grep -qE "^  for unit in .* shell-watchdog; do$" "$2/packaging/arch/PKGBUILD"' _ "$u" "$root"
+  grep -qx "UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS" "$1" &&
+  grep -qx "RuntimeDirectoryPreserve=yes" "$1" && ! grep -q "^Type=oneshot" "$1" && grep -qE "^  for unit in .* shell-watchdog; do$" "$2/packaging/arch/PKGBUILD"' _ "$u" "$root"
 # The password-prompt bridge (ADR-0035 D-9): it identifies its callers through /proc/<pid>/exe, so no option may put it in a
 # user namespace of its own (decision 9-8, as 2c-6); passwords pass through it.
 u=$pk/systemd/grassfield-prompter.service

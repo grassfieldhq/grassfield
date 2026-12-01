@@ -12,8 +12,10 @@
 //                 xdg_surface and wl_surface destroyed, as Chromium hides a window), then a new one is attached and maps
 //                 when the drag leaves it (pulled out again)
 //   existing      no new window: the source itself is attached (mapped) before start_drag (dragging a window's only tab)
-//   attach-twice  as tear, then a second attach while the first toplevel is attached (protocol error toplevel_attached)
-//   destroy-early the xdg_toplevel_drag_v1 is destroyed right after start_drag (protocol error ongoing_drag)
+//   attach-twice  as tear, then a second attach (the target window) while the first toplevel is attached: the plugin replaces
+//                 the attachment, no protocol error (audit 2026-11-30, 1.2: it never raises toplevel_attached)
+//   destroy-early the xdg_toplevel_drag_v1 is destroyed right after start_drag: the plugin ends the drag for the window, no
+//                 protocol error (it never raises ongoing_drag)
 //   source-twice  a second xdg_toplevel_drag_v1 for the same source (protocol error invalid_source)
 //   selection     the drag's source also passed to wl_data_device.set_selection (protocol error invalid_source)
 //   late-finish   as tear, and the target calls wl_data_offer.finish 2.5 s after the drop ("finished late")
@@ -25,12 +27,20 @@
 //   no-finish     as tear, and the target never calls wl_data_offer.finish ("drop target" only)
 //   source-destroy as tear, and 1 s after the torn window maps the client destroys the wl_data_source, then its object
 //   role-destroy  as tear, and 1 s after the torn window maps the client destroys its xdg_toplevel and xdg_surface
+//   offer-destroy as tear, and the target destroys its offer at the drop without wl_data_offer.finish (Hyprland 0.56.2 then
+//                 sends dnd_finished alone, ~CWLDataOfferResource); the source, like Chromium, destroys its object on it
+//   client-end    as tear, and 1 s after the torn window maps the client destroys its xdg_toplevel_drag_v1 while the drag runs,
+//                 keeping its source (Chromium's end of its own drag); the drag goes on as a plain drag and drop
+//   window-destroy as tear, and 1 s after the torn window maps the client destroys the torn window (toplevel, xdg_surface,
+//                 wl_surface) and right after it its xdg_toplevel_drag_v1 (Chromium's OnWindowRemoved)
 // The target accepts the offer and, at the drop, receives the data then finishes, as a data target does (Hyprland 0.56.2
 // completes a drop only for an offer that was received: dnd_drop_performed, dnd_finished); nothing else accepts (a release
-// elsewhere: cancelled).
+// elsewhere: cancelled). On dnd_finished and on cancelled the source destroys its object, then itself (Chromium).
 // Prints, one line each: "global xdg_toplevel_drag_manager_v1 V" (or "no xdg_toplevel_drag_manager_v1", exit 4), "drag
-// started", "attached torn|source", "mapped torn", "unmapped torn", "enter source|target|torn|other", "leave", "drop target",
-// "dnd_drop_performed", "dnd_finished", "cancelled", "drag object destroyed", "protocol error <interface> <code>" (exit 3).
+// started", "attached torn|source|target", "mapped torn", "unmapped torn", "enter source|target|torn|other", "leave", "drop
+// target", "offer destroyed", "dnd_drop_performed", "dnd_finished", "cancelled", "drag object destroyed", "torn window
+// destroyed", "pointer enter source|target|torn|other" (wl_pointer.enter: the pointer's own focus, which a drag believed
+// running would hold back), "protocol error <interface> <code>" (exit 3).
 // Ends on SIGTERM/SIGINT.
 #define _GNU_SOURCE
 #include "xdg-shell-client-protocol.h"
@@ -205,7 +215,8 @@ static void surface_configure(void* data, struct xdg_surface* xs, uint32_t seria
     win->hidden = 0;
     if (win == &torn_win)
         say("%s", "mapped torn");
-    if (win == &torn_win && (strcmp(mode, "source-destroy") == 0 || strcmp(mode, "role-destroy") == 0) && !act_at)
+    if (win == &torn_win && !act_at &&
+        (strcmp(mode, "source-destroy") == 0 || strcmp(mode, "role-destroy") == 0 || strcmp(mode, "client-end") == 0 || strcmp(mode, "window-destroy") == 0))
         act_at = now_ms() + 1000;
     print_ready();
 }
@@ -333,9 +344,9 @@ static void start_drag(uint32_t serial) {
     wl_data_device_start_drag(device, source, source_win.surface, NULL, serial);
     say("%s", "drag started");
     if (strcmp(mode, "destroy-early") == 0) {
-        // The destroy request (ongoing_drag) sent without destroying the proxy here: the error then names its interface
-        // (libwayland-client reports an error on a destroyed proxy without one).
-        wl_proxy_marshal_flags((struct wl_proxy*)drag, XDG_TOPLEVEL_DRAG_V1_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy*)drag), 0);
+        xdg_toplevel_drag_v1_destroy(drag); // during the drag: the plugin ends it for the window, no ongoing_drag
+        drag = NULL;
+        say("%s", "drag object destroyed");
         return;
     }
     if (strcmp(mode, "existing") == 0)
@@ -345,8 +356,10 @@ static void start_drag(uint32_t serial) {
         return;
     }
     attach_torn();
-    if (strcmp(mode, "attach-twice") == 0)
-        xdg_toplevel_drag_v1_attach(drag, target_win.top, 0, 0); // toplevel_attached
+    if (strcmp(mode, "attach-twice") == 0) {
+        xdg_toplevel_drag_v1_attach(drag, target_win.top, 0, 0); // replaces the torn window, no toplevel_attached
+        say("%s", "attached target");
+    }
 }
 
 // ---- wl_data_device ---------------------------------------------------------------------------------------------------
@@ -436,6 +449,12 @@ static void device_drop(void* data, struct wl_data_device* d) {
             finish_at = now_ms() + 2500;
         return;
     }
+    if (offer && dnd_focus == target_win.surface && strcmp(mode, "offer-destroy") == 0) {
+        wl_data_offer_destroy(offer); // no finish: Hyprland 0.56.2 sends the source dnd_finished alone
+        offer = NULL;
+        say("%s", "offer destroyed");
+        return;
+    }
     if (offer && dnd_focus == target_win.surface) {
         if (strcmp(mode, "finish-only") == 0)
             wl_data_offer_finish(offer); // Chromium: no receive
@@ -465,6 +484,7 @@ static void pointer_enter(void* data, struct wl_pointer* p, uint32_t serial, str
     (void)x;
     (void)y;
     pointer_focus = s;
+    say("pointer enter %s", name_of(s));
 }
 static void pointer_leave(void* data, struct wl_pointer* p, uint32_t serial, struct wl_surface* s) {
     (void)data;
@@ -521,7 +541,7 @@ static int report_error(void) {
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        fprintf(stderr, "usage: tdrag tear|merge|existing|geometry|attach-twice|destroy-early|source-twice|selection|late-finish|finish-only|no-finish|source-destroy|role-destroy\n");
+        fprintf(stderr, "usage: tdrag tear|merge|existing|geometry|attach-twice|destroy-early|source-twice|selection|late-finish|finish-only|no-finish|source-destroy|role-destroy|offer-destroy|client-end|window-destroy\n");
         return 2;
     }
     mode    = argv[1];
@@ -601,6 +621,18 @@ int main(int argc, char** argv) {
                 torn_win.top = NULL;
                 torn_win.xs  = NULL;
                 say("%s", "torn role destroyed");
+            } else if (strcmp(mode, "client-end") == 0 && drag) {
+                xdg_toplevel_drag_v1_destroy(drag); // the source stays: the drag goes on as a plain drag and drop
+                drag = NULL;
+                say("%s", "drag object destroyed");
+            } else if (strcmp(mode, "window-destroy") == 0 && torn_win.surface) {
+                retire_torn();
+                say("%s", "torn window destroyed");
+                if (drag) {
+                    xdg_toplevel_drag_v1_destroy(drag);
+                    drag = NULL;
+                    say("%s", "drag object destroyed");
+                }
             }
         }
         int n = poll(&pfd, 1, 50);

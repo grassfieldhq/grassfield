@@ -63,6 +63,40 @@ function wakeAtResume(displayOff, locked, sleeping) {
 // fails is retried only once by Hyprland 0.56.2), so the request waits a moment. A monotonic Timer: the time asleep never counts.
 var RESUME_WAKE_MS = 1500;
 
+// ---- Did the displays come back? (audit 2.1 to 2.3; DisplayCheck.qml) ----
+// Hyprland 0.56.2 sets a monitor's DPMS state to "on" before its commit is accepted and retries a failed commit once only
+// (Monitor.cpp setDPMS, commitDPMSState), and a later "on" is ignored (the state is already on): a display that did not come
+// back stayed black until it was unplugged. After every "on" this module sends (a wake, an unlock, a lock being acquired), a
+// display added, and a resume, the displays are checked: each enabled monitor on and with a mode in Hyprland's answer, and,
+// with the compositor plugin's feature monitor-presented, a frame presented since it was turned on
+// (../../lib/MonitorRecovery.js failing). One that is not gets its rule applied again (the compositor plugin's forced re-apply,
+// else a DPMS cycle of that monitor alone), checked again, at most WAKE_RECOVERIES times; then the check gives up (the journal
+// says so) and the next "on" this module would skip is sent again (`unverified`).
+var WAKE_CHECK_MS = 2000;
+// How long a check waits for Hyprland's answer to its monitor query.
+var CHECK_ANSWER_MS = 1000;
+var WAKE_RECOVERIES = 3;
+// A resume from sleep is checked twice, RESUME_FIRST_CHECK_MS and RESUME_LAST_CHECK_MS after it (nothing else re-initialises an
+// output after a resume, audit 2.3): a display that did not come back gets its rule applied again. Only those: a re-apply is a
+// full modeset of the monitor, a visible blink (the compositor plugin's contract, docs/specs/compositor.md FR60), so a display
+// that came back is never re-applied, and a DisplayPort link whose training failed while Hyprland lists the display on at its
+// size is not seen here (displays that were off at the sleep come back with this module's "on", a modeset already).
+var RESUME_FIRST_CHECK_MS = 2000;
+var RESUME_LAST_CHECK_MS = 8000;
+
+// What a check does with its answer: "skip" (the displays are meant off, or a sleep is under way: nothing is verified or lit),
+// "done" (every display came back), "recover" (some did not: their rules are applied again, then a new check), "give-up" (still
+// not back after WAKE_RECOVERIES attempts). Exact values only: anything but a count of 0 or more failing displays is "skip".
+function wakeCheckStep(failing, attempts, displaysOff, sleeping) {
+    if (displaysOff !== false || sleeping !== false)
+        return "skip";
+    if (typeof failing !== "number" || !isFinite(failing) || failing < 0)
+        return "skip";
+    if (failing === 0)
+        return "done";
+    return typeof attempts === "number" && attempts >= 0 && attempts < WAKE_RECOVERIES ? "recover" : "give-up";
+}
+
 // Display power-off while the session is unlocked (macOS 27 Lock Screen: Turn display off on battery / on power adapter when
 // inactive): the minutes of the power source in use, as seconds; 0 = never. The values arrive read through the contract
 // (integers 0..240); anything else is never: turning the displays off is not what keeps the session safe (the lock is, and it
@@ -240,6 +274,46 @@ function sleepBudgetMs(busctlOutput) {
 function prepareForSleep(line) {
     var m = String(line || "").match(/org\.freedesktop\.login1\.Manager\.PrepareForSleep \((true|false),?\)/);
     return m ? m[1] === "true" : null;
+}
+
+// ---- A resume that was not seen (stability audit of 2026-11-30, G5) ----
+// The inhibitor is released before a sleep and taken again only by afterResume, on PrepareForSleep(false). A watcher that
+// missed that signal (it was restarting, or gdbus lost the line) left the session without its inhibitor, and so without a lock
+// before the next sleep, for good. So while the module believes the computer sleeps, it asks logind every RESUME_CHECK_MS
+// whether it still prepares for sleep (the Manager's PreparingForSleep property: true from the delay's start until the sleep
+// job ends, after the resume, or until a sleep that was given up). RESUME_CONFIRM_READS answers "false" in a row are a resume
+// (two, so that a PrepareForSleep(false) already on its way is read first, which a single read could race); a Timer does not
+// run while the computer sleeps, so the first answers after the resume come within RESUME_CHECK_MS of it.
+var RESUME_CHECK_MS = 5000;
+var RESUME_CONFIRM_READS = 2;
+// While awake, the inhibitor's state is checked this often (no process: Qt state only); one that is neither held nor
+// being retried is taken again.
+var INHIBITOR_CHECK_MS = 60000;
+
+// `busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PreparingForSleep`
+// ("b true" / "b false"): true, false, or null for anything else (no answer, an error, another type).
+function preparingForSleep(busctlOutput) {
+    var m = String(busctlOutput === undefined || busctlOutput === null ? "" : busctlOutput).match(/^\s*b\s+(true|false)\s*$/);
+    return m ? m[1] === "true" : null;
+}
+
+// The count of "false" answers in a row after one more answer: false adds one, anything else (true, unknown) starts again.
+function resumeReads(count, preparing) {
+    var n = Number(count);
+    if (!isFinite(n) || n < 0)
+        n = 0;
+    return preparing === false ? n + 1 : 0;
+}
+
+// The resume is certain: the module still believes the computer sleeps, and logind said "false" RESUME_CONFIRM_READS times.
+function resumeMissed(sleeping, count) {
+    return sleeping === true && Number(count) >= RESUME_CONFIRM_READS;
+}
+
+// The inhibitor is missing while awake: a real session (never in dev), not between a sleep request and its resume, not held
+// and no retry pending. Anything else is the module's normal course.
+function inhibitorMissing(dev, sleeping, held, retrying) {
+    return dev === false && sleeping === false && held === false && retrying === false;
 }
 
 // ---- The applications' org.freedesktop.ScreenSaver inhibitors, leased by the UI (ADR-0041 step 1, S2) ----

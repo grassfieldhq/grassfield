@@ -269,8 +269,9 @@ prose above gives the reasons. `tests/ci/gfc_parity.py` (`just check-contracts`)
 Every event also carries `v` and `type`. Nested fields are flattened. `version` is only in the `hyprctl grassfield` reply;
 `error` is that reply's failure form. `stages` lists the fields of the event (a change notice: `gen`, `on`, `reason`) and
 of the `hyprctl grassfield-stages` reply (the state: the same plus `monitors` and below); `frames` and `frames-recording`
-are the replies of `hyprctl grassfield-frames` / `grassfield-frames-start`, never events. Change the block in the same
-commit as the code.
+are the replies of `hyprctl grassfield-frames` / `grassfield-frames-start`, and `presented` the reply of
+`hyprctl grassfield-presented` (its `monitors` is keyed by monitor name), never events. Change the block in the same commit
+as the code.
 
 ```gfc1
 event capabilities: features version
@@ -285,8 +286,10 @@ event stages: gen on reason
 event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
+event monitor-reapplied: monitor dpms
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
+event presented: monitors
 event error:
 reply grassfield-stages: gen on reason monitors monitor workspace active hidden overlap front address app stages id slot windows x y w h
 reply grassfield-tiling: gen outputs name area x y w h class grid windows address state place layout zone sides group splits workspace home waiting unfit fixed unfitZones places suggestion output zones
@@ -301,8 +304,8 @@ enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
 ```
 
 ## Evidence
@@ -365,3 +368,22 @@ request socket has no such limit (a `hyprctl` reply is written whole).
 Five plain Lua functions the configuration calls under `pcall` (`keyboard_holder`, `file_identity`, `read_file`,
 `list_files`, `settle`) are in the list of additive changes above and in the `gfc1` verb line (audit round 2,
 CIO-03, CIO-08, CIO-10, CIO-17). None is called by the shell.
+
+## Amendment 2026-12-01: monitor reapply (additive)
+A verb for the shell's recovery of an output left black (audit 2026-11-30, 2.1-2.3): `hl.plugin.grassfield.monitors_reapply(name)`
+applies the monitor's rule again in full and really turns its output on again, as Hyprland does itself at its return from
+another VT; `name` nil or `""` is every monitor, an unknown name changes nothing (never every monitor). It returns a boolean
+(`true`: a reapply was scheduled), which the shell's guarded dispatch does not read; one `monitor-reapplied` event per monitor
+(`monitor`, `dpms`: the output also got a forced DPMS-on commit) follows once Hyprland ran it. Feature `monitor-reapply`,
+last in the list, while the verb is registered. Contract and mechanism: docs/specs/compositor.md "Monitor reapply". The
+shell calls it only with that feature; without it, it keeps Hyprland's own commands.
+
+## Amendment 2026-12-01: monitor presented (additive)
+A read-only reply for the security process's display check (audit 2026-11-30, 2.1): `hyprctl grassfield-presented` answers
+`{"v":"gfc/1","type":"presented","monitors":{"<name>":true|false,...}}`, per monitor whether its output presented a frame
+since its last DPMS change, mode change, connection or reapply. A reply, not an event: it grows with the number of monitors
+(rule above), and the display check asks for it when it judges, about 2 s after a wake. A boolean per monitor and nothing
+else, so it is answered while the session is locked, unlike the frame times (`frames`). Feature `monitor-presented`, last in
+the list, while the command and its listeners are up; the security process reads the reply itself (a plugin without it, or
+no plugin: Hyprland's `unknown request`, read as no answer, and the display check judges Hyprland's monitor list alone, as
+before). Contract and mechanism: docs/specs/compositor.md "Monitor presented".

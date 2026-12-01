@@ -46,6 +46,26 @@ stat 4 "a (b) c" 5 2 >"$p/task/4/stat"; echo "a (b) c" >"$p/task/4/comm"
 out=$(GRASSFIELD_DEV=1 GRASSFIELD_SESSION= GRASSFIELD_PROC_ROOT="$tmp/proc" GRASSFIELD_CGROUP_ROOT="$tmp/cg" sh "$probe" 4242)
 want="Threads=4 VmHWM=1363148 VmRSS=905216 RssAnon=640000 RssFile=200000 RssShmem=65216 Pss=880000 RtTimeSoft=200000 RtTimeHard=200000 CgCurrent=1258292 CgPeak=1363148 CgAnon=700000 CgFile=150000 CgShmem=380000 CgKernel=28292 Rt=data-loop.0:1:83,a__b__c:2:5"
 check "the fixture's memory, realtime threads and realtime CPU limit ($out)" test "$out" = "$want"
+
+# Stability audit 2026-11-30, 4.4: a sample starts as many processes for a process of 40 threads as for one of 4 (an awk, two tr
+# and a cut per thread made 110 to 130 processes per sample of the real shell). Every program the probe runs is counted by a
+# wrapper put first on PATH.
+mkdir -p "$tmp/shim"
+for tool in awk tr cut sed head; do
+  real=$(command -v "$tool")
+  printf '#!/bin/sh\necho %s >>"%s"\nexec %s "$@"\n' "$tool" "$tmp/runs" "$real" >"$tmp/shim/$tool"
+  chmod +x "$tmp/shim/$tool"
+done
+runs() { # <proc root>: the programs one sample runs
+  : >"$tmp/runs"
+  PATH="$tmp/shim:$PATH" GRASSFIELD_DEV=1 GRASSFIELD_SESSION= GRASSFIELD_PROC_ROOT="$1" GRASSFIELD_CGROUP_ROOT="$tmp/cg" sh "$probe" 4242 >/dev/null
+  wc -l <"$tmp/runs"
+}
+small=$(runs "$tmp/proc")
+cp -r "$tmp/proc" "$tmp/proc40"
+for ((i = 5; i <= 40; i++)); do mkdir -p "$tmp/proc40/4242/task/$i"; stat "$i" worker 0 0 >"$tmp/proc40/4242/task/$i/stat"; echo worker >"$tmp/proc40/4242/task/$i/comm"; done
+large=$(runs "$tmp/proc40")
+check "a sample runs as many programs for 40 threads as for 4 ($small, $large; at most 9)" test "$small" -le 9 -a "$large" -eq "$small"
 out=$(GRASSFIELD_DEV= GRASSFIELD_SESSION=1 GRASSFIELD_PROC_ROOT="$tmp/proc" sh "$probe" 4242 || true)
 check "the /proc seam is ignored outside a dev session" test -z "$out"
 out=$(sh "$probe" $$)

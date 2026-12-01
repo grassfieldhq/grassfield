@@ -38,11 +38,24 @@ case $cg in
       END { if (a != "") printf "CgAnon=%d CgFile=%d CgShmem=%d CgKernel=%d ", a / 1024, f / 1024, s / 1024, k / 1024 }' "$c/memory.stat" 2>/dev/null
     ;;
 esac
-for t in "$d"/task/*; do
-  [ -r "$t/stat" ] || continue
-  # The thread's name may hold spaces and parentheses: the fields are counted from the last ") ".
-  awk -v comm="$(tr -d '\n' <"$t/comm" 2>/dev/null | tr -c 'A-Za-z0-9._-' '_' | cut -c1-16)" '{
-    s = $0; sub(/.*\) /, "", s); n = split(s, f, " ")
-    if (n >= 39 && (f[39] == 1 || f[39] == 2 || f[39] == 6)) printf "%s:%s:%s\n", comm, f[39], f[38]
-  }' "$t/stat" 2>/dev/null
-done | awk 'BEGIN { out = "" } { out = out (out == "" ? "" : ",") $0 } END { printf "Rt=%s\n", out == "" ? "none" : out }'
+# The threads under a realtime policy, read by ONE awk over every /proc/<pid>/task/<tid>/stat (stability audit 2026-11-30, 4.4:
+# an awk, two tr and a cut per thread made 110 to 130 processes per sample). getline, never a file operand: a thread that ends
+# between the glob and the read is skipped, not an error. Bytes (LC_ALL=C), as tr counted them.
+LC_ALL=C awk 'BEGIN {
+  out = ""
+  for (i = 1; i < ARGC; i++) {
+    stat = ARGV[i]
+    line = ""
+    if ((getline line < stat) <= 0) continue
+    close(stat)
+    # The thread name may hold spaces and parentheses: the fields are counted from the last ") ".
+    s = line; sub(/.*\) /, "", s); n = split(s, f, " ")
+    if (n < 39 || !(f[39] == 1 || f[39] == 2 || f[39] == 6)) continue
+    commf = stat; sub(/stat$/, "comm", commf)
+    comm = ""
+    if ((getline comm < commf) > 0) close(commf)
+    gsub(/[^A-Za-z0-9._-]/, "_", comm)
+    out = out (out == "" ? "" : ",") substr(comm, 1, 16) ":" f[39] ":" f[38]
+  }
+  printf "Rt=%s\n", out == "" ? "none" : out
+}' "$d"/task/*/stat 2>/dev/null

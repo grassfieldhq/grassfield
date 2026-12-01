@@ -2,10 +2,10 @@
 # open-real.sh OPENER TARGET...: the open policy of a REAL Grassfield session (GRASSFIELD_SESSION=1, not dev).
 #
 # macOS model: Finder is the file manager of every folder the system opens, whatever the user's default handler is. Here
-# every folder target (a directory, or trash:///) opens in Grassfield Files, one process for all of them; every other target
-# goes to the opener the shell asked for (OPENER: `gio` runs `gio open`, `xdg-open` runs `xdg-open`) so files keep the user's
-# default handler. The shell starts this script in an application scope of its own (Apps.scoped, uwsm-app), so the
-# application it starts lives there too.
+# every folder target (a directory, or the Trash: trash:/ or trash:///) opens in Grassfield Files, one process for all of
+# them; every other target goes to the opener the shell asked for (OPENER: `gio` runs `gio open`, `xdg-open` runs
+# `xdg-open`) so files keep the user's default handler. The shell starts this script in an application scope of its own
+# (Apps.scoped, uwsm-app), so the application it starts lives there too.
 #
 # GRASSFIELD_FILES_BIN overrides the Files command (tests). Without it, and when grassfield-files is not installed, the
 # targets go to the opener like any other (nothing is lost).
@@ -23,7 +23,7 @@ urldecode() { printf '%b' "${1//%/\\x}"; }
 is_folder() { # <target>
   local t=$1 path
   case $t in
-    trash:///) return 0 ;;
+    trash:/ | trash:///) return 0 ;; # Files lists both as trash:/ (the Dock opens trash:/, gio and others write trash:///)
     file://localhost/*) path=$(urldecode "${t#file://localhost}") ;;
     file:///*) path=$(urldecode "${t#file://}") ;;
     /*) path=$t ;;

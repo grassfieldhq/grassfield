@@ -7,6 +7,10 @@
 // A tile bounces while one of its windows is in the state. Functions return a new state and never change their argument.
 // `groups` is [{key, addresses: [..]}]: one entry per app tile, its windows' addresses (any hex spelling).
 
+// How many times a tile hops for one request before it holds a static accent plate until the app is activated (stability audit
+// 2026-11-30, 4.4: macOS bounces a few times; hopping for good redrew the Dock about 20 times a second while the person was away).
+var HOPS = 3;
+
 // Hyprland address as the shell compares them: lower-case hex without 0x; "" when it is not an address.
 function normalize(address) {
     const m = /^(?:0x)?([0-9a-fA-F]{1,16})$/.exec(String(address));

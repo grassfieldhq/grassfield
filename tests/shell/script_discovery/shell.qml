@@ -7,7 +7,8 @@ import qs.search
 // Slice X2 on the REAL Scripts component (scripts/dev/test.sh: `qs -p tests/shell/script_discovery`, offscreen; prints
 // "script-discovery: PASS" or the failures): the script folders of a scratch home are scanned by script-scan.py (each refusal of
 // the file checks has its own proof in tests/shell/script_scan.sh), the headers are parsed, the rows are the entries, the folders
-// are watched (a file added or removed shows up without a new scan request), search.showScripts empties the list, a chosen entry
+// are watched (a file added or removed shows up without a new scan request, also one added while the watcher restarts: the folders
+// are read again once its watches are in place), search.showScripts empties the list, a chosen entry
 // only asks (runRequested: nothing runs), and Open Scripts Folder makes the default folder 0700. Nothing is run and no
 // application is started (the folder opener is replaced).
 ShellRoot {
@@ -41,6 +42,9 @@ ShellRoot {
         dataHome: root.dataHome
         home: "/home/nobody"
         opener: argv => root.opened.push(argv.join(" "))
+        // The real watcher, started a second late: a file written while it restarts (step 3, just after a folder is added) falls
+        // in the gap where no watch exists yet, every time, and must still show up.
+        watchTool: Quickshell.shellPath("slow-watch.sh")
         onRunRequested: (script, args, origin) => root.asked.push({path: script.path, args: args, origin: origin})
     }
 
@@ -155,7 +159,7 @@ ShellRoot {
             case 5:
                 if (root.titles() !== "Good|Later|Extra|Open Scripts Folder")
                     break;
-                root.check("a file added later is picked up by the watcher (no scan request)", true);
+                root.check("a file added while the watcher restarts is picked up once its watches are in place (no scan request)", true);
                 root.sh("rm -f \"$1/data/grassfield/script-commands/later.sh\"", 7);
                 root.step = 6;
                 break;

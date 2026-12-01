@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland // layering-exception: GF-087
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
@@ -121,8 +122,8 @@ Scope {
     }
 
     function fullscreenShown(): bool {
-        for (let i = 0; i < Quickshell.screens.length; i++) {
-            const list = Compositor.windowsOn(Quickshell.screens[i].name, Compositor.topologyRevision);
+        for (let i = 0; i < Screens.list.length; i++) {
+            const list = Compositor.windowsOn(Screens.list[i].name, Compositor.topologyRevision);
             if (list.some(w => w.fullscreen))
                 return true;
         }
@@ -204,10 +205,10 @@ Scope {
     // A chrome that goes with its output while it holds the keyboard never reports "not active": its entry goes here, else
     // chromeHeld stays true for good and no later Overview sends its layout on the keyboard's arrival.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            const names = Quickshell.screens.map(s => s.name);
+        function onListChanged(): void {
+            const names = Screens.list.map(s => s.name);
             const next = {};
             for (const k of Object.keys(root.chromeActive)) {
                 if (names.indexOf(k) >= 0)
@@ -354,7 +355,7 @@ Scope {
     property string keepScreen: ""
     // Keyboard mode of every output's chrome (V2.keyboardPlan): all Exclusive while open; releasing: all None but the
     // holder, then all None.
-    readonly property var keyboardPlan: V2.keyboardPlan(Quickshell.screens.map(s => s.name), stage, keepScreen)
+    readonly property var keyboardPlan: V2.keyboardPlan(Screens.names, stage, keepScreen)
     // The focus target of the close in progress (V2.closeTarget) and whether the plugin was given it.
     property var pending: null
     property bool focusViaPlugin: false
@@ -431,6 +432,9 @@ Scope {
 
     // Without the plugin capability the focus, check and retry run in FocusReturn.startFallback (shared with the Exclusive
     // surfaces; it stops when the user acted or another surface opened).
+
+    // The chrome window of each output (OverviewWindow's instances; tests/shell/overview_keyed.sh reads whether they are mapped).
+    readonly property var chromeWindows: windows.instances
 
     // ---- Selection (one for all outputs) ----
 

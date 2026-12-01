@@ -96,7 +96,7 @@ Scope {
                 root.moveDockTo(r.move);
         }
     }
-    readonly property var screenNames: Quickshell.screens.map(s => s.name)
+    readonly property var screenNames: Screens.names
     readonly property string dockScreen: Geometry.dockScreen(chosenScreen, screenNames, Compositor.focusedScreenName, startHint)
 
     function moveDockTo(name: string): void {
@@ -264,7 +264,7 @@ Scope {
 
     function dragInProgress(): bool {
         // A window being destroyed (its output went) still lists itself here: its drag is over.
-        return windows.instances.some(w => w.dragFrom >= 0 && w.screenName !== "" && Quickshell.screens.some(s => s.name === w.screenName));
+        return windows.instances.some(w => w.dragFrom >= 0 && w.screenName !== "" && Screens.list.some(s => s.name === w.screenName));
     }
 
     function rebuild(): void {
@@ -447,7 +447,7 @@ Scope {
         const index = items.indexOf(item);
         let target = null;
         for (let i = 0; i < all.length; i++) {
-            if (all[i].screen.name === dockScreen)
+            if (all[i].screen && all[i].screen.name === dockScreen)
                 target = all[i];
         }
         if (!target && all.length > 0)
@@ -634,13 +634,13 @@ Scope {
     }
 
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
+        function onListChanged(): void {
             root.interruptDrag();
             // The output whose Dock had the keyboard is gone: the mode ends with it (else it would hold the auto-hide of the
             // Dock's next output).
-            if (root.keyboardMode && !Quickshell.screens.some(s => s.name === root.keyboardScreen))
+            if (root.keyboardMode && !Screens.list.some(s => s.name === root.keyboardScreen))
                 root.keyboardMode = false;
         }
     }
@@ -764,7 +764,7 @@ Scope {
             const all = windows.instances;
             let win = all.length > 0 ? all[0] : null;
             for (let i = 0; i < all.length; i++) {
-                if (all[i].screen.name === screen)
+                if (all[i].screen && all[i].screen.name === screen)
                     win = all[i];
             }
             if (win)
@@ -971,7 +971,7 @@ Scope {
     Variants {
         id: windows
 
-        model: Quickshell.screens
+        model: Screens.list
 
         // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
         // qmllint disable uncreatable-type
@@ -1926,10 +1926,18 @@ Scope {
                                 // root.dragInterruptions when the button went down (a drag of this press is refused when it changed).
                                 property int dragMark: 0
                                 readonly property bool bouncing: isApp && !running && typeof root.launching[modelData.key] === "number" && !Appearance.reduceMotion && Settings.dockAnimateOpening
-                                // An app asking for attention: its icon hops again and again until the app is activated. With Reduce Motion
-                                // it does not move: a static accent plate shows it instead.
+                                // An app asking for attention: its icon hops Attention.HOPS times, then a static accent plate stays behind it
+                                // until the app is activated (stability audit 2026-11-30, 4.4: hopping for good redrew the Dock, its blur
+                                // included, about 20 times a second for as long as the person was away). With Reduce Motion it does not move:
+                                // the plate shows at once.
                                 readonly property bool attentive: isApp && running && root.attentionKeys.indexOf(modelData.key) >= 0
-                                readonly property bool attentionHops: attentive && !Appearance.reduceMotion
+                                // The hops of this request are done (reset when the request is settled, so a new one hops again).
+                                property bool attentionHopped: false
+                                onAttentiveChanged: {
+                                    if (!attentive)
+                                        attentionHopped = false;
+                                }
+                                readonly property bool attentionHops: attentive && !Appearance.reduceMotion && !attentionHopped
                                 // The count the app set itself (LauncherEntry) wins over the notifications' while it is known; 0 hides it.
                                 readonly property int badge: isApp ? DockModel.tileBadge(Notifications.history, modelData, root.launcherState) : 0
                                 // Settings' badge counts Software Update's releases, not notifications (its accessible name says so).
@@ -2160,9 +2168,9 @@ Scope {
                                     id: appComponent
 
                                     Item {
-                                        // Attention with Reduce Motion: a static accent plate behind the icon (no hop).
+                                        // Attention after its hops, or at once with Reduce Motion: a static accent plate behind the icon.
                                         Rectangle {
-                                            visible: tile.attentive && Appearance.reduceMotion
+                                            visible: tile.attentive && (Appearance.reduceMotion || tile.attentionHopped)
                                             anchors.fill: parent
                                             radius: win.dockMetrics.iconRadius
                                             color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockAttentionHighlightOpacity)
@@ -2202,10 +2210,12 @@ Scope {
                                                 y: win.outDir.y * appIcon.lift
                                             }
 
-                                            // Attention: the launch hop repeated, one every Tokens.dockAttentionPeriod, until the app is activated.
+                                            // Attention: the launch hop repeated Attention.HOPS times, one every Tokens.dockAttentionPeriod; then
+                                            // the plate above until the app is activated.
                                             SequentialAnimation {
                                                 running: tile.attentionHops
-                                                loops: Animation.Infinite
+                                                loops: Attention.HOPS
+                                                onFinished: tile.attentionHopped = true
                                                 onRunningChanged: {
                                                     if (running)
                                                         landAnim.stop();
@@ -2597,8 +2607,10 @@ Scope {
                                         onDropped: drop => {
                                             drop.accept(Qt.MoveAction);
                                             const paths = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
+                                            // KIO's trash in a session (ADR-0022, as the desktop's Move to Trash: KIO keeps its
+                                            // record and tells the open Trash windows); gio trash on the isolated homes in dev.
                                             if (paths.length > 0)
-                                                Apps.runHelper(["gio", "trash", "--"].concat(paths)); // isolated trash in dev (ADR-0011)
+                                                Apps.runHelper((root.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
                                         }
                                     }
                                 }

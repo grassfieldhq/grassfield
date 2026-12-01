@@ -928,7 +928,10 @@ TEST_F(TypedWhileSelected, ArrowKeysFlipsAndAnotherToolAlsoPutTheTextInOnce)
     m_app->nudgeSelected(3, 0);
     EXPECT_EQ(glyphRows(), 1);
     EXPECT_FALSE(m_app->textEditing());
-    m_app->toolPress(20, 60, 3); // a click on the text edits it again
+    // A click on the text edits it again. Inside it, not on its edge: after the nudge the text begins at 20 + 3 plus the rounding of
+    // the font's metrics (23.000000000000004 with Noto Sans), so a click at 20 with a tolerance of 3 is a hair outside and starts a
+    // second text.
+    m_app->toolPress(26, 66, 3);
     EXPECT_TRUE(m_app->textEditing());
     m_app->previewText("abcd");
     m_app->flipHorizontal();

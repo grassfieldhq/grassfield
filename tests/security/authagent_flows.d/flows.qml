@@ -7,7 +7,7 @@ import qs.security
 // request (the flow changes, isActive stays true), back-to-back requests, the lock and the screen saver. Real key and mouse
 // events.
 Item {
-    id: top
+    id: hostItem
     width: 800
     height: 600
 
@@ -54,13 +54,13 @@ Item {
             SheetSession.displaysOff = false;
             SheetSession.starting = false;
             SheetSession.sleeping = false;
-            compare(top.agentC.status, Component.Ready, top.agentC.errorString());
-            ag = createTemporaryObject(top.agentC, top);
+            compare(hostItem.agentC.status, Component.Ready, hostItem.agentC.errorString());
+            ag = createTemporaryObject(hostItem.agentC, hostItem);
             verify(ag);
         }
 
         function mkflow(msg) {
-            return createTemporaryObject(flowC, top, {message: msg});
+            return createTemporaryObject(flowC, hostItem, {message: msg});
         }
         function arriveFlow(f, isActiveFirst) {
             if (isActiveFirst) {
@@ -181,7 +181,7 @@ Item {
         // that arrives during a linger (sink.qml test_18). The agent's own state for a request in the sheet is a flag, never
         // the destroyed flow read back (review of 9ad4307..b38618f).
         function test_01b_oldFlowDestroyedBeforeTheNext() {
-            const a = flowC.createObject(top, {message: "A"}), b = mkflow("B");
+            const a = flowC.createObject(hostItem, {message: "A"}), b = mkflow("B");
             arriveFlow(a, true);
             compare(ag.flowShown, true);
             tryVerify(() => field() && field().activeFocus);
@@ -472,7 +472,7 @@ Item {
 
         // Waiting behind a secret sheet (the model is handed nothing): the agent still guards the request Quickshell has open.
         function test_26_waitingBehindASecretSheet() {
-            const q = createTemporaryObject(queueC, top);
+            const q = createTemporaryObject(queueC, hostItem);
             verify(q.addSecret("network"));
             ag.queue = q;
             compare(ag.waiting, true);
@@ -642,7 +642,7 @@ Item {
         // is gone (none made inert: never two at once), and the asking stops once one is registered, which is kept. It
         // answers nothing meanwhile. tests/security/authagent_registration.sh counts the same on a real Quickshell.
         function test_36_registrationAskedAgainWhileRefused() {
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 100});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 100});
             verify(a);
             compare(a.mockRegistrations, 1, "asked once, when made");
             compare(a.registered, false);
@@ -673,7 +673,7 @@ Item {
 
         // Never in a dev session: the nested agent asks once, and never takes the owner's session when the owner's agent restarts.
         function test_37_noAskingAgainInADevSession() {
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, devSession: true, registrationRetryMs: 40});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, devSession: true, registrationRetryMs: 40});
             verify(a);
             wait(400);
             compare(a.registrationTries, 0);
@@ -694,7 +694,7 @@ Item {
             verify(ag.agentMock === kept, "registered: kept");
             compare(ag.mockRegistrations, 1);
             compare(ag.registrationTries, 0);
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 60000});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 60000});
             verify(a);
             const f = mkflow("A");
             a.agentMock.isActive = true;
@@ -747,7 +747,7 @@ Item {
             return [{tag: "locked", key: "locked"}, {tag: "displays off", key: "displaysOff"}, {tag: "sleep under way", key: "sleeping"}];
         }
         function test_41_noRetryWhileQuiet(d) {
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 40});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 40});
             verify(a);
             SheetSession[d.key] = true;
             wait(400);
@@ -761,7 +761,7 @@ Item {
         // A try whose agent is due in the turn the session locks is dropped: no agent is made behind the lock; the next unlock
         // makes it, in a new period.
         function test_42_aTryAtTheLockIsDropped() {
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 60000});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 60000});
             verify(a);
             a.retryRegistration();
             SheetSession.locked = true;
@@ -777,7 +777,7 @@ Item {
 
         // At most registrationTriesMax tries per unlock period, then none until the next unlock.
         function test_43_capPerUnlockPeriod() {
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 20});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 20});
             verify(a);
             tryCompare(a, "registrationTries", 4, 5000);
             wait(800);
@@ -797,7 +797,7 @@ Item {
         // An attempt that stops the event loop (a hung polkitd: Quickshell's call is synchronous) stops the tries until the
         // next unlock, which starts again.
         function test_44_aStallStopsTheTries() {
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 300});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 300});
             verify(a);
             a.mockBlockMs = 1500;
             tryCompare(a, "mockRegistrations", 2, 3000);
@@ -816,7 +816,7 @@ Item {
         // Each attempt is watched, not only the start's: the second try, made after the first one's watch ended, stops the
         // event loop and is seen.
         function test_45_eachAttemptIsWatched() {
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 2000});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 2000});
             verify(a);
             tryCompare(a, "mockRegistrations", 2, 5000, "the first try, quick");
             tryCompare(a, "stallWatching", false, 5000, "its watch ends");
@@ -830,7 +830,7 @@ Item {
         // second blocking try follows. A real lock and unlock afterwards starts a new period.
         function test_46_theStrandedProbeEndIsNoUnlock() {
             SheetSession.locked = true;
-            const a = createTemporaryObject(top.agentC, top, {mockRefused: true, registrationRetryMs: 300, mockBlockMs: 1500});
+            const a = createTemporaryObject(hostItem.agentC, hostItem, {mockRefused: true, registrationRetryMs: 300, mockBlockMs: 1500});
             verify(a);
             tryCompare(a, "registrationStalled", true, 5000, "the start's attempt stalled");
             a.mockBlockMs = 0;
@@ -860,7 +860,7 @@ Item {
             wait(50);
             compare(a.submits, [], "nothing sent at the end");
             compare(a.cancels, 0, "nothing answered at all: polkitd ends the request with the agent's bus name");
-            ag = createTemporaryObject(top.agentC, top);
+            ag = createTemporaryObject(hostItem.agentC, hostItem);
             verify(ag);
             compare(ag.model.active, false, "the restarted agent has no request");
             compare(ag.sheet.visible, false);

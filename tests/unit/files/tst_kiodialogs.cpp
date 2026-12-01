@@ -41,6 +41,11 @@
 #include <ostream>
 #include <typeinfo>
 
+#include <csignal>
+#include <sys/prctl.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
 // Readable QString values in gtest's messages.
 void PrintTo(const QString &value, std::ostream *os)
 {
@@ -839,14 +844,63 @@ TEST(KioDialogsSources, FilesCreatesNoWidgetDialog)
             code.remove(comment);
             for (const QString &word : forbidden)
                 EXPECT_FALSE(code.contains(word)) << file.toStdString() << ":" << line << ": " << word.toStdString();
-            // Every delegate Files sets is Grassfield's.
+            // Every delegate Files sets is Grassfield's, or none at all (a one-shot operation without a window, main.cpp's
+            // --trash: nothing can be asked, a question is an error).
             if (code.contains(QLatin1String("setUiDelegate("))) {
-                EXPECT_TRUE(code.contains(QLatin1String("KioDialogs::createDelegate("))) << file.toStdString() << ":" << line;
+                EXPECT_TRUE(code.contains(QLatin1String("KioDialogs::createDelegate(")) || code.contains(QLatin1String("setUiDelegate(nullptr)")))
+                    << file.toStdString() << ":" << line;
             }
         }
     }
     EXPECT_GT(files, 10);
 }
+
+namespace
+{
+// Starts a dbus-daemon of its own for this run (its configuration in `dir`: no service directory, so nothing is ever activated
+// on it; it ends with this process, even on a crash) and points DBUS_SESSION_BUS_ADDRESS at it. Its pid, or 0 when there is no
+// dbus-daemon (no session bus then).
+pid_t startPrivateBus(const QString &dir)
+{
+    const QByteArray config = QFile::encodeName(dir + QStringLiteral("/test-session-bus.conf"));
+    QFile file(QFile::decodeName(config));
+    if (!file.open(QIODevice::WriteOnly))
+        return 0;
+    file.write("<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"\n"
+               " \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n"
+               "<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><auth>EXTERNAL</auth>\n"
+               "<policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/><allow eavesdrop=\"true\"/>"
+               "<allow own=\"*\"/></policy></busconfig>\n");
+    file.close();
+    int out[2];
+    if (::pipe(out) != 0)
+        return 0;
+    const QByteArray option = "--config-file=" + config;
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+        ::dup2(out[1], STDOUT_FILENO);
+        ::close(out[0]);
+        ::close(out[1]);
+        ::execlp("dbus-daemon", "dbus-daemon", option.constData(), "--print-address=1", "--nofork", static_cast<char *>(nullptr));
+        ::_exit(127);
+    }
+    ::close(out[1]);
+    QByteArray address;
+    char c = 0;
+    while (pid > 0 && ::read(out[0], &c, 1) == 1 && c != '\n')
+        address.append(c);
+    ::close(out[0]);
+    if (pid <= 0)
+        return 0;
+    if (address.isEmpty()) {
+        ::waitpid(pid, nullptr, 0);
+        return 0;
+    }
+    qputenv("DBUS_SESSION_BUS_ADDRESS", address);
+    return pid;
+}
+} // namespace
 
 int main(int argc, char **argv)
 {
@@ -858,13 +912,22 @@ int main(int argc, char **argv)
                               .filePath(QStringLiteral("kiodialogs-XXXXXX")));
     if (!scratch.isValid())
         return 2;
-    for (const char *name : {"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR",
+    for (const char *name : {"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME",
                              "GRASSFIELD_STATE_HOME", "GRASSFIELD_CONFIG_HOME"}) {
         const QString dir = scratch.filePath(QString::fromLatin1(name));
         QDir().mkpath(dir);
         QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         qputenv(name, dir.toLocal8Bit());
     }
+    // XDG_RUNTIME_DIR holds the sockets of KIO's out-of-process workers (kio_trash: "<runtime>/<app>XXXXXX.<n>.kioworker.socket").
+    // A Unix socket path holds at most 107 bytes and Qt refuses a longer name before any bind(), so the worker never starts:
+    // under the checkout's .dev/test-tmp.<pid> (just test, CI) every job of the Trash timed out, while a run from /tmp passed.
+    // A short folder of its own in the system's temp directory, private like the others.
+    QTemporaryDir runtime(QDir::temp().filePath(QStringLiteral("gfkio-XXXXXX")));
+    if (!runtime.isValid())
+        return 2;
+    QFile::setPermissions(runtime.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    qputenv("XDG_RUNTIME_DIR", QFile::encodeName(runtime.path()));
     // GRASSFIELD_SESSION too: a terminal of the session sets it, and apps then start through uwsm-app, which cannot reach its
     // daemon from this scratch runtime folder (integrator review of #97: "Search the Store" failed from a session terminal).
     for (const char *name : {"DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY", "DISPLAY", "QT_QPA_PLATFORMTHEME", "QT_IM_MODULE", "QT_IM_MODULES",
@@ -872,6 +935,10 @@ int main(int argc, char **argv)
         qunsetenv(name);
     qputenv("QT_QPA_PLATFORM", "offscreen");
     s_scratch = &scratch;
+    // A private session bus, never the session's: KIO's change notifications (KDirNotify, sent by its workers and kded6) travel
+    // on the session bus, and the tests never exercised them while there was none (audit 2026-11-30, bug 3). No service file
+    // is read, so nothing is ever started on it. Without dbus-daemon the tests that need it are skipped.
+    const pid_t bus = startPrivateBus(scratch.path());
 
     QApplication app(argc, argv); // Files is a QApplication (KIO's widget dialogs could exist here: none must)
     auto *prompts = new KioPrompts(&app);
@@ -879,14 +946,18 @@ int main(int argc, char **argv)
         s_reported << message;
     });
     s_prompts = prompts;
-    const int result = RUN_ALL_TESTS();
+    int result = RUN_ALL_TESTS();
     delete prompts;
     // Once Files' prompts are gone, KIO's default factory and undo interface are KIO's again.
     if (dynamic_cast<GrassfieldJobUiDelegate *>(std::unique_ptr<KJobUiDelegate>(KIO::createDefaultJobUiDelegate()).get())
         || dynamic_cast<GrassfieldUndoUi *>(KIO::FileUndoManager::self()->uiInterface())
         || typeid(*KIO::getJobTracker()) == typeid(KJobTrackerInterface)) {
         std::fprintf(stderr, "Grassfield's delegate factory, undo interface or job tracker outlived Files' prompts\n");
-        return 1;
+        result = 1;
+    }
+    if (bus > 0) {
+        ::kill(bus, SIGTERM);
+        ::waitpid(bus, nullptr, 0);
     }
     return result;
 }

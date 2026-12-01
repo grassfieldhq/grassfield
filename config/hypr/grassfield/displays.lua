@@ -6,7 +6,10 @@
 --   display trial       $XDG_RUNTIME_DIR/grassfield-display-trial.conf ($GRASSFIELD_STATE_HOME/display-trial.conf in the
 --                       nested dev session): a change on trial, first line "trial <id> until <unix time>", applied in place
 --                       of displays.conf until then. The shell reloads the configuration to apply it and to take it back.
--- One line per display: v1 <TAB> desc:<description> <TAB> <W>x<H>@<Hz> <TAB> <X>x<Y> <TAB> <scale> <TAB> <transform>.
+-- One line per display: v1 <TAB> <key> <TAB> <mode> <TAB> <X>x<Y> <TAB> <scale> <TAB> <transform>. The key is desc:<description>,
+-- or output:<connector> when two connected displays share a description (two identical displays without a serial number: a
+-- desc: rule would give both the same mode and place). The mode is <W>x<H>@<Hz>, or "preferred" when the person did not choose
+-- one (stability audit 2.4: a pinned mode is tried as a custom one when the EDID is read incompletely at a wake).
 
 local M = { applied = 0, trial = nil, problems = {} }
 
@@ -52,13 +55,25 @@ function M.parse_line(line)
   if #fields ~= 6 or fields[1] ~= "v1" then
     return nil, "not six fields of version v1"
   end
+  local output
   local desc = fields[2]:match("^desc:(.+)$")
-  if not desc or #desc > 160 or desc:find("[%c\127]") then
+  -- A connector name as the kernel names it (systemguard.h isConnectorName): a letter, letters and hyphens, "-", 1 to 4 digits.
+  local head, digits = fields[2]:match("^output:(%a[%a%-]*)%-(%d+)$")
+  if desc then
+    if #desc > 160 or desc:find("[%c\127]") then
+      return nil, "bad description"
+    end
+    output = "desc:" .. desc
+  elseif head and #head <= 24 and #digits <= 4 then
+    output = head .. "-" .. digits
+  else
     return nil, "bad description"
   end
-  local w, h, hz = fields[3]:match("^(%d+)x(%d+)@(%d+%.?%d*)$")
-  if not w or not int_in(w, 1, 16384) or not int_in(h, 1, 16384) or not tonumber(hz) or tonumber(hz) < 1 or tonumber(hz) > 1000 then
-    return nil, "bad mode"
+  if fields[3] ~= "preferred" then
+    local w, h, hz = fields[3]:match("^(%d+)x(%d+)@(%d+%.?%d*)$")
+    if not w or not int_in(w, 1, 16384) or not int_in(h, 1, 16384) or not tonumber(hz) or tonumber(hz) < 1 or tonumber(hz) > 1000 then
+      return nil, "bad mode"
+    end
   end
   local x, y = fields[4]:match("^(%-?%d+)x(%-?%d+)$")
   if not x or not int_in(x, -32768, 32768) or not int_in(y, -32768, 32768) then
@@ -71,7 +86,7 @@ function M.parse_line(line)
   if not fields[6]:match("^[0-7]$") then
     return nil, "bad transform"
   end
-  return { output = "desc:" .. desc, mode = fields[3], position = fields[4], scale = scale, transform = tonumber(fields[6]) }
+  return { output = output, mode = fields[3], position = fields[4], scale = scale, transform = tonumber(fields[6]) }
 end
 
 -- Bounds, as Settings writes the files (apps/settings/src/backend.cpp): at most 16 displays, a line well under 512 bytes, a

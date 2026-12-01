@@ -1540,6 +1540,9 @@ for it (`--no-block`), then the shell. `ui/tools/gen-gtk-themes.py` generates th
   drop-in for `xdg-desktop-portal.service`: `Wants=` and `After=` the backend. **Choice: (c)**, and the backend loses the
   `Requisite=graphical-session.target` of the first review, which would fail it when the frontend starts before that target.
   In the Omarchy session the backend's `ConditionEnvironment` skips it, which neither fails nor delays the frontend.
+  Amended 2026-12-01 (stability audit of 2026-11-30, G5): the backend's `TimeoutStartSec` is 30 s (5 s timed out a backend
+  that was only slow on a busy login, and the frontend then left it out for the session), and the drop-in first waits,
+  20 s at most, while the backend is still activating (a restart after a failed start, which `After=` does not order).
 - **2b-15. The GTK 4 focus ring** (integrator review of ea7ad8a). It was drawn at 50 % alpha, so its checked contrast was not
   the one drawn (blended, 92 of 108 cases under 3:1). Options: (a) keep the alpha and check the blended colour; (b) draw it
   opaque. **Choice: (b)**: the shell's keyboard focus ring is opaque (`control.focusOutlineOpacity` 1.0, A11Y-08), and the

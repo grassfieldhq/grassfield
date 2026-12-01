@@ -8,6 +8,20 @@ TestCase {
 
     readonly property var groups: [{key: "foot", addresses: ["a1", "a2"]}, {key: "chromium", addresses: ["b1"]}]
 
+    // Stability audit 2026-11-30, 4.4: a few hops, then the static plate; never an endless animation.
+    function test_hopsAreBounded() {
+        compare(Attention.HOPS, 3);
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/dock/Dock.qml"), false);
+        xhr.send();
+        const src = xhr.responseText;
+        verify(src.indexOf("loops: Attention.HOPS") >= 0, "the attention hop repeats Attention.HOPS times");
+        verify(src.indexOf("onFinished: tile.attentionHopped = true") >= 0, "the plate takes over when the hops are done");
+        verify(src.indexOf("visible: tile.attentive && (Appearance.reduceMotion || tile.attentionHopped)") >= 0, "the plate shows after the hops");
+        const attention = src.slice(src.indexOf("running: tile.attentionHops"));
+        verify(attention.slice(0, 200).indexOf("Animation.Infinite") < 0, "the attention hop is not endless");
+    }
+
     function test_requestMarksTheWindowAndItsTile() {
         const s = Attention.request({}, "a2", "b1");
         verify(s.a2 === true);

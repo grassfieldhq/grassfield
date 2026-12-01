@@ -6,8 +6,10 @@
 #  * lid closed with an external display: the lock request too (the shell answers "docked"), and the laptop panel is
 #    switched off (the computer keeps running);
 #  * the lid switch is bound once (system.lua), not in bindings.lua;
-#  * lid opened, or the external display unplugged while closed: the user's monitor configuration is applied again;
-#  * every call is idempotent.
+#  * lid opened, or the external display unplugged while closed: the panel comes back by its rule (disabled = false) and the
+#    Settings > Displays rules are added again, never a configuration reload (audit G4);
+#  * every decision applies the wanted state again (idempotent), the monitor events settle first (a display gone for a
+#    moment during a resume does not end clamshell mode), and system.lua keeps the panel off across a configuration reload.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/lid.XXXXXX")
@@ -32,10 +34,12 @@ setup() { # setup <lid open|closed> <DP-3 connected|disconnected>
 # A dev session: grassfield-lid honours its test hooks only there (ADR-0019 dev plumbing; the real-session case is
 # tests/security/lock_request_env.sh).
 lid() {
-  env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 \
+  env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 GRASSFIELD_LID_SETTLE="${SETTLE:-0}" \
   FAKE_DIR=$tmp PATH="$tmp/bin:$PATH" XDG_RUNTIME_DIR=$tmp/run GRASSFIELD_LID_PROC=$tmp/proc GRASSFIELD_DRM=$tmp/drm \
     GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
 }
+off_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = true })'
+on_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = false }); local d = package.loaded["grassfield.displays"]; if type(d) == "table" and type(d.apply) == "function" then d.apply(grassfield_dev == true, os.time()) end'
 # The fallback runs detached: give it a moment to record its call.
 settle() { for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q fallback "$tmp/calls.log" && return; sleep 0.1; done; }
 reset() { : >"$tmp/calls.log"; }
@@ -58,26 +62,47 @@ check bash -c 'grep -qx "LOCK_CMD=\"qs ipc -p /usr/share/grassfield/shell/securi
 desc="the lid switch is bound once: system.lua, not bindings.lua"
 check bash -c '[[ $(grep -c "switch:on:Lid Switch" "$1") == 1 ]] && ! grep -q "Lid Switch" "$2"' _ "$root/config/hypr/grassfield/system.lua" "$root/config/hypr/grassfield/bindings.lua"
 
-desc="repeated events do not switch it off again (idempotent)"
+desc="the marker names the panel that is off (system.lua keeps it off at the next parse)"
+check bash -c '[[ $(cat "$1/run/grassfield-lid-internal-off") == eDP-1 ]]' _ "$tmp"
+
+# G4: a reload (Settings > Displays, Mouse, Keyboard) dropped the rule and the old marker made every later call skip it.
+desc="G4: every decision applies the rule again, the marker present or not (idempotent: never the panel on, never a reload)"
 reset; lid reconcile; lid closed
-check bash -c '! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+check bash -c '[[ $(grep -cxF "$2" "$1/calls.log") == 2 ]] && ! grep -q "disabled = false" "$1/calls.log" && ! grep -q "hyprctl reload" "$1/calls.log"' _ "$tmp" "$off_line"
 
-desc="lid opened: the user's monitor configuration is applied again (reload), once"
+desc="lid opened: the panel comes back by its rule and the Settings rules are added again, without a configuration reload"
 reset; setup open connected; lid opened; lid reconcile
-check bash -c '[[ $(grep -c "hyprctl reload" "$1/calls.log") == 1 ]]' _ "$tmp"
+check bash -c '[[ $(grep -cxF "$2" "$1/calls.log") == 1 ]] && ! grep -q "hyprctl reload" "$1/calls.log" && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp" "$on_line"
 
-desc="external display unplugged while the lid is closed: the laptop panel comes back"
+desc="external display unplugged while the lid is closed: the laptop panel comes back (no reload)"
 reset; setup closed connected; lid closed; reset; setup closed disconnected; lid reconcile
-check bash -c 'grep -q "hyprctl reload" "$1/calls.log" && ! grep -q "disabled = true" "$1/calls.log"' _ "$tmp"
+check bash -c 'grep -qxF "$2" "$1/calls.log" && ! grep -q "disabled = true" "$1/calls.log" && ! grep -q "hyprctl reload" "$1/calls.log"' _ "$tmp" "$on_line"
 desc="SS-02: clamshell mode ended with the lid closed: the shell is asked to lock, before the panel comes back"
 check bash -c '[[ $(head -n 1 "$1/calls.log") == lock ]]' _ "$tmp"
 desc="SS-02: the lid opened in clamshell mode: no lock request, the panel comes back"
 reset; setup closed connected; lid closed; reset; setup open connected; lid opened
-check bash -c '! grep -q lock "$1/calls.log" && grep -q "hyprctl reload" "$1/calls.log"' _ "$tmp"
+check bash -c '! grep -q lock "$1/calls.log" && grep -qxF "$2" "$1/calls.log"' _ "$tmp" "$on_line"
 
 desc="lid open with an external display: nothing to do"
 reset; setup open connected; lid reconcile
 check bash -c '! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+
+desc="a marker that names no panel is removed and names nothing to Hyprland"
+reset; printf 'x"); os.exit(1) --\n' >"$tmp/run/grassfield-lid-internal-off"; lid reconcile
+check bash -c '! grep -q hyprctl "$1/calls.log" && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp"
+
+# G4: the monitor events settle before a decision. A display gone for a moment during a resume (removed, then added back
+# within the settle time) no longer ends clamshell mode: only the last call of the burst decides, on the state it finds then.
+desc="G4: an external display gone for a moment (removed, back within the settle time): clamshell mode stays, one decision"
+reset; setup closed connected; lid closed; reset
+setup closed disconnected; SETTLE=1 lid reconcile & sleep 0.3; setup closed connected; SETTLE=1 lid reconcile & wait
+check bash -c '[[ $(grep -cxF "$2" "$1/calls.log") == 1 ]] && ! grep -q "disabled = false" "$1/calls.log" && ! grep -q lock "$1/calls.log" && [[ $(cat "$1/run/grassfield-lid-internal-off") == eDP-1 ]]' _ "$tmp" "$off_line"
+desc="G4: a burst of five monitor events: one decision, after the last one"
+reset; for _ in 1 2 3 4 5; do SETTLE=0.6 lid reconcile & sleep 0.05; done; wait
+check bash -c '[[ $(grep -c hyprctl "$1/calls.log") == 1 ]]' _ "$tmp"
+desc="G4: grassfield-lid never reads the configuration again (no reload anywhere in it)"
+check bash -c '! grep -q "hyprctl reload" "$1/packaging/bin/grassfield-lid"' _ "$root"
+reset; setup open connected; lid opened
 
 desc="a machine without a lid: reconcile does nothing"
 reset; rm -rf "$tmp/proc/LID0"; lid reconcile
@@ -117,17 +142,56 @@ desc="the lid's lock request and the stand-in's are bounded by timeout"
 check bash -c 'grep -q "answer=\$(timeout -k 1 5 \$LOCK_CMD 2>/dev/null)" "$1/packaging/bin/grassfield-lid" && grep -q "out=\$(timeout -k 0.2 2 qs ipc -p /usr/share/grassfield/shell/security.qml call lock lock 2>/dev/null)" "$1/packaging/shims/omarchy-shell"' _ "$root"
 
 # SS-04: a reconcile that finds another one at work waits and decides on the state as it is then (it used to leave).
-desc="lid closed then opened while the panel is being switched off: the panel comes back (the second call waits, then reloads)"
+desc="lid closed then opened while the panel is being switched off: the panel comes back (the second call waits, then turns it on)"
 reset; setup closed connected; FAKE_HYPR_DELAY=1 lid closed & sleep 0.3; setup open connected; lid opened; wait
-check bash -c 'grep -q "disabled = true" "$1/calls.log" && [[ $(tail -n 1 "$1/calls.log") == "hyprctl reload" ]] && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp"
+check bash -c 'grep -q "disabled = true" "$1/calls.log" && [[ $(tail -n 1 "$1/calls.log") == "$2" ]] && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp" "$on_line"
 reset; setup open disconnected; lid reconcile
 
 desc="an unknown argument is refused"
 status=0; lid frobnicate 2>/dev/null || status=$?
 check test "$status" = 2
 
-desc="the Hyprland config binds the lid switch both ways and the monitor events, in the real session only"
-check bash -c 'grep -q "switch:on:Lid Switch" "$1" && grep -q "switch:off:Lid Switch" "$1" && grep -q "monitor.added" "$1" && grep -q "monitor.removed" "$1" && grep -q "grassfield.system" "$2" && ! grep -q "grassfield.system" "$3"' _ \
+desc="the Hyprland config binds the lid switch both ways, the monitor events and the configuration reload, in the real session only"
+check bash -c 'grep -q "switch:on:Lid Switch" "$1" && grep -q "switch:off:Lid Switch" "$1" && grep -q "monitor.added" "$1" && grep -q "monitor.removed" "$1" && grep -q "\"config.reloaded\", function() hl.exec_cmd(lid .. \" reconcile\")" "$1" && grep -q "grassfield.system" "$2" && ! grep -q "grassfield.system" "$3"' _ \
   "$root/config/hypr/grassfield/system.lua" "$root/config/hypr/session.lua" "$root/config/hypr/dev.lua"
+
+# G4: system.lua at each parse (a configuration reload), run by a plain Lua interpreter against a stub of Hyprland's `hl`:
+# the marked panel stays off while another display is up, and nothing else is switched off.
+if command -v lua >/dev/null; then
+  cat >"$tmp/parse.lua" <<'LUA'
+-- usage: lua parse.lua <repo root> <display names, comma separated>: one line per hl.monitor rule and per hl.on event.
+local repo, names = arg[1], arg[2]
+local monitors = {}
+for n in (names or ""):gmatch("[^,]+") do monitors[#monitors + 1] = { name = n } end
+hl = {
+  bind = function() end, exec_cmd = function() end, dsp = { exec_cmd = function() return function() end end },
+  on = function(event) print("on " .. event) end,
+  monitor = function(r) print(string.format("monitor %s disabled=%s", r.output, tostring(r.disabled))) end,
+  get_monitors = function() return monitors end,
+}
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+require("grassfield.system")
+LUA
+  parse() { env -i PATH="$PATH" XDG_RUNTIME_DIR="$tmp/run" lua "$tmp/parse.lua" "$root" "$1" | grep '^monitor' || true; }
+  rm -f "$tmp/run/grassfield-lid-internal-off"
+  desc="G4 system.lua: no marker, no rule"
+  check test -z "$(parse eDP-1,DP-3)"
+  printf 'eDP-1\n' >"$tmp/run/grassfield-lid-internal-off"
+  desc="G4 system.lua: a reload in clamshell mode keeps the panel off (the marked panel's rule, at the parse)"
+  check test "$(parse eDP-1,DP-3)" = "monitor eDP-1 disabled=true"
+  desc="G4 system.lua: a marker left with no other display up (the first parse, or the external gone) switches nothing off"
+  check test -z "$(parse eDP-1)$(parse '')"
+  printf 'DP-3\n' >"$tmp/run/grassfield-lid-internal-off"
+  desc="G4 system.lua: a marker naming an external display is not obeyed"
+  check test -z "$(parse eDP-1,DP-3)"
+  printf 'eDP-1", disabled = false }) --\n' >"$tmp/run/grassfield-lid-internal-off"
+  desc="G4 system.lua: a marker that is not a connector name is not obeyed"
+  check test -z "$(parse eDP-1,DP-3)"
+  rm -f "$tmp/run/grassfield-lid-internal-off"
+  desc="G4 system.lua: the reload hook is registered at each parse"
+  check bash -c 'env -i PATH="$PATH" XDG_RUNTIME_DIR="$2/run" lua "$2/parse.lua" "$1" eDP-1 | grep -qx "on config.reloaded"' _ "$root" "$tmp"
+else
+  echo "SKIP: lid system.lua parse cases (no Lua interpreter)"
+fi
 
 exit $fail

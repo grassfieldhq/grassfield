@@ -19,7 +19,7 @@ TestCase {
     readonly property var virtualSink: Logic.describe({"node.name": "easyeffects_sink", "node.description": "Easy Effects Sink"}, null)
 
     // A router that started at 0 with the speakers as the default, past its start-up grace.
-    function running(extra) {
+    function runningRouter(extra) {
         const st = Logic.create(null);
         Logic.start(st, [speakers].concat(extra || []), speakers.node, 0);
         return st;
@@ -95,7 +95,7 @@ TestCase {
     }
 
     function test_arrivalDuringGraceChangesNothing() {
-        const st = running();
+        const st = runningRouter();
         const a = Logic.added(st, buds, Logic.STARTUP_GRACE_MS - 1);
         compare(notes(a, "kept").length, 1);
         compare(Logic.nextDeadline(st), null);
@@ -111,7 +111,7 @@ TestCase {
     // ---- Arrivals ----
 
     function test_headphonesTakeTheSoundAfterSettling() {
-        const st = running();
+        const st = runningRouter();
         compare(Logic.added(st, buds, t0).length, 0);
         compare(Logic.nextDeadline(st), t0 + Logic.SETTLE_MS);
         compare(switches(Logic.tick(st, t0 + Logic.SETTLE_MS - 1)).length, 0);
@@ -126,7 +126,7 @@ TestCase {
 
     function test_bluetoothSpeakerAndUsbHeadsetTakeTheSound() {
         for (const out of [speakerBt, usbHeadset]) {
-            const st = running();
+            const st = runningRouter();
             Logic.added(st, out, t0);
             compare(switches(Logic.tick(st, t0 + Logic.SETTLE_MS))[0].node, out.node);
         }
@@ -134,13 +134,13 @@ TestCase {
 
     function test_othersNeverTakeTheSound() {
         for (const out of [usbCard, hdmi, airplay, virtualSink]) {
-            const st = running();
+            const st = runningRouter();
             Logic.added(st, out, t0);
             const a = Logic.tick(st, t0 + Logic.MAX_SETTLE_MS);
             compare(switches(a).length, 0, out.node);
         }
         // A network or virtual output is not even an arrival.
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, airplay, t0);
         Logic.added(st, virtualSink, t0);
         compare(Logic.nextDeadline(st), null);
@@ -150,7 +150,7 @@ TestCase {
     }
 
     function test_burstSettlesTogetherAndIsCapped() {
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, hdmi, t0);
         Logic.added(st, usbCard, t0 + 1500);
         // Both wait for 2 s after the last arrival.
@@ -166,7 +166,7 @@ TestCase {
     }
 
     function test_burstChoosesHighestPriorityTaker() {
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, buds, t0);
         Logic.added(st, usbHeadset, t0 + 100);
         Logic.added(st, hdmi, t0 + 200);
@@ -179,7 +179,7 @@ TestCase {
 
     function test_alreadyTheOutput() {
         // WirePlumber restored the device itself before the decision.
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, buds, t0);
         compare(Logic.defaultChanged(st, buds.node, t0 + 300).length, 0);
         const a = Logic.tick(st, t0 + Logic.SETTLE_MS);
@@ -188,7 +188,7 @@ TestCase {
     }
 
     function test_deviceLeavingBeforeDecisionIsDropped() {
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, buds, t0);
         Logic.removed(st, buds.node, t0 + 500, "");
         compare(Logic.nextDeadline(st), null);
@@ -196,7 +196,7 @@ TestCase {
     }
 
     function test_profileSwitchIsSameConnection() {
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, buds, t0);
         Logic.tick(st, t0 + Logic.SETTLE_MS);
         Logic.defaultChanged(st, buds.node, t0 + Logic.SETTLE_MS + 10);
@@ -213,7 +213,7 @@ TestCase {
     }
 
     function test_secondNodeOfConnectedDevice() {
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, buds, t0);
         const other = Logic.describe({"node.name": "bluez_output.AA_BB_CC_DD_EE_01.9", "device.api": "bluez5"}, null);
         Logic.added(st, other, t0 + 100);
@@ -226,7 +226,7 @@ TestCase {
 
     function test_updatedRekeysTheConnection() {
         // The node is first seen without its device's properties, then with them.
-        const st = running();
+        const st = runningRouter();
         const bare = Logic.describe({"node.name": usbHeadset.node, "device.api": "alsa", "device.bus": "usb"}, null);
         verify(!bare.takesSound);
         Logic.added(st, bare, t0);
@@ -237,7 +237,7 @@ TestCase {
     }
 
     function test_updatedKeepsUnchangedKeyAndNeverArrives() {
-        const st = running();
+        const st = runningRouter();
         Logic.added(st, buds, t0);
         Logic.tick(st, t0 + Logic.SETTLE_MS);
         // The device's properties arrive later: same key, no new decision.
@@ -272,7 +272,7 @@ TestCase {
     }
 
     function test_movingAwayIsRemembered() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         compare(Logic.defaultChanged(st, speakers.node, t).length, 0);
         compare(Logic.nextDeadline(st), t + Logic.MANUAL_WINDOW_MS);
@@ -289,7 +289,7 @@ TestCase {
     }
 
     function test_unplugIsNotAChoice() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         // WirePlumber moves the default when the buds leave (reported before or after the removal).
         Logic.defaultChanged(st, speakers.node, t);
@@ -301,13 +301,13 @@ TestCase {
 
     function test_removalWithConfiguredDefaultRecordsTheChoice() {
         // The default change was never reported, but WirePlumber's configured default names the speakers at removal.
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         const a = Logic.removed(st, buds.node, t, speakers.node);
         compare(notes(a, "remembered").length, 1);
         compare(st.memory.devices[buds.key].auto, false);
         // Unknown configured default: nothing learnt.
-        const st2 = running();
+        const st2 = runningRouter();
         const t2 = connected(st2) + 20000;
         compare(Logic.removed(st2, buds.node, t2, "").length, 0);
         verify(st2.memory.devices[buds.key] === undefined);
@@ -315,7 +315,7 @@ TestCase {
 
     function test_wirePlumberRestoreIsNotAChoice() {
         // The buds have the sound; a USB headset the person chose before comes back and WirePlumber restores it at once.
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.added(st, usbHeadset, t);
         Logic.defaultChanged(st, usbHeadset.node, t + 300);
@@ -326,7 +326,7 @@ TestCase {
     // Review of ADR-0047 A (MAJOR 1): earbuds A take the sound, a USB headset B connects and the router switches to it, then
     // A is switched off: WirePlumber's configured default is B because the router wrote it, not because the person chose.
     function test_routerSwitchIsNotAPersonsChoice() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.added(st, usbHeadset, t);
         compare(switches(Logic.tick(st, t + Logic.SETTLE_MS))[0].node, usbHeadset.node);
@@ -344,7 +344,7 @@ TestCase {
 
     // The same, when A leaves before PipeWire reported the router's switch (the default is still A as far as the router knows).
     function test_routerSwitchNotYetReported() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.added(st, usbHeadset, t);
         compare(switches(Logic.tick(st, t + Logic.SETTLE_MS)).length, 1);
@@ -355,7 +355,7 @@ TestCase {
     // The router's last switch is forgotten at the person's first default change: a later configured default naming that node
     // again is the person's choice (counter-review NIT: the clearing of `routed` in defaultChanged).
     function test_personsChangeForgetsTheRoutersSwitch() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.added(st, usbHeadset, t);
         compare(switches(Logic.tick(st, t + Logic.SETTLE_MS))[0].node, usbHeadset.node);
@@ -370,7 +370,7 @@ TestCase {
 
     // Once the person picks another output, the router's choice is no longer what the configured default says.
     function test_personsChoiceAfterRouterSwitchCounts() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.added(st, usbHeadset, t);
         Logic.tick(st, t + Logic.SETTLE_MS);
@@ -403,7 +403,7 @@ TestCase {
 
     // Two takers in a row (MINOR 2: the router's own switch must not start the away check of the device it moved from).
     function test_twoTakersInARow() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.added(st, speakerBt, t);
         compare(switches(Logic.tick(st, t + Logic.SETTLE_MS))[0].node, speakerBt.node);
@@ -434,14 +434,14 @@ TestCase {
     }
 
     function test_movingAwayFromNonTakerIsNotRemembered() {
-        const st = running([usbCard]);
+        const st = runningRouter([usbCard]);
         Logic.defaultChanged(st, usbCard.node, t0);
         Logic.defaultChanged(st, speakers.node, t0 + 10000);
         compare(Logic.nextDeadline(st), null);
     }
 
     function test_movedBackWithinWindow() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.defaultChanged(st, speakers.node, t);
         Logic.defaultChanged(st, buds.node, t + 500);
@@ -449,7 +449,7 @@ TestCase {
     }
 
     function test_deadlineIsTheEarliest() {
-        const st = running();
+        const st = runningRouter();
         const t = connected(st) + 20000;
         Logic.defaultChanged(st, speakers.node, t);
         Logic.added(st, hdmi, t + 100);

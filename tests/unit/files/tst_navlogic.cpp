@@ -184,3 +184,19 @@ TEST(SidebarFavorites, FoldersGoWhereTheLineIsAndMove)
     EXPECT_EQ(NavLogic::movedInSidebar({a, b, c, d}, b, 1), (QList<QUrl>{a, b, c, d})) << "its own gap: unchanged";
     EXPECT_EQ(NavLogic::movedInSidebar({a, b}, c, 0), (QList<QUrl>{a, b})) << "not listed: unchanged";
 }
+
+// Audit 2026-11-30, 3.1: the Dock opened trash:/// (gio's spelling) and KIO keyed that listing apart from trash:/, the address
+// kio_trash announces its changes under, so the window never followed them. Every empty-authority trash: URL is trash:/.
+TEST(CanonicalUrl, TheTrashHasOneAddress)
+{
+    const QUrl trash(QStringLiteral("trash:/"));
+    for (const char *spelling : {"trash:/", "trash:///", "trash://", "trash:"})
+        EXPECT_EQ(NavLogic::canonicalUrl(QUrl(QString::fromLatin1(spelling))), trash) << spelling;
+    EXPECT_EQ(NavLogic::canonicalUrl(QUrl(QStringLiteral("trash:///0-folder/sub"))), QUrl(QStringLiteral("trash:/0-folder/sub")));
+    EXPECT_EQ(NavLogic::canonicalUrl(QUrl(QStringLiteral("trash:/0-folder"))), QUrl(QStringLiteral("trash:/0-folder")));
+    EXPECT_EQ(NavLogic::canonicalUrl(QUrl(QStringLiteral("trash:///"))).toString(), QStringLiteral("trash:/"));
+    // Anything else is left as it is: a host, other schemes.
+    for (const char *other : {"trash://host/a", "file:///home/u", "smb://nas/share", "sftp://u@h/", "grassfield-apps:/", "remote:/"})
+        EXPECT_EQ(NavLogic::canonicalUrl(QUrl(QString::fromLatin1(other))), QUrl(QString::fromLatin1(other))) << other;
+    EXPECT_EQ(NavLogic::sidebarUrl(QUrl(QStringLiteral("trash:///"))), trash);
+}

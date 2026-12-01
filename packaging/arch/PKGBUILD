@@ -256,7 +256,10 @@ package_grassfield-desktop() {
   # the shell runs /usr/share/grassfield/cursors/build.sh to regenerate the cursor theme for the pointer colours
   # (Settings > Accessibility > Pointer, ADR-0014) into $XDG_DATA_HOME/icons/grassfield-cursors-custom.
   # inotify-tools (inotifywait): the applications directories are watched by shell/launchpad/watch-applications.sh; without it the
-  # Launchpad falls back to slow polling or to the shell's own signals. The Dock's stack folders are watched by the native
+  # Launchpad falls back to slow polling or to the shell's own signals. Search's script folders are watched by
+  # shell/search/watch-scripts.sh (ADR-0067 D-3); without it a script added or removed shows only when Search opens. Declared
+  # (it was documented here and never in the list: the CI image, which installs this list, had no inotifywait, and the headless
+  # script_discovery test timed out at its watcher step). The Dock's stack folders are watched by the native
   # grassfield-stack-helper (ADR-0025), which needs nothing beyond Qt.
   # networkmanager and bluez-utils (which pulls bluez) are the D-Bus services the Settings Wi-Fi and Bluetooth pages talk to (GF-049:
   # Settings no longer runs nmcli or bluetoothctl; the packages stay declared because the services must be installed), wireplumber
@@ -286,7 +289,9 @@ package_grassfield-desktop() {
   # this depends can merge only after that repository builds them.
   # polkit: Software Update's root helpers run through /usr/bin/pkexec (grassfield-update-run, the policy and the rule this
   # package ships); there on Omarchy, declared so that nothing can remove it from under the desktop.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio solid kcoreaddons kservice kwindowsystem qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit)
+  # kded: KIO's trash change notifier (kded6's trashdirnotify module) tells every listing of the Trash that a trash folder
+  # changed, whoever changed it; Files starts kded6 through D-Bus activation (audit 2026-11-30, 3.2). Not on Omarchy.
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kded inotify-tools solid kcoreaddons kservice kwindowsystem qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit)
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.

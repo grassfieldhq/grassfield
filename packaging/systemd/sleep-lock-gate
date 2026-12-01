@@ -2,15 +2,22 @@
 # ExecCondition of Omarchy's omarchy-sleep-lock.service, through the Grassfield drop-in 10-grassfield.conf (D-12,
 # GF-AUDIT-001 SEC-02 / GF-030). Installed to /usr/lib/grassfield/sleep-lock-gate.
 #   exit 0  run Omarchy's sleep-lock (the Omarchy session; or grassfield-security not up and running: stopped, failed,
-#           starting, waiting to restart after a crash, unknown)
+#           starting, waiting to restart after a crash, unknown; or running without a recent beat: hung, or not yet started)
 #   exit 1  skip it (systemd: condition not met, not a failure): the Grassfield session, and grassfield-security is up
-#           (ActiveState=active, SubState=running), so Grassfield holds its own inhibitor and locks before sleep itself.
+#           (ActiveState=active, SubState=running) and beating (its lock state rewritten within BEAT_SECONDS), so Grassfield
+#           holds its own inhibitor and locks before sleep itself.
 # Keyed on the security process alone (ADR-0041 step 1, S2): the lock, idle and the sleep inhibitor live there; whether
 # the UI (grassfield-shell) runs is no longer part of the sleep question.
 # "activating" is never enough: it includes the auto-restart wait after a crash and the process's start-up, when no
 # Grassfield inhibitor exists yet (a sleep then would not wait for a lock).
-# Read-only: two `systemctl --user show` queries and two file tests. Any doubt lets Omarchy's unit run (with Grassfield's omarchy-shell
-# stand-in it only ever asks grassfield-security to lock).
+# A hung security process (stability audit of 2026-11-30, G2) is active/running and keeps its logind delay inhibitor while it
+# answers nothing: before a sleep it never locks, and logind sleeps when the delay runs out. So "up" also needs its beat: the
+# lock state it rewrites every 2 s ($XDG_RUNTIME_DIR/grassfield-lock-state-<instance>, shell/lib/LockState.js; the beat the UI
+# reads and the liveness probe watches, packaging/bin/grassfield-shell-watchdog) modified within BEAT_SECONDS of now. A beat
+# that is older, from the future (a clock step: undecidable), missing, a link or unreadable lets Omarchy's unit run.
+# Read-only: two `systemctl --user show` queries, the beat's modification time, and file tests. Any doubt lets Omarchy's unit
+# run (with Grassfield's omarchy-shell stand-in it only ever asks grassfield-security to lock).
+BEAT_SECONDS=10
 [ "${GRASSFIELD_SESSION:-}" = 1 ] || exit 0
 # A session that is ending (GF-081): grassfield-security (like the UI) exits 255 when the compositor goes away first, which is
 # every logout, and that failure starts this unit through OnFailure=. A logout should not arm the sleep lock, and the only signal that the session
@@ -30,5 +37,17 @@
 if "$(dirname "$0")/session-gone"; then exit 1; fi
 state=$(systemctl --user show --property=ActiveState --value grassfield-security.service 2>/dev/null) || exit 0
 sub=$(systemctl --user show --property=SubState --value grassfield-security.service 2>/dev/null) || exit 0
-[ "$state" = active ] && [ "$sub" = running ] && exit 1
+{ [ "$state" = active ] && [ "$sub" = running ]; } || exit 0
+# The beat: LockState.fileName's name (the compositor instance, else the display, else "default"; any other character than
+# [A-Za-z0-9_.-] made "_").
+case ${XDG_RUNTIME_DIR:-} in /*) ;; *) exit 0 ;; esac
+id=${HYPRLAND_INSTANCE_SIGNATURE:-${WAYLAND_DISPLAY:-default}}
+id=$(printf '%s' "$id" | LC_ALL=C tr -c 'A-Za-z0-9_.-' '_')
+beat=$XDG_RUNTIME_DIR/grassfield-lock-state-$id
+[ -f "$beat" ] && [ ! -L "$beat" ] || exit 0
+modified=$(stat -c %Y -- "$beat" 2>/dev/null) || exit 0
+now=$(date +%s) || exit 0
+case $modified$now in '' | *[!0-9]*) exit 0 ;; esac
+age=$((now - modified))
+[ "$age" -ge 0 ] && [ "$age" -le "$BEAT_SECONDS" ] && exit 1
 exit 0

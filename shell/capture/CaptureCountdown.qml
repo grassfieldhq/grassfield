@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.services
 import "../services/CaptureFile.js" as CaptureFile
 
@@ -14,7 +15,7 @@ import "../services/CaptureFile.js" as CaptureFile
 Variants {
     id: root
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type
@@ -31,7 +32,7 @@ Variants {
                 width: win.modelData ? win.modelData.width : 0,
                 height: win.modelData ? win.modelData.height : 0
             })
-        readonly property var screens: Quickshell.screens.map(s => ({
+        readonly property var screens: Screens.list.map(s => ({
                     name: s.name,
                     x: s.x,
                     y: s.y,

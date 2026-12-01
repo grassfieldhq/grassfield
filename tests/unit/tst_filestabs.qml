@@ -282,15 +282,16 @@ TestCase {
 
     // A file drop as another application makes it: it proposes a move (a file manager does on the same volume).
     function fileDrop(hasUrls: bool): var {
-        return {
+        const drop = {
             hasUrls: hasUrls,
             urls: hasUrls ? ["file:///elsewhere/note.txt"] : [],
             proposedAction: Qt.MoveAction,
-            answer: -1,
-            accept: function (action) {
-                this.answer = action;
-            }
+            answer: -1
         };
+        drop.accept = action => {
+            drop.answer = action;
+        };
+        return drop;
     }
 
     // Files runs the copy or move itself (FilesApp.drop); a Move answered to the source would let it delete its files

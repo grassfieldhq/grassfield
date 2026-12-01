@@ -1,138 +1,309 @@
-#!/bin/sh
-# grassfield-shell-watchdog: the shell's liveness probe (ADR-0041 step 6a, owner decision SQ-5 A, 2026-10-29). Installed to
-# /usr/lib/grassfield/grassfield-shell-watchdog, run every 30 s by grassfield-shell-watchdog.service from its timer.
+#!/bin/bash
+# grassfield-shell-watchdog: the liveness probe of the shell and of the security process (ADR-0041 step 6a, owner decision
+# SQ-5 A, 2026-10-29; rebuilt by its amendment of 2026-12-01 after the stability audit of 2026-11-30, findings 4.4 and G2).
+# Installed to /usr/lib/grassfield/grassfield-shell-watchdog and run, once per session and for the whole session, by
+# grassfield-shell-watchdog.service (started by its timer 30 s after the session's units).
 #
-# Why: a frozen shell (its GUI thread blocked: a loop in QML, a plugin that never returns) draws nothing and answers
-# nothing, yet its process lives, so systemd sees no failure and nothing restarts it. Hyprland's "not responding" ping
-# reaches xdg toplevels only, and the shell's surfaces are layer surfaces. This probe asks the shell one question over its
-# IPC socket, `capabilities status`, whose handler runs on the GUI thread: ANY answer, the `refused` of a real session
-# included, is that thread answering; nothing in the answer is read. No answer within 5 s is a miss. Three misses in a row
-# of the same shell process (the state file $XDG_RUNTIME_DIR/grassfield/shell-watchdog, 0600) make it send that process
-# SIGKILL through the user manager. The main process then dies by a signal, so the unit fails: Restart=always brings the
-# shell back within a second, OnFailure= arms the sleep lock and step 1a's counter counts the failure (a hang that repeats
-# ends in the loop detector's stop, as a crash loop does). A plain restart is a stop, which never fails the unit and would
-# never reach the loop detector (review of 2c0bd74, finding 3). Only the hung main process gets SIGKILL; the unit's other
-# processes get the restart's usual SIGTERM.
+# Why: a frozen process (its GUI thread blocked: a loop in QML, a plugin that never returns) draws nothing and answers
+# nothing, yet it lives, so systemd sees no failure and nothing restarts it. Hyprland's "not responding" ping reaches xdg
+# toplevels only; both processes draw layer surfaces and the lock. The probe watches the two heartbeats the processes write
+# from their GUI thread:
+#   - the shell (grassfield-shell.service): $XDG_RUNTIME_DIR/grassfield-shell-beat, "<pid> <sequence>", rewritten every 3 s
+#     (shell/services/ShellHealth.qml, a real session only);
+#   - the security process (grassfield-security.service: the lock, idle, the sleep inhibitor, the polkit agent and the password
+#     sheets): its lock state, $XDG_RUNTIME_DIR/grassfield-lock-state-<compositor instance>, one line of JSON with "seq" and
+#     "writer" rewritten every 2 s (shell/security/lock/LockPublisher.qml, shell/lib/LockState.js): the beat the UI already
+#     reads (a stale beat makes the UI refuse everything, audit G2), now watched with the probe's patience.
+# A look every PERIOD (10 s of awake time: a read with a timeout, so a sleep of the computer is one look, never a stale beat)
+# reads both files with bash's builtins only, into variables (no command substitution, which would fork): in the steady
+# state this process starts no process at all, not even a subshell (audit 4.4: the
+# first probe, a oneshot unit every 30 s, cost 46 ms of CPU, 16 processes and a 45 MB `qs ipc` per run, 1,920 processes an
+# hour, more than the idle shell itself). A beat is a line that differs from the one read at the look before.
 #
-# A miss is a question that ran into the 5 s bound (timeout's exit 124, or 137 once its KILL followed) and took that long.
-# A question that fails at once (no instance registered yet, a refused connection, a qs that could not start) is no
-# evidence of a hang and counts nothing. Nothing is asked while the unit is not active/running, nor once the compositor is
-# gone (the session ends: session-gone, next to this script). A shell that restarted between two misses, or during the
-# question, starts again from zero: the misses belong to one MainPID. A hang shorter than about 65 s is never killed (the
-# third miss comes 60 s after the first at the earliest); one longer than about 95 s always is.
+# STALE_MAX looks in a row without a beat (80 s; STALE_MAX_LOADED, 120 s, while the kernel's pressure files show a loaded
+# machine: cpu `some avg10` at 40 % or more, or memory's at 10 % or more; extended, never skipped) ask systemd, once, for the
+# unit's state: only an active/running unit whose MainPID is the beat's own writer is judged (a process that never wrote a
+# beat, a restarted one before its first beat, a dead writer's line left in the file: never), and that main process gets
+# SIGKILL through the user manager. It dies by a signal, so the unit fails: Restart=always brings it back, OnFailure= runs (the
+# shell's loop detector counts it: a hang that repeats ends in safe mode; the security process arms Omarchy's sleep lock), and
+# the compositor keeps any lock meanwhile (ext-session-lock; the restarted security process takes it back from its marker).
+# Timing, with beats every 2 or 3 s: a stall shorter than about 77 s is never killed, one longer than 90 s always is (130 s
+# loaded); the first probe's bounds were 65 and 95 s.
 #
-# The bound includes starting the qs client itself. Under a loaded machine (the kernel's pressure stall information,
-# /proc/pressure: cpu `some avg10` at 40 % or more, or memory `some avg10` at 10 % or more) a healthy shell could miss 5 s
-# three times in a row, and that kill would count toward the loop detector; so the bound is 20 s while the machine is that
-# loaded (integrator's review of f01a0b9f). It is extended, never skipped: a shell that spins in a loop raises the pressure
-# itself on a small machine, and it must still be found. Unreadable pressure files leave the 5 s bound.
+# The security process gives up at its start limit (5 starts in 300 s): systemd leaves the unit failed for the session, with
+# no lock client, no idle lock, no polkit agent (audit G2). The probe, finding it failed, tells the user and, after a delay
+# that grows (30 s, then twice as long each time, at most 10 minutes; back to 30 s once it has beaten for 30 minutes),
+# resets its failed state and starts it again. Every failure still passes through "failed" and its OnFailure= (Omarchy's sleep
+# lock), so a session that cannot run it sleeps locked as before. Nothing here unlocks, and the shell's unit is never started
+# or reset: a stopped shell is its loop detector's decision (safe mode).
 #
-# Nothing here unlocks, starts or stops a unit: the one state change is that kill, and the compositor keeps the session
-# locked while the shell restarts (ext-session-lock; the restarted shell takes the lock back, docs/specs/security.md
-# "Lock survival"). No environment variable changes the bounds: the unit clears Quickshell's option variables, and the tests
-# run a scratch copy against fake qs and systemctl commands first on a private PATH.
+# The notices go through the notification server's public interface (org.freedesktop.Notifications.Notify, by `busctl --user
+# --auto-start=no`, which never starts a server); a notice that cannot be shown leaves the journal line. Its text is translated
+# below (tr, gate I1).
+#
+# Environment, for tests only, which run a scratch copy of this script on a private PATH: GRASSFIELD_WATCHDOG_PERIOD (seconds
+# between two looks, default 10), GRASSFIELD_WATCHDOG_LOOKS (stop after that many looks; default never),
+# GRASSFIELD_SHELL_WATCHDOG_PRESSURE (a directory holding `cpu` and `memory` in /proc/pressure's format). The unit clears all
+# three (UnsetEnvironment=), so in the session no variable moves a bound.
 set -u
 unset QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST
 me=grassfield-shell-watchdog
-unit=grassfield-shell.service
-answer=5
-answer_loaded=20
-misses_max=3
-# For tests only, which run a scratch copy of this script: a directory holding `cpu` and `memory` in /proc/pressure's format.
-# The unit clears it (UnsetEnvironment=), so in the session the kernel's own files are read.
+STALE_MAX=8
+STALE_MAX_LOADED=12
+# The security unit's state is asked after this many looks without a beat (30 s), to find it failed at its start limit.
+SECURITY_FIRST_QUESTION=3
+# The delays before starting a failed security process again, in looks: 30 s, doubled each time, at most 10 minutes.
+RECOVER_FIRST=3
+RECOVER_MAX=60
+# Looks with beats after which the delay starts from RECOVER_FIRST again (30 minutes).
+RECOVER_HEALTHY=180
+period=${GRASSFIELD_WATCHDOG_PERIOD:-10}
+looks_max=${GRASSFIELD_WATCHDOG_LOOKS:-}
 pressure=${GRASSFIELD_SHELL_WATCHDOG_PRESSURE:-/proc/pressure}
+here=${0%/*}
+[ "$here" != "$0" ] || here=.
 say() { echo "$me: $*" >&2; }
 digits() { case ${1:-} in '' | *[!0-9]*) return 1 ;; *) return 0 ;; esac; }
-# The shell's main process while the unit runs it, else 0.
-main_pid() {
-  systemctl --user show -p ActiveState -p SubState -p MainPID "$unit" 2>/dev/null |
-    awk -F= '$1 == "ActiveState" { a = $2 } $1 == "SubState" { s = $2 } $1 == "MainPID" { p = $2 }
-      END { if (a == "active" && s == "running" && p ~ /^[1-9][0-9]*$/) print p; else print 0 }'
-}
-# The integer part of `some avg10` of a /proc/pressure file (the share of the last 10 s in which a task waited), else nothing.
-avg10() { awk '$1 == "some" { for (i = 2; i <= NF; i++) if ($i ~ /^avg10=/) { v = substr($i, 7); print int(v); exit } }' "$1" 2>/dev/null; }
-# Monotonic hundredths of a second (/proc/uptime), which a wall-clock change never moves.
-uptime_cs() { awk '{ n = split($1, t, "."); printf "%d\n", t[1] * 100 + (n > 1 ? substr(t[2] "00", 1, 2) : 0) }' /proc/uptime 2>/dev/null; }
 
-# 1. A session that is ending: nothing to watch.
-if "$(dirname "$0")/session-gone"; then
+lang=${GRASSFIELD_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}
+lang=${lang%%[_.@]*}
+tr() {
+  case "$lang:$1" in
+    fr:"The lock screen and password prompts were restarted") printf '%s' "L’écran de verrouillage et les demandes de mot de passe ont redémarré" ;;
+    fr:"They had stopped responding. If a password prompt was open, try again.") printf '%s' "Ils ne répondaient plus. Si une demande de mot de passe était ouverte, réessayez." ;;
+    fr:"The lock screen and password prompts are not running") printf '%s' "L’écran de verrouillage et les demandes de mot de passe ne fonctionnent pas" ;;
+    fr:"They stopped several times in a row. Grassfield starts them again in %s s; until then the screen does not lock by itself.") printf '%s' "Ils se sont arrêtés plusieurs fois de suite. Grassfield les relance dans %s s ; d’ici là, l’écran ne se verrouille pas tout seul." ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ "${XDG_RUNTIME_DIR#/}" = "$XDG_RUNTIME_DIR" ]; then
+  say "no usable XDG_RUNTIME_DIR: nothing watched"
   exit 0
 fi
-# 2. Where the misses are kept.
-if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
-  say "no XDG_RUNTIME_DIR: nothing watched"
-  exit 0
+case $period in '' | *[!0-9.]* | .* | *.*.*) period=10 ;; esac
+digits "$looks_max" || looks_max=
+
+# The beats' files. The lock state's name is LockState.fileName: the compositor instance, else the display, else "default",
+# every character outside [A-Za-z0-9_.-] made "_".
+ui_beat=$XDG_RUNTIME_DIR/grassfield-shell-beat
+instance=${HYPRLAND_INSTANCE_SIGNATURE:-${WAYLAND_DISPLAY:-default}}
+security_beat=$XDG_RUNTIME_DIR/grassfield-lock-state-${instance//[!A-Za-z0-9_.-]/_}
+
+# The wait between two looks: a read with a timeout on a pipe nobody writes to (this process holds its write end), so the
+# steady state starts no `sleep`; where that cannot be set up, `sleep` itself.
+pause() { sleep "$period"; }
+# (The group keeps the 2>/dev/null to the attempt: on `exec` itself it would silence this process for good.)
+if { exec {never}<> <(:); } 2>/dev/null; then
+  pause() { read -r -t "$period" -u "$never" _ 2>/dev/null || true; }
 fi
-dir=$XDG_RUNTIME_DIR/grassfield
-state=$dir/shell-watchdog
-umask 077
-if ! mkdir -p "$dir" 2>/dev/null || [ ! -d "$dir" ] || [ -L "$dir" ]; then
-  say "cannot use $dir: nothing watched"
-  exit 0
-fi
-# 3. The shell, only while the unit runs it.
-pid=$(main_pid)
-if [ "$pid" = 0 ]; then
-  rm -f "$state"
-  exit 0
-fi
-# 4. The question. From outside the session's display (no WAYLAND_DISPLAY in the user manager) qs filters the instance
-# out; --any-display lifts that, and the path still names one instance (grassfield-security-status does the same).
-display=""
-[ -n "${WAYLAND_DISPLAY:-}" ] || display="--any-display"
-cpu=$(avg10 "$pressure/cpu")
-memory=$(avg10 "$pressure/memory")
-if { digits "$cpu" && [ "$cpu" -ge 40 ]; } || { digits "$memory" && [ "$memory" -ge 10 ]; }; then
-  answer=$answer_loaded
-fi
-t0=$(uptime_cs)
-# shellcheck disable=SC2086  # $display is empty or one option
-timeout -k 1 "$answer" qs ipc $display -p /usr/share/grassfield/shell call capabilities status >/dev/null 2>&1
-rc=$?
-t1=$(uptime_cs)
-if [ "$rc" = 0 ]; then
-  rm -f "$state"
-  exit 0
-fi
-if [ "$rc" != 124 ] && [ "$rc" != 137 ]; then
-  say "the question failed at once (exit $rc): no evidence of a hang, not counted"
-  exit 0
-fi
-if ! digits "$t0" || ! digits "$t1" || [ $((t1 - t0)) -lt $((answer * 100 - 50)) ]; then
-  say "the question ended before its bound (exit $rc): not counted"
-  exit 0
-fi
-# 5. The same process still? A shell that restarted meanwhile starts from zero.
-if [ "$(main_pid)" != "$pid" ]; then
-  rm -f "$state"
-  exit 0
-fi
-misses=1
-was_pid=""
-was_misses=""
-if [ -f "$state" ] && [ ! -L "$state" ]; then
-  read -r was_pid was_misses <"$state" 2>/dev/null || true
-fi
-if [ "${was_pid:-}" = "$pid" ] && digits "${was_misses:-}" && [ "$was_misses" -lt "$misses_max" ]; then
-  misses=$((was_misses + 1))
-fi
-if [ "$misses" -ge "$misses_max" ]; then
-  rm -f "$state"
-  # Read once more right before the kill: a shell that restarted since is a new process, never killed for the old one's
-  # misses (integrator's review of f01a0b9f).
-  if [ "$(main_pid)" != "$pid" ]; then
+
+# The integer part of `some avg10` of a /proc/pressure file, read with builtins; nothing when unreadable.
+avg10() {
+  local kind rest field
+  [ -r "$1" ] || return 0
+  while read -r kind rest; do
+    [ "$kind" = some ] || continue
+    for field in $rest; do
+      case $field in avg10=*) field=${field#avg10=}; printf '%s' "${field%%.*}"; return 0 ;; esac
+    done
+  done <"$1"
+}
+loaded() {
+  local cpu memory
+  cpu=$(avg10 "$pressure/cpu")
+  memory=$(avg10 "$pressure/memory")
+  { digits "$cpu" && [ "$cpu" -ge 40 ]; } || { digits "$memory" && [ "$memory" -ge 10 ]; }
+}
+
+# One line of a beat file into `got` (empty when it cannot be read); a link is never followed. No subshell.
+got=""
+beat_line() {
+  got=""
+  if [ -f "$1" ] && [ ! -L "$1" ]; then
+    IFS= read -r got <"$1" 2>/dev/null || true
+  fi
+  got=${got:0:4096}
+}
+# The writer's process id of a beat line: the shell's "<pid> <seq>", the lock state's "writer" field.
+writer_of() {
+  local line=$1
+  if [[ $line =~ ^([1-9][0-9]{0,9})\ [0-9]+$ ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+  elif [[ $line =~ \"writer\":([1-9][0-9]{0,9})[,}] ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+  fi
+}
+
+# The unit's state as "<ActiveState> <SubState> <MainPID>", from one `systemctl --user show`.
+unit_state() {
+  local key value active="" sub="" pid=0
+  while IFS='=' read -r key value; do
+    case $key in
+      ActiveState) active=$value ;;
+      SubState) sub=$value ;;
+      MainPID) digits "$value" && pid=$value ;;
+    esac
+  done < <(systemctl --user show -p ActiveState -p SubState -p MainPID "$1" 2>/dev/null)
+  printf '%s %s %s' "${active:-unknown}" "${sub:-unknown}" "$pid"
+}
+
+notice_id=0
+# org.freedesktop.Notifications.Notify(app_name, replaces_id, app_icon, summary, body, actions, hints, timeout); the id the
+# server answered ("u <id>") replaces the notice next time and lets it be withdrawn.
+notify() {
+  local out
+  out=$(busctl --user --auto-start=no --timeout=5 call org.freedesktop.Notifications /org/freedesktop/Notifications \
+    org.freedesktop.Notifications Notify "susssasa{sv}i" Grassfield "$notice_id" "" "$1" "$2" 0 0 -1 2>/dev/null) || out=""
+  if [[ $out =~ ^u\ ([0-9]{1,10})$ ]]; then
+    notice_id=${BASH_REMATCH[1]}
+  else
+    say "the notice could not be shown (no notification server answered); this line stands for it: $1"
+  fi
+}
+withdraw() {
+  [ "$notice_id" != 0 ] || return 0
+  busctl --user --auto-start=no --timeout=5 call org.freedesktop.Notifications /org/freedesktop/Notifications \
+    org.freedesktop.Notifications CloseNotification u "$notice_id" >/dev/null 2>&1 || true
+  notice_id=0
+}
+
+session_gone() { "$here/session-gone"; }
+
+# The state of each watched process: the last line read, looks in a row without a beat, the stale count at which systemd is
+# asked next.
+ui_last=""
+ui_stale=0
+ui_ask=$STALE_MAX
+sec_last=""
+sec_stale=0
+sec_ask=$SECURITY_FIRST_QUESTION
+# The security process's recovery: the look at which a failed unit is started again (0: none planned), the delay to use
+# next, the looks with beats since the last recovery.
+recover_at=0
+recover_delay=$RECOVER_FIRST
+sec_healthy=0
+look=0
+
+# judge NAME UNIT LINE STALE: asks systemd about UNIT and acts. Prints the next stale count at which to ask, and sets
+# `judged` to "killed", "failed" or "" (nothing done).
+judged=""
+judge() {
+  local name=$1 unit=$2 line=$3 stale=$4 active sub pid writer bound
+  judged=""
+  read -r active sub pid <<<"$(unit_state "$unit")"
+  writer=$(writer_of "$line")
+  bound=$STALE_MAX
+  if [ "$stale" -ge "$STALE_MAX" ] && loaded; then
+    bound=$STALE_MAX_LOADED
+  fi
+  if [ "$active" = active ] && [ "$sub" = running ] && [ "$pid" != 0 ] && [ "$pid" = "$writer" ]; then
+    if [ "$stale" -lt "$bound" ]; then
+      ask_next=$bound
+      return 0
+    fi
+    if session_gone; then
+      say "the session is ending: nothing more watched"
+      exit 0
+    fi
+    say "the $name (pid $pid) did not answer: no beat for $((stale * ${period%%.*})) s ($stale looks in a row): SIGKILL, so that its unit fails and restarts it"
+    systemctl --user kill --kill-whom=main --signal=SIGKILL "$unit" || say "the kill failed"
+    judged=killed
+    ask_next=$STALE_MAX
+    return 0
+  fi
+  if [ "$active" = failed ]; then
+    judged=failed
+    ask_next=$((stale + 6))
+    return 0
+  fi
+  # Not running, starting, or a process that has not beaten yet (a restart, a dead writer's line): ask again later; a new
+  # process is judged from its own first beat on.
+  if [ "$active" = active ] && [ "$sub" = running ]; then
+    judged=new
+    ask_next=$STALE_MAX
+  else
+    ask_next=$((stale + 6))
+  fi
+}
+
+while :; do
+  if [ -n "$looks_max" ] && [ "$look" -ge "$looks_max" ]; then
     exit 0
   fi
-  say "the shell (pid $pid) did not answer within $answer s $misses times in a row: SIGKILL, so that its unit fails and restarts it"
-  systemctl --user kill --kill-whom=main --signal=SIGKILL "$unit" || say "the kill failed"
-  exit 0
-fi
-# A new file renamed over the old one: a link planted at the state's path is replaced, never written through.
-tmp=$state.$$
-if printf '%s %s\n' "$pid" "$misses" >"$tmp" 2>/dev/null && mv -f "$tmp" "$state" 2>/dev/null; then
-  say "the shell (pid $pid) did not answer within $answer s: $misses of $misses_max"
-else
-  rm -f "$tmp"
-  say "cannot write $state: this miss is not remembered"
-fi
-exit 0
+  pause
+  look=$((look + 1))
+
+  # The shell.
+  beat_line "$ui_beat"
+  line=$got
+  if [ "$line" != "$ui_last" ]; then
+    ui_last=$line
+    ui_stale=0
+    ui_ask=$STALE_MAX
+  else
+    ui_stale=$((ui_stale + 1))
+    if [ "$ui_stale" -ge "$ui_ask" ]; then
+      ask_next=$STALE_MAX
+      judge shell grassfield-shell.service "$line" "$ui_stale"
+      if [ "$judged" = killed ] || [ "$judged" = new ]; then
+        ui_stale=0
+      fi
+      ui_ask=$((ui_stale >= ask_next ? ui_stale + 6 : ask_next))
+    fi
+  fi
+
+  # The security process.
+  beat_line "$security_beat"
+  line=$got
+  if [ "$line" != "$sec_last" ]; then
+    sec_last=$line
+    sec_stale=0
+    sec_ask=$SECURITY_FIRST_QUESTION
+    sec_healthy=$((sec_healthy + 1))
+    if [ "$recover_at" != 0 ] || [ "$notice_id" != 0 ]; then
+      say "the security process beats again"
+      recover_at=0
+      withdraw
+    fi
+    if [ "$sec_healthy" -ge "$RECOVER_HEALTHY" ]; then
+      recover_delay=$RECOVER_FIRST
+    fi
+  else
+    sec_stale=$((sec_stale + 1))
+    if [ "$sec_stale" -ge "$sec_ask" ]; then
+      ask_next=$STALE_MAX
+      judge "security process" grassfield-security.service "$line" "$sec_stale"
+      case $judged in
+        killed)
+          sec_stale=0
+          sec_healthy=0
+          notify "$(tr "The lock screen and password prompts were restarted")" "$(tr "They had stopped responding. If a password prompt was open, try again.")"
+          ;;
+        new) sec_stale=0 ;;
+        failed)
+          sec_healthy=0
+          if [ "$recover_at" = 0 ]; then
+            recover_at=$((look + recover_delay))
+            say "grassfield-security.service stopped restarting (its start limit): no lock client, idle lock or polkit agent; starting it again in $((recover_delay * ${period%%.*})) s"
+            # shellcheck disable=SC2059  # the translated text is the format: its one %s is the delay
+            notify "$(tr "The lock screen and password prompts are not running")" "$(printf "$(tr "They stopped several times in a row. Grassfield starts them again in %s s; until then the screen does not lock by itself.")" "$((recover_delay * ${period%%.*}))")"
+          elif [ "$look" -ge "$recover_at" ]; then
+            if session_gone; then
+              say "the session is ending: nothing more watched"
+              exit 0
+            fi
+            say "starting grassfield-security.service again (its failed state and start limit reset)"
+            systemctl --user reset-failed grassfield-security.service || say "the reset failed"
+            systemctl --user start --no-block grassfield-security.service || say "the start failed"
+            recover_at=0
+            recover_delay=$((recover_delay * 2 > RECOVER_MAX ? RECOVER_MAX : recover_delay * 2))
+          fi
+          ;;
+      esac
+      # A failed unit is asked again every 3 looks (its restart is timed in looks).
+      [ "$judged" = failed ] && ask_next=$((sec_stale + 3))
+      sec_ask=$((sec_stale >= ask_next ? sec_stale + 6 : ask_next))
+    fi
+  fi
+done

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland // layering-exception: GF-087
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import qs.widgets
@@ -22,7 +23,7 @@ import "../widgets/Placements.js" as Placements
 // window has focus on a screen the widgets are desaturated and dimmed; clicking a widget makes the
 // desktop the active surface again until the focus changes.
 Variants {
-    model: Quickshell.screens
+    model: Screens.list
 
     Scope {
         id: scope

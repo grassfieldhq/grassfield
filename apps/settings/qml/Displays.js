@@ -166,32 +166,108 @@ function descOf(m) {
     return d !== "" && !/[\x00-\x1f\x7f]/.test(d) && bytes <= 160 ? d : "";
 }
 
-// One line of displays.conf for a monitor with some fields changed ({scale, hz, x, y, transform}), or "" when the display
-// cannot be named.
-function lineFor(m, change) {
-    const c = change || {};
-    const desc = descOf(m);
-    if (desc === "")
+// The connector a line names the display by when its description cannot (a Hyprland output name as the kernel names a
+// connector: DP-1, HDMI-A-1, eDP-1; systemguard.h isConnectorName's rule), or "".
+function connectorOf(m) {
+    const n = String(m.name);
+    return /^[A-Za-z][A-Za-z-]{0,23}-[0-9]{1,4}$/.test(n) ? n : "";
+}
+
+// The descriptions that more than one of `monitors` (the connected displays) has: two identical displays without a serial
+// number (stability audit 2.4).
+function sharedDescs(monitors) {
+    const list = Array.isArray(monitors) ? monitors : [];
+    const seen = {};
+    const out = [];
+    for (const m of list) {
+        const d = descOf(m);
+        if (d === "")
+            continue;
+        if (seen[d] === true && out.indexOf(d) < 0)
+            out.push(d);
+        seen[d] = true;
+    }
+    return out;
+}
+
+// What a line names the display by: "desc:<description>" when no other of `monitors` (the connected displays) has that
+// description, so the choice follows the display to another connector; else "output:<connector>": two identical displays
+// without a serial number have the same description, Hyprland keeps one rule per name and both took the same mode and place,
+// one over the other (stability audit 2.4). "" for a display without a usable description (it is shown but not changed, as
+// before) or whose connector name is not one.
+function keyOf(m, monitors) {
+    const d = descOf(m);
+    if (d === "")
         return "";
-    const hz = c.hz !== undefined ? c.hz : m.refreshRate;
+    const others = (Array.isArray(monitors) ? monitors : []).filter(o => o && o.name !== m.name);
+    if (!others.some(o => descOf(o) === d))
+        return "desc:" + d;
+    const c = connectorOf(m);
+    return c !== "" ? "output:" + c : "";
+}
+
+// The display runs its preferred mode: the first of its modes (the kernel lists a connector's preferred mode first,
+// drm_mode_sort; aquamarine and Hyprland's `availableModes` keep that order).
+function isPreferred(m) {
+    const p = Array.isArray(m.modes) ? m.modes[0] : null;
+    return !!p && p.w === m.width && p.h === m.height && Math.abs(p.hz - m.refreshRate) < 0.01;
+}
+
+// One line of displays.conf for a monitor with some fields changed ({scale, hz, x, y, transform}), or "" when the display
+// cannot be named. `monitors`: the connected displays (keyOf). The mode is written only when the person chose one (`hz`) or the
+// display runs another than its preferred one; else "preferred": a display that was only moved, scaled or turned keeps
+// Hyprland's choice, so an EDID read incompletely at a wake is not given a mode it then tries as a custom one (stability
+// audit 2.4: out of range or black where "preferred" works).
+function lineFor(m, change, monitors) {
+    const c = change || {};
+    const key = keyOf(m, monitors);
+    if (key === "")
+        return "";
+    const mode = c.hz === undefined && isPreferred(m) ? "preferred" : m.width + "x" + m.height + "@" + rateText(c.hz !== undefined ? c.hz : m.refreshRate);
     const x = c.x !== undefined ? c.x : m.x, y = c.y !== undefined ? c.y : m.y;
     const scale = c.scale !== undefined ? c.scale : m.scale;
     const transform = c.transform !== undefined ? c.transform : m.transform;
-    return ["v1", "desc:" + desc, m.width + "x" + m.height + "@" + rateText(hz), Math.round(x) + "x" + Math.round(y), scaleText(scale), String(transform)].join("\t");
+    return ["v1", key, mode, Math.round(x) + "x" + Math.round(y), scaleText(scale), String(transform)].join("\t");
 }
 
-// The description a line names ("" when it is not a line).
-function descOfLine(line) {
+// What a line names its display by ("desc:<description>" or "output:<connector>"; "" when it is not a line).
+function keyOfLine(line) {
     const f = String(line).split("\t");
-    return f.length === 6 && f[1].indexOf("desc:") === 0 ? f[1].slice(5) : "";
+    return f.length === 6 && (f[1].indexOf("desc:") === 0 || f[1].indexOf("output:") === 0) ? f[1] : "";
 }
 
-// The lines of a trial: the kept lines of the other displays, then the new lines (one per changed display).
-function mergeLines(kept, fresh) {
+// The description a line names ("" when it is not a line or names a connector).
+function descOfLine(line) {
+    const k = keyOfLine(line);
+    return k.indexOf("desc:") === 0 ? k.slice(5) : "";
+}
+
+// The displays of `monitors` that share their description with one of `names` and are not among them: when one of two
+// identical displays is given a line by connector, the other is given one too, with its current values (DisplaysPage
+// linesFor), since the line that named both by their description goes (mergeLines).
+function twinsOf(names, monitors) {
+    const list = Array.isArray(monitors) ? monitors : [];
+    const shared = sharedDescs(list);
+    const descs = list.filter(m => names.indexOf(m.name) >= 0).map(descOf).filter(d => d !== "" && shared.indexOf(d) >= 0);
+    return list.filter(m => names.indexOf(m.name) < 0 && descs.indexOf(descOf(m)) >= 0);
+}
+
+// The lines of a trial: the kept lines of the other displays, then the new lines (one per changed display). A kept line that
+// names by their description several of `monitors` (the connected displays) gave each of them its values: it goes once one of
+// them has a new line, which names it by connector.
+function mergeLines(kept, fresh, monitors) {
+    const list = Array.isArray(monitors) ? monitors : [];
     const changed = {};
-    for (const l of fresh)
-        changed[descOfLine(l)] = true;
-    return kept.filter(l => !changed[descOfLine(l)]).concat(fresh);
+    const ambiguous = {};
+    const shared = sharedDescs(list);
+    for (const l of fresh) {
+        const k = keyOfLine(l);
+        changed[k] = true;
+        const m = k.indexOf("output:") === 0 ? list.find(o => o.name === k.slice(7)) : null;
+        if (m && shared.indexOf(descOf(m)) >= 0)
+            ambiguous["desc:" + descOf(m)] = true;
+    }
+    return kept.filter(l => !changed[keyOfLine(l)] && !ambiguous[keyOfLine(l)]).concat(fresh);
 }
 
 // A trial id: 8 letters and digits.

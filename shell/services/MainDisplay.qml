@@ -22,7 +22,7 @@ Singleton {
     id: root
 
     readonly property string devScreen: Mode.devValue("DESKTOP_SCREEN")
-    readonly property var names: Quickshell.screens.map(s => s.name)
+    readonly property var names: Screens.names
     // The outputs with their identity, and whether every one has been described by Hyprland.
     readonly property var live: DisplayRole.connected(root.names, Displays.described)
     // The wait for Hyprland's answer is over without it.

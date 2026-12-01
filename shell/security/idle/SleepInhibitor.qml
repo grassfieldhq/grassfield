@@ -31,6 +31,12 @@ import "../../lib/RunMode.js" as RunMode
 // is down the call fails and the journal line above is all there is. In a dev session it is never posted (journal only):
 // nothing of the dev session may reach the owner's notification server.
 // The sleep delay lasts at most what logind allows (InhibitDelayMaxUSec, IdleModel.sleepBudgetMs).
+// A resume that was not seen (stability audit of 2026-11-30, G5): the inhibitor is taken again only by afterResume, so a
+// watcher that missed PrepareForSleep(false) left the session without it for good. While `sleeping`, logind's
+// PreparingForSleep is asked every IdleModel.RESUME_CHECK_MS (one short busctl, only between a sleep request and its
+// resume); two "false" in a row are the resume, and afterResume runs as if the signal had come (a watcher that starts again
+// meanwhile restarts the count). While awake, a Timer checks every IdleModel.INHIBITOR_CHECK_MS, without a process, that the
+// inhibitor is held or being retried, and takes it otherwise.
 // In the nested dev session (RunMode.dev through the relative import, which no QML import path can replace:
 // GRASSFIELD_DEV=1 and no GRASSFIELD_SESSION=1) the inhibitor is never taken: it would delay the owner's real suspend.
 // The watcher only listens and stays on. A GRASSFIELD_DEV=1 that leaks into a real session (GRASSFIELD_SESSION=1)
@@ -60,6 +66,8 @@ Scope {
 
     // The computer resumed from sleep (after the lock decisions above): Idle lights the lock screen (Idle.wakeAfterResume).
     signal resumed
+    // logind's answers "not preparing for sleep" in a row while `sleeping` (IdleModel.resumeReads).
+    property int resumeFalseReads: 0
 
     function take(): void {
         if (dev || inhibitor.running)
@@ -121,6 +129,20 @@ Scope {
             beforeSleep();
         else if (value === false)
             afterResume();
+    }
+
+    // One answer of logind's PreparingForSleep while `sleeping` (G5): the resume that no PrepareForSleep(false) announced.
+    function preparingRead(text: string): void {
+        if (!root.sleeping) {
+            root.resumeFalseReads = 0;
+            return;
+        }
+        root.resumeFalseReads = IdleModel.resumeReads(root.resumeFalseReads, IdleModel.preparingForSleep(text));
+        if (!IdleModel.resumeMissed(root.sleeping, root.resumeFalseReads))
+            return;
+        console.warn("grassfield-idle: logind no longer prepares for sleep, but no resume was seen (the watcher missed it); handling the resume now");
+        root.resumeFalseReads = 0;
+        afterResume();
     }
 
     onDegradedChanged: {
@@ -204,6 +226,41 @@ Scope {
         id: releaseTimer
         interval: root.budgetMs
         onTriggered: root.release("timeout")
+    }
+
+    // G5: between a sleep request and its resume, logind is asked whether it still prepares for sleep (above, preparingRead).
+    Timer {
+        id: resumeCheck
+        interval: IdleModel.RESUME_CHECK_MS
+        repeat: true
+        running: root.sleeping
+        onRunningChanged: root.resumeFalseReads = 0
+        onTriggered: {
+            if (!preparingQuery.running)
+                preparingQuery.running = true;
+        }
+    }
+
+    Process {
+        id: preparingQuery
+        command: ["busctl", "get-property", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "PreparingForSleep"]
+        stdout: StdioCollector {
+            onStreamFinished: root.preparingRead(text)
+        }
+    }
+
+    // G5: while awake, the inhibitor is held or a retry is pending; any other state (a path that let it go without a retry)
+    // takes it again. Qt state only, no process.
+    Timer {
+        interval: IdleModel.INHIBITOR_CHECK_MS
+        repeat: true
+        running: !root.dev
+        onTriggered: {
+            if (!IdleModel.inhibitorMissing(root.dev, root.sleeping, inhibitor.running, inhibitorRestart.running))
+                return;
+            console.warn("grassfield-idle: no sleep inhibitor held and none being retried while awake; taking it again");
+            root.take();
+        }
     }
 
     Process {
@@ -307,6 +364,8 @@ Scope {
             progressed = false;
             watcherHealthy.restart();
             watcherProgress.restart();
+            // G5: a watcher that starts again while `sleeping` may have missed the resume: the count starts afresh.
+            root.resumeFalseReads = 0;
         }
         onRunningChanged: {
             if (running)

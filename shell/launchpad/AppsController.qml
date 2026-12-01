@@ -82,7 +82,7 @@ Scope {
 
     readonly property bool searching: query.trim() !== ""
     readonly property size screenSize: {
-        for (const s of Quickshell.screens) {
+        for (const s of Screens.list) {
             if (s.name === screenName)
                 return Qt.size(s.width, s.height);
         }
@@ -115,10 +115,10 @@ Scope {
 
     // The screen the Apps panel is on went away (a display unplugged): the panel moves to a live screen.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name));
+        function onListChanged(): void {
+            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name));
         }
     }
 
@@ -294,7 +294,14 @@ Scope {
             return false;
         stopEditing();
         hide();
-        Quickshell.execDetached([storeProgram].concat(args));
+        // Through the launch path of every app (ADR-0011): its own scope in a real session (a restart of the shell never closes
+        // it, and it never shares the shell's CPU quota), the pointer size and colour theme the user chose, as Settings gets
+        // them (the stability audit of 2026-11-30, 1.4b).
+        const command = [storeProgram].concat(args);
+        Apps.whenScopeKnown(() => Quickshell.execDetached({
+                "command": Apps.scoped(command),
+                "environment": Apps.ownAppEnvironment()
+            }));
         return true;
     }
 

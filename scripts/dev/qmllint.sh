@@ -21,11 +21,9 @@ ln -s "$root/shell" "$tmp/qs"
 # Once grassfield-desktop is installed, /usr/lib/qt6/qml/Grassfield holds the PACKAGED Grassfield.Ui and Grassfield.I18n,
 # and qmllint's default import path would resolve them instead of this tree's (new tokens reported as missing). Lint
 # without the default paths (--bare) against Qt's own modules only: a copy of the system QML root without Grassfield.
+# scripts/dev/qml-lint-root.sh also repairs a Quickshell module qmllint 6.12 cannot import (Quickshell.Hyprland).
 sysqml="$tmp/sysqml"
-mkdir "$sysqml"
-for entry in /usr/lib/qt6/qml/*; do
-  [[ ${entry##*/} == Grassfield ]] || ln -s "$entry" "$sysqml/"
-done
+"$root/scripts/dev/qml-lint-root.sh" "$sysqml"
 
 # qmllint 6.12.0 reports "Type X not declared as singleton in qmldir but using pragma Singleton [import]" for singletons
 # that their qmldir does declare (Tokens, Appearance, every qs.* service; it reproduces on a three-line module and goes away

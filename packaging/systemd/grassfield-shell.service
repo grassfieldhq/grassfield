@@ -80,6 +80,17 @@ Environment=QT_QPA_PLATFORMTHEME=gtk3
 # process's lock screen). Every `qs ipc` caller (bindings, stand-ins, apps) names the same path, the lock's callers the
 # security root next to it. tests/shell/session_services.sh keeps them in step.
 ExecStart=/usr/bin/qs -n -p /usr/share/grassfield/shell
+# No realtime from PipeWire (the stability audit of 2026-11-30, bug 1.1; ADR-0011, amendment 2026-11-30). The
+# shell is a PipeWire client, and client.conf's libpipewire-module-rt, through RTKit, clamped RLIMIT_RTTIME of this whole process
+# to 200 ms, soft and hard: every app the shell starts (uwsm-app runs it in this process's tree) inherited the hard limit, and the
+# kernel silently SIGKILLed the ones whose realtime audio thread ran 200 ms without blocking (Chromium in a Meet call with screen
+# sharing; the shell itself twice). Before each start grassfield-pipewire-client links the installed client.conf and its drop-ins
+# into %t/grassfield/pipewire with one more drop-in, module.rt = false, and PIPEWIRE_CONFIG_NAME selects it. "-": a failure never
+# stops the shell; the file is then missing and PipeWire loads its own client.conf (the old behaviour). The apps the shell starts
+# never inherit the variable (services/AppLaunch.js scopedArgv: `env -u PIPEWIRE_CONFIG_NAME uwsm-app --`); the shell's helpers
+# (wpctl, pw-dump, pw-play) do, and run without module-rt too. tests/shell/pipewire_client_conf.sh.
+Environment=PIPEWIRE_CONFIG_NAME=%t/grassfield/pipewire/client.conf
+ExecStartPre=-/usr/lib/grassfield/grassfield-pipewire-client %t/grassfield/pipewire
 # ADR-0048 D-4: the CPU and I/O limits the shell set on apps the person could not see are lifted when it stops or crashes
 # (the restarted shell resets them again at start). "-": a failure here never marks the unit failed.
 ExecStopPost=-/usr/lib/grassfield/grassfield-energy reset

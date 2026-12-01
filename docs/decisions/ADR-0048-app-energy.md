@@ -84,7 +84,14 @@ Checked by the helper only for apps that would be limited or are limited:
   -> its `client.id` -> that Client object's `pipewire.sec.pid`, and only when the Client is older than the node (a lower
   `object.serial`: PipeWire reuses object ids but never serials, so a node that outlived its client never resolves to a
   later client that took the same id; a node marked `object.linger` is never a claim). A pid on the node itself (`pipewire.sec.pid`, `application.process.id`) is never
-  read. Ids are ASCII digits only; a dump that is not a list, too large or nested too deep is no dump. A missing dump,
+  read. Amendment 2026-11-30 (the stability audit, 1.4a): a PulseAudio app (Chromium, Firefox, Spotify, Discord) reaches
+  PipeWire through pipewire-pulse, which opens one connection per app, so that Client's `pipewire.sec.pid` is pipewire-pulse's
+  (measured: 232 for pipewire-pulse instead of 243 for pacat) and "plays sound" never protected those apps. When the server-read
+  pid is a relaying PipeWire server (`/proc/PID/comm` pipewire-pulse, or pipewire with the pulse module loaded), the pid is that
+  Client's `application.process.id`, the one the app's own library sent: client-set, so it can only keep an app from being limited,
+  never limit one (as `--keep`); refused when it names another host (`application.process.host`) or the server itself. A native
+  client's `pipewire.sec.pid` stays the only pid read for it (`tests/shell/app_energy.sh`, with a real `pw-dump` of pacat through
+  pipewire-pulse and a native pw-play, `tests/shell/app_energy/pw-dump-pulse.json`). Ids are ASCII digits only; a dump that is not a list, too large or nested too deep is no dump. A missing dump,
   node, client or serial is no claim (the app may be limited: fail-safe as
   for every unreadable input; `--keep` and the `/dev/snd` check remain). Facts proved on a private daemon (below);
 - an alarm: a timerfd on `CLOCK_REALTIME_ALARM` (8) or `CLOCK_BOOTTIME_ALARM` (9) (`clockid:` in `/proc/PID/fdinfo`);

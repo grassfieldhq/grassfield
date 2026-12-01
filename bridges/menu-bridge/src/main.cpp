@@ -16,6 +16,7 @@
 // 3 refused by a safety check.
 
 #include "Bridge.h"
+#include "BusLoss.h"
 #include "DBusObjects.h"
 #include "Log.h"
 #include "Protocol.h"
@@ -37,7 +38,8 @@
 using namespace gf::menubridge;
 
 namespace {
-    constexpr int kBusCheckMs = 1000;
+    // The backstop look at the bus connection, should the local Disconnected signal ever not come (BusLoss.h).
+    constexpr int kBusCheckMs = 60000;
 
     int refuse(const QString& why) {
         log(QStringLiteral("refusing to start: %1").arg(why));
@@ -139,16 +141,23 @@ int main(int argc, char** argv) {
             QCoreApplication::quit();
         });
     }
-    // QtDBus says nothing when its connection closes (a bus daemon restarted): a bridge left on a closed connection would
-    // stay up, deaf to every application, and never be restarted. Polled (no call is made: libdbus marks the connection
-    // closed when it reads the hang-up); exit 1, so Restart=on-failure brings it back on the new bus.
-    QTimer busCheck;
-    busCheck.setInterval(kBusCheckMs);
-    QObject::connect(&busCheck, &QTimer::timeout, &app, [&bus] {
-        if (bus.isConnected())
-            return;
+    // A bridge left on a closed connection (a bus daemon restarted) would stay up, deaf to every application, and never be
+    // restarted: it exits 1, so Restart=on-failure brings it back on the new bus. libdbus's local Disconnected signal says so
+    // at once (BusLoss.h); a look every minute stays as a backstop (no call is made: libdbus marks the connection closed when
+    // it reads the hang-up). It used to look every second, 3600 wake-ups an hour of an idle session (stability audit of
+    // 2026-11-30, 4.4).
+    const auto busClosed = [] {
         log(QStringLiteral("the session bus connection closed: stopping"));
         QCoreApplication::exit(1);
+    };
+    BusLoss busLoss(busClosed);
+    if (!bus.connect(QString(), QStringLiteral("/org/freedesktop/DBus/Local"), QStringLiteral("org.freedesktop.DBus.Local"), QStringLiteral("Disconnected"), &busLoss, SLOT(disconnected())))
+        log(QStringLiteral("cannot follow the bus's Disconnected signal: the bus is looked at every %1 s").arg(kBusCheckMs / 1000));
+    QTimer busCheck;
+    busCheck.setInterval(kBusCheckMs);
+    QObject::connect(&busCheck, &QTimer::timeout, &app, [&bus, busClosed] {
+        if (!bus.isConnected())
+            busClosed();
     });
     busCheck.start();
     log(QStringLiteral("%1 %2 on %3 (%4)").arg(QLatin1String(kBridgeVersion), QLatin1String(kProtocol), bus.baseService(), dev ? QStringLiteral("development, private bus") : QStringLiteral("session")));

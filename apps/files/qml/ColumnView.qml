@@ -23,14 +23,14 @@ FocusScope {
     // integrator nested pass of f9a25ce, follow-up 1).
     property int columnsMade: 0
     readonly property Item activeItem: {
-        root.columnsMade;
+        void root.columnsMade;
         return root.activeColumn >= 0 ? columns.itemAt(root.activeColumn) : null;
     }
     readonly property var activeModel: root.activeItem ? (root.activeItem as FileColumn).model : null
     // The listing of the folder the title shows (the last column): where Paste, Move Item Here and New Folder put items, as in
     // the Finder (audit F11), whichever column has the keyboard.
     readonly property var titleModel: {
-        root.columnsMade;
+        void root.columnsMade;
         const c = columnsModel.count > 0 ? columns.itemAt(columnsModel.count - 1) as FileColumn : null;
         return c ? c.model : null;
     }

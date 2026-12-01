@@ -10,7 +10,7 @@
 #
 # The way (ADR-0035 D-6): the session locked, or its lock unknown, cancels at once (owner decision Q15). Otherwise a one-time
 # Unix socket ($XDG_RUNTIME_DIR/grassfield/picker/<random>.sock, 0600 in a 0700 directory, removed on every exit) and a random
-# request id; the shell is asked with `picker request <id> <socket>` under 1 s. "accepted": the shell connects within 2 s
+# request id; the shell is asked with `picker request <id> <socket>` under 8 s. "accepted": the shell connects within 2 s
 # (else cancelled); only a peer that runs as this user, in the shell's unit, and IS that unit's main process (systemd's
 # MainPID, asked at check time; peer_ok, the prompter's rule: rc7 audit R7-SEC-02 and its security review) is taken; any other
 # connection is closed unanswered and the wait goes on within those 2 s. The shell
@@ -23,6 +23,16 @@
 # a display Hyprland lists (a region inside it). "busy" or "locked" cancels. No answer at all (no shell): the socket file is
 # removed first, then the stock picker runs with the same arguments and environment. Never two pickers; never a guess.
 # Nothing is written to stderr; no window title or class is ever logged.
+#
+# Under load (stability audit of 2026-11-30, G3): the three helpers this waits on (`qs ipc`, `hyprctl -j monitors`, the unit's
+# MainPID from systemctl) answer in 23-41 ms on an idle machine and took 212 ms on a loaded one, so the first bound of 1 s cut
+# a loaded session's shares: hyprctl late read as "locked" and cancelled without a word, a late shell sent xdph to the stock
+# picker. Each is bounded at ACK_SECONDS = 8 s now (hyprland-dialog went from 1 s to 10 s for the same reason; xdph blocks
+# its own loop meanwhile, and the app waits for the portal's answer). A wait that still runs out, or a shell that hangs up
+# or goes silent before any answer, is never the user's choice: the share is cancelled as before (every doubt about the lock
+# counts as locked) and the user gets a notice that sharing did not start, through the notification server's public
+# interface (org.freedesktop.Notifications.Notify, never starting a server by D-Bus activation). A cancel the user chose
+# (the panel's Cancel), the shell's "busy" or "locked", or a lock seen by Hyprland or the marker stays silent.
 import errno
 import json
 import os
@@ -40,10 +50,12 @@ import time
 STOCK_DIR = "/usr/bin"
 # The user manager's client, by its path: never one found through PATH (rc7 security review of R7-SEC-02).
 SYSTEMCTL = "/usr/bin/systemctl"
+# The session bus's client, by its path too (the notice when a wait ran out).
+BUSCTL = "/usr/bin/busctl"
 SUSPEND_STATS = "/sys/power/suspend_stats/success"
 STOCK_NAMES = ("hyprland-share-picker", "hyprland-preview-share-picker")
 SHELL_DIR = "/usr/share/grassfield/shell"
-ACK_SECONDS = 1.0
+ACK_SECONDS = 8.0
 CONNECT_SECONDS = 2.0
 SILENCE_SECONDS = 15.0
 MAX_WINDOWS = 256
@@ -62,6 +74,22 @@ SELECTION = re.compile(r"(r?)/(?:screen:(?P<screen>[A-Za-z0-9._-]{1,64})|window:
                        r"(?P<h>[0-9]{1,5}))")
 
 socket_path = None
+# A helper's wait ran out (run() hit its bound) since the last reset: what follows is not the user's choice.
+waited_out = False
+
+# Strings: English is the source, CATALOG the French translation (the helpers of packaging/bin keep theirs the same way: no Qt
+# catalog here, standard library only). Language: GRASSFIELD_LANG, else LC_ALL, LC_MESSAGES, LANG, as the shell reads it.
+CATALOG = {
+    "fr": {
+        "Screen sharing did not start": "Le partage d’écran n’a pas démarré",
+        "The desktop took too long to answer. Try again.": "Le bureau a mis trop de temps à répondre. Réessayez.",
+    },
+}
+
+
+def tr(text):
+    lang = next((os.environ[v] for v in ("GRASSFIELD_LANG", "LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(v)), "")
+    return CATALOG.get(lang.partition("_")[0].partition(".")[0].partition("@")[0], {}).get(text, text)
 
 
 def remove_socket():
@@ -80,11 +108,32 @@ def cancel(*_):
     os._exit(0)
 
 
+def cancel_late():
+    # Cancelled because a wait ran out or the shell went away before answering (G3): the same cancel, and the user is told.
+    # The notice says nothing of the session or its windows; a session that is locked shows it as any other notification.
+    remove_socket()
+    run([BUSCTL, "--user", "--auto-start=no", "--timeout=2", "call", "org.freedesktop.Notifications",
+         "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify", "susssasa{sv}i", "Grassfield", "0", "",
+         tr("Screen sharing did not start"), tr("The desktop took too long to answer. Try again."), "0", "0", "-1"], 3)
+    os._exit(0)
+
+
+def give_up():
+    # cancel_late() when the last step's wait ran out, cancel() otherwise.
+    if waited_out:
+        cancel_late()
+    cancel()
+
+
 def run(argv, timeout):
-    # A helper's stdout, or None when it fails, is silent too long or cannot start. Never our stdout or stderr.
+    # A helper's stdout, or None when it fails, is silent too long (waited_out) or cannot start. Never our stdout or stderr.
+    global waited_out
     try:
         done = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               timeout=timeout, env=child_env())
+    except subprocess.TimeoutExpired:
+        waited_out = True
+        return None
     except (OSError, subprocess.SubprocessError):
         return None
     return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
@@ -100,7 +149,7 @@ def child_env():
 
 
 def monitors():
-    # Hyprland's displays, or None: hyprctl failing or silent for 1 s, output that is not a list of objects, no display.
+    # Hyprland's displays, or None: hyprctl failing or silent for ACK_SECONDS, output that is not a list of objects, no display.
     out = run(["hyprctl", "-j", "monitors"], ACK_SECONDS)
     try:
         listed = json.loads(out) if out is not None else None
@@ -241,7 +290,8 @@ UNIT_NAME = re.compile(r"[A-Za-z0-9:_.@-]{1,255}")
 
 def unit_main_pid(unit):
     # The main process of `unit` as the user's systemd manager says now (/usr/bin/systemctl --user show, which asks the manager
-    # over its D-Bus): > 0, or None when there is none or no answer within 1 s (a stopped unit says 0; a scope has no main process).
+    # over its D-Bus): > 0, or None when there is none or no answer within ACK_SECONDS (a stopped unit says 0; a scope has no
+    # main process).
     if not UNIT_NAME.fullmatch(unit) or unit.startswith("-"):
         return None
     out = run([SYSTEMCTL, "--user", "show", "--property=MainPID", "--value", unit], ACK_SECONDS)
@@ -335,15 +385,19 @@ def peer_ok(conn):
 
 def accept_shell(server):
     # The shell's connection within CONNECT_SECONDS, or None. A peer peer_ok refuses is closed unanswered and the wait goes on.
+    # None is always a wait that ran out (waited_out): the shell said "accepted" and did not come.
+    global waited_out
     deadline = time.monotonic() + CONNECT_SECONDS
     while True:
         left = deadline - time.monotonic()
         if left <= 0:
+            waited_out = True
             return None
         server.settimeout(left)
         try:
             conn, _ = server.accept()
         except OSError:
+            waited_out = True
             return None
         if peer_ok(conn):
             return conn
@@ -351,7 +405,7 @@ def accept_shell(server):
 
 
 def ask_shell(request_id, path):
-    # "accepted", "busy", "locked", or None (no shell, or no answer in 1 s).
+    # "accepted", "busy", "locked", or None (no shell, or no answer in ACK_SECONDS).
     command = "qs ipc -p SHELL_DIR call picker request".split()
     argv = [shell_dir() if a == "SHELL_DIR" else a for a in command] + [request_id, path]
     out = run(argv, ACK_SECONDS)
@@ -399,13 +453,17 @@ def valid(selection, windows):
 
 
 def converse(conn, request_id, windows, allow_token):
-    # The shell's lines until its answer: the selection to print, or None (cancelled).
+    # The shell's lines until its answer: the selection to print, or None (cancelled). A shell that goes silent for
+    # SILENCE_SECONDS, or hangs up without an answer (its own deadline ran out, or it restarted), sets waited_out: neither is
+    # the user's choice, which is always a line ("cancel" or a selection).
     # The options, then the list whole, however long, within the connection's 2 s; then the shell's lines without blocking.
+    global waited_out
     conn.settimeout(CONNECT_SECONDS)
     try:
         conn.sendall((request_id + " options " + json.dumps({"allowToken": allow_token}) + "\n").encode("ascii"))
         conn.sendall((request_id + " list " + json.dumps(windows, ensure_ascii=True) + "\n").encode("ascii"))
     except OSError:
+        waited_out = True
         return None
     conn.setblocking(False)
     buffered = b""
@@ -415,6 +473,7 @@ def converse(conn, request_id, windows, allow_token):
             return None
         left = SILENCE_SECONDS - (time.monotonic() - last)
         if left <= 0:
+            waited_out = True
             return None
         ready, _, _ = select.select([conn], [], [], min(left, 0.5))
         if not ready:
@@ -424,8 +483,10 @@ def converse(conn, request_id, windows, allow_token):
         except BlockingIOError:
             continue
         except OSError:
+            waited_out = True
             return None
         if not chunk:
+            waited_out = True
             return None
         buffered += chunk
         while b"\n" in buffered:
@@ -441,12 +502,14 @@ def converse(conn, request_id, windows, allow_token):
                 continue
             if rest == "cancel":
                 return None
+            # A display check that ran out (monitors(), ACK_SECONDS) sets waited_out; a selection that does not hold does not.
             return valid(rest, windows)
         if len(buffered) > MAX_LINE:
             return None
 
 
 def main():
+    global waited_out
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, cancel)
     args = sys.argv[1:]
@@ -455,8 +518,9 @@ def main():
         if args[1] not in STOCK_NAMES:
             cancel()
         stock_name, args = args[1], args[2:]
+    # Locked, or hyprctl's answer ran out (counted as locked, Q15): cancelled; only the second is told.
     if locked():
-        cancel()
+        give_up()
     windows = window_list()
     request_id = secrets.token_hex(16)
     server = listen()
@@ -468,8 +532,9 @@ def main():
         remove_socket()
         if server is not None:
             server.close()
+        waited_out = False
         if locked():
-            cancel()
+            give_up()
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
         stock = os.path.join(STOCK_DIR, stock_name)
         try:
@@ -478,14 +543,16 @@ def main():
             cancel()
     if answer != "accepted":
         cancel()
+    waited_out = False
     conn = accept_shell(server)
     if conn is None:
-        cancel()
+        give_up()
     server.close()
     remove_socket()
+    waited_out = False
     selection = converse(conn, request_id, windows, "--allow-token" in args)
     if selection is None:
-        cancel()
+        give_up()
     sys.stdout.write("[SELECTION]" + selection + "\n")
     sys.stdout.flush()
     conn.close()

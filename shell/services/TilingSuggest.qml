@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.lib
 import qs.platform
 import "../platform/WindowTiling.js" as WindowTiling
 
@@ -34,7 +35,7 @@ Singleton {
             console.info("grassfield: tiling suggestions refused: " + refused + " is open");
             return refused;
         }
-        const screen = Quickshell.screens.find(s => s.name === suggestion.output);
+        const screen = Screens.list.find(s => s.name === suggestion.output);
         if (!screen)
             return "no output";
         const zone = suggestion.zones[0];
