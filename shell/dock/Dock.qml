@@ -1926,10 +1926,18 @@ Scope {
                                 // root.dragInterruptions when the button went down (a drag of this press is refused when it changed).
                                 property int dragMark: 0
                                 readonly property bool bouncing: isApp && !running && typeof root.launching[modelData.key] === "number" && !Appearance.reduceMotion && Settings.dockAnimateOpening
-                                // An app asking for attention: its icon hops again and again until the app is activated. With Reduce Motion
-                                // it does not move: a static accent plate shows it instead.
+                                // An app asking for attention: its icon hops Attention.HOPS times, then a static accent plate stays behind it
+                                // until the app is activated (stability audit 2026-11-30, 4.4: hopping for good redrew the Dock, its blur
+                                // included, about 20 times a second for as long as the person was away). With Reduce Motion it does not move:
+                                // the plate shows at once.
                                 readonly property bool attentive: isApp && running && root.attentionKeys.indexOf(modelData.key) >= 0
-                                readonly property bool attentionHops: attentive && !Appearance.reduceMotion
+                                // The hops of this request are done (reset when the request is settled, so a new one hops again).
+                                property bool attentionHopped: false
+                                onAttentiveChanged: {
+                                    if (!attentive)
+                                        attentionHopped = false;
+                                }
+                                readonly property bool attentionHops: attentive && !Appearance.reduceMotion && !attentionHopped
                                 // The count the app set itself (LauncherEntry) wins over the notifications' while it is known; 0 hides it.
                                 readonly property int badge: isApp ? DockModel.tileBadge(Notifications.history, modelData, root.launcherState) : 0
                                 // Settings' badge counts Software Update's releases, not notifications (its accessible name says so).
@@ -2160,9 +2168,9 @@ Scope {
                                     id: appComponent
 
                                     Item {
-                                        // Attention with Reduce Motion: a static accent plate behind the icon (no hop).
+                                        // Attention after its hops, or at once with Reduce Motion: a static accent plate behind the icon.
                                         Rectangle {
-                                            visible: tile.attentive && Appearance.reduceMotion
+                                            visible: tile.attentive && (Appearance.reduceMotion || tile.attentionHopped)
                                             anchors.fill: parent
                                             radius: win.dockMetrics.iconRadius
                                             color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockAttentionHighlightOpacity)
@@ -2202,10 +2210,12 @@ Scope {
                                                 y: win.outDir.y * appIcon.lift
                                             }
 
-                                            // Attention: the launch hop repeated, one every Tokens.dockAttentionPeriod, until the app is activated.
+                                            // Attention: the launch hop repeated Attention.HOPS times, one every Tokens.dockAttentionPeriod; then
+                                            // the plate above until the app is activated.
                                             SequentialAnimation {
                                                 running: tile.attentionHops
-                                                loops: Animation.Infinite
+                                                loops: Attention.HOPS
+                                                onFinished: tile.attentionHopped = true
                                                 onRunningChanged: {
                                                     if (running)
                                                         landAnim.stop();
