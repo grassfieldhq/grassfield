@@ -76,8 +76,10 @@ bool isBacklightName(const QString &name);
 bool isConnectorName(const QString &name);
 
 // Settings > Displays (ADR-0031): one line of displays.conf or of a display trial, the rule config/hypr/grassfield/displays.lua
-// applies: v1 <TAB> desc:<1 to 160 bytes, no control character> <TAB> <W>x<H>@<Hz> (1-16384, 1-1000 Hz) <TAB> <X>x<Y>
-// (-32768 to 32768) <TAB> <scale> (0.5 to 4) <TAB> <transform> (0 to 7).
+// applies: v1 <TAB> desc:<1 to 160 bytes, no control character> or output:<a connector name, isConnectorName> <TAB>
+// <W>x<H>@<Hz> (1-16384, 1-1000 Hz) or "preferred" <TAB> <X>x<Y> (-32768 to 32768) <TAB> <scale> (0.5 to 4) <TAB> <transform>
+// (0 to 7). output: names one of two identical displays without a serial number, "preferred" a mode the person did not choose
+// (stability audit 2.4).
 bool isDisplayLine(const QString &line);
 // A trial's id: 1 to 32 ASCII letters and digits.
 bool isDisplayTrialId(const QString &id);
