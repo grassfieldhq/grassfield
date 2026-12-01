@@ -101,3 +101,41 @@ TEST(MonitorReapply, TheFeatureAndTheVerbAreAdvertisedOnlyWhenRegistered) {
               R"({"v":"gfc/1","type":"capabilities","features":["decorations","config","toplevel-drag","monitor-reapply"]})");
     EXPECT_EQ(capabilitiesJson(features(true, true, true)).find("monitor-reapply"), std::string::npos);
 }
+
+TEST(MonitorReapply, AnOutputHyprlandHasOnThatTheDrmBackendLeftDisabledGetsItsCrtcsRechecked) {
+    // The lost CRTC (audit 2.1): the DPMS-on commit failed ("No CRTC attached to output"), so the DRM output is still disabled
+    // while Hyprland has the monitor on. aquamarine gives a free CRTC to an output only in its re-check of outputs and CRTCs.
+    using gf::monitorReapply::rechecksOutputs;
+    using gf::monitorReapply::SOutput;
+    EXPECT_TRUE(rechecksOutputs(SOutput{.drm = true, .enabled = true, .dpmsOn = true, .outputEnabled = false, .device = 7}));
+    EXPECT_TRUE(rechecksOutputs(SOutput{.drm = true, .enabled = true, .dpmsOn = true, .outputEnabled = false}));
+}
+
+TEST(MonitorReapply, AWorkingOffOrForeignOutputIsNeverRechecked) {
+    using gf::monitorReapply::rechecksOutputs;
+    using gf::monitorReapply::SOutput;
+    EXPECT_FALSE(rechecksOutputs(SOutput{.drm = true, .enabled = true, .dpmsOn = true, .outputEnabled = true}));   // it works
+    EXPECT_FALSE(rechecksOutputs(SOutput{.drm = true, .enabled = true, .dpmsOn = false, .outputEnabled = false})); // off on purpose
+    EXPECT_FALSE(rechecksOutputs(SOutput{.drm = true, .enabled = false, .dpmsOn = true, .outputEnabled = false})); // disabled by its rule
+    EXPECT_FALSE(rechecksOutputs(SOutput{.drm = false, .enabled = true, .dpmsOn = true, .outputEnabled = false})); // nested, headless
+    EXPECT_FALSE(rechecksOutputs(SOutput{}));
+}
+
+TEST(MonitorReapply, EachDrmDeviceIsRecheckedOnceAndOnlyForAnOutputThatNeedsIt) {
+    using gf::monitorReapply::recheckDevices;
+    using gf::monitorReapply::SOutput;
+    const SOutput lost{.drm = true, .enabled = true, .dpmsOn = true, .outputEnabled = false};
+    const SOutput fine{.drm = true, .enabled = true, .dpmsOn = true, .outputEnabled = true};
+    const auto    on = [](SOutput o, int device) {
+        o.device = device;
+        return o;
+    };
+    // Three displays on one card, two of them lost: one re-check of that card.
+    EXPECT_EQ(recheckDevices(std::vector<SOutput>{on(fine, 12), on(lost, 12), on(lost, 12)}), (std::vector<int>{12}));
+    // A second card (another GPU, a DisplayLink dock): its own re-check, in the monitors' order.
+    EXPECT_EQ(recheckDevices(std::vector<SOutput>{on(lost, 15), on(fine, 12), on(lost, 12)}), (std::vector<int>{15, 12}));
+    // Nothing lost, or the device unknown: no re-check.
+    EXPECT_TRUE(recheckDevices(std::vector<SOutput>{on(fine, 12), on(fine, 15)}).empty());
+    EXPECT_TRUE(recheckDevices(std::vector<SOutput>{lost}).empty());
+    EXPECT_TRUE(recheckDevices({}).empty());
+}

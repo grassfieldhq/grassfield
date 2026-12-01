@@ -39,10 +39,15 @@ Hyprland plugin for the Grassfield session (master-prompt §5.6):
   logger, never patched; no protocol error rests on the drag's state as the plugin infers it (audit 2026-11-30, 1.2);
 - monitor reapply (feature `monitor-reapply`, FR60, audit 2026-11-30 2.1-2.3): `hl.plugin.grassfield.monitors_reapply(name)`
   applies a monitor's rule again in full and really turns its output on again, as Hyprland does at its return from another
-  VT (`docs/specs/compositor.md` "Monitor reapply");
+  VT, after the CRTC re-check of a hotplug when its DRM output is still disabled (a lost CRTC; `docs/specs/compositor.md`
+  "Monitor reapply");
+- monitor presented (feature `monitor-presented`, FR62, audit 2026-11-30 2.1): `hyprctl grassfield-presented` tells per
+  monitor whether its output presented a frame since its last DPMS change, mode change or reapply (a boolean per monitor,
+  answered while the session is locked; `docs/specs/compositor.md` "Monitor presented");
 - one instance per Hyprland (FR61): a second copy loaded from another path refuses itself before hooking anything;
 - shell IPC `gfc/1`: capabilities event on Hyprland's socket2, `hl.plugin.grassfield.{hello, minimize,
-  restore, config, appmenu, overview, stages, cursor_refresh, overview_focus, monitors_reapply}()`, `hyprctl grassfield`.
+  restore, config, appmenu, overview, stages, cursor_refresh, overview_focus, monitors_reapply}()`, `hyprctl grassfield`,
+  `hyprctl grassfield-presented`.
 
 Spec: [`docs/specs/compositor.md`](../docs/specs/compositor.md).
 
