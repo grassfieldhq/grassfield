@@ -31,3 +31,11 @@ window arrivals while Overview is open glide. The input region of a hovered Dock
 magnified growth at each end (input there goes to the Dock while the pointer is already on it). The phase fade redraws ~10 times a
 second. Owner checks in a real session: frame pacing of the magnified Dock, the blur region's steps at the shelf's ends, the OSD over
 full-screen video, the Apps window moving between displays.
+
+## Amendment 2026-12-01 (stability audit of 2026-11-30, 4.1 and 4.3; fix lane, delegated; owner informed)
+
+Item 6 is narrowed: "an idle mapped surface costs nothing" does not hold for memory. With Qt's threaded render loop every mapped
+window holds a render thread, a graphics context, a swap chain and its own glyph and texture atlases (the audit measured 250 to 285
+MB per output for five always-mapped windows on llvmpipe). A small surface that appears often stays mapped, empty and without input,
+only while it is in use and for 30 s after (the OSD window is built on its first event and destroyed 30 s after the pill last hid,
+ADR-0056 amendment 2); a full-screen surface is never kept mapped while closed (the Overview's chrome, unmapped since this audit).

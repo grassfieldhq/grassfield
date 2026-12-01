@@ -52,6 +52,14 @@ Scope {
     property real releasedId: 0
     // The layer surface may be mapped (set at session start, cleared by the compositor's closelayer event).
     property bool surfaceUp: false
+    // SwitcherWindow exists (bound by shell.qml, which builds it when a switch starts and destroys it 30 s after the last one,
+    // stability audit 2026-11-30 4.3). Until it does, no surface of the switcher is mapped: a commit activates at once instead of
+    // waiting for a closelayer that cannot come (layerWait). Built during a switch, it maps and holds the keyboard from then on.
+    property bool surfaceBuilt: true
+    onSurfaceBuiltChanged: {
+        if (surfaceBuilt && active)
+            surfaceUp = true;
+    }
     // App chosen by a commit, activated once the surface is gone.
     property var target: null
 
@@ -126,7 +134,7 @@ Scope {
             apps = list;
             holdId = hold;
             screenName = targetScreen();
-            surfaceUp = true;
+            surfaceUp = surfaceBuilt;
             Popups.close();
             apply(Model.reduce(session, first));
             if (session.phase === "pending")

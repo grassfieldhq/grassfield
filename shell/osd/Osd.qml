@@ -39,8 +39,8 @@ Singleton {
     // must not draw a pill in a capture or a test. The IPC hooks and the brightness keys still show the OSD (brightnessStep).
     readonly property bool hardwareDrives: !Brightness.devSession && !VisualFixtures.active
 
-    // When the last event was shown (ms since the epoch, 0 before the first): the OSD window is built right after the shell
-    // started (shell.qml, ADR-0056 amendment); an event that came while it was loading is shown once it exists.
+    // When the last event was shown: the OSD window is built on an event while it does not exist and destroyed 30 s after the
+    // pill last hid (shell.qml, ADR-0056 amendment 2); the event that came while it was loading is shown once it exists.
     // Monotonic (ElapsedTimer), not the wall clock, which can step at login: -1 before the first event.
     property real lastEventMs: -1
     readonly property ElapsedTimer clock: ElapsedTimer {}

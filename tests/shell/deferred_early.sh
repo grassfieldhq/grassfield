@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# The deferred surfaces lose no early request (ADR-0056 amendment, R1): Search, Overview, Apps, the OSD window and the app
-# switcher's window are built right after "started"; a request that reaches the shell before its surface exists (key binding or
-# hot corner by IPC, the menu bar and Dock buttons) is remembered by shell.qml's `early` and performed once the surface is built,
-# the last request winning (open then close = closed).
+# The on-demand surfaces lose no early request (ADR-0056 amendments 1 and 2, R1, stability audit 2026-11-30 4.3): Search, Overview,
+# Apps, the OSD window and the app switcher's window are built on their first use and destroyed 30 s after their last use; a
+# request that reaches the shell while its surface does not exist (key binding or hot corner by IPC, the menu bar and Dock
+# buttons) builds it, is remembered by shell.qml's `early` and is performed once the surface is built, the last request winning
+# (open then close = closed).
 #
 # Deterministic: the nested shell is restarted with GRASSFIELD_DEFER_HOLD=1 (dev session only), which keeps the loaders from
 # building until `qs ipc call deferred release`; requests are sent meanwhile, then the surfaces are built and read back.
@@ -14,7 +15,9 @@
 #                                                                the others closed, and `pending` is empty (no replay dropped)
 #   case 5  apps open early, search built then opened DIRECTLY, then apps built -> Search stays open (the newest request wins, early or
 #                                                                direct; `deferred releaseSurface search` builds one surface only)
-# and in every case nothing is left in `pending` after the release.
+#   case 7  (not held, GRASSFIELD_SURFACE_LINGER_MS=3000) Search opened then closed is destroyed 3 s later (`live` false, its test
+#           hook "not ready" again); a toggle builds it again and opens it
+# and in every case nothing is left in `pending` after the release, and every surface a request asked for is built.
 # and the shell log holds no "Handler was registered but will not be used" (two handlers for one target) and no QML TypeError,
 # ReferenceError or binding loop. The shell is restarted normally at the end.
 #
@@ -42,9 +45,10 @@ flags=()
 # The packaged form when the session runs it (the stamped tree), the source otherwise.
 if tr '\0' '\n' <"/proc/$(awk '{print $1}' "$dev/shell.pid")/cmdline" 2>/dev/null | grep -q "/migrated-"; then flags=(--migrated); fi
 
-# restart_held HOLD: restart the nested shell (HOLD=1: the deferred surfaces stay unbuilt) and wait for its "started" line.
+# restart_held HOLD [LINGER_MS]: restart the nested shell (HOLD=1: the on-demand surfaces stay unbuilt; LINGER_MS: how long a
+# surface out of use stays built, 30 s when not given) and wait for its "started" line.
 restart_held() {
-  GRASSFIELD_DEFER_HOLD=$1 "$root/scripts/dev/shell-run.sh" "${flags[@]}" >/dev/null 2>&1 || return 1
+  GRASSFIELD_DEFER_HOLD=$1 GRASSFIELD_SURFACE_LINGER_MS=${2:-} "$root/scripts/dev/shell-run.sh" "${flags[@]}" >/dev/null 2>&1 || return 1
   until_ok 60 grep -q "grassfield-shell: started" "$dev/shell.log"
 }
 held() { [[ $(ipc deferred status | jq -r .held 2>/dev/null) == true ]]; }
@@ -52,8 +56,8 @@ held() { [[ $(ipc deferred status | jq -r .held 2>/dev/null) == true ]]; }
 # Tokens.deferredRequestMaxAgeMs (5 s) is dropped on purpose, so the requests are sent once it answers quickly and released at once.
 settle() { sleep 6; }
 # After a release every request must have been performed or dropped on purpose: nothing is left in `pending` (a replay that never
-# ran leaves its entry there), and the three surfaces exist.
-drained() { [[ $(ipc deferred status | jq -r '(.pending | length | tostring) + (.live | map(select(. == true)) | length | tostring)' 2>/dev/null) == 03 ]]; }
+# ran leaves its entry there), and every surface a request asked for (`wanted`) exists (`live`).
+drained() { [[ $(ipc deferred status | jq -r '. as $s | (($s.pending | length) == 0 and (["search", "apps", "overview"] | all($s.wanted[.] == $s.live[.]))) | tostring' 2>/dev/null) == true ]]; }
 
 # case 1
 restart_held 1; check "case 1: the shell started with the deferred surfaces held" $?
@@ -145,6 +149,20 @@ sleep 1
 is apps .open false; check "case 6: the older early Apps request did not open over it" $?
 ipc switcher cancel >/dev/null
 cleanup
+
+# case 7: a surface out of use is destroyed after its linger, and the next request builds it again
+restart_held 0 3000; check "case 7: the shell started with a 3 s linger" $?
+settle
+ipc search open w >/dev/null
+until_ok 20 is search .open true; check "case 7: Search opens (built on the request)" $?
+ipc search close >/dev/null
+until_ok 20 is search .open false; check "case 7: Search closes" $?
+[[ $(ipc deferred status | jq -r .live.search) == true ]]; check "case 7: Search stays built within the linger" $?
+search_gone() { [[ $(ipc deferred status | jq -r .live.search 2>/dev/null) == false && $(ipc search status) == "not ready" ]]; }
+until_ok 20 search_gone; check "case 7: Search is destroyed after the linger (the forwarding handler answers again)" $?
+ipc search toggle >/dev/null
+until_ok 20 is search .open true; check "case 7: a toggle builds Search again and opens it" $?
+ipc search close >/dev/null
 
 # the log of the last held run
 ! grep -q "will not be used because another handler" "$dev/shell.log"; check "log: no two IPC handlers for one target" $?

@@ -131,7 +131,7 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   held a graphics context, swap chain and atlases per output for good (81 MB on one output, 166 MB on three on the
   audit's llvmpipe bench), a compositor blur pass under any update below it and no direct scan-out of a full-screen
   window. Measured price: the chrome's first frame 76 ms after `show()` instead of 17.5 ms (median of 10, llvmpipe; a GPU
-  creates the context in a few ms). The controller and the window items stay loaded between opens.
+  creates the context in a few ms). The controller and the window items stay loaded between opens within 30 s; the whole Overview is built on its first use and destroyed 30 s after its last (ADR-0056 amendment 2).
 - Close without a choice (Esc, backdrop click, IPC close/toggle) releases the keyboard grab, then focuses the window
   that was active when the overview opened (and its Desktop): macOS returns to the window and Desktop you were on when
   you leave Mission Control without choosing. A Desktop created with "+" while open is the exception (the shell switched

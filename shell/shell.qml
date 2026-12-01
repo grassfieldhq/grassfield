@@ -577,14 +577,25 @@ ShellRoot {
     Stages {}
     Banners {}
     NotificationCenter {}
-    // The surfaces below that are only used on demand (the OSD, the app switcher's window, Search, Overview, Apps) are built right
-    // after "started", not before (ADR-0056 amendment, R1): their windows and content cost about 0.5 s of the start, and nothing
-    // asks for them in the first tick. A request that arrives before a loader has built its surface (the key binding or a hot
-    // corner by IPC, the menu bar's search button, the Dock's apps button) is remembered by `early` below and performed once the
+    // The surfaces below that are only used on demand (the OSD, the app switcher's window, Search, Overview, Apps) are built on
+    // their first use and destroyed, windows and content, SurfaceDemand.lingerMs (30 s) after their last use (stability audit
+    // 2026-11-30, 4.3; ADR-0056 amendment 2). Built right after "started" and kept for good, as they were since the first
+    // amendment, they held 130 MB of a 600 MB shell on one output, and Apps 87 MB more from its first opening on. A surface used
+    // again within the 30 s opens as before; the first use after that waits for its build (measured in the amendment).
+    // A request that arrives while a surface is not built (the key binding, a hot corner or a gesture's end by IPC or in process,
+    // the menu bar's search button, the Dock's apps button) builds it and is remembered by `early` below and performed once the
     // surface exists: one pending request per surface, the last one winning, dropped after Tokens.deferredRequestMaxAgeMs.
-    // The OSD window shows the last OSD event received while it was loading (Osd.replay).
+    // The OSD window shows the last OSD event received while it was loading (Osd.replay); the app switcher's window is a view of
+    // the controller, built when a switch starts.
+    readonly property int surfaceLingerMs: Number(Mode.devValue("SURFACE_LINGER_MS")) > 0 ? Number(Mode.devValue("SURFACE_LINGER_MS")) : 30000
+    SurfaceDemand {
+        id: osdDemand
+        inUse: Osd.shown
+        lingerMs: root.surfaceLingerMs
+    }
     LazyLoader {
-        activeAsync: !root.deferredHeld
+        id: osdLoader
+        activeAsync: osdDemand.wanted && !root.deferredHeld
         onItemChanged: {
             if (item)
                 Osd.replay();
@@ -598,19 +609,30 @@ ShellRoot {
         activeAsync: true
         ExitCover {}
     }
+    SurfaceDemand {
+        id: searchDemand
+        inUse: root.searchSurface ? root.searchSurface.open : false
+        lingerMs: root.surfaceLingerMs
+    }
     LazyLoader {
         id: searchLoader
-        activeAsync: !root.deferredHeld || root.deferredReleased.search === true
-        onItemChanged: {
-            if (item)
-                early.attach("search", item);
-        }
+        activeAsync: searchDemand.wanted && (!root.deferredHeld || root.deferredReleased.search === true)
+        onItemChanged: early.built("search", item)
         Search {
             ipcEnabled: false
             onStartScreenSaver: saver.start()
         }
     }
     readonly property var searchSurface: searchLoader.item
+    // Search built now, for a request that must be answered at once (the Settings app's commands.json requests): null while a
+    // dev session holds it (`deferred`).
+    function searchNow(): var {
+        if (root.deferredHeld && root.deferredReleased.search !== true)
+            return null;
+        searchDemand.want();
+        searchLoader.active = true;
+        return searchLoader.item;
+    }
     // Idle (dim, lock, display off) and the lock before sleep run in the security process (ADR-0041 S2), and so do the polkit
     // agent and the secret sheets with their one queue (S3: security/host/SecurityHost.qml).
     // The screen saver (ADR-0032): the applications' inhibitors keep it off; its slideshow stops while the displays are off.
@@ -619,13 +641,15 @@ ShellRoot {
         busInhibited: MenuBridge.screenSaverInhibited
         displaysOff: LockClient.displaysOff
     }
+    SurfaceDemand {
+        id: overviewDemand
+        inUse: root.overviewSurface ? root.overviewSurface.open : false
+        lingerMs: root.surfaceLingerMs
+    }
     LazyLoader {
         id: overviewLoader
-        activeAsync: !root.deferredHeld || root.deferredReleased.overview === true
-        onItemChanged: {
-            if (item)
-                early.attach("overview", item);
-        }
+        activeAsync: overviewDemand.wanted && (!root.deferredHeld || root.deferredReleased.overview === true)
+        onItemChanged: early.built("overview", item)
         Overview {
             ipcEnabled: false
             // The session lock owns the screen and the keyboard: the overview closes and focuses nothing.
@@ -633,13 +657,15 @@ ShellRoot {
         }
     }
     readonly property var overviewSurface: overviewLoader.item
+    SurfaceDemand {
+        id: appsDemand
+        inUse: root.appsSurface ? root.appsSurface.open : false
+        lingerMs: root.surfaceLingerMs
+    }
     LazyLoader {
         id: appsLoader
-        activeAsync: !root.deferredHeld || root.deferredReleased.apps === true
-        onItemChanged: {
-            if (item)
-                early.attach("apps", item);
-        }
+        activeAsync: appsDemand.wanted && (!root.deferredHeld || root.deferredReleased.apps === true)
+        onItemChanged: early.built("apps", item)
         AppsController {
             ipcEnabled: false
         }
@@ -649,9 +675,18 @@ ShellRoot {
         id: switcher
         // The session lock owns the screen and the keyboard: the switcher ends and does not start.
         locked: SessionState.locked
+        // Its window is built when a switch starts (below): until it exists no surface holds the keyboard, so a commit does
+        // not wait for the compositor to report one unmapped.
+        surfaceBuilt: switcherLoader.item !== null
+    }
+    SurfaceDemand {
+        id: switcherDemand
+        inUse: switcher.active
+        lingerMs: root.surfaceLingerMs
     }
     LazyLoader {
-        activeAsync: !root.deferredHeld
+        id: switcherLoader
+        activeAsync: switcherDemand.wanted && !root.deferredHeld
         SwitcherWindow {
             controller: switcher
         }
@@ -697,7 +732,7 @@ ShellRoot {
         function status(): string {
             if (!VisualFixtures.dev)
                 return "refused";
-            return JSON.stringify({held: root.deferredHeld, live: early.live, pending: early.pending});
+            return JSON.stringify({held: root.deferredHeld, live: early.live, pending: early.pending, wanted: {search: searchDemand.wanted, apps: appsDemand.wanted, overview: overviewDemand.wanted, osd: osdDemand.wanted, switcher: switcherDemand.wanted}});
         }
     }
     // What a deferred surface was asked before it existed (ADR-0056 amendment). `pending` holds one entry per surface:
@@ -742,7 +777,28 @@ ShellRoot {
             p.at = clock.elapsedMs();
             p.seq = ++seq;
             pending[surface] = p;
-            console.info("grassfield-shell: early request", surface, what, "(the surface is still being built)");
+            console.info("grassfield-shell: early request", surface, what, "(the surface is being built)");
+            // Build it (stability audit 4.3: built on first use, destroyed 30 s after its last use).
+            const demand = surface === "search" ? searchDemand : (surface === "apps" ? appsDemand : overviewDemand);
+            demand.want();
+        }
+
+        // The surface each loader holds now (null once it has unloaded it).
+        property var items: ({search: null, apps: null, overview: null})
+
+        // A loader's item changed: a surface was built (attach) or destroyed after its linger (its own IPC handler is switched
+        // off first, then the forwarding handler below answers for the target again, building it on the next request).
+        function built(surface: string, item: var): void {
+            const was = items[surface];
+            if (was && was !== item)
+                was.ipcEnabled = false;
+            items = Object.assign({}, items, {[surface]: item ?? null});
+            if (item) {
+                attach(surface, item);
+            } else if (live[surface]) {
+                console.info("grassfield-shell: surface unloaded", surface);
+                live = Object.assign({}, live, {[surface]: false});
+            }
         }
 
         // The loader built `item`: the surface's own IPC handler takes over from the forwarding one (never two for one target), and
@@ -867,25 +923,31 @@ ShellRoot {
                 console.info("grassfield-shell: search filter ignored, the surface is still being built");
         }
 
-        // The Settings app's requests for commands.json, before the surface exists: the store is built with it.
+        // The Settings app's requests for commands.json while Search is not built: it is built at once (the store is part of it)
+        // and answers; "not-ready" only while a dev session holds it.
         function addItem(json: string): string {
-            return "{\"ok\":false,\"reason\":\"not-ready\"}";
+            const search = root.searchNow();
+            return search ? search.ipc.addItem(json) : "{\"ok\":false,\"reason\":\"not-ready\"}";
         }
 
         function updateItem(json: string): string {
-            return "{\"ok\":false,\"reason\":\"not-ready\"}";
+            const search = root.searchNow();
+            return search ? search.ipc.updateItem(json) : "{\"ok\":false,\"reason\":\"not-ready\"}";
         }
 
         function removeItem(id: string): string {
-            return "{\"ok\":false,\"reason\":\"not-ready\"}";
+            const search = root.searchNow();
+            return search ? search.ipc.removeItem(id) : "{\"ok\":false,\"reason\":\"not-ready\"}";
         }
 
         function importFile(path: string): string {
-            return "{\"ok\":false,\"reason\":\"not-ready\"}";
+            const search = root.searchNow();
+            return search ? search.ipc.importFile(path) : "{\"ok\":false,\"reason\":\"not-ready\"}";
         }
 
         function importResult(): string {
-            return "{\"ok\":false,\"reason\":\"not-ready\"}";
+            const search = root.searchNow();
+            return search ? search.ipc.importResult() : "{\"ok\":false,\"reason\":\"not-ready\"}";
         }
 
         function status(): string {
