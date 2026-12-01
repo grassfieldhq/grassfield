@@ -912,13 +912,22 @@ int main(int argc, char **argv)
                               .filePath(QStringLiteral("kiodialogs-XXXXXX")));
     if (!scratch.isValid())
         return 2;
-    for (const char *name : {"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR",
+    for (const char *name : {"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME",
                              "GRASSFIELD_STATE_HOME", "GRASSFIELD_CONFIG_HOME"}) {
         const QString dir = scratch.filePath(QString::fromLatin1(name));
         QDir().mkpath(dir);
         QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         qputenv(name, dir.toLocal8Bit());
     }
+    // XDG_RUNTIME_DIR holds the sockets of KIO's out-of-process workers (kio_trash: "<runtime>/<app>XXXXXX.<n>.kioworker.socket").
+    // A Unix socket path holds at most 107 bytes and Qt refuses a longer name before any bind(), so the worker never starts:
+    // under the checkout's .dev/test-tmp.<pid> (just test, CI) every job of the Trash timed out, while a run from /tmp passed.
+    // A short folder of its own in the system's temp directory, private like the others.
+    QTemporaryDir runtime(QDir::temp().filePath(QStringLiteral("gfkio-XXXXXX")));
+    if (!runtime.isValid())
+        return 2;
+    QFile::setPermissions(runtime.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    qputenv("XDG_RUNTIME_DIR", QFile::encodeName(runtime.path()));
     // GRASSFIELD_SESSION too: a terminal of the session sets it, and apps then start through uwsm-app, which cannot reach its
     // daemon from this scratch runtime folder (integrator review of #97: "Search the Store" failed from a session terminal).
     for (const char *name : {"DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY", "DISPLAY", "QT_QPA_PLATFORMTHEME", "QT_IM_MODULE", "QT_IM_MODULES",
