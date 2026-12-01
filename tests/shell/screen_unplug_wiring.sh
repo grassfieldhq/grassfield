@@ -3,7 +3,8 @@
 # tests/shell/display_unplug_nested.sh and tests/unit/tst_screenchoice.qml). Fails when one of these fixes is reverted:
 #  * the handlers of "the screens changed" in Popups, Switcher, Notifications, AppsController and Search move their state with
 #    ScreenChoice.replacement computed from the live names, never from Compositor.activeScreenName (a binding of the same
-#    change that Qt may not have updated yet), and every one of them exists;
+#    change that Qt may not have updated yet), and every one of them exists (on Screens.listChanged, shell/lib/Screens.qml,
+#    the outputs without Qt's placeholder screen: audit 2026-11-30 2.4; AppsController still on Quickshell's screensChanged);
 #  * the Search panel and the Dock keyboard surface tolerate the null screen they read while a display is torn down.
 # WIRING_ROOT (a copy of the tree) is for tests/shell/ux_mutants.sh.
 set -uo pipefail
@@ -14,12 +15,12 @@ check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi;
 
 for f in shell/switcher/Switcher.qml shell/notifications/Notifications.qml shell/launchpad/AppsController.qml shell/search/Search.qml; do
   desc="$f: the screens-changed handler exists and moves its state with ScreenChoice.replacement from live data (not activeScreenName)"
-  check bash -c 'h=$(awk "/function onScreensChanged\\(\\)/,/^        }/" "$1"); [ -n "$h" ] && grep -q "ScreenChoice.replacement(root\\.[A-Za-z]*, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name))" <<<"$h" && ! grep -q "activeScreenName" <<<"$h"' _ "$f"
+  check bash -c 'h=$(awk "/function on(Screens|List)Changed\\(\\)/,/^        }/" "$1"); [ -n "$h" ] && grep -Eq "ScreenChoice\\.replacement\\(root\\.[A-Za-z]*, Compositor\\.focusedScreenName, (Quickshell\\.screens|Screens\\.list)\\.map\\(s => s\\.name\\)\\)" <<<"$h" && ! grep -q "activeScreenName" <<<"$h"' _ "$f"
 done
 
 # Popups goes through ScreenChoice.afterScreensChanged (closes the kinds that die with their output, else moves with replacement()).
 desc="shell/services/Popups.qml: the screens-changed handler exists and moves its state with ScreenChoice.afterScreensChanged from live data (not activeScreenName)"
-check bash -c 'h=$(awk "/function onScreensChanged\\(\\)/,/^        }/" "$1"); [ -n "$h" ] && grep -q "ScreenChoice.afterScreensChanged(root\\.kind, root\\.screenName, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name))" <<<"$h" && grep -q "root.close()" <<<"$h" && ! grep -q "activeScreenName" <<<"$h"' _ shell/services/Popups.qml
+check bash -c 'h=$(awk "/function on(Screens|List)Changed\\(\\)/,/^        }/" "$1"); [ -n "$h" ] && grep -Eq "ScreenChoice\\.afterScreensChanged\\(root\\.kind, root\\.screenName, Compositor\\.focusedScreenName, (Quickshell\\.screens|Screens\\.list)\\.map\\(s => s\\.name\\)\\)" <<<"$h" && grep -q "root.close()" <<<"$h" && ! grep -q "activeScreenName" <<<"$h"' _ shell/services/Popups.qml
 
 desc="SearchPanel: the window reads its screen name with a null guard"
 check grep -q 'root.controller.screenName === (modelData ? modelData.name : "")' shell/search/SearchPanel.qml

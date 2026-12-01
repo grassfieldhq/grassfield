@@ -127,6 +127,6 @@ TestCase {
         const pre = overlay.substring(overlay.indexOf("id: prewarm\n"));
         verify(pre.indexOf("asynchronous: true") >= 0 && pre.indexOf("sourceComponent: controlCenter") >= 0, "made in the background");
         verify(pre.indexOf("onLoaded: Qt.callLater(() => prewarm.active = false)") >= 0, "and let go");
-        verify(/id: prewarmDelay[\s\S]{0,200}win\.modelData === Quickshell\.screens\[0\]/.test(overlay), "once, on the first output");
+        verify(/id: prewarmDelay[\s\S]{0,200}win\.modelData === Screens\.list\[0\]/.test(overlay), "once, on the first output");
     }
 }
