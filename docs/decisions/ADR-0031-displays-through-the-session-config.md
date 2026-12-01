@@ -175,6 +175,16 @@ A display switched on at its button while the session is in use, after the back-
 unlock, the displays waking, a hot-plug), not within a minute. Pure rules: `DisplaysFile.recoveryDelayMs(attempts, quiet)` and
 `nudgeDelayMs`, `tests/unit/tst_displaysfile.qml`.
 
+## Amendment (2026-12-01, stability audit 2.2) — one display's rule, not a reload
+The reload did not recover the display either: Hyprland 0.56.2 records a monitor that failed to get a mode as configured
+(`Monitor.cpp` applyMonitorRule) and a reload skips it (`MonitorRuleManager.cpp` ensureMonitorStatus, `COMPARISON_FULL_MATCH`).
+Each attempt (same back-off, same nudges) now applies that display's rule again, alone (`shell/lib/MonitorRecovery.js`): the
+compositor plugin's forced re-apply (`hl.plugin.grassfield.monitors_reapply`, feature `monitor-reapply`: the active rule
+cleared, what Hyprland does when the session comes back from a TTY), else a DPMS cycle of that display (`disable`, then
+`enable` 1.5 s later: a later "on" alone is a no-op). The compositor chooses when the request runs, and acts only on a monitor
+it has on and finds by its exact name (an unknown name in the dpms dispatcher means every monitor). No flash of the other
+displays, no reload. `tests/shell/displays_modeless.sh` (its fake Hyprland no longer recovers the display on a reload).
+
 ## Amendment to ADR-0015 (unified toolbar), Q4(b) channel, and ADR-0031 — where the capabilities file lives
 
 Date: 2026-11-19 · Status: accepted (2026-11 audit, apps-misc H1 / settings-portal (b), round 2)

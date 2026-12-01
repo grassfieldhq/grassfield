@@ -7,6 +7,7 @@ import Quickshell.Io
 import Grassfield.Ui
 import qs.lib
 import "DisplaysFile.js" as DisplaysFile
+import "../lib/MonitorRecovery.js" as MonitorRecovery
 
 // Settings > Displays' link to the compositor (ADR-0031). The shell is the only Grassfield process that talks to Hyprland:
 // - it publishes the monitors (Hyprland's own `monitors` answer, through Quickshell), the backlight and the trial's state in
@@ -69,20 +70,26 @@ Singleton {
 
     // ---- A display on without a mode (DisplaysFile.modeless; the owner's rc6 report: external displays black after sleep until
     // unplugged and plugged back). Hyprland gives up on a monitor that answered no video modes (asleep or switched off when it
-    // was probed) and nothing fires when it powers on: the configuration is read again, after DisplaysFile.recoveryDelayMs, until
-    // every display has a mode (Omarchy's own session does the same with omarchy-hyprland-monitor-watch, which Grassfield's
-    // autostart does not run). While locked the lock refreshes the monitors every second, so a display that gets its mode is
-    // seen at once. The reloads follow a back-off (DisplaysFile.recoveryDelayMs: 3 s doubled up to a minute, eight of them); after
-    // it a reload, which flashes the configuration's blur, window edges, ground, zoom and pointer until the shell's pushes land,
-    // is made only where no one sees it (every 10 minutes while the session is locked or the displays are off: `quiet`) and once
-    // on each nudge (the session unlocked, the displays back on, a display added or removed): audit SC-05, a display switched off
-    // at its button no longer costs a flash a minute all night. Quickshell's plain `monitors`
-    // answer lists every enabled output that is not a mirror, whatever its mode (Hyprland 0.56.2 MonitorState); a mirror
-    // without a mode is only in `monitors all` and is not recovered here (docs/specs/settings.md Known limitations).
+    // was probed) and nothing fires when it powers on: that monitor's rule is applied again, after DisplaysFile.recoveryDelayMs,
+    // until every display has a mode. Not a configuration reload (audit 2.2): Hyprland 0.56.2 records a monitor that failed to
+    // get a mode as configured and a reload skips it (MonitorRuleManager.cpp, COMPARISON_FULL_MATCH), while it flashed the whole
+    // session each time. One monitor at a time instead (../lib/MonitorRecovery.js): the compositor plugin's forced re-apply,
+    // else a DPMS cycle of that monitor; both requests act only on a monitor Hyprland has on (`guarded`: the security process
+    // owns the displays' power, a display it switched off stays off). The monitors are asked for again once a cycle is over
+    // (nothing is announced when a monitor gets its mode that way); while locked the lock refreshes them every second anyway.
+    // The attempts follow a back-off (DisplaysFile.recoveryDelayMs: 3 s doubled up to a minute, eight of them); after it one
+    // is made every 10 minutes while the session is locked or the displays are off (`quiet`) and once on each nudge (the
+    // session unlocked, the displays back on, a display added or removed): a display switched off at its button is not
+    // re-applied every minute all night (audit SC-05). Quickshell's plain `monitors` answer lists every enabled output that is
+    // not a mirror, whatever its mode (Hyprland 0.56.2 MonitorState); a mirror without a mode is only in `monitors all` and is
+    // not recovered here (docs/specs/settings.md Known limitations).
     property var modelessNames: []
     property int recoveryAttempts: 0
-    // Nobody can see a reload: the session is locked or the displays are off (shell.qml binds it from LockClient; ADR-0021:
-    // platform imports lib only).
+    // The monitors whose DPMS cycle waits for its `enable` (MonitorRecovery.enableRequest).
+    property var cycling: []
+    // The Lua requests went unsent once because Hyprland does not run a Lua configuration (said once).
+    property bool noLuaSaid: false
+    // The session is locked or the displays are off (shell.qml binds it from LockClient; ADR-0021: platform imports lib only).
     property bool quiet: false
     onQuietChanged: {
         // Unlocked, or the displays back on: the moment someone looks at a display they may just have switched on.
@@ -103,7 +110,7 @@ Singleton {
         recovery.restart();
     }
 
-    // One reload soon past the back-off (DisplaysFile.nudgeDelayMs), when a display is still without a mode.
+    // One attempt soon past the back-off (DisplaysFile.nudgeDelayMs), when a display is still without a mode.
     function nudge(why: string): void {
         if (root.modelessNames.length === 0)
             return;
@@ -116,21 +123,75 @@ Singleton {
 
     function checkModeless(monitors: var): void {
         const blank = DisplaysFile.modeless(monitors);
-        // The journal hears of a change of state only (on without a mode, a mode again), never of each look or reload: a display
-        // switched off at its button can stay without a mode all night.
+        // The journal hears of a change of state only (on without a mode, a mode again), never of each look or attempt: a
+        // display switched off at its button can stay without a mode all night.
         if (blank.length === 0) {
             if (root.modelessNames.length > 0)
-                console.info("grassfield-shell: displays: " + root.modelessNames.join(", ") + " has a mode again (after " + root.recoveryAttempts + " reloads)");
+                console.info("grassfield-shell: displays: " + root.modelessNames.join(", ") + " has a mode again (after " + root.recoveryAttempts + " re-applies)");
             root.modelessNames = [];
             root.recoveryAttempts = 0;
             recovery.stop();
             return;
         }
         if (root.modelessNames.join(",") !== blank.join(","))
-            console.warn("grassfield-shell: displays: " + blank.join(", ") + " is on without a mode (0x0); the configuration is read again until it has one");
+            console.warn("grassfield-shell: displays: " + blank.join(", ") + " is on without a mode (0x0); its rule is applied again until it has one (compositor plugin, else a DPMS cycle of that display)");
         root.modelessNames = blank;
         if (!recovery.running)
             root.scheduleRecovery();
+    }
+
+    // One attempt on every display without a mode: the forced re-apply or the `disable` of a DPMS cycle now, its `enable` and a
+    // fresh look at the monitors MonitorRecovery.DPMS_CYCLE_MS later. Lua requests only (Hyprland 0.56 runs a Lua
+    // configuration; a hyprlang one would refuse them).
+    function reapply(names: var): void {
+        if (!Hyprland.usingLua) {
+            if (!root.noLuaSaid)
+                console.warn("grassfield-shell: displays: Hyprland does not run a Lua configuration; a display without a mode is not re-applied");
+            root.noLuaSaid = true;
+            return;
+        }
+        // A cycle still waiting for its `enable` ends first: none is ever left without it.
+        if (cycleEnd.running) {
+            cycleEnd.stop();
+            root.endCycle();
+        }
+        const sent = [];
+        for (const name of names) {
+            const request = MonitorRecovery.reapplyRequest(name, true);
+            if (request === "")
+                continue;
+            Hyprland.dispatch(request);
+            sent.push(name);
+        }
+        if (sent.length === 0)
+            return;
+        root.cycling = sent;
+        cycleEnd.restart();
+    }
+
+    function endCycle(): void {
+        for (const name of root.cycling)
+            Hyprland.dispatch(MonitorRecovery.enableRequest(name, true));
+        root.cycling = [];
+        lookAgain.restart();
+    }
+
+    Timer {
+        id: cycleEnd
+        interval: MonitorRecovery.DPMS_CYCLE_MS
+        onTriggered: root.endCycle()
+    }
+
+    // Nothing is announced when a monitor gets its mode this way: once the compositor has had time to apply the rule (the
+    // plugin's re-apply runs at Hyprland's next monitor update; the `enable` is a modeset), the monitors are asked for. Never
+    // while Quickshell's model is empty, which a request would leave empty (see Component.onCompleted).
+    Timer {
+        id: lookAgain
+        interval: MonitorRecovery.LOOK_AGAIN_MS
+        onTriggered: {
+            if (Hyprland.monitors.values.length > 0)
+                Hyprland.refreshMonitors();
+        }
     }
 
     Timer {
@@ -144,9 +205,9 @@ Singleton {
             // A display trial reads the configuration itself (and takes it back): look again after it.
             if (root.running === "") {
                 root.recoveryAttempts++;
-                SessionConfig.reloadQuietly("display without a mode", Tokens.materialBlurAnswerMs);
+                root.reapply(blank);
                 if (root.recoveryAttempts === DisplaysFile.RECOVERY_ATTEMPTS)
-                    console.info("grassfield-shell: displays: " + root.modelessNames.join(", ") + " still without a mode after " + root.recoveryAttempts + " reloads; read again only while locked or the displays are off, and when the session comes back in view");
+                    console.info("grassfield-shell: displays: " + root.modelessNames.join(", ") + " still without a mode after " + root.recoveryAttempts + " re-applies; applied again only while locked or the displays are off, and when the session comes back in view");
             }
             root.scheduleRecovery();
         }
