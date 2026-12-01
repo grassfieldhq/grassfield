@@ -18,10 +18,11 @@ namespace gf::notices {
     enum class Notice : uint8_t {
         AbiMismatch, // the build is for another Hyprland: the plugin refuses itself (degraded mode, C2)
         InitFailed,  // PLUGIN_INIT failed and rolled back: no titlebars
+        Duplicate,   // another copy of the extension already runs in this Hyprland: this one refuses itself (core/Instances.hpp)
         End,         // not a notice: one past the last (the test checks that kAll lists every notice before it)
     };
 
-    inline constexpr std::array kAll = {Notice::AbiMismatch, Notice::InitFailed};
+    inline constexpr std::array kAll = {Notice::AbiMismatch, Notice::InitFailed, Notice::Duplicate};
 
     enum class Lang : uint8_t { En, Fr };
 

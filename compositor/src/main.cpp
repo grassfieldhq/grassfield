@@ -22,6 +22,7 @@
 #include "TopClamp.hpp"
 #include "ToplevelDrag.hpp"
 #include "WindowRim.hpp"
+#include "core/Instances.hpp"
 #include "core/Notices.hpp"
 
 #include <hyprland/src/desktop/state/WindowState.hpp>
@@ -34,10 +35,13 @@
 #include <hyprland/src/plugins/PluginSystem.hpp>
 #include <hyprland/src/render/decorations/DecorationPositioner.hpp>
 
+#include <dlfcn.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -305,7 +309,37 @@ namespace {
             gf::notices::languageFrom(std::getenv("LANGUAGE"), std::getenv("LC_ALL"), std::getenv("LC_MESSAGES"), std::getenv("LANG"));
         notify(std::string{gf::notices::text(notice, lang)}, color, timeMs);
     }
+
+    // The path of another active instance of this plugin in Hyprland's list (core/Instances.hpp), or nullopt. Each library
+    // is asked through its own exported grassfield_compositor_active (dlsym on its handle finds that library's definition, not
+    // this one's); a build without it is judged by its description.
+    std::optional<std::string> otherActiveInstance(HANDLE self) {
+        if (!g_pPluginSystem)
+            return std::nullopt;
+        const auto                           plugins = g_pPluginSystem->getAllPlugins();
+        std::vector<gf::instances::SLoaded> loaded;
+        loaded.reserve(plugins.size());
+        for (const auto* p : plugins) {
+            gf::instances::SLoaded entry{.name = p ? std::string_view{p->m_name} : std::string_view{}, .description = p ? std::string_view{p->m_description} : std::string_view{},
+                                         .self = !p || p->m_handle == self, .active = std::nullopt};
+            if (!entry.self && entry.name == gf::kPluginName && p->m_handle) {
+                using FActive = int (*)();
+                if (auto* fn = reinterpret_cast<FActive>(dlsym(p->m_handle, gf::instances::kActiveSymbol)))
+                    entry.active = fn() != 0;
+            }
+            loaded.push_back(entry);
+        }
+        const auto i = gf::instances::otherActive(loaded, gf::kPluginName);
+        if (!i)
+            return std::nullopt;
+        return plugins[*i]->m_path;
+    }
 } // namespace
+
+// Asked by another copy of this plugin at its PLUGIN_INIT (core/Instances.hpp kActiveSymbol): 1 while this one is active.
+APICALL EXPORT int grassfield_compositor_active() {
+    return gf::state().active ? 1 : 0;
+}
 
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
     return HYPRLAND_API_VERSION;
@@ -327,6 +361,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         // this shows when one is loaded anyway (by hand, or a stamp that lies).
         notify(gf::notices::Notice::AbiMismatch, CHyprColor{1.F, 0.35F, 0.3F, 1.F}, 30000.F);
         info.description += " [inactive: Hyprland version mismatch]";
+        return info;
+    }
+
+    // One instance per Hyprland (audit 2026-11-30, G5): a second copy at another path refuses itself before anything is hooked
+    // (core/Instances.hpp). After the ABI check: Hyprland's plugin list is read through its headers.
+    std::optional<std::string> other;
+    gf::guarded("PLUGIN_INIT instance check", [&] { other = otherActiveInstance(handle); });
+    if (other) {
+        gf::log(Log::ERR, "another instance of {} is active in this Hyprland (loaded from {}): this copy stays inactive", gf::kPluginName, *other);
+        notify(gf::notices::Notice::Duplicate, CHyprColor{1.F, 0.35F, 0.3F, 1.F}, 15000.F);
+        info.description += " [inactive: already loaded]";
         return info;
     }
 

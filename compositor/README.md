@@ -37,6 +37,7 @@ Hyprland plugin for the Grassfield session (master-prompt §5.6):
   global (version 1), so a browser tab torn off follows the pointer, drops back into a tab strip (the dragged window is never
   the drag's target) and tiles like any dragged window; Hyprland's own drag and drop is observed through libwayland's protocol
   logger, never patched; no protocol error rests on the drag's state as the plugin infers it (audit 2026-11-30, 1.2);
+- one instance per Hyprland (FR61): a second copy loaded from another path refuses itself before hooking anything;
 - shell IPC `gfc/1`: capabilities event on Hyprland's socket2, `hl.plugin.grassfield.{hello, minimize,
   restore, config, appmenu, overview, stages, cursor_refresh, overview_focus}()`, `hyprctl grassfield`.
 
