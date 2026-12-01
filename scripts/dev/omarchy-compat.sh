@@ -137,7 +137,8 @@ for th in catppuccin-latte tokyo-night; do
   have "theme $th exists (a default of terminal.lightTheme/darkTheme)" test -d "$omarchy/themes/$th"
 done
 # Omarchy's monitor watcher is not run in the Grassfield session; shell/platform/Displays.qml copies its "display on without a
-# mode" rule (DisplaysFile.modeless) and recovers the same way (a reload with a back-off). A change of the rule is read and ported.
+# mode" rule (DisplaysFile.modeless) and recovers it with a back-off (that display's rule applied again, not a reload: Hyprland 0.56.2
+# skips a monitor it recorded as configured). A change of the rule is read and ported.
 if [[ -e $omarchy/bin/omarchy-hyprland-monitor-modeless ]]; then
   have "omarchy-hyprland-monitor-modeless still decides 'enabled at 0x0' (DisplaysFile.modeless copies it)" has_grep '.disabled != true and (.width == 0 or .height == 0)' "$omarchy/bin/omarchy-hyprland-monitor-modeless"
 else

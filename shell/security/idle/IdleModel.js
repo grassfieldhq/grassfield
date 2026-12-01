@@ -63,6 +63,39 @@ function wakeAtResume(displayOff, locked, sleeping) {
 // fails is retried only once by Hyprland 0.56.2), so the request waits a moment. A monotonic Timer: the time asleep never counts.
 var RESUME_WAKE_MS = 1500;
 
+// ---- Did the displays come back? (audit 2.1 to 2.3; DisplayCheck.qml) ----
+// Hyprland 0.56.2 sets a monitor's DPMS state to "on" before its commit is accepted and retries a failed commit once only
+// (Monitor.cpp setDPMS, commitDPMSState), and a later "on" is ignored (the state is already on): a display that did not come
+// back stayed black until it was unplugged. After every "on" this module sends (a wake, an unlock, a lock being acquired), a
+// display added, and a resume, the displays are checked: each enabled monitor on and with a mode in Hyprland's answer
+// (../../lib/MonitorRecovery.js failing). One that is not gets its rule applied again (the compositor plugin's forced re-apply,
+// else a DPMS cycle of that monitor alone), checked again, at most WAKE_RECOVERIES times; then the check gives up (the journal
+// says so) and the next "on" this module would skip is sent again (`unverified`).
+var WAKE_CHECK_MS = 2000;
+// How long a check waits for Hyprland's answer to its monitor query.
+var CHECK_ANSWER_MS = 1000;
+var WAKE_RECOVERIES = 3;
+// A resume from sleep is checked twice, RESUME_FIRST_CHECK_MS and RESUME_LAST_CHECK_MS after it (nothing else re-initialises an
+// output after a resume, audit 2.3): a display that did not come back gets its rule applied again. Only those: a re-apply is a
+// full modeset of the monitor, a visible blink (the compositor plugin's contract, docs/specs/compositor.md FR60), so a display
+// that came back is never re-applied, and a DisplayPort link whose training failed while Hyprland lists the display on at its
+// size is not seen here (displays that were off at the sleep come back with this module's "on", a modeset already).
+var RESUME_FIRST_CHECK_MS = 2000;
+var RESUME_LAST_CHECK_MS = 8000;
+
+// What a check does with its answer: "skip" (the displays are meant off, or a sleep is under way: nothing is verified or lit),
+// "done" (every display came back), "recover" (some did not: their rules are applied again, then a new check), "give-up" (still
+// not back after WAKE_RECOVERIES attempts). Exact values only: anything but a count of 0 or more failing displays is "skip".
+function wakeCheckStep(failing, attempts, displaysOff, sleeping) {
+    if (displaysOff !== false || sleeping !== false)
+        return "skip";
+    if (typeof failing !== "number" || !isFinite(failing) || failing < 0)
+        return "skip";
+    if (failing === 0)
+        return "done";
+    return typeof attempts === "number" && attempts >= 0 && attempts < WAKE_RECOVERIES ? "recover" : "give-up";
+}
+
 // Display power-off while the session is unlocked (macOS 27 Lock Screen: Turn display off on battery / on power adapter when
 // inactive): the minutes of the power source in use, as seconds; 0 = never. The values arrive read through the contract
 // (integers 0..240); anything else is never: turning the displays off is not what keeps the session safe (the lock is, and it

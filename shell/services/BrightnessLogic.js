@@ -36,6 +36,18 @@ var REPROBE_AFTER_MS = 10 * 60 * 1000;
 var KEY_REPROBE_MS = 30 * 1000;
 // At most this many displays are remembered (the oldest failures go first).
 var MAX_SILENT = 32;
+// The outputs settle before a new display is asked (stability audit 2.4): ddcutil talking to a display while its DisplayPort
+// link is still being trained (a plug, a wake from sleep, a dock waking) is where the "Remote I/O error" lines came from, and
+// can disturb the link. An output that went away is forgotten at once; the new ones are asked once no output was added or
+// removed for SETTLE_MS, or at once when a brightness key asks for one of them (probeEarly).
+var SETTLE_MS = 12000;
+
+// A brightness key while the outputs settle: the active output `name` is asked at once when it is an external connector not
+// asked yet (no entry in `ddc`); anything else waits for the settle.
+function probeEarly(name, ddc) {
+    return typeof name === "string" && !isBuiltIn(name) && !isVirtual(name) && isConnector(name)
+        && !(ddc && Object.prototype.hasOwnProperty.call(ddc, name));
+}
 
 // The shell's own backstop: a run still going this long after it started (the bound plus the kill delay plus a margin) is
 // asked to stop again (TERM to timeout, which passes it to the group); its output stays busy until it has really exited, so

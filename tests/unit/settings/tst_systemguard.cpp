@@ -457,6 +457,16 @@ TEST(DisplayFiles, LinesAreCheckedFieldByField)
     EXPECT_TRUE(isDisplayLine(line(QStringLiteral("desc:") + QString(160, QLatin1Char('x')), QStringLiteral("1x1@1"), QStringLiteral("32768x-32768"), QStringLiteral("4"), QStringLiteral("0"))));
     const QString ok = line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0"));
     EXPECT_TRUE(isDisplayLine(ok));
+    // Stability audit 2.4: one of two identical displays without a serial number is named by its connector, and a mode the
+    // person did not choose is "preferred".
+    EXPECT_TRUE(isDisplayLine(line(QStringLiteral("desc:A"), QStringLiteral("preferred"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0"))));
+    EXPECT_TRUE(isDisplayLine(line(QStringLiteral("output:DP-1"), QStringLiteral("preferred"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0"))));
+    EXPECT_TRUE(isDisplayLine(line(QStringLiteral("output:HDMI-A-2"), QStringLiteral("1920x1080@60.00"), QStringLiteral("1920x0"), QStringLiteral("1.25"), QStringLiteral("0"))));
+    for (const char *key : {"output:", "output:DP-1\"", "output:DP 1", "output:../DP-1", "output:DP-12345", "output:desc:DP-1", "Output:DP-1",
+                            "output:-DP-1"})
+        EXPECT_FALSE(isDisplayLine(line(QString::fromLatin1(key), QStringLiteral("preferred"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")))) << key;
+    for (const char *mode : {"Preferred", "preferred ", "auto", ""})
+        EXPECT_FALSE(isDisplayLine(line(QStringLiteral("output:DP-1"), QString::fromLatin1(mode), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")))) << mode;
     for (const QString &bad : {QStringLiteral("v2") + ok.mid(2), ok + t, ok.left(ok.lastIndexOf(t)), ok + QStringLiteral("\n"),
                                line(QStringLiteral("name:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
                                line(QStringLiteral("desc:"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
@@ -464,7 +474,6 @@ TEST(DisplayFiles, LinesAreCheckedFieldByField)
                                line(QStringLiteral("desc:A\x7f"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
                                line(QStringLiteral("desc:") + QString(161, QLatin1Char('x')), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
                                line(QStringLiteral("desc:") + QString(81, QChar(0xe9)), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
-                               line(QStringLiteral("desc:A"), QStringLiteral("preferred"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
                                line(QStringLiteral("desc:A"), QStringLiteral("99999x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@0"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("0")),

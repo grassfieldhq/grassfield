@@ -59,7 +59,7 @@ reset
   echo "v1${T}name:A${T}1920x1080@60${T}0x0${T}1${T}0"
   echo "v1${T}desc:${T}1920x1080@60${T}0x0${T}1${T}0"
   printf 'v1\tdesc:A\x01B\t1920x1080@60\t0x0\t1\t0\n'
-  echo "v1${T}desc:A${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}desc:A${T}Preferred${T}0x0${T}1${T}0"
   echo "v1${T}desc:A${T}99999x1080@60${T}0x0${T}1${T}0"
   echo "v1${T}desc:A${T}1920x1080@0${T}0x0${T}1${T}0"
   echo "v1${T}desc:A${T}1920x1080@60${T}auto${T}1${T}0"
@@ -87,6 +87,33 @@ problem displays.conf line 12: bad scale
 problem displays.conf line 13: bad scale
 problem displays.conf line 14: bad transform
 problem displays.conf line 15: bad description"
+
+# Stability audit 2.4: two identical displays without a serial number are named by connector (output:<connector>, a Hyprland
+# output name as the kernel names a connector), and a mode the person did not choose is "preferred".
+reset
+{
+  echo "v1${T}output:DP-1${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}output:HDMI-A-2${T}1920x1080@60.00${T}1920x0${T}1.25${T}0"
+  echo "v1${T}desc:BOE 0x0BCA${T}preferred${T}-1440x0${T}2${T}0"
+  echo "v1${T}output:${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}output:DP-1\")${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}output:DP 1${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}output:../DP-1${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}output:DP-12345${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}output:$(printf 'A%.0s' {1..25})-1${T}preferred${T}0x0${T}1${T}0"
+  echo "v1${T}output:desc:DP-1${T}preferred${T}0x0${T}1${T}0"
+} >"$tmp/home/.config/grassfield/displays.conf"
+check "a connector key and the preferred mode are taken, a key that is not a connector name is refused" "$(run 0)" "rule DP-1|preferred|0x0|1|0
+rule HDMI-A-2|1920x1080@60.00|1920x0|1.25|0
+rule desc:BOE 0x0BCA|preferred|-1440x0|2|0
+trial nil
+problem displays.conf line 4: bad description
+problem displays.conf line 5: bad description
+problem displays.conf line 6: bad description
+problem displays.conf line 7: bad description
+problem displays.conf line 8: bad description
+problem displays.conf line 9: bad description
+problem displays.conf line 10: bad description"
 
 reset
 echo "$good1" >"$tmp/home/.config/grassfield/displays.conf"

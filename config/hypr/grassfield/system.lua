@@ -27,9 +27,58 @@ hl.bind("SUPER + CTRL + ESCAPE", capture("stop"), { description = "Stop the scre
 
 -- Lid (macOS: closing the lid with an external display keeps the Mac running on that display; without one it sleeps and
 -- the screen is locked first). logind decides about suspend; the script locks, and turns the laptop panel off while the lid
--- is closed with an external display. The monitor events reconcile after hot-plug.
+-- is closed with an external display. The monitor events reconcile after hot-plug, and so does every configuration reload.
 local lid = "/usr/lib/grassfield/grassfield-lid"
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(lid .. " closed"), { locked = true })
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(lid .. " opened"), { locked = true })
 hl.on("monitor.added", function() hl.exec_cmd(lid .. " reconcile") end)
 hl.on("monitor.removed", function() hl.exec_cmd(lid .. " reconcile") end)
+hl.on("config.reloaded", function() hl.exec_cmd(lid .. " reconcile") end)
+
+-- Clamshell mode across a configuration reload (audit G4): a reload (Settings > Displays, Mouse, Keyboard, a theme change)
+-- drops the rule grassfield-lid added at run time, and the laptop panel came back on with the lid closed. The script's marker
+-- ($XDG_RUNTIME_DIR/grassfield-lid-internal-off) names the panel while it is off; each parse keeps it off here, after the
+-- user's monitors.lua and Settings' rules, so the panel never lights up between the reload and the script's next look. Only
+-- while another display is up: a marker left behind must never leave the computer without a screen (at the session's
+-- first parse no display is up yet: the script switches the panel off at the first monitor event, as before).
+local M = {}
+
+function M.marked_panel()
+  local run = os.getenv("XDG_RUNTIME_DIR")
+  if not run or run == "" then
+    return nil
+  end
+  local f = io.open(run .. "/grassfield-lid-internal-off", "r")
+  if not f then
+    return nil
+  end
+  local name = (f:read(64) or ""):match("^([%w%-]+)\n?$")
+  f:close()
+  if name and (name:match("^eDP%-%w+$") or name:match("^LVDS%-%w+$") or name:match("^DSI%-%w+$")) then
+    return name
+  end
+  return nil
+end
+
+function M.another_display(panel)
+  local ok, monitors = pcall(hl.get_monitors)
+  if not ok or type(monitors) ~= "table" then
+    return false
+  end
+  for _, m in ipairs(monitors) do
+    local ok_name, name = pcall(function() return m.name end)
+    if ok_name and type(name) == "string" and name ~= "" and name ~= panel then
+      return true
+    end
+  end
+  return false
+end
+
+M.panel_off = M.marked_panel()
+if M.panel_off and M.another_display(M.panel_off) then
+  hl.monitor({ output = M.panel_off, disabled = true })
+else
+  M.panel_off = nil
+end
+
+return M
