@@ -18,6 +18,9 @@
 #include "navlogic.h"
 #include "textrender.h"
 
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+
 #include <KIO/CopyJob>
 
 #include <cstdio>
@@ -127,6 +130,16 @@ int main(int argc, char *argv[])
         const QUrl url = NavLogic::canonicalUrl(QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile));
         if (url.isValid())
             urls << url;
+    }
+
+    // KIO's trash change notifier (kded6's trashdirnotify module, package kded): it tells every KIO listing of trash:/, in Files
+    // and in any other KDE application, that a trash folder changed, whoever changed it (gio, a GTK application). Outside Plasma
+    // nothing starts kded6; it is D-Bus activatable (org.kde.kded6), so Files asks the bus to start it, without waiting for the
+    // answer (audit 2026-11-30, 3.2). Files keeps its own watch of the trash folders too (PlacesModel), so nothing here depends
+    // on it. Never from a dev session: its bus is the owner's.
+    if (!grassfield::apps::runmode::dev()) {
+        if (QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface())
+            bus->asyncCall(QStringLiteral("StartServiceByName"), QStringLiteral("org.kde.kded6"), 0u);
     }
 
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
