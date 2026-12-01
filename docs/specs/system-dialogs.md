@@ -1163,9 +1163,11 @@ apply to every app.
 - AP2b the backend's unit clears `GTK_USE_PORTAL` and `QT_QPA_PLATFORMTHEME`, and `grassfield-shell.service` clears
   `GTK_USE_PORTAL`, so neither waits on the portal at start (ADR-0035 D-4); the shell gives `GTK_USE_PORTAL=1` back to every
   app it starts when `env-grassfield` recorded `GRASSFIELD_APPS_GTK_USE_PORTAL=1` (`Mode.appsGtkPortal`, decision 2b-12).
-  `autostart.lua` starts the backend without waiting for it, and its unit gives a start 5 s; the frontend's unit wants the
-  backend and starts after it (packaged drop-in, decision 2b-14), since the frontend makes its backend proxies once, when it
-  starts.
+  `autostart.lua` starts the backend without waiting for it, and its unit gives a start 30 s (5 s until the stability audit
+  of 2026-11-30, G5: a busy login timed out a backend that was only slow, and the frontend left it out for the session); the
+  frontend's unit wants the backend and starts after it (packaged drop-in, decision 2b-14), since the frontend makes its
+  backend proxies once, when it starts, and the drop-in first waits, 20 s at most, while the backend is still activating (a
+  restart after a failed start, which no start job orders); a backend that runs, is skipped or gave up is not waited for.
 - AP3 `env-grassfield`, when the routing file is readable: `/usr/share/grassfield/xdg` first in `XDG_DATA_DIRS` (once, the
   list or its default kept), `GTK_USE_PORTAL=1`, and `portals` added once to `GDK_DEBUG` (plain GTK 4 apps outside a sandbox
   read the portal only with it; decision 2b-1); never `GTK_THEME`.

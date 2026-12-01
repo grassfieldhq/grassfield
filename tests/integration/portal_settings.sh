@@ -71,6 +71,28 @@ check bash -c 'grep -q "cmake --install \"\$srcdir/portal-settings-build\"" "$1"
 dropin=$pk/systemd/xdg-desktop-portal.service.d/10-grassfield.conf
 desc="the frontend's unit only gains grassfield-portal-config before it starts (no ExecStart, Environment or other change of what the frontend and the apps it launches get)"
 check bash -c 'grep -qx "ExecStartPre=-/usr/lib/grassfield/grassfield-portal-config" "$1" && ! grep -Eq "^(ExecStart|Environment|EnvironmentFile|PassEnvironment|UnsetEnvironment|WorkingDirectory)=" "$1" && [[ -x "$2" ]]' _ "$dropin" "$pk/bin/grassfield-portal-config"
+# Stability audit of 2026-11-30, G5: a slow login must not leave the backend out of the frontend for the session.
+desc="G5: the backend's start may take 20 to 90 s (the first bound of 5 s cut a backend slow to load on a busy login)"
+check bash -c 't=$(sed -n "s/^TimeoutStartSec=\([0-9]*\)$/\1/p" "$1"); [[ -n $t ]] && ((t >= 20 && t <= 90))' _ "$unit"
+# The frontend's wait for a backend that is starting again: its ExecStartPre line, run by sh as systemd would (`$$` is `$`),
+# against a systemctl that answers the states the case wants and a sleep that returns at once (the count of questions is the
+# measure of the wait: 40 at most, 0.5 s each).
+waitline=$(sed -n "s|^ExecStartPre=-/bin/sh -c '\(.*\)'$|\1|p" "$dropin" | sed 's/\$\$/$/g')
+mkdir -p "$tmp/waitbin"
+printf '#!/bin/sh\necho "$*" >>"$WAIT_LOG"\nn=$(wc -l <"$WAIT_LOG")\nif [ "$n" -le "$WAIT_ACTIVATING" ]; then echo activating; else echo "$WAIT_THEN"; fi\n' >"$tmp/waitbin/systemctl"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/waitbin/sleep"
+chmod +x "$tmp/waitbin/systemctl" "$tmp/waitbin/sleep"
+waitrun() { # <answers "activating" this many times> <then this state>: prints how many times systemd was asked
+  rm -f "$tmp/wait.log"; : >"$tmp/wait.log"
+  env -i PATH="$tmp/waitbin:/usr/bin:/bin" WAIT_LOG="$tmp/wait.log" WAIT_ACTIVATING="$1" WAIT_THEN="$2" timeout 10 sh -c "$waitline" >/dev/null 2>&1
+  wc -l <"$tmp/wait.log" | tr -d ' '
+}
+desc="G5: the frontend waits while the backend is activating (a restart after a failed start), and starts once it runs"
+check bash -c '[[ -n $1 && $(grep -c "^ExecStartPre=" "$2") == 2 && $(grep -n "^ExecStartPre=" "$2" | head -n 1) == *"/bin/sh -c"* ]] && [[ $3 == 4 ]] && grep -qx -- "--user show --property=ActiveState --value grassfield-portal-settings.service" "$4"' _ "$waitline" "$dropin" "$(waitrun 3 active)" "$tmp/wait.log"
+desc="G5: a backend that runs, is skipped (inactive, the Omarchy session) or gave up (failed) is not waited for"
+check bash -c '[[ $1 == 1 && $2 == 1 && $3 == 1 ]]' _ "$(waitrun 0 active)" "$(waitrun 0 inactive)" "$(waitrun 0 failed)"
+desc="G5: the wait is bounded: 40 questions half a second apart (20 s) for a backend that stays activating"
+check test "$(waitrun 1000 active)" = 40
 desc="the session names Grassfield first in XDG_CURRENT_DESKTOP, after Omarchy's envs.lua, keeping Hyprland, and only in session.lua (the Omarchy session never loads it)"
 check bash -c 'n=$(grep -n "require(\"grassfield.omarchy\")" "$1" | head -n 1 | cut -d: -f1); m=$(grep -n "^hl.env(\"XDG_CURRENT_DESKTOP\", \"Grassfield:Hyprland\")$" "$1" | cut -d: -f1); [[ -n $n && -n $m && $m -gt $n ]]' _ "$root/config/hypr/session.lua"
 if command -v systemd-analyze >/dev/null && [[ -r /usr/lib/systemd/user/xdg-desktop-portal.service ]]; then
