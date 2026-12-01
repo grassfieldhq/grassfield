@@ -79,3 +79,20 @@ function recordPath(runtimeDir) {
     var dir = String(runtimeDir || "");
     return dir !== "" && dir.charAt(0) === "/" ? dir + "/grassfield-shell-health" : "";
 }
+
+// The liveness beat (ShellHealth.qml; read by packaging/bin/grassfield-shell-watchdog, which judges a shell after 80 s without
+// one): rewritten this often, as "<pid> <sequence>" in $XDG_RUNTIME_DIR/grassfield-shell-beat.
+var BEAT_MS = 3000;
+
+function beatPath(runtimeDir) {
+    var dir = String(runtimeDir || "");
+    return dir !== "" && dir.charAt(0) === "/" ? dir + "/grassfield-shell-beat" : "";
+}
+
+// "<pid> <sequence>", or "" when either is not a positive whole number.
+function beatLine(pid, sequence) {
+    var ok = function (n) {
+        return typeof n === "number" && isFinite(n) && Math.floor(n) === n && n > 0;
+    };
+    return ok(pid) && ok(sequence) ? pid + " " + sequence : "";
+}

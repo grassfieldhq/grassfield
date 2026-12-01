@@ -3,7 +3,8 @@
 # the sleep inhibitor run in the security process (grassfield-security.service), so every check below about "the process
 # that locks" is about that unit, and the UI's unit (grassfield-shell.service) keeps only its restart and the failure counter.
 #   gate     packaging/systemd/sleep-lock-gate (ExecCondition of Omarchy's omarchy-sleep-lock.service) skips Omarchy's
-#            unit only in the Grassfield session while grassfield-security is up (active/running); it runs in the Omarchy
+#            unit only in the Grassfield session while grassfield-security is up (active/running) and beating (its lock
+#            state rewritten within 10 s: a hung process keeps its inhibitor and locks nothing, audit G2); it runs in the Omarchy
 #            session and whenever grassfield-security is starting, waiting to restart after a crash (activating/auto-restart),
 #            stopped, failed or unknown (a stub systemctl answers); the UI's state is never asked
 #   drop-in  10-grassfield.conf uses the gate and no longer disables Omarchy's unit unconditionally
@@ -40,13 +41,23 @@ case "$*" in
 esac
 SH
 chmod +x "$tmp/bin/systemctl"
+# The security process's beat (audit G2): its lock state, rewritten every 2 s; the gate's runtime directory holds a fresh one
+# (named "default": no instance, no display in these cases) unless a case says otherwise.
+mkdir -p "$tmp/gaterun"
+beat() { touch "$tmp/gaterun/grassfield-lock-state-default"; }
 gate() { # <GRASSFIELD_SESSION or -> <ActiveState> <SubState> -> prints the gate's exit code
   local session=$1 rc=0
+  beat
   if [[ $session == - ]]; then
-    env -i PATH="$tmp/bin:/usr/bin:/bin" STUB_STATE="$2" STUB_SUBSTATE="$3" sh packaging/systemd/sleep-lock-gate || rc=$?
+    env -i PATH="$tmp/bin:/usr/bin:/bin" STUB_STATE="$2" STUB_SUBSTATE="$3" XDG_RUNTIME_DIR="$tmp/gaterun" sh packaging/systemd/sleep-lock-gate || rc=$?
   else
-    env -i PATH="$tmp/bin:/usr/bin:/bin" STUB_STATE="$2" STUB_SUBSTATE="$3" GRASSFIELD_SESSION="$session" sh packaging/systemd/sleep-lock-gate || rc=$?
+    env -i PATH="$tmp/bin:/usr/bin:/bin" STUB_STATE="$2" STUB_SUBSTATE="$3" XDG_RUNTIME_DIR="$tmp/gaterun" GRASSFIELD_SESSION="$session" sh packaging/systemd/sleep-lock-gate || rc=$?
   fi
+  echo "$rc"
+}
+bgate() { # [VAR=value...]: the gate with the security process active/running and the beat as the case leaves it
+  local rc=0
+  env -i PATH="$tmp/bin:/usr/bin:/bin" STUB_STATE=active STUB_SUBSTATE=running XDG_RUNTIME_DIR="$tmp/gaterun" GRASSFIELD_SESSION=1 "$@" sh packaging/systemd/sleep-lock-gate || rc=$?
   echo "$rc"
 }
 # GF-081 / D-12: the only "session ending" signal is "the compositor is gone" (its Wayland socket or its Hyprland instance
@@ -71,6 +82,7 @@ rm -rf "$tmp/run/wayland-gone" "$tmp/run/hypr/sig-gone"
 [[ $(cgate failed wayland-gone - unset-runtime) == 0 ]] && pass "gate: undecidable (relative display, no XDG_RUNTIME_DIR) -> runs" || bad "gate: undecidable (no runtime dir) did not run"
 [[ $(cgate failed "$tmp/run/wayland-live" -) == 0 ]] && pass "gate: absolute WAYLAND_DISPLAY that exists -> runs" || bad "gate: absolute live path did not run"
 [[ $(cgate failed "$tmp/run/wayland-gone" -) == 1 ]] && pass "gate: absolute WAYLAND_DISPLAY that is gone -> skipped" || bad "gate: absolute gone path not skipped"
+touch "$tmp/run/grassfield-lock-state-sig-live"
 [[ $(cgate active wayland-live sig-live) == 1 ]] && pass "gate: security process active/running with the compositor live -> skipped (it holds its own inhibitor)" || bad "gate: running security process not skipped"
 grep -v '^[[:space:]]*#' packaging/systemd/sleep-lock-gate | grep -q "grassfield-shell" && bad "gate: asks the UI's unit (the sleep question is the security process's alone since S2)" \
   || pass "gate: keyed on grassfield-security alone, never on the UI's grassfield-shell (S2)"
@@ -101,6 +113,33 @@ mkdir -p "$tmp/run/hypr/stale-1" "$tmp/run/hypr/stale-2"
 [[ $(cgate failed wayland-live sig-gone) == 1 ]] && pass "gate: stale instance directories of other sessions do not count: the session's own instance is absent -> skipped" || bad "gate: stale directories counted as this session"
 [[ $(cgate failed wayland-live stale-1) == 0 ]] && pass "gate: the session's own instance directory is the one checked (present -> runs)" || bad "gate: own instance directory ignored"
 if grep -v '^[[:space:]]*#' packaging/systemd/sleep-lock-gate | grep -q "graphical-session.target"; then bad "gate: reads the session target (it reads inactive at login)"; else pass "gate: never reads graphical-session.target"; fi
+# Audit G1 (2026-11-30): a compositor that crashed leaves its instance directory and its request socket behind, with nothing
+# listening. session-gone tries that socket once: "connection refused" is gone for certain; a socket that accepts, a file that
+# is not a socket, or a link decides nothing (the lock is armed). Real Unix sockets, in a short directory (107 bytes at most).
+sgdir=$(mktemp -d /tmp/gfsg.XXXXXX)
+mkdir -p "$sgdir/hypr/sig-dead" "$sgdir/hypr/sig-up" "$sgdir/hypr/sig-file" "$sgdir/hypr/sig-link"
+: >"$sgdir/wayland-live"
+python3 -I -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$sgdir/hypr/sig-dead/.socket.sock"
+python3 -I -c '
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX)
+s.bind(sys.argv[1])
+s.listen(1)
+open(sys.argv[1] + ".ready", "w").close()
+time.sleep(60)
+' "$sgdir/hypr/sig-up/.socket.sock" &
+sgpid=$!
+for _ in $(seq 1 50); do [[ -e $sgdir/hypr/sig-up/.socket.sock.ready ]] && break; sleep 0.1; done
+: >"$sgdir/hypr/sig-file/.socket.sock"
+ln -s "$sgdir/hypr/sig-dead/.socket.sock" "$sgdir/hypr/sig-link/.socket.sock"
+sggate() { local rc=0; env -i PATH="$tmp/bin:/usr/bin:/bin" STUB_STATE=failed STUB_SUBSTATE=failed GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR="$sgdir" WAYLAND_DISPLAY=wayland-live HYPRLAND_INSTANCE_SIGNATURE="$1" sh packaging/systemd/sleep-lock-gate || rc=$?; echo "$rc"; }
+[[ $(sggate sig-dead) == 1 ]] && pass "gate: G1, the instance's request socket refuses connections (a crashed compositor's socket left behind) -> skipped" || bad "gate: a refused request socket not read as gone"
+[[ $(sggate sig-up) == 0 ]] && pass "gate: G1, the instance's request socket accepts a connection -> runs" || bad "gate: a listening request socket read as gone"
+[[ $(sggate sig-file) == 0 ]] && pass "gate: G1, a file that is not a socket at the request socket's path -> runs (undecidable)" || bad "gate: a plain file read as a refused socket"
+[[ $(sggate sig-link) == 0 ]] && pass "gate: G1, a link at the request socket's path (even to a dead socket) -> runs (undecidable)" || bad "gate: a link followed to a refused socket"
+kill "$sgpid" 2>/dev/null || true
+wait "$sgpid" 2>/dev/null || true
+rm -rf "$sgdir"
 [[ $(gate 1 active running) == 1 ]] && pass "gate: Grassfield session, grassfield-security active/running -> Omarchy's unit skipped" \
   || bad "gate: Grassfield session, grassfield-security active/running -> not skipped"
 # N1: after a crash the shell is activating/auto-restart, then activating/start: no Grassfield inhibitor exists then.
@@ -111,6 +150,26 @@ for pair in "activating auto-restart" "activating start" "active exited" "reload
     || bad "gate: Grassfield session, grassfield-security '$pair' -> skipped"
 done
 [[ $(gate 1 "" "") == 0 ]] && pass "gate: Grassfield session, no answer -> Omarchy's unit runs" || bad "gate: no answer -> skipped"
+# Audit G2: active/running is not enough: a hung security process keeps its inhibitor and locks nothing before a sleep.
+b=$tmp/gaterun/grassfield-lock-state-default
+rm -f "$b"
+[[ $(bgate) == 0 ]] && pass "gate: G2, security process active/running with no beat yet (starting, or never wrote one) -> Omarchy's unit runs" || bad "gate: no beat -> skipped"
+touch -d "@$(($(date +%s) - 30))" "$b"
+[[ $(bgate) == 0 ]] && pass "gate: G2, security process active/running whose beat is 30 s old (hung) -> Omarchy's unit runs" || bad "gate: stale beat -> skipped"
+touch -d "@$(($(date +%s) - 5))" "$b"
+[[ $(bgate) == 1 ]] && pass "gate: G2, a beat 5 s old (within 10 s) -> skipped" || bad "gate: a recent beat -> runs"
+touch -d "@$(($(date +%s) + 60))" "$b"
+[[ $(bgate) == 0 ]] && pass "gate: G2, a beat from the future (a clock step: undecidable) -> Omarchy's unit runs" || bad "gate: future beat -> skipped"
+rm -f "$b"; touch "$tmp/gaterun/elsewhere"; ln -s "$tmp/gaterun/elsewhere" "$b"
+[[ $(bgate) == 0 ]] && pass "gate: G2, a link at the beat's path is not a beat -> Omarchy's unit runs" || bad "gate: a linked beat -> skipped"
+rm -f "$b"
+[[ $(bgate XDG_RUNTIME_DIR=) == 0 ]] && pass "gate: G2, no runtime directory (the beat cannot be found) -> Omarchy's unit runs" || bad "gate: no runtime dir -> skipped"
+touch "$tmp/gaterun/grassfield-lock-state-wl_1"
+[[ $(bgate WAYLAND_DISPLAY="wl:1") == 1 ]] && pass "gate: G2, without an instance the beat is named after the display, odd characters made _ (LockState.fileName)" || bad "gate: the display's beat not found"
+touch "$tmp/gaterun/grassfield-lock-state-sig_x"
+[[ $(bgate HYPRLAND_INSTANCE_SIGNATURE="sig x" WAYLAND_DISPLAY=wl-9) == 1 ]] && pass "gate: G2, the instance names the beat before the display" || bad "gate: the instance's beat not found"
+grep -q 'return "grassfield-lock-state-" + id;' shell/lib/LockState.js && grep -q 'beat=$XDG_RUNTIME_DIR/grassfield-lock-state-$id' packaging/systemd/sleep-lock-gate \
+  && pass "gate: G2, reads the file the security process writes (LockState.fileName)" || bad "gate: the beat's name drifted from LockState.fileName"
 for session in - 0 ""; do
   [[ $(gate "$session" active running) == 0 ]] && pass "gate: not the Grassfield session (GRASSFIELD_SESSION '$session') -> Omarchy's unit runs" \
     || bad "gate: GRASSFIELD_SESSION '$session' -> skipped"

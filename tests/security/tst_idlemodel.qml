@@ -164,6 +164,47 @@ TestCase {
         compare(IdleModel.prepareForSleep("Monitoring signals on object /org/freedesktop/login1"), null);
     }
 
+    // Stability audit of 2026-11-30, G5: a resume the watcher missed is read from logind's PreparingForSleep; the inhibitor
+    // is checked while awake.
+    function test_resumeMissed() {
+        compare(IdleModel.preparingForSleep("b true\n"), true);
+        compare(IdleModel.preparingForSleep("b false"), false);
+        for (const unreadable of ["", "b", "b maybe", "t 5000000", "b false x", "true", undefined, null, "Failed to get property"])
+            compare(IdleModel.preparingForSleep(unreadable), null, String(unreadable));
+        compare(IdleModel.resumeReads(0, false), 1);
+        compare(IdleModel.resumeReads(1, false), 2);
+        compare(IdleModel.resumeReads(1, true), 0, "logind still prepares: start again");
+        compare(IdleModel.resumeReads(1, null), 0, "an unreadable answer starts again");
+        compare(IdleModel.resumeReads(-3, false), 1);
+        compare(IdleModel.resumeReads("x", false), 1);
+        compare(IdleModel.RESUME_CONFIRM_READS, 2, "two answers: a PrepareForSleep(false) on its way is read first");
+        verify(!IdleModel.resumeMissed(true, 1));
+        verify(IdleModel.resumeMissed(true, 2));
+        verify(!IdleModel.resumeMissed(false, 5), "not sleeping: nothing to handle");
+        verify(!IdleModel.resumeMissed("true", 5), "exact values only");
+        verify(IdleModel.RESUME_CHECK_MS >= 1000 && IdleModel.RESUME_CHECK_MS <= 10000, "a resume is handled within seconds");
+        verify(IdleModel.inhibitorMissing(false, false, false, false), "awake, not held, no retry: missing");
+        verify(!IdleModel.inhibitorMissing(true, false, false, false), "never in a dev session");
+        verify(!IdleModel.inhibitorMissing(false, true, false, false), "released for a sleep: not missing");
+        verify(!IdleModel.inhibitorMissing(false, false, true, false), "held");
+        verify(!IdleModel.inhibitorMissing(false, false, false, true), "a retry is pending");
+        verify(!IdleModel.inhibitorMissing(undefined, false, false, false), "exact values only");
+    }
+
+    function test_resumeMissedWiring() {
+        const inhibitor = read("../../shell/security/idle/SleepInhibitor.qml");
+        // The check runs only while `sleeping`, asks logind's PreparingForSleep, and handles the resume through afterResume.
+        verify(/id: resumeCheck\s*interval: IdleModel\.RESUME_CHECK_MS\s*repeat: true\s*running: root\.sleeping\s/.test(inhibitor), "resumeCheck");
+        verify(/command: \["busctl", "get-property", "org\.freedesktop\.login1", "\/org\/freedesktop\/login1", "org\.freedesktop\.login1\.Manager", "PreparingForSleep"\]/.test(inhibitor));
+        const read_ = /function preparingRead\(text: string\): void \{([\s\S]*?)\n    \}/.exec(inhibitor);
+        verify(read_ !== null, "preparingRead");
+        verify(/IdleModel\.resumeReads\(root\.resumeFalseReads, IdleModel\.preparingForSleep\(text\)\)/.test(read_[1]));
+        verify(/if \(!IdleModel\.resumeMissed\(root\.sleeping, root\.resumeFalseReads\)\)\s*return;[\s\S]*afterResume\(\);\s*$/.test(read_[1]), read_[1]);
+        compare(inhibitor.split("\n").filter(l => /^\s*afterResume\(\);$/.test(l)).length, 2, "afterResume: the watcher's signal and the missed resume");
+        // While awake: the inhibitor is taken again when it is neither held nor being retried.
+        verify(/interval: IdleModel\.INHIBITOR_CHECK_MS\s*repeat: true\s*running: !root\.dev\s*onTriggered: \{\s*if \(!IdleModel\.inhibitorMissing\(root\.dev, root\.sleeping, inhibitor\.running, inhibitorRestart\.running\)\)\s*return;\s*console\.warn\([^\n]*\);\s*root\.take\(\);/.test(inhibitor));
+    }
+
     // ADR-0040 IQ-T4 A: when a display that turned off for inactivity locks the session.
     function test_requireAfterDisplayOffMs() {
         compare(IdleModel.requireAfterDisplayOffMs("immediately"), 0);

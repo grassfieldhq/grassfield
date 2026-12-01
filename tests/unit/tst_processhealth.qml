@@ -59,4 +59,21 @@ TestCase {
         compare(Health.recordPath(""), "");
         compare(Health.recordPath("x"), "");
     }
+
+    // The liveness beat the probe reads (ADR-0041 step 6a, amended 2026-12-01; audit 4.4).
+    function test_beat() {
+        compare(Health.beatPath("/run/user/1000"), "/run/user/1000/grassfield-shell-beat");
+        compare(Health.beatPath(""), "");
+        compare(Health.beatPath(undefined), "");
+        compare(Health.beatPath("run/user"), "");
+        compare(Health.beatLine(4242, 1), "4242 1");
+        compare(Health.beatLine(4242, 9007199254740991), "4242 9007199254740991");
+        compare(Health.beatLine(0, 1), "");
+        compare(Health.beatLine(4242, 0), "");
+        compare(Health.beatLine(4242.5, 1), "");
+        compare(Health.beatLine("4242", 1), "");
+        compare(Health.beatLine(4242, NaN), "");
+        // Far inside the probe's 80 s: a beat stretched several times by late frames still lands.
+        verify(Health.BEAT_MS > 0 && Health.BEAT_MS <= 5000, String(Health.BEAT_MS));
+    }
 }

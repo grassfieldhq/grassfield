@@ -3,7 +3,12 @@ Name=Grassfield
 Name[fr]=Grassfield
 Comment=Grassfield Desktop on Hyprland, built for Omarchy
 Comment[fr]=Bureau Grassfield sur Hyprland, conçu pour Omarchy
-Exec=uwsm start -e -D Hyprland:Grassfield -N Grassfield -C "Grassfield Desktop" -- start-hyprland -- --config /usr/share/grassfield/hypr/session.lua
+# Hyprland itself is the compositor uwsm supervises, never start-hyprland (ADR-0041 "A compositor crash ends the session"):
+# after a crash start-hyprland starts Hyprland again with --safe-mode, which ignores --config and loads Hyprland's sample
+# recovery config (no Grassfield), and with --locked when the session was locked, a lock no client may take back
+# (misc.allow_session_lock_restore is Grassfield's). Here a crash ends the compositor's unit and with it the session: back to
+# the login screen, and a new session logs in with a password.
+Exec=uwsm start -e -D Hyprland:Grassfield -N Grassfield -C "Grassfield Desktop" -- Hyprland --config /usr/share/grassfield/hypr/session.lua
 TryExec=uwsm
 DesktopNames=Hyprland;Grassfield
 Type=Application
