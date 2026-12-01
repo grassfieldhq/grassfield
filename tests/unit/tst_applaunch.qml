@@ -95,8 +95,9 @@ TestCase {
             compare(AppLaunch.emptyTrashArgv(true, bad), null, "accepted: " + bad);
     }
 
-    function test_emptyTrashRealSessionUsesGio() {
-        compare(AppLaunch.emptyTrashArgv(false, "/w/.dev/apps-home").join(" "), "gio trash --empty");
+    // KIO's own command (audit 2026-11-30, 3.6): it records the Trash as empty and tells the open listings, and fails visibly.
+    function test_emptyTrashRealSessionUsesKio() {
+        compare(AppLaunch.emptyTrashArgv(false, "/w/.dev/apps-home").join(" "), "ktrash6 --empty");
     }
 
     function test_folderAwareArgv() {

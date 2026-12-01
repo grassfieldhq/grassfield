@@ -15,7 +15,15 @@
 #include "windowchrome.h"
 #include "appicons.h"
 #include "imageproviders.h"
+#include "navlogic.h"
 #include "textrender.h"
+
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+
+#include <KIO/CopyJob>
+
+#include <cstdio>
 
 #ifndef GRASSFIELD_FILES_QML_DIR
 #define GRASSFIELD_FILES_QML_DIR "/usr/share/grassfield/files/qml"
@@ -54,6 +62,35 @@ int main(int argc, char *argv[])
         }
         return 0;
     }
+    // The desktop's Move to Trash (ADR-0022: the desktop's file operations are Files operations): KIO's trash, which keeps
+    // KIO's record of the Trash and tells every open listing of it (gio trash did neither; audit 2026-11-30, 3.2). One process
+    // per operation, no window, nothing asked: `--trash -- PATH...` (absolute paths). Exit status 0 when every item went to
+    // the Trash, 1 when the job failed (its error on stderr), 2 for a usage error.
+    if (argc >= 2 && qstrcmp(argv[1], "--trash") == 0) {
+        QCoreApplication core(argc, argv);
+        QStringList paths = core.arguments().mid(2);
+        if (!paths.isEmpty() && paths.constFirst() == QLatin1String("--"))
+            paths.removeFirst();
+        QList<QUrl> urls;
+        for (const QString &path : std::as_const(paths)) {
+            if (!path.startsWith(QLatin1Char('/'))) {
+                std::fprintf(stderr, "grassfield-files: --trash takes absolute paths\n");
+                return 2;
+            }
+            urls << QUrl::fromLocalFile(path);
+        }
+        if (urls.isEmpty()) {
+            std::fprintf(stderr, "usage: grassfield-files --trash -- PATH...\n");
+            return 2;
+        }
+        KIO::CopyJob *job = KIO::trash(urls, KIO::HideProgressInfo);
+        job->setUiDelegate(nullptr);
+        if (!job->exec()) {
+            std::fprintf(stderr, "grassfield-files: %s\n", qUtf8Printable(job->errorString()));
+            return 1;
+        }
+        return 0;
+    }
     // QApplication (not QGuiApplication): KIO's widgets library (KDirLister, its job delegate class) expects one; its
     // dialogs are not used (Grassfield's sheets, ADR-0035 D-12 a, src/kioprompts.h).
     QApplication app(argc, argv);
@@ -89,9 +126,20 @@ int main(int argc, char *argv[])
     QList<QUrl> urls;
     const QStringList args = parser.positionalArguments();
     for (const QString &arg : args) {
-        const QUrl url = QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile);
+        // trash:/// (the Dock, gio) is listed as trash:/, the address kio_trash announces its changes under (NavLogic).
+        const QUrl url = NavLogic::canonicalUrl(QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile));
         if (url.isValid())
             urls << url;
+    }
+
+    // KIO's trash change notifier (kded6's trashdirnotify module, package kded): it tells every KIO listing of trash:/, in Files
+    // and in any other KDE application, that a trash folder changed, whoever changed it (gio, a GTK application). Outside Plasma
+    // nothing starts kded6; it is D-Bus activatable (org.kde.kded6), so Files asks the bus to start it, without waiting for the
+    // answer (audit 2026-11-30, 3.2). Files keeps its own watch of the trash folders too (PlacesModel), so nothing here depends
+    // on it. Never from a dev session: its bus is the owner's.
+    if (!grassfield::apps::runmode::dev()) {
+        if (QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface())
+            bus->asyncCall(QStringLiteral("StartServiceByName"), QStringLiteral("org.kde.kded6"), 0u);
     }
 
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the

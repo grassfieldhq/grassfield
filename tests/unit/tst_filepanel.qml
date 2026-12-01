@@ -267,6 +267,9 @@ TestCase {
         function sameUrl(a: url, b: url): bool {
             return String(a) === String(b);
         }
+        function canonicalUrl(target: url): url {
+            return target;
+        }
         // Search, the Go menu and the file commands (ADR-0027, FP-75..FP-79): nothing searched or remembered here.
         property var savedSearches: []
         property var recentFolders: []

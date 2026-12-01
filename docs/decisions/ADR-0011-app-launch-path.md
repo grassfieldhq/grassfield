@@ -56,7 +56,8 @@ macOS model, where the Dock quitting never quits an app.
   `.dev/apps-home/data/Trash/files` as a plain directory (`gio open <path>`), never `trash:///` (served by the
   owner's gvfsd-trash). Grassfield Files (which inherits `GRASSFIELD_DEV=1`) hides its Trash sidebar entry, does not
   open the KIO `trash:/` listing and makes Empty Trash a no-op in dev (simplest safe option; no isolated Trash
-  location in Files). Real sessions keep `trash:///` and the Trash place unchanged.
+  location in Files). Real sessions keep the Trash place, and the Dock Trash tile opens `trash:/` there (it opened
+  `trash:///` until the audit of 2026-11-30: Files lists both as `trash:/`, the address KIO announces changes under).
 
 ### Addendum: dev open policy and private bus default (counter-review fix)
 The first fix still let a dev session escape: `gio open <isolated trash folder>` runs the default folder handler, which

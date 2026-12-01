@@ -72,7 +72,7 @@ if [[ ${1:-} == "--tests" ]]; then
     $(pkg-config --cflags Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick) \
     "$root/tests/unit/files/tst_kioprompts.cpp" "$root/tests/unit/files/tst_kiodialogs.cpp" "$root/tests/unit/files/tst_folderchooser.cpp" \
     "$root/tests/unit/files/tst_diskprobe.cpp" "$root/tests/unit/files/tst_applicationchooser.cpp" "$root/tests/unit/files/tst_fileops.cpp" \
-    "$root/tests/unit/files/tst_fileslaunch.cpp" \
+    "$root/tests/unit/files/tst_fileslaunch.cpp" "$root/tests/unit/files/tst_trashlisting.cpp" \
     "$out/libgrassfield-files-core.a" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick wayland-client) "${kf_libs[@]}" -lgtest -pthread -o "$out/files-kio-tests"
   echo "built $out/files-kio-tests"

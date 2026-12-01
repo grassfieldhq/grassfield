@@ -765,7 +765,11 @@ None of these reports came with a diagnostic report.
   external displays)
 - Reproduction: Files > Trash > Empty Trash; the items stay shown for a while before the view empties; sometimes.
 - Cause: Files' Trash listing was not told of Empty Trash and kept its old rows until a later refresh.
-- Fix: merge 65960a6f (the Trash view follows Empty Trash).
+- Fix: merge 65960a6f (the Trash view follows Empty Trash). The stability audit of 2026-11-30 (bug 3) found four more
+  causes, fixed in source since: the Dock opened `trash:///`, a listing KIO never told; KIO's 3-minute cache gave an
+  old listing back (nothing invalidated it without kded6); a folder shown inside the Trash kept its rows; the sidebar read
+  KIO's record, which gio never updates. Regression test: tests/unit/files/tst_trashlisting.cpp (the rows shown and KIO's
+  cache after changes made outside Files, on a private session bus).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
 - First shipped version:
 

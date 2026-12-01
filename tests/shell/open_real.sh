@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Test for shell/services/open-real.sh, the open policy of a real Grassfield session: every folder (a directory path, a
-# file: URL, trash:///) goes to Grassfield Files in one call, whatever the default handler is; other targets go to the
+# file: URL, trash:/ or trash:///) goes to Grassfield Files in one call, whatever the default handler is; other targets go to the
 # opener the shell asked for. Fake Files, gio and xdg-open record their argv.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -30,6 +30,11 @@ bash "$script" gio "file://$tmp/dir%20with%20space"
 rm -f "$tmp"/*.calls
 bash "$script" gio "trash:///"
 [[ $(<"$tmp/files.calls") == "trash:///" ]]; check "trash opens in Files" $?
+
+# The Dock opens trash:/ (the address KIO announces the Trash's changes under; audit 2026-11-30, 3.1).
+rm -f "$tmp"/*.calls
+bash "$script" gio "trash:/"
+[[ $(<"$tmp/files.calls") == "trash:/" && ! -e "$tmp/gio.calls" ]]; check "trash:/ opens in Files" $?
 
 rm -f "$tmp"/*.calls
 bash "$script" gio "$tmp/note.txt"

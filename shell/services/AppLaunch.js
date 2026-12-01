@@ -126,13 +126,15 @@ function folderAwareArgv(argv, script, enabled) {
     return a;
 }
 
-// argv that empties the Trash (Dock Trash menu, after its confirmation). A real session asks gio (every trash of the user). A dev session
-// never does: gio's trash:/// is served by the owner's session, so it empties ONLY the isolated trash under the dev apps-home
-// (`<appsHome>/data/Trash`, where the shell's own trash actions put files, ADR-0011) with find; null (nothing runs) when `appsHome`
-// is not a plain absolute `.../apps-home` path (control characters, `.`/`..`/empty segments, too shallow).
+// argv that empties the Trash (Dock Trash menu, after its confirmation). A real session asks KIO (`ktrash6 --empty`, package kio:
+// every trash of the user, like Files' own Empty Trash; KIO records the Trash as empty and tells every open listing of it, which
+// gio did not, audit 2026-11-30 3.6; it exits non-zero on failure). A dev session never does: the trash those commands empty is
+// the owner's, so it empties ONLY the isolated trash under the dev apps-home (`<appsHome>/data/Trash`, where the shell's own
+// trash actions put files, ADR-0011) with find; null (nothing runs) when `appsHome` is not a plain absolute `.../apps-home` path
+// (control characters, `.`/`..`/empty segments, too shallow).
 function emptyTrashArgv(devSession, appsHome) {
     if (!devSession)
-        return ["gio", "trash", "--empty"];
+        return ["ktrash6", "--empty"];
     const home = String(appsHome || "");
     // eslint-disable-next-line no-control-regex
     if (!/^\/[^\u0000-\u001f\u007f]+\/apps-home$/.test(home))

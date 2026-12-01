@@ -258,6 +258,8 @@ public:
     // URL comparisons for QML: QML's url-to-string conversion is not canonical (a QUrl may print
     // percent-encoded or not depending on where it came from), so equality is decided on parsed QUrls.
     Q_INVOKABLE bool sameUrl(const QUrl &a, const QUrl &b) const;
+    // The address Files lists a location under (NavLogic::canonicalUrl: trash:/// is trash:/).
+    Q_INVOKABLE QUrl canonicalUrl(const QUrl &url) const;
     Q_INVOKABLE bool isDirectChild(const QUrl &parent, const QUrl &child) const;
     // "Go to Folder": "~", "~/x", absolute paths, paths relative to `base`, or URLs. Invalid if no such folder.
     Q_INVOKABLE QUrl resolveLocation(const QString &text, const QUrl &base) const;

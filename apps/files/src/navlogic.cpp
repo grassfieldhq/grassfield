@@ -146,11 +146,21 @@ GoToTarget goToTarget(const QUrl &location)
     return {};
 }
 
+QUrl canonicalUrl(const QUrl &url)
+{
+    if (url.scheme() != QLatin1String("trash") || !url.host().isEmpty() || !url.userInfo().isEmpty() || url.port() != -1)
+        return url;
+    QUrl out = url.adjusted(QUrl::RemoveAuthority);
+    if (!out.path().startsWith(QLatin1Char('/')))
+        out.setPath(QLatin1Char('/') + out.path());
+    return out;
+}
+
 QUrl sidebarUrl(const QUrl &url)
 {
     if (url.isLocalFile())
         return QUrl::fromLocalFile(QDir::cleanPath(url.toLocalFile()));
-    return url.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
+    return canonicalUrl(url).adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
 }
 
 bool sidebarCandidate(const QUrl &url)
