@@ -1165,6 +1165,17 @@ screen): NOT VERIFIED.
   `mouse_move_enables_dpms` (`looknfeel.lua`, Omarchy's values) let Hyprland itself wake the displays, so a shell that
   dies meanwhile cannot leave the screen dark. Off in the nested dev session unless `idle devDisplayOff <s>` sets it
   (`lock_privacy.sh display-off`). NOT VERIFIED on hardware (L2†).
+  Every "on" is checked (audit 2.1 to 2.3, `DisplayCheck.qml`, display only: it reads no lock state and locks or unlocks
+  nothing): 2 s after each "on" this module sends, each display added and each resume, Hyprland's monitors are asked for;
+  a display listed off or without a mode gets its rule applied again (`shell/lib/MonitorRecovery.js`: the compositor plugin's
+  forced re-apply, else a DPMS cycle of that display alone; each request first looks the monitor up by its exact name, since
+  Hyprland's dpms dispatcher acts on every monitor when its selector names none), checked again, at most
+  `IdleModel.WAKE_RECOVERIES` (3) times, each logged; then the check gives up, says so, and lets the next "on" through
+  (`unverified`: the "on only when this module had them off" guard is never left stuck). A resume that began with the
+  displays on has every display's rule applied again after 2 s (a DisplayPort link whose training failed at the resume stays
+  black otherwise), and a last check after 8 s. Nothing is checked or sent while the displays are meant off or a sleep is
+  under way. Limit: a display listed on at its size whose commit failed is not seen (no frame information in Hyprland's
+  answer, and the plugin's frame probe records nothing while locked). `tests/security/display_check.sh`.
 - A resume from sleep lights the lock screen (2026-11-07, the owner's rc6 report "waking from sleep is very slow"; macOS:
   waking the computer lights its displays, and without input they go off again after the lock screen's delay). Hyprland
   keeps the displays off across a suspend that started with them off (the automatic sleep always does) and the key that

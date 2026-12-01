@@ -441,8 +441,9 @@ TestCase {
         verify(!/Lock\.(lock|unlock|release|requestUnlock)\(|autoSleep|systemctl|dispatch/.test(wake), "the resume path only re-arms the monitors");
         // The lock screen's monitor is disarmed while re-arming (the displays come on), then armed again: 30 s from now.
         verify(/enabled: Lock\.holding && root\.displayOffSeconds > 0 && !root\.rearmingLocked/.test(text));
-        // The Timer is started by the sleep inhibitor's resume, and nothing else starts it.
-        verify(/onResumed: resumeWake\.restart\(\)/.test(text));
+        // The Timer is started by the sleep inhibitor's resume, and nothing else starts it; the resume also has the displays
+        // checked (audit 2.3).
+        verify(/onResumed: \{\s*resumeWake\.restart\(\);\s*displayCheck\.afterResume\(root\.displaysOnAtSleep\);\s*\}/.test(text));
         compare(text.split("\n").filter(l => l.indexOf("resumeWake.restart()") >= 0).length, 1);
         verify(/Timer \{\s*id: resumeWake\s*interval: IdleModel\.RESUME_WAKE_MS\s*onTriggered: root\.wakeAfterResume\(\)\s*\}/.test(text));
     }
@@ -463,7 +464,7 @@ TestCase {
     // `sleeping`), and wakeAfterResume reads `sleeping` too (above).
     function test_resumeTimerStopsWhenSleepStarts() {
         const text = source();
-        verify(/Connections \{\s*target: sleepInhibitor\s*function onSleepingChanged\(\): void \{\s*if \(sleepInhibitor\.sleeping\)\s*resumeWake\.stop\(\);\s*\}\s*\}/.test(text));
+        verify(/Connections \{\s*target: sleepInhibitor\s*function onSleepingChanged\(\): void \{\s*if \(sleepInhibitor\.sleeping\) \{\s*resumeWake\.stop\(\);\s*root\.displaysOnAtSleep = !root\.displayOff;\s*\}\s*\}\s*\}/.test(text));
         // The inhibitor's flag the decision reads is the one beforeSleep sets first and afterResume clears.
         const inhibitor = read("../../shell/security/idle/SleepInhibitor.qml");
         verify(/function beforeSleep\(\): void \{\s*console\.info\([^\n]*\);\s*sleeping = true;/.test(inhibitor));
@@ -487,6 +488,67 @@ TestCase {
     }
 
     // The body of `function <name>(): void { ... }` at the Scope's indent (four spaces), or "".
+    // ---- Did the displays come back? (audit 2.1 to 2.3, DisplayCheck.qml) ----
+    function test_wakeCheckStep() {
+        compare(IdleModel.wakeCheckStep(0, 0, false, false), "done");
+        compare(IdleModel.wakeCheckStep(0, 2, false, false), "done");
+        compare(IdleModel.wakeCheckStep(1, 0, false, false), "recover");
+        compare(IdleModel.wakeCheckStep(2, IdleModel.WAKE_RECOVERIES - 1, false, false), "recover");
+        compare(IdleModel.wakeCheckStep(1, IdleModel.WAKE_RECOVERIES, false, false), "give-up", "bounded");
+        // Displays meant off, or a sleep under way: nothing is verified or lit.
+        compare(IdleModel.wakeCheckStep(1, 0, true, false), "skip");
+        compare(IdleModel.wakeCheckStep(1, 0, false, true), "skip");
+        // Exact values only: anything odd verifies nothing (and so sends nothing).
+        for (const v of [undefined, null, "false", 0, {}])
+            verify(IdleModel.wakeCheckStep(1, 0, v, false) === "skip" && IdleModel.wakeCheckStep(1, 0, false, v) === "skip", String(v));
+        for (const n of [undefined, null, -1, NaN, "1"])
+            compare(IdleModel.wakeCheckStep(n, 0, false, false), "skip", String(n));
+        compare(IdleModel.wakeCheckStep(1, undefined, false, false), "give-up", "an unknown count of attempts never recovers again");
+        verify(IdleModel.WAKE_RECOVERIES >= 2 && IdleModel.WAKE_RECOVERIES <= 5);
+        // About 2 s after the "on" (the audit's measure: a display has presented by then), bounded answer wait.
+        verify(IdleModel.WAKE_CHECK_MS >= 1000 && IdleModel.WAKE_CHECK_MS <= 3000);
+        verify(IdleModel.CHECK_ANSWER_MS > 0 && IdleModel.CHECK_ANSWER_MS <= 2000);
+    }
+
+    function test_resumeReapplyDue() {
+        verify(IdleModel.resumeReapplyDue(true, false, false));
+        verify(!IdleModel.resumeReapplyDue(false, false, false), "off at the sleep: the module's own on is a modeset");
+        verify(!IdleModel.resumeReapplyDue(true, true, false), "meant off now");
+        verify(!IdleModel.resumeReapplyDue(true, false, true), "a new sleep");
+        for (const v of [undefined, null, 1, "true"])
+            verify(!IdleModel.resumeReapplyDue(v, false, false) && !IdleModel.resumeReapplyDue(true, v, false) && !IdleModel.resumeReapplyDue(true, false, v), String(v));
+        // About 2 s, then 8 s after the resume (audit 2.3).
+        verify(IdleModel.RESUME_REAPPLY_MS >= 1000 && IdleModel.RESUME_REAPPLY_MS < IdleModel.RESUME_CHECK_MS);
+        verify(IdleModel.RESUME_CHECK_MS >= 5000 && IdleModel.RESUME_CHECK_MS <= 15000);
+    }
+
+    // Idle.qml: every "on" sent is checked, and a check that gave up lets the next "on" through (the guard is never stuck).
+    function test_everyOnIsChecked() {
+        const text = source();
+        const body = /\n    function setDisplays\(on: bool\): void \{([\s\S]*?)\n    \}/.exec(text);
+        verify(body !== null, "setDisplays");
+        verify(/if \(on && !displayOff && !displayCheck\.unverified && !\(Lock\.locked && !Lock\.holding\)\)\s*return;/.test(body[1]), body[1]);
+        verify(/Hyprland\.dispatch\([^\n]*\);\s*if \(on\)\s*displayCheck\.verify\("the displays switched on", IdleModel\.WAKE_CHECK_MS\);\s*$/.test(body[1]), body[1]);
+        verify(/DisplayCheck \{\s*id: displayCheck\s*displaysOff: root\.displayOff\s*sleeping: sleepInhibitor\.sleeping\s*\}/.test(text));
+        verify(/if \(sleepInhibitor\.sleeping\) \{\s*resumeWake\.stop\(\);\s*root\.displaysOnAtSleep = !root\.displayOff;\s*\}/.test(text));
+    }
+
+    // DisplayCheck.qml is display only: it reads no lock state, calls nothing that locks or unlocks, and every request it sends
+    // to Hyprland is one of ../../lib/MonitorRecovery.js's (a monitor looked up by its exact name first), or a monitor query.
+    function test_displayCheckIsDisplayOnly() {
+        const text = read("../../shell/security/idle/DisplayCheck.qml").replace(/\/\/[^\n]*/g, "");
+        const code = text.replace(/"(?:[^"\\\n]|\\.)*"/g, "\"\"");
+        verify(!/\bLock\b|lock\(|unlock|release\(|systemctl|Process\s*\{/.test(code), "no lock, no process");
+        const dispatches = text.match(/Hyprland\.dispatch\([^)]*\)/g) || [];
+        compare(dispatches.sort(), ["Hyprland.dispatch(MonitorRecovery.enableRequest(name, false)", "Hyprland.dispatch(request)"].sort());
+        verify(/const request = MonitorRecovery\.reapplyRequest\(name, false\);\s*if \(request === ""\)\s*continue;\s*Hyprland\.dispatch\(request\);/.test(text));
+        // Nothing is sent while the displays are meant off or a sleep is under way.
+        verify(/function verify\(why: string, delayMs: int\): void \{\s*if \(root\.displaysOff \|\| root\.sleeping\)\s*return;/.test(text));
+        verify(/function endCycle\(\): void \{\s*if \(!root\.displaysOff\) \{/.test(text));
+        // Never a query while Quickshell's monitor model is empty (LockMachine.monitorQueryAllowed).
+        verify(/if \(Hyprland\.monitors\.values\.length === 0\) \{\s*root\.reason = "";\s*return;\s*\}\s*root\.askedAt = root\.answers;\s*Hyprland\.refreshMonitors\(\);/.test(text));
+    }
+
     function functionBody(text, name) {
         const m = new RegExp("\\n    function " + name + "\\(\\): void \\{([\\s\\S]*?)\\n    \\}").exec(text);
         return m ? m[1] : "";
