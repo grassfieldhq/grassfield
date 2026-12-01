@@ -40,6 +40,9 @@ namespace gf::notices {
             case Notice::InitFailed:
                 return fr ? "[Grassfield] L’extension du compositeur n’a pas pu démarrer : barres de titre désactivées."
                           : "[Grassfield] Compositor plugin failed to start: titlebars disabled.";
+            case Notice::Duplicate:
+                return fr ? "[Grassfield] L’extension du compositeur est déjà chargée : cette seconde copie reste inactive."
+                          : "[Grassfield] The compositor extension is already loaded: this second copy stays inactive.";
             case Notice::End: break;
         }
         return "[Grassfield]";

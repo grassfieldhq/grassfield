@@ -33,7 +33,7 @@ namespace {
     CDrag tornOff(int32_t x, int32_t y) {
         CDrag d;
         EXPECT_TRUE(d.start());
-        EXPECT_EQ(d.attach(kWindow, false, x, y), Error::None);
+        EXPECT_EQ(d.attach(kWindow, false, x, y), std::nullopt);
         d.mapped(kWindow);
         return d;
     }
@@ -42,7 +42,7 @@ namespace {
 TEST(ToplevelDrag, ANewObjectWaitsForItsDragAndMovesNothing) {
     CDrag d;
     EXPECT_EQ(d.phase(), Phase::Waiting);
-    EXPECT_EQ(d.attach(kWindow, true, 0, 0), Error::None);
+    EXPECT_EQ(d.attach(kWindow, true, 0, 0), std::nullopt);
     EXPECT_FALSE(d.follows()); // attached before start_drag: nothing moves until the drag runs
     EXPECT_EQ(d.step(Point{100, 100}, Point{0, 0}), std::nullopt);
 }
@@ -63,7 +63,7 @@ TEST(ToplevelDrag, AToplevelMappedWhileAttachedSitsUnderThePointerAtTheClientsOf
 TEST(ToplevelDrag, AWindowAlreadyMappedWhenAttachedDoesNotJump) {
     CDrag d;
     ASSERT_TRUE(d.start());
-    EXPECT_EQ(d.attach(kWindow, true, 999, 999), Error::None); // the offset is only a hint for an unmapped window
+    EXPECT_EQ(d.attach(kWindow, true, 999, 999), std::nullopt); // the offset is only a hint for an unmapped window
     const auto s = d.step(Point{300, 200}, Point{250, 180});
     ASSERT_TRUE(s);
     EXPECT_EQ(stepOf(s).topLeft, (Point{250, 180})); // the grab is measured where the pointer holds it
@@ -76,7 +76,7 @@ TEST(ToplevelDrag, AWindowHeldAtTheAttachKeepsThatGrabWholeDrag) {
     // Dragging a window's only tab: the window is attached at the press, before start_drag; the pointer then moves before the
     // first step reaches the plugin. The grab is the one of the press, so the window moves by the pointer's whole delta.
     CDrag d;
-    ASSERT_EQ(d.attach(kWindow, true, 0, 0), Error::None);
+    ASSERT_EQ(d.attach(kWindow, true, 0, 0), std::nullopt);
     d.holdAt(Point{300, 350}, Point{100, 200});
     ASSERT_TRUE(d.start());
     const auto s = d.step(Point{310, 357}, Point{100, 200});
@@ -92,7 +92,7 @@ TEST(ToplevelDrag, AHoldIsOnlyForAMappedAttachedWindow) {
     CDrag d;
     d.holdAt(Point{300, 350}, Point{100, 200}); // nothing attached
     ASSERT_TRUE(d.start());
-    ASSERT_EQ(d.attach(kWindow, false, 40, 12), Error::None);
+    ASSERT_EQ(d.attach(kWindow, false, 40, 12), std::nullopt);
     d.holdAt(Point{300, 350}, Point{100, 200}); // not mapped: the client's offset stays
     d.mapped(kWindow);
     const auto s = d.step(Point{500, 300}, Point{0, 0});
@@ -103,7 +103,7 @@ TEST(ToplevelDrag, AHoldIsOnlyForAMappedAttachedWindow) {
 TEST(ToplevelDrag, ARegrabKeepsTheNewPlaceUnderThePointer) {
     CDrag d;
     ASSERT_TRUE(d.start());
-    ASSERT_EQ(d.attach(kWindow, true, 0, 0), Error::None);
+    ASSERT_EQ(d.attach(kWindow, true, 0, 0), std::nullopt);
     ASSERT_TRUE(d.step(Point{300, 200}, Point{0, 0}));
     d.regrab(Point{300, 200}, Point{200, 190}); // a tiled window back at its size from before under the pointer (TL16)
     const auto s = d.step(Point{310, 210}, Point{200, 190});
@@ -111,12 +111,33 @@ TEST(ToplevelDrag, ARegrabKeepsTheNewPlaceUnderThePointer) {
     EXPECT_EQ(stepOf(s).topLeft, (Point{210, 200}));
 }
 
-TEST(ToplevelDrag, AttachingWhileAToplevelIsAttachedIsAProtocolError) {
+TEST(ToplevelDrag, AttachingAnotherToplevelReplacesTheAttachedOneWithoutAnError) {
+    // Audit 2026-11-30, 1.2: whether the attached toplevel still has its role and is mapped is inferred from Hyprland's events;
+    // toplevel_attached would disconnect the whole browser. The newer attach wins, the replaced toplevel is named (detached).
+    auto d = tornOff(40, 12);
+    ASSERT_TRUE(d.follows());
+    EXPECT_EQ(d.attach(kOther, false, 10, 5), kWindow);
+    EXPECT_EQ(d.attached(), kOther);
+    EXPECT_FALSE(d.follows()); // the new one is not mapped yet
+    d.mapped(kOther);
+    const auto s = d.step(Point{100, 100}, Point{0, 0});
+    ASSERT_TRUE(s);
+    EXPECT_EQ(stepOf(s).topLeft, (Point{90, 95})); // its own offset
+    EXPECT_TRUE(stepOf(s).first);
+}
+
+TEST(ToplevelDrag, TheSameToplevelAttachedAgainKeepsItsGrab) {
     CDrag d;
-    ASSERT_EQ(d.attach(kWindow, false, 0, 0), Error::None);
-    EXPECT_EQ(d.attach(kOther, false, 0, 0), Error::ToplevelAttached);
-    EXPECT_EQ(d.attach(kWindow, false, 0, 0), Error::ToplevelAttached); // the same toplevel again too
+    ASSERT_TRUE(d.start());
+    ASSERT_EQ(d.attach(kWindow, true, 0, 0), std::nullopt);
+    const auto s = d.step(Point{300, 200}, Point{250, 180});
+    ASSERT_TRUE(s);
+    EXPECT_EQ(d.attach(kWindow, true, 999, 999), std::nullopt); // no error, nothing replaced, nothing changes
     EXPECT_EQ(d.attached(), kWindow);
+    const auto next = d.step(Point{320, 260}, stepOf(s).topLeft);
+    ASSERT_TRUE(next);
+    EXPECT_EQ(stepOf(next).topLeft, (Point{270, 240}));
+    EXPECT_FALSE(stepOf(next).first);
 }
 
 TEST(ToplevelDrag, AnUnmappedToplevelIsDetachedAndCanBeAttachedAgainOnceItMaps) {
@@ -127,7 +148,7 @@ TEST(ToplevelDrag, AnUnmappedToplevelIsDetachedAndCanBeAttachedAgainOnceItMaps) 
     EXPECT_EQ(d.attached(), std::nullopt);
     EXPECT_EQ(d.step(Point{1, 1}, Point{0, 0}), std::nullopt);
     // Pulled out again: attach again (no error) and it follows once mapped.
-    EXPECT_EQ(d.attach(kWindow, false, 20, 5), Error::None);
+    EXPECT_EQ(d.attach(kWindow, false, 20, 5), std::nullopt);
     EXPECT_FALSE(d.follows());
     d.mapped(kWindow);
     const auto s = d.step(Point{100, 100}, Point{0, 0});
@@ -140,24 +161,125 @@ TEST(ToplevelDrag, ADestroyedRoleDetachesItsToplevel) {
     auto d = tornOff(0, 0);
     EXPECT_TRUE(d.gone(kWindow));
     EXPECT_FALSE(d.follows());
-    EXPECT_EQ(d.attach(kOther, false, 0, 0), Error::None);
+    EXPECT_EQ(d.attach(kOther, false, 0, 0), std::nullopt);
 }
 
 TEST(ToplevelDrag, AMapOfAnotherToplevelChangesNothing) {
     CDrag d;
     ASSERT_TRUE(d.start());
-    ASSERT_EQ(d.attach(kWindow, false, 0, 0), Error::None);
+    ASSERT_EQ(d.attach(kWindow, false, 0, 0), std::nullopt);
     d.mapped(kOther);
     EXPECT_FALSE(d.follows());
 }
 
-TEST(ToplevelDrag, DestroyingTheObjectDuringItsDragIsAProtocolError) {
+TEST(ToplevelDrag, DestroyingTheObjectDuringItsDragEndsItInsteadOfAProtocolError) {
+    // Audit 2026-11-30, 1.2: Chromium destroys its object when it sees its drag end (dnd_finished, cancelled) or a window of
+    // the drag go; ongoing_drag from a drag the plugin only believes running closed every Chromium window.
     CDrag d;
-    EXPECT_EQ(d.destroy(), Error::None); // before start_drag: accepted
+    EXPECT_EQ(d.destroy(), std::nullopt); // before start_drag: nothing to end
     ASSERT_TRUE(d.start());
-    EXPECT_EQ(d.destroy(), Error::OngoingDrag);
-    ASSERT_TRUE(d.end(EndKind::DropPerformed));
-    EXPECT_EQ(d.destroy(), Error::None); // after dnd_drop_performed
+    ASSERT_EQ(d.attach(kWindow, false, 0, 0), std::nullopt);
+    d.mapped(kWindow);
+    const auto end = d.destroy();
+    ASSERT_TRUE(end);
+    EXPECT_EQ(endOf(end).outcome, Outcome::Cancel); // no release: nothing tiles, the window stays
+    EXPECT_EQ(endOf(end).toplevel, kWindow);
+    EXPECT_EQ(d.phase(), Phase::Ended);
+    EXPECT_FALSE(d.excludes()); // no pointer motion is held back for it any more
+    EXPECT_FALSE(d.follows());
+    EXPECT_EQ(d.destroy(), std::nullopt); // after the end
+}
+
+TEST(ToplevelDrag, AttachStartReleaseThenALoneDndFinishedThenDestroyIsClean) {
+    // Hyprland 0.56.2 sends dnd_finished alone when the target destroys its offer without finish (DataDevice.cpp
+    // ~CWLDataOfferResource) and for a drop onto an XWayland window (XWM.cpp XdndFinished); Chromium destroys its object on it.
+    auto       d       = tornOff(0, 0);
+    const auto release = d.release();
+    ASSERT_TRUE(release);
+    EXPECT_EQ(endOf(release).toplevel, kWindow);         // placed at the release
+    EXPECT_TRUE(d.dropBeforeEnd());                      // the protocol's order: dnd_drop_performed before dnd_finished
+    const auto end = d.end(EndKind::Finished);
+    ASSERT_TRUE(end);
+    EXPECT_EQ(endOf(end).outcome, Outcome::Drop);
+    EXPECT_EQ(endOf(end).toplevel, std::nullopt);         // not placed twice
+    EXPECT_EQ(d.phase(), Phase::Ended);
+    EXPECT_FALSE(d.excludes());                           // pointer motion goes back to Hyprland
+    EXPECT_EQ(d.destroy(), std::nullopt);                 // the client's destroy afterwards: no error, nothing more
+    EXPECT_EQ(d.end(EndKind::Cancelled), std::nullopt);   // a cancel after it changes nothing
+}
+
+TEST(ToplevelDrag, ADropOntoAnXWaylandWindowEndsUnseenAndItsLateFinishChangesNothing) {
+    // Hyprland 0.56.2 clears its drag at a drop onto an XWayland window with no event to the source (DataDevice.cpp dropDrag),
+    // and sends dnd_finished only when the X client answers XdndFinished (XWM.cpp): the client's destroy after it is clean.
+    auto d = tornOff(0, 0);
+    ASSERT_TRUE(d.release());
+    const auto unseen = d.end(EndKind::SourceGone); // the next pointer motion sees no drag in Hyprland
+    ASSERT_TRUE(unseen);
+    EXPECT_EQ(endOf(unseen).toplevel, std::nullopt); // placed at the release
+    EXPECT_FALSE(d.excludes());
+    EXPECT_FALSE(d.dropBeforeEnd()); // ended already
+    EXPECT_EQ(d.end(EndKind::Finished), std::nullopt);
+    EXPECT_EQ(d.destroy(), std::nullopt);
+}
+
+TEST(ToplevelDrag, ALoneDndFinishedWithoutAReleaseOnlyRemovesThePreview) {
+    auto       d   = tornOff(0, 0);
+    const auto end = d.end(EndKind::Finished);
+    ASSERT_TRUE(end);
+    EXPECT_EQ(endOf(end).outcome, Outcome::Cancel);
+    EXPECT_EQ(endOf(end).toplevel, kWindow);
+    EXPECT_FALSE(d.dropBeforeEnd()); // never a drop without the release
+    EXPECT_FALSE(d.excludes());
+}
+
+TEST(ToplevelDrag, TheClientEndingTheDragAfterTheReleaseKeepsTheDrop) {
+    auto d = tornOff(0, 0);
+    ASSERT_TRUE(d.release());
+    const auto end = d.destroy();
+    ASSERT_TRUE(end);
+    EXPECT_EQ(endOf(end).outcome, Outcome::Drop);
+    EXPECT_EQ(endOf(end).toplevel, std::nullopt);
+    EXPECT_FALSE(d.excludes());
+}
+
+TEST(ToplevelDrag, ASourceDestroyedMidDragThenTheObjectsDestroyIsClean) {
+    auto d = tornOff(0, 0);
+    ASSERT_TRUE(d.end(EndKind::SourceGone));
+    EXPECT_FALSE(d.excludes());
+    EXPECT_EQ(d.step(Point{10, 10}, Point{0, 0}), std::nullopt);
+    EXPECT_EQ(d.destroy(), std::nullopt);
+}
+
+TEST(ToplevelDrag, AWindowDestroyedMidDragThenTheObjectsDestroyIsClean) {
+    // Chromium destroys its object when a window of the drag goes (OnWindowRemoved): the window detaches first, nothing is
+    // excluded any more, and the destroy that follows ends the drag without an error.
+    auto d = tornOff(0, 0);
+    EXPECT_TRUE(d.gone(kWindow));
+    EXPECT_FALSE(d.excludes());
+    EXPECT_EQ(d.phase(), Phase::Dragging); // the drag itself may go on (the spec: attach again after a remap)
+    const auto end = d.destroy();
+    ASSERT_TRUE(end);
+    EXPECT_EQ(endOf(end).toplevel, std::nullopt); // no window to place
+    EXPECT_EQ(d.phase(), Phase::Ended);
+}
+
+TEST(ToplevelDrag, NoEndLeavesPointerMotionHeldBack) {
+    // While a drag runs with its window attached and mapped, the glue holds back Hyprland's own pointer-focus pass (excludes);
+    // after any end, nothing is held back and nothing follows (audit 1.2: the phantom drag froze the hover for every app).
+    for (const auto kind : {EndKind::DropPerformed, EndKind::Cancelled, EndKind::SourceGone, EndKind::Finished, EndKind::ClientEnded}) {
+        for (const bool released : {false, true}) {
+            auto d = tornOff(0, 0);
+            ASSERT_TRUE(d.excludes());
+            if (released) {
+                ASSERT_TRUE(d.release());
+            }
+            ASSERT_TRUE(d.end(kind));
+            EXPECT_FALSE(d.excludes()) << static_cast<int>(kind) << " released " << released;
+            EXPECT_FALSE(d.follows()) << static_cast<int>(kind) << " released " << released;
+            EXPECT_EQ(d.step(Point{5, 5}, Point{0, 0}), std::nullopt);
+            EXPECT_EQ(d.destroy(), std::nullopt);
+        }
+    }
 }
 
 TEST(ToplevelDrag, ADropEndsTheDragAndNamesTheWindowThatFollowed) {
@@ -201,12 +323,12 @@ TEST(ToplevelDrag, TheReleaseEndsTheWindowsDragWhenTheTargetFinishesLate) {
     EXPECT_FALSE(d.follows());
     EXPECT_EQ(d.step(Point{900, 700}, stepOf(step).topLeft), std::nullopt); // the pointer moves on, the window stays
     EXPECT_EQ(d.phase(), Phase::Dragging);
-    EXPECT_EQ(d.destroy(), Error::OngoingDrag); // the drag has not ended for the protocol yet
-    const auto end = d.end(EndKind::DropPerformed);  // the target finished at last
+    EXPECT_TRUE(d.excludes());                      // the drag has not ended for the protocol yet: still not the target
+    const auto end = d.end(EndKind::DropPerformed); // the target finished at last
     ASSERT_TRUE(end);
     EXPECT_EQ(endOf(end).outcome, Outcome::Drop);
     EXPECT_EQ(endOf(end).toplevel, std::nullopt);
-    EXPECT_EQ(d.destroy(), Error::None);
+    EXPECT_EQ(d.destroy(), std::nullopt);
 }
 
 TEST(ToplevelDrag, ATargetThatNeverFinishesLeavesTheWindowWhereItWasReleased) {
@@ -244,7 +366,7 @@ TEST(ToplevelDrag, AnUnmappedOrUnattachedWindowIsNotExcluded) {
     CDrag d;
     ASSERT_TRUE(d.start());
     EXPECT_FALSE(d.excludes()); // nothing attached
-    ASSERT_EQ(d.attach(kWindow, false, 0, 0), Error::None);
+    ASSERT_EQ(d.attach(kWindow, false, 0, 0), std::nullopt);
     EXPECT_FALSE(d.excludes()); // not mapped: Hyprland cannot pick it anyway
     d.mapped(kWindow);
     ASSERT_TRUE(d.release());
@@ -258,8 +380,8 @@ TEST(ToplevelDrag, ADroppedSourceGetsItsDropBeforeHyprlandsCancel) {
     // Chromium put the tab back as after Escape.
     auto d = tornOff(0, 0);
     ASSERT_TRUE(d.release());
-    EXPECT_TRUE(d.dropBeforeCancel());
-    EXPECT_FALSE(d.dropBeforeCancel()); // once
+    EXPECT_TRUE(d.dropBeforeEnd());
+    EXPECT_FALSE(d.dropBeforeEnd()); // once
     const auto end = d.end(EndKind::Cancelled);
     ASSERT_TRUE(end);
     EXPECT_EQ(endOf(end).outcome, Outcome::Drop);
@@ -267,14 +389,14 @@ TEST(ToplevelDrag, ADroppedSourceGetsItsDropBeforeHyprlandsCancel) {
 
 TEST(ToplevelDrag, EscapeGetsNoDrop) {
     auto d = tornOff(0, 0);
-    EXPECT_FALSE(d.dropBeforeCancel()); // no release: the cancel stays a cancel, the client reverts
+    EXPECT_FALSE(d.dropBeforeEnd()); // no release: the cancel stays a cancel, the client reverts
 }
 
 TEST(ToplevelDrag, HyprlandsOwnDropNeedsNoSecond) {
     auto d = tornOff(0, 0);
     ASSERT_TRUE(d.release());
     ASSERT_TRUE(d.end(EndKind::DropPerformed)); // a target that received and finished
-    EXPECT_FALSE(d.dropBeforeCancel());
+    EXPECT_FALSE(d.dropBeforeEnd());
 }
 
 TEST(ToplevelDrag, AReleaseWithoutAWindowStillDrops) {
@@ -282,7 +404,7 @@ TEST(ToplevelDrag, AReleaseWithoutAWindowStillDrops) {
     CDrag d;
     ASSERT_TRUE(d.start());
     ASSERT_TRUE(d.release());
-    EXPECT_TRUE(d.dropBeforeCancel());
+    EXPECT_TRUE(d.dropBeforeEnd());
 }
 
 TEST(ToplevelDrag, OneReleasePerDrag) {
@@ -295,7 +417,7 @@ TEST(ToplevelDrag, AReleaseWithoutAFollowingWindowPlacesNothing) {
     CDrag d;
     EXPECT_EQ(d.release(), std::nullopt); // before start_drag: nothing
     ASSERT_TRUE(d.start());
-    ASSERT_EQ(d.attach(kWindow, false, 0, 0), Error::None); // never mapped
+    ASSERT_EQ(d.attach(kWindow, false, 0, 0), std::nullopt); // never mapped
     const auto release = d.release();
     ASSERT_TRUE(release);
     EXPECT_EQ(endOf(release).toplevel, std::nullopt);
@@ -321,7 +443,7 @@ TEST(ToplevelDrag, ASourceDestroyedDuringTheDragCancels) {
 TEST(ToplevelDrag, AnEndWithoutAMappedWindowNamesNone) {
     CDrag d;
     ASSERT_TRUE(d.start());
-    ASSERT_EQ(d.attach(kWindow, false, 0, 0), Error::None); // never mapped
+    ASSERT_EQ(d.attach(kWindow, false, 0, 0), std::nullopt); // never mapped
     const auto end = d.end(EndKind::DropPerformed);
     ASSERT_TRUE(end);
     EXPECT_EQ(endOf(end).toplevel, std::nullopt);
@@ -342,6 +464,10 @@ TEST(ToplevelDrag, OutcomesFollowTheRelease) {
     EXPECT_EQ(outcomeOf(EndKind::Cancelled, false), Outcome::Cancel);
     EXPECT_EQ(outcomeOf(EndKind::SourceGone, true), Outcome::Cancel);
     EXPECT_EQ(outcomeOf(EndKind::SourceGone, false), Outcome::Cancel);
+    EXPECT_EQ(outcomeOf(EndKind::Finished, true), Outcome::Drop);
+    EXPECT_EQ(outcomeOf(EndKind::Finished, false), Outcome::Cancel);
+    EXPECT_EQ(outcomeOf(EndKind::ClientEnded, true), Outcome::Drop);
+    EXPECT_EQ(outcomeOf(EndKind::ClientEnded, false), Outcome::Cancel);
 }
 
 namespace {

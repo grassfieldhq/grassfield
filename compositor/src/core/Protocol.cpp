@@ -117,7 +117,7 @@ namespace gf::gfc {
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview, bool desktopFocus, bool stagesAvailable, bool stagesEnabled,
                                            bool cursorRefresh, bool overviewFocus, bool minimizeEffect, bool windowTiling, bool layerPointer, bool appearance,
                                            bool clientChrome, bool frameTimes, bool keyboardFocus, bool tilingArrange, bool tileHover, bool tilingGroups,
-                                           bool sharedEdge, bool split, bool toplevelDrag) {
+                                           bool sharedEdge, bool split, bool toplevelDrag, bool monitorReapply) {
         std::vector<std::string_view> out{kFeatureDecorations};
         if (minimize)
             out.push_back(kFeatureMinimize);
@@ -173,6 +173,17 @@ namespace gf::gfc {
         }
         if (toplevelDrag)
             out.push_back(kFeatureToplevelDrag);
+        if (monitorReapply)
+            out.push_back(kFeatureMonitorReapply);
+        return out;
+    }
+
+    std::string monitorReappliedJson(std::string_view monitor, bool dpms) {
+        std::string out;
+        appendHeader(out, "monitor-reapplied");
+        out += R"(,"monitor":")";
+        out += jsonEscape(monitor.substr(0, 64)); // a monitor name is at most 64 characters (core/MonitorReapply.hpp)
+        out += std::format(R"(","dpms":{}}})", dpms);
         return out;
     }
 

@@ -70,6 +70,9 @@ namespace gf::ipc {
     // Also hl.plugin.grassfield.split and unsplit, with tiling-arrange (tiling-split: the Split View Desktops, TL33).
     bool tilingSplitAvailable();
 
+    // hl.plugin.grassfield.monitors_reapply is registered and Hyprland's monitor rule manager is there (monitor-reapply).
+    bool monitorReapplyAvailable();
+
     // Registers the Lua function(s) (hl.plugin.grassfield.*) and the hyprctl command. Returns false if any failed.
     bool registerAll();
 

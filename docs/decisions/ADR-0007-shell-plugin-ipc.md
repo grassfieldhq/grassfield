@@ -285,6 +285,7 @@ event stages: gen on reason
 event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
+event monitor-reapplied: monitor dpms
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
 event error:
@@ -301,8 +302,8 @@ enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
 ```
 
 ## Evidence
@@ -365,3 +366,12 @@ request socket has no such limit (a `hyprctl` reply is written whole).
 Five plain Lua functions the configuration calls under `pcall` (`keyboard_holder`, `file_identity`, `read_file`,
 `list_files`, `settle`) are in the list of additive changes above and in the `gfc1` verb line (audit round 2,
 CIO-03, CIO-08, CIO-10, CIO-17). None is called by the shell.
+
+## Amendment 2026-12-01: monitor reapply (additive)
+A verb for the shell's recovery of an output left black (audit 2026-11-30, 2.1-2.3): `hl.plugin.grassfield.monitors_reapply(name)`
+applies the monitor's rule again in full and really turns its output on again, as Hyprland does itself at its return from
+another VT; `name` nil or `""` is every monitor, an unknown name changes nothing (never every monitor). It returns a boolean
+(`true`: a reapply was scheduled), which the shell's guarded dispatch does not read; one `monitor-reapplied` event per monitor
+(`monitor`, `dpms`: the output also got a forced DPMS-on commit) follows once Hyprland ran it. Feature `monitor-reapply`,
+last in the list, while the verb is registered. Contract and mechanism: docs/specs/compositor.md "Monitor reapply". The
+shell calls it only with that feature; without it, it keeps Hyprland's own commands.

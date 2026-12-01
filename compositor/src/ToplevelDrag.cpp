@@ -63,6 +63,7 @@ namespace {
     constexpr std::string_view kDataDevice      = "wl_data_device";
     constexpr std::string_view kDropPerformed   = "dnd_drop_performed";
     constexpr std::string_view kCancelled       = "cancelled";
+    constexpr std::string_view kFinished        = "dnd_finished";
     // wl_data_device.set_selection is request 1: a toplevel-drag source used as a selection is invalid_source (the spec).
     constexpr int              kSetSelectionOpcode = 1;
     constexpr std::string_view kSetSelection       = "set_selection";
@@ -379,7 +380,7 @@ namespace {
     }
 
     // Called by libwayland for every request (before its dispatch) and every event while the logger is installed. The message's
-    // opcode and name are compared first (a few bytes), so a message other than the four a toplevel drag needs costs the same
+    // opcode and name are compared first (a few bytes), so a message other than the five a toplevel drag needs costs the same
     // however many objects clients hold; only then the source map is read. Records only.
     void onProtocolMessage(void* /*data*/, wl_protocol_logger_type direction, const wl_protocol_logger_message* message) {
         try {
@@ -408,23 +409,28 @@ namespace {
                     gf::logRequest(Log::INFO, "toplevel drag: drag began (source {:x}, pid {})", idOf(o->source), clientPid(wl_resource_get_client(o->source)));
                 return;
             }
-            const bool dropped = name == kDropPerformed;
-            if (!dropped && name != kCancelled)
+            // The drag's end on the source: dnd_drop_performed, cancelled, and dnd_finished, which Hyprland 0.56.2 sends alone
+            // when the target destroys its offer without wl_data_offer.finish (~CWLDataOfferResource) and for a drop onto an
+            // XWayland window (XWM.cpp, XdndFinished). Chromium destroys its object on dnd_finished: a drag still believed
+            // running here was the ongoing_drag error that closed every Chromium window (audit 2026-11-30, 1.2).
+            const bool dropped  = name == kDropPerformed;
+            const bool finished = name == kFinished;
+            if (!dropped && !finished && name != kCancelled)
                 return;
             auto* o = objectOfSource(message->resource);
             if (!o)
                 return;
-            // Hyprland is sending cancelled to a source whose drag was released, with no dnd_drop_performed before it (a drop
-            // nobody accepted, or a target that finished without receiving): dnd_drop_performed goes first, as the core
-            // protocol orders them, so that Chromium keeps the drop instead of reading Escape (core dropBeforeCancel). Posted
-            // from here, it is marshalled before the cancelled being sent; libwayland calls this logger again for it, which
-            // ends the drag as a drop.
-            if (!dropped && o->source && o->drag.dropBeforeCancel() &&
+            // Hyprland is sending cancelled or a lone dnd_finished to a source whose drag was released, with no
+            // dnd_drop_performed before it (a drop nobody accepted, a target that finished without receiving or destroyed its
+            // offer, a drop onto an XWayland window): dnd_drop_performed goes first, as the core protocol orders them, so that
+            // Chromium keeps the drop instead of reading Escape (core dropBeforeEnd). Posted from here, it is marshalled before
+            // the event being sent; libwayland calls this logger again for it, which ends the drag as a drop.
+            if (!dropped && o->source && o->drag.dropBeforeEnd() &&
                 wl_resource_get_version(o->source) >= static_cast<int>(WL_DATA_SOURCE_DND_DROP_PERFORMED_SINCE_VERSION)) {
-                gf::logRequest(Log::INFO, "toplevel drag: the drop was released: dnd_drop_performed sent before Hyprland's cancel (source {:x})", idOf(o->source));
+                gf::logRequest(Log::INFO, "toplevel drag: the drop was released: dnd_drop_performed sent before Hyprland's {} (source {:x})", name, idOf(o->source));
                 wl_data_source_send_dnd_drop_performed(o->source);
             }
-            ended(*o, dropped ? td::EndKind::DropPerformed : td::EndKind::Cancelled);
+            ended(*o, dropped ? td::EndKind::DropPerformed : finished ? td::EndKind::Finished : td::EndKind::Cancelled);
         } catch (...) { // NOLINT(bugprone-empty-catch): called from libwayland; nothing may escape, nothing to report to here
         }
     }
@@ -636,6 +642,19 @@ namespace {
         ended(o, td::EndKind::SourceGone);
     }
 
+    // No drag runs in Hyprland: every drag still running here ended unseen, the attached window or not (audit 2026-11-30, 1.2:
+    // a drag believed running held back every pointer motion and made the client's destroy a protocol error). Hyprland 0.56.2
+    // clears its drag without any event to the source for a drop onto an XWayland window (DataDevice.cpp dropDrag), then
+    // simulates a pointer motion, which comes here.
+    void endAllIfHyprlandIdle() {
+        if (hyprlandDragRunning())
+            return;
+        for (const auto& o : st().live.objects) {
+            if (o->live && o->drag.phase() == td::Phase::Dragging)
+                endUnseen(*o);
+        }
+    }
+
     // From the plugin's input.mouse.move listener (registered at load: before the data-device listener Hyprland registers at
     // each drag start, CWLDataDeviceProtocol::initiateDrag). Cancelling the event makes CInputManager::mouseMoveUnified return
     // right after the bus (Hyprland 0.56.2, read from the binary): its own pointer-focus pass, which would pick the dragged
@@ -644,13 +663,10 @@ namespace {
         auto& s = st();
         if (!s.ready || s.live.objects.empty())
             return;
+        endAllIfHyprlandIdle(); // never a motion held back for a drag Hyprland no longer runs
         auto* o = excluding();
         if (!o)
             return;
-        if (!hyprlandDragRunning()) {
-            endUnseen(*o);
-            return;
-        }
         const auto w = windowOf(*o);
         if (!w || !gf::compat::mapped(w))
             return;
@@ -770,10 +786,15 @@ namespace {
                 return; // its role is gone: nothing to attach (protocol-safe no-op)
             const auto w      = top->m_window.lock();
             const bool mapped = w && gf::compat::mapped(w);
-            if (o->drag.attach(idOf(top.get()), mapped, x, y) == td::Error::ToplevelAttached) {
-                gf::logRequest(Log::WARN, "toplevel drag: attach while a toplevel is attached: protocol error toplevel_attached (pid {})", clientPid(o->resource->client()));
-                o->resource->error(XDG_TOPLEVEL_DRAG_V1_ERROR_TOPLEVEL_ATTACHED, "valid toplevel already attached");
-                return;
+            if (o->drag.attached() == idOf(top.get()))
+                return; // attached already (core attach: nothing changes)
+            // Never toplevel_attached (core Error): whether the attached toplevel still has its role and is mapped is inferred
+            // here, and the error would disconnect the whole client. The newer attach replaces the older one, detached as at an
+            // unmap.
+            if (o->drag.attach(idOf(top.get()), mapped, x, y)) {
+                gf::logRequest(Log::WARN, "toplevel drag: attach while window {:x} is attached: it is detached and replaced (no protocol error, pid {})",
+                               o->windowId, clientPid(o->resource->client()));
+                detached(*o, windowOf(*o));
             }
             // A window attached while mapped keeps the point the pointer holds now (the press, for a window's only tab).
             if (mapped && g_pInputManager) {
@@ -792,12 +813,18 @@ namespace {
         });
     }
 
+    // Never ongoing_drag (core Error, audit 2026-11-30 1.2): the drag's state here is inferred from what the plugin observes,
+    // and the client that destroys its object knows its drag ended (Chromium destroys it on dnd_finished, on cancelled, and
+    // when a window of the drag goes); the error disconnected Chromium and closed all its windows. A drag still running here
+    // ends for the window (core destroy: ClientEnded), and the object is released.
     void onDestroy(SObject* o) {
         gf::guarded("toplevel drag destroy", [&] {
-            if (o->live && o->resource->resource() && o->drag.destroy() == td::Error::OngoingDrag) {
-                gf::logRequest(Log::WARN, "toplevel drag: destroyed during its drag: protocol error ongoing_drag (pid {})", clientPid(o->resource->client()));
-                o->resource->error(XDG_TOPLEVEL_DRAG_V1_ERROR_ONGOING_DRAG, "drag has not ended");
-                return;
+            if (o->live && o->drag.phase() == td::Phase::Dragging) {
+                gf::logRequest(Log::INFO, "toplevel drag: its client destroyed it while its drag ran here: the drag ends (no protocol error, pid {})",
+                               clientPid(o->resource->client()));
+                const auto w = windowOf(*o);
+                if (const auto end = o->drag.destroy())
+                    queueEnd(*o, w, *end);
             }
             objectGone(o);
         });

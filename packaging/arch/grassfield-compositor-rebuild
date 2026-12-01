@@ -261,11 +261,23 @@ build_and_install() { # <abi>
   vetted_user_build "$abi"
 }
 
-# Loads <path> (built for <abi>) into the running Hyprland when it is that Hyprland's ABI (its instance signature starts
-# with the commit; the installed headers give the rest). Exit 0 when Hyprland answered exactly "ok".
+# The whole ABI of the running Hyprland: `hyprctl version -j` names it ("abiHash", __hyprland_api_get_hash(), the string the
+# plugin's PLUGIN_INIT compares with its own, so the stamp's format), "" when it cannot be read.
+running_abi() {
+  local out
+  out=$("${GF_HYPRCTL:-hyprctl}" version -j 2>/dev/null) || return 0
+  printf '%s' "$out" | sed -n 's/^[[:space:]]*"abiHash":[[:space:]]*"\([A-Za-z0-9._-]*\)".*/\1/p' | head -n 1
+}
+
+# Loads <path> (built for <abi>) into the running Hyprland when that Hyprland's whole ABI is <abi>: its instance signature
+# starts with the commit, and its abiHash is <abi>, the Hypr library minors included (audit 2026-11-30, G5). The commit alone
+# let a build made after a dependency update (Arch rebuilds hyprland for a new aquamarine or hyprutils: same commit, a new
+# ABI) load into the Hyprland that still runs the old libraries, where it refuses itself as a mismatch. Exit 0 when Hyprland
+# answered exactly "ok".
 load_in_session() { # <path> <abi>
   local sig=${HYPRLAND_INSTANCE_SIGNATURE:-} out
   [[ -n $sig && $2 == "${sig%%_*}"_* ]] || return 1
+  [[ $(running_abi) == "$2" ]] || return 1
   out=$("${GF_HYPRCTL:-hyprctl}" plugin load "$1" 2>&1) || return 1
   [[ $(printf '%s' "$out" | tr -d '[:space:]') == ok ]]
 }

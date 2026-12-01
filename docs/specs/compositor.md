@@ -804,9 +804,26 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   without jumping; a tiled one at its size from before, TL16), snaps away from a tiling place (TL19) and keeps its top below
   the menu bar (FR56); it is never the drag's target, so the tab can drop back into another window's tab strip; the tiling
   preview shows as for any drag (TL17), and a drag ended by the release tiles the place shown or leaves the window where it
-  is, on that output's Desktop; Escape (a cancel without the release) only removes the preview. Protocol errors as the spec
-  mandates (`invalid_source`, `toplevel_attached`, `ongoing_drag`). Mechanism and limits: "Toplevel drag
-  (xdg_toplevel_drag_v1)" below.
+  is, on that output's Desktop; Escape (a cancel without the release) only removes the preview. Protocol errors: only
+  `invalid_source` (a second object for one source, a source passed to `set_selection`), which rests on the client's own
+  resources. Never `toplevel_attached` nor `ongoing_drag`: they would rest on the drag's state as the plugin infers it from
+  the events it sees, and a protocol error disconnects the whole client (audit 2026-11-30, 1.2: Hyprland 0.56.2 ended a drag
+  with `dnd_finished` alone, Chromium destroyed its object, the plugin answered `ongoing_drag` and every Chromium window
+  closed). A second `attach` replaces the first (that window detached as at an unmap); the client's `destroy` during the drag
+  ends it for the window (no tile without the release) and releases the object; no pointer motion is held back once the drag
+  ended, seen or not. Mechanism and limits: "Toplevel drag (xdg_toplevel_drag_v1)" below.
+- **FR60** Monitor reapply (audit 2026-11-30, 2.1-2.3; feature `monitor-reapply`, verb `monitors_reapply`): the shell can ask
+  for a monitor's rule to be applied again in full (mode, position, scale, a modeset) and its output really turned on again,
+  as Hyprland does itself at its return from another VT, also when the recorded rule already "matches" and when Hyprland
+  believes the output on while its DPMS-on commit failed. An unknown name does nothing, never every monitor. Contract:
+  "Monitor reapply" below.
+- **FR61** One instance per Hyprland (audit 2026-11-30, G5): a second copy of the plugin loaded from another path (the
+  packaged build and the user's rebuild, a dev build loaded by hand) while one is active refuses itself in `PLUGIN_INIT`
+  before anything is hooked: it logs the path of the active one, shows the translated notice "already loaded" (core
+  `Notices`), and its description ends with `[inactive: already loaded]`. Each instance answers the exported
+  `grassfield_compositor_active()` (1 while active); a build without it is judged by its description (`[inactive`), so an
+  inactive copy (ABI mismatch, refused duplicate) never blocks the next one (core `Instances.*`). Hyprland 0.56.2 itself
+  refuses the same path twice.
 
 ## Acceptance criteria (each mapped to a test or scenario; level L0/L1/L2)
 
@@ -869,7 +886,9 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | tiling.md TL17, TL21, FR56 (1.0.0-rc6 report: slow fill, overflow on a smaller display, titlebar under the menu bar; review of 3ca47a4b: fit on every Desktop move) | unit `TilingDwell.TheMenuBarFillsAtOnceWhenNothingIsAbove`, `TilingFitIntoArea.*` (4, `OnlyAMoveFromAnotherOutputsDesktopFits` included); nested `tiling.sh` cases menu-bar-at-once and drag-follows, `tests/compositor/display_fit.sh` (F1-F7) | L0 / L1 | 2026-11-07, Hyprland 0.56.2: display_fit.sh `--source WAYLAND-1 --target GF-REF` PASS 7/7 at scale 1.25, GF-REF (1536x864 logical, work area 1536x840) the smaller target (F3: the moved window 1520x792 at 1448,64, the frame of a window filled there); the earlier claim of a 1.25 run with GF-REF the smaller target was wrong (those runs had GF-REF as the source, review of 3ca47a4b); at scale 1 F1-F5 PASS before the review (WAYLAND-1 the target). tiling.sh A/B at scale 1 (GF-REF alone: the owner's screen asleep, no WAYLAND-1), two runs each: this tree 343 and 341 PASS, main f85396e8 347 and 342 PASS; every case that fails on this tree also fails in a main run (the split, popover, hover, covered, fixed-keys and group-front cases, after a shell overlay that Esc does not close), and main fails menu-bar-at-once and drag-follows in both runs, which this tree passes; the fixed-keys cases checked alone on this tree: Super+Alt+F fills and unfills, the zoom light fills. drag-follows capture shows the window under the pointer right after a jump (the measure's first run had a format bug, fixed). Same day: top_clamp.sh PASS 11/11 at 1.25; minimize.sh 5 repeats at 1, this tree and main alike: everything but 2b, which needs a second display |
 | FR56 | unit `TopClamp.*` (11: the move and resize rules, the output under the frame's top edge (level outputs above the edge: the one sharing most of its width, review of 9ba1d40), the review cases of e0a3734 on stacked and bottom-aligned outputs: SUPER+drag ending on the lower output, bottom-edge and right-edge resizes, a top-edge resize and a move into the lower output's menu bar); nested `tests/compositor/top_clamp.sh` (P foot titlebar drag, C Chromium tab strip, R bottom-edge resize with the titlebar under the menu bar) | L0 / L1 | unit 393/393 PASS (2026-10-25, branch m7-clamp-fix; clang-tidy clean on the changed files); nested top_clamp.sh after the fix 2026-10-26 PASS, 8/8 (Hyprland 0.56.2 efb50993; P1-P3, R0 height 400 -> 500 with R1 top 24 -> 24 (titlebar at -8, under the 24 px bar, left alone), C0-C2); C1 soak shortened to 300 s PASS (103 rounds, every action effective but restore 7/9, no coredump, no plugin exception; RSS slopes not judged at that length); C2: plugin unloaded, a window still maps, plugin loaded again. These nested runs used the build of the Electron branch, which merges this one. 2026-10-26 after the review of 9ba1d40 (tie rule, keyboard-focus events): unit 394/394, top_clamp.sh 8/8 PASS again |
 | FR57 | unit `WindowRim.*` (15: the tokens, the dark appearance only and after the shell's push, none in full screen, the width in whole device pixels and macOS 27's light per point at 1, 1.25, 1.5 and 2, the frame with the titlebar, the snapping, the ring's box and radii, and through Hyprland 0.56.2's border and rounding shader arithmetic: the straight sides' first device pixels, never outside the window's shape, continuous round the arcs); nested `tests/compositor/window_edge.sh` (checks 4 to 6, with and without the plugin), `window_edge.sh c2`, `window_edge.sh cost` | L0 / L1 | 2026-11-03, Hyprland 0.56.2 (efb50993), GF-REF 1920x1080 at 1.25: unit 524/524; `window_edge.sh` PASS with the plugin (200 checks: Settings 66 over 39 on its sides and 65-66 on its arcs, inactive 61 and 60-61; foot's bar top 67 over 40, its sides 63 over 36, no second line under the hairline; Evince, dark theme, 78 over 53; none in light) and without it (no rim, no titlebar); `c2` PASS (unload with two windows open: Hyprland alive, rim and titlebar gone; reload: the shell's push, the rim back at 27 levels; 0 plugin exceptions); `cost 6`: render CPU median 2.17 ms with the rim, 2.13 ms without (p95 2.98 / 2.80 ms), 60 Hz either way; C1 `soak.sh 480` PASS (481 s, 166 rounds, every action type effective, minimize 15/20 and restore 15/15, 0 plugin exceptions, no core dump, the shell kept its PID; RSS slopes not judged at that length) |
-| FR58 | unit `ToplevelDrag*` (31: the drag target picked in Hyprland's order with its own window properties, floating windows admitted and the dragged one ignored; the release ending the window's drag when the target finishes late or never and kept until the end, the client's offset for a window mapped while attached, no jump for one mapped already (the grab held at the attach), the regrab, the protocol errors, unmap and role destruction detaching, attach again after a remap, drop, release-then-cancel as a drop, Escape and a destroyed source as a cancel, one live object per source); `Protocol.*` (the feature); nested `tests/compositor/toplevel_drag.sh` (T0-T16, C1/C2; also at scale 1.25) with the fixture client `tests/compositor/toplevel-drag-fixture/tdrag.c` | L0 / L1 | unit PASS (2026-11-08, branch feat/toplevel-drag, Hyprland 0.56.2 efb50993); nested NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
+| FR58 | unit `ToplevelDrag*` (45: the drag target picked in Hyprland's order with its own window properties, floating windows admitted and the dragged one ignored; the release ending the window's drag when the target finishes late or never and kept until the end, the client's offset for a window mapped while attached, no jump for one mapped already (the grab held at the attach), the regrab, a second attach replacing the first and the same one again changing nothing, unmap and role destruction detaching, attach again after a remap, drop, release-then-cancel as a drop, Escape and a destroyed source as a cancel, one live object per source; audit 2026-11-30 1.2: attach, start, release, a lone `dnd_finished` (with the drop first), destroy: clean; the client's destroy ending the drag (a drop after the release, a cancel before); the source or the window destroyed mid-drag, then the object: clean; a drop onto an XWayland window ended unseen, then its late `dnd_finished`; no end kind leaving pointer motion held back); `Protocol.*` (the feature); nested `tests/compositor/toplevel_drag.sh` (T0-T19, C1/C2; also at scale 1.25) with the fixture client `tests/compositor/toplevel-drag-fixture/tdrag.c` | L0 / L1 | unit PASS (2026-11-08, branch feat/toplevel-drag, Hyprland 0.56.2 efb50993); 2026-12-01 (audit 1.2): unit PASS (every suite), the same under ASan/UBSan, Hyprland 0.56.2; nested T8 (no error from an inferred state), T12/T13 (pointer after the drag), T17-T19 NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
+| FR60 | unit `MonitorReapply.*` (the selection: every monitor with an output for nil or "", exactly the named one, an unknown or malformed name selecting none and never every monitor, the forced DPMS on only for an output Hyprland believes on, the per-monitor event, the feature and the verb names) | L0 | 2026-12-01: unit PASS, ASan/UBSan PASS (Hyprland 0.56.2 build; the 0.57.2 API it uses read in v0.57.2's sources, not built); the reapply itself NOT RUN (no DRM output in the agent sandbox): read in Hyprland 0.56.2's and aquamarine 0.15.1's sources |
+| FR61 | unit `Instances.*` (another active copy found, the first copy alone, an inactive copy (answer or description) not blocking, an older active copy without the answer counting, this library and other plugins ignored); `Notices.*` (the notice in French and English) | L0 | 2026-12-01: unit PASS; a second load NOT RUN (no nested session in the agent sandbox) |
 | FR59 | unit `CapturePrivacy.*` (17: capture state from Hyprland's counts, a protected window drawn only while not captured and only with the listeners, whole redraws when a capture begins and ends and at a load during one, the end of a share redrawing only a display whose capture ended and never for a window share, a capture dying before its first copy, the frame-by-frame grim scenario of 2026-11-09, the miniature's plate on whole pixels at 1, 1.25, 1.5 and 2 and over the subsurfaces, start() registering once even after a call that failed midway, the source scanner itself, every plugin function that draws a window's pixels or title asking in its own body with the functions and their uses pinned, and a new draw site of each of the 8 kinds the scan knows (texture, surface state, its texture or buffer, the title, `renderWindow`, `CSurfacePassElement`, the mirror texture) caught, guarded or not); nested `tests/security/lock_privacy.sh` step screenshare (no green px of the Bitwarden fixture's box, plugin loaded) and `tests/compositor/capture_privacy.sh` (still: no cyan px and a flat bar; overview, Stages strip and slow-motion minimize captured: no cyan px, the green twin's controls) | L0 / L1 | 2026-11-09, integrator's bare nested run of e21c2071 (Hyprland 0.56.2-4): `lock_privacy.sh` 38/38 with the plugin (the 98 px gone) and 38/38 without, `chrome.sh` 19/19, `genie.sh` 42/42. After the review of e21c2071 (end redraw filtered, end check, title, subsurfaces, per-function scan): unit PASS; `capture_privacy.sh` NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
 | HV1-HV5 (Hyprland 0.56 and 0.57) | build against 0.56.2 (installed) and 0.57.2 (`compositor/hypr-sysroot.sh`, CI job); unit suite on both builds; clang-tidy on the 0.56 build | L0 | 2026-11-19: both builds clean (0 errors, 0 warnings), unit 634/634 on each; tidy see docs/compat.md; runtime on 0.57 NOT VERIFIED |
 
@@ -907,6 +926,8 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | shell → plugin | `hl.plugin.grassfield.overview_focus("<json>")` (feature `overview-focus`) when the Overview starts closing | `{"target":"window"\|"workspace"\|"remembered"\|"none",…}` (FR41; contract `docs/specs/overview.md` "Close focus") |
 | plugin → shell | socket2 event `grassfield` (overview focus outcome) | `{"v":"gfc/1","type":"overview-focus","outcome":"…","target":"…","id":N}` (+ `"address"`, `"workspace"`, `"reason"`; FR42) |
 | plugin (no verb) | feature `layer-pointer`: the pointer focus is re-run at the cursor after a `grassfield-*` layer surface maps or takes the keyboard | FR51-FR52 |
+| shell → plugin | `hl.plugin.grassfield.monitors_reapply(name)` (feature `monitor-reapply`): `name` nil or `""` = every monitor, else exactly that monitor (1-64 of `[A-Za-z0-9._-]`) | returns a boolean (`true`: a reapply was scheduled; `false`: an unknown or malformed name, nothing done); FR60, "Monitor reapply" |
+| plugin → shell | socket2 event `grassfield` (one per monitor whose rule monitors_reapply applied again) | `{"v":"gfc/1","type":"monitor-reapplied","monitor":"<name>","dpms":true\|false}` (FR60) |
 | query | `hyprctl grassfield` | capabilities JSON |
 
 The shell sends every verb guarded (`local p = hl.plugin and hl.plugin.grassfield; if p and p.<verb> then
@@ -976,10 +997,23 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   and its end are private). libwayland's public protocol logger (`wl_display_add_protocol_logger`,
   `wayland-server-core.h:713-736`) is installed while an object waits for or runs its drag: the request
   `wl_data_device.start_drag` (opcode 0, class `wl_data_device`) naming the object's source begins it; the events
-  `dnd_drop_performed` and `cancelled` on that source end it. Its callback compares an opcode or a few addresses for every
-  other message, records only, and schedules the rest on Hyprland's event loop (`doLater`, `deferredFocus::CLater`). A
-  libwayland destroy listener on the source's `wl_resource` forgets it (and ends the drag); `PROTO::data->dndActive()`
-  (`DataDevice.hpp:145`, which reads `m_dnd.currentSource`) is checked at every step.
+  `dnd_drop_performed`, `cancelled` and `dnd_finished` on that source end it. Hyprland 0.56.2 sends `dnd_finished` alone in
+  two cases (audit 2026-11-30, 1.2): a target that destroys its offer without `wl_data_offer.finish` (`~CWLDataOfferResource`,
+  `DataDevice.cpp:79-85`), and a drop onto an XWayland window (`XWM.cpp:493`, `XdndFinished`); Chromium destroys its
+  object on it. Its callback compares an opcode or a few addresses for every other message, records only, and schedules the
+  rest on Hyprland's event loop (`doLater`, `deferredFocus::CLater`). A libwayland destroy listener on the source's
+  `wl_resource` forgets it (and ends the drag). `PROTO::data->dndActive()` (`DataDevice.hpp:145`, which reads
+  `m_dnd.currentSource`) is checked at every pointer motion: while it is false, every drag still running here ended unseen
+  (a drop onto an XWayland window clears Hyprland's drag with no event to the source, `dropDrag`, then simulates a motion),
+  so no motion is ever held back for a drag Hyprland no longer runs.
+- **Never a protocol error from an inferred state** (audit 2026-11-30, 1.2). Only `invalid_source` is raised: it rests on the
+  client's own resources (a second live object for one source, `set_selection` seen on the wire). `toplevel_attached` and
+  `ongoing_drag` would rest on what the plugin infers (the drag's end, an attached window's role and map state), and a
+  protocol error disconnects the whole client: Chromium destroyed its object after a lone `dnd_finished`, the plugin answered
+  `ongoing_drag`, and every Chromium window closed. So a second `attach` replaces the first (that window is detached as at an
+  unmap; the same toplevel again changes nothing), and the client's `destroy` during the drag ends it for the window
+  (`EndKind::ClientEnded`: a drop after the release, else a cancel: the preview goes, nothing tiles) and releases the object.
+  The client destroying a window of the drag (Chromium's `OnWindowRemoved`) detaches it first, then its destroy is clean.
 - **Following.** The plugin's `input.mouse.move` listener (bus listeners run in registration order, hyprutils
   `CSignalBase::emitInternal`; the plugin's is registered at load) moves the window as the titlebar drag does
   (`setTargetGeom`, `warpPositionSize`, `performSnap`, `topClamp::heldMove`) and calls `gf::tiler::dragMotion`.
@@ -1002,9 +1036,10 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   picked without the window while it stays attached and Hyprland's drag runs (core `excludes()`: Hyprland's own pass would
   send it an enter for its own drag, counter-review of 2dcae1f2);
   from the event loop, the place shown tiles (`tile()`), else, when the drag moved the window, `followOutput` and
-  `fitAfterDrop`. The drag's own end (`dnd_drop_performed`, `cancelled`, the source gone) changes nothing more for a released
-  window; without a release (Escape, the client, the source gone) it only calls `dragDone()`. A window that unmaps while
-  attached is detached (`window.close`), as is one whose role goes (`CXDGToplevelResource::m_events.destroy`).
+  `fitAfterDrop`. The drag's own end (`dnd_drop_performed`, `cancelled`, `dnd_finished`, the source gone, Hyprland's drag gone
+  unseen, the client's destroy) changes nothing more for a released window; without a release (Escape, the client, the source
+  gone, a lone `dnd_finished`) it only calls `dragDone()`. A window that unmaps while attached is detached (`window.close`),
+  as is one whose role goes (`CXDGToplevelResource::m_events.destroy`).
 - **Kept under the pointer.** Chromium attaches its new tab window before mapping it (`attach(toplevel, 267, 18)` in its
   `WAYLAND_DEBUG` trace) and changes its window geometry right after the map (10,10 to 0,0, shadows); Hyprland then fitted the
   980x620 window into the work area, 116 px above the pointer, until the next motion (integrator nested run of 1c576658, T9).
@@ -1014,10 +1049,11 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   `dnd_drop_performed` for a drop nobody accepted, and for a target that finishes without `wl_data_offer.receive`
   (its `finish` handler, 0x972ee0, completes only an offer both accepted and received, else `abortDrag`); Chromium's tab drag
   does not receive, and reads a lone cancel as Escape: the tab goes back (`wayland_window_drag_controller.cc`, `HandleDragEnd`:
-  kCancelled, then a synthesized Escape). The core protocol sends `dnd_drop_performed` when the user performs the drop and
-  `cancelled` possibly after it. So, for a toplevel-drag source whose drag was released, the plugin posts
-  `dnd_drop_performed` from the protocol logger as Hyprland's `cancelled` is being sent (it is marshalled first; core
-  `dropBeforeCancel`, once, never without a release: Escape stays a cancel). Hyprland's own `dnd_drop_performed` (a target
+  kCancelled, then a synthesized Escape). Hyprland also sends `dnd_finished` alone (a target that destroyed its offer, a drop
+  onto an XWayland window). The core protocol sends `dnd_drop_performed` when the user performs the drop, then `cancelled`
+  or `dnd_finished`. So, for a toplevel-drag source whose drag was released, the plugin posts `dnd_drop_performed` from the
+  protocol logger as Hyprland's `cancelled` or lone `dnd_finished` is being sent (it is marshalled first; core
+  `dropBeforeEnd`, once, never without a release: Escape stays a cancel). Hyprland's own `dnd_drop_performed` (a target
   that received and finished) needs none.
 - **invalid_source for a selection.** The logger also sees `wl_data_device.set_selection` (opcode 1) naming a toplevel-drag
   source; `invalid_source` is posted on the manager that made the object from the event loop (never inside the logger walk),
@@ -1027,10 +1063,61 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   interface (the plugin's copy is hidden); the plugin then creates no global (logged) and does not advertise the feature.
 - **Logs** (request budget, FR24): `toplevel drag: drag began`, `attached window <hex>`, `window <hex> follows the pointer`,
   `window <hex> released: its drag ends here`, `window <hex> unmapped: detached`, `window <hex> dropped: tiled into the place
-  shown | stays where it is`, `window <hex> cancelled`, protocol errors at WARN.
+  shown | stays where it is`, `window <hex> cancelled`, `Hyprland's drag ended unseen: cancelled`, `its client destroyed it
+  while its drag ran here: the drag ends (no protocol error)`, `attach while window <hex> is attached: it is detached and
+  replaced (no protocol error)` (WARN), `invalid_source` at WARN.
 - **Re-verify on every Hyprland update** (gate C3; ADR-0036 amendment item 7): the cancel return of `mouseMoveUnified`, the bus
   listeners of `initiateDrag` and its motion's reference surface, `setPointerFocus`'s drag branch, the listener order,
-  `dropDrag`'s drop at any release with the source kept until `wl_data_offer.finish` runs `completeDrag`.
+  `dropDrag`'s drop at any release with the source kept until `wl_data_offer.finish` runs `completeDrag`, the senders of a
+  lone `dnd_finished` (`~CWLDataOfferResource`, `XWM.cpp` `XdndFinished`) and `dropDrag`'s silent end for an XWayland target.
+
+## Monitor reapply
+
+FR60, audit 2026-11-30 (2.1-2.3). Code: `MonitorReapply.*` (glue), `core/MonitorReapply.*` (which monitors a request names,
+unit-tested). The shell's recovery of an output left black after a wake, a DPMS on or a hotplug; the shell decides when (it
+checks that each enabled output presented a frame), the plugin only does it.
+
+**Contract (for the shell).** Only while the capabilities list `monitor-reapply`. The shell sends, through its guarded
+dispatch (`shell/platform/Minimized.js` `guardedPluginCall`, the verb in its `pluginVerbs`):
+
+```
+function() local p = hl.plugin and hl.plugin.grassfield; if p and p.monitors_reapply then p.monitors_reapply("DP-3") end end
+```
+
+- Argument: one monitor's name (Hyprland's `name` in `hyprctl monitors -j`, 1 to 64 characters of `[A-Za-z0-9._-]`,
+  case-sensitive), or nothing / `nil` / `""` for every monitor. A name no monitor has, or a malformed one, does nothing:
+  never every monitor (unlike `hyprctl dispatch dpms off <unknown name>`, which turns every output off).
+- Return: a boolean, `true` when a reapply was scheduled for at least one monitor; `false` for an unknown or malformed name,
+  while Hyprland's session is inactive (another VT: Hyprland's own return reapplies every monitor) or when the plugin is not
+  ready. The guarded dispatch above does not read it; a Lua caller may.
+- When: on Hyprland's event loop right after the call, never inside it; calls of one event loop pass are done together.
+- Event: once done, one socket2 event per monitor, `{"v":"gfc/1","type":"monitor-reapplied","monitor":"DP-3","dpms":true}`
+  (`dpms`: that output also got a forced DPMS-on commit). None for a call that named no monitor.
+- Cost: a full modeset of each monitor named (a visible blink of that screen, as at a return from another VT), and its
+  layout arranged again. The shell calls it for the monitor that did not present, or for every monitor once after a wake
+  (2 s and 8 s, audit 2.3), not in a loop.
+
+**Mechanism** (read in Hyprland 0.56.2's sources, `/usr/include/hyprland`, and aquamarine 0.15.1; the same members in
+0.57.2's sources). For each monitor named among `State::monitorState()->allMonitors()` that has an output and is not the
+unsafe fallback:
+1. **A real DPMS-on commit when Hyprland believes the output on** (`m_enabled` and `m_dpmsStatus`): `m_dpmsStatus` is set to
+   off, then `CMonitor::setDPMS(true)`, Hyprland's own path (the output state enabled, a commit retried once after two frames,
+   `dpmsChanged` for the output-power protocol, the fade from black). `setDPMS` alone returns at once when the status already
+   equals the request, even when the commit that set it failed (`Monitor.cpp` `commitDPMSState`: "Couldn't retry committing
+   output"), and aquamarine's CRTC reassignment can disable an output behind Hyprland's back (`DRM.cpp` `recheckCRTCs`, pass
+   1): such an output stays black while `hyprctl monitors` says it is on, and every later "dpms on" is ignored (audit 2.1).
+   An output Hyprland believes off stays off (the shell's own `dpms on` wakes it).
+2. **The rule applied again in full**: `m_activeMonitorRule = {}` ("rules were lost", what `Compositor.cpp:510-514` does for
+   every monitor when the session becomes active again), then `Config::monitorRuleMgr()->scheduleReload()`,
+   `ensureMonitorStatus()` and `ensureVRR()` (what a config reload runs, `config/lua/ConfigManager.cpp`). The cleared rule no
+   longer matches (`MonitorRuleManager.cpp:159` skips a monitor whose rule matches, which is why a plain `hyprctl reload`
+   cannot help, audit 2.2), so `applyMonitorRule` runs in full: the mode chosen and tested again, a modeset commit with the
+   output enabled, position and scale, the layers and the layout arranged again; a monitor whose mode could not be set is
+   retried by Hyprland (`scheduleModeRetry`).
+Both commits are enabling modesets, and aquamarine sets a connector's DisplayPort link status back to good on every one
+(`impl/Atomic.cpp` `addConnectorModeset`): what an output whose link training failed at wake needs (audit 2.3). Limits: a
+commit that fails again (no CRTC for the output yet: aquamarine gives one back only at its next CRTC check) leaves the
+output black until the next call; the shell's next check calls it again.
 
 ## S5 results
 
