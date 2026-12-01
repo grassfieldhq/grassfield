@@ -206,10 +206,16 @@ Variants {
         readonly property real hairline: 1 / Math.max(1, modelData ? modelData.devicePixelRatio : 1)
 
         screen: modelData
-        // Persistent: created once per screen and kept mapped (transparent, no input) between
-        // opens, so opening does not pay for a new surface and its first frame.
+        // Mapped only while open or animating, as the backdrop (stability audit 2026-11-30, 4.1). It was kept mapped between
+        // opens (transparent, no input) so that an open did not pay for a new surface and its first frame; but a mapped
+        // full-screen chrome per output held its own graphics context, swap chain and atlases for good (81 MB on one output,
+        // 166 MB on three, measured on the audit's bench), a blur pass of the compositor under any update below it (the
+        // namespace's layer rule) and no direct scan-out of a full-screen window. Measured cost of the new surface: the
+        // chrome's first frame 76 ms after show() instead of 17.5 (median of 10, llvmpipe, which compiles every new
+        // context's shaders in software; a GPU context is created in a few ms). The v2 open waits for this chrome to hold
+        // the keyboard either way (chromeWait, 600 ms), and the controller and the window items stay loaded between opens.
         readonly property bool active: shown || progress > 0.001
-        visible: true
+        visible: active
         // Input only while the stage is "open": from the moment a close starts (the "releasing" stage, which `shown` still
         // counts as open, then the close animation, however long a busy GUI thread stretches them) a click belongs to the
         // window under it, as when any other full-screen surface closed (R13 finding M1 on 0f3adf7).

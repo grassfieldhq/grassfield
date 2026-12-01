@@ -125,9 +125,13 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   near-opaque. A wallpaper-only backdrop needs the wallpaper art shared with the overlay (follow-up).
 - Blur timing: the compositor re-blurs the full-screen region every frame while the surface animates (nested
   swap up to 1 s). `BackgroundEffect.blurRegion` is set only once the zoom-in has finished and dropped when the
-  zoom-out starts; the dim animates on its own. The overlay window is persistent (one per screen, always mapped,
-  empty input mask and hidden content between opens). Nested, 3 open/close cycles: max swap 717-1110 ms ->
-  107 ms.
+  zoom-out starts; the dim animates on its own. Nested, 3 open/close cycles: max swap 717-1110 ms -> 107 ms.
+- The overlay window (one per screen) is mapped only while the Overview is open or animating, like the backdrop
+  (stability audit 2026-11-30, 4.1; it was kept mapped between opens, transparent and without input). Kept mapped it
+  held a graphics context, swap chain and atlases per output for good (81 MB on one output, 166 MB on three on the
+  audit's llvmpipe bench), a compositor blur pass under any update below it and no direct scan-out of a full-screen
+  window. Measured price: the chrome's first frame 76 ms after `show()` instead of 17.5 ms (median of 10, llvmpipe; a GPU
+  creates the context in a few ms). The controller and the window items stay loaded between opens.
 - Close without a choice (Esc, backdrop click, IPC close/toggle) releases the keyboard grab, then focuses the window
   that was active when the overview opened (and its Desktop): macOS returns to the window and Desktop you were on when
   you leave Mission Control without choosing. A Desktop created with "+" while open is the exception (the shell switched

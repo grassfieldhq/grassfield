@@ -433,6 +433,9 @@ Scope {
     // Without the plugin capability the focus, check and retry run in FocusReturn.startFallback (shared with the Exclusive
     // surfaces; it stops when the user acted or another surface opened).
 
+    // The chrome window of each output (OverviewWindow's instances; tests/shell/overview_keyed.sh reads whether they are mapped).
+    readonly property var chromeWindows: windows.instances
+
     // ---- Selection (one for all outputs) ----
 
     function windowOf(address: string): var {
