@@ -115,11 +115,14 @@ TestCase {
     }
 
     function test_scopedArgv() {
-        // A real session: the application runs in a scope of its own through uwsm's app launcher.
-        compare(AppLaunch.scopedArgv(["foot"], true), ["uwsm-app", "--", "foot"]);
-        compare(AppLaunch.scopedArgv(["gio", "open", "/h/a b.txt"], true), ["uwsm-app", "--", "gio", "open", "/h/a b.txt"]);
+        // A real session: the application runs in a scope of its own through uwsm's app launcher, without the variable that selects
+        // the shell's PipeWire configuration (no module-rt: the stability audit of 2026-11-30, bug 1.1), which only the shell's unit
+        // sets: `env -u` execs uwsm-app in the same process.
+        const scope = ["env", "-u", "PIPEWIRE_CONFIG_NAME", "uwsm-app", "--"];
+        compare(AppLaunch.scopedArgv(["foot"], true), scope.concat(["foot"]));
+        compare(AppLaunch.scopedArgv(["gio", "open", "/h/a b.txt"], true), scope.concat(["gio", "open", "/h/a b.txt"]));
         // An argument that looks like an option stays the application's (after "--").
-        compare(AppLaunch.scopedArgv(["-x"], true), ["uwsm-app", "--", "-x"]);
+        compare(AppLaunch.scopedArgv(["-x"], true), scope.concat(["-x"]));
         // A dev session or no uwsm-app: unchanged; nothing to start: nothing added.
         compare(AppLaunch.scopedArgv(["foot", "-e", "top"], false), ["foot", "-e", "top"]);
         compare(AppLaunch.scopedArgv([], true), []);
