@@ -491,6 +491,7 @@
  {"path": "tests/shell/wall_clock_only.sh", "layer": "data"},
  {"path": "tests/shell/screens_list.sh", "layer": "data"},
  {"path": "tests/shell/render_loop.sh", "layer": "data"},
+ {"path": "tests/shell/title_events.sh", "layer": "headless"},
  {"path": "tests/shell/screens_list/shell.qml", "layer": "headless"},
  {"path": "tests/shell/surface_demand/shell.qml", "layer": "headless"},
  {"path": "tests/shell/wallpaper_online_start_fail.sh", "layer": "headless"},

@@ -1350,6 +1350,20 @@ Singleton {
         onTriggered: root.topologyRevision++
     }
 
+    // A window's title changed (its HyprlandToplevel already has it): the lists built from topologyRevision are rebuilt once
+    // within titleNotifyTimer's interval, whatever the number of title events meanwhile (started, never restarted: a steady
+    // stream of titles still updates them). tests/shell/title_events.sh.
+    function titlesChanged(): void {
+        if (!titleNotifyTimer.running)
+            titleNotifyTimer.start();
+    }
+
+    Timer {
+        id: titleNotifyTimer
+        interval: 250
+        onTriggered: root.topologyRevision++
+    }
+
     function toggleFullscreen(toplevel: var): void {
         if (toplevel)
             toplevel.fullscreen = !toplevel.fullscreen;
@@ -1479,11 +1493,17 @@ Singleton {
                     Hyprland.dispatch("hl.dsp.workspace.toggle_special(\"minimized\")");
                 return;
             }
-            if (event.name === "windowtitlev2" || event.name === "fullscreen" || event.name === "changefloatingmode" || root.fullscreenRefreshEvents.indexOf(event.name) >= 0) {
-                root.requestWindowRefresh();
-                if (event.name === "windowtitlev2")
-                    return;
+            // A title change carries the title (`windowtitlev2>>ADDRESS,TITLE`), and Quickshell has already set it on that
+            // window's HyprlandToplevel (`title`, which every window list here reads) before this handler runs: nothing is
+            // read again from Hyprland. Terminals and web apps change their titles all the time; re-reading `j/clients` for each
+            // event cost 1.4 % of a core at 10 events a second with no window open (stability audit 2026-11-30, 4.4). The
+            // window lists (Overview's labels, the capture toolbar's window mode) follow at most four times a second.
+            if (event.name === "windowtitlev2") {
+                root.titlesChanged();
+                return;
             }
+            if (event.name === "fullscreen" || event.name === "changefloatingmode" || root.fullscreenRefreshEvents.indexOf(event.name) >= 0)
+                root.requestWindowRefresh();
             if (event.name === "movewindowv2")
                 root.onWindowMoved(event.data);
             else if (event.name === "openwindow")
