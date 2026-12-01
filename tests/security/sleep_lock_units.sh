@@ -101,6 +101,33 @@ mkdir -p "$tmp/run/hypr/stale-1" "$tmp/run/hypr/stale-2"
 [[ $(cgate failed wayland-live sig-gone) == 1 ]] && pass "gate: stale instance directories of other sessions do not count: the session's own instance is absent -> skipped" || bad "gate: stale directories counted as this session"
 [[ $(cgate failed wayland-live stale-1) == 0 ]] && pass "gate: the session's own instance directory is the one checked (present -> runs)" || bad "gate: own instance directory ignored"
 if grep -v '^[[:space:]]*#' packaging/systemd/sleep-lock-gate | grep -q "graphical-session.target"; then bad "gate: reads the session target (it reads inactive at login)"; else pass "gate: never reads graphical-session.target"; fi
+# Audit G1 (2026-11-30): a compositor that crashed leaves its instance directory and its request socket behind, with nothing
+# listening. session-gone tries that socket once: "connection refused" is gone for certain; a socket that accepts, a file that
+# is not a socket, or a link decides nothing (the lock is armed). Real Unix sockets, in a short directory (107 bytes at most).
+sgdir=$(mktemp -d /tmp/gfsg.XXXXXX)
+mkdir -p "$sgdir/hypr/sig-dead" "$sgdir/hypr/sig-up" "$sgdir/hypr/sig-file" "$sgdir/hypr/sig-link"
+: >"$sgdir/wayland-live"
+python3 -I -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$sgdir/hypr/sig-dead/.socket.sock"
+python3 -I -c '
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX)
+s.bind(sys.argv[1])
+s.listen(1)
+open(sys.argv[1] + ".ready", "w").close()
+time.sleep(60)
+' "$sgdir/hypr/sig-up/.socket.sock" &
+sgpid=$!
+for _ in $(seq 1 50); do [[ -e $sgdir/hypr/sig-up/.socket.sock.ready ]] && break; sleep 0.1; done
+: >"$sgdir/hypr/sig-file/.socket.sock"
+ln -s "$sgdir/hypr/sig-dead/.socket.sock" "$sgdir/hypr/sig-link/.socket.sock"
+sggate() { local rc=0; env -i PATH="$tmp/bin:/usr/bin:/bin" STUB_STATE=failed STUB_SUBSTATE=failed GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR="$sgdir" WAYLAND_DISPLAY=wayland-live HYPRLAND_INSTANCE_SIGNATURE="$1" sh packaging/systemd/sleep-lock-gate || rc=$?; echo "$rc"; }
+[[ $(sggate sig-dead) == 1 ]] && pass "gate: G1, the instance's request socket refuses connections (a crashed compositor's socket left behind) -> skipped" || bad "gate: a refused request socket not read as gone"
+[[ $(sggate sig-up) == 0 ]] && pass "gate: G1, the instance's request socket accepts a connection -> runs" || bad "gate: a listening request socket read as gone"
+[[ $(sggate sig-file) == 0 ]] && pass "gate: G1, a file that is not a socket at the request socket's path -> runs (undecidable)" || bad "gate: a plain file read as a refused socket"
+[[ $(sggate sig-link) == 0 ]] && pass "gate: G1, a link at the request socket's path (even to a dead socket) -> runs (undecidable)" || bad "gate: a link followed to a refused socket"
+kill "$sgpid" 2>/dev/null || true
+wait "$sgpid" 2>/dev/null || true
+rm -rf "$sgdir"
 [[ $(gate 1 active running) == 1 ]] && pass "gate: Grassfield session, grassfield-security active/running -> Omarchy's unit skipped" \
   || bad "gate: Grassfield session, grassfield-security active/running -> not skipped"
 # N1: after a crash the shell is activating/auto-restart, then activating/start: no Grassfield inhibitor exists then.

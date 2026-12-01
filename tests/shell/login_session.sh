@@ -35,6 +35,8 @@ mkdir -p "$tmp/home"
 desc="default choice is Grassfield: the login starts the Grassfield session's Exec line"
 out=$(login)
 check test "$out" = "$(sed -n 's/^Exec=//p' "$pk/wayland-sessions/grassfield.desktop")"
+desc="audit G1: the session runs Hyprland itself under uwsm with Grassfield's config, never start-hyprland (whose restart after a crash loads Hyprland's sample config in safe mode, and keeps a lock no client may take)"
+check bash -c '[[ $1 == "uwsm start -e -D Hyprland:Grassfield -N Grassfield -C \"Grassfield Desktop\" -- Hyprland --config /usr/share/grassfield/hypr/session.lua" ]] && ! grep -v "^#" "$2" | grep -q "start-hyprland\|--safe-mode\|--locked"' _ "$out" "$pk/wayland-sessions/grassfield.desktop"
 desc="set omarchy: the next login starts Omarchy's own, unmodified session line"
 login set omarchy >/dev/null
 out=$(login)

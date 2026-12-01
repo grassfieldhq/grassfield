@@ -4,12 +4,24 @@
 # (packaging/systemd/sleep-lock-gate, D-12 / GF-081: a logout must not arm Omarchy's sleep lock) and the shell failure
 # counter (packaging/bin/grassfield-shell-failed, ADR-0041 step 1a: a logout's exit 255 is not a crash).
 #   exit 0  gone for certain: the session's own Wayland socket, or its own Hyprland instance directory (never "some
-#           instance directory": stale ones from earlier sessions pile up in $XDG_RUNTIME_DIR/hypr), is definitely absent
+#           instance directory": stale ones from earlier sessions pile up in $XDG_RUNTIME_DIR/hypr), is definitely absent;
+#           or that instance's request socket ($XDG_RUNTIME_DIR/hypr/<signature>/.socket.sock) exists but refuses a
+#           connection (ECONNREFUSED: no process listens on it any more)
 #   exit 1  not gone, or undecidable (an unreadable runtime directory, an over-long or odd path, a missing variable, an
 #           error other than "does not exist"): every caller treats this as "the session lives", which is the safe side
 #           (the gate then arms the lock; the counter then counts the failure).
-# Read-only: file tests only. The graphical-session.target state is NOT read: it still reads inactive at login, before
-# the target is reached, and both callers must work from login on.
+# Read-only: file tests, and at most one connection attempt that sends nothing. The graphical-session.target state is NOT
+# read: it still reads inactive at login, before the target is reached, and all callers must work from login on.
+#
+# A socket left behind (audit G1, 2026-11-30): a compositor that crashed removes neither its Wayland socket nor its instance
+# directory (Hyprland's crash handler writes its report and aborts), so after a crash both files stay while nothing listens.
+# Before ADR-0041's amendment of 2026-12-01 start-hyprland then started another Hyprland under a new signature and the
+# processes of the old one kept asking a dead socket; since then a crash ends the session, and its last seconds look the
+# same (the units' processes exit 255 one after the other while the session's units stop). So the instance's request socket
+# is tried once: "connection refused" is the kernel's certain answer that no process listens on it (a live compositor whose
+# queue is full makes a connection wait, never refuses it), hence gone. Any other outcome (accepted, a timeout, a
+# permission error, no python3) decides nothing. The Wayland socket is not tried: connecting to it makes a client of the
+# compositor. The other callers since that amendment: the liveness probe (packaging/bin/grassfield-shell-watchdog).
 #
 # "Definitely absent" is decided by absent() below: an absolute, well-formed path of sane length whose parent directory is
 # searchable and which does not exist (not even as a dangling link). Anything else cannot be decided: exit 1.
@@ -51,10 +63,34 @@ if [ -n "${WAYLAND_DISPLAY:-}" ]; then
   esac
   if [ -n "$sock" ] && absent "$sock"; then exit 0; fi
 fi
+# refused SOCKET: exit 0 only when a connection to the Unix socket SOCKET is refused (ECONNREFUSED). Python's standard library
+# (a dependency of the package) with -I -S: no environment, no site directory, no user code; a 2 s bound on the attempt. An
+# accepted connection is closed at once, before anything is sent: Hyprland answers an empty request and goes on (it reads a
+# request on its main loop, so the connection is never held open).
+refused() {
+  [ -S "$1" ] && [ ! -L "$1" ] || return 1
+  python3 -I -S -c '
+import errno, socket, sys
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.settimeout(2)
+try:
+    s.connect(sys.argv[1])
+except OSError as e:
+    sys.exit(0 if e.errno == errno.ECONNREFUSED else 1)
+s.close()
+sys.exit(1)
+' "$1" 2>/dev/null
+}
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
   case $HYPRLAND_INSTANCE_SIGNATURE in
     *[!A-Za-z0-9_.-]* | .*) ;;
-    *) if absent "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE"; then exit 0; fi ;;
+    *)
+      instance=$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE
+      if absent "$instance"; then exit 0; fi
+      case $XDG_RUNTIME_DIR in
+        /*) if refused "$instance/.socket.sock"; then exit 0; fi ;;
+      esac
+      ;;
   esac
 fi
 exit 1

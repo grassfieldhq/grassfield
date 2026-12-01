@@ -63,7 +63,8 @@ incompatible combination; no infinite loop, memory leak or hang lasts.
    Reopen; the root helpers run once and leave status files.
 4. **The compositor is the one process nothing can bring back** (P-1, P-3): a crash in Hyprland, the plugin included,
    ends the session, as a WindowServer crash does on macOS. The plugin's guards, the ABI refusal and the C1-C3 gates are
-   the whole defence.
+   the whole defence. (Held only once the session entry stopped going through `start-hyprland`: "A compositor crash ends
+   the session", amendment of 2026-12-01.)
 5. **Nothing measures the long run** (T-3, T-7): a real session rose about 6 MB/h at idle with no known cause; at that
    slope the unit's `MemoryHigh` arrives after about 7 days and `MemoryMax` after 17 (a kill and a restart). No fuzzing
    (T-1), no chaos test (T-2), no hang detection (T-6), no gate against the next toolkit (T-5, T-10).
@@ -1588,6 +1589,46 @@ Goal: no input a process reads from the system, a file or another process can cr
   (`GRASSFIELD_SHELL_WATCHDOG_PRESSURE` points the tests at fixture files; the unit clears it). NIT: the MainPID is read
   once more right before the kill; a shell that restarted since is not killed. `shell_watchdog.sh` 27 cases; mutants
   caught: no extension, skipping under load, no read before the kill.
+
+### Amendment of 2026-12-01: a compositor crash ends the session (stability audit of 2026-11-30, G1)
+- Finding (read in Hyprland 0.56.2's own source): the session entry ran `uwsm start … -- start-hyprland -- --config
+  …/session.lua`. After an unclean exit of an initialised Hyprland, `start-hyprland` starts it again with `--safe-mode`
+  (`start/src/main.cpp:113-117`), and with `--locked` when the session was locked (`start/src/core/Instance.cpp:35-36`, from
+  the "lock"/"unlock" lines Hyprland writes to its watchdog pipe). In safe mode Hyprland ignores `--config` and loads
+  `recoverycfg.lua` from its instance directory (`src/config/supplementary/jeremy/Jeremy.cpp:26-27`), its sample config:
+  no Grassfield, no shell, Hyprland's own bindings. With `--locked` it forces a session lock (`Compositor.cpp:445-446`)
+  that no client may take back, since `misc.allow_session_lock_restore` is Grassfield's setting and the sample config
+  leaves it false (`SessionLockManager.cpp:55-58`; `start-hyprland` passes no `--lock-cmd`): a lock screen with no password
+  field, left by a TTY or a reboot. Unlocked,
+  the user got Hyprland's sample desktop while the session's units kept running against the dead instance. Finding 4 above
+  ("a crash ends the session") did not hold.
+- Decision: the session entry starts `Hyprland` itself as the compositor uwsm supervises
+  (`uwsm start -e -D Hyprland:Grassfield -N Grassfield -C "Grassfield Desktop" -- Hyprland --config
+  /usr/share/grassfield/hypr/session.lua`). uwsm 0.27's `wayland-wm@.service` has `Restart=no` and
+  `OnFailure=wayland-session-shutdown.target`: a crash (Hyprland's handler writes its report and aborts,
+  `Compositor.cpp:101-117`) fails that unit and ends the session; the login screen comes back and the next session starts
+  with a password, Grassfield's config and step 6b's extension check. A Grassfield recovery config for `start-hyprland`
+  was the alternative and is not taken: the safe-mode path is Hyprland's (its file is written by Hyprland into the instance
+  directory at each start), and a restarted compositor gains nothing for the user, since every Wayland client, the shell's
+  two processes included, dies with the compositor it was connected to.
+- What `start-hyprland` gave besides the restart: the pipe on which Hyprland reports its start, locks and exit (read only
+  by `start-hyprland`), nixGL (not on Arch), and the absence of Hyprland's warning. Without `--watchdog-fd` Hyprland 0.56.2
+  logs one line at start (`src/main.cpp:284-285`) and, unless `misc.disable_watchdog_warning` is true, shows a red
+  notification for 15 s at the first start (`Compositor.cpp:903-904`, `performUserChecks`, run once from the first
+  start event, `src/config/supplementary/executor/Executor.cpp:24, 56`). Grassfield's config turns it off:
+  `misc.disable_watchdog_warning = true` in the `misc` block of `config/hypr/grassfield/looknfeel.lua` (the nested
+  session's `dev.lua` already does). Nothing else in Hyprland reads the pipe (`m_watchdogWriteFd`:
+  `Compositor.cpp:128-138, 816-818, 903`).
+- `session-gone` (the test of "the compositor is gone" that the sleep-lock gate, the shell's failure counter and the
+  liveness probe ask): a crashed compositor removes neither its Wayland socket nor its instance directory, so in the last
+  seconds of a session that a crash ends both are still there. It now also tries the instance's request socket
+  (`$XDG_RUNTIME_DIR/hypr/<signature>/.socket.sock`) once: ECONNREFUSED (nothing listens) is gone; an accepted connection
+  (closed at once, nothing sent), a timeout, a file that is not a socket or a link decides nothing, as before.
+- Tests: `tests/shell/login_session.sh` (the Exec line runs `Hyprland` directly with Grassfield's config; no
+  `start-hyprland`, `--safe-mode` or `--locked`); `tests/security/sleep_lock_units.sh` (real Unix sockets: a socket with no
+  listener reads gone, a listening one, a plain file and a link do not).
+- NOT VERIFIED here (no DRM device, no Hyprland run): a real crash ending the session at the login screen; owner check in
+  `docs/owner-setup/real-session.md` (no red "start-hyprland" banner at login).
 
 ### Step 7: the known incidents as regressions, and the two open ones (T-8, I-2, I-3, I-4, I-5)
 - A package-upgrade simulation in nested: replace the installed-layout copy of `config/hypr` under a running session

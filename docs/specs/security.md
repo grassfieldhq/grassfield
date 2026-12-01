@@ -370,8 +370,11 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   - Logout (GF-081): `qs` exits 255 when the compositor goes away first, so every logout also fails the unit (255 stays a
     failure: it is also the exit code of a config error). The gate therefore skips only when the session's own compositor
     is certainly gone: its Wayland socket or its own Hyprland instance directory (never "some instance directory": stale
-    ones accumulate) is absent with a searchable parent and a well-formed path. Anything undecidable (unreadable runtime
-    directory, an over-long or odd name, a missing variable) arms the lock. The remaining race is on the safe side: if
+    ones accumulate) is absent with a searchable parent and a well-formed path, or that instance's request socket
+    (`hypr/<signature>/.socket.sock`) refuses a connection (ECONNREFUSED: a crashed compositor leaves its files behind
+    with nothing listening; ADR-0041 amendment of 2026-12-01, "A compositor crash ends the session"). Anything undecidable
+    (unreadable runtime directory, an over-long or odd name, a missing variable, a socket that accepts or times out, a link)
+    arms the lock. The remaining race is on the safe side: if
     the compositor has not yet removed its socket, a logout arms the lock, which is harmless. The session target is not
     used: it still reads inactive when this unit starts at login. Test: `tests/security/sleep_lock_units.sh`.
   - It never talks to Omarchy's shell: in this session `/usr/lib/grassfield/omarchy-shims` is first in PATH, and its
