@@ -82,7 +82,7 @@ Scope {
 
     readonly property bool searching: query.trim() !== ""
     readonly property size screenSize: {
-        for (const s of Quickshell.screens) {
+        for (const s of Screens.list) {
             if (s.name === screenName)
                 return Qt.size(s.width, s.height);
         }
@@ -115,10 +115,10 @@ Scope {
 
     // The screen the Apps panel is on went away (a display unplugged): the panel moves to a live screen.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name));
+        function onListChanged(): void {
+            root.screenName = ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name));
         }
     }
 

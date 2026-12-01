@@ -118,7 +118,7 @@ Singleton {
     // Output name -> true while a command runs for it; the last entry number given (BrightnessLogic.sync).
     property var ddcJobs: ({})
     property int ddcSerial: 0
-    readonly property var outputNames: Quickshell.screens.map(s => s.name)
+    readonly property var outputNames: Screens.names
     // Displays that did not answer, remembered for the session by identity (BrightnessLogic.identity: model and serial number),
     // in the runtime directory so that a restart of the shell does not ask them again: identity -> wall ms of the last failure.
     readonly property string ddcSilentPath: Logic.silentPath(Quickshell.env("XDG_RUNTIME_DIR"), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"), Quickshell.env("WAYLAND_DISPLAY"))
@@ -129,7 +129,7 @@ Singleton {
     // Output name -> identity of the display on it now.
     function ddcIdentities(): var {
         const ids = {};
-        for (const sc of Quickshell.screens)
+        for (const sc of Screens.list)
             ids[sc.name] = Logic.identity(sc.model, sc.serialNumber, sc.name);
         return ids;
     }

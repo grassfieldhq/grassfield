@@ -69,14 +69,13 @@ C=shell/platform/Compositor.qml
 K=shell/platform/showdesktop/ShowDesktopController.qml
 
 # ---- display unplug -------------------------------------------------------------------------------------------------------------
-# The handlers follow Screens.listChanged (shell/lib/Screens.qml, audit 2026-11-30 2.4); AppsController still reads Quickshell.screens.
+# The handlers follow Screens.listChanged (shell/lib/Screens.qml, audit 2026-11-30 2.4).
 REPL='ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name))'
-REPL_APPS='ScreenChoice.replacement(root.screenName, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name))'
 try "Popups handler assigns Compositor.activeScreenName" shell/services/Popups.qml "root.screenName = next.screen;" "root.screenName = Compositor.activeScreenName;"
 try "Popups handler no longer closes what its output took with it" shell/services/Popups.qml "ScreenChoice.afterScreensChanged(root.kind, root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name))" "ScreenChoice.afterScreensChanged(root.kind, root.screenName, Compositor.activeScreenName, Screens.list.map(s => s.name))"
 try "Switcher handler assigns Compositor.activeScreenName" shell/switcher/Switcher.qml "root.screenName = $REPL;" "root.screenName = Compositor.activeScreenName;"
 try "Notifications handler assigns Compositor.activeScreenName" shell/notifications/Notifications.qml "root.centerScreen = ScreenChoice.replacement(root.centerScreen, Compositor.focusedScreenName, Screens.list.map(s => s.name));" "root.centerScreen = Compositor.activeScreenName;"
-try "Apps handler assigns Compositor.activeScreenName" shell/launchpad/AppsController.qml "root.screenName = $REPL_APPS;" "root.screenName = Compositor.activeScreenName;"
+try "Apps handler assigns Compositor.activeScreenName" shell/launchpad/AppsController.qml "root.screenName = $REPL;" "root.screenName = Compositor.activeScreenName;"
 try "Search handler removed" shell/search/Search.qml "function onListChanged(): void {" "function onListChangedUnused(): void {"
 try "SearchPanel null guard reverted" shell/search/SearchPanel.qml 'root.controller.screenName === (modelData ? modelData.name : "")' "root.controller.screenName === modelData.name"
 try "Dock null guard reverted" shell/dock/Dock.qml "root.keyboardMode && win.screen && win.screen.name === root.keyboardScreen" "root.keyboardMode && win.screen.name === root.keyboardScreen"

@@ -7,10 +7,7 @@
 # Expected: "screens_list: PASS". Exit 0 PASS, 1 FAIL.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-# Files of other lanes of the 2026-11-30 audit fixes that still read Quickshell.screens for output names (not a per-screen
-# Variants); each moves to Screens.names in its own lane, and its line here goes with it.
-pending=(':(exclude)shell/services/Brightness.qml' ':(exclude)shell/launchpad/AppsController.qml')
-hits=$(git -C "$root" grep -nF 'Quickshell.screens' -- shell ':(exclude)shell/lib/Screens.qml' ':(exclude)shell/security' "${pending[@]}")
+hits=$(git -C "$root" grep -nF 'Quickshell.screens' -- shell ':(exclude)shell/lib/Screens.qml' ':(exclude)shell/security')
 if [[ -n $hits ]]; then
   echo "FAIL: Quickshell.screens is read; use Screens.list or Screens.names (shell/lib/Screens.qml):"
   echo "$hits"
