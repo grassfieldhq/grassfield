@@ -29,10 +29,14 @@ os.makedirs(d + "/BAT0"); open(d + "/BAT0/capacity", "w").write("17\n"); open(d 
 print("battery", m.read_battery(d))
 os.environ["GRASSFIELD_POWER_SUPPLY"] = d + "/none"
 print("exit-without-battery", m.main())
+# The next reading (stability audit 2026-11-30, 4.4): 30 s at or near a level, longer while the next level is far, at most 5 min.
+print("intervals", [round(m.next_interval(c, 30.0)) for c in (100, 50, 26, 22, 21, 20, 15, 11, 6, 5, 3, None)])
 PY
 out=$(python3 -I "$tmp/battery.py" "$root")
 desc="low battery: one warning each time the charge falls through 20, 10 and 5 percent; re-armed by charging or going above 20"
 check grep -qx "levels None 20 None None 10 None 5 None None 20 None 20 None" <<<"$out"
+desc="low battery: the next reading comes before a fast drain (2 %/min) can pass the next level: 5 min when full, 30 s near a level"
+check bash -c 'grep -qx "intervals \[300, 300, 90, 30, 30, 150, 75, 30, 30, 30, 30, 30\]" <<<"$1"' _ "$out"
 desc="low battery: reads sysfs, and a machine without a battery exits cleanly"
 check bash -c 'grep -qx "no battery None" <<<"$1" && grep -qx "battery (17, .Discharging.)" <<<"$1" && grep -qx "exit-without-battery 0" <<<"$1"' _ "$out"
 
