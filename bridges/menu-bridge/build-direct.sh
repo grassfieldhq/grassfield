@@ -18,6 +18,7 @@ moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 "$moc" "$here/src/MenuClient.h" -o "$out/menu-bridge-moc/moc_MenuClient.cpp"
 "$moc" "$here/src/LauncherWatcher.h" -o "$out/menu-bridge-moc/moc_LauncherWatcher.cpp"
+"$moc" "$here/src/BusLoss.h" -o "$out/menu-bridge-moc/moc_BusLoss.cpp"
 "$moc" "$root/apps/ongoing.h" -o "$out/menu-bridge-moc/moc_ongoing.cpp"
 
 if [[ ${1:-} == "--tests" ]]; then
@@ -42,7 +43,7 @@ fi
 g++ "${cxxflags[@]}" -I"$here/src" \
   $(pkg-config --cflags Qt6Core Qt6DBus Qt6Network) \
   "$here/src/main.cpp" "$here/src/Bridge.cpp" "$here/src/LauncherWatcher.cpp" "$here/src/MenuClient.cpp" "${logic[@]}" \
-  "$out/menu-bridge-moc/moc_MenuClient.cpp" "$out/menu-bridge-moc/moc_LauncherWatcher.cpp" \
+  "$out/menu-bridge-moc/moc_MenuClient.cpp" "$out/menu-bridge-moc/moc_LauncherWatcher.cpp" "$out/menu-bridge-moc/moc_BusLoss.cpp" \
   $(pkg-config --libs Qt6Core Qt6DBus Qt6Network) \
   -o "$out/grassfield-menu-bridge"
 echo "built $out/grassfield-menu-bridge"
