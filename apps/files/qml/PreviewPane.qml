@@ -29,7 +29,7 @@ Item {
     property int revision: 0
     readonly property int selectedCount: root.model ? root.model.selectedCount : 0
     readonly property int row: {
-        root.revision;
+        void root.revision;
         const m = root.model;
         if (!m || m.selectedCount !== 1)
             return -1;
@@ -39,7 +39,7 @@ Item {
         return rows.length > 0 ? rows[0] : -1;
     }
     readonly property var info: {
-        root.revision;
+        void root.revision;
         const m = root.model;
         if (!m || root.selectedCount > 1)
             return null;
@@ -48,21 +48,21 @@ Item {
     // A picture's size in pixels (FolderModel.dimensionsAt): read off the GUI thread, "" until it arrives (the row's
     // dataChanged then bumps the revision).
     readonly property string dimensions: {
-        root.revision;
+        void root.revision;
         const m = root.model;
         return m && m.dimensionsAt && root.info && root.row >= 0 ? m.dimensionsAt(root.row) : "";
     }
     // The selection's quick actions (FilesApp.rotatableImages): local pictures Files can rotate. None in an Open or Save
     // panel, which changes no file.
     readonly property var rotatable: {
-        root.revision;
+        void root.revision;
         const m = root.model;
         return m && root.selectedCount > 0 && !root.tab.chooser ? root.tab.app.rotatableImages(m.selectedUrls()) : [];
     }
     readonly property bool hasActions: root.rotatable.length > 0 && root.rotatable.length === root.selectedCount
     // What the Tags field tags: the selection, else the shown folder.
     readonly property var tagUrls: {
-        root.revision;
+        void root.revision;
         const m = root.model;
         if (!m)
             return [];

@@ -8,7 +8,7 @@ import "TabsLogic.js" as TabsLogic
 // (from two tabs), the current tab's view, path bar and status bar. Keyboard shortcuts follow the
 // macOS file manager with Ctrl in place of Command.
 Window {
-    id: win
+    id: browserWin
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
     readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
@@ -24,43 +24,43 @@ Window {
 
     property var tabs: []
     property int currentIndex: 0
-    readonly property var tab: win.tabs.length > 0 ? win.tabs[Math.min(win.currentIndex, win.tabs.length - 1)] : null
-    readonly property var folder: win.tab ? win.tab.activeFolder : null
+    readonly property var tab: browserWin.tabs.length > 0 ? browserWin.tabs[Math.min(browserWin.currentIndex, browserWin.tabs.length - 1)] : null
+    readonly property var folder: browserWin.tab ? browserWin.tab.activeFolder : null
     readonly property alias menuLayer: menuLayer
     // Where this window's tabs live (Main.qml moves a tab into another window's host).
-    readonly property alias tabHost: tabHost
-    readonly property bool tabBarVisible: TabsLogic.barVisible(win.app.tabBarShown, win.tabs.length)
+    readonly property alias tabHost: tabHostItem
+    readonly property bool tabBarVisible: TabsLogic.barVisible(browserWin.app.tabBarShown, browserWin.tabs.length)
     // How far a preview pane's fill reaches up behind the toolbar (macOS 27: to the top of the window); not past the tab
     // bar or a banner.
-    readonly property real previewExtension: win.tabBarVisible || banner.visible ? 0 : tabHost.y
+    readonly property real previewExtension: browserWin.tabBarVisible || banner.visible ? 0 : tabHostItem.y
     // The view switcher folds into its pop-up while the search field is open (Finder-Search), or where the whole switcher
     // would leave the title less than its room (measured with the whole switcher, so folding cannot unfold it again).
     readonly property bool compactViews: {
         if (searchCapsule.expanded)
             return true;
-        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + (win.shareShown ? shareButton.width : 0) + tagsButton.width + actionButton.width + searchCapsule.width + 4 * Tokens.spacingSm;
+        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + (browserWin.shareShown ? shareButton.width : 0) + tagsButton.width + actionButton.width + searchCapsule.width + 4 * Tokens.spacingSm;
         const room = toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - trailing - Tokens.windowItemsInset;
         return room < Math.min(titleMetrics.advanceWidth, Tokens.filesToolbarTitleMinWidth);
     }
     // The room the open search field and the title share right of back and forward (the view switcher folded), with Tags and
     // Action or without them (UI audit 2026-11-05 U11).
     function searchRoom(withTags: bool): real {
-        const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? (win.shareShown ? 3 : 2) * Tokens.toolbarCapsule + Tokens.spacingSm : 0);
+        const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? (browserWin.shareShown ? 3 : 2) * Tokens.toolbarCapsule + Tokens.spacingSm : 0);
         return toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - others - Tokens.windowItemsInset;
     }
     // The title's room beside a search's field while there is room for both.
     readonly property real searchTitleRoom: Math.min(titleMetrics.advanceWidth, Math.max(Tokens.filesToolbarTitleMinWidth, toolbar.width / 3))
     // Tags and Action yield first where the open search field would otherwise be narrower than its own width (U11).
-    readonly property bool toolbarTagsShown: !searchCapsule.expanded || win.searchRoom(true) - win.searchTitleRoom >= Tokens.filesSearchWidth
+    readonly property bool toolbarTagsShown: !searchCapsule.expanded || browserWin.searchRoom(true) - browserWin.searchTitleRoom >= Tokens.filesSearchWidth
     property string notice: ""
     // ADR-0015: the window draws its own chrome; the apps' tagger (apps/windowchrome.h) names its role for the
     // compositor, whose plugin then draws no titlebar on it.
     property string gfChromeRole: "browser"
     property string bannerText: ""
     // The registrar is there: the window exports its menus to the global menu bar (GlobalMenu.qml).
-    readonly property bool globalMenu: win.manager.globalMenu
+    readonly property bool globalMenu: browserWin.manager.globalMenu
 
-    title: win.tab ? win.tab.title : qsTr("Files")
+    title: browserWin.tab ? browserWin.tab.title : qsTr("Files")
     width: Tokens.filesWindowWidth
     height: Tokens.filesWindowHeight
     minimumWidth: Tokens.filesWindowMinWidth
@@ -69,28 +69,28 @@ Window {
     visible: true
 
     onClosing: {
-        if (!win.emptied) {
-            for (let i = 0; i < win.tabs.length; i++)
-                win.manager.rememberClosedTab(win.tabs[i]);
+        if (!browserWin.emptied) {
+            for (let i = 0; i < browserWin.tabs.length; i++)
+                browserWin.manager.rememberClosedTab(browserWin.tabs[i]);
         }
-        win.keepSize();
-        win.manager.forgetWindow(win);
-        Qt.callLater(win.destroy);
+        browserWin.keepSize();
+        browserWin.manager.forgetWindow(browserWin);
+        Qt.callLater(browserWin.destroy);
     }
 
     Component.onCompleted: {
-        win.manager.registerWindow(win);
-        if (win.adoptTab)
-            win.adopt(win.adoptTab, 0);
+        browserWin.manager.registerWindow(browserWin);
+        if (browserWin.adoptTab)
+            browserWin.adopt(browserWin.adoptTab, 0);
         else
-            win.newTab(win.startUrl, null);
+            browserWin.newTab(browserWin.startUrl, null);
     }
 
     // The size of a window in its normal state is kept for the next window (ADR-0026 part 1); a zoomed or full-screen
     // size never is.
     function keepSize(): void {
-        if (win.visibility === Window.Windowed)
-            win.app.rememberWindowSize(win.width, win.height);
+        if (browserWin.visibility === Window.Windowed)
+            browserWin.app.rememberWindowSize(browserWin.width, browserWin.height);
     }
 
     onWidthChanged: sizeTimer.restart()
@@ -99,97 +99,97 @@ Window {
     Timer {
         id: sizeTimer
         interval: Tokens.filesWindowSizeDelay
-        onTriggered: win.keepSize()
+        onTriggered: browserWin.keepSize()
     }
 
     // Tabs -----------------------------------------------------------------------------------
 
     // A new tab at the end of the bar (Finder); `restore`: a closed tab's snapshot (Reopen Closed Tab).
     function newTab(url: url, restore: var): void {
-        const t = win.manager.tabComponent.createObject(tabHost, {app: win.app, win: win, startUrl: url, tabId: win.manager.nextTabId(), restore: restore ? restore : null});
+        const t = browserWin.manager.tabComponent.createObject(tabHostItem, {app: browserWin.app, win: browserWin, startUrl: url, tabId: browserWin.manager.nextTabId(), restore: restore ? restore : null});
         if (!t)
             return;
-        const list = win.tabs.slice();
+        const list = browserWin.tabs.slice();
         list.push(t);
-        win.tabs = list;
-        win.currentIndex = list.length - 1;
-        win.focusTabLater();
+        browserWin.tabs = list;
+        browserWin.currentIndex = list.length - 1;
+        browserWin.focusTabLater();
     }
 
     function focusTabLater(): void {
         Qt.callLater(() => {
-            if (win.tab)
-                win.tab.focusView();
+            if (browserWin.tab)
+                browserWin.tab.focusView();
         });
     }
 
     function closeTab(index: int): void {
-        if (index < 0 || index >= win.tabs.length)
+        if (index < 0 || index >= browserWin.tabs.length)
             return;
-        if (win.tabs.length <= 1) {
-            win.close();
+        if (browserWin.tabs.length <= 1) {
+            browserWin.close();
             return;
         }
-        const list = win.tabs.slice();
+        const list = browserWin.tabs.slice();
         const t = list.splice(index, 1)[0];
-        win.manager.rememberClosedTab(t);
-        win.currentIndex = TabsLogic.indexAfterClose(win.currentIndex, index, win.tabs.length);
-        win.tabs = list;
+        browserWin.manager.rememberClosedTab(t);
+        browserWin.currentIndex = TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
+        browserWin.tabs = list;
         t.destroy();
-        win.focusTabLater();
+        browserWin.focusTabLater();
     }
 
     function closeOtherTabs(keep: var): void {
-        const others = win.tabs.filter(t => t !== keep);
+        const others = browserWin.tabs.filter(t => t !== keep);
         for (let i = 0; i < others.length; i++)
-            win.closeTab(win.tabs.indexOf(others[i]));
+            browserWin.closeTab(browserWin.tabs.indexOf(others[i]));
     }
 
     // A tab of another window (or of this one) placed at `index` (-1: the end) and shown.
     function adopt(tab: var, index: int): void {
-        const list = win.tabs.filter(t => t !== tab);
+        const list = browserWin.tabs.filter(t => t !== tab);
         const at = index < 0 || index > list.length ? list.length : index;
         list.splice(at, 0, tab);
-        win.app.reparent(tab, tabHost);
-        tab.parent = tabHost;
-        tab.win = win;
-        win.tabs = list;
-        win.currentIndex = at;
-        win.focusTabLater();
+        browserWin.app.reparent(tab, tabHostItem);
+        tab.parent = tabHostItem;
+        tab.win = browserWin;
+        browserWin.tabs = list;
+        browserWin.currentIndex = at;
+        browserWin.focusTabLater();
     }
 
     // Takes `tab` out of this window without closing it (it moves to another window); the window closes when it was
     // the last one.
     function detach(tab: var): void {
-        const index = win.tabs.indexOf(tab);
+        const index = browserWin.tabs.indexOf(tab);
         if (index < 0)
             return;
-        const list = win.tabs.slice();
+        const list = browserWin.tabs.slice();
         list.splice(index, 1);
         if (list.length === 0) {
-            win.emptied = true;
-            win.tabs = list;
-            Qt.callLater(win.close);
+            browserWin.emptied = true;
+            browserWin.tabs = list;
+            Qt.callLater(browserWin.close);
             return;
         }
-        win.currentIndex = TabsLogic.indexAfterClose(win.currentIndex, index, win.tabs.length);
-        win.tabs = list;
+        browserWin.currentIndex = TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
+        browserWin.tabs = list;
     }
 
     // A tab dragged along this window's own bar.
     function moveTab(from: int, to: int): void {
-        if (from < 0 || from >= win.tabs.length || from === to)
+        if (from < 0 || from >= browserWin.tabs.length || from === to)
             return;
-        const current = win.tab;
-        win.tabs = TabsLogic.moved(win.tabs, from, to);
-        win.currentIndex = Math.max(0, win.tabs.indexOf(current));
+        const current = browserWin.tab;
+        browserWin.tabs = TabsLogic.moved(browserWin.tabs, from, to);
+        browserWin.currentIndex = Math.max(0, browserWin.tabs.indexOf(current));
     }
 
     function selectTab(index: int): void {
-        if (win.tabs.length === 0)
+        if (browserWin.tabs.length === 0)
             return;
-        win.currentIndex = (index + win.tabs.length) % win.tabs.length;
-        win.tab.focusView();
+        browserWin.currentIndex = (index + browserWin.tabs.length) % browserWin.tabs.length;
+        browserWin.tab.focusView();
     }
 
     // Dialogs --------------------------------------------------------------------------------
@@ -213,22 +213,22 @@ Window {
     // menu's keys on that ground: Ctrl+W typed in Get Info closed this window, and Get Info with it. A key belongs to the
     // key window alone (macOS), so this window's keys wait meanwhile (and those windows' own keys wait while this one is
     // the key window: InfoWindow, CustomizeFolderWindow).
-    readonly property bool childIsKey: win.app.focusWindow !== null && win.app.focusWindow !== undefined && win.ownWindows.indexOf(win.app.focusWindow) >= 0
+    readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
     readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
     // This window's Shortcuts and its global menu's keys wait (GlobalMenu.keysHere).
-    readonly property bool keysHeld: win.childIsKey || win.sheetUp
+    readonly property bool keysHeld: browserWin.childIsKey || browserWin.sheetUp
     // A text field has the keyboard (a name being edited, the search field): the keys that act on the selection or that
     // edit text are the field's then. Qt's TextInput keeps only some of them for itself: Ctrl+Backspace typed to delete a
     // word moved the item being renamed to the Trash.
-    readonly property bool typing: win.activeFocusItem instanceof TextInput || win.activeFocusItem instanceof TextEdit
+    readonly property bool typing: browserWin.activeFocusItem instanceof TextInput || browserWin.activeFocusItem instanceof TextEdit
 
     function openOwnWindow(component: Component, props: var): var {
-        const w = component.createObject(win, Object.assign({transientParent: win}, props));
+        const w = component.createObject(browserWin, Object.assign({transientParent: browserWin}, props));
         if (w) {
-            win.ownWindows = win.ownWindows.concat([w]);
-            w.closing.connect(() => win.ownWindows = win.ownWindows.filter(o => o !== w));
+            browserWin.ownWindows = browserWin.ownWindows.concat([w]);
+            w.closing.connect(() => browserWin.ownWindows = browserWin.ownWindows.filter(o => o !== w));
         }
         return w;
     }
@@ -236,12 +236,12 @@ Window {
     // Customize Folder for local folder URLs (a window per request, like Get Info).
     function customizeFolders(urls: var, name: string, iconName: string): void {
         if (urls && urls.length > 0)
-            win.openOwnWindow(customizeComponent, {app: win.app, urls: urls, folderName: name, iconName: iconName});
+            browserWin.openOwnWindow(customizeComponent, {app: browserWin.app, urls: urls, folderName: name, iconName: iconName});
     }
 
     function showInfo(info: var): void {
         if (info && info.name !== undefined)
-            win.openOwnWindow(infoComponent, {app: win.app, info: info, browser: win});
+            browserWin.openOwnWindow(infoComponent, {app: browserWin.app, info: info, browser: browserWin});
     }
 
     function confirm(title: string, message: string, confirmText: string, action: var): void {
@@ -252,34 +252,34 @@ Window {
             action();
             return "";
         };
-        confirmSheet.focusBack = win.tab ? win.tab.view : null;
+        confirmSheet.focusBack = browserWin.tab ? browserWin.tab.view : null;
         confirmSheet.open();
     }
 
     function goToFolder(): void {
-        goSheet.focusBack = win.tab ? win.tab.view : null;
+        goSheet.focusBack = browserWin.tab ? browserWin.tab.view : null;
         goSheet.open();
     }
 
     function goToStandardFolder(which: string): void {
-        const url = win.app.standardFolder(which);
+        const url = browserWin.app.standardFolder(which);
         if (String(url) !== "")
-            win.tab.navigate(url, true);
+            browserWin.tab.navigate(url, true);
     }
 
     // Go > Connect to Server… (FP-77): its own window, one per browser window, connected to this window's tab.
     property var connectWindow: null
     function connectToServer(): void {
-        if (!win.connectWindow) {
-            win.connectWindow = connectComponent.createObject(win, {app: win.app, browser: win});
-            if (!win.connectWindow) {
+        if (!browserWin.connectWindow) {
+            browserWin.connectWindow = connectComponent.createObject(browserWin, {app: browserWin.app, browser: browserWin});
+            if (!browserWin.connectWindow) {
                 console.warn("grassfield-files: cannot create Connect to Server:", connectComponent.errorString());
                 return;
             }
         }
-        win.connectWindow.show();
-        win.connectWindow.raise();
-        win.connectWindow.requestActivate();
+        browserWin.connectWindow.show();
+        browserWin.connectWindow.raise();
+        browserWin.connectWindow.requestActivate();
     }
 
     Component {
@@ -289,7 +289,7 @@ Window {
 
     // File > New Smart Folder (Finder): a new window on an empty search of this computer, the + ready for its rules.
     function newSmartFolder(): void {
-        win.manager.newWindow(win.app.searchUrl({text: "", folder: "", criteria: []}), null);
+        browserWin.manager.newWindow(browserWin.app.searchUrl({text: "", folder: "", criteria: []}), null);
     }
 
     function focusSearch(): void {
@@ -302,47 +302,47 @@ Window {
     }
 
     function showNotice(text: string): void {
-        win.notice = text;
+        browserWin.notice = text;
         noticeTimer.restart();
     }
 
     function showBanner(text: string): void {
-        win.bannerText = text;
+        browserWin.bannerText = text;
         bannerTimer.restart();
     }
 
     Timer {
         id: noticeTimer
         interval: Tokens.filesNoticeTimeout
-        onTriggered: win.notice = ""
+        onTriggered: browserWin.notice = ""
     }
 
     Timer {
         id: bannerTimer
         interval: Tokens.filesBannerTimeout
-        onTriggered: win.bannerText = ""
+        onTriggered: browserWin.bannerText = ""
     }
 
     // App-wide errors show in the window the user last worked in: an action chosen in the global menu runs while the
     // shell's menu holds the keyboard, so no window is active at that moment.
     onActiveChanged: {
-        if (win.active) {
-            win.manager.lastActiveWindow = win;
-            win.shareShown = win.app.localSendAvailable();
+        if (browserWin.active) {
+            browserWin.manager.lastActiveWindow = browserWin;
+            browserWin.shareShown = browserWin.app.localSendAvailable();
         }
     }
 
     // The toolbar's Share button exists while there is something to share with (ADR-0045 OC-13: LocalSend installed), looked
     // up when the window opens and each time it becomes active, so installing or removing LocalSend shows on the next visit.
-    property bool shareShown: win.app.localSendAvailable()
+    property bool shareShown: browserWin.app.localSendAvailable()
 
     Connections {
-        target: win.app
+        target: browserWin.app
         function onOperationFailed(message: string): void {
             // Or the window under the Choose Application panel the user works in (Main.qml; review of step 5c, MINOR 1).
-            const last = win.manager.lastActiveWindow;
-            if (win.active || last === win || (last && last.transientParent === win))
-                win.showBanner(message);
+            const last = browserWin.manager.lastActiveWindow;
+            if (browserWin.active || last === browserWin || (last && last.transientParent === browserWin))
+                browserWin.showBanner(message);
         }
     }
 
@@ -364,9 +364,9 @@ Window {
     }
 
     Loader {
-        active: win.globalMenu
+        active: browserWin.globalMenu
         sourceComponent: GlobalMenu {
-            win: win
+            win: browserWin
         }
         // One log line per change (tests/apps/files_registrar.sh reads them: the menu bar exists only while the
         // registrar does).
@@ -381,217 +381,217 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+T"
-        enabled: !win.keysHeld
-        onActivated: win.newTab(win.app.newWindowUrl, null)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.newTab(browserWin.app.newWindowUrl, null)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+W"
-        enabled: !win.keysHeld
-        onActivated: win.closeTab(win.currentIndex)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.closeTab(browserWin.currentIndex)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Shift+W"
-        enabled: !win.keysHeld
-        onActivated: win.close()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.close()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Alt+W"
-        enabled: !win.keysHeld
-        onActivated: win.manager.closeAllWindows()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.manager.closeAllWindows()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+N"
-        enabled: !win.keysHeld
-        onActivated: win.manager.newWindow(win.app.newWindowUrl, null)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.manager.newWindow(browserWin.app.newWindowUrl, null)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Shift+T"
-        enabled: !win.keysHeld && win.tabs.length <= 1
-        onActivated: win.app.tabBarShown = !win.app.tabBarShown
+        enabled: !browserWin.keysHeld && browserWin.tabs.length <= 1
+        onActivated: browserWin.app.tabBarShown = !browserWin.app.tabBarShown
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Alt+Shift+T"
-        enabled: !win.keysHeld && win.manager.closedTabs.length > 0
-        onActivated: win.manager.reopenClosedTab(win)
+        enabled: !browserWin.keysHeld && browserWin.manager.closedTabs.length > 0
+        onActivated: browserWin.manager.reopenClosedTab(browserWin)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequences: ["Ctrl+Tab", "Ctrl+Shift+]"]
-        enabled: !win.keysHeld
-        onActivated: win.selectTab(win.currentIndex + 1)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.selectTab(browserWin.currentIndex + 1)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequences: ["Ctrl+Shift+Tab", "Ctrl+Shift+["]
-        enabled: !win.keysHeld
-        onActivated: win.selectTab(win.currentIndex - 1)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.selectTab(browserWin.currentIndex - 1)
         onActivatedAmbiguously: activated()
     }
     // A mouse's side buttons and XF86Back / XF86Forward: Back and Forward over every view and the sidebar.
     HistoryButtons {
-        tab: win.tab
-        live: !win.keysHeld
+        tab: browserWin.tab
+        live: !browserWin.keysHeld
     }
     Shortcut {
         sequences: ["Ctrl+[", "Alt+Left"]
-        enabled: !win.keysHeld
-        onActivated: win.tab.back()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.back()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequences: ["Ctrl+]", "Alt+Right"]
-        enabled: !win.keysHeld
-        onActivated: win.tab.forward()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.forward()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequences: ["Ctrl+Up", "Alt+Up"]
-        enabled: !win.keysHeld
-        onActivated: win.tab.up()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.up()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequences: ["Ctrl+O", "Ctrl+Down", "Alt+Down"]
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.openSelection()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.openSelection()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Backspace"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.trashSelection()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.trashSelection()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Delete"
-        enabled: !win.keysHeld && !win.typing
+        enabled: !browserWin.keysHeld && !browserWin.typing
         onActivated: {
-            if (!win.folder.isTrash)
-                win.tab.trashSelection();
+            if (!browserWin.folder.isTrash)
+                browserWin.tab.trashSelection();
         }
     }
     Shortcut {
         sequence: "F2"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.renameSelection()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.renameSelection()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+C"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.copySelection(false)
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.copySelection(false)
         onActivatedAmbiguously: activated()
     }
     // Cut (owner request 2026-11-07, which wins over the Finder here): Paste then moves the items; Esc or a new Copy cancels.
     Shortcut {
         sequence: "Ctrl+X"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.copySelection(true)
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.copySelection(true)
         onActivatedAmbiguously: activated()
     }
     // Move Item Here (the Finder's ⌥⌘V): the copied items moved into the shown folder.
     Shortcut {
         sequence: "Ctrl+Alt+V"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.moveHere(null)
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.moveHere(null)
         onActivatedAmbiguously: activated()
     }
     // Empty Trash from anywhere (Shift+Cmd+Backspace) and Delete Immediately (Alt+Cmd+Backspace), both confirmed.
     Shortcut {
         sequence: "Ctrl+Shift+Backspace"
-        enabled: !win.keysHeld && !win.typing && !win.app.devSession && !win.app.places.trashEmpty
-        onActivated: win.tab.emptyTrash()
+        enabled: !browserWin.keysHeld && !browserWin.typing && !browserWin.app.devSession && !browserWin.app.places.trashEmpty
+        onActivated: browserWin.tab.emptyTrash()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Alt+Backspace"
-        enabled: !win.keysHeld && !win.typing && win.folder !== null && win.folder.selectedCount > 0
-        onActivated: win.tab.deleteImmediately()
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.folder !== null && browserWin.folder.selectedCount > 0
+        onActivated: browserWin.tab.deleteImmediately()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+V"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.paste(null)
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.paste(null)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+A"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.folder.selectAll()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.folder.selectAll()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+D"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.duplicateSelection()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.duplicateSelection()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+I"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.getInfo()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.getInfo()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Shift+N"
-        enabled: !win.keysHeld
-        onActivated: win.tab.newFolder(null)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.newFolder(null)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Z"
-        enabled: !win.keysHeld && !win.typing && win.app.canUndo
-        onActivated: win.app.undo()
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.app.canUndo
+        onActivated: browserWin.app.undo()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         // Shift+Cmd+Z only: Cmd+Y is Glance (Finder's Quick Look).
         sequence: "Ctrl+Shift+Z"
-        enabled: !win.keysHeld && !win.typing && win.app.canRedo
-        onActivated: win.app.redo()
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.app.canRedo
+        onActivated: browserWin.app.redo()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Alt+N"
-        enabled: !win.keysHeld
-        onActivated: win.newSmartFolder()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.newSmartFolder()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+F"
-        enabled: !win.keysHeld
+        enabled: !browserWin.keysHeld
         onActivated: searchCapsule.focusField()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+H"
-        enabled: !win.keysHeld
-        onActivated: win.app.showHidden = !win.app.showHidden
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.app.showHidden = !browserWin.app.showHidden
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequences: ["Ctrl+Shift+G", "Ctrl+L"]
-        enabled: !win.keysHeld
-        onActivated: win.goToFolder()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.goToFolder()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Shift+H"
-        enabled: !win.keysHeld
-        onActivated: win.tab.navigate(Qt.url("file://" + win.app.homePath), true)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.navigate(Qt.url("file://" + browserWin.app.homePath), true)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Shift+A"
-        enabled: !win.keysHeld
-        onActivated: win.tab.navigate(win.app.applicationsUrl(), true)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.navigate(browserWin.app.applicationsUrl(), true)
         onActivatedAmbiguously: activated()
     }
     // The Go menu's places (Finder): Desktop, Documents, Downloads, Computer, Network (decision F-1: no Utilities folder).
@@ -602,8 +602,8 @@ Window {
         delegate: Shortcut {
             required property var modelData
             sequence: modelData.keys
-            enabled: !win.keysHeld && win.tab !== null
-            onActivated: win.goToStandardFolder(modelData.place)
+            enabled: !browserWin.keysHeld && browserWin.tab !== null
+            onActivated: browserWin.goToStandardFolder(modelData.place)
             onActivatedAmbiguously: activated()
         }
     }
@@ -611,125 +611,125 @@ Window {
     Shortcut {
         // Shift+. types ">" on most layouts: both spellings, as the Open and Save panels (FilePanel.qml).
         sequences: ["Ctrl+Shift+.", "Ctrl+>"]
-        enabled: !win.keysHeld
-        onActivated: win.app.showHidden = !win.app.showHidden
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.app.showHidden = !browserWin.app.showHidden
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+K"
-        enabled: !win.keysHeld
-        onActivated: win.connectToServer()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.connectToServer()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         // Finder's Show Original (⌘R) when one alias is selected; otherwise Ctrl+R reloads, as F5 (the PC habit).
         sequences: ["Ctrl+R", "F5"]
-        enabled: !win.keysHeld
+        enabled: !browserWin.keysHeld
         onActivated: {
-            const urls = win.tab.selection();
-            if (urls.length === 1 && String(win.app.linkTarget(urls[0])) !== "")
-                win.tab.showOriginal();
+            const urls = browserWin.tab.selection();
+            if (urls.length === 1 && String(browserWin.app.linkTarget(urls[0])) !== "")
+                browserWin.tab.showOriginal();
             else
-                win.tab.folder.reload();
+                browserWin.tab.folder.reload();
         }
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Meta+A"
-        enabled: !win.keysHeld && !win.typing && win.folder !== null && win.folder.selectedCount > 0
-        onActivated: win.app.makeAlias(win.tab.selection(), win.folder)
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.folder !== null && browserWin.folder.selectedCount > 0
+        onActivated: browserWin.app.makeAlias(browserWin.tab.selection(), browserWin.folder)
         onActivatedAmbiguously: activated()
     }
     // New Terminal at Folder (owner report 2026-11-22): the folder selected, else the folder shown (BrowserTab.terminalTarget).
     Shortcut {
         sequence: "Ctrl+Alt+T"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.openTerminal(null)
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.openTerminal(null)
         onActivatedAmbiguously: activated()
     }
     // Add to Sidebar (the Finder's ⌃⌘T; FP-27).
     Shortcut {
         sequence: "Ctrl+Meta+T"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.addToSidebar()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.addToSidebar()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Meta+N"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.newFolderWithSelection()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.newFolderWithSelection()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Alt+C"
-        enabled: !win.keysHeld && !win.typing && win.folder !== null && win.folder.selectedCount > 0
-        onActivated: win.app.copyPaths(win.tab.selection())
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.folder !== null && browserWin.folder.selectedCount > 0
+        onActivated: browserWin.app.copyPaths(browserWin.tab.selection())
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+1"
-        enabled: !win.keysHeld
-        onActivated: win.tab.setViewModeByNumber(1)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.setViewModeByNumber(1)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+2"
-        enabled: !win.keysHeld
-        onActivated: win.tab.setViewModeByNumber(2)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.setViewModeByNumber(2)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+3"
-        enabled: !win.keysHeld
-        onActivated: win.tab.setViewModeByNumber(3)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.setViewModeByNumber(3)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+4"
-        enabled: !win.keysHeld
-        onActivated: win.tab.setViewModeByNumber(4)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.setViewModeByNumber(4)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Alt+P"
-        enabled: !win.keysHeld
-        onActivated: win.app.pathBarShown = !win.app.pathBarShown
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.app.pathBarShown = !browserWin.app.pathBarShown
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+/"
-        enabled: !win.keysHeld
-        onActivated: win.app.statusBarShown = !win.app.statusBarShown
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.app.statusBarShown = !browserWin.app.statusBarShown
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Y"
-        enabled: !win.keysHeld && !win.typing
-        onActivated: win.tab.glance()
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.tab.glance()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Shift+F"
-        enabled: !win.keysHeld
-        onActivated: win.tab.navigate(win.app.recentsUrl(), true)
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.navigate(browserWin.app.recentsUrl(), true)
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Meta+0"
-        enabled: !win.keysHeld
-        onActivated: win.tab.toggleGroups()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.toggleGroups()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Meta+S"
-        enabled: !win.keysHeld
-        onActivated: win.app.sidebarShown = !win.app.sidebarShown
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.app.sidebarShown = !browserWin.app.sidebarShown
         onActivatedAmbiguously: activated()
     }
     Shortcut {
         sequence: "Ctrl+Shift+P"
-        enabled: !win.keysHeld
-        onActivated: win.tab.togglePreview()
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.togglePreview()
         onActivatedAmbiguously: activated()
     }
 
@@ -744,8 +744,8 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+E"
-        enabled: !win.keysHeld && win.canEject
-        onActivated: win.ejectVolume()
+        enabled: !browserWin.keysHeld && browserWin.canEject
+        onActivated: browserWin.ejectVolume()
         onActivatedAmbiguously: activated()
     }
 
@@ -754,36 +754,36 @@ Window {
     DropArea {
         anchors.fill: parent
         keys: [TabsLogic.tabMimeType]
-        onEntered: win.manager.tabDragAreas++
-        onExited: win.manager.tabDragAreas = Math.max(0, win.manager.tabDragAreas - 1)
+        onEntered: browserWin.manager.tabDragAreas++
+        onExited: browserWin.manager.tabDragAreas = Math.max(0, browserWin.manager.tabDragAreas - 1)
         onDropped: drop => {
-            const id = TabsLogic.tabIdFrom(drop.getDataAsString(TabsLogic.tabMimeType), win.app.processId);
+            const id = TabsLogic.tabIdFrom(drop.getDataAsString(TabsLogic.tabMimeType), browserWin.app.processId);
             if (id >= 0)
-                win.manager.dropTab(id, win, -1);
+                browserWin.manager.dropTab(id, browserWin, -1);
             drop.accept(Qt.MoveAction);
         }
     }
 
     // Right-click or Cmd-click on the title: the enclosing folders, the shown one first (Finder's title menu).
     function titleMenu(x: real, y: real): void {
-        const segments = win.tab ? win.tab.segments : [];
+        const segments = browserWin.tab ? browserWin.tab.segments : [];
         const items = [];
         for (let i = segments.length - 1; i >= 0; i--)
             items.push({id: String(i), text: DisplayName.text(segments[i].label), iconName: "folder"});
         if (items.length > 0)
-            win.menuLayer.open(items, x, y, id => win.tab.navigate(segments[parseInt(id)].url, true), win.tab.view, false);
+            browserWin.menuLayer.open(items, x, y, id => browserWin.tab.navigate(segments[parseInt(id)].url, true), browserWin.tab.view, false);
     }
 
     // View > Hide Sidebar (Ctrl+Cmd+S): the lights move into the toolbar (macOS).
     Sidebar {
         id: sidebar
-        visible: win.app.sidebarShown
+        visible: browserWin.app.sidebarShown
         // Above the content: the panel's shadow falls on it (the lights' toolbar below is above both).
         z: 1
         width: visible ? Tokens.filesSidebarWidth : 0
         height: parent.height
-        app: win.app
-        tab: win.tab
+        app: browserWin.app
+        tab: browserWin.tab
         topInset: sidebarToolbar.height
     }
 
@@ -793,10 +793,10 @@ Window {
         z: 2
         visible: sidebar.visible
         width: sidebar.width
-        window: win
+        window: browserWin
         showTitle: false
-        doubleClickAction: win.app.titlebarDoubleClick
-        canMinimize: win.app.canMinimize
+        doubleClickAction: browserWin.app.titlebarDoubleClick
+        canMinimize: browserWin.app.canMinimize
     }
 
     Item {
@@ -812,15 +812,15 @@ Window {
             // Over the tab's content: a preview pane's fill runs up behind it (previewExtension).
             z: 1
             width: parent.width
-            window: win
+            window: browserWin
             showControls: !sidebar.visible
-            title: win.title
-            doubleClickAction: win.app.titlebarDoubleClick
-            canMinimize: win.app.canMinimize
+            title: browserWin.title
+            doubleClickAction: browserWin.app.titlebarDoubleClick
+            canMinimize: browserWin.app.canMinimize
 
             TextMetrics {
                 id: titleMetrics
-                text: win.title
+                text: browserWin.title
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.windowTitleSize
                 font.weight: Tokens.typographyTitleWeight
@@ -835,7 +835,7 @@ Window {
                 onPressed: mouse => {
                     if (mouse.button === Qt.RightButton || (mouse.modifiers & Qt.ControlModifier)) {
                         const p = mapToItem(null, 0, height - Tokens.spacingSm);
-                        win.titleMenu(p.x, p.y);
+                        browserWin.titleMenu(p.x, p.y);
                         return;
                     }
                     mouse.accepted = false;
@@ -844,7 +844,7 @@ Window {
 
             // Back and forward: one 72 x 36 capsule (macOS).
             leading: NavCapsule {
-                tab: win.tab
+                tab: browserWin.tab
             }
 
             trailing: Row {
@@ -854,9 +854,9 @@ Window {
                 ViewSwitcher {
                     id: viewSwitcher
                     anchors.verticalCenter: parent.verticalCenter
-                    tab: win.tab
-                    compact: win.compactViews
-                    menuLayer: win.menuLayer
+                    tab: browserWin.tab
+                    compact: browserWin.compactViews
+                    menuLayer: browserWin.menuLayer
                 }
 
                 // Group By (Finder): a capsule with the groups glyph and a chevron; its menu groups and sorts the folder.
@@ -871,12 +871,12 @@ Window {
                         anchors.fill: parent
                         capsule: true
                         buttonSize: Tokens.toolbarCapsule
-                        enabled: win.tab !== null && win.tab.groupsShown
+                        enabled: browserWin.tab !== null && browserWin.tab.groupsShown
                         accessibleName: qsTr("Group By")
                         onClicked: {
                             const p = groupButton.mapToItem(null, 0, groupButton.height + Tokens.spacingXs);
-                            const items = win.tab.groupSubmenu().submenu.concat([{separator: true}, win.tab.sortSubmenu()]);
-                            win.menuLayer.open(items, p.x, p.y, id => win.tab.runAction(id, win.folder), win.tab.view, false);
+                            const items = browserWin.tab.groupSubmenu().submenu.concat([{separator: true}, browserWin.tab.sortSubmenu()]);
+                            browserWin.menuLayer.open(items, p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
                         }
 
                         Item {
@@ -907,8 +907,8 @@ Window {
                 // (ADR-0045 OC-13: LocalSend installed; FP-20). Tags: the colour tags of the selection, and Tags… for named
                 // ones (FP-21, FP-63).
                 Item {
-                    visible: win.toolbarTagsShown
-                    width: (win.shareShown ? 3 : 2) * Tokens.toolbarCapsule
+                    visible: browserWin.toolbarTagsShown
+                    width: (browserWin.shareShown ? 3 : 2) * Tokens.toolbarCapsule
                     height: Tokens.toolbarCapsule
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -919,14 +919,14 @@ Window {
                         // its nearby-device sharing; dimmed without a selection, in the Trash and in Applications.
                         ToolButton {
                             id: shareButton
-                            visible: win.shareShown
+                            visible: browserWin.shareShown
                             capsule: true
                             buttonSize: Tokens.toolbarCapsule
                             accessibleName: qsTr("Share")
-                            enabled: win.tab !== null && win.folder !== null && win.folder.selectedCount > 0 && !win.folder.isTrash && !win.folder.isApplications
+                            enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
                             onClicked: {
                                 const p = shareButton.mapToItem(null, 0, shareButton.height + Tokens.spacingXs);
-                                win.menuLayer.open(win.tab.shareMenu(win.folder), p.x, p.y, id => win.tab.runAction(id, win.folder), win.tab.view, false);
+                                browserWin.menuLayer.open(browserWin.tab.shareMenu(browserWin.folder), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
                             }
 
                             ViewGlyph {
@@ -941,16 +941,16 @@ Window {
                             capsule: true
                             buttonSize: Tokens.toolbarCapsule
                             accessibleName: qsTr("Tags")
-                            enabled: win.tab !== null && win.folder !== null && win.folder.selectedCount > 0 && !win.folder.isTrash && !win.folder.isApplications
+                            enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
                             onClicked: {
                                 const p = tagsButton.mapToItem(null, 0, tagsButton.height + Tokens.spacingXs);
-                                const items = [win.tab.tagRow(win.folder), {separator: true}, {id: "tagsEditor", text: qsTr("Tags…")}];
-                                win.menuLayer.open(items, p.x, p.y, id => {
+                                const items = [browserWin.tab.tagRow(browserWin.folder), {separator: true}, {id: "tagsEditor", text: qsTr("Tags…")}];
+                                browserWin.menuLayer.open(items, p.x, p.y, id => {
                                     if (id === "tagsEditor")
-                                        win.editTags(win.tab.selection());
+                                        browserWin.editTags(browserWin.tab.selection());
                                     else
-                                        win.tab.runAction(id, win.folder);
-                                }, win.tab.view, false);
+                                        browserWin.tab.runAction(id, browserWin.folder);
+                                }, browserWin.tab.view, false);
                             }
 
                             ViewGlyph {
@@ -968,7 +968,7 @@ Window {
                             accessibleName: qsTr("Action")
                             onClicked: {
                                 const p = actionButton.mapToItem(null, 0, actionButton.height + Tokens.spacingXs);
-                                win.menuLayer.open(win.tab.actionMenu(), p.x, p.y, id => win.tab.runAction(id, win.folder), win.tab.view, false);
+                                browserWin.menuLayer.open(browserWin.tab.actionMenu(), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
                             }
 
                             ViewGlyph {
@@ -985,10 +985,10 @@ Window {
                 SearchCapsule {
                     id: searchCapsule
                     anchors.verticalCenter: parent.verticalCenter
-                    tab: win.tab
+                    tab: browserWin.tab
                     expandedWidth: {
-                        const room = win.searchRoom(win.toolbarTagsShown);
-                        const wanted = win.tab && win.tab.fileSearch ? Math.max(Tokens.filesSearchWidth, room - win.searchTitleRoom) : Tokens.filesSearchWidth;
+                        const room = browserWin.searchRoom(browserWin.toolbarTagsShown);
+                        const wanted = browserWin.tab && browserWin.tab.fileSearch ? Math.max(Tokens.filesSearchWidth, room - browserWin.searchTitleRoom) : Tokens.filesSearchWidth;
                         return Math.max(Tokens.filesSearchMinWidth, Math.floor(Math.min(wanted, room)));
                     }
                 }
@@ -1000,18 +1000,18 @@ Window {
             id: tabBar
             anchors.top: toolbar.bottom
             width: parent.width
-            height: win.tabBarVisible ? implicitHeight : 0
-            visible: win.tabBarVisible
-            win: win
+            height: browserWin.tabBarVisible ? implicitHeight : 0
+            visible: browserWin.tabBarVisible
+            win: browserWin
         }
 
         Rectangle {
             id: toolbarRule
             anchors.top: tabBar.bottom
             width: parent.width
-            height: win.hairline
+            height: browserWin.hairline
             // A search's scope bar draws its own hairline below; none between it and the toolbar (Finder-Search).
-            opacity: win.tabBarVisible || (win.tab !== null && win.tab.scrolled && !scopeBar.visible) ? 1 : 0
+            opacity: browserWin.tabBarVisible || (browserWin.tab !== null && browserWin.tab.scrolled && !scopeBar.visible) ? 1 : 0
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 
@@ -1022,9 +1022,9 @@ Window {
             anchors.top: toolbarRule.opacity > 0 ? toolbarRule.bottom : tabBar.bottom
             width: parent.width
             height: implicitHeight
-            app: win.app
-            tab: win.tab
-            onSaveRequested: win.openSaveSearch()
+            app: browserWin.app
+            tab: browserWin.tab
+            onSaveRequested: browserWin.openSaveSearch()
         }
 
         // Error banner
@@ -1034,7 +1034,7 @@ Window {
             anchors.topMargin: visible ? Tokens.spacingSm : 0
             x: Tokens.spacingMd
             width: parent.width - 2 * Tokens.spacingMd
-            readonly property string text: win.bannerText !== "" ? win.bannerText : win.folder && win.folder.error !== "" && win.folder.count > 0 ? win.folder.error : ""
+            readonly property string text: browserWin.bannerText !== "" ? browserWin.bannerText : browserWin.folder && browserWin.folder.error !== "" && browserWin.folder.count > 0 ? browserWin.folder.error : ""
             visible: banner.text !== ""
             height: visible ? bannerLabel.implicitHeight + 2 * Tokens.spacingSm : 0
             radius: Tokens.radiusMenu
@@ -1064,26 +1064,26 @@ Window {
                 iconName: "close-glyph"
                 tint: Appearance.colors.destructiveText
                 accessibleName: qsTr("Dismiss")
-                onClicked: win.bannerText = ""
+                onClicked: browserWin.bannerText = ""
             }
         }
 
         Item {
-            id: tabHost
+            id: tabHostItem
             anchors.top: banner.bottom
             anchors.bottom: pathBar.top
             width: parent.width
 
             // Only the current tab is shown; the others keep their state.
-            property var currentTab: win.tab
-            onChildrenChanged: tabHost.layoutTabs()
-            onCurrentTabChanged: tabHost.layoutTabs()
+            property var currentTab: browserWin.tab
+            onChildrenChanged: tabHostItem.layoutTabs()
+            onCurrentTabChanged: tabHostItem.layoutTabs()
             function layoutTabs(): void {
-                for (let i = 0; i < tabHost.children.length; i++) {
-                    const t = tabHost.children[i];
-                    t.anchors.fill = tabHost;
-                    t.visible = t === tabHost.currentTab;
-                    t.focus = t === tabHost.currentTab;
+                for (let i = 0; i < tabHostItem.children.length; i++) {
+                    const t = tabHostItem.children[i];
+                    t.anchors.fill = tabHostItem;
+                    t.visible = t === tabHostItem.currentTab;
+                    t.focus = t === tabHostItem.currentTab;
                 }
             }
         }
@@ -1094,10 +1094,10 @@ Window {
             id: pathBar
             anchors.bottom: statusBar.top
             // A search shows the selected result's path (Finder-Search, FP-74) whatever View > Show Path Bar says.
-            visible: win.app.pathBarShown || (win.tab !== null && win.tab.fileSearch)
+            visible: browserWin.app.pathBarShown || (browserWin.tab !== null && browserWin.tab.fileSearch)
             width: parent.width
             height: visible ? Tokens.filesPathBarHeight : 0
-            tab: win.tab
+            tab: browserWin.tab
         }
 
         // Status bar
@@ -1105,7 +1105,7 @@ Window {
             id: statusBar
             anchors.bottom: parent.bottom
             // The copy window takes KIO's jobs (FP-68, decision F-11); Compress and Expand still report here.
-            visible: win.app.statusBarShown || win.notice !== "" || (win.app.activity !== "" && win.app.jobs.length === 0)
+            visible: browserWin.app.statusBarShown || browserWin.notice !== "" || (browserWin.app.activity !== "" && browserWin.app.jobs.length === 0)
             width: parent.width
             height: visible ? Tokens.filesStatusBarHeight : 0
             Accessible.role: Accessible.StatusBar
@@ -1113,7 +1113,7 @@ Window {
 
             Rectangle {
                 width: parent.width
-                height: win.hairline
+                height: browserWin.hairline
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
@@ -1128,11 +1128,11 @@ Window {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 text: {
-                    if (win.notice !== "")
-                        return win.notice;
-                    if (win.app.activity !== "")
-                        return win.app.activityPercent >= 0 ? qsTr("%1 %2%").arg(win.app.activity).arg(win.app.activityPercent) : win.app.activity;
-                    const f = win.folder;
+                    if (browserWin.notice !== "")
+                        return browserWin.notice;
+                    if (browserWin.app.activity !== "")
+                        return browserWin.app.activityPercent >= 0 ? qsTr("%1 %2%").arg(browserWin.app.activity).arg(browserWin.app.activityPercent) : browserWin.app.activity;
+                    const f = browserWin.folder;
                     if (!f)
                         return "";
                     if (f.loading && f.count === 0)
@@ -1148,7 +1148,7 @@ Window {
                         return qsTr("%1 (the search stopped early: add words or rules to narrow it)").arg(items);
                     if (f.isSearch && f.searchLimited)
                         return qsTr("%1 (the search stopped early: the folder holds too many items)").arg(items);
-                    return f.freeSpace >= 0 ? qsTr("%1, %2 available").arg(items).arg(win.app.formatSize(f.freeSpace)) : items;
+                    return f.freeSpace >= 0 ? qsTr("%1, %2 available").arg(items).arg(browserWin.app.formatSize(f.freeSpace)) : items;
                 }
             }
         }
@@ -1156,8 +1156,8 @@ Window {
 
     GoToFolderPanel {
         id: goSheet
-        app: win.app
-        tab: win.tab
+        app: browserWin.app
+        tab: browserWin.tab
     }
 
     Sheet {
@@ -1171,7 +1171,7 @@ Window {
     function editTags(urls: var): void {
         if (urls.length === 0)
             return;
-        win.tagUrls = urls;
+        browserWin.tagUrls = urls;
         tagField.text = "";
         tagsSheet.open();
         tagField.forceActiveFocus();
@@ -1179,14 +1179,14 @@ Window {
 
     Sheet {
         id: tagsSheet
-        title: win.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(win.tagUrls[0]).substring(String(win.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %1 Items").arg(win.tagUrls.length)
-        message: win.tagUrls.length > 0 ? win.app.tagsUnavailable(win.tagUrls) : ""
+        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(browserWin.tagUrls[0]).substring(String(browserWin.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %1 Items").arg(browserWin.tagUrls.length)
+        message: browserWin.tagUrls.length > 0 ? browserWin.app.tagsUnavailable(browserWin.tagUrls) : ""
         confirmText: qsTr("Done")
         showCancel: false
-        focusBack: win.tab ? win.tab.view : null
+        focusBack: browserWin.tab ? browserWin.tab.view : null
         confirmHandler: () => {
             if (tagField.text.trim() !== "")
-                win.app.addTypedTag(win.tagUrls, tagField.text);
+                browserWin.app.addTypedTag(browserWin.tagUrls, tagField.text);
             return "";
         }
 
@@ -1198,11 +1198,11 @@ Window {
                 width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
                 placeholderText: qsTr("Add Tags…")
                 accessibleName: qsTr("Add Tags")
-                enabled: win.tagUrls.length > 0 && win.app.tagsUnavailable(win.tagUrls) === ""
+                enabled: browserWin.tagUrls.length > 0 && browserWin.app.tagsUnavailable(browserWin.tagUrls) === ""
                 onAccepted: {
                     if (tagField.text.trim() === "")
                         return;
-                    win.app.addTypedTag(win.tagUrls, tagField.text);
+                    browserWin.app.addTypedTag(browserWin.tagUrls, tagField.text);
                     tagField.text = "";
                 }
             }
@@ -1214,10 +1214,10 @@ Window {
 
                 Repeater {
                     model: {
-                        win.app.tagRevision;
+                        void browserWin.app.tagRevision;
                         const all = [];
-                        for (let i = 0; i < win.tagUrls.length; i++) {
-                            const names = win.app.tagNamesOf(win.tagUrls[i]);
+                        for (let i = 0; i < browserWin.tagUrls.length; i++) {
+                            const names = browserWin.app.tagNamesOf(browserWin.tagUrls[i]);
                             for (let j = 0; j < names.length; j++) {
                                 if (all.indexOf(names[j]) < 0)
                                     all.push(names[j]);
@@ -1235,7 +1235,7 @@ Window {
                         color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Remove the tag %1").arg(chip.modelData)
-                        Accessible.onPressAction: win.app.removeTag(win.tagUrls, chip.modelData)
+                        Accessible.onPressAction: browserWin.app.removeTag(browserWin.tagUrls, chip.modelData)
 
                         Row {
                             id: chipRow
@@ -1243,18 +1243,18 @@ Window {
                             spacing: Tokens.spacingXs
 
                             Rectangle {
-                                visible: win.app.tagColor(chip.modelData) >= 0
+                                visible: browserWin.app.tagColor(chip.modelData) >= 0
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Tokens.filesTagDotSize
                                 height: width
                                 radius: width / 2
-                                color: visible ? TagColors.at(Tokens, win.app.tagColor(chip.modelData)) : "transparent"
+                                color: visible ? TagColors.at(Tokens, browserWin.app.tagColor(chip.modelData)) : "transparent"
                             }
 
                             Text {
                                 textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: win.app.tagName(chip.modelData)
+                                text: browserWin.app.tagName(chip.modelData)
                                 color: Appearance.colors.text
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyCaptionSize
@@ -1269,7 +1269,7 @@ Window {
                                 MouseArea {
                                     anchors.fill: parent
                                     anchors.margins: -Tokens.spacingXs
-                                    onClicked: win.app.removeTag(win.tagUrls, chip.modelData)
+                                    onClicked: browserWin.app.removeTag(browserWin.tagUrls, chip.modelData)
                                 }
                             }
                         }
@@ -1285,8 +1285,8 @@ Window {
     function renameItems(urls: var, model: var): void {
         if (urls.length === 0)
             return;
-        win.renameUrls = urls;
-        win.renameModel = model;
+        browserWin.renameUrls = urls;
+        browserWin.renameModel = model;
         renameMode.value = "0";
         renameFind.text = "";
         renameWith.text = "";
@@ -1305,10 +1305,10 @@ Window {
 
     Sheet {
         id: renameSheet
-        title: qsTr("Rename %1 Items").arg(win.renameUrls.length)
+        title: qsTr("Rename %1 Items").arg(browserWin.renameUrls.length)
         confirmText: qsTr("Rename")
-        focusBack: win.tab ? win.tab.view : null
-        confirmHandler: () => win.app.renameItems(win.renameUrls, win.renameOptions, win.renameModel)
+        focusBack: browserWin.tab ? browserWin.tab.view : null
+        confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)
 
         Column {
             spacing: Tokens.spacingSm
@@ -1401,7 +1401,7 @@ Window {
                 textFormat: Text.PlainText
                 width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
                 elide: Text.ElideMiddle
-                readonly property var preview: renameSheet.shown ? win.app.renamePreview(win.renameUrls.slice(0, 1), win.renameOptions) : []
+                readonly property var preview: renameSheet.shown ? browserWin.app.renamePreview(browserWin.renameUrls.slice(0, 1), browserWin.renameOptions) : []
                 text: qsTr("Example: %1").arg(preview.length > 0 ? DisplayName.text(preview[0]) : "")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -1413,11 +1413,11 @@ Window {
     // Save (the scope bar): a name and Add To Sidebar (the Finder's Save sheet; its Where pop-up has one place here, the
     // saved searches folder, so it is not shown). A name in use asks once; saving it again replaces that search.
     function openSaveSearch(): void {
-        if (!win.tab || !win.tab.fileSearch)
+        if (!browserWin.tab || !browserWin.tab.fileSearch)
             return;
         saveSheet.replacing = "";
-        saveSheet.setField(win.tab.savedSearch ? win.tab.savedSearch.name : (win.tab.searchText.trim() !== "" ? win.tab.searchText.trim() : qsTr("Untitled Search")));
-        sidebarCheck.checked = win.tab.savedSearch ? win.tab.savedSearch.sidebar : true;
+        saveSheet.setField(browserWin.tab.savedSearch ? browserWin.tab.savedSearch.name : (browserWin.tab.searchText.trim() !== "" ? browserWin.tab.searchText.trim() : qsTr("Untitled Search")));
+        sidebarCheck.checked = browserWin.tab.savedSearch ? browserWin.tab.savedSearch.sidebar : true;
         saveSheet.open();
     }
 
@@ -1428,17 +1428,17 @@ Window {
         withField: true
         placeholder: qsTr("Name")
         confirmText: qsTr("Save")
-        focusBack: win.tab ? win.tab.view : null
+        focusBack: browserWin.tab ? browserWin.tab.view : null
         confirmHandler: text => {
             const name = text.trim();
             if (name === "")
                 return qsTr("A saved search needs a name.");
-            const own = win.tab.savedSearch && win.tab.savedSearch.name === name;
-            if (!own && win.app.hasSavedSearch(name) && saveSheet.replacing !== name) {
+            const own = browserWin.tab.savedSearch && browserWin.tab.savedSearch.name === name;
+            if (!own && browserWin.app.hasSavedSearch(name) && saveSheet.replacing !== name) {
                 saveSheet.replacing = name;
                 return qsTr("A saved search named “%1” already exists. Save again to replace it.").arg(name);
             }
-            return win.app.saveSearch(name, win.tab.url, sidebarCheck.checked);
+            return browserWin.app.saveSearch(name, browserWin.tab.url, sidebarCheck.checked);
         }
 
         CheckBox {
@@ -1456,9 +1456,9 @@ Window {
         // The wrapper stacks with the window's other sheets (Sheet's own 900), above the sidebar (1) and the lights' toolbar (2):
         // inside it the sheet's z only orders it among its own children.
         z: 900
-        prompts: win.app.prompts ?? null
-        shown: win.manager.promptWindow === win && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !tagsSheet.shown && !menuLayer.visible
-        focusBack: win.tab ? win.tab.view : null
+        prompts: browserWin.app.prompts ?? null
+        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !tagsSheet.shown && !menuLayer.visible
+        focusBack: browserWin.tab ? browserWin.tab.view : null
     }
 
     MenuLayer {

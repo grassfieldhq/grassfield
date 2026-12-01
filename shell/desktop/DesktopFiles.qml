@@ -81,7 +81,7 @@ Scope {
             label: label,
             done: done ? done : null,
             environment: env ? env : ({})
-        });
+        }) as Process;
         p.running = true;
     }
 
@@ -254,7 +254,7 @@ Scope {
                 clipboardPaths = [];
                 clipboardUriText = "";
                 if (expected !== "")
-                    clipboardCheck.createObject(root, {expected: expected}).running = true;
+                    (clipboardCheck.createObject(root, {expected: expected}) as Process).running = true;
             });
         }
         const here = clipboardPaths.filter(p => Logic.dirName(p) === dir).map(p => Logic.baseName(p)).filter(n => names.indexOf(n) >= 0);

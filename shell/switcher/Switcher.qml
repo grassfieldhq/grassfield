@@ -76,7 +76,7 @@ Scope {
     }
 
     function freshApps(): var {
-        Apps.revision;
+        void Apps.revision;
         return Model.apps(DockModel.merge, windowsNow(), Apps.lookup, t => Compositor.recency.has(t) ? Compositor.recency.get(t) : 0, excluded);
     }
 

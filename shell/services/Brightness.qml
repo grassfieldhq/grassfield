@@ -237,10 +237,9 @@ Singleton {
         const jobs = Object.assign({}, root.ddcJobs);
         jobs[name] = true;
         root.ddcJobs = jobs;
+        // The job starts its process itself once made (Component.onCompleted).
         const job = ddcJob.createObject(root, {output: name, serial: serial, argv: argv});
-        if (job)
-            job.start();
-        else
+        if (!job)
             root.ddcFinished(name, serial, "");
     }
 
@@ -384,6 +383,8 @@ Singleton {
             function start(): void {
                 proc.running = true;
             }
+
+            Component.onCompleted: job.start()
 
             function check(): void {
                 if (job.gotOut && job.ended)

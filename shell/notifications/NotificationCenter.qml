@@ -249,7 +249,7 @@ Variants {
             // Where the list's viewport is in the window, read once per tick for every clipped surface (each region mapped
             // it again, every frame of a motion: audit note on the Center's regions).
             readonly property point viewport: {
-                hostItem.tick;
+                void hostItem.tick;
                 return list.mapToItem(null, 0, 0);
             }
 
@@ -337,7 +337,7 @@ Variants {
 
                     required property var modelData
                     readonly property rect box: {
-                        hostItem.tick;
+                        void hostItem.tick;
                         return hostItem.rectOf(region.modelData);
                     }
 

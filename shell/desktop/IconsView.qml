@@ -167,10 +167,10 @@ FocusScope {
         onTriggered: {
             if (!root.ready)
                 return;
-            const pos = files.positions;
+            const pos = root.files.positions;
             const add = Logic.newSlots(root.lay, pos);
             if (Object.keys(add).length > 0)
-                files.setPositions(Logic.merged(pos, add));
+                root.files.setPositions(Logic.merged(pos, add));
         }
     }
 

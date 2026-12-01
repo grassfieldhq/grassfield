@@ -376,7 +376,7 @@ Singleton {
             keys: batch.map(q => q.key),
             command: ["timeout", "-k", "2", "60", "setpriv", "--pdeathsig", "KILL", "--", "python3", "-I", helperPath, "batch", copyDir,
                 String(maxIconBytes), String(maxPictureBytes), String(maxCopyBytes)].concat(args)
-        });
+        }) as Process;
         activeRun = proc;
         // A handler of that change may have stopped the run already (the session locked inside it: review of 684ed6d);
         // then it never starts. Its items are back in the queue (stopArtRun).

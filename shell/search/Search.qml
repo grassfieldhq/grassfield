@@ -492,7 +492,7 @@ Scope {
         const argv = stage === "localsearch"
             ? ["timeout", "2", "localsearch", "search", "-f", "-l", String(Ranking.FILE_CANDIDATES), "--", term]
             : ["timeout", "2", "plocate", "-i", "-b", "-l", "1500"].concat(plocateDb !== "" ? ["-d", plocateDb] : [], ["--", term]);
-        const p = searchProc.createObject(root, {seq: seq, term: term, stage: stage, command: argv});
+        const p = searchProc.createObject(root, {seq: seq, term: term, stage: stage, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
