@@ -6,8 +6,8 @@
 # hl.plugin.grassfield when the plugin is there), so the Lua itself is tested. Three runs (display_check.d/check.qml):
 #  wake    (compositor plugin) nothing is checked or sent while the displays are meant off; then DP-2 is off in Hyprland's
 #          answer: one forced re-apply of DP-2 alone brings it back;
-#  resume  (no plugin) the same wake through a DPMS cycle of DP-2 alone; then a resume with the displays on at the sleep:
-#          every display's rule again (a DPMS cycle each), and a last check that sends nothing;
+#  resume  (no plugin) a resume: its first check finds DP-2 off and brings it back by a DPMS cycle of DP-2 alone, its last one
+#          sends nothing; the display that came back (GF-REF) is never re-applied (a re-apply is a visible blink);
 #  never   (no plugin) DP-2 never gets a mode, and DP-9 is listed off but gone from the compositor: three recoveries, the DPMS
 #          requests for DP-9 find no monitor and do nothing (never every monitor), then the check gives up.
 # Display only: no lock is involved. Nothing here can reach a real Hyprland: HYPRLAND_INSTANCE_SIGNATURE and XDG_RUNTIME_DIR
@@ -166,13 +166,14 @@ else bad "(wake) journal lines missing"; fi
 
 run_scenario resume
 common resume
-if [[ $(first DP-2) == 2 && $(enable DP-2) == 2 && $(first GF-REF) == 1 && $(enable GF-REF) == 1 ]] \
-  && [[ $(count "effect dpms disable DP-2") == 2 && $(count "effect dpms enable DP-2") == 2 && $(count "effect dpms disable GF-REF") == 1 && $(count "effect dpms enable GF-REF") == 1 ]]; then
-  pass "(resume) without the plugin a DPMS cycle of DP-2 alone at the wake; at the resume one cycle of each display, and nothing more"
+if [[ $(first DP-2) == 1 && $(enable DP-2) == 1 && $(count "effect dpms disable DP-2") == 1 && $(count "effect dpms enable DP-2") == 1 ]] \
+  && ! grep -q 'GF-REF' <(grep -E '^(dispatch|effect)' "$tmp/requests.log"); then
+  pass "(resume) without the plugin one DPMS cycle of DP-2 alone; GF-REF, which came back, never re-applied"
 else bad "(resume) requests: DP-2 $(first DP-2)/$(enable DP-2), GF-REF $(first GF-REF)/$(enable GF-REF); effects: $(grep '^effect' "$tmp/requests.log" | tr '\n' ';')"; fi
-if grep -q 'grassfield-idle: displays: resumed with the displays on; applying every display.s rule again (GF-REF, DP-2)' <<<"$out"; then
-  pass "(resume) the journal says the resume re-applied every display"
-else bad "(resume) the resume line is missing"; fi
+if grep -q 'grassfield-idle: displays: DP-2 (off) did not come back after the resume; applying its rule again (attempt 1 of 3)' <<<"$out" \
+  && grep -q 'grassfield-idle: displays: every display came back after the resume (1 re-apply attempts)' <<<"$out"; then
+  pass "(resume) the journal names the display the resume's check brought back"
+else bad "(resume) the resume lines are missing"; fi
 
 run_scenario never
 common never

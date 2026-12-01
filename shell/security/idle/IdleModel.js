@@ -75,13 +75,13 @@ var WAKE_CHECK_MS = 2000;
 // How long a check waits for Hyprland's answer to its monitor query.
 var CHECK_ANSWER_MS = 1000;
 var WAKE_RECOVERIES = 3;
-// At a resume from sleep with the displays on when the sleep began (a manual sleep: the lock before sleep drew on them), every
-// enabled monitor's rule is applied again RESUME_REAPPLY_MS after the resume: a DisplayPort link whose training failed at the
-// resume stays black and nothing tells (aquamarine marks the link good again only at a modeset, Atomic.cpp), as GNOME re-applies
-// its whole configuration at each resume. Displays that were off (the automatic sleep) come back with this module's "on", a
-// modeset already. A last check comes RESUME_CHECK_MS after the resume either way.
-var RESUME_REAPPLY_MS = 2000;
-var RESUME_CHECK_MS = 8000;
+// A resume from sleep is checked twice, RESUME_FIRST_CHECK_MS and RESUME_LAST_CHECK_MS after it (nothing else re-initialises an
+// output after a resume, audit 2.3): a display that did not come back gets its rule applied again. Only those: a re-apply is a
+// full modeset of the monitor, a visible blink (the compositor plugin's contract, docs/specs/compositor.md FR60), so a display
+// that came back is never re-applied, and a DisplayPort link whose training failed while Hyprland lists the display on at its
+// size is not seen here (displays that were off at the sleep come back with this module's "on", a modeset already).
+var RESUME_FIRST_CHECK_MS = 2000;
+var RESUME_LAST_CHECK_MS = 8000;
 
 // What a check does with its answer: "skip" (the displays are meant off, or a sleep is under way: nothing is verified or lit),
 // "done" (every display came back), "recover" (some did not: their rules are applied again, then a new check), "give-up" (still
@@ -94,12 +94,6 @@ function wakeCheckStep(failing, attempts, displaysOff, sleeping) {
     if (failing === 0)
         return "done";
     return typeof attempts === "number" && attempts >= 0 && attempts < WAKE_RECOVERIES ? "recover" : "give-up";
-}
-
-// The resume's re-apply of every monitor is due: the displays were on when the sleep began, are meant on now, and no new sleep
-// is under way. Exact values only.
-function resumeReapplyDue(onAtSleep, displaysOff, sleeping) {
-    return onAtSleep === true && displaysOff === false && sleeping === false;
 }
 
 // Display power-off while the session is unlocked (macOS 27 Lock Screen: Turn display off on battery / on power adapter when

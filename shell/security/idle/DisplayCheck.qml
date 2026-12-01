@@ -15,9 +15,10 @@ import "../../lib/MonitorRecovery.js" as MonitorRecovery
 // most IdleModel.WAKE_RECOVERIES times, each logged; then the check gives up, says so, and `unverified` lets the idle module
 // send its next "on" again instead of skipping it.
 // Limit: a monitor whose commit failed is still listed on, at its size (Hyprland's `monitors` answer has no word of frames
-// presented, and the plugin's frame probe records nothing while the session is locked, where nearly every wake happens):
-// only the resume's re-apply reaches that one. The compositor would have to tell (a per-monitor "presented since its last DPMS
-// on"); until then the user's workaround stays a TTY switch and back.
+// presented, and the plugin's frame probe records nothing while the session is locked, where nearly every wake happens). A
+// re-apply is a full modeset, a visible blink (the plugin's contract, docs/specs/compositor.md FR60), so it is never sent to a
+// display that came back, not even at a resume. The compositor would have to tell (a per-monitor "presented since its last
+// DPMS on"); until then the user's workaround stays a TTY switch and back.
 // Display only: nothing here locks, unlocks or delays the lock; nothing is sent while the displays are meant off (`displaysOff`)
 // or a sleep is under way, so this never lights a display the idle module switched off.
 Scope {
@@ -37,8 +38,6 @@ Scope {
     // Answers to monitor queries seen (any monitor object updated), and that count when the check asked.
     property int answers: 0
     property int askedAt: 0
-    // The resume's re-apply of every monitor is due (the displays were on when the sleep began).
-    property bool reapplyAtResume: false
     // Recovery is impossible without a Lua configuration (said once).
     property bool noLuaSaid: false
     readonly property bool checking: checkDelay.running || answerWait.running || cycleEnd.running
@@ -57,18 +56,17 @@ Scope {
         checkDelay.restart();
     }
 
-    // logind's PrepareForSleep(false). `onAtSleep`: the displays were on when the sleep began.
-    function afterResume(onAtSleep: bool): void {
-        root.reapplyAtResume = onAtSleep;
-        resumeReapply.restart();
-        resumeCheck.restart();
+    // logind's PrepareForSleep(false): two checks (IdleModel.RESUME_FIRST_CHECK_MS, RESUME_LAST_CHECK_MS).
+    function afterResume(): void {
+        resumeFirstCheck.restart();
+        resumeLastCheck.restart();
     }
 
     function stopAll(): void {
         checkDelay.stop();
         answerWait.stop();
-        resumeReapply.stop();
-        resumeCheck.stop();
+        resumeFirstCheck.stop();
+        resumeLastCheck.stop();
         root.reason = "";
     }
 
@@ -180,23 +178,15 @@ Scope {
         interval: MonitorRecovery.DPMS_CYCLE_MS
         onTriggered: root.endCycle()
     }
-    // The resume: every monitor's rule again when the displays were on at the sleep, then the last check.
+    // The resume's two checks: what did not come back is re-applied, nothing else.
     Timer {
-        id: resumeReapply
-        interval: IdleModel.RESUME_REAPPLY_MS
-        onTriggered: {
-            if (!IdleModel.resumeReapplyDue(root.reapplyAtResume, root.displaysOff, root.sleeping))
-                return;
-            const names = Hyprland.monitors.values.map(m => m.lastIpcObject).filter(o => o && o.disabled !== true && MonitorRecovery.validName(o.name)).map(o => o.name);
-            if (names.length === 0)
-                return;
-            console.info("grassfield-idle: displays: resumed with the displays on; applying every display's rule again (" + names.join(", ") + ")");
-            root.recover(names);
-        }
+        id: resumeFirstCheck
+        interval: IdleModel.RESUME_FIRST_CHECK_MS
+        onTriggered: root.verify("the resume", 1)
     }
     Timer {
-        id: resumeCheck
-        interval: IdleModel.RESUME_CHECK_MS
+        id: resumeLastCheck
+        interval: IdleModel.RESUME_LAST_CHECK_MS
         onTriggered: root.verify("the resume", 1)
     }
 

@@ -82,8 +82,6 @@ Scope {
         displaysOff: root.displayOff
         sleeping: sleepInhibitor.sleeping
     }
-    // Whether the displays were on when the current sleep began (the resume re-applies every display's rule then).
-    property bool displaysOnAtSleep: false
 
     function updateDisplays(): void {
         setDisplays(!IdleModel.displaysOff(lockedMonitor.enabled && lockedMonitor.isIdle, root.offForInactivity && inactiveMonitor.enabled && inactiveMonitor.isIdle, Lock.locked, Lock.holding));
@@ -702,20 +700,18 @@ Scope {
     Connections {
         target: sleepInhibitor
         function onSleepingChanged(): void {
-            if (sleepInhibitor.sleeping) {
+            if (sleepInhibitor.sleeping)
                 resumeWake.stop();
-                root.displaysOnAtSleep = !root.displayOff;
-            }
         }
     }
 
-    // The resume also has the displays checked (audit 2.3: nothing else re-initialises an output after a resume): every
-    // display's rule applied again when they were on at the sleep, a check either way (DisplayCheck.afterResume).
+    // The resume also has the displays checked (audit 2.3: nothing else re-initialises an output after a resume): twice, and a
+    // display that did not come back gets its rule applied again (DisplayCheck.afterResume).
     SleepInhibitor {
         id: sleepInhibitor
         onResumed: {
             resumeWake.restart();
-            displayCheck.afterResume(root.displaysOnAtSleep);
+            displayCheck.afterResume();
         }
     }
 

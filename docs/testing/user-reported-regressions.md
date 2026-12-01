@@ -319,8 +319,7 @@ None of these reports came with a diagnostic report.
   - 2026-12 stability audit (2.1 to 2.3): the reload never recovered it (Hyprland 0.56.2 skips a monitor recorded as
     configured; the test passed only through its fake). That display's rule is now applied again alone (the compositor
     plugin's forced re-apply, else a DPMS cycle of that display), the security process checks every "on", display added and
-    resume and re-applies what did not come back, and every display's rule is applied again after a resume that began with
-    the displays on (docs/specs/security.md "Display power-off").
+    resume and re-applies what did not come back (docs/specs/security.md "Display power-off").
   - not fixed: a display listed on at its size whose commit failed is not seen (docs/specs/settings.md).
 - Verification: tests: tests/shell/displays_modeless.sh, tests/security/display_check.sh, tests/unit/tst_displaysfile.qml,
   tests/unit/tst_monitorrecovery.qml; reporter's check pending

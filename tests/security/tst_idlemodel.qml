@@ -443,7 +443,7 @@ TestCase {
         verify(/enabled: Lock\.holding && root\.displayOffSeconds > 0 && !root\.rearmingLocked/.test(text));
         // The Timer is started by the sleep inhibitor's resume, and nothing else starts it; the resume also has the displays
         // checked (audit 2.3).
-        verify(/onResumed: \{\s*resumeWake\.restart\(\);\s*displayCheck\.afterResume\(root\.displaysOnAtSleep\);\s*\}/.test(text));
+        verify(/onResumed: \{\s*resumeWake\.restart\(\);\s*displayCheck\.afterResume\(\);\s*\}/.test(text));
         compare(text.split("\n").filter(l => l.indexOf("resumeWake.restart()") >= 0).length, 1);
         verify(/Timer \{\s*id: resumeWake\s*interval: IdleModel\.RESUME_WAKE_MS\s*onTriggered: root\.wakeAfterResume\(\)\s*\}/.test(text));
     }
@@ -464,7 +464,7 @@ TestCase {
     // `sleeping`), and wakeAfterResume reads `sleeping` too (above).
     function test_resumeTimerStopsWhenSleepStarts() {
         const text = source();
-        verify(/Connections \{\s*target: sleepInhibitor\s*function onSleepingChanged\(\): void \{\s*if \(sleepInhibitor\.sleeping\) \{\s*resumeWake\.stop\(\);\s*root\.displaysOnAtSleep = !root\.displayOff;\s*\}\s*\}\s*\}/.test(text));
+        verify(/Connections \{\s*target: sleepInhibitor\s*function onSleepingChanged\(\): void \{\s*if \(sleepInhibitor\.sleeping\)\s*resumeWake\.stop\(\);\s*\}\s*\}/.test(text));
         // The inhibitor's flag the decision reads is the one beforeSleep sets first and afterResume clears.
         const inhibitor = read("../../shell/security/idle/SleepInhibitor.qml");
         verify(/function beforeSleep\(\): void \{\s*console\.info\([^\n]*\);\s*sleeping = true;/.test(inhibitor));
@@ -510,16 +510,17 @@ TestCase {
         verify(IdleModel.CHECK_ANSWER_MS > 0 && IdleModel.CHECK_ANSWER_MS <= 2000);
     }
 
-    function test_resumeReapplyDue() {
-        verify(IdleModel.resumeReapplyDue(true, false, false));
-        verify(!IdleModel.resumeReapplyDue(false, false, false), "off at the sleep: the module's own on is a modeset");
-        verify(!IdleModel.resumeReapplyDue(true, true, false), "meant off now");
-        verify(!IdleModel.resumeReapplyDue(true, false, true), "a new sleep");
-        for (const v of [undefined, null, 1, "true"])
-            verify(!IdleModel.resumeReapplyDue(v, false, false) && !IdleModel.resumeReapplyDue(true, v, false) && !IdleModel.resumeReapplyDue(true, false, v), String(v));
-        // About 2 s, then 8 s after the resume (audit 2.3).
-        verify(IdleModel.RESUME_REAPPLY_MS >= 1000 && IdleModel.RESUME_REAPPLY_MS < IdleModel.RESUME_CHECK_MS);
-        verify(IdleModel.RESUME_CHECK_MS >= 5000 && IdleModel.RESUME_CHECK_MS <= 15000);
+    // A resume is checked about 2 s, then 8 s after it (audit 2.3). A re-apply is a full modeset (a blink: the plugin's contract,
+    // compositor.md FR60): DisplayCheck never re-applies a display that came back, at a resume either; every request it sends
+    // follows a check that found the display off or without a mode (evaluate's "recover").
+    function test_resumeChecksOnly() {
+        verify(IdleModel.RESUME_FIRST_CHECK_MS >= 1000 && IdleModel.RESUME_FIRST_CHECK_MS < IdleModel.RESUME_LAST_CHECK_MS);
+        verify(IdleModel.RESUME_LAST_CHECK_MS >= 5000 && IdleModel.RESUME_LAST_CHECK_MS <= 15000);
+        verify(IdleModel.resumeReapplyDue === undefined, "no re-apply of every display at a resume");
+        const text = read("../../shell/security/idle/DisplayCheck.qml").replace(/\/\/[^\n]*/g, "");
+        verify(/function afterResume\(\): void \{\s*resumeFirstCheck\.restart\(\);\s*resumeLastCheck\.restart\(\);\s*\}/.test(text));
+        compare(text.split("\n").filter(l => /root\.recover\(/.test(l)).length, 1, "recover is called from one place");
+        verify(/step === "recover"\) \{\s*root\.attempts\+\+;[^}]*root\.recover\(failing\.map\(f => f\.name\)\);/.test(text));
     }
 
     // Idle.qml: every "on" sent is checked, and a check that gave up lets the next "on" through (the guard is never stuck).
@@ -530,7 +531,6 @@ TestCase {
         verify(/if \(on && !displayOff && !displayCheck\.unverified && !\(Lock\.locked && !Lock\.holding\)\)\s*return;/.test(body[1]), body[1]);
         verify(/Hyprland\.dispatch\([^\n]*\);\s*if \(on\)\s*displayCheck\.verify\("the displays switched on", IdleModel\.WAKE_CHECK_MS\);\s*$/.test(body[1]), body[1]);
         verify(/DisplayCheck \{\s*id: displayCheck\s*displaysOff: root\.displayOff\s*sleeping: sleepInhibitor\.sleeping\s*\}/.test(text));
-        verify(/if \(sleepInhibitor\.sleeping\) \{\s*resumeWake\.stop\(\);\s*root\.displaysOnAtSleep = !root\.displayOff;\s*\}/.test(text));
     }
 
     // DisplayCheck.qml is display only: it reads no lock state, calls nothing that locks or unlocks, and every request it sends

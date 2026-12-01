@@ -7,8 +7,8 @@ import qs.security.idle
 // Hyprland of tests/security/display_check.sh. DISPLAY_CHECK_SCENARIO:
 //  wake    the displays meant off at first (nothing is checked or sent), then on: DP-2 is off in Hyprland's answer; one
 //          recovery brings it back and the check ends;
-//  resume  the same wake, then a resume with the displays on at the sleep: every display's rule applied again after 2 s, a
-//          last check after 8 s that finds them all back;
+//  resume  a resume (afterResume): its first check (2 s) finds DP-2 off and brings it back, its last one (8 s) finds every
+//          display back; the display that came back is never re-applied (a re-apply is a visible blink);
 //  never   DP-2 never gets a mode and DP-9 (listed, gone from the compositor) never comes back: three recoveries, then the
 //          check gives up and leaves the next "on" free (unverified).
 // Prints "display-check: PASS" or the failing checks.
@@ -49,19 +49,20 @@ ShellRoot {
             if (root.ticks === 7) {
                 root.check("nothing is checked or sent while the displays are meant off", !displayCheck.checking && displayCheck.attempts === 0 && displayCheck.reason === "");
                 displayCheck.displaysOff = false;
-                displayCheck.verify("the test wake", 2000);
+                if (root.scenario === "resume")
+                    displayCheck.afterResume();
+                else
+                    displayCheck.verify("the test wake", 2000);
             }
             if (root.scenario === "wake" && root.ticks === 50) {
                 root.check("one recovery, then every display is back", root.maxAttempts === 1 && displayCheck.reason === "" && !displayCheck.unverified && !displayCheck.checking);
                 root.finish();
             }
             if (root.scenario === "resume") {
-                if (root.ticks === 40) {
-                    root.check("the wake's recovery is over", root.maxAttempts === 1 && displayCheck.reason === "");
-                    displayCheck.afterResume(true);
-                }
-                if (root.ticks === 100) {
-                    root.check("the resume re-applied every display and its last check found them back (no recovery needed)", displayCheck.attempts === 0 && displayCheck.reason === "");
+                if (root.ticks === 45)
+                    root.check("the resume's first check brought DP-2 back", root.maxAttempts === 1 && displayCheck.reason === "");
+                if (root.ticks === 60) {
+                    root.check("the resume's last check found every display back (no recovery)", displayCheck.attempts === 0 && displayCheck.reason === "");
                     root.check("nothing left running", !displayCheck.checking && !displayCheck.unverified);
                     root.finish();
                 }
