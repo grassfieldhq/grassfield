@@ -885,6 +885,7 @@ QObject *FilesApp::createFolderModel(QObject *parent)
     connect(model, &FolderModel::applicationsListed, this, [this](const QVariantMap &paths, const QVariantMap &names) { m_applicationPaths = paths; m_applicationNames = names; });
     connect(this, &FilesApp::tagsChanged, model, &FolderModel::tagsChanged);
     connect(m_places, &PlacesModel::trashChanged, model, &FolderModel::trashChanged);
+    connect(m_places, &PlacesModel::mountsChanged, model, &FolderModel::mountsChanged);
     model->setStyleStore(&m_folderStyles);
     model->setCutUrls(m_cutUrls);
     connect(this, &FilesApp::cutUrlsChanged, model, [this, model] { model->setCutUrls(m_cutUrls); });
@@ -2069,6 +2070,8 @@ void FilesApp::trash(const QList<QUrl> &urls)
     KIO::CopyJob *job = KIO::trash(urls, KIO::HideProgressInfo);
     attachDelegate(job);
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Trash, urls, QUrl(QStringLiteral("trash:/")), job);
+    // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
+    connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
     track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %1 items to the Trash…"), urls.size()));
 }
 

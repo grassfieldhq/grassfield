@@ -72,7 +72,7 @@ selection").
    partition or a write; internal volumes have no Eject), the list kept by udisks2's ObjectManager signals, Network (`remote:/`) only when a KIO `smb` or `sftp` worker exists (its
    listing hides kio-extras' "Apple Devices" `afc:` entry, an Apple trademark in the UI, master-prompt §14:
    `FileLogic::hiddenNetworkEntry`),
-   Trash (`trash:/`, full/empty icon from a KIO listing). Items accept drops.
+   Trash (`trash:/`, full/empty icon from the trash folders, see below). Items accept drops.
    **Applications** (`grassfield-apps:/`, macOS: Finder's Applications): a virtual, read-only location listing the desktop
    applications the shell's Apps grid lists, by the grid's own behaviour (`ApplicationsLogic`: Quickshell 0.3.2's
    DesktopEntries as measured, `shell/launchpad/hidden-entries.sh`, `Model.disambiguate`; the header of
@@ -401,7 +401,28 @@ installed (not built here).
 - The inline rename field commits on Return, Tab or a click elsewhere in the window only; the window losing its
   activation keeps it open; a field taken out of the view (its row scrolled away) cancels.
 - The sidebar's model applies each change as the rows that came, went, moved or changed (no reset); the Trash's full or
-  empty state comes from KIO's record (`trashrc` [Status] Empty) and the home trash folder, never from a listing of the Trash.
+  empty state comes from the `files` folders of the trashes (the home trash and `<mount point>/.Trash-<uid>` or
+  `.Trash/<uid>` of every mounted local disk file system, read from `/proc/self/mountinfo`, never a network or FUSE one),
+  never from a listing of the Trash nor from KIO's record (`trashrc` [Status] Empty, which only KIO writes: a trash emptied
+  by gio stayed "full" there; audit 2026-11-30, 3.4). Those folders are watched (the data folder too until the home trash
+  is made, so the first item another program trashes is seen at once).
+- The Trash follows every change, whoever makes it (audit 2026-11-30, bug 3): one address, `trash:/` (`trash:///`, as gio
+  and the Dock wrote it, is listed as `trash:/`: `NavLogic::canonicalUrl` in `main.cpp`, `FolderModel::setUrl`, Go to
+  Folder and the tab's navigation; KIO keyed the two apart and announces its changes under `trash:/`); a change of a
+  trash folder updates every listing of `trash:/` in the process and marks KIO's cached one (kept 3 minutes after the last
+  window left it) out of date (`PlacesModel::trashChanged`, a lister of its own); any location that is not a local folder
+  is listed afresh when opened (`KDirModel::Reload`: nothing watches KIO's copy of it); a folder shown inside the Trash
+  asks whether it is still there after a change (`KIO::stat`) and goes to the Trash once it is gone (KIO reports the failed
+  update as a cancellation only). Files starts kded6 (package `kded`) through D-Bus activation, whose `trashdirnotify`
+  module tells every KDE application's listings too. In a real session the desktop's Move to Trash runs
+  `grassfield-files --trash -- PATH...` (KIO's trash, no window; exit status 0, 1 on failure, 2 for a usage error;
+  ADR-0022) and the Dock empties with `ktrash6 --empty`.
+- Mounts: a mount or unmount anywhere (udisks2's mount points, and the mount table itself: `poll()` on
+  `/proc/self/mountinfo`) asks the sidebar's folders about again (a favorite on a stick stops being dimmed once it is
+  mounted), reads the trashes again and lists again a shown local folder that is the mount point, lies under it or holds
+  it right inside (inotify does not see a mount). A click on a volume udiskie mounted meanwhile opens it. A folder nothing
+  notifies Files about (a server, a local path on a network or FUSE mount) is updated every 10 s while it is shown and
+  Files is the active application, and once when Files becomes active again.
 - View and sort clicks are written to `files-views.json` 300 ms later, once per burst. A sort by any key but Name reads
   each item's facts once per key. Threads Files starts are joined at quit, bounded (3 s), after their walks were told to stop.
 
@@ -998,7 +1019,7 @@ macOS 26 colours folders (System Settings > Appearance > Folder Color: the accen
 macOS: the Finder is the first Dock tile, cannot be removed, and opens every folder the system opens. Grassfield Files is the same.
 
 - **Dock:** a fixed first "Files" tile before the Apps tile (docs/specs/dock.md item 20); own icon `org.grassfield.Files` (an original green folder, `branding/icons/apps/`, installed in hicolor; Settings and Preview have `org.grassfield.Settings` / `org.grassfield.Preview`). The generic `system-file-manager` is never used as the Files icon: the theme that was the base until 2026-10-21 (WhiteSur) drew it as a Finder-like face, which is Apple trade dress; Breeze draws a filing cabinet.
-- **Folders opened by the shell** (desktop double-click, Dock Trash, Search "Show in folder", Apps `revealExecutable`, any `gio open` / `xdg-open` of a folder) open in Grassfield Files in a REAL session (`GRASSFIELD_SESSION=1`, not dev), whatever the user's default handler is. `Apps.folderAware` / `AppLaunch.folderAwareArgv` rewrite `gio open T...` and `xdg-open T` into `bash shell/services/open-real.sh <opener> T...`, started through the app-scope launch path (`Apps.scoped`, uwsm-app): every folder target (a directory, a `file:` URL of one, `trash:///`) goes to one `grassfield-files` process, every other target to the opener the shell asked for (files keep the user's default handler). Without `grassfield-files` on PATH everything goes to the opener. `gtk-launch`, `gio trash` and the like are unchanged. A dev session keeps the dev open policy (ADR-0011, `scripts/dev/open-policy.sh`).
+- **Folders opened by the shell** (desktop double-click, Dock Trash, Search "Show in folder", Apps `revealExecutable`, any `gio open` / `xdg-open` of a folder) open in Grassfield Files in a REAL session (`GRASSFIELD_SESSION=1`, not dev), whatever the user's default handler is. `Apps.folderAware` / `AppLaunch.folderAwareArgv` rewrite `gio open T...` and `xdg-open T` into `bash shell/services/open-real.sh <opener> T...`, started through the app-scope launch path (`Apps.scoped`, uwsm-app): every folder target (a directory, a `file:` URL of one, `trash:/` or `trash:///`) goes to one `grassfield-files` process, every other target to the opener the shell asked for (files keep the user's default handler). Without `grassfield-files` on PATH everything goes to the opener. `gtk-launch`, `gio trash` and the like are unchanged. A dev session keeps the dev open policy (ADR-0011, `scripts/dev/open-policy.sh`).
 - Tests: `tests/shell/open_real.sh` (the script with fake Files, gio and xdg-open), `tests/unit/tst_applaunch.qml` (`folderAwareArgv`), `tests/unit/tst_dockmodel.qml`.
 
 ## Share menu (ADR-0045 OC-13, LocalSend)

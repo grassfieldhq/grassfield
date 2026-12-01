@@ -41,6 +41,11 @@
 #include <ostream>
 #include <typeinfo>
 
+#include <csignal>
+#include <sys/prctl.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
 // Readable QString values in gtest's messages.
 void PrintTo(const QString &value, std::ostream *os)
 {
@@ -848,6 +853,53 @@ TEST(KioDialogsSources, FilesCreatesNoWidgetDialog)
     EXPECT_GT(files, 10);
 }
 
+namespace
+{
+// Starts a dbus-daemon of its own for this run (its configuration in `dir`: no service directory, so nothing is ever activated
+// on it; it ends with this process, even on a crash) and points DBUS_SESSION_BUS_ADDRESS at it. Its pid, or 0 when there is no
+// dbus-daemon (no session bus then).
+pid_t startPrivateBus(const QString &dir)
+{
+    const QByteArray config = QFile::encodeName(dir + QStringLiteral("/test-session-bus.conf"));
+    QFile file(QFile::decodeName(config));
+    if (!file.open(QIODevice::WriteOnly))
+        return 0;
+    file.write("<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"\n"
+               " \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n"
+               "<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><auth>EXTERNAL</auth>\n"
+               "<policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/><allow eavesdrop=\"true\"/>"
+               "<allow own=\"*\"/></policy></busconfig>\n");
+    file.close();
+    int out[2];
+    if (::pipe(out) != 0)
+        return 0;
+    const QByteArray option = "--config-file=" + config;
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+        ::dup2(out[1], STDOUT_FILENO);
+        ::close(out[0]);
+        ::close(out[1]);
+        ::execlp("dbus-daemon", "dbus-daemon", option.constData(), "--print-address=1", "--nofork", static_cast<char *>(nullptr));
+        ::_exit(127);
+    }
+    ::close(out[1]);
+    QByteArray address;
+    char c = 0;
+    while (pid > 0 && ::read(out[0], &c, 1) == 1 && c != '\n')
+        address.append(c);
+    ::close(out[0]);
+    if (pid <= 0)
+        return 0;
+    if (address.isEmpty()) {
+        ::waitpid(pid, nullptr, 0);
+        return 0;
+    }
+    qputenv("DBUS_SESSION_BUS_ADDRESS", address);
+    return pid;
+}
+} // namespace
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
@@ -872,6 +924,10 @@ int main(int argc, char **argv)
         qunsetenv(name);
     qputenv("QT_QPA_PLATFORM", "offscreen");
     s_scratch = &scratch;
+    // A private session bus, never the session's: KIO's change notifications (KDirNotify, sent by its workers and kded6) travel
+    // on the session bus, and the tests never exercised them while there was none (audit 2026-11-30, bug 3). No service file
+    // is read, so nothing is ever started on it. Without dbus-daemon the tests that need it are skipped.
+    const pid_t bus = startPrivateBus(scratch.path());
 
     QApplication app(argc, argv); // Files is a QApplication (KIO's widget dialogs could exist here: none must)
     auto *prompts = new KioPrompts(&app);
@@ -879,14 +935,18 @@ int main(int argc, char **argv)
         s_reported << message;
     });
     s_prompts = prompts;
-    const int result = RUN_ALL_TESTS();
+    int result = RUN_ALL_TESTS();
     delete prompts;
     // Once Files' prompts are gone, KIO's default factory and undo interface are KIO's again.
     if (dynamic_cast<GrassfieldJobUiDelegate *>(std::unique_ptr<KJobUiDelegate>(KIO::createDefaultJobUiDelegate()).get())
         || dynamic_cast<GrassfieldUndoUi *>(KIO::FileUndoManager::self()->uiInterface())
         || typeid(*KIO::getJobTracker()) == typeid(KJobTrackerInterface)) {
         std::fprintf(stderr, "Grassfield's delegate factory, undo interface or job tracker outlived Files' prompts\n");
-        return 1;
+        result = 1;
+    }
+    if (bus > 0) {
+        ::kill(bus, SIGTERM);
+        ::waitpid(bus, nullptr, 0);
     }
     return result;
 }

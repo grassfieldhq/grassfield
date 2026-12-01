@@ -55,7 +55,8 @@ if(GTest_FOUND)
     target_link_libraries(launch-needs-library PRIVATE gflaunchmissing)
     add_executable(files-kio-tests ../../tests/unit/files/tst_kioprompts.cpp ../../tests/unit/files/tst_kiodialogs.cpp
         ../../tests/unit/files/tst_folderchooser.cpp ../../tests/unit/files/tst_diskprobe.cpp
-        ../../tests/unit/files/tst_applicationchooser.cpp ../../tests/unit/files/tst_fileops.cpp ../../tests/unit/files/tst_fileslaunch.cpp)
+        ../../tests/unit/files/tst_applicationchooser.cpp ../../tests/unit/files/tst_fileops.cpp ../../tests/unit/files/tst_fileslaunch.cpp
+        ../../tests/unit/files/tst_trashlisting.cpp)
     add_dependencies(files-kio-tests launch-probe launch-fuse launch-stay launch-needs-library)
     target_compile_definitions(files-kio-tests PRIVATE FILES_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src" FILES_LAUNCH_FIXTURES="${GF_LAUNCH_FIXTURES}")
     target_link_libraries(files-kio-tests PRIVATE grassfield-files-core GTest::gtest)

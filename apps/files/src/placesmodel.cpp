@@ -19,8 +19,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QIcon>
+#include <QSocketNotifier>
 #include <QStandardPaths>
 
+#include <KCoreDirLister>
 #include <KProtocolInfo>
 #include <Solid/Device>
 #include <Solid/DeviceNotifier>
@@ -29,8 +31,11 @@
 #include <Solid/StorageDrive>
 #include <Solid/StorageVolume>
 
+#include <algorithm>
 #include <dirent.h>
 #include <memory>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace
 {
@@ -53,6 +58,71 @@ Solid::StorageDrive *driveOf(const Solid::Device &device)
     while (d.isValid() && !d.is<Solid::StorageDrive>())
         d = d.parent();
     return d.isValid() ? d.as<Solid::StorageDrive>() : nullptr;
+}
+
+std::function<QByteArray()> &mountTableHook()
+{
+    static std::function<QByteArray()> hook;
+    return hook;
+}
+
+// The mount table as /proc/self/mountinfo gives it (reading it never touches a mount); the tests' own when they set one.
+QByteArray readMountInfo()
+{
+    if (mountTableHook())
+        return mountTableHook()();
+    QFile f(QStringLiteral("/proc/self/mountinfo"));
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// "\040" in a mount point of mountinfo is a space (octal escapes of space, tab, newline and backslash).
+QString unescapeMountPoint(const QByteArray &field)
+{
+    QByteArray out;
+    for (int i = 0; i < field.size(); ++i) {
+        if (field.at(i) == '\\' && i + 3 < field.size() && field.at(i + 1) >= '0' && field.at(i + 1) <= '7') {
+            out.append(char(field.mid(i + 1, 3).toInt(nullptr, 8)));
+            i += 3;
+        } else {
+            out.append(field.at(i));
+        }
+    }
+    return QFile::decodeName(out);
+}
+
+// One line of mountinfo: its mount point and file system type (an empty mount point when the line is not one).
+std::pair<QString, QByteArray> mountOf(const QByteArray &line)
+{
+    const int dash = line.indexOf(" - ");
+    if (dash < 0)
+        return {};
+    const QList<QByteArray> pre = line.left(dash).split(' ');
+    const QList<QByteArray> post = line.mid(dash + 3).split(' ');
+    if (pre.size() < 5 || post.isEmpty() || post.at(0).isEmpty() || !pre.at(4).startsWith('/'))
+        return {};
+    return {QDir::cleanPath(unescapeMountPoint(pre.at(4))), post.at(0)};
+}
+
+// Whether the folder at `path` holds any entry (the first one is enough).
+bool holdsEntry(const QString &path)
+{
+    bool found = false;
+    if (DIR *dir = ::opendir(QFile::encodeName(path).constData())) {
+        while (const struct dirent *entry = ::readdir(dir)) {
+            if (qstrcmp(entry->d_name, ".") != 0 && qstrcmp(entry->d_name, "..") != 0) {
+                found = true;
+                break;
+            }
+        }
+        ::closedir(dir);
+    }
+    return found;
+}
+
+// A real folder (not a link to one).
+bool realFolder(const QString &path, struct stat *st)
+{
+    return ::lstat(QFile::encodeName(path).constData(), st) == 0 && S_ISDIR(st->st_mode);
 }
 } // namespace
 
@@ -83,7 +153,7 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
     qDBusRegisterMetaType<VolumeLogic::ObjectMap>();
     m_udisksTimer.setSingleShot(true);
     m_udisksTimer.setInterval(200);
-    connect(&m_udisksTimer, &QTimer::timeout, this, &PlacesModel::refreshUdisks);
+    connect(&m_udisksTimer, &QTimer::timeout, this, [this] { refreshUdisks(); });
     // A dev session may be given a file of volumes in place of the system bus (the visual tests: no real extra disk, no root).
     const QString fake = devSession() ? qEnvironmentVariable("GRASSFIELD_FILES_FAKE_VOLUMES") : QString();
     if (!fake.isEmpty()) {
@@ -121,10 +191,37 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
     connect(notifier, &Solid::DeviceNotifier::deviceAdded, this, &PlacesModel::rebuild);
     connect(notifier, &Solid::DeviceNotifier::deviceRemoved, this, &PlacesModel::rebuild);
 
-    // The Trash entry shows full or empty (checkTrash), read again when KIO's record or the home trash changes.
+    // Every mount and unmount, whoever makes it (udisks2, udiskie, a mount command, sshfs): poll() reports a change of the
+    // mount table as an exception on /proc/self/mountinfo (Solid's own watch of the table works the same way).
+    m_mountTimer.setSingleShot(true);
+    m_mountTimer.setInterval(100);
+    connect(&m_mountTimer, &QTimer::timeout, this, [this] {
+        const QStringList points(m_pendingMounts.cbegin(), m_pendingMounts.cend());
+        m_pendingMounts.clear();
+        if (!points.isEmpty())
+            emit mountsChanged(points);
+    });
+    for (const QString &point : mountPoints(readMountInfo()))
+        m_mountPoints.insert(point);
+    if (!mountTableHook()) {
+        m_mountTable.setFileName(QStringLiteral("/proc/self/mountinfo"));
+        if (m_mountTable.open(QIODevice::ReadOnly | QIODevice::Unbuffered)) {
+            m_mountNotifier = new QSocketNotifier(m_mountTable.handle(), QSocketNotifier::Exception, this);
+            connect(m_mountNotifier, &QSocketNotifier::activated, this, &PlacesModel::readMountTable);
+        }
+    }
+
+    // trashChanged marks KIO's cached listing of trash:/ out of date, or updates the listings of it that are shown: KIO keeps
+    // one cache of listings per process (KCoreDirListerCache), which any lister reaches.
+    m_trashLister = new KCoreDirLister(this);
+    m_trashLister->setAutoErrorHandlingEnabled(false);
+    connect(this, &PlacesModel::trashChanged, m_trashLister, [this] {
+        m_trashLister->updateDirectory(QUrl(QStringLiteral("trash:/")));
+    });
+
+    // The Trash entry shows full or empty (checkTrash), read again when a trash folder changes.
     if (devSession())
         return;
-    m_trashStatus = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/trashrc");
     m_trashFiles = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/files");
     m_trashTimer.setSingleShot(true);
     m_trashTimer.setInterval(200);
@@ -134,12 +231,12 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
     connect(&m_trashListTimer, &QTimer::timeout, this, &PlacesModel::trashChanged);
     // At most one check per interval while changes keep coming, never postponed by them: emptying a large Trash removes its items
     // one by one for a long time, and its listing follows as they go instead of waiting for the end. The listings are told only
-    // of a change of the trash itself (its files folder, the Trash folder that holds it, KIO's record): the configuration folder
-    // is watched for trashrc being replaced, and any other save there must not list the Trash again (review of the Trash fix).
+    // of a change of a trash itself (a files folder, the home Trash folder that holds one): the data folder is watched only
+    // until the home Trash is made, and any other save there must not list the Trash again (review of the Trash fix).
     const auto soon = [this](const QString &path) {
         if (!m_trashTimer.isActive())
             m_trashTimer.start();
-        if (PlacesModel::trashListingPath(path, m_trashFiles, m_trashStatus) && !m_trashListTimer.isActive())
+        if (PlacesModel::trashListingPath(path, m_trashFiles, m_volumeTrashes) && !m_trashListTimer.isActive())
             m_trashListTimer.start();
     };
     connect(&m_trashWatcher, &QFileSystemWatcher::fileChanged, this, soon);
@@ -147,52 +244,135 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
     checkTrash();
 }
 
-bool PlacesModel::trashListingPath(const QString &path, const QString &trashFiles, const QString &trashStatus)
+bool PlacesModel::trashListingPath(const QString &path, const QString &trashFiles, const QStringList &volumeTrashes)
 {
     if (path.isEmpty() || trashFiles.isEmpty())
         return false;
     const QString clean = QDir::cleanPath(path);
-    return clean == QDir::cleanPath(trashFiles) || clean == QFileInfo(trashFiles).absolutePath()
-        || (!trashStatus.isEmpty() && clean == QDir::cleanPath(trashStatus));
+    if (clean == QDir::cleanPath(trashFiles) || clean == QFileInfo(trashFiles).absolutePath())
+        return true;
+    return std::any_of(volumeTrashes.cbegin(), volumeTrashes.cend(), [&clean](const QString &files) { return clean == QDir::cleanPath(files); });
+}
+
+QStringList PlacesModel::mountPoints(const QByteArray &mountinfo)
+{
+    QStringList out;
+    for (const QByteArray &line : mountinfo.split('\n')) {
+        const auto mount = mountOf(line);
+        if (!mount.first.isEmpty() && !out.contains(mount.first))
+            out.append(mount.first);
+    }
+    return out;
+}
+
+QStringList PlacesModel::volumeTrashCandidates(const QByteArray &mountinfo, uint uid)
+{
+    // Disk file systems only, fixed or removable (a USB stick's vfat or exfat too): an allowlist, like FsKind's.
+    static const QList<QByteArray> disks = {"ext2", "ext3", "ext4", "btrfs", "xfs", "f2fs", "zfs", "jfs", "bcachefs", "reiserfs", "nilfs2",
+                                            "vfat", "msdos", "exfat", "ntfs", "ntfs3", "fuseblk", "hfs", "hfsplus", "udf"};
+    const QString id = QString::number(uid);
+    QStringList out;
+    for (const QByteArray &line : mountinfo.split('\n')) {
+        const auto mount = mountOf(line);
+        if (mount.first.isEmpty() || !disks.contains(mount.second))
+            continue;
+        const QString top = mount.first == QLatin1String("/") ? QString() : mount.first;
+        for (const QString &files : {top + QStringLiteral("/.Trash/") + id + QStringLiteral("/files"), top + QStringLiteral("/.Trash-") + id + QStringLiteral("/files")}) {
+            if (!out.contains(files))
+                out.append(files);
+        }
+    }
+    return out;
+}
+
+void PlacesModel::setMountTableForTest(std::function<QByteArray()> read)
+{
+    mountTableHook() = std::move(read);
 }
 
 void PlacesModel::checkTrash()
 {
-    // The watches follow files that are replaced or made later (trashrc is rewritten whole; Trash/files appears with the first
-    // item ever trashed).
-    for (const QString &path : {QFileInfo(m_trashStatus).absolutePath(), m_trashStatus, QFileInfo(m_trashFiles).absolutePath(), m_trashFiles}) {
-        if (!m_trashWatcher.files().contains(path) && !m_trashWatcher.directories().contains(path) && QFileInfo::exists(path))
+    // The watches follow the folders made later: the home trash (its Trash folder and files folder appear with the first item
+    // ever trashed; until then the data folder that will hold them is watched, so the first item another program trashes is
+    // seen at once), and the other volumes' trashes the last check found.
+    const QString trashDir = QFileInfo(m_trashFiles).absolutePath();
+    const QString dataDir = QFileInfo(trashDir).absolutePath();
+    const auto watching = [this](const QString &path) { return m_trashWatcher.directories().contains(path); };
+    bool appeared = false;
+    for (const QString &path : {trashDir, m_trashFiles}) {
+        if (!watching(path) && QFileInfo(path).isDir()) {
             m_trashWatcher.addPath(path);
+            appeared = true;
+        }
     }
-    auto empty = std::make_shared<bool>(true);
+    if (!watching(trashDir) && !watching(dataDir) && QFileInfo(dataDir).isDir())
+        m_trashWatcher.addPath(dataDir);
+    else if (watching(trashDir) && watching(dataDir))
+        m_trashWatcher.removePath(dataDir);
+    // A trash folder made since the last check may have had an item before its watch: the listings look once.
+    if (appeared && m_trashChecked && !m_trashListTimer.isActive())
+        m_trashListTimer.start();
+    m_trashChecked = true;
+
+    struct State {
+        bool empty = true;
+        QStringList volumes;
+    };
+    auto state = std::make_shared<State>();
     Workers::run(
         this,
-        [status = m_trashStatus, files = m_trashFiles, empty] {
-            bool recorded = true;
-            QFile f(status);
-            if (f.open(QIODevice::ReadOnly)) {
-                bool inStatus = false;
-                while (!f.atEnd()) {
-                    const QByteArray line = f.readLine(4096).trimmed();
-                    if (line.startsWith('['))
-                        inStatus = line == "[Status]";
-                    else if (inStatus && line.startsWith("Empty="))
-                        recorded = line.mid(6).trimmed() != "false";
+        [files = m_trashFiles, state] {
+            state->empty = !holdsEntry(files);
+            // Another volume's trash, found as KIO finds it: <top>/.Trash/<uid> (the shared .Trash must be a real folder with the
+            // sticky bit) or <top>/.Trash-<uid>, a real folder; one on the home's own file system is the home trash for KIO
+            // (a bind mount), and the same folder reached through two mount points counts once.
+            struct stat home{};
+            const bool homeKnown = ::stat(QFile::encodeName(QDir::homePath()).constData(), &home) == 0;
+            const QString own = QStringLiteral(".Trash-") + QString::number(::getuid());
+            QSet<QPair<qulonglong, qulonglong>> seen;
+            for (const QString &candidate : volumeTrashCandidates(readMountInfo(), ::getuid())) {
+                const QString trash = QFileInfo(candidate).path();
+                struct stat st{};
+                if (!realFolder(trash, &st) || (homeKnown && st.st_dev == home.st_dev))
+                    continue;
+                if (QFileInfo(trash).fileName() != own) {
+                    struct stat shared{};
+                    if (!realFolder(QFileInfo(trash).path(), &shared) || !(shared.st_mode & S_ISVTX))
+                        continue;
                 }
+                const QPair<qulonglong, qulonglong> key(qulonglong(st.st_dev), qulonglong(st.st_ino));
+                struct stat filesStat{};
+                if (seen.contains(key) || !realFolder(candidate, &filesStat))
+                    continue;
+                seen.insert(key);
+                state->volumes.append(candidate);
+                if (state->empty && holdsEntry(candidate))
+                    state->empty = false;
             }
-            bool none = true;
-            if (DIR *dir = ::opendir(QFile::encodeName(files).constData())) {
-                while (const struct dirent *entry = ::readdir(dir)) {
-                    if (qstrcmp(entry->d_name, ".") != 0 && qstrcmp(entry->d_name, "..") != 0) {
-                        none = false; // the first entry is enough
-                        break;
-                    }
-                }
-                ::closedir(dir);
-            }
-            *empty = recorded && none;
         },
-        [this, empty] { setTrashEmpty(*empty); });
+        [this, state] {
+            for (const QString &gone : std::as_const(m_volumeTrashes)) {
+                if (!state->volumes.contains(gone) && m_trashWatcher.directories().contains(gone))
+                    m_trashWatcher.removePath(gone);
+            }
+            for (const QString &files : std::as_const(state->volumes)) {
+                if (!m_trashWatcher.directories().contains(files))
+                    m_trashWatcher.addPath(files);
+            }
+            const bool moved = m_volumeTrashes != state->volumes;
+            m_volumeTrashes = state->volumes;
+            // A volume's trash came (a volume mounted) or went: the listings of trash:/ show what the trashes hold now.
+            if (moved && m_trashVolumesKnown && !m_trashListTimer.isActive())
+                m_trashListTimer.start();
+            m_trashVolumesKnown = true;
+            setTrashEmpty(state->empty);
+        });
+}
+
+void PlacesModel::trashTouched()
+{
+    if (!m_trashFiles.isEmpty() && !m_trashTimer.isActive())
+        m_trashTimer.start();
 }
 
 void PlacesModel::setTrashEmpty(bool empty)
@@ -217,6 +397,11 @@ bool PlacesModel::networkAvailable() const
 void PlacesModel::rebuild()
 {
     relist();
+    probeFolders();
+}
+
+void PlacesModel::probeFolders()
+{
     QStringList folders;
     for (const Place &p : std::as_const(m_places))
         if ((p.kind == QLatin1String("folder") || p.kind == QLatin1String("pinned")) && p.url.isLocalFile())
@@ -499,10 +684,70 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
 
 void PlacesModel::setUdisksVolumes(const QList<VolumeLogic::Volume> &volumes)
 {
-    if (volumes == m_udisks)
+    if (volumes == m_udisks && m_udisksKnown)
         return;
+    const auto pointsOf = [](const QList<VolumeLogic::Volume> &list) {
+        QSet<QString> out;
+        for (const VolumeLogic::Volume &v : list) {
+            if (!v.mountPoint.isEmpty())
+                out.insert(QDir::cleanPath(v.mountPoint));
+        }
+        return out;
+    };
+    const QSet<QString> before = pointsOf(m_udisks);
+    const QSet<QString> after = pointsOf(volumes);
+    const bool first = !m_udisksKnown;
+    m_udisksKnown = true;
     m_udisks = volumes;
     relist();
+    // A volume mounted or unmounted (udiskie, the sidebar, another app): only rebuild() asked the folders about, so a favorite on
+    // a stick stayed dimmed after the stick was mounted until Files started again (audit 2026-11-30, 3.5). The first list is
+    // what was there already.
+    if (first)
+        return;
+    QStringList moved;
+    for (const QString &p : after) {
+        if (!before.contains(p))
+            moved.append(p);
+    }
+    for (const QString &p : before) {
+        if (!after.contains(p))
+            moved.append(p);
+    }
+    if (!moved.isEmpty())
+        mountPointsMoved(moved);
+}
+
+void PlacesModel::readMountTable()
+{
+    // The table as it is now, from the start of the file whose poll() reported the change (reading it touches no mount).
+    QByteArray table;
+    if (m_mountTable.isOpen() && m_mountTable.seek(0))
+        table = m_mountTable.readAll();
+    const QStringList now = mountPoints(table.isEmpty() ? readMountInfo() : table);
+    const QSet<QString> current(now.cbegin(), now.cend());
+    QStringList moved;
+    for (const QString &p : current) {
+        if (!m_mountPoints.contains(p))
+            moved.append(p);
+    }
+    for (const QString &p : std::as_const(m_mountPoints)) {
+        if (!current.contains(p))
+            moved.append(p);
+    }
+    m_mountPoints = current;
+    if (!moved.isEmpty())
+        mountPointsMoved(moved);
+}
+
+void PlacesModel::mountPointsMoved(const QStringList &points)
+{
+    probeFolders();
+    if (!m_trashFiles.isEmpty() && !m_trashTimer.isActive())
+        m_trashTimer.start();
+    for (const QString &p : points)
+        m_pendingMounts.insert(p);
+    m_mountTimer.start();
 }
 
 void PlacesModel::setUdisksTree(const VolumeLogic::ObjectMap &tree)
@@ -521,20 +766,22 @@ void PlacesModel::onUdisksSignal(const QDBusMessage &message)
     m_udisksTimer.start();
 }
 
-void PlacesModel::refreshUdisks()
+void PlacesModel::refreshUdisks(std::function<void()> then)
 {
     if (m_udisksFake)
         return;
     QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.UDisks2"), QStringLiteral("/org/freedesktop/UDisks2"),
                                                        QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("GetManagedObjects"));
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, then](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusPendingReply<VolumeLogic::ObjectMap> reply = *w;
         // No udisks2 (or no system bus): the list stays what Solid knows.
         if (reply.isError())
             return;
         setUdisksTree(reply.value());
+        if (then)
+            then();
     });
 }
 
@@ -551,9 +798,17 @@ void PlacesModel::mountUdisks(const QString &path)
         const QDBusPendingReply<QString> reply = *w;
         setBusy(path, false);
         if (reply.isError()) {
-            // "Already mounted" is not a failure: the list was behind.
+            // "Already mounted" is not a failure: the list was behind (udiskie mounts a stick as it comes, and the click came
+            // first). It opens as if mounted here once udisks2 says where (audit 2026-11-30, 3.6: the click did nothing).
             if (reply.error().name() == QLatin1String("org.freedesktop.UDisks2.Error.AlreadyMounted")) {
-                refreshUdisks();
+                refreshUdisks([this, path] {
+                    for (const VolumeLogic::Volume &v : std::as_const(m_udisks)) {
+                        if (v.path == path && !v.mountPoint.isEmpty()) {
+                            emit mounted(QUrl::fromLocalFile(v.mountPoint));
+                            return;
+                        }
+                    }
+                });
                 return;
             }
             emit error(tr("The volume could not be mounted."));
@@ -687,12 +942,14 @@ void PlacesModel::mount(int row)
         access, &Solid::StorageAccess::setupDone, this,
         [this, udi](Solid::ErrorType error, const QVariant &errorData, const QString &) {
             setBusy(udi, false);
-            if (error != Solid::NoError) {
+            Solid::Device d(udi);
+            auto *a = d.as<Solid::StorageAccess>();
+            // Mounted meanwhile by someone else (udiskie): opened, not an error.
+            if (error != Solid::NoError && !(a && a->isAccessible())) {
                 emit this->error(errorData.toString().isEmpty() ? tr("The volume could not be mounted.") : errorData.toString());
                 return;
             }
-            Solid::Device d(udi);
-            if (auto *a = d.as<Solid::StorageAccess>())
+            if (a)
                 emit mounted(QUrl::fromLocalFile(a->filePath()));
         },
         Qt::SingleShotConnection);

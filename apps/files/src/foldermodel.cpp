@@ -22,6 +22,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QIcon>
 #include <QImage>
@@ -31,6 +32,7 @@
 #include <QScopedValueRollback>
 #include <QStandardPaths>
 #include <memory>
+#include <utility>
 #include <QThread>
 
 #include <KApplicationTrader>
@@ -40,7 +42,9 @@
 #include <KIO/FileSystemFreeSpaceJob>
 #include <KIO/Job>
 #include <KIO/PreviewJob>
+#include <KIO/StatJob>
 #include <KIO/UDSEntry>
+#include <KProtocolInfo>
 
 #include <sys/stat.h>
 
@@ -289,6 +293,19 @@ FolderModel::FolderModel(QObject *parent)
     });
     m_dayTimer.setSingleShot(true);
     connect(&m_dayTimer, &QTimer::timeout, this, &FolderModel::regroupForNewDay);
+    m_refreshTimer.setInterval(kRefreshMs);
+    connect(&m_refreshTimer, &QTimer::timeout, this, &FolderModel::refreshRemote);
+    if (qGuiApp) {
+        // Files in the background updates nothing; back in front, a server folder is updated at once.
+        connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state != Qt::ApplicationActive) {
+                m_refreshTimer.stop();
+                return;
+            }
+            updateRefreshTimer();
+            refreshRemote();
+        });
+    }
     connect(FsKindCache::instance(), &FsKindCache::known, this, &FolderModel::probeAnswered);
     setSourceModel(m_dirModel);
     setDynamicSortFilter(true);
@@ -324,9 +341,6 @@ FolderModel::FolderModel(QObject *parent)
         emit loadingChanged();
         emit rootChanged();
         refreshFreeSpace();
-        // The Trash changed while it was being listed: one more update, now that the listing is complete.
-        if (m_trashRelist.listed() && isTrash() && sourceModel() == m_dirModel)
-            QTimer::singleShot(0, this, [this] { trashChanged(); });
     });
     connect(m_lister, qOverload<>(&KCoreDirLister::canceled), this, [this] {
         m_loading = false;
@@ -514,8 +528,12 @@ void FolderModel::setUrl(const QUrl &url)
             setSourceModel(m_dirModel);
         m_results->clear();
         m_apps.clear();
-        m_dirModel->openUrl(m_url);
+        // A local folder may come from KIO's cache of recent listings (3 minutes): KDirWatch keeps a cached folder up to date.
+        // Nothing watches the others (the Trash, a server): a copy kept there can be minutes old (audit 2026-11-30, 3.2: an
+        // emptied Trash still listed its items when opened again), so they are always listed afresh.
+        m_dirModel->openUrl(m_url, m_url.isLocalFile() ? KDirModel::NoFlags : KDirModel::Reload);
     }
+    m_trashStatAgain = false;
     // The shown folder's file system is probed off the GUI thread (audit F2): nothing here resolves its path or watches it;
     // probeAnswered does, once the kind is known (at once when a recent probe of this folder answered already).
     m_localDir = !search && !applications && m_url.isLocalFile() ? m_url.toLocalFile() : QString();
@@ -527,6 +545,7 @@ void FolderModel::setUrl(const QUrl &url)
         if (kinds->kindOf(m_localDir) != FsKind::Kind::Unknown || !kinds->canonicalOf(m_localDir).isEmpty())
             probeAnswered(m_localDir);
     }
+    updateRefreshTimer();
     emit urlChanged();
     emit rootChanged();
     emit currentRowChanged();
@@ -952,6 +971,7 @@ void FolderModel::probeAnswered(const QString &dir)
         }
         if (m_attrWatcher.directories().isEmpty())
             watchShownFolder();
+        updateRefreshTimer();
     }
     const QSet<QUrl> waiting = m_waitingKind.take(dir);
     for (const QUrl &url : waiting)
@@ -1766,10 +1786,83 @@ void FolderModel::reload()
 
 void FolderModel::trashChanged()
 {
-    // An update of the listed folder (KCoreDirLister::updateDirectory): the rows that went leave, the ones that came appear,
-    // the others stay as they are (selection, thumbnails). Never while it is still listing (RelistGate): once more at its end.
-    if (isTrash() && sourceModel() == m_dirModel && m_trashRelist.changed(m_loading))
-        m_lister->updateDirectory(m_url);
+    // trash:/ itself is updated by PlacesModel, once for every listing of it in the process (KIO's listings share one cache):
+    // the rows that went leave, the ones that came appear, the others stay as they are (selection, thumbnails), and KIO
+    // updates a listing under way once more at its end instead of restarting it.
+    if (!isTrash() || sourceModel() != m_dirModel || m_url == QUrl(QStringLiteral("trash:/")))
+        return;
+    // A folder inside the Trash (opened from it): when the Trash is emptied or the item put back, KIO's update of it fails
+    // and is reported as a cancellation only ("don't bother the user"), so the folder kept its rows (audit 2026-11-30, 3.3).
+    // Asked first: gone, the window goes to the Trash; still there, its listing is updated. One question at a time.
+    if (m_trashStat) {
+        m_trashStatAgain = true;
+        return;
+    }
+    const QUrl shown = m_url;
+    KIO::StatJob *job = KIO::stat(shown, KIO::StatJob::SourceSide, KIO::StatBasic, KIO::HideProgressInfo);
+    m_trashStat = job;
+    connect(job, &KJob::result, this, [this, job, shown] {
+        m_trashStat = nullptr; // the job is deleted later: the next question may start now
+        const bool again = std::exchange(m_trashStatAgain, false);
+        if (shown == m_url) {
+            // kio_trash answers ERR_DOES_NOT_EXIST for an item it does not know and ERR_CANNOT_STAT for one whose files are gone.
+            if (job->error() == KIO::ERR_DOES_NOT_EXIST || job->error() == KIO::ERR_CANNOT_STAT) {
+                qCDebug(lcFiles) << "trash folder gone" << m_url.toDisplayString() << job->errorString();
+                emit redirected(QUrl(QStringLiteral("trash:/")));
+                return;
+            }
+            if (!job->error())
+                m_lister->updateDirectory(m_url);
+        }
+        // A change came while it was asked (for this folder or one shown since): asked again.
+        if (again)
+            QTimer::singleShot(0, this, &FolderModel::trashChanged);
+    });
+}
+
+void FolderModel::mountsChanged(const QStringList &points)
+{
+    // A file system mounted or unmounted on the shown folder, above it or right inside it: inotify does not see a mount, so
+    // the folder kept showing what it held before (audit 2026-11-30, 3.6). Listed again, with a new watch.
+    if (m_localDir.isEmpty() || sourceModel() != m_dirModel)
+        return;
+    const QString shown = QDir::cleanPath(m_localDir);
+    for (const QString &point : points) {
+        const QString p = QDir::cleanPath(point);
+        if (p.isEmpty() || p == QLatin1String("/"))
+            continue;
+        if (shown == p || shown.startsWith(p + QLatin1Char('/')) || QFileInfo(p).path() == shown) {
+            qCDebug(lcFiles) << "mount changed at" << p << "- listing" << shown << "again";
+            reload();
+            return;
+        }
+    }
+}
+
+void FolderModel::updateRefreshTimer()
+{
+    // A folder nothing notifies Files about: a server (smb://, sftp://, …) or a local path on a network or FUSE mount
+    // (NFS, SMB, sshfs), whose changes made on the server inotify never sees. Updated every kRefreshMs while it is shown
+    // and Files is the active application, and once when Files becomes active again (audit 2026-11-30, 3.6).
+    bool remote = false;
+    if (sourceModel() == m_dirModel && m_url.isValid()) {
+        if (!m_localDir.isEmpty())
+            remote = FsKindCache::instance()->kindOf(m_localDir) == FsKind::Kind::Other;
+        else if (!m_url.isLocalFile())
+            remote = KProtocolInfo::protocolClass(m_url.scheme()) == QLatin1String(":internet");
+    }
+    if (remote && !m_refreshTimer.isActive() && qGuiApp && qGuiApp->applicationState() == Qt::ApplicationActive)
+        m_refreshTimer.start();
+    else if (!remote)
+        m_refreshTimer.stop();
+    m_refreshRemote = remote;
+}
+
+void FolderModel::refreshRemote()
+{
+    if (!m_refreshRemote || m_loading || sourceModel() != m_dirModel)
+        return;
+    m_lister->updateDirectory(m_url);
 }
 
 void FolderModel::loadApplications()

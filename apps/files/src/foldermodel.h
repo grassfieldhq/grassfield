@@ -186,11 +186,16 @@ public:
 
     // FilesApp changed the tags of `urls`: their rows read them again (and leave a tag search they no longer match).
     void tagsChanged(const QList<QUrl> &urls);
-    // The Trash's contents changed (PlacesModel::trashChanged: a change in the home trash, Empty Trash done, from Files, the
-    // Dock or any other program): a listing of trash:/ lists it again at once. kio_trash tells KIO's listers only when the
-    // last item went, and a trash emptied through GLib (the Dock's `gio trash --empty`) tells them nothing (owner report
-    // 2026-11-22: "the Trash view takes time to refresh after Empty Trash"). Any other listing ignores it.
+    // The Trash's contents changed (PlacesModel::trashChanged: a change in a trash folder, Empty Trash done, from Files, the
+    // Dock or any other program). trash:/ itself is updated by PlacesModel for every listing of the process; a folder inside
+    // the Trash is asked whether it is still there: gone (emptied, put back), redirected(trash:/) follows; else it is updated.
+    // Any other listing ignores it.
     void trashChanged();
+    // File systems were mounted or unmounted at `points` (PlacesModel::mountsChanged): a local folder shown on one of them,
+    // above one (the mount point is the folder or one of its ancestors) or holding one right inside it is listed again.
+    void mountsChanged(const QStringList &points);
+    // How often a folder nothing notifies Files about (a server, a network or FUSE mount) is updated while it is shown.
+    static constexpr int kRefreshMs = 10000;
 
     QHash<int, QByteArray> roleNames() const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
@@ -368,8 +373,14 @@ private:
     void renameResult(const QUrl &from, const QUrl &to);
 
     KDirLister *m_lister = nullptr;
-    // A Trash listing's updates (trashChanged): none while it is listing, one more at its end.
-    FileLogic::RelistGate m_trashRelist;
+    // A folder inside the Trash: the question whether it is still there (trashChanged), and a change that came meanwhile.
+    QPointer<KJob> m_trashStat;
+    bool m_trashStatAgain = false;
+    // The periodic update of a folder nothing notifies Files about (updateRefreshTimer).
+    QTimer m_refreshTimer;
+    bool m_refreshRemote = false;
+    void updateRefreshTimer();
+    void refreshRemote();
     KDirModel *m_dirModel = nullptr;
     QUrl m_url;
     int m_sortKey = 0;
