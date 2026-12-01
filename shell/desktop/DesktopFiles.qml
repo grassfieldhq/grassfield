@@ -95,13 +95,17 @@ Scope {
         releaseTimer.restart();
     }
 
-    // Move files to the trash (gio trash). `paths` are absolute. In a dev session the trash is the isolated one
-    // under .dev/apps-home (XDG_DATA_HOME of Apps.openEnvironment()), never the owner's (ADR-0011).
+    // Move files to the trash. `paths` are absolute. A real session runs Files' own operation (`grassfield-files --trash`,
+    // ADR-0022): KIO's trash, which keeps KIO's record of the Trash and tells the open Trash windows at once (gio trash did
+    // neither; audit 2026-11-30, 3.2). In a dev session the trash is the isolated one under .dev/apps-home (XDG_DATA_HOME of
+    // Apps.openEnvironment(), where the Dock's dev Trash looks), never the owner's (ADR-0011): gio trash there, as the dev
+    // build of Files keeps its own isolated homes.
     function trash(paths: var): void {
         const list = paths.filter(p => typeof p === "string" && p.startsWith("/"));
         if (list.length === 0)
             return;
-        run(["gio", "trash", "--"].concat(list), "trash", () => {
+        const argv = Mode.dev ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"];
+        run(argv.concat(list), "trash", () => {
             Trash.refresh();
         }, Apps.openEnvironment());
     }

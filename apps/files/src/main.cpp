@@ -18,6 +18,10 @@
 #include "navlogic.h"
 #include "textrender.h"
 
+#include <KIO/CopyJob>
+
+#include <cstdio>
+
 #ifndef GRASSFIELD_FILES_QML_DIR
 #define GRASSFIELD_FILES_QML_DIR "/usr/share/grassfield/files/qml"
 #endif
@@ -52,6 +56,35 @@ int main(int argc, char *argv[])
             // Sanaga and Notes (ADR-0055 D-6): once, and a later choice of the person's always wins.
             DefaultApps::seedBundledApps(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation),
                                          grassfield::apps::runmode::stateDir() + QStringLiteral("/default-apps.state"), dirs, omarchy, lists);
+        }
+        return 0;
+    }
+    // The desktop's Move to Trash (ADR-0022: the desktop's file operations are Files operations): KIO's trash, which keeps
+    // KIO's record of the Trash and tells every open listing of it (gio trash did neither; audit 2026-11-30, 3.2). One process
+    // per operation, no window, nothing asked: `--trash -- PATH...` (absolute paths). Exit status 0 when every item went to
+    // the Trash, 1 when the job failed (its error on stderr), 2 for a usage error.
+    if (argc >= 2 && qstrcmp(argv[1], "--trash") == 0) {
+        QCoreApplication core(argc, argv);
+        QStringList paths = core.arguments().mid(2);
+        if (!paths.isEmpty() && paths.constFirst() == QLatin1String("--"))
+            paths.removeFirst();
+        QList<QUrl> urls;
+        for (const QString &path : std::as_const(paths)) {
+            if (!path.startsWith(QLatin1Char('/'))) {
+                std::fprintf(stderr, "grassfield-files: --trash takes absolute paths\n");
+                return 2;
+            }
+            urls << QUrl::fromLocalFile(path);
+        }
+        if (urls.isEmpty()) {
+            std::fprintf(stderr, "usage: grassfield-files --trash -- PATH...\n");
+            return 2;
+        }
+        KIO::CopyJob *job = KIO::trash(urls, KIO::HideProgressInfo);
+        job->setUiDelegate(nullptr);
+        if (!job->exec()) {
+            std::fprintf(stderr, "grassfield-files: %s\n", qUtf8Printable(job->errorString()));
+            return 1;
         }
         return 0;
     }
