@@ -69,6 +69,11 @@ Environment=QT_QPA_PLATFORMTHEME=gtk3
 # GF-115: the root is loaded by path from the system tree only; `qs.*` resolves from /usr/share/grassfield/shell, the
 # UI root's directory, so the security modules keep their place. Every `qs ipc` caller names this same path.
 ExecStart=/usr/bin/qs -n -p /usr/share/grassfield/shell/security.qml
+# The UI's PipeWire client configuration without libpipewire-module-rt (the stability audit of 2026-11-30, bug 1.1; the UI's
+# unit generates it before each of its starts). This process is no PipeWire client today (tests/shell/pipewire_client_conf.sh
+# fails the day it becomes one), so the line changes nothing now; it keeps the two units' environments identical
+# (tests/security/security_unit.sh), and a missing file only makes PipeWire load its own client.conf.
+Environment=PIPEWIRE_CONFIG_NAME=%t/grassfield/pipewire/client.conf
 # Back within about 1 s after any exit while the session runs; a stop through systemd is never restarted (logout stops
 # graphical-session.target, PartOf=), and Requisite= refuses a start once the target is gone.
 Restart=always

@@ -244,8 +244,11 @@ if not dev_session and command_present("voxtype") then
   end
 end
 
--- Apps
-bind("SUPER + RETURN", "Terminal", hl.dsp.exec_cmd("xdg-terminal-exec"))
+-- Apps. The terminal gets a scope of its own in a real session (`uwsm-app --`, as the Dock and Omarchy's own bindings start
+-- apps; ADR-0011): started straight from the compositor it lived in the compositor's unit (the stability audit of 2026-11-30,
+-- G5). A dev session, or no uwsm-app, keeps the plain command (nothing in the owner's user manager).
+local terminal = (not dev_session and command_present("uwsm-app")) and "uwsm-app -- xdg-terminal-exec" or "xdg-terminal-exec"
+bind("SUPER + RETURN", "Terminal", hl.dsp.exec_cmd(terminal))
 
 -- Shell surfaces (handled by grassfield-shell IPC targets)
 bind("SUPER + SPACE", "Search", shell("search", "toggle"))

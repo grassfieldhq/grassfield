@@ -294,7 +294,14 @@ Scope {
             return false;
         stopEditing();
         hide();
-        Quickshell.execDetached([storeProgram].concat(args));
+        // Through the launch path of every app (ADR-0011): its own scope in a real session (a restart of the shell never closes
+        // it, and it never shares the shell's CPU quota), the pointer size and colour theme the user chose, as Settings gets
+        // them (the stability audit of 2026-11-30, 1.4b).
+        const command = [storeProgram].concat(args);
+        Apps.whenScopeKnown(() => Quickshell.execDetached({
+                "command": Apps.scoped(command),
+                "environment": Apps.ownAppEnvironment()
+            }));
         return true;
     }
 

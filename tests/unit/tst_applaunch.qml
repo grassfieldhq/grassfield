@@ -115,11 +115,14 @@ TestCase {
     }
 
     function test_scopedArgv() {
-        // A real session: the application runs in a scope of its own through uwsm's app launcher.
-        compare(AppLaunch.scopedArgv(["foot"], true), ["uwsm-app", "--", "foot"]);
-        compare(AppLaunch.scopedArgv(["gio", "open", "/h/a b.txt"], true), ["uwsm-app", "--", "gio", "open", "/h/a b.txt"]);
+        // A real session: the application runs in a scope of its own through uwsm's app launcher, without the variable that selects
+        // the shell's PipeWire configuration (no module-rt: the stability audit of 2026-11-30, bug 1.1), which only the shell's unit
+        // sets: `env -u` execs uwsm-app in the same process.
+        const scope = ["env", "-u", "PIPEWIRE_CONFIG_NAME", "uwsm-app", "--"];
+        compare(AppLaunch.scopedArgv(["foot"], true), scope.concat(["foot"]));
+        compare(AppLaunch.scopedArgv(["gio", "open", "/h/a b.txt"], true), scope.concat(["gio", "open", "/h/a b.txt"]));
         // An argument that looks like an option stays the application's (after "--").
-        compare(AppLaunch.scopedArgv(["-x"], true), ["uwsm-app", "--", "-x"]);
+        compare(AppLaunch.scopedArgv(["-x"], true), scope.concat(["-x"]));
         // A dev session or no uwsm-app: unchanged; nothing to start: nothing added.
         compare(AppLaunch.scopedArgv(["foot", "-e", "top"], false), ["foot", "-e", "top"]);
         compare(AppLaunch.scopedArgv([], true), []);
@@ -128,6 +131,26 @@ TestCase {
         const argv = ["foot"];
         AppLaunch.scopedArgv(argv, true);
         compare(argv, ["foot"]);
+    }
+
+    function test_helperScopeArgv() {
+        // A session helper that must outlive a restart of the shell (Search's wl-copy, grassfield-session-end; the stability audit
+        // of 2026-11-30, G5): a transient scope of the user manager, named by the description, never by the arguments (the copied
+        // text stays out of the unit's name and the journal), without the shell's PipeWire variable.
+        const scope = ["env", "-u", "PIPEWIRE_CONFIG_NAME", "systemd-run", "--user", "--scope", "--collect", "--quiet"];
+        compare(AppLaunch.helperScopeArgv(["wl-copy", "--", "42"], "Grassfield Search copy", true),
+                scope.concat(["--description=Grassfield Search copy", "--", "wl-copy", "--", "42"]));
+        compare(AppLaunch.helperScopeArgv(["/usr/lib/grassfield/grassfield-session-end", "logout"], "Grassfield session end", true),
+                scope.concat(["--description=Grassfield session end", "--", "/usr/lib/grassfield/grassfield-session-end", "logout"]));
+        // Text that looks like an option stays the helper's (after "--"); a missing description still names the unit.
+        compare(AppLaunch.helperScopeArgv(["wl-copy", "--", "--help"], "", true), scope.concat(["--description=Grassfield helper", "--", "wl-copy", "--", "--help"]));
+        // A dev session: unchanged (nothing in the owner's user manager); nothing to start: nothing added.
+        compare(AppLaunch.helperScopeArgv(["wl-copy", "--", "42"], "x", false), ["wl-copy", "--", "42"]);
+        compare(AppLaunch.helperScopeArgv([], "x", true), []);
+        compare(AppLaunch.helperScopeArgv(undefined, "x", true), []);
+        const argv = ["wl-copy"];
+        AppLaunch.helperScopeArgv(argv, "x", true);
+        compare(argv, ["wl-copy"]);
     }
 
     function test_fieldCodesAreDropped() {

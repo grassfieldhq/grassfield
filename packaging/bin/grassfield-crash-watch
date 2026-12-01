@@ -26,6 +26,29 @@ binary (TryExec, StartupWMClass) among the installed entries; if several entries
 without arguments) is taken, else the binary's name is shown, without Reopen. Reopen runs `uwsm-app -- <id>.desktop` in a
 transient unit of the user manager (outside this unit's sandbox, in a proper app scope, like the shell's launch path).
 
+Applications closed for lack of memory (the stability audit of 2026-11-30, bug 1.3; GNOME tells the user the same way). A
+process killed by SIGKILL leaves no core dump, so systemd-oomd (Omarchy enables it: app.slice is killed whole at 50 % memory
+pressure for 20 s, ManagedOOMMemoryPressure=kill) and the kernel's OOM killer made an application vanish without a word. The
+user's own service manager (systemd --user) records both for the unit it ran in, with structured fields (src/core/cgroup.c of
+systemd: unit_check_oomd_kill, unit_check_oom):
+  - MESSAGE_ID=d989611b15e44c9dbf31e3c81256e4ed (SD_MESSAGE_UNIT_OOMD_KILL), "systemd-oomd killed N process(es) in this unit",
+    logged when the unit's cgroup empties after oomd marked it (the xattr user.oomd_ooms);
+  - MESSAGE_ID=fe6faa94e7774663a0da52717891d8ef (SD_MESSAGE_UNIT_OUT_OF_MEMORY), "A process of this unit has been killed by
+    the OOM killer" (memory.events oom_kill went up).
+They are in the user's own journal (no wheel or adm group needed, unlike systemd-oomd's own line in the system journal), and
+the unit is USER_UNIT. Such an entry is announced ("<App> was closed to free up memory") only when
+  1. the user's manager wrote it: _PID is this watcher's parent (the manager forks its services; journald takes _PID from the
+     sender's credentials, which no other process can borrow), _UID this user, _SYSTEMD_UNIT user@UID.service, _EXE systemd's
+     when recorded;
+  2. USER_UNIT is an application scope (app-...scope, as above) that lives under app.slice, or no longer exists at all (an oomd
+     kill empties the scope, and uwsm's --collect removes it before the entry is read; Omarchy's oomd rule is app.slice's); a
+     scope found under another slice is not an application;
+  3. the application QUIT, as for a crash: a kernel OOM kill of one helper (a Chromium renderer) leaves the scope populated, and
+     gives no notice.
+The name comes from the scope's application id as for a crash, and from the last part of a reverse-DNS id (Chromium moves its
+browser process into app-org.chromium.Chromium-<n>.scope); an id that is not a plain name gives no notice. Same Reopen, same
+dedupe window and hourly cap (a crash and a memory kill of one application share them).
+
 One worker thread does all the waiting and sending; at most MAX_WAITING notices wait for a click at the same time (a
 `notify-send -w` is 4 tasks), the others are shown without the button. One notice per application per 10 minutes, at most 6
 an hour in all. Run by grassfield-crash-watch.service. Standard library only.
@@ -44,6 +67,11 @@ import time
 
 COREDUMP_MESSAGE_ID = "fc2e22bc6ee647b6b90729ab34a250b1"  # systemd.journal-fields(7)
 COREDUMP_EXES = ("/usr/lib/systemd/systemd-coredump", "/usr/bin/systemd-coredump")
+# The service manager's records of a unit's processes killed for memory (sd-messages.h; the journal catalog names them).
+OOMD_KILL_MESSAGE_ID = "d989611b15e44c9dbf31e3c81256e4ed"  # SD_MESSAGE_UNIT_OOMD_KILL
+KERNEL_OOM_MESSAGE_ID = "fe6faa94e7774663a0da52717891d8ef"  # SD_MESSAGE_UNIT_OUT_OF_MEMORY
+MEMORY_MESSAGE_IDS = (OOMD_KILL_MESSAGE_ID, KERNEL_OOM_MESSAGE_ID)
+MANAGER_EXES = ("/usr/lib/systemd/systemd", "/lib/systemd/systemd")
 
 
 def seconds(name, default):
@@ -71,8 +99,14 @@ CGROUP_ROOT = os.environ.get("GRASSFIELD_CGROUP_ROOT") or "/sys/fs/cgroup"
 TITLE = "%s quit unexpectedly"
 BODY = "It stopped unexpectedly (%s). The report is kept by the system: coredumpctl list."
 REOPEN = "Reopen"
+# An application killed for memory (systemd-oomd, the kernel's OOM killer): macOS tells the user the system ran out of application
+# memory; GNOME names the application it stopped.
+MEMORY_TITLE = "%s was closed to free up memory"
+MEMORY_BODY = "Your computer ran out of memory, so the system closed the app. Changes it had not saved may be lost."
 CATALOG = {
     "fr": {
+        MEMORY_TITLE: "Le système a fermé « %s » pour libérer de la mémoire",
+        MEMORY_BODY: "La mémoire de l’ordinateur était saturée : le système a fermé l’app. Les modifications non enregistrées peuvent être perdues.",
         TITLE: "« %s » a quitté de façon inattendue",
         BODY: "L’app s’est arrêtée de façon inattendue (%s). Le rapport est conservé par le système : coredumpctl list.",
         REOPEN: "Rouvrir",
@@ -140,6 +174,16 @@ def trusted(entry):
             and text_of(entry.get("MESSAGE_ID")) == COREDUMP_MESSAGE_ID)
 
 
+def from_manager(entry, uid, manager_pid):
+    """True for an entry the user's own service manager wrote: _PID is `manager_pid` (this watcher's parent; journald takes _PID
+    from the sender's credentials), _UID the user, _SYSTEMD_UNIT user@UID.service (where every process of the user's manager
+    lives, so it is not enough alone) and _EXE, when journald recorded one, systemd's."""
+    exe = text_of(entry.get("_EXE"))
+    return (isinstance(manager_pid, int) and manager_pid > 1 and number(entry.get("_PID")) == manager_pid
+            and number(entry.get("_UID")) == uid and text_of(entry.get("_SYSTEMD_UNIT")) == "user@%d.service" % uid
+            and (exe == "" or exe in MANAGER_EXES))
+
+
 def unescape_unit(text):
     """systemd unit-name escaping: \\xNN for characters such as '-' inside one component."""
     return re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text)
@@ -195,6 +239,34 @@ def scope_state(cgroup, root=None):
         return "gone"
     except (OSError, ValueError):
         return "unknown"
+
+
+def unit_cgroup(unit, uid, root=None):
+    """Where the user manager's unit `unit` is in the cgroup2 tree: (cgroup path, True when under app.slice); ("", False) when no
+    such directory is under user@UID.service any more (gone); None when the tree cannot be read (unknown). Units are found in
+    slices only, so the walk enters *.slice directories alone, at most 4 levels down (app.slice/app-graphical.slice/<scope>)."""
+    base = root or CGROUP_ROOT
+    top = "/user.slice/user-%d.slice/user@%d.service" % (uid, uid)
+    if not os.path.isfile(base + "/cgroup.controllers") or not os.path.isdir(base + top):
+        return None
+    level = [top]
+    for _ in range(4):
+        deeper = []
+        for path in level:
+            try:
+                with os.scandir(base + path) as found:
+                    names = sorted(e.name for e in found if e.is_dir(follow_symlinks=False))
+            except FileNotFoundError:
+                continue  # a slice that went away meanwhile
+            except OSError:
+                return None
+            for name in names:
+                if name == unit:
+                    return path + "/" + name, (path + "/").startswith(top + "/app.slice/")
+                if name.endswith(".slice"):
+                    deeper.append(path + "/" + name)
+        level = deeper
+    return "", False
 
 
 # --- desktop entries -----------------------------------------------------------------------------------------------
@@ -309,15 +381,38 @@ def candidate(entry, uid):
             "signal": signal if re.fullmatch(r"SIG[A-Z0-9]{1,12}", signal) else ""}
 
 
+def memory_candidate(entry, uid, manager_pid, root=None):
+    """An application killed for memory to consider (a candidate with "kind": "memory"; its application id stands for the
+    executable, which nothing records), or None. Its scope is looked up in the cgroup tree now: under app.slice it is waited for
+    like a crash's (it must empty); gone already, it is gone; under another slice, or a tree that cannot be read: no notice."""
+    if not isinstance(entry, dict) or text_of(entry.get("MESSAGE_ID")) not in MEMORY_MESSAGE_IDS:
+        return None
+    if not from_manager(entry, uid, manager_pid):
+        return None
+    unit = text_of(entry.get("USER_UNIT")).strip()
+    parsed = parse_scope(unit) if re.fullmatch(r"[A-Za-z0-9:_.\\@-]{1,255}", unit) else None
+    if parsed is None or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,199}", parsed[1]) or ".." in parsed[1]:
+        return None
+    where = unit_cgroup(unit, uid, root)
+    if where is None or (where[0] and not where[1]):
+        return None
+    cgroup = where[0] or "/user.slice/user-%d.slice/user@%d.service/app.slice/%s" % (uid, uid, unit)  # gone: scope_state says so
+    return {"launcher": parsed[0], "appid": parsed[1], "cgroup": cgroup, "exe": parsed[1], "signal": "", "kind": "memory"}
+
+
 def describe(cand, env):
-    """What to show for a candidate: {"name", "key", "desktop_id", "signal"}. Without a unique entry: the executable's name."""
+    """What to show for a candidate: {"name", "key", "desktop_id", "signal", "kind"}. Without a unique entry: the executable's
+    name (an application killed for memory: its application id)."""
     found = desktop_entry(cand["appid"], env)
     if found is None and cand["exe"] != cand["appid"]:
         # Chromium-based apps (Chromium, Chrome, Electron apps, Spotify) move the browser process into a scope of their own named
         # after their application id (org.chromium.Chromium), which is not a desktop file id: the crashed binary is the key.
         found = desktop_entry(cand["exe"], env)
+    if found is None and cand.get("kind") == "memory" and "." in cand["appid"]:
+        # No binary is recorded for a memory kill: the last part of a reverse-DNS id (org.chromium.Chromium -> chromium).
+        found = desktop_entry(cand["appid"].rsplit(".", 1)[1].lower(), env)
     return {"name": found[1] if found else cand["exe"], "key": found[0] if found else cand["exe"],
-            "desktop_id": found[0] if found else None, "signal": cand["signal"]}
+            "desktop_id": found[0] if found else None, "signal": cand["signal"], "kind": cand.get("kind", "crash")}
 
 
 def under_cap(sent, now):
@@ -413,8 +508,10 @@ class Waiting:
 class Watcher:
     """Everything after the journal: candidates wait for their scope to empty, then notices are sent. One thread (`step`)."""
 
-    def __init__(self, uid, env=None, cgroup_root=None):
+    def __init__(self, uid, env=None, cgroup_root=None, manager_pid=None):
         self.uid, self.env, self.root = uid, os.environ if env is None else env, cgroup_root
+        # The user's service manager: the parent of this service (it forks every unit's main process).
+        self.manager_pid = os.getppid() if manager_pid is None else manager_pid
         self.ledger = Ledger()
         self.pending = []   # {"cand", "deadline"}
         self.sending = []   # {"info", "at", "key", "attempts", "ready"}: notices to show
@@ -425,6 +522,8 @@ class Watcher:
 
     def add(self, entry, now):
         cand = candidate(entry, self.uid)
+        if cand is None:
+            cand = memory_candidate(entry, self.uid, self.manager_pid, self.root)
         if cand is None or len(self.pending) >= 64 or any(p["cand"]["cgroup"] == cand["cgroup"] for p in self.pending):
             return False
         self.pending.append({"cand": cand, "deadline": now + QUIT_WAIT})
@@ -452,6 +551,8 @@ class Watcher:
         argv = ["notify-send", "-a", "Grassfield", "-u", "critical"]
         if with_action:
             argv += ["-t", "0", "-p", "-w", "-A", "reopen=" + tr(REOPEN, names)]
+        if info.get("kind") == "memory":
+            return argv + ["--", tr(MEMORY_TITLE, names) % info["name"], tr(MEMORY_BODY, names)]
         return argv + ["--", tr(TITLE, names) % info["name"], tr(BODY, names) % (info["signal"] or "crash")]
 
     def retry(self, job, now):
@@ -525,7 +626,8 @@ def main():
     inbox = queue.Queue(maxsize=256)
     watcher = Watcher(uid)
     threading.Thread(target=worker, args=(watcher, inbox), daemon=True).start()
-    cmd = ["journalctl", "-f", "-n", "0", "-o", "json", "MESSAGE_ID=" + COREDUMP_MESSAGE_ID]
+    # Matches on one field are alternatives: core dumps and the manager's memory kills.
+    cmd = ["journalctl", "-f", "-n", "0", "-o", "json", "MESSAGE_ID=" + COREDUMP_MESSAGE_ID] + ["MESSAGE_ID=" + i for i in MEMORY_MESSAGE_IDS]
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as proc:
         for line in proc.stdout:
             try:

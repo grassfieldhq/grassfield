@@ -265,6 +265,45 @@ check("claims: stream_client_pids reads only the client's pid, bounded and typed
       and m.stream_client_pids(dump({50: {"client.id": "7"}}, {7: {"pipewire.sec.pid": "99999999"}}), [50]) == set()
       and m.stream_client_pids(dump({50: {"client.id": "7"}}, {7: {}}), [50]) == set()
       and m.stream_client_pids([None, 3, {"id": "x"}, {"id": 1}], [1]) == set() and m.stream_client_pids(None, [1]) == set())
+# PulseAudio apps (Chromium, Firefox, Spotify, Discord) reach PipeWire through pipewire-pulse, one connection per app: their
+# Client's pipewire.sec.pid is the server's (the stability audit of 2026-11-30, 1.4a: 232, pipewire-pulse, for pacat's 243),
+# so "plays sound" never protected them. The app is then the Client's application.process.id, read only when that server-read
+# pid is a relaying PipeWire server (/proc/PID/comm pipewire-pulse, or pipewire with the pulse module loaded).
+PP = "/user.slice/user-%d.slice/user@%d.service/session.slice/pipewire-pulse.service" % (uid, uid)
+HOST = os.uname().nodename
+pulse = {"pipewire.sec.pid": "232", "application.process.id": "300", "application.process.host": HOST, "client.api": "pipewire-pulse"}
+
+def limited_relay(client, relay_comm="pipewire-pulse"):
+    reset_fs(); base()(); proc(232, PP, relay_comm)
+    env = with_dump(dump({50: {"client.id": "7"}}, {7: client}))
+    ws = {300: "hidden"}
+    for t in (0, 15, 31):
+        rnd(ws, t, "battery", ["--streams", "50"], env)
+    return [l for l in log() if "CPUWeight=2" in l or "CPUWeight=4" in l]
+
+check("claims: a PulseAudio app's stream (its client's pid is pipewire-pulse's) protects the app its library names (application.process.id)",
+      limited_relay(pulse) == [] and "media" in state()["apps"][PLAYER]["reasons"])
+check("claims: the same through the daemon itself (the pulse module loaded in pipewire), and without a host property",
+      limited_relay(pulse, "pipewire") == [] and limited_relay({k: v for k, v in pulse.items() if k != "application.process.host"}) == [])
+check("claims: application.process.id is not read when the client's pid is a program of its own (a native client, even one that says client.api pipewire-pulse)",
+      limited_relay(pulse, "spotify") != [] and limited_relay(pulse, "pipewire-pulsex") != [])
+check("claims: a relayed client naming another host, the server itself, or no valid pid protects nothing",
+      limited_relay(dict(pulse, **{"application.process.host": HOST + "x"})) != [] and limited_relay(dict(pulse, **{"application.process.host": 7})) != []
+      and limited_relay(dict(pulse, **{"application.process.id": "232"})) != [] and limited_relay(dict(pulse, **{"application.process.id": "x"})) != []
+      and limited_relay(dict(pulse, **{"application.process.id": "³°°"})) != [] and limited_relay(dict(pulse, **{"application.process.id": "-300"})) != []
+      and limited_relay({k: v for k, v in pulse.items() if k != "application.process.id"}) != [])
+check("claims: the relay rule never reads a pid off the node (a forged application.process.id on the stream protects nothing)",
+      m.stream_client_pids(dump({50: {"client.id": "7", "application.process.id": "300"}}, {7: {"pipewire.sec.pid": "232", "application.process.host": HOST}}), [50], relay=lambda p: p == 232) == set())
+# A real dump (tests/shell/app_energy/pw-dump-pulse.json, pw-dump of PipeWire 1.6.12 with pipewire-pulse 855 relaying pacat 864
+# and a native pw-play 868, made in the audit's container): the PulseAudio stream resolves to pacat, the native one to pw-play.
+real_pulse = json.load(open(os.path.dirname(os.path.realpath(helper)) + "/../../tests/shell/app_energy/pw-dump-pulse.json"))
+for o in real_pulse:
+    if o["type"] == "PipeWire:Interface:Client":
+        o["info"]["props"]["application.process.host"] = HOST
+reset_fs(); proc(855, PP, "pipewire-pulse"); proc(868, SLICE + PLAYER, "pw-play")
+check("claims: the real dump: pacat through pipewire-pulse is pacat (864), the native pw-play is itself (868)",
+      m.stream_client_pids(real_pulse, [51]) == {864} and m.stream_client_pids(real_pulse, [55]) == {868}
+      and m.stream_client_pids(real_pulse, [51], relay=lambda p: False) == {855})
 check("claims: the person's choice protects it", limited_after(base(), extra=["--keep", "300"]) == [] and "keep" in state()["apps"][PLAYER]["reasons"])
 check("claims: an alarm timerfd (CLOCK_BOOTTIME_ALARM) protects it",
       limited_after(base(fds={"9": "anon_inode:[timerfd]"}, fdinfo={"9": "pos:\t0\nflags:\t02\nclockid: 9\nticks: 0\n"})) == [] and state()["apps"][PLAYER]["reasons"] == ["alarm"])

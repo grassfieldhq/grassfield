@@ -296,6 +296,13 @@ Singleton {
         return AppLaunch.scopedArgv(argv, scopedLaunch);
     }
 
+    // argv of a session helper that is not an application but must outlive a restart of the shell (Search's wl-copy,
+    // grassfield-session-end): a transient scope of its own in a real session (AppLaunch.helperScopeArgv, systemd-run; no
+    // uwsm-app, so no wait for the probe), the argv unchanged in a dev session. `description` names the scope.
+    function helperScoped(argv: var, description: string): var {
+        return AppLaunch.helperScopeArgv(argv, description, realSession);
+    }
+
     // Starts a desktop entry or one of its actions. The one launch path of the Dock, Apps, Search and the
     // menus.
     function launch(target: var): void {

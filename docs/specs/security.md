@@ -321,7 +321,10 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   Omarchy 4.5.0 kills `qs` or `quickshell` by name (its `omarchy-restart-shell` runs `quickshell kill -p` on its own
   config, which exits 0). Silent ones: another process's `kill(2)`, and the kernel's realtime CPU limit (RLIMIT_RTTIME:
   PipeWire's module-rt sets 200 ms through RTKit; a thread under SCHED_FIFO/RR that runs that long without sleeping gets
-  the whole process killed). `shell/services/ShellHealth.qml` logs the shell's memory (RSS, PSS, the unit's cgroup by kind),
+  the whole process killed). Since the stability audit of 2026-11-30 (bug 1.1) the shell loads no module-rt: its unit runs
+  `grassfield-pipewire-client` before each start and selects, with `PIPEWIRE_CONFIG_NAME`, the installed client.conf and its
+  drop-ins plus `module.rt = false` (a failure leaves no file, and PipeWire then loads its own client.conf); the apps it starts no
+  longer inherit a 200 ms hard limit either (ADR-0011, amendment 2026-11-30). `shell/services/ShellHealth.qml` logs the shell's memory (RSS, PSS, the unit's cgroup by kind),
   its realtime threads and that limit a minute after the start, 10 s after every display change and every 5 minutes, and
   warns once when a realtime thread runs under such a limit; the unit's `ExecStopPost` (`shell/services/shell-stopped.sh`)
   prints the last sample after a SIGKILL. To name the sender next time, as root: `bpftrace -e 'tracepoint:signal:signal_generate

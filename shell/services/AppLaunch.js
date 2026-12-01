@@ -50,13 +50,33 @@ function appsHomeFor(stateHome, fallbackBase) {
     return fallbackBase + "/grassfield-dev/apps-home";
 }
 
+// What the shell's own unit sets for the shell process alone, removed from every command the shell starts in a unit of its
+// own: PIPEWIRE_CONFIG_NAME selects the shell's PipeWire client configuration without libpipewire-module-rt
+// (packaging/systemd/grassfield-shell.service, packaging/bin/grassfield-pipewire-client). An app that inherited it would run
+// its own PipeWire clients without realtime, and a JACK client (its jack.conf) on the wrong configuration.
+const SHELL_ONLY_ENV = ["env", "-u", "PIPEWIRE_CONFIG_NAME"];
+
 // argv of an application started in a scope of its own (app-graphical.slice) through uwsm's app launcher, as the Omarchy
 // session starts its apps. A process the shell starts otherwise stays in the shell's systemd unit, and a restart or a
 // crash of the shell (Restart=on-failure stops the whole control group) takes every such application down with it
-// (macOS: the Dock quitting never quits an app). `scoped` false (a dev session, or no uwsm-app): argv unchanged.
+// (macOS: the Dock quitting never quits an app). The scope runs the command in the shell's process tree, with the shell's
+// environment, less SHELL_ONLY_ENV (`env -u` execs uwsm-app in the same process). `scoped` false (a dev session, or no
+// uwsm-app): argv unchanged.
 function scopedArgv(argv, scoped) {
     const a = Array.from(argv || []);
-    return scoped && a.length > 0 ? ["uwsm-app", "--"].concat(a) : a;
+    return scoped && a.length > 0 ? SHELL_ONLY_ENV.concat(["uwsm-app", "--"], a) : a;
+}
+
+// argv of a session helper that must outlive a restart of the shell but is not an application (the text Search copies, which
+// wl-copy keeps serving; grassfield-session-end waiting for the apps to close): a transient scope of its own in the user
+// manager, `systemd-run --user --scope` as TerminalTheme runs its helper, named by `description` (never by its arguments: the
+// copied text stays out of the unit's name and the journal), less SHELL_ONLY_ENV. A process left in the shell's unit is
+// stopped with it (KillMode=control-group). `scoped` false (a dev session: nothing in the owner's user manager): argv unchanged.
+function helperScopeArgv(argv, description, scoped) {
+    const a = Array.from(argv || []);
+    if (!scoped || a.length === 0)
+        return a;
+    return SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--description=" + String(description || "Grassfield helper"), "--"], a);
 }
 
 // argv of a desktop entry or action `command` (QStringList): Exec field codes (%f %F %u %U %i %c %k and
