@@ -1,3 +1,12 @@
+//@ pragma Env QSG_RENDER_LOOP=basic
+// Qt's basic render loop (stability audit 2026-11-30, 4.1 and 4.2; ADR-0060 amendment of 2026-12-01): every window of this
+// process is drawn on the GUI thread with ONE graphics context, its pipelines and glyph and texture atlases shared, instead of
+// one render thread and one context per window (the threaded loop, Qt's default on Wayland). Measured on the audit's bench (real
+// shell, headless sway, llvmpipe): 970 -> 790 MB on three outputs; the memory of an unplugged output's windows comes back (the
+// threaded loop left it in the jemalloc arenas of the exited render threads: +105, +28, +18 MB per unplug cycle, flat now); a
+// new surface draws its first frame in 37.5 ms instead of 76; frames of the Overview opening on three outputs within 20 ms
+// 58.7 % instead of 39.2 %. Gate P3 (`just gate-frames --real`) judges it on real hardware. The security process keeps Qt's
+// default (security.qml is its own root).
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell

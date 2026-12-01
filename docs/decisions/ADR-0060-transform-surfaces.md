@@ -39,3 +39,28 @@ window holds a render thread, a graphics context, a swap chain and its own glyph
 MB per output for five always-mapped windows on llvmpipe). A small surface that appears often stays mapped, empty and without input,
 only while it is in use and for 30 s after (the OSD window is built on its first event and destroyed 30 s after the pill last hid,
 ADR-0056 amendment 2); a full-screen surface is never kept mapped while closed (the Overview's chrome, unmapped since this audit).
+
+## Amendment 2026-12-01, the render loop (stability audit of 2026-11-30, 4.1 and 4.2; fix lane, delegated; owner informed)
+
+The UI process (`shell/shell.qml`, `//@ pragma Env QSG_RENDER_LOOP=basic`) renders with Qt's basic render loop: every window is
+drawn on the GUI thread with one QRhi, one graphics context and one set of pipelines and atlases (Qt 6.12's basic loop shares its
+QRhi between windows); its animations run on wall time. The threaded loop, Qt's default on Wayland, gave each window its own render
+thread and context. The security process keeps Qt's default (its root is its own; RealTimer, ADR-0065, is unchanged).
+
+Measured on the audit's bench (real shell, headless sway, llvmpipe, session mode, 30 to 45 s after start), with the Overview chrome
+unmapped while closed and the on-demand surfaces of ADR-0056 amendment 2:
+- RSS, three outputs: 970 MB threaded, 790 MB basic; one output 481 (threaded, same build) against 478 (basic, before the on-demand
+  surfaces);
+- an output plugged and unplugged three times, three outputs: threaded 970 -> 1075 -> 1103 -> 1121 MB (the memory of the removed
+  windows stays in the jemalloc arenas of their exited render threads: an explicit `arena.<all>.purge` through gdb returned it all,
+  786 -> 559 MB, so it is not leaked but never decayed, those arenas getting no more allocations); basic 790 -> 799 -> 801 -> 807 MB
+  (flat after the first cycle: the GUI thread's arena keeps decaying);
+- a new surface's first frame (the Overview chrome, median of 10): 76 ms threaded, 37.5 ms basic (no new context to create);
+- frame cadence while the Overview opens and closes five times (QSG_RENDER_TIMING, intervals between frames of each window inside
+  bursts, within 20 ms = 1.2 periods at 60 Hz): one output 76.1 % threaded / 82.5 % basic (p95 45 / 61 ms), three outputs 39.2 % /
+  58.7 % (p95 135 / 83 ms, median 22 / 19 ms); Apps on three outputs 38.3 % / 65.0 %. llvmpipe draws on the CPU and the four CPUs
+  were shared: these are relative figures, not gate P3.
+
+Open until measured on real hardware: gate P3 (`just gate-frames --real all`) with the owner's displays. The risk is the one Qt
+documents for the basic loop: the windows that animate together (the Overview on every output) are drawn one after the other on
+the GUI thread. Reverting is the one pragma line.
