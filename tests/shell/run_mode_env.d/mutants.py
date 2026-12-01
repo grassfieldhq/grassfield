@@ -2,7 +2,8 @@
 """Mutation suite of tests/shell/run_mode_env.sh (ADR-0019): every way of opening a gate it is meant to catch, as a labelled patch.
 
 Each mutant is a scratch copy of shell/lib (Mode.qml, RunMode.js, qmldir, or extra files) built under a temp directory with a few
-exact text replacements; the real tree is never touched. The suite runs the check against the copy with GF_RUN_MODE_LIB and asserts
+exact text replacements; the module's other files are copied as they are (the qmldir names them: the module would not load
+without them); the real tree is never touched. The suite runs the check against the copy with GF_RUN_MODE_LIB and asserts
 that it FAILS. Also asserted: the unmodified copy passes (both layers), and copies that change comments and layout only pass.
 
   tests/shell/run_mode_env_mutants.sh            all mutants (structure layer for each; the behaviour layer alone for the ones marked B)
@@ -23,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[3]
 LIB = ROOT / "shell" / "lib"
 RUN = ROOT / "tests" / "shell" / "run_mode_env.d" / "run.py"
 BASE = {f: (LIB / f).read_text(encoding="utf-8") for f in ("Mode.qml", "RunMode.js", "qmldir")}
+# The rest of the module (Screens.qml, SurfaceDemand.qml and the like), copied unchanged into every scratch copy.
+OTHER = sorted(p.name for p in LIB.iterdir() if p.is_file() and p.name not in BASE)
 
 # Anchors in the real files; the suite fails loudly if one is gone (then update the anchors, not the checks).
 DEV = 'readonly property bool dev: RunMode.dev(Quickshell.env("GRASSFIELD_DEV"), Quickshell.env("GRASSFIELD_SESSION"))'
@@ -116,6 +119,8 @@ KEEP = [
 
 
 def build(scratch, patches, extra):
+    for f in OTHER:
+        shutil.copyfile(LIB / f, scratch / f)
     for f in ("Mode.qml", "RunMode.js", "qmldir"):
         (scratch / f).write_text(BASE[f], encoding="utf-8")
     for f, ops in patches.items():
