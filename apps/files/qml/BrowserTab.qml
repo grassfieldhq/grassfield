@@ -177,9 +177,11 @@ FocusScope {
 
     // Navigation -------------------------------------------------------------------------------
 
-    function navigate(target: url, record: bool): void {
-        if (String(target) === "")
+    function navigate(asked: url, record: bool): void {
+        if (String(asked) === "")
             return;
+        // The address the folder is listed under (trash:/// is trash:/): the tab, its history and the sidebar see that one.
+        const target = root.app.canonicalUrl(asked);
         // A navigation of the user's own ends a spring-loaded excursion: a later cancelled drag does not undo it.
         if (!root.springing)
             root.springOrigin = "";

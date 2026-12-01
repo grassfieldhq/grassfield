@@ -8,6 +8,7 @@
 #include "imageproviders.h"
 #include "imagesize.h"
 #include "launchguard.h"
+#include "navlogic.h"
 #include "recents.h"
 #include "runmode.h"
 #include "searchlogic.h"
@@ -463,7 +464,10 @@ void FolderModel::setUrl(const QUrl &url)
 {
     const bool search = TagLogic::isSearchUrl(url) || Recents::isRecentsUrl(url) || SearchLogic::isSearchUrl(url);
     const bool applications = ApplicationsLogic::isLocationUrl(url);
-    const QUrl clean = search ? url : applications ? ApplicationsLogic::locationUrl() : url.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
+    // trash:/// is listed as trash:/ (NavLogic::canonicalUrl): the address kio_trash announces its changes under.
+    const QUrl clean = search         ? url
+                       : applications ? ApplicationsLogic::locationUrl()
+                                      : NavLogic::canonicalUrl(url).adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
     if (clean == m_url && (search || applications || m_lister->url().isValid()))
         return;
     m_url = clean;

@@ -15,6 +15,7 @@
 #include "windowchrome.h"
 #include "appicons.h"
 #include "imageproviders.h"
+#include "navlogic.h"
 #include "textrender.h"
 
 #ifndef GRASSFIELD_FILES_QML_DIR
@@ -89,7 +90,8 @@ int main(int argc, char *argv[])
     QList<QUrl> urls;
     const QStringList args = parser.positionalArguments();
     for (const QString &arg : args) {
-        const QUrl url = QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile);
+        // trash:/// (the Dock, gio) is listed as trash:/, the address kio_trash announces its changes under (NavLogic).
+        const QUrl url = NavLogic::canonicalUrl(QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile));
         if (url.isValid())
             urls << url;
     }

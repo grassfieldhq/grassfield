@@ -643,7 +643,7 @@ int PlacesModel::rowForUrl(const QUrl &url) const
         }
         return -1;
     }
-    const QUrl clean = url.adjusted(QUrl::StripTrailingSlash);
+    const QUrl clean = NavLogic::canonicalUrl(url).adjusted(QUrl::StripTrailingSlash);
     for (int i = 0; i < m_places.size(); ++i) {
         if (m_places[i].url.isValid() && m_places[i].url.adjusted(QUrl::StripTrailingSlash) == clean)
             return i;

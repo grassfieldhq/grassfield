@@ -954,7 +954,13 @@ QString FilesApp::uriList(const QList<QUrl> &urls) const
 
 bool FilesApp::sameUrl(const QUrl &a, const QUrl &b) const
 {
-    return a.isValid() && a.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments) == b.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
+    const auto clean = [](const QUrl &u) { return NavLogic::canonicalUrl(u).adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments); };
+    return a.isValid() && clean(a) == clean(b);
+}
+
+QUrl FilesApp::canonicalUrl(const QUrl &url) const
+{
+    return NavLogic::canonicalUrl(url);
 }
 
 bool FilesApp::isDirectChild(const QUrl &parent, const QUrl &child) const
@@ -984,7 +990,8 @@ QUrl FilesApp::locationUrl(const QString &text, const QUrl &base) const
     else if (t.startsWith(QLatin1Char('/')))
         path = t;
     else if (t.contains(QLatin1String(":/")) || t.endsWith(QLatin1Char(':'))) {
-        QUrl url(t.endsWith(QLatin1Char(':')) ? t + QLatin1Char('/') : t);
+        // trash:/// (as gio writes it) is trash:/ (NavLogic::canonicalUrl).
+        const QUrl url = NavLogic::canonicalUrl(QUrl(t.endsWith(QLatin1Char(':')) ? t + QLatin1Char('/') : t));
         if (url.isLocalFile())
             path = url.toLocalFile();
         else
