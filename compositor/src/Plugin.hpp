@@ -47,6 +47,7 @@ namespace gf {
         SP<compat::CtlCommand>             hyprctlFramesStartCommand; // `hyprctl grassfield-frames-start` (records for 60 s)
         SP<compat::CtlCommand>             hyprctlStagesCommand; // `hyprctl grassfield-stages` (the Stages state; stages-available needs it)
         SP<compat::CtlCommand>             hyprctlTilingCommand; // `hyprctl grassfield-tiling` (the tiling state; tiling-arrange needs it)
+        SP<compat::CtlCommand>             hyprctlPresentedCommand; // `hyprctl grassfield-presented` (MonitorPresented, feature monitor-presented)
         bool                               luaHelloRegistered    = false;
         bool                               luaMinimizeRegistered = false;
         bool                               luaRestoreRegistered  = false;

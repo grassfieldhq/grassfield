@@ -6,8 +6,8 @@
 // every monitor's m_activeMonitorRule cleared, then monitorRuleMgr()->scheduleReload()). A config reload cannot: it skips a
 // monitor whose recorded rule already matches (MonitorRuleManager.cpp ensureMonitorStatus, COMPARISON_FULL_MATCH), and
 // Hyprland records the rule even when no mode could be set (Monitor.cpp applyMonitorRule's failure path).
-// Pure: which monitors a request names (unit-tested in tests/MonitorReapplyTest.cpp); the glue (MonitorReapply.*) does the
-// work on Hyprland's event loop.
+// Pure: which monitors a request names, whose output gets a forced DPMS on and which DRM devices re-check their CRTCs first
+// (unit-tested in tests/MonitorReapplyTest.cpp); the glue (MonitorReapply.*) does the work on Hyprland's event loop.
 
 #include <cstddef>
 #include <cstdint>
@@ -46,5 +46,27 @@ namespace gf::monitorReapply {
     // turned on again by a "dpms on"; the glue resets that status first. An output Hyprland believes off stays off (the shell's
     // own dpms on wakes it); its rule is applied again all the same.
     bool forcesDpmsOn(bool enabled, bool dpmsOn);
+
+    // What the glue knows of a monitor's output before the reapply.
+    struct SOutput {
+        bool drm           = false; // its output is aquamarine's DRM backend's (IOutput::getBackend()->type() AQ_BACKEND_DRM)
+        bool enabled       = false; // Hyprland has the monitor enabled (m_enabled)
+        bool dpmsOn        = false; // and believes its DPMS on (m_dpmsStatus)
+        bool outputEnabled = true;  // aquamarine's own state of the output (CDRMOutput::enabledState: the last commit that
+                                    // succeeded enabled it)
+        int  device        = -1;    // its DRM device (the backend's drmFD()), -1 when unknown
+    };
+
+    // Whether the reapply first has the monitor's DRM device re-check its connectors and CRTCs, as a hotplug does (aquamarine
+    // CDRMBackend::recheckOutputs, the same re-check as at the session's return from another VT; audit 2.1, the lost CRTC):
+    // Hyprland has it on, but the DRM output is still disabled, so the commit that should have enabled it failed. Its usual
+    // cause with three displays: the output gave its CRTC back while it was off ("No CRTC attached to output"), and aquamarine
+    // hands a free CRTC to an output only in that re-check, which otherwise runs at a hotplug, at the session's return and
+    // after another output was enabled or disabled. Never for a working output (it is enabled) nor another backend's.
+    bool rechecksOutputs(const SOutput& output);
+
+    // The DRM devices to re-check for the monitors of one reapply: each device of an output rechecksOutputs names, once, in
+    // the order of the monitors (one re-check covers every connector of its device); none for an unknown device.
+    std::vector<int> recheckDevices(std::span<const SOutput> outputs);
 
 } // namespace gf::monitorReapply

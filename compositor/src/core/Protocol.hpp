@@ -170,6 +170,11 @@ namespace gf::gfc {
     // hl.plugin.grassfield.monitors_reapply(name) and its monitor-reapplied events (audit 2026-11-30, 2.1-2.3): the shell's
     // recovery of an output left black after a wake, a DPMS on or a hotplug. Advertised while the verb is registered.
     inline constexpr std::string_view kFeatureMonitorReapply = "monitor-reapply";
+    // `hyprctl grassfield-presented` (audit 2026-11-30, 2.1; core/MonitorPresented.hpp): per monitor, whether its output
+    // presented a frame since its last DPMS change, mode change, connection or reapply; answered while the session is locked
+    // too (a boolean per monitor, nothing else). The security process's display check tells a monitor listed on but black.
+    // Advertised while the command is registered and its listeners are up.
+    inline constexpr std::string_view kFeatureMonitorPresented = "monitor-presented";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 
     // The advertised list, in a stable order: decorations, then minimize, config, appmenu, overview, desktop-focus and
@@ -177,13 +182,13 @@ namespace gf::gfc {
     // overview-focus, minimize-effect, window-tiling with zoom-fill, layer-pointer, appearance, client-chrome, frame-times, keyboard-focus,
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
-    // tiling-split-titles), toplevel-drag, monitor-reapply.
+    // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented.
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
-                                           bool monitorReapply = false);
+                                           bool monitorReapply = false, bool monitorPresented = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).

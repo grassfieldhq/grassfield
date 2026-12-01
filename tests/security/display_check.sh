@@ -3,9 +3,14 @@
 # shell/lib/MonitorRecovery.js): the real DisplayCheck, offscreen, against a fake Hyprland. Each recovery request the check
 # dispatches is run by a real Lua interpreter against a stub of Hyprland's `hl` that holds the fake's monitors (hl.get_monitor
 # by exact name, hl.get_monitors, hl.dsp.dpms, whose unknown monitor means EVERY monitor as in Hyprland 0.56.2, and
-# hl.plugin.grassfield when the plugin is there), so the Lua itself is tested. Three runs (display_check.d/check.qml):
+# hl.plugin.grassfield when the plugin is there), so the Lua itself is tested. Five runs (display_check.d/check.qml):
 #  wake    (compositor plugin) nothing is checked or sent while the displays are meant off; then DP-2 is off in Hyprland's
 #          answer: one forced re-apply of DP-2 alone brings it back;
+#  black   (plugin with monitor-presented) DP-2 is listed on, at its size, but its output presented no frame since its DPMS on
+#          (a commit that failed, audit 2.1): one forced re-apply of DP-2 alone brings it back; DP-5, which the plugin's
+#          answer does not name, and GF-REF are never touched; MonitorRecovery.presentedOf and failing on fixed answers;
+#  blind   (plugin without monitor-presented: "unknown request") the same black DP-2 is not seen and nothing is sent, as
+#          before the feature;
 #  resume  (no plugin) a resume: its first check finds DP-2 off and brings it back by a DPMS cycle of DP-2 alone, its last one
 #          sends nothing; the display that came back (GF-REF) is never re-applied (a re-apply is a visible blink);
 #  never   (no plugin) DP-2 never gets a mode, and DP-9 is listed off but gone from the compositor: three recoveries, the DPMS
@@ -62,14 +67,23 @@ LUA
 cat >"$tmp/fake.py" <<'PY'
 import json, os, socket, subprocess, sys, threading
 base, log, hl, scenario = sys.argv[1:5]
-plugin = scenario == "wake"
+plugin = scenario in ("wake", "black", "blind")
 lock = threading.Lock()
 # What Hyprland's `monitors` answer lists: name -> [dpms on, width, height]. `gone`: listed, but no longer in the compositor.
 mons = {"GF-REF": [True, 1920, 1080], "DP-2": [False, 2560, 1440]}
 gone = set()
+# The plugin's `grassfield-presented` answer (feature monitor-presented): name -> presented since its last change. None: a
+# plugin without the feature (Hyprland answers "unknown request").
+presented = None
 if scenario == "never":
     mons = {"GF-REF": [True, 1920, 1080], "DP-2": [True, 0, 0], "DP-9": [False, 1920, 1080]}
     gone = {"DP-9"}
+if scenario in ("black", "blind"):
+    # DP-2's DPMS-on commit failed: listed on, at its size, black (audit 2.1). DP-5 came back, but the plugin saw it neither
+    # change nor present (there before the plugin was loaded, idle): its answer does not name it.
+    mons = {"GF-REF": [True, 1920, 1080], "DP-2": [True, 2560, 1440], "DP-5": [True, 1920, 1080]}
+if scenario == "black":
+    presented = {"GF-REF": True, "DP-2": False}
 def monitors():
     out = []
     for i, (name, (on, w, h)) in enumerate(mons.items()):
@@ -88,6 +102,8 @@ def run_lua(request):
             w = line.split()
             if w[:1] == ["reapply"] and w[1] in mons:
                 mons[w[1]][0] = True
+                if presented is not None:
+                    presented[w[1]] = True # the forced DPMS on and the modeset worked: its first frames are presented
             elif w[:1] == ["dpms"] and len(w) == 3 and w[2] in mons:
                 mons[w[2]][0] = w[1] == "enable"
 def answer(c):
@@ -97,6 +113,11 @@ def answer(c):
     if data.startswith("dispatch "):
         run_lua(data[len("dispatch "):])
         c.sendall(b"ok")
+    elif data in ("grassfield-presented", "j/grassfield-presented"):
+        if presented is None:
+            c.sendall(b"unknown request")
+        else:
+            c.sendall(json.dumps({"v": "gfc/1", "type": "presented", "monitors": presented}, separators=(",", ":")).encode())
     elif "monitors" in data:
         c.sendall(monitors().encode())
     elif data.startswith("j/status"):
@@ -163,6 +184,25 @@ if grep -q 'grassfield-idle: displays: DP-2 (off) did not come back after the te
   && grep -q 'grassfield-idle: displays: every display came back after the test wake (1 re-apply attempts)' <<<"$out"; then
   pass "(wake) the journal names the display that did not come back and says when it is back"
 else bad "(wake) journal lines missing"; fi
+
+run_scenario black
+common black
+if [[ $(first DP-2) == 1 && $(enable DP-2) == 1 && $(count "effect reapply DP-2") == 1 ]] && ! grep -qE 'GF-REF|DP-5' <(grep -E '^(dispatch|effect)' "$tmp/requests.log"); then
+  pass "(black) DP-2, listed on but without a presented frame: one forced re-apply of it alone; GF-REF and DP-5 untouched"
+else bad "(black) requests: $(grep -E '^(dispatch|effect)' "$tmp/requests.log" | cut -c1-80 | tr '\n' ';')"; fi
+if [[ $(count "j/grassfield-presented") -ge 2 ]]; then
+  pass "(black) each check asked the plugin which outputs presented a frame"
+else bad "(black) the plugin was asked $(count "j/grassfield-presented") time(s)"; fi
+if grep -q 'grassfield-idle: displays: DP-2 (no frame) did not come back after the test wake; applying its rule again (attempt 1 of 3)' <<<"$out" \
+  && grep -q 'grassfield-idle: displays: every display came back after the test wake (1 re-apply attempts)' <<<"$out"; then
+  pass "(black) the journal says DP-2 presented no frame, and when it is back"
+else bad "(black) journal lines missing: $(grep 'grassfield-idle: displays' <<<"$out" | head -3 | tr '\n' ';')"; fi
+
+run_scenario blind
+common blind
+if ! grep -qE '^(dispatch|effect)' "$tmp/requests.log" && [[ $(count "j/grassfield-presented") -ge 1 ]]; then
+  pass "(blind) without the feature (\"unknown request\") the list alone is judged: nothing sent"
+else bad "(blind) requests: $(grep -E '^(dispatch|effect|j/grassfield)' "$tmp/requests.log" | cut -c1-80 | tr '\n' ';')"; fi
 
 run_scenario resume
 common resume
