@@ -32,7 +32,7 @@ esac
 echo "gdbus $*" >>"$FAKE_LOG"
 SH
 printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/uwsm-app"
-printf '#!/bin/sh\ncat "$FAKE_JOURNAL"\n' >"$tmp/bin/journalctl"
+printf '#!/bin/sh\necho "journalctl $*" >>"$FAKE_LOG"\ncat "$FAKE_JOURNAL"\n' >"$tmp/bin/journalctl"
 chmod +x "$tmp/bin"/*
 
 cat >"$tmp/test.py" <<'PY'
@@ -221,11 +221,88 @@ print("flatpak-path", xh + "/flatpak/exports/share" in m.data_dirs(env_fp), not 
 for k, v in res.items():
     print("case", k, one(v[0]))
 
+# Applications killed for memory (the stability audit of 2026-11-30, bug 1.3): the user manager's records of a systemd-oomd kill
+# and of a kernel OOM kill of a unit's process. No such entry was recorded on a real machine yet: the fields are those
+# src/core/cgroup.c (unit_check_oomd_kill, unit_check_oom) logs through log_unit_struct in a user manager (USER_UNIT,
+# USER_INVOCATION_ID, N_PROCESSES, "unit: message"), with journald's trusted fields of the manager, which runs in
+# user@UID.service/init.scope.
+MGR = 4242
+USER_TOP = "/user.slice/user-%d.slice/user@%d.service" % (uid, uid)
+def mentry(kind, unit, **kw):
+    e = {"MESSAGE_ID": m.OOMD_KILL_MESSAGE_ID if kind == "oomd" else m.KERNEL_OOM_MESSAGE_ID,
+         "MESSAGE": unit + (": systemd-oomd killed 23 process(es) in this unit." if kind == "oomd" else ": A process of this unit has been killed by the OOM killer."),
+         "USER_UNIT": unit, "USER_INVOCATION_ID": "5" * 32, "PRIORITY": "5", "SYSLOG_IDENTIFIER": "systemd", "CODE_FILE": "src/core/cgroup.c",
+         "CODE_FUNC": "unit_check_oomd_kill" if kind == "oomd" else "unit_check_oom", "_PID": str(MGR), "_UID": str(uid), "_GID": str(uid),
+         "_COMM": "systemd", "_EXE": "/usr/lib/systemd/systemd", "_CMDLINE": "/usr/lib/systemd/systemd --user", "_TRANSPORT": "journal",
+         "_SYSTEMD_CGROUP": USER_TOP + "/init.scope", "_SYSTEMD_UNIT": "user@%d.service" % uid, "_SYSTEMD_USER_UNIT": "init.scope",
+         "_SYSTEMD_SLICE": "user-%d.slice" % uid, "_SYSTEMD_OWNER_UID": str(uid)}
+    if kind == "oomd":
+        e["N_PROCESSES"] = "23"
+    e.update(kw)
+    return {k: v for k, v in e.items() if v is not None}
+def mrun(entry, script=None, tree=True, manager=MGR, env=env_en):
+    """script: {"before": [(cgroup, state)], time: [(cgroup, state)]}; the user manager's init.scope always exists in a tree."""
+    script = script or {}
+    fresh(tree)
+    if tree:
+        os.makedirs(tmp + "/cg" + USER_TOP + "/init.scope")
+    for path, state in script.get("before", []): cg(path, state)
+    w = W(uid, env, tmp + "/cg", manager_pid=manager); w.add(entry, 0.0)
+    for t in range(0, 13):
+        for path, state in script.get(t, []): cg(path, state)
+        w.step(float(t))
+    return one(w.out)
+CHR_UNIT, OWN_UNIT, BG_UNIT = "app-Hyprland-chromium-ab12cd34.scope", "app-org.chromium.Chromium-4242.scope", "app-Hyprland-chromium-77.scope"
+CHR = CG + CHR_UNIT
+mem = {}
+# 1. oomd killed the whole scope, which uwsm's --collect removed before the entry was read: gone, one notice.
+mem["oomd-gone"] = mrun(mentry("oomd", CHR_UNIT))
+# 2. Chromium's own scope (app-org.chromium.Chromium-<pid>.scope, no binary recorded): the reverse-DNS id names the entry.
+mem["oomd-own-scope"] = mrun(mentry("oomd", OWN_UNIT))
+mem["oomd-own-scope-fr"] = mrun(mentry("oomd", OWN_UNIT), env=env_fr)
+# 3. The kernel killed one helper (a renderer): the scope stays populated, no notice; once it empties, the app quit.
+mem["kernel-helper"] = mrun(mentry("kernel", CHR_UNIT), {"before": [(CHR, "populated")]})
+mem["kernel-quit"] = mrun(mentry("kernel", CHR_UNIT), {"before": [(CHR, "populated")], 2: [(CHR, "empty")]})
+mem["kernel-gone-at-once"] = mrun(mentry("kernel", CHR_UNIT), {"before": [(CHR, "empty")]})
+# 4. A Flatpak scope directly under app.slice is an application; a scope under another slice is not, even emptied.
+FLAT = USER_TOP + "/app.slice/app-flatpak-org.x.My-App-99.scope"
+mem["flatpak"] = mrun(mentry("oomd", "app-flatpak-org.x.My-App-99.scope"), {"before": [(FLAT, "empty")]})
+mem["other-slice"] = mrun(mentry("kernel", BG_UNIT), {"before": [(USER_TOP + "/background.slice/" + BG_UNIT, "empty")]})
+mem["other-slice-deep"] = mrun(mentry("oomd", BG_UNIT), {"before": [(USER_TOP + "/session.slice/x.slice/" + BG_UNIT, "populated")]})
+# 5. No cgroup2 tree, or no manager subtree in it: unknown, silence.
+mem["no-tree"] = mrun(mentry("oomd", CHR_UNIT), tree=False)
+# 6. Not the user's manager: another _PID (a user process logging the same fields), another uid, unit or executable; no manager
+#    known; the system manager's field (UNIT=) or an unknown id.
+mem["forged-pid"] = mrun(mentry("oomd", CHR_UNIT, _PID=str(MGR + 1)))
+mem["forged-uid"] = mrun(mentry("oomd", CHR_UNIT, _UID=str(uid + 1)))
+mem["forged-unit"] = mrun(mentry("oomd", CHR_UNIT, _SYSTEMD_UNIT="app-x.scope"))
+mem["forged-exe"] = mrun(mentry("oomd", CHR_UNIT, _EXE="/usr/bin/python3"))
+mem["no-exe"] = mrun(mentry("oomd", CHR_UNIT, _EXE=None))
+# A watcher not started by a user manager (its parent is init) believes no entry, init's own included.
+mem["no-manager"] = mrun(mentry("oomd", CHR_UNIT, _PID="1"), manager=1)
+mem["pid-superscript"] = mrun(mentry("oomd", CHR_UNIT, _PID="4²42"), manager=4242)
+mem["system-field"] = mrun(mentry("oomd", CHR_UNIT, USER_UNIT=None, UNIT=CHR_UNIT))
+mem["other-id"] = mrun(mentry("oomd", CHR_UNIT, MESSAGE_ID="0" * 32))
+# 7. Units that are not an application's scope, or whose id is not a plain name: no notice.
+mem["service"] = mrun(mentry("oomd", "grassfield-shell.service"))
+mem["unit-slash"] = mrun(mentry("oomd", "app-a/../b-1.scope"))
+mem["unit-odd"] = mrun(mentry("oomd", "app-Hy prland-chromium-1.scope"))
+mem["id-not-plain"] = mrun(mentry("oomd", "app-Hyprland-a\\x20b-1.scope"))
+mem["unit-list"] = mrun(mentry("oomd", CHR_UNIT, USER_UNIT=[1, 2]))
+for k, v in mem.items():
+    print("mem", k, v)
+# A crash and a memory kill of one application share the dedupe window.
+fresh(); os.makedirs(tmp + "/cg" + USER_TOP + "/init.scope")
+w = W(uid, env_en, tmp + "/cg", manager_pid=MGR)
+crash = mod(gpu, COREDUMP_EXE="/usr/bin/chromium", COREDUMP_CGROUP=CG + "app-Hyprland-chromium-1.scope", COREDUMP_USER_UNIT="app-Hyprland-chromium-1.scope")
+w.add(crash, 0.0); w.add(mentry("oomd", CHR_UNIT), 1.0); w.step(2.0)
+print("mem-dedupe", [o[1] for o in w.out])
+
 if mode == "decisions":
     sys.exit(0)
 
 # Strings: every source string has a French translation of its own, with the same placeholders.
-src = [m.TITLE, m.BODY, m.REOPEN]
+src = [m.TITLE, m.BODY, m.REOPEN, m.MEMORY_TITLE, m.MEMORY_BODY]
 fr = m.CATALOG["fr"]
 print("catalog", sorted(fr) == sorted(src), all(fr[s] and fr[s] != s and fr[s].count("%s") == s.count("%s") for s in src),
       m.tr(m.REOPEN, m.locale_names({"LANG": "fr_FR.UTF-8"})), m.tr(m.REOPEN, m.locale_names({"LANG": "C"})),
@@ -271,6 +348,13 @@ reset("reopen"); w = m.Watcher(uid, env_fr); w.send(jobinfo("Spotify", "spotify.
 print("reopen", len(l), "-p -w -A reopen=Rouvrir" in l[0], "« Spotify » a quitt" in l[0], "(SIGSEGV)" in l[0], l[1].startswith("systemd-run --user --collect --quiet -- ") and l[1].endswith("uwsm-app -- spotify.desktop"))
 reset(""); w = m.Watcher(uid, env_en); w.send(jobinfo("Spotify", "spotify.desktop"), time.monotonic()); drive(w); l = logged()
 print("dismissed", len(l), "Spotify quit unexpectedly" in l[0])
+# An application killed for memory: its own title and text (no signal), translated, with the same Reopen.
+def memjob(name, desktop_id): j = jobinfo(name, desktop_id); j["info"].update(kind="memory", signal=""); return j
+reset("reopen"); w = m.Watcher(uid, env_fr); w.send(memjob("Chromium", "chromium.desktop"), time.monotonic()); drive(w); l = logged()
+print("memory-fr", len(l), "-A reopen=Rouvrir" in l[0], "-- Le système a fermé « Chromium » pour libérer de la mémoire La mémoire de l’ordinateur" in l[0],
+      "quitt" not in l[0], l[1].endswith("uwsm-app -- chromium.desktop"))
+reset(""); w = m.Watcher(uid, env_en); w.send(memjob("Chromium", None), time.monotonic()); drive(w); l = logged()
+print("memory-en", len(l), "-- Chromium was closed to free up memory Your computer ran out of memory, so the system closed the app." in l[0], " -A " in l[0])
 reset("reopen"); w = m.Watcher(uid, env_en); w.send(jobinfo("qml", None), time.monotonic()); drive(w); l = logged()
 print("no-entry", len(l), " -w " in l[0], " -A " in l[0])
 reset("reopen"); w = m.Watcher(uid, env_en); w.send(jobinfo("Spotify", "bad id; rm"), time.monotonic()); drive(w); l = logged()
@@ -291,17 +375,22 @@ w = m.Watcher(uid, env_en); w.ledger.reserve("k", 1.0); w.sending.append(jobinfo
 for t in range(100, 110): w.step(float(t))
 print("send-fails", len(w.sending), "k" in w.ledger.last)
 os.environ["PATH"] = saved
-# The loop never waits for a notice: 3 s notify-send, two apps, junk lines: main() is done in under 2 s and both are shown.
-fresh()
+# The loop never waits for a notice: 3 s notify-send, three apps (two crashes, one memory kill logged by the watcher's parent,
+# the manager in a session), junk lines: main() is done in under 2 s and all three are shown. journalctl is asked for the core
+# dumps and both memory records.
+fresh(); os.makedirs(tmp + "/cg" + USER_TOP + "/init.scope")
 b = mod(gpu, COREDUMP_CGROUP=CG + "app-Hyprland-foot-77.scope", COREDUMP_USER_UNIT="app-Hyprland-foot-77.scope", COREDUMP_EXE="/usr/bin/foot")
-open(tmp + "/journal", "w").write(json.dumps(gpu) + "\nnot json\n" + json.dumps(b) + "\n[]\n")
+oom = mentry("oomd", CHR_UNIT, _PID=str(os.getppid()))
+open(tmp + "/journal", "w").write(json.dumps(gpu) + "\nnot json\n" + json.dumps(b) + "\n[]\n" + json.dumps(oom) + "\n")
 os.environ["FAKE_JOURNAL"] = tmp + "/journal"; reset("", "3")
 # main() reads the process's environment: the fixture's applications directories, never this machine's (foot and Spotify need
 # not be installed here).
 os.environ.update(env_en)
 t0 = time.monotonic(); rc = m.main(); elapsed = time.monotonic() - t0
 time.sleep(1.0)
+asked = [x for x in logged() if x.startswith("journalctl ")]
 print("loop", rc, elapsed < 2.0, sum(x.startswith("notify-send") for x in logged()))
+print("journal-matches", asked == ["journalctl -f -n 0 -o json MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1 MESSAGE_ID=d989611b15e44c9dbf31e3c81256e4ed MESSAGE_ID=fe6faa94e7774663a0da52717891d8ef"])
 PY
 decisions() { python3 -I "$tmp/test.py" "$root" "$tmp" "$1" "${2:-decisions}" 2>&1 || true; }
 out=$(python3 -I "$tmp/test.py" "$root" "$tmp" "$helper" all 2>&1) || { echo "$out"; echo "FAIL: the crash-watch test program ran"; exit 1; }
@@ -321,6 +410,14 @@ expect=(
   "no-tree [] 0 unknown" "tree gone" "flatpak-path True True ('org.f.App.desktop', 'Flat App')"
   "events-not-utf8 unknown" "events-no-value unknown" "events-blank-value unknown" "events-long empty" "events-oversized unknown"
   "events-late-garbage populated" "events-frozen-first populated" "events-directory unknown"
+  "mem oomd-gone ('Chromium', 'chromium.desktop', 'chromium.desktop')" "mem oomd-own-scope ('Chromium', 'chromium.desktop', 'chromium.desktop')"
+  "mem oomd-own-scope-fr ('Chromium fr', 'chromium.desktop', 'chromium.desktop')" "mem kernel-helper None"
+  "mem kernel-quit ('Chromium', 'chromium.desktop', 'chromium.desktop')" "mem kernel-gone-at-once ('Chromium', 'chromium.desktop', 'chromium.desktop')"
+  "mem flatpak ('My App', 'org.x.My-App.desktop', 'org.x.My-App.desktop')" "mem other-slice None" "mem other-slice-deep None" "mem no-tree None"
+  "mem forged-pid None" "mem forged-uid None" "mem forged-unit None" "mem forged-exe None"
+  "mem no-exe ('Chromium', 'chromium.desktop', 'chromium.desktop')" "mem no-manager None" "mem pid-superscript None" "mem system-field None"
+  "mem other-id None" "mem service None" "mem unit-slash None" "mem unit-odd None" "mem id-not-plain None" "mem unit-list None"
+  "mem-dedupe ['chromium.desktop']"
 )
 expect_owner=("owner (0, True) (0, False) (0, False) (0, False)")
 desc="a command run from a terminal (qml --version in foot, real dump 128224): the terminal's scope is populated, no notice"
@@ -391,8 +488,26 @@ desc="SS-05: with no notification server on the bus nothing is sent (no D-Bus ac
 check has "no-server 0 1 1"
 desc="a notify-send that cannot start is retried a bounded number of times, then the dedupe slot is freed"
 check has "send-fails 0 False"
-desc="the loop is not blocked by notices that wait for a click (3 s notify-send, two apps, junk lines: done in under 2 s, both shown)"
-check has "loop 1 True 2"
+desc="the loop is not blocked by notices that wait for a click (3 s notify-send, two crashes and a memory kill, junk lines: done in under 2 s, all shown)"
+check has "loop 1 True 3"
+desc="journalctl follows the core dumps and both of the manager's memory records (matches on one field are alternatives)"
+check has "journal-matches True"
+desc="memory (audit 1.3): an app scope oomd emptied (gone at once, or empty), or one the kernel's OOM killer emptied within the wait: one notice named by its entry; Chromium's own reverse-DNS scope finds chromium.desktop; a Flatpak scope too"
+check bash -c 'for c in "mem oomd-gone (" "mem oomd-own-scope (" "mem oomd-own-scope-fr ('"'"'Chromium fr'"'"'" "mem kernel-quit (" "mem kernel-gone-at-once (" "mem flatpak ('"'"'My App'"'"'"; do grep -qF "$c" <<<"$1" || exit 1; done' _ "$out"
+desc="memory: a helper killed by the kernel in a scope that stays populated gives no notice"
+check has "mem kernel-helper None"
+desc="memory: a scope under another slice, or no readable tree, gives no notice"
+check bash -c 'for c in other-slice other-slice-deep no-tree; do grep -qxF "mem $c None" <<<"$1" || exit 1; done' _ "$out"
+desc="memory: only the user's manager (the watcher's parent _PID, the user, user@UID.service, systemd's _EXE when recorded) is believed; a forged or unknown sender gives no notice"
+check bash -c 'for c in forged-pid forged-uid forged-unit forged-exe no-manager pid-superscript system-field other-id; do grep -qxF "mem $c None" <<<"$1" || exit 1; done' _ "$out"
+check has "mem no-exe ('Chromium', 'chromium.desktop', 'chromium.desktop')"
+desc="memory: a service, a unit name that is not a plain scope name, an id that is not a plain name: no notice"
+check bash -c 'for c in service unit-slash unit-odd id-not-plain unit-list; do grep -qxF "mem $c None" <<<"$1" || exit 1; done' _ "$out"
+desc="memory: a crash and a memory kill of one application share the dedupe window"
+check has "mem-dedupe ['chromium.desktop']"
+desc="memory: its own translated title and text, no signal, the same Reopen (fr, en)"
+check has "memory-fr 2 True True True True"
+check has "memory-en 1 True False"
 
 # Mutation tests: every mutant of a rule must make the decisions fail.
 mutate() { # name, text to replace, replacement, optional mode (decisions | owner)
@@ -450,6 +565,17 @@ scope-strict-decode|with open(base + "/cgroup.events", encoding="utf-8", errors=
 scope-no-oserror|    except (OSError, ValueError):|    except ValueError:
 scope-any-line|if len(words) >= 2 and words[0] == "populated":|if len(words) >= 2:
 scope-unbounded-read|for line in f.read(65536).splitlines():|for line in f.read().splitlines():
+memory-any-pid|number(entry.get("_PID")) == manager_pid|True
+memory-any-uid|and number(entry.get("_UID")) == uid and text_of|and text_of
+memory-any-unit|text_of(entry.get("_SYSTEMD_UNIT")) == "user@%d.service" % uid|True
+memory-any-exe|(exe == "" or exe in MANAGER_EXES)|True
+memory-no-manager-check|isinstance(manager_pid, int) and manager_pid > 1 and|True and
+memory-any-slice|if where is None or (where[0] and not where[1]):|if where is None:
+memory-app-slice-everywhere|(path + "/").startswith(top + "/app.slice/")|True
+memory-no-tree-is-gone|if not os.path.isfile(base + "/cgroup.controllers") or not os.path.isdir(base + top):|if False:
+memory-any-unit-name|parse_scope(unit) if re.fullmatch(r"[A-Za-z0-9:_.\\@-]{1,255}", unit) else None|parse_scope(unit)
+memory-any-id|not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,199}", parsed[1]) or|
+memory-no-reverse-dns|if found is None and cand.get("kind") == "memory" and "." in cand["appid"]:|if False:
 EOF
 
 exit $fail

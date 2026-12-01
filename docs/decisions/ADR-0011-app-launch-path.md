@@ -199,12 +199,12 @@ Decision: copy Gatekeeper, from "never run" to "run after consent".
 - Limits (said in the spec): the download mark is only as present as the browsers and Files make it; files fetched by other
   tools, extracted by other archive tools or copied from FAT volumes carry none.
 
-### Amendment 2026-11-30: what the launch path takes from the shell, helpers that outlive it (stability audit, bug 1 and G5)
+### Amendment 2026-11-30: what the launch path takes from the shell, helpers that outlive it, memory notices (stability audit, bug 1 and G5)
 Context: the stability audit of 2026-11-30 found that heavy applications started from the shell were killed without a word.
 The shell, a PipeWire client, got RLIMIT_RTTIME clamped to 200 ms (soft and hard) by `libpipewire-module-rt` through RTKit, and
 `uwsm-app --` runs the application in the shell's own process tree (the scope only moves it to another cgroup), so every
 application inherited that hard limit and was SIGKILLed when a realtime audio thread ran 200 ms (Chromium in a Meet call with
-screen sharing). Processes left in the shell's unit died with it.
+screen sharing). Processes left in the shell's unit died with it, and memory kills were never told.
 - The shell's unit selects a PipeWire client configuration without module-rt (`PIPEWIRE_CONFIG_NAME`, generated before each start
   by `packaging/bin/grassfield-pipewire-client`: links to the installed client.conf and its drop-ins, plus `module.rt = false`).
   That variable is the shell's alone: `AppLaunch.scopedArgv` is now `env -u PIPEWIRE_CONFIG_NAME uwsm-app -- <argv>` (`env`
@@ -231,8 +231,12 @@ screen sharing). Processes left in the shell's unit died with it.
   theme, GTK's portal routing, the dev isolation) would be lost; `grassfield-energy` (ADR-0048) manages app scopes only
   (`app-*.scope`), and the crash notices read scope names. The inherited realtime limit is removed at its source instead; the
   shell's `LimitCORE=0` is still inherited (ADR-0041 S2: to revisit together).
+- The crash notice also tells memory kills (`packaging/bin/grassfield-crash-watch` header): the user manager's own journal records
+  of a systemd-oomd kill (`SD_MESSAGE_UNIT_OOMD_KILL`) and of a kernel OOM kill (`SD_MESSAGE_UNIT_OUT_OF_MEMORY`) of an app scope,
+  believed only from the watcher's parent (the manager: `_PID`), "<App> was closed to free up memory", with the same rule (the
+  application quit), Reopen, dedupe window and hourly cap as a crash.
 Tests: `tests/unit/tst_applaunch.qml` (scopedArgv, helperScopeArgv), `tests/shell/pipewire_client_conf.sh` (the unit, the
-generator, PipeWire's own merge and a real client as oracle).
+generator, PipeWire's own merge and a real client as oracle), `tests/shell/crash_watch.sh` (memory notices, mutation-tested).
 Measured on the audit's RTKit bench (Quickshell 0.3.2, PipeWire 1.6.12, RTKit 0.14): a child started by `Quickshell.execDetached`
 had `RLIMIT_RTTIME` 200000/200000 and was SIGKILLed after a 300 ms realtime burst with client.conf; with the generated configuration
 the shell and the child have no limit, RTKit refuses the child realtime and it survives the burst.
