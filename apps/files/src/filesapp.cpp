@@ -4402,9 +4402,17 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
             m_progressTimer.start();
     });
     followAmounts(job, job);
-    // A paste is a job of its own that forwards no amounts (KIO::PasteJob): the copy or move it runs inside does.
-    if (!qobject_cast<KIO::CopyJob *>(job))
+    // A paste is a job of its own that forwards no amounts (KIO::PasteJob): the copy or move it runs inside does. PasteJob says
+    // when it starts that job (copyJobStarted), however late: looking for it for a while missed a copy that a busy machine
+    // started after two seconds, and its window then showed no amounts at all. A paste that is a rename, or of data, has none.
+    if (auto *paste = qobject_cast<KIO::PasteJob *>(job)) {
+        connect(paste, &KIO::PasteJob::copyJobStarted, this, [this, tracked = QPointer<KJob>(job)](KIO::CopyJob *copy) {
+            if (tracked && copy && m_progress.contains(tracked))
+                followAmounts(tracked, copy);
+        });
+    } else if (!qobject_cast<KIO::CopyJob *>(job)) {
         forwardSubjobAmounts(job, 40);
+    }
     connect(job, &QObject::destroyed, this, [this, job] {
         m_progress.remove(job);
         publishJobs();
