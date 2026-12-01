@@ -215,3 +215,41 @@ Consequences. A request in the first second after "started" still takes effect (
 5 s when the surface appears is dropped. Open until measured on the real session: the first-frame behaviour of windows built after the
 first frame (the nested proxy has no real display), the "usable" time (the nested entrance waits for icons, so it does not discriminate),
 and gate R1 on the unit.
+
+## Amendment 2 2026-12-01 (stability audit of 2026-11-30, 4.3; fix lane, delegated; owner informed)
+
+Changes the first amendment only: Search, Overview, Apps, the OSD window and the app switcher's window are no longer built right after
+"started" and kept for good. Each is built on its first use and destroyed, windows and content, 30 s after its last use
+(`shell/lib/SurfaceDemand.qml`: `wanted` from a request or while the surface is in use, back to false `lingerMs` after it left use;
+each LazyLoader's `activeAsync` follows it). Nothing else of the ADR changes; the exit cover and the capture toolbar are still built
+right after "started".
+
+Why. Built at the start and kept, they held about 130 MB of a 600 MB shell on one output, Apps 87 MB more from its first opening on
+(609 -> 729 MB after 40 openings), and the OSD window stayed mapped for good with its own graphics context; all of it in the session's
+slice, where systemd-oomd cannot take it back.
+
+What a request does now. `early` (shell.qml) already took requests made while a surface did not exist; a request now also builds the
+surface (`SurfaceDemand.want()`), and the replay performs it once built, with the same rules (the newest request wins, early or direct;
+dropped after `Tokens.deferredRequestMaxAgeMs`). When a loader destroys its surface, the surface's own IPC handler is switched off
+first and the forwarding handler of `shell.qml` answers for the target again (`early.built`): never two handlers for one target, and
+`Shortcuts.pick` takes the forwarding one. The Settings app's commands.json requests (`addItem`, `updateItem`, `removeItem`,
+`importFile`, `importResult`) build Search synchronously and are answered by its store (they answered "not-ready" before the first
+build). The OSD window is built on the first OSD event (`Osd.shown`) and shows it (`Osd.replay`); the app switcher's window is built
+when a switch starts (`switcher.active`), and until it exists the switcher does not wait for a closelayer of a surface that never
+mapped (`Switcher.surfaceBuilt`). A trackpad gesture over a surface that is not built opens it at its committed end, as the discrete
+gesture did (the follower exists once the surface does).
+
+Measured on the audit's bench (real shell and security process on headless sway, llvmpipe, session mode, one 1920x1080 output, with
+the Overview chrome unmapped while closed): idle 30 s after start 509 -> 481 MB (OSD window not built: 5 -> 4 render threads); a
+first opening after the linger: request to surface built 4 to 7 ms (Overview), 16 to 41 ms (Apps), 32 ms (Search); request to the
+Overview chrome's first frame 74 to 107 ms; built and opened 537 to 557 MB, 30 s after closing 439 to 448 MB (Apps no longer keeps
+its 87 MB). Search's script folder watcher (inotifywait) goes with it.
+
+Limits. The first opening after 30 s out of use pays the build: Apps' grid cell pool and ranking cache are warmed at the first idle
+moment after the build (A10, P4), so the first keystroke of that opening may cost more than the later ones. `GRASSFIELD_SURFACE_LINGER_MS`
+(dev only, ADR-0019) shortens the linger for the tests; `deferred status` (dev) also says which surfaces are wanted.
+
+Tests: `tests/shell/surface_demand/shell.qml` (headless: a real LazyLoader bound to SurfaceDemand: nothing built before the first
+use, a request builds it, destroyed after the linger and not before, kept while in use, the linger counted from the last use, built
+again after it); `tests/shell/deferred_early.sh` (nested, bare: `drained` now asks that every surface a request wanted is built, and
+case 7 checks the destruction after a 3 s linger and the rebuild on the next toggle; not run in the fix lane, no nested session).

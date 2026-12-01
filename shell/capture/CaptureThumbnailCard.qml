@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.services
 import "CaptureThumbs.js" as Thumbs
 
@@ -57,9 +58,9 @@ PanelWindow {
     // Whether the card is mapped. The screen is read from the model (card.screen), not from `win.screen`: the window's own screen
     // is bound to the card and is set again when the window is created, which made this binding depend on its own change.
     readonly property bool shown: win.controller.mapped && win.verified && win.pictureReady && win.card !== null && win.entry !== null && win.onScreen
-    readonly property bool onScreen: win.card !== null && Quickshell.screens.some(s => s.name === win.card.screen)
+    readonly property bool onScreen: win.card !== null && Screens.list.some(s => s.name === win.card.screen)
 
-    screen: win.card === null ? null : (Quickshell.screens.find(s => s.name === win.card.screen) ?? null)
+    screen: win.card === null ? null : (Screens.list.find(s => s.name === win.card.screen) ?? null)
     visible: win.shown
     anchors {
         bottom: true

@@ -130,7 +130,7 @@ TestCase {
         const body = capture.substring(capture.indexOf("function openOn("), capture.indexOf("\n    }\n", capture.indexOf("function openOn(")));
         verify(body.length > 0 && body.indexOf("hide()") < 0, "openOn never closes");
         verify(body.indexOf("if (open)\n            return;") >= 0, "an open toolbar is left as it is");
-        verify(capture.indexOf("screenName = ScreenChoice.pick(requestedScreen, Compositor.activeScreenName, Quickshell.screens.map(s => s.name));") >= 0,
+        verify(capture.indexOf("screenName = ScreenChoice.pick(requestedScreen, Compositor.activeScreenName, Screens.names);") >= 0,
             "the named display, else the active one");
         verify(capture.indexOf("requestedScreen = screen;\n        show();\n        requestedScreen = \"\";") >= 0, "through show(), the one opener");
         verify(capture.indexOf('if (SessionState.refuses("capture"))') >= 0, "never over the lock screen");

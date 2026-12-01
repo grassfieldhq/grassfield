@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.services
 
 // The exit cover (ADR-0040 ID-10, step 7): once Log Out, Restart or Shut Down has closed every window, the whole screen fades
@@ -75,7 +76,7 @@ Scope {
     }
 
     Variants {
-        model: root.shown ? Quickshell.screens : []
+        model: root.shown ? Screens.list : []
 
         // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
         // qmllint disable uncreatable-type

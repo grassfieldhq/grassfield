@@ -4,6 +4,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import qs.widgets
@@ -31,7 +32,7 @@ import "CenterLogic.js" as CenterLogic
 Variants {
     id: root
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type

@@ -3,7 +3,7 @@
 # A test client asks for attention by printing BEL after a delay (foot with `-o bell.urgent=yes`), while another window has the
 # focus; Hyprland then emits `urgent>>ADDRESS`, which the platform layer relays (Compositor.attention) to the Dock. Observed through
 # the shell log (`dock-attention:` lines, fixtures only), like dock-launch.sh's `lift` lines.
-#   bounce   the icon of the unfocused app hops repeatedly (lift lines: several hops, each about a third of the icon), the
+#   bounce   the icon of the unfocused app hops three times (Attention.HOPS; lift lines, each about a third of the icon), the
 #            focused app's icon does not; focusing a window of the app stops it (settled line, lift back to 0)
 #   focused  BEL from the window that has the focus: no bounce (nothing is logged as a bounce)
 #   autohide an auto-hidden Dock comes out for a moment (dock.attentionReveal) and hides again afterwards
@@ -90,7 +90,7 @@ if want bounce; then
   echo "$log" > "$out/bounce.log"
   grep -q "dock-attention: urgent .* bounce" <<<"$log"; check "bounce: Hyprland's urgent event reached the Dock and started a bounce" $?
   h=$(hops "$log")
-  [[ $h -ge 3 ]]; check "bounce: the icon hops again and again ($h hops in 8 s)" $?
+  [[ $h -ge 3 ]]; check "bounce: the icon hops (Attention.HOPS = 3; $h hops in 8 s)" $?
   p=$(peak "$log")
   awk -v p="$p" 'BEGIN {exit !(p > 8)}'; check "bounce: a hop rises ($p px)" $?
   keys=$(vs_ipc dock tiles)

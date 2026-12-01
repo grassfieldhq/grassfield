@@ -58,7 +58,7 @@ Singleton {
     }
 
     function screenByName(name: string): var {
-        for (const s of Quickshell.screens) {
+        for (const s of Screens.list) {
             if (s.name === name)
                 return s;
         }
@@ -157,7 +157,7 @@ Singleton {
         }
         placements = r.ok && text.trim() === "" ? Placements.firstRun() : r.state;
         loaded = true;
-        for (const screen of Quickshell.screens)
+        for (const screen of Screens.list)
             fitScreen(screen.name);
     }
 

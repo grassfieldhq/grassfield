@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.lib
 import qs.services
 import "CaptureThumbs.js" as Thumbs
 
@@ -78,7 +79,7 @@ Scope {
     // Each card's size and the room under it, by id, on whole device pixels of the display it is on.
     readonly property var entries: {
         const out = {};
-        for (const s of Quickshell.screens)
+        for (const s of Screens.list)
             for (const e of Thumbs.layout(root.cards, s.name, Object.assign({}, root.metrics, {
                     scale: s.devicePixelRatio
                 })))
@@ -220,7 +221,7 @@ Scope {
     }
 
     function takePending(): void {
-        const screens = Quickshell.screens.map(s => ({
+        const screens = Screens.list.map(s => ({
                     name: s.name,
                     x: s.x,
                     y: s.y,

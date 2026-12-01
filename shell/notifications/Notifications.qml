@@ -311,10 +311,10 @@ Singleton {
 
     // The screen the Notifications panel is on went away (a display unplugged): the panel moves to a live screen.
     Connections {
-        target: Quickshell
+        target: Screens
 
-        function onScreensChanged(): void {
-            root.centerScreen = ScreenChoice.replacement(root.centerScreen, Compositor.focusedScreenName, Quickshell.screens.map(s => s.name));
+        function onListChanged(): void {
+            root.centerScreen = ScreenChoice.replacement(root.centerScreen, Compositor.focusedScreenName, Screens.list.map(s => s.name));
         }
     }
 

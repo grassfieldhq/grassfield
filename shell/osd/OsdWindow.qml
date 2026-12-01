@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 
 // Volume/brightness OSD: a compact pill under the menu bar at the top-right (icon + level bar),
@@ -11,7 +12,7 @@ import qs.platform
 Variants {
     id: root
 
-    model: Quickshell.screens
+    model: Screens.list
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type
@@ -33,8 +34,9 @@ Variants {
         readonly property bool fullscreenHere: modelData !== null && Compositor.fullscreenOn(modelData.name, Compositor.topologyRevision)
 
         screen: modelData
-        // Mapped for good on the display the OSD shows on, empty and without input while hidden: the first key press after a
-        // hide only fades the pill in, it no longer maps a surface and waits for its first frame (as Overview's surface).
+        // Mapped on the display the OSD shows on, empty and without input while hidden, for as long as shell.qml keeps this window
+        // (30 s after the pill last hid, ADR-0056 amendment 2): a key press in a burst only fades the pill in, it does not map a
+        // surface and wait for its first frame; the first one after the 30 s builds the window again.
         visible: primary && (showing || !fullscreenHere)
         anchors {
             top: true

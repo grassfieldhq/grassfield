@@ -70,12 +70,12 @@ Singleton {
 
     // The displays the panel offers: Hyprland's names, as xdph reads them, and their logical sizes.
     function outputs(): var {
-        return Quickshell.screens.map(s => s.name);
+        return Screens.names;
     }
 
     function sizes(): var {
         const out = {};
-        for (const s of Quickshell.screens)
+        for (const s of Screens.list)
             out[s.name] = {
                 width: s.width,
                 height: s.height

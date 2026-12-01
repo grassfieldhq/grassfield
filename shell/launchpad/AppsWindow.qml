@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import "Model.js" as Model
@@ -26,7 +27,7 @@ Scope {
         id: win
 
         // The display Apps is on (the controller's), else the first one until it has chosen.
-        readonly property ShellScreen modelData: Quickshell.screens.find(s => s.name === root.controller.screenName) ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+        readonly property ShellScreen modelData: Screens.list.find(s => s.name === root.controller.screenName) ?? (Screens.list.length > 0 ? Screens.list[0] : null)
 
         readonly property bool shown: root.controller.open && root.controller.screenName === (modelData ? modelData.name : "")
         // 0 = hidden, 1 = fully shown (fade and slight scale; Reduce Motion: fade only). While a pinch drives Apps, the

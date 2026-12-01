@@ -21,9 +21,9 @@ TestCase {
     function test_menuBarDrawsTheBandFromTheStripAndItsTone() {
         const bar = source("shell/menubar/MenuBar.qml");
         // Judged on the wallpaper only when nothing lies under the bar (the full-screen and overlap fallback).
-        has(bar, "BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.screen.name) : null", "band range");
+        has(bar, "BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null", "band range");
         // The tone mapping and Reduce Transparency both live in the tested functions the bar must call.
-        has(bar, "Appearance.barBand(bandRange, BarTone.bandDarkOf(win.screen.name))", "band");
+        has(bar, "Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName))", "band");
         // The text, hover tint and tint of the band are the band's own, not the appearance's.
         has(bar, "Appearance.barForeground(showBackground, band, darkTone)", "foreground");
         has(bar, "barText: foreground.text", "band text");
@@ -43,7 +43,7 @@ TestCase {
     // lie below it; the bare-desktop rule stays for the glass that can lie over windows.
     function test_bandWithoutAMeasuredStripTakesTheWallpaperUnderTheBar() {
         const bar = source("shell/menubar/MenuBar.qml");
-        has(bar, "readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.screen.name, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null", "the strip");
+        has(bar, "readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.outputName, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null", "the strip");
         has(bar, 'readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.glassAlphaOver("menu", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)', "its alpha");
         const backdrop = source("shell/services/Backdrop.qml");
         has(backdrop, "return GlassTint.wallpaperUnder(root.wallpapers[output] ?? null, root.grids[output] ?? null, rect, Tokens.glassBackdropPad);", "the wallpaper, not the bare outputs");

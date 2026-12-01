@@ -95,7 +95,7 @@ Singleton {
         root.cancelInsert("the panel opened again");
         root.target = root.currentTarget();
         root.targetClosed = false;
-        const screens = Quickshell.screens.map(s => ({name: s.name, x: s.x, y: s.y, width: s.width, height: s.height}));
+        const screens = Screens.list.map(s => ({name: s.name, x: s.x, y: s.y, width: s.width, height: s.height}));
         const at = p ? Logic.pointerOn(screens, p.x, p.y) : null;
         if (at)
             Popups.open("emoji", at.name, at.x, at.y, "below", {flipY: at.y});

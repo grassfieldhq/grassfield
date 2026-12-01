@@ -69,7 +69,7 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
    `tests/unit/tst_brightnesslogic.qml` (the command's answer, the step, which display a key acts on, the queue, the bound).
 
 ### Surface (audit 2026-11-18)
-The pill's layer surface stays mapped on the display the OSD shows on, empty and without input while the pill is hidden (blur region off), so a key press after a hide only fades the pill in instead of mapping a surface and waiting for its first frame. It is unmapped while hidden on an output that shows a full-screen window: a mapped overlay surface, even an empty one, would keep the compositor from scanning that window out directly.
+The pill's layer surface stays mapped on the display the OSD shows on, empty and without input while the pill is hidden (blur region off), so a key press after a hide only fades the pill in instead of mapping a surface and waiting for its first frame, for 30 s after the pill last hid: the window is built on the first event and destroyed 30 s after the last one (ADR-0056 amendment 2, stability audit 2026-11-30 4.3; kept for good it held a graphics context and its buffers). It is unmapped while hidden on an output that shows a full-screen window: a mapped overlay surface, even an empty one, would keep the compositor from scanning that window out directly.
 
 ## Acceptance criteria
 | ID | Test | Level |
