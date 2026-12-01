@@ -293,7 +293,7 @@ Window {
     }
     property bool frontIsA: true
     property bool pagesStarted: false
-    readonly property Item pageItem: root.frontIsA ? pageA.item : pageB.item
+    readonly property Item pageItem: (root.frontIsA ? pageA.item : pageB.item) as Item
     // A new page is being built behind the one shown.
     readonly property bool pageLoading: (root.frontIsA ? pageB : pageA).status === Loader.Loading
 
@@ -660,12 +660,12 @@ Window {
                         // place in the window; it is read again when the row moves (scrolling, a group gap).
                         readonly property real pixelRatio: Math.max(1, glyph.Window.window ? glyph.Window.window.devicePixelRatio : Screen.devicePixelRatio)
                         readonly property point origin: {
-                            entry.y;
-                            entry.gap;
-                            list.contentY;
-                            list.y;
-                            list.x;
-                            search.height;
+                            void entry.y;
+                            void entry.gap;
+                            void list.contentY;
+                            void list.y;
+                            void list.x;
+                            void search.height;
                             return glyph.parent.mapToItem(null, 0, 0);
                         }
                         x: Math.round((glyph.origin.x + Tokens.spacingSm) * glyph.pixelRatio) / glyph.pixelRatio - glyph.origin.x

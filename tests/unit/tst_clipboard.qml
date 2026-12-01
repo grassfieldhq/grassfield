@@ -11,7 +11,7 @@ TestCase {
 
     readonly property string us: "\x1f"
 
-    function readRepo(path) {
+    function readRepo(path: string): string {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
         xhr.send();
@@ -73,7 +73,7 @@ TestCase {
         while ((m = re.exec(block)) !== null)
             fallback.push(m[1].replace(/\\(.)/g, "$1"));
         compare(fallback, protectedList, "privacy.lua's fallback is the file's list");
-        const outside = lua.slice(0, lua.indexOf("local FALLBACK = {")) + lua.slice(lua.indexOf("}\n", lua.indexOf("local FALLBACK = {")));
+        const outside = lua.slice(0, lua.indexOf("local FALLBACK = {")).concat(lua.slice(lua.indexOf("}\n", lua.indexOf("local FALLBACK = {"))));
         verify(outside.indexOf("nngceck") < 0 && outside.indexOf("onepassword") < 0, "no other copy in privacy.lua");
         const qml = readRepo("shell/services/Clipboard.qml");
         verify(qml.indexOf("path: Quickshell.shellPath(Logic.PROTECTED_FILE)") >= 0, "Clipboard.qml reads the same file");

@@ -18,7 +18,7 @@ Window {
     // The tests read them.
     readonly property alias searchField: search
     readonly property alias processList: processList
-    readonly property alias tabs: tabs
+    readonly property alias tabs: tabsControl
     readonly property alias summary: summary
     readonly property alias networkNote: networkNote
     readonly property alias stopButton: stopButton
@@ -31,7 +31,7 @@ Window {
     // than its room (UI audit 2026-11-05 U5); measured with the unfolded widths, so folding cannot unfold it again (as Files'
     // compactViews).
     readonly property bool compactToolbar: {
-        const trailing = actionGroup.width + tabs.implicitWidth + Tokens.activitySearchWidth + 2 * Tokens.windowItemsGap;
+        const trailing = actionGroup.width + tabsControl.implicitWidth + Tokens.activitySearchWidth + 2 * Tokens.windowItemsGap;
         const room = toolbar.width - toolbar.contentStart - Tokens.spacingSm - trailing - Tokens.windowItemsInset;
         return room < Math.min(titleText.implicitWidth, Tokens.activityToolbarTitleMinWidth);
     }
@@ -327,7 +327,7 @@ Window {
                 }
             },
             SegmentedControl {
-                id: tabs
+                id: tabsControl
                 objectName: "tabs"
                 visible: !root.compactToolbar
                 // A toolbar control as tall as the search field beside it (UI audit U19 follow-up: the library's 24-pt
@@ -353,7 +353,7 @@ Window {
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 // A toolbar control never takes the focus from the table (as ToolButton).
                 focusPolicy: Qt.NoFocus
-                model: tabs.model
+                model: tabsControl.model
                 value: root.backend.tab
                 accessibleName: qsTr("Resource")
                 onPicked: id => root.backend.tab = id
@@ -463,11 +463,11 @@ Window {
     Tooltip {
         id: toolbarTip
         objectName: "toolbarTip"
-        readonly property Item over: tabsHover.hovered ? tabs : tabsPopupHover.hovered && !tabsPopup.open ? tabsPopup : searchHover.hovered ? search : stopHover.hovered ? stopButton
+        readonly property Item over: tabsHover.hovered ? tabsControl : tabsPopupHover.hovered && !tabsPopup.open ? tabsPopup : searchHover.hovered ? search : stopHover.hovered ? stopButton
             : infoHover.hovered ? infoButton : moreHover.hovered ? moreButton : null
         readonly property point place: over ? over.mapToItem(root.contentItem, 0, over.height) : Qt.point(0, 0)
         // AM50: with another owner's process or the Kernel row selected, the Stop button says why it is off.
-        text: over === tabs || over === tabsPopup ? qsTr("Choose the resource the table shows") : over === search ? qsTr("Search processes by name, user, command or PID")
+        text: over === tabsControl || over === tabsPopup ? qsTr("Choose the resource the table shows") : over === search ? qsTr("Search processes by name, user, command or PID")
             : over === stopButton ? (root.backend.actions.refusal !== "" ? root.backend.actions.refusal : qsTr("Quit the selected processes"))
             : over === infoButton ? qsTr("Inspect the selected process")
             : over === moreButton ? qsTr("Act on the selected processes") : ""

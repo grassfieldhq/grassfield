@@ -66,7 +66,7 @@ TestCase {
     // `toplevel`: the memo has no transient parent (Main.qml's windows have none): a window with one reads as active while
     // its parent's family has the focus, so only a toplevel memo can be seen losing it.
     function makeMemo(props, toplevel) {
-        const backend = fakeBackend.createObject(testCase);
+        const backend = fakeBackend.createObject(testCase) as FakeMemosBackend;
         backend.stored = [{id: "a", color: "blue", html: "", width: 240, height: 200, collapsed: false, translucent: false}];
         backend.open(240, 200);
         const manager = fakeManager.createObject(testCase);
@@ -320,7 +320,7 @@ TestCase {
     // ---- Main.qml ----
 
     function makeMain(stored) {
-        const backend = fakeBackend.createObject(testCase);
+        const backend = fakeBackend.createObject(testCase) as FakeMemosBackend;
         backend.stored = stored;
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/memos/qml/Main.qml"));
         compare(comp.status, Component.Ready, comp.errorString());

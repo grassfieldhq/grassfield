@@ -8,7 +8,7 @@ import qs.security
 // the window underneath: this test window, whose field `under` has the keyboard whenever the panel does not (check of
 // c1ca44f, M1 and M2).
 Item {
-    id: top
+    id: hostItem
     width: 800
     height: 600
 
@@ -62,17 +62,17 @@ Item {
             SheetSession.starting = false;
             SheetSession.sleeping = false;
             under.text = "";
-            compare(top.agentC.status, Component.Ready, top.agentC.errorString());
-            ag = createTemporaryObject(top.agentC, top);
+            compare(hostItem.agentC.status, Component.Ready, hostItem.agentC.errorString());
+            ag = createTemporaryObject(hostItem.agentC, hostItem);
             verify(ag);
-            ag.sheet.underneath = top.Window.window;
-            top.Window.window.requestActivate();
+            ag.sheet.underneath = hostItem.Window.window;
+            hostItem.Window.window.requestActivate();
             under.forceActiveFocus();
             wait(20);
         }
 
         function mkflow(msg) {
-            return createTemporaryObject(flowC, top, {message: msg});
+            return createTemporaryObject(flowC, hostItem, {message: msg});
         }
         function find(item, pred) {
             if (!item)
@@ -178,7 +178,7 @@ Item {
             return [{tag: "isActive first", how: "isActive"}, {tag: "flow first", how: "flow"}, {tag: "flow destroyed", how: "destroy"}];
         }
         function test_04_endWhileTypingOwnField(d) {
-            const a = d.how === "destroy" ? flowC.createObject(top, {message: "A"}) : mkflow("A");
+            const a = d.how === "destroy" ? flowC.createObject(hostItem, {message: "A"}) : mkflow("A");
             ag.agentMock.isActive = true;
             ag.agentMock.flow = a;
             tryVerify(() => ag.sheet.mapped && field() && field().activeFocus, 1000, "A mapped with its field focused");
@@ -214,7 +214,7 @@ Item {
         // M2: B fails on its own while another surface has the keyboard; the sheet focuses its field after a failure.
         function test_03_failedWhileUnfocused() {
             const [a, b] = sinkB();
-            top.Window.window.requestActivate();
+            hostItem.Window.window.requestActivate();
             wait(20);
             b.authenticationFailed();
             ag.sheet.backing.requestActivate();

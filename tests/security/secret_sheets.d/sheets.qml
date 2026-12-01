@@ -8,7 +8,7 @@ import qs.security
 // mock polkit flows. Real key and mouse events. ADR-0035 D-9, master-prompt R12. Step 9c: NetworkManager's Wi-Fi alert. Step
 // 9e: KIO's server sheet. Step 10: BlueZ's pairing sheets.
 Item {
-    id: top
+    id: hostItem
     width: 800
     height: 600
 
@@ -71,12 +71,12 @@ Item {
             SheetSession.displaysOff = false;
             SheetSession.starting = false;
             SheetSession.sleeping = false;
-            compare(top.secretC.status, Component.Ready, top.secretC.errorString());
-            compare(top.polkitC.status, Component.Ready, top.polkitC.errorString());
-            rig = createTemporaryObject(rigC, top);
+            compare(hostItem.secretC.status, Component.Ready, hostItem.secretC.errorString());
+            compare(hostItem.polkitC.status, Component.Ready, hostItem.polkitC.errorString());
+            rig = createTemporaryObject(rigC, hostItem);
             verify(rig);
-            rig.polkit = top.polkitC.createObject(rig, {queue: rig.queue});
-            rig.secret = top.secretC.createObject(rig, {queue: rig.queue});
+            rig.polkit = hostItem.polkitC.createObject(rig, {queue: rig.queue});
+            rig.secret = hostItem.secretC.createObject(rig, {queue: rig.queue});
             verify(rig.secret && rig.polkit);
             client = rig.secret.clientMock;
             shownIds = [];
@@ -114,7 +114,7 @@ Item {
                 keyClick(c);
         }
         function polkitArrives(msg) {
-            const f = createTemporaryObject(flowC, top, {message: msg});
+            const f = createTemporaryObject(flowC, hostItem, {message: msg});
             rig.polkit.agentMock.isActive = true;
             rig.polkit.agentMock.flow = f;
             return f;
@@ -854,7 +854,7 @@ Item {
             const input = find(field, i => i.echoMode !== undefined);
             verify(input !== null);
             compare(input.echoMode, TextInput.Normal, "shown as typed");
-            const other = createTemporaryQmlObject("import QtQuick; TextInput { width: 100; height: 20; text: \"marker\" }", top);
+            const other = createTemporaryQmlObject("import QtQuick; TextInput { width: 100; height: 20; text: \"marker\" }", hostItem);
             other.selectAll();
             other.copy();
             field.forceActiveFocus();
@@ -995,11 +995,11 @@ Item {
             compare(named("secretCancel").width, sheet().width - 2 * sheet().pad, "Cancel alone fills the row");
             compare(named("secretPairingCode").text, "000042");
             compare(named("secretPairingProgress").text, "Digits typed on the device: 0 of 6");
-            const focused = top.Window.activeFocusItem;
+            const focused = hostItem.Window.activeFocusItem;
             const seen = shownIds.length;
             client.progress("p1", 3);
             compare(named("secretPairingProgress").text, "Digits typed on the device: 3 of 6");
-            compare(top.Window.activeFocusItem, focused, "the focus did not move");
+            compare(hostItem.Window.activeFocusItem, focused, "the focus did not move");
             compare(rig.secret.sheet.takesKeys, false, "the keyboard is not taken");
             compare(rig.secret.heldByLock, true);
             compare(rig.secret.userFocused, false);
