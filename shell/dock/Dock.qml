@@ -2607,8 +2607,10 @@ Scope {
                                         onDropped: drop => {
                                             drop.accept(Qt.MoveAction);
                                             const paths = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
+                                            // KIO's trash in a session (ADR-0022, as the desktop's Move to Trash: KIO keeps its
+                                            // record and tells the open Trash windows); gio trash on the isolated homes in dev.
                                             if (paths.length > 0)
-                                                Apps.runHelper(["gio", "trash", "--"].concat(paths)); // isolated trash in dev (ADR-0011)
+                                                Apps.runHelper((root.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
                                         }
                                     }
                                 }
