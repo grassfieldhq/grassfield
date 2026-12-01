@@ -70,14 +70,46 @@ function enableRequest(name, guarded) {
 
 // ---- Did the displays come back? (Hyprland's own `monitors` answer, Quickshell's lastIpcObject values) ----
 // What can be read there: the DPMS state Hyprland holds and the mode it set. A monitor whose DPMS commit failed (no CRTC, a
-// lost link) is listed on, at its size, and black: only the compositor can tell that one (frames presented), which this list
-// cannot; see shell/security/idle/DisplayCheck.qml.
+// rejected commit) is listed on, at its size, and black: only the compositor can tell that one, by the frames its output
+// presented. The Grassfield compositor plugin does (feature "monitor-presented", docs/specs/compositor.md "Monitor presented"):
+// PRESENTED_REQUEST on Hyprland's request socket answers, per monitor, whether its output presented a frame since its last
+// DPMS change, mode change or re-apply (presentedOf). Without the plugin, or with a plugin without that feature, Hyprland answers
+// "unknown request" and the list alone is judged; see shell/security/idle/DisplayCheck.qml.
 
-// The monitors of an answer that are enabled and did not come back: [{name, why}], why "off" (Hyprland holds it off) or
-// "no mode" (on without a mode: 0x0). An answer without a name, without a DPMS state or without numeric sizes (in flight) says
-// nothing, and a disabled monitor is not wanted on.
-function failing(monitors) {
+// What a check sends on Hyprland's request socket (`hyprctl -j grassfield-presented`).
+var PRESENTED_REQUEST = "j/grassfield-presented";
+
+// The answer to PRESENTED_REQUEST: {name: true | false} for the monitors the plugin named, or null when it is no such reply
+// (no plugin, a plugin without the feature: "unknown request"; a broken or foreign answer). A name that is not one, or a value
+// that is not a boolean, is left out: a monitor not named is judged by Hyprland's list alone.
+function presentedOf(reply) {
+    let doc = null;
+    try {
+        doc = JSON.parse(String(reply));
+    } catch (e) {
+        return null;
+    }
+    if (!doc || typeof doc !== "object" || doc.v !== "gfc/1" || doc.type !== "presented")
+        return null;
+    const named = doc.monitors;
+    if (!named || typeof named !== "object" || Array.isArray(named))
+        return null;
+    const out = {};
+    for (const name of Object.keys(named)) {
+        if (validName(name) && typeof named[name] === "boolean")
+            out[name] = named[name];
+    }
+    return out;
+}
+
+// The monitors of an answer that are enabled and did not come back: [{name, why}], why "off" (Hyprland holds it off),
+// "no mode" (on without a mode: 0x0) or "no frame" (on, at its size, but `presented`, presentedOf's answer of the same check,
+// says its output presented nothing since it was turned on: black). An answer without a name, without a DPMS state or without
+// numeric sizes (in flight) says nothing, and a disabled monitor is not wanted on. `presented` null or absent, or a monitor it
+// does not name: Hyprland's list alone.
+function failing(monitors, presented) {
     const list = Array.isArray(monitors) ? monitors : [];
+    const frames = presented && typeof presented === "object" && !Array.isArray(presented) ? presented : null;
     const out = [];
     for (const o of list) {
         if (!o || typeof o !== "object" || !validName(o.name) || o.disabled === true)
@@ -86,6 +118,8 @@ function failing(monitors) {
             out.push({name: o.name, why: "off"});
         else if (o.dpmsStatus === true && typeof o.width === "number" && typeof o.height === "number" && (o.width <= 0 || o.height <= 0))
             out.push({name: o.name, why: "no mode"});
+        else if (o.dpmsStatus === true && frames !== null && Object.prototype.hasOwnProperty.call(frames, o.name) && frames[o.name] === false)
+            out.push({name: o.name, why: "no frame"});
     }
     return out;
 }

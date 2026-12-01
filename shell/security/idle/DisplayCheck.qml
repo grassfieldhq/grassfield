@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland // layering-exception: ADR-0021 security
 import "IdleModel.js" as IdleModel
 import "../../lib/MonitorRecovery.js" as MonitorRecovery
@@ -14,11 +15,14 @@ import "../../lib/MonitorRecovery.js" as MonitorRecovery
 // plugin's forced re-apply, else a DPMS cycle of that monitor alone, never a dpms request that could reach every monitor), at
 // most IdleModel.WAKE_RECOVERIES times, each logged; then the check gives up, says so, and `unverified` lets the idle module
 // send its next "on" again instead of skipping it.
-// Limit: a monitor whose commit failed is still listed on, at its size (Hyprland's `monitors` answer has no word of frames
-// presented, and the plugin's frame probe records nothing while the session is locked, where nearly every wake happens). A
-// re-apply is a full modeset, a visible blink (the plugin's contract, docs/specs/compositor.md FR60), so it is never sent to a
-// display that came back, not even at a resume. The compositor would have to tell (a per-monitor "presented since its last
-// DPMS on"); until then the user's workaround stays a TTY switch and back.
+// A monitor whose commit failed is still listed on, at its size, and black. With the compositor plugin's feature
+// monitor-presented, the same check also asks the plugin (MonitorRecovery.PRESENTED_REQUEST on Hyprland's request socket, one
+// boolean per monitor, answered while the session is locked: docs/specs/compositor.md "Monitor presented") whether each output
+// presented a frame since its last DPMS change, mode change or re-apply; one listed on that presented nothing since is not back
+// ("no frame") and is re-applied like the others. Without that answer (no plugin, an older one: Hyprland answers "unknown
+// request"; no answer in time) or for a monitor it does not name, Hyprland's list alone is judged, as before. A re-apply is a
+// full modeset, a visible blink (docs/specs/compositor.md FR60), so it is never sent to a display that came back, not even at
+// a resume.
 // Display only: nothing here locks, unlocks or delays the lock; nothing is sent while the displays are meant off (`displaysOff`)
 // or a sleep is under way, so this never lights a display the idle module switched off.
 Scope {
@@ -38,6 +42,10 @@ Scope {
     // Answers to monitor queries seen (any monitor object updated), and that count when the check asked.
     property int answers: 0
     property int askedAt: 0
+    // The plugin's answer of the check under way (MonitorRecovery.presentedOf: {name: presented} or null), and the number of
+    // the latest question (an answer to an older one is dropped).
+    property var presented: null
+    property int presentedAsks: 0
     // Recovery is impossible without a Lua configuration (said once).
     property bool noLuaSaid: false
     readonly property bool checking: checkDelay.running || answerWait.running || cycleEnd.running
@@ -96,7 +104,25 @@ Scope {
         }
         root.askedAt = root.answers;
         Hyprland.refreshMonitors();
+        root.askPresented();
         answerWait.restart();
+    }
+
+    // The plugin's per-monitor "presented since" (feature monitor-presented), read from Hyprland's request socket of this
+    // session. No socket path, no answer within the check's wait, or any answer that is not the plugin's: null (the list
+    // alone).
+    function askPresented(): void {
+        root.presented = null;
+        root.presentedAsks++;
+        const path = Hyprland.requestSocketPath || "";
+        if (path !== "")
+            presentedQuery.createObject(root, {path: path, asked: root.presentedAsks});
+    }
+
+    // The answer to question `asked` ("" for none).
+    function takePresented(asked: int, reply: string): void {
+        if (asked === root.presentedAsks)
+            root.presented = MonitorRecovery.presentedOf(reply);
     }
 
     function evaluate(): void {
@@ -106,7 +132,7 @@ Scope {
             root.reason = "";
             return;
         }
-        const failing = MonitorRecovery.failing(Hyprland.monitors.values.map(m => m.lastIpcObject));
+        const failing = MonitorRecovery.failing(Hyprland.monitors.values.map(m => m.lastIpcObject), root.presented);
         const step = IdleModel.wakeCheckStep(failing.length, root.attempts, root.displaysOff, root.sleeping);
         if (step === "skip") {
             root.reason = "";
@@ -188,6 +214,59 @@ Scope {
         id: resumeLastCheck
         interval: IdleModel.RESUME_LAST_CHECK_MS
         onTriggered: root.verify("the resume", 1)
+    }
+
+    // One MonitorRecovery.PRESENTED_REQUEST and its whole answer, in-process (what shell/platform/HyprQuery.qml does for the shell;
+    // a security module imports no platform module, ADR-0021): it sends the request, adds the answer up until Hyprland closes the
+    // connection, hands it to takePresented once and destroys itself. An error, or no end within IdleModel.CHECK_ANSWER_MS,
+    // answers "" (the check judges Hyprland's list alone). The error is judged after Quickshell's own handler has returned
+    // (closing the socket from inside that signal crashed Quickshell 0.3.2, HyprQuery.qml).
+    Component {
+        id: presentedQuery
+
+        Socket {
+            id: query
+
+            // The question this answers (root.presentedAsks when it was asked).
+            property int asked: 0
+            property string reply: ""
+            property bool judged: false
+
+            function finish(ok: bool): void {
+                if (query.judged)
+                    return;
+                query.judged = true;
+                query.deadline.stop();
+                root.takePresented(query.asked, ok ? query.reply : "");
+                query.connected = false;
+                Qt.callLater(() => query.destroy());
+            }
+
+            parser: SplitParser {
+                splitMarker: ""
+                onRead: data => query.reply += data
+            }
+
+            onConnectedChanged: {
+                if (connected) {
+                    write(MonitorRecovery.PRESENTED_REQUEST);
+                    flush();
+                } else {
+                    query.finish(query.reply !== "");
+                }
+            }
+
+            readonly property Timer deadline: Timer {
+                interval: IdleModel.CHECK_ANSWER_MS
+                running: true
+                onTriggered: query.finish(false)
+            }
+
+            Component.onCompleted: {
+                query.error.connect(() => Qt.callLater(() => query.finish(false)));
+                query.connected = true;
+            }
+        }
     }
 
     // A display added (hot-plug, a resume): checked like a wake. Every answer to a monitor query counts (the lock asks every
