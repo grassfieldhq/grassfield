@@ -548,7 +548,9 @@ Scope {
             return;
         case "calc":
             hide();
-            Quickshell.execDetached(["wl-copy", "--", item.text]);
+            // wl-copy stays running to serve the copied text: in a scope of its own (a real session) it outlives a restart of
+            // the shell, which stops every process left in the shell's unit (the stability audit of 2026-11-30, G5).
+            Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", item.text], "Grassfield Search copy"));
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.

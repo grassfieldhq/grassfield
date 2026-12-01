@@ -35,6 +35,8 @@ desc="the generator is a packaged helper (packaging/bin goes to /usr/lib/grassfi
 check bash -c '[[ -x $1 ]] && grep -qF "find \"\$root/packaging/bin\" -maxdepth 1 -type f -exec install -m755 -t \"\$pkgdir/usr/lib/grassfield/\"" "$2"' _ "$gen" "$root/packaging/arch/PKGBUILD"
 desc="the apps the shell starts in a scope of their own never inherit PIPEWIRE_CONFIG_NAME (AppLaunch.js scopedArgv: env -u before uwsm-app)"
 check bash -c 'grep -qF "const SHELL_ONLY_ENV = [\"env\", \"-u\", \"PIPEWIRE_CONFIG_NAME\"];" "$1" && grep -qF "SHELL_ONLY_ENV.concat([\"uwsm-app\", \"--\"], a)" "$1"' _ "$root/shell/services/AppLaunch.js"
+desc="nor do the session helpers it starts in a scope of their own (AppLaunch.js helperScopeArgv: env -u before systemd-run)"
+check grep -qF 'SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope"' "$root/shell/services/AppLaunch.js"
 
 # ---- 2. the security process is no PipeWire client ----
 desc="grassfield-security.service carries the same PIPEWIRE_CONFIG_NAME and generates nothing (no ExecStartPre= of the generator)"

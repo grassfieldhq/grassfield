@@ -16,7 +16,7 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 ## Functional requirements
 1. S1 Open/close via IPC `search toggle` (bound to SUPER+SPACE) within 100 ms warm (P4).
 2. S2 App results ≤ 50 ms per keystroke on 300 desktop entries; fuzzy + prefix ranking, usage boost.
-3. S3 Calculator: arithmetic, parentheses, %, ^, constants; result copyable with Return (clipboard via wl-copy).
+3. S3 Calculator: arithmetic, parentheses, %, ^, constants; result copyable with Return (clipboard via wl-copy, in a transient scope of its own in a real session so that the copied text outlives a restart of the shell: `Apps.helperScoped`, ADR-0011 amendment 2026-11-30).
 4. S4 Units: length, mass, temperature, data sizes; currency excluded (needs network).
 5. S5 Files: query localsearch asynchronously (max 20 results, ≤ 300 ms on 100k files), cancel stale queries.
 6. S6 Keyboard: ↑/↓, Page Down/Page Up (Ctrl+↓/Ctrl+↑) between groups, Tab opens the Actions of the selected row (command-palette.md §3.3, ADR-0067 D-11; Tab moved between groups before palette P3c), Shift+Tab to the last filter chip, Return open, Ctrl+Return reveal in Files, Esc closes Actions, else clears, else closes.

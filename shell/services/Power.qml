@@ -22,13 +22,15 @@ Singleton {
 
     // Log out, restart and shut down first ask every application to close and wait for the ones that keep their window
     // open to save work (packaging/bin/grassfield-session-end, GF-025). The session only ends when all windows are gone,
-    // or when the user chooses "... Anyway" in the notice that names the applications still open.
+    // or when the user chooses "... Anyway" in the notice that names the applications still open. The helper waits up to its
+    // timeout for the apps: it runs in a scope of its own (Apps.helperScoped), so a restart of the shell meanwhile, which stops
+    // every process left in the shell's unit, never cancels the logout (the stability audit of 2026-11-30, G5).
     function endSession(action: string): void {
         if (dev) {
             console.warn("grassfield-shell: dev session, suppressed grassfield-session-end " + action);
             return;
         }
-        Quickshell.execDetached(["/usr/lib/grassfield/grassfield-session-end", action]);
+        Quickshell.execDetached(Apps.helperScoped(["/usr/lib/grassfield/grassfield-session-end", action], "Grassfield session end"));
     }
 
     function sleepNow(): void {

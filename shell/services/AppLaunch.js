@@ -67,6 +67,18 @@ function scopedArgv(argv, scoped) {
     return scoped && a.length > 0 ? SHELL_ONLY_ENV.concat(["uwsm-app", "--"], a) : a;
 }
 
+// argv of a session helper that must outlive a restart of the shell but is not an application (the text Search copies, which
+// wl-copy keeps serving; grassfield-session-end waiting for the apps to close): a transient scope of its own in the user
+// manager, `systemd-run --user --scope` as TerminalTheme runs its helper, named by `description` (never by its arguments: the
+// copied text stays out of the unit's name and the journal), less SHELL_ONLY_ENV. A process left in the shell's unit is
+// stopped with it (KillMode=control-group). `scoped` false (a dev session: nothing in the owner's user manager): argv unchanged.
+function helperScopeArgv(argv, description, scoped) {
+    const a = Array.from(argv || []);
+    if (!scoped || a.length === 0)
+        return a;
+    return SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--description=" + String(description || "Grassfield helper"), "--"], a);
+}
+
 // argv of a desktop entry or action `command` (QStringList): Exec field codes (%f %F %u %U %i %c %k and
 // the deprecated ones) are dropped, "%%" is a literal percent. [] when nothing is left.
 function stripFieldCodes(command) {

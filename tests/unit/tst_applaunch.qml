@@ -133,6 +133,26 @@ TestCase {
         compare(argv, ["foot"]);
     }
 
+    function test_helperScopeArgv() {
+        // A session helper that must outlive a restart of the shell (Search's wl-copy, grassfield-session-end; the stability audit
+        // of 2026-11-30, G5): a transient scope of the user manager, named by the description, never by the arguments (the copied
+        // text stays out of the unit's name and the journal), without the shell's PipeWire variable.
+        const scope = ["env", "-u", "PIPEWIRE_CONFIG_NAME", "systemd-run", "--user", "--scope", "--collect", "--quiet"];
+        compare(AppLaunch.helperScopeArgv(["wl-copy", "--", "42"], "Grassfield Search copy", true),
+                scope.concat(["--description=Grassfield Search copy", "--", "wl-copy", "--", "42"]));
+        compare(AppLaunch.helperScopeArgv(["/usr/lib/grassfield/grassfield-session-end", "logout"], "Grassfield session end", true),
+                scope.concat(["--description=Grassfield session end", "--", "/usr/lib/grassfield/grassfield-session-end", "logout"]));
+        // Text that looks like an option stays the helper's (after "--"); a missing description still names the unit.
+        compare(AppLaunch.helperScopeArgv(["wl-copy", "--", "--help"], "", true), scope.concat(["--description=Grassfield helper", "--", "wl-copy", "--", "--help"]));
+        // A dev session: unchanged (nothing in the owner's user manager); nothing to start: nothing added.
+        compare(AppLaunch.helperScopeArgv(["wl-copy", "--", "42"], "x", false), ["wl-copy", "--", "42"]);
+        compare(AppLaunch.helperScopeArgv([], "x", true), []);
+        compare(AppLaunch.helperScopeArgv(undefined, "x", true), []);
+        const argv = ["wl-copy"];
+        AppLaunch.helperScopeArgv(argv, "x", true);
+        compare(argv, ["wl-copy"]);
+    }
+
     function test_fieldCodesAreDropped() {
         compare(AppLaunch.stripFieldCodes(["chromium", "%U"]), ["chromium"]);
         compare(AppLaunch.stripFieldCodes(["foot", "--title", "%c", "%f"]), ["foot", "--title"]);
