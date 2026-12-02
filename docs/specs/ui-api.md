@@ -86,6 +86,8 @@ add TimeOfDay
 add SoundEffects
 add Glide
 add DisplayScope
+add HeadingFont
+add Heading
 ```
 
 ## Property changes of public types
@@ -94,6 +96,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-11-04 `SearchField.focusRing` (bool, default `true`): `false` draws no 3-px focus ring while the field has the focus,
   for a popover over a window that stays key (Emoji & Symbols, ADR-0045 OC-3). Existing users unchanged. Test:
   `tests/unit/tst_controlstext.qml` `test_searchFieldFocusRingOptOut`.
+
+- 2026-12-02 `Material.mistClass` (string, default `""`), `Material.mist`, `Material.grainShown`, `Material.windowOrigin` and
+  `Appearance.mistLevel`, `Appearance.mistClasses`, `Appearance.mistAlpha()`: Highland Mist (ADR-0068 lot 1; docs/specs/ui.md
+  "Highland Mist"). Existing users unchanged (`""` keeps the glass). Test: `tests/unit/tst_mist.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
