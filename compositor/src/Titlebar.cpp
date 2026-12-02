@@ -95,7 +95,9 @@ namespace {
     struct SPointerInput {
         SPointerGrab                      grab;
         gf::input::CPointerGestureTracker presses;
-        CGrassfieldTitlebar*              hovered = nullptr; // lights under the pointer (glyphs); checked with isLive
+        CGrassfieldTitlebar*              hovered = nullptr; // capsule under the pointer (the accent tint); checked with isLive
+        std::optional<tb::Button>         hoverButton;       // the button under the pointer in `hovered` (its disc)
+        bool                              zoomHolding = false; // a press that began on a zoom button goes on (the long press)
         PHLWINDOWREF                      activeWindow;      // last window reported active (its lights are coloured)
         gf::chrome::CRevealPresses        revealPresses;     // presses on a revealed full-screen titlebar (P6)
         gf::chrome::CHeldButtons          heldButtons;       // the buttons Hyprland holds, as the bus shows them (P6)
@@ -554,6 +556,11 @@ namespace {
         return drawnInPlace(under.window) && under.deco->buttonGroupContains(pos) ? under.deco : nullptr;
     }
 
+    // The capsule's metrics for the side the shell pushed (config controlsSide, R-4.1.5).
+    tb::Metrics barMetrics() {
+        return tb::Metrics{.rightSide = gf::state().controlsRight};
+    }
+
     uint64_t nowMs() {
         return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
     }
@@ -574,9 +581,7 @@ namespace {
         const auto light = CGrassfieldTitlebar::zoomLightOf(w);
         if (!light)
             return std::nullopt;
-        CBox hit = *light;
-        hit.expand(theme::kButtonHitSlop); // the click's own slop (core hitTest)
-        return hit.containsPoint(pos) ? std::optional{std::pair{w, *light}} : std::nullopt;
+        return light->containsPoint(pos) ? std::optional{std::pair{w, *light}} : std::nullopt;
     }
 
     // Posts what the hover tracker decided (event channel TileHover: the latest state wins).
@@ -648,7 +653,8 @@ namespace {
         const Vector2D pos = g_pInputManager->getMouseCoordsInternal();
         const auto     now = nowMs();
         std::optional<std::pair<PHLWINDOW, CBox>> at;
-        if (!g_pInputManager->hasHeldButtons())
+        // No button may be held, except the press that began on the zoom button (the long press, CHoverDwell::hold).
+        if (!g_pInputManager->hasHeldButtons() || input.zoomHolding)
             at = zoomLightAt(known ? *known : underPointer(pos), pos);
         if (!at && !input.zoomLightTracked)
             return;
@@ -678,14 +684,18 @@ namespace {
         input.zoomTimer->updateTimeout(std::chrono::milliseconds(ms));
     }
 
-    // Pointer motion: the glyphs follow the pointer onto and off the lights. Only the titlebars that change are damaged.
+    // Pointer motion: the capsule's tint and the disc of the button under the pointer follow it. Only the titlebars that change
+    // are damaged.
     void updateHover(const SUnderPointer& under) {
-        auto& input = pointerInput();
-        auto* now   = g_pInputManager ? titlebarHoveredAt(under, g_pInputManager->getMouseCoordsInternal()) : nullptr;
-        auto* was   = input.hovered;
-        if (now == was)
+        auto&      input  = pointerInput();
+        const auto pos    = g_pInputManager ? g_pInputManager->getMouseCoordsInternal() : Vector2D{};
+        auto*      now    = g_pInputManager ? titlebarHoveredAt(under, pos) : nullptr;
+        auto*      was    = input.hovered;
+        const auto button = now ? now->buttonAt(pos) : std::nullopt;
+        if (now == was && button == input.hoverButton)
             return;
-        input.hovered = now;
+        input.hovered     = now;
+        input.hoverButton = button;
         if (isLive(was))
             was->damageEntire();
         if (now)
@@ -813,15 +823,16 @@ std::optional<CBox> CGrassfieldTitlebar::zoomLightOf(const PHLWINDOW& w) {
     const auto* deco = of(w);
     if (deco && deco->barShown()) {
         const CBox bar   = deco->barBox();
-        const auto light = tb::buttonRect(tb::Button::Zoom);
+        const auto light = tb::buttonRect(tb::Button::Zoom, bar.w, barMetrics());
         return CBox{bar.x + light.x, bar.y + light.y, light.w, light.h};
     }
-    // TL24: a Grassfield app draws its lights itself at the tokens' places (ADR-0015 WindowControls), not in full screen.
+    // TL24: a Grassfield app draws its capsule itself at the tokens' places (ADR-0015 WindowControls), not in full screen, on
+    // the side the setting says.
     if (!gf::chrome::isClientChrome(w) || !gf::compat::appClass(w).starts_with("org.grassfield.") || fullscreenMode(w) == Fullscreen::FSMODE_FULLSCREEN)
         return std::nullopt;
     const auto  role    = gf::compat::xdgTag(w);
-    const auto  light   = tb::appZoomLight(role && *role == "info");
     const CBox  surface = w->getWindowMainSurfaceBox();
+    const auto  light   = tb::appZoomButton(role && *role == "info", gf::state().controlsRight, surface.w);
     return CBox{surface.x + light.x, surface.y + light.y, light.w, light.h};
 }
 
@@ -977,7 +988,14 @@ bool CGrassfieldTitlebar::buttonGroupContains(const Vector2D& pos) const {
     if (!barShown())
         return false;
     const CBox bar = barBox();
-    return tb::overButtonGroup(pos.x - bar.x, pos.y - bar.y, bar.w);
+    return tb::overButtonGroup(pos.x - bar.x, pos.y - bar.y, bar.w, barMetrics());
+}
+
+std::optional<tb::Button> CGrassfieldTitlebar::buttonAt(const Vector2D& pos) const {
+    if (!barShown())
+        return std::nullopt;
+    const CBox bar = barBox();
+    return tb::buttonForHit(tb::hitTest(pos.x - bar.x, pos.y - bar.y, bar.w, barMetrics()));
 }
 
 void CGrassfieldTitlebar::damageRevealed() {
@@ -1096,26 +1114,58 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     CBox rule{bar.x, bar.y + bar.h - theme::kTitlebarRuleWidth, bar.w, theme::kTitlebarRuleWidth};
     addRect(rule.scale(scale).round(), toColor(palette.rule, alpha), 0, power);
 
-    // Buttons (owner-drawn circles): coloured on the active window, grey on the others; coloured again with their glyphs
-    // while the pointer is over the group (macOS). On a full-screen window minimize stays grey (unavailable), and so does the
-    // zoom light of a window of fixed size that is neither zoomed nor in full screen (core lightAvailable).
     const bool active = Desktop::focusState() && Desktop::focusState()->window() == w;
     const bool fixed  = gf::tiler::fixedSize(w);
     const bool sized  = fullscreenMode(w) != Fullscreen::FSMODE_NONE;
-    for (const auto button : tb::kButtonOrder) {
-        const bool available = gf::chrome::lightAvailable(button, fullscreen, fixed, sized);
-        const auto r         = tb::buttonRect(button);
+    const auto metrics = barMetrics();
+
+    // The horizon line of the active window (cahier des charges R-4.1.8; docs/design-system.md, the horizon line): the accent's
+    // line colour along the top, clipped by the window's corners, the same as the apps' toolbar draws; none on the others. It
+    // never animates.
+    if (active) {
+        const double lineH = theme::tokens::kWindowActiveLineHeight;
+        const double inset = tb::horizonLineInset(rounding, lineH);
+        CBox         line{bar.x + inset, bar.y, std::max(0.0, bar.w - (2.0 * inset)), lineH};
+        addRect(line.scale(scale).round(), toColor(gf::state().accent.accentLine, alpha), 0, power);
+    }
+
+    // The capsule (cahier des charges R-4.1.1 to R-4.1.3, R-4.1.7; ui/Grassfield/Ui/WindowControls.qml draws the same): one
+    // group, monochrome at rest, the accent under the pointer, the button under the pointer filled (Terre for close), its
+    // symbols always shown. On a full-screen window minimize is unavailable, and so is the zoom button of a window of fixed
+    // size that is neither zoomed nor in full screen (core lightAvailable). Drawn as two opaque rounded rects, the edge and the
+    // fill inside it, their tints composited over the bar's opaque background (core capsuleLook).
+    const auto&        input = pointerInput();
+    tb::CapsuleState   capsuleState{.windowActive = active,
+                                    .hovered      = hovered,
+                                    .pressed      = input.grab.deco == this && input.grab.button.has_value(),
+                                    .under        = hovered && input.hovered == this ? input.hoverButton : std::nullopt,
+                                    .available    = {}};
+    for (size_t i = 0; i < tb::kButtonOrder.size(); ++i)
+        capsuleState.available[i] = gf::chrome::lightAvailable(tb::kButtonOrder[i], fullscreen, fixed, sized);
+    const auto look = tb::capsuleLook(capsuleState, palette.background, palette.ink, gf::state().accent, appearance);
+    {
+        const auto r     = tb::capsuleRect(bar.w, metrics);
+        CBox       outer{bar.x + r.x, bar.y + r.y, r.w, r.h};
+        outer.scale(scale).round();
+        addRect(outer, toColor(look.edge, alpha), static_cast<int>(std::round(outer.h / 2.0)), 2.F);
+        const double edgePx = std::max(1.0, static_cast<double>(std::round(scale))); // one device pixel at least
+        CBox         inner{outer.x + edgePx, outer.y + edgePx, outer.w - (2.0 * edgePx), outer.h - (2.0 * edgePx)};
+        addRect(inner, toColor(look.fill, alpha), static_cast<int>(std::round(inner.h / 2.0)), 2.F);
+    }
+    for (size_t i = 0; i < tb::kButtonOrder.size(); ++i) {
+        if (!look.disc[i])
+            continue;
+        const auto r = tb::buttonRect(tb::kButtonOrder[i], bar.w, metrics);
         CBox       box{bar.x + r.x, bar.y + r.y, r.w, r.h};
         box.scale(scale).round();
-        addRect(box, toColor(tb::lightColor(button, active && available, hovered && available, appearance), alpha), static_cast<int>(std::round(box.w / 2.0)), 2.F);
+        addRect(box, toColor(look.discColor[i], alpha), static_cast<int>(std::round(box.w / 2.0)), 2.F);
     }
-    if (hovered)
-        drawGlyphs(bar, scale, alpha, fullscreen, fixed, sized);
+    drawGlyphs(bar, scale, alpha, fullscreen, look);
 
     // Title, centered on the bar, never over the buttons. None on a window hidden from captures while this display is
     // captured (SEC-01): the bar lies outside Hyprland's black box and the title is the window's own text, so the bar is
     // blank in the capture, and on screen meanwhile (core/CapturePrivacy.hpp).
-    const int maxWidthPx = static_cast<int>(std::floor(tb::maxTitleWidth(bar.w) * scale));
+    const int maxWidthPx = static_cast<int>(std::floor(tb::maxTitleWidth(bar.w, barMetrics()) * scale));
     if (gf::compat::title(w).empty() || maxWidthPx <= 0 || !gf::capturePrivacy::mayDrawContent(w, monitor))
         return;
 
@@ -1157,7 +1207,7 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
 
     const double texW      = tex->m_size.x / scale;
     const double texH      = tex->m_size.y / scale;
-    const auto   placement = tb::placeTitle(bar.w, texW);
+    const auto   placement = tb::placeTitle(bar.w, texW, barMetrics());
     if (!placement.visible)
         return;
 
@@ -1168,34 +1218,36 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     gf::compat::addPassElement(makeUnique<CTexPassElement>(data));
 }
 
-void CGrassfieldTitlebar::drawGlyphs(const CBox& bar, float scale, float alpha, bool fullscreen, bool fixedSize, bool sized) {
+void CGrassfieldTitlebar::drawGlyphs(const CBox& bar, float scale, float alpha, bool fullscreen, const gf::titlebar::CapsuleLook& look) {
+    const auto metrics = barMetrics();
     for (size_t i = 0; i < tb::kButtonOrder.size(); ++i) {
         const auto button = tb::kButtonOrder[i];
-        if (!gf::chrome::lightAvailable(button, fullscreen, fixedSize, sized))
-            continue; // a disabled light shows no glyph (macOS)
-        const auto r      = tb::buttonRect(button);
+        const auto r      = tb::buttonRect(button, bar.w, metrics);
         CBox       box{bar.x + r.x, bar.y + r.y, r.w, r.h};
-        box.scale(scale).round(); // the light exactly as drawn above
+        box.scale(scale).round(); // the button exactly as drawn above
         const int sizePx = tb::glyphSizePx(static_cast<int>(std::lround(box.w)));
         if (sizePx <= 0)
             continue;
 
-        auto&      glyph  = m_glyphs[i];
-        const bool arrows = button == tb::Button::Zoom && gf::chrome::zoomGlyphIsArrows(altHeld(), fullscreen);
-        if (!glyph.texture || glyph.sizePx != sizePx || glyph.scale != scale || glyph.arrows != arrows) {
+        auto&       glyph  = m_glyphs[i];
+        const bool  arrows = button == tb::Button::Zoom && gf::chrome::zoomGlyphIsArrows(altHeld(), fullscreen);
+        const auto& color  = look.glyph[i];
+        const bool  sameColor = glyph.color.r == color.r && glyph.color.g == color.g && glyph.color.b == color.b && glyph.color.a == color.a;
+        if (!glyph.texture || glyph.sizePx != sizePx || glyph.scale != scale || glyph.arrows != arrows || !sameColor) {
             glyph = {};
-            auto pixels = tb::premultipliedBgra(tb::glyphMask(button, sizePx, theme::kGlyphStroke * theme::kButtonDiameter * scale, arrows), theme::kGlyphColor);
+            auto pixels = tb::premultipliedBgra(tb::glyphMask(button, sizePx, theme::kGlyphStroke * scale, arrows), color);
             if (pixels.empty())
                 continue;
             glyph.texture = g_pHyprRenderer->createTexture(DRM_FORMAT_ARGB8888, pixels.data(), static_cast<uint32_t>(sizePx) * 4U, Vector2D{static_cast<double>(sizePx), static_cast<double>(sizePx)});
             glyph.sizePx  = sizePx;
             glyph.scale   = scale;
             glyph.arrows  = arrows;
+            glyph.color   = color;
         }
         if (!glyph.texture || !glyph.texture->ok())
             continue;
 
-        // glyphSizePx keeps the light's parity: the glyph sits centred on whole pixels.
+        // glyphSizePx keeps the button's parity: the symbol sits centred on whole pixels.
         CTexPassElement::SRenderData data;
         data.tex = glyph.texture;
         data.box = CBox{box.x + std::floor((box.w - sizePx) / 2.0), box.y + std::floor((box.h - sizePx) / 2.0), static_cast<double>(sizePx), static_cast<double>(sizePx)};
@@ -1303,7 +1355,7 @@ bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::
         return false;
 
     const CBox bar = layoutBox();
-    const auto hit = tb::hitTest(coords.x - bar.x, coords.y - bar.y, bar.w);
+    const auto hit = tb::hitTest(coords.x - bar.x, coords.y - bar.y, bar.w, barMetrics());
     gf::logRequest(Log::DEBUG, "titlebar press at {:.1f},{:.1f} bar {:.1f},{:.1f} {:.0f}x{:.0f} -> {}", coords.x, coords.y, bar.x, bar.y, bar.w, bar.h, hitName(hit));
     if (hit == tb::HitTarget::None)
         return false;
@@ -1417,10 +1469,21 @@ void CGrassfieldTitlebar::onGlobalMouseButton(const IPointer::SButtonEvent& e) {
     gf::guarded("titlebar onGlobalMouseButton", [&] {
         auto& input = pointerInput();
         if (e.state == WL_POINTER_BUTTON_STATE_PRESSED) {
-            // TL22: a press ends the zoom light's hover (its click zooms the window) until the pointer leaves the light.
-            postHover(input.zoomHover.press(), nullptr, CBox{});
-            if (input.zoomTimer)
-                input.zoomTimer->updateTimeout(std::nullopt);
+            // TL22, R-4.1.3: a press on the zoom button the pointer rests on keeps the wait going (held that long, it opens the
+            // layout menu); any other press ends the hover until the pointer leaves the button (its click zooms the window).
+            const Vector2D pos    = g_pInputManager ? g_pInputManager->getMouseCoordsInternal() : Vector2D{};
+            const auto     onZoom = g_pInputManager && e.button == BTN_LEFT ? zoomLightAt(underPointer(pos), pos) : std::nullopt;
+            if (onZoom) {
+                postHover(input.zoomHover.hold(addressOf(onZoom->first)), nullptr, CBox{});
+                input.zoomHolding = true;
+                if (const auto wait = input.zoomHover.remaining(nowMs()))
+                    armZoomTimer(*wait);
+            } else {
+                postHover(input.zoomHover.press(), nullptr, CBox{});
+                input.zoomHolding = false;
+                if (input.zoomTimer)
+                    input.zoomTimer->updateTimeout(std::nullopt);
+            }
             // A press while a gesture is active: its release was lost (e.g. the pressing device went away)
             // or another button was pressed. End the gesture where it is; this press goes wherever
             // Hyprland sends it, and its release with it.
@@ -1455,6 +1518,11 @@ void CGrassfieldTitlebar::onGlobalMouseButton(const IPointer::SButtonEvent& e) {
         // went to it. Processed normally, an owned release is consumed by a titlebar under the pointer
         // (onInputOnDeco); elsewhere it reaches the seat, which drops it for a client that never got the
         // press (CWLPointerResource::sendButton).
+        // The long press on a zoom button ends: released before the layout menu opened, it was a click (R-4.1.3).
+        if (input.zoomHolding) {
+            input.zoomHolding = false;
+            input.zoomHover.release();
+        }
         const auto release = input.presses.onRelease(e.button);
         if (!release.owned || !release.endsGesture)
             return; // a client's press (or an immediate action): nothing to finish here
@@ -1466,8 +1534,11 @@ void CGrassfieldTitlebar::onGlobalMouseButton(const IPointer::SButtonEvent& e) {
 void CGrassfieldTitlebar::releaseLight(CGrassfieldTitlebar* deco, tb::Button button, const Vector2D& at) {
     if (!deco)
         return;
+    // A long press on zoom opened the layout menu (R-4.1.3): its release zooms nothing.
+    if (button == tb::Button::Zoom && pointerInput().zoomHover.openedByHold())
+        return;
     const CBox bar = deco->layoutBox();
-    if (tb::buttonForHit(tb::hitTest(at.x - bar.x, at.y - bar.y, bar.w)) == button)
+    if (tb::buttonForHit(tb::hitTest(at.x - bar.x, at.y - bar.y, bar.w, barMetrics())) == button)
         deco->activate(button);
 }
 
@@ -1827,7 +1898,7 @@ bool CGrassfieldTitlebar::onRevealedBarButton(const IPointer::SButtonEvent& e) {
             if (e.button == BTN_LEFT && light && isLive(armed) && armed->m_revealed && armed->revealable() && g_pInputManager) {
                 const auto pos    = g_pInputManager->getMouseCoordsInternal();
                 const CBox bar    = armed->revealBox();
-                const bool overIt = tb::buttonForHit(tb::hitTest(pos.x - bar.x, pos.y - bar.y, bar.w)) == light;
+                const bool overIt = tb::buttonForHit(tb::hitTest(pos.x - bar.x, pos.y - bar.y, bar.w, barMetrics())) == light;
                 gf::logRequest(Log::INFO, "revealed titlebar: release {}", overIt ? "on the light: it acts" : "away from the light: nothing");
                 if (overIt)
                     armed->activate(*light);
@@ -1887,7 +1958,7 @@ bool CGrassfieldTitlebar::onRevealedBarButton(const IPointer::SButtonEvent& e) {
         if (e.button != BTN_LEFT || !w)
             return; // other buttons do nothing on the bar
         const CBox bar = deco->revealBox();
-        const auto hit = tb::hitTest(pos.x - bar.x, pos.y - bar.y, bar.w);
+        const auto hit = tb::hitTest(pos.x - bar.x, pos.y - bar.y, bar.w, barMetrics());
         gf::logRequest(Log::INFO, "revealed titlebar: a press taken -> {}", hitName(hit));
         focusAndRaise(w);
         const auto target        = w->layoutTarget();

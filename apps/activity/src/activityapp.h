@@ -42,6 +42,8 @@ class ActivityApp : public QObject
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
     // The top-level density setting: comfort, compact or dense (apps/density.h; cahier des charges R-5.4).
     Q_PROPERTY(QString density READ density NOTIFY appearanceChanged)
+    // windows.controlsSide: "left" or "right", the side of the capsule (apps/controlsside.h; cahier des charges R-4.1.5).
+    Q_PROPERTY(QString controlsSide READ controlsSide NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
     Q_PROPERTY(QString titlebarDoubleClick READ titlebarDoubleClick NOTIFY appearanceChanged)
@@ -105,6 +107,7 @@ public:
     bool increaseContrast() const { return m_increaseContrast; }
     qreal textScale() const { return m_textScale; }
     QString density() const { return m_density; }
+    QString controlsSide() const { return m_controlsSide; }
     QString accentColor() const { return m_accentColor; }
     QString accentHighlight() const { return m_accentHighlight; }
     QString titlebarDoubleClick() const { return m_titlebarDoubleClick; }
@@ -268,6 +271,7 @@ private:
     bool m_dark = true, m_reduceMotion = false, m_increaseContrast = false, m_canMinimize = true;
     qreal m_textScale = 1;
     QString m_density = QStringLiteral("comfort");
+    QString m_controlsSide = QStringLiteral("left");
     QString m_accentColor = QStringLiteral("multicolor"), m_accentHighlight = QStringLiteral("automatic");
     QString m_titlebarDoubleClick = QStringLiteral("zoom"), m_shortcutStyle;
     QLocale m_formats;

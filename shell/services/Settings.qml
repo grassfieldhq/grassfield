@@ -142,6 +142,7 @@ Singleton {
     readonly property var notificationsAppStyles: store.notificationsAppStyles
     readonly property string notificationsHistory: store.notificationsHistory
     readonly property string titlebarDoubleClick: store.titlebarDoubleClick
+    readonly property string controlsSide: store.controlsSide
     readonly property bool windowsTilingEdges: store.windowsTilingEdges
     readonly property bool windowsTilingMenuBar: store.windowsTilingMenuBar
     readonly property bool windowsTilingOptionDrag: store.windowsTilingOptionDrag

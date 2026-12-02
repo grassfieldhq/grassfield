@@ -59,6 +59,12 @@ QtObject {
             property: "density"
             value: root.config.value("density")
         },
+        // The side of the capsule (windows.controlsSide; cahier des charges R-4.1.5).
+        Binding {
+            target: Appearance
+            property: "controlsSide"
+            value: root.config.value("windows.controlsSide")
+        },
         Binding {
             target: Appearance
             property: "accentSetting"

@@ -21,7 +21,10 @@ UI = pathlib.Path(__file__).resolve().parent.parent
 SRC = UI / "tokens" / "tokens.json"
 DST = UI / "Grassfield" / "Ui" / "Tokens.qml"
 PLUGIN_DST = UI.parent / "compositor" / "src" / "core" / "ThemeTokens.hpp"
-PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the lights the apps draw (ADR-0015 P7); tiling: ADR-0036
+PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the capsule the apps draw (ADR-0015 P7, R-4.1.6); tiling: ADR-0036
+# Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp).
+PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDuration", "motion.reducedMax", "motion.curveEnter",
+                 "motion.curveExit")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
 
 
@@ -121,7 +124,8 @@ def generate(data):
 
 def cpp_constant(group, name, value):
     """One C++ constant of a plugin token: kGroupName, int / double / 0xRRGGBB colour, a list of equal-length integer lists
-    (the tiling zones, `int k[][N]`) or a list of strings (`std::string_view k[]`)."""
+    (the tiling zones, `int k[][N]`), a list of numbers (a curve's control points, `double k[]`) or a list of strings
+    (`std::string_view k[]`)."""
     ident = "k" + camel(group, name)[:1].upper() + camel(group, name)[1:]
     if isinstance(value, list) and value and all(isinstance(row, list) and row and all(type(n) is int for n in row) for row in value):
         width = len(value[0])
@@ -129,6 +133,9 @@ def cpp_constant(group, name, value):
             raise SystemExit(f"tokens.json: {group}.{name}: the integer lists of a plugin token have one length")
         rows = ", ".join("{" + ", ".join(str(n) for n in row) + "}" for row in value)
         return f"inline constexpr int {ident}[][{width}] = {{{rows}}};"
+    if isinstance(value, list) and value and all(type(n) in (int, float) for n in value):
+        items = ", ".join(repr(float(n)) for n in value)
+        return f"inline constexpr double {ident}[] = {{{items}}};"
     if isinstance(value, list) and value and all(isinstance(text, str) and re.fullmatch(r"[a-z0-9-]+", text) for text in value):
         items = ", ".join(json.dumps(text) for text in value)
         return f"inline constexpr std::string_view {ident}[] = {{{items}}};"
@@ -140,7 +147,7 @@ def cpp_constant(group, name, value):
         return f"inline constexpr double {ident} = {value!r};"
     if isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
         return f"inline constexpr uint32_t {ident} = 0x{value[1:].upper()};"
-    raise SystemExit(f"tokens.json: {group}.{name}: a plugin token is a number, a #rrggbb colour, a list of integer lists or a list of ids")
+    raise SystemExit(f"tokens.json: {group}.{name}: a plugin token is a number, a #rrggbb colour, a list of integer lists, a list of numbers or a list of ids")
 
 
 def generate_plugin(data):
@@ -164,6 +171,13 @@ def generate_plugin(data):
                 raise SystemExit(f"tokens.json: {group}.{name} is not a {{value, source}} leaf")
             out.append(f"    // {leaf['source']}")
             out.append(f"    {cpp_constant(group, name, leaf['value'])}")
+    for path in PLUGIN_TOKENS:
+        group, name = path.split(".")
+        leaf = data.get(group, {}).get(name)
+        if not is_leaf(leaf):
+            raise SystemExit(f"tokens.json: plugin token {path} is missing")
+        out.append(f"    // {leaf['source']}")
+        out.append(f"    {cpp_constant(group, name, leaf['value'])}")
     out.append("} // namespace gf::theme::tokens")
     return "\n".join(out) + "\n"
 

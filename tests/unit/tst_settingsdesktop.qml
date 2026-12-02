@@ -150,6 +150,12 @@ TestCase {
         compare(last(t.store), {"dock.position": "left"});
         named(t.page.contentItem, "Minimized window animation").picked("shrink");
         compare(last(t.store), {"dock.minimizeEffect": "shrink"});
+        // The side of the capsule (cahier des charges R-4.1.5): left by default, right as a choice.
+        const side = named(t.page.contentItem, "Window controls");
+        verify(side);
+        compare(side.value, "left");
+        side.picked("right");
+        compare(last(t.store), {"windows.controlsSide": "right"});
         named(t.page.contentItem, "Window title bar double-click action").picked("minimize");
         compare(last(t.store), {"windows.titlebarDoubleClick": "minimize"});
         const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];

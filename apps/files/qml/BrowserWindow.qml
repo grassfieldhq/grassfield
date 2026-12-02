@@ -39,14 +39,14 @@ Window {
         if (searchCapsule.expanded)
             return true;
         const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + (browserWin.shareShown ? shareButton.width : 0) + tagsButton.width + actionButton.width + searchCapsule.width + 4 * Tokens.spacingSm;
-        const room = toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - trailing - Tokens.windowItemsInset;
+        const room = toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - trailing - toolbar.contentEnd;
         return room < Math.min(titleMetrics.advanceWidth, Tokens.filesToolbarTitleMinWidth);
     }
     // The room the open search field and the title share right of back and forward (the view switcher folded), with Tags and
     // Action or without them (UI audit 2026-11-05 U11).
     function searchRoom(withTags: bool): real {
         const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? (browserWin.shareShown ? 3 : 2) * Tokens.toolbarCapsule + Tokens.spacingSm : 0);
-        return toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - others - Tokens.windowItemsInset;
+        return toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - others - toolbar.contentEnd;
     }
     // The title's room beside a search's field while there is room for both.
     readonly property real searchTitleRoom: Math.min(titleMetrics.advanceWidth, Math.max(Tokens.filesToolbarTitleMinWidth, toolbar.width / 3))
@@ -787,11 +787,13 @@ Window {
         topInset: sidebarToolbar.height
     }
 
-    // The window lights in the corner of the sidebar (ADR-0015); the toolbar over the content holds the title.
+    // The capsule in the corner of the sidebar when it sits on the left (ADR-0015; cahier des charges R-4.1.5); the toolbar over
+    // the content holds the title, and the capsule when it sits on the right.
     UnifiedToolbar {
         id: sidebarToolbar
         z: 2
         visible: sidebar.visible
+        edges: "left"
         width: sidebar.width
         window: browserWin
         showTitle: false
@@ -813,7 +815,7 @@ Window {
             z: 1
             width: parent.width
             window: browserWin
-            showControls: !sidebar.visible
+            edges: sidebar.visible ? "right" : "both"
             title: browserWin.title
             doubleClickAction: browserWin.app.titlebarDoubleClick
             canMinimize: browserWin.app.canMinimize

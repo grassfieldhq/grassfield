@@ -3595,42 +3595,18 @@ QtObject {
     // ADR-0040 ID-2 (P-1 one ground): the default artwork's ground (Artwork.ground of the dark Grassfield evening, held equal by tests/unit/tst_artwork.qml), the session's Hyprland background_color of config/hypr/grassfield/looknfeel.lua (held equal by tests/unit/tst_sessionexit.qml); the shell replaces it with the shown wallpaper's (shell/services/Ground.qml) and falls back to it
     readonly property string sessionGround: "#2F6D5F"
 
-    // ADR-0015 / f1-reference-gaps.md:102: traffic-light diameter, 14 pt; the compositor plugin's kButtonDiameter must equal it
-    readonly property int windowLightDiameter: 14
-    // ADR-0015 / f1-reference-gaps.md:103: gap between two light edges (pitch 23); plugin kButtonSpacing
-    readonly property int windowLightGap: 9
     // ADR-0015 / f1-reference-gaps.md:107: unified toolbar row, 52 pt, holds the lights and the toolbar items
     readonly property int windowUnifiedHeight: 52
-    // centre of the first light in a unified toolbar window, from the window's top-left corner (x and y): macOS 27 measures (26.0, 25.5-25.75), macOS 26 25.75 (f1-reference-gaps.md:106); 26 puts the 14-pt discs on whole pixels at every scale; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0015
-    readonly property int windowUnifiedLightCentre: 26
     // ADR-0015: titlebar-only style, the plugin's kTitlebarHeight (32); also overview.windowTitlebarHeight
     readonly property int windowTitlebarHeight: 32
-    // ADR-0015: titlebar style, left edge to the first light's edge (plugin kButtonInsetLeft); the centre is then at (16, 16)
-    readonly property int windowTitlebarLightInset: 9
-    // plugin kButtonHitSlop = diameter / 6: extra hit radius around a light, the gaps between lights stay drag area [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
-    readonly property real windowLightHitSlop: 2.3333
     // plugin kTitlePadding: least gap between the lights and the title [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
     readonly property int windowTitleGap: 8
-    // plugin kGlyphRatio, measured on the 2x reference: glyph box side over light diameter [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
-    readonly property real windowGlyphRatio: 0.55
-    // plugin kGlyphStroke, measured: stroke width over light diameter [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
-    readonly property real windowGlyphStroke: 0.12
-    // plugin kGlyphColor alpha: the glyph darkens the light under it by this much, 0.62 so that it holds 3:1 on each vivid light (3.3:1 on the close light; was 0.5, 2.64:1) [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
-    readonly property real windowGlyphOpacity: 0.62
-    // plugin kCloseColor: own value, not copied: crimson: hue 8 degrees toward rose and lightness lowered from the measured #FF5C60; dE 9.1 from the nearest of the 62 listed macOS colours (the earlier own #E5534B was 7.9 from #FF5F57). Vivid as the macOS lights (similar saturation and lightness): no text sits on a light, and the hover glyph holds 3:1 on each (window.glyphOpacity). A2 leaves it vivid. Validated by the owner on 2026-11-03 (ADR-0003, visual-review E18) [ref: docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E18. Titlebars and traffic lights; docs/audits/refinement-2026-11-02.md § 05-windows-getinfo-titlebar, 06-windows-inactive, 07-windows-under-menubar; ADR-0024 amendment 2026-11-03]
-    readonly property string windowCloseColor: "#E83A52"
-    // plugin kMinimizeColor: own value, not copied: lemon-gold: hue 4 degrees toward green and lightness -4 from the measured #FAC800; dE 9.5 from the nearest of the 62 listed macOS colours. Vivid as the macOS lights (similar saturation and lightness): no text sits on a light, and the hover glyph holds 3:1 on each (window.glyphOpacity). A2 leaves it vivid. Validated by the owner on 2026-11-03 (ADR-0003, visual-review E18) [ref: docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E18. Titlebars and traffic lights; docs/audits/refinement-2026-11-02.md § 05-windows-getinfo-titlebar, 06-windows-inactive, 07-windows-under-menubar; ADR-0024 amendment 2026-11-03]
-    readonly property string windowMinimizeColor: "#E6C619"
-    // plugin kZoomColor: own value, not copied: emerald: hue 22 degrees toward teal from the measured #35C759; dE 12.9 from the nearest of the 62 listed macOS colours. Vivid as the macOS lights (similar saturation and lightness): no text sits on a light, and the hover glyph holds 3:1 on each (window.glyphOpacity). A2 leaves it vivid. Validated by the owner on 2026-11-03 (ADR-0003, visual-review E18) [ref: docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E18. Titlebars and traffic lights; docs/audits/refinement-2026-11-02.md § 05-windows-getinfo-titlebar, 06-windows-inactive, 07-windows-under-menubar; ADR-0024 amendment 2026-11-03]
-    readonly property string windowZoomColor: "#2DC47A"
-    // plugin titlebarPalette(Dark).inactiveLight: grey light of an inactive window, dark appearance; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #5A5A5E at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
-    readonly property string windowInactiveLightDark: "#5C5A56"
-    // plugin titlebarPalette(Light).inactiveLight: grey light of an inactive window, light appearance; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #D1D1D3 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
-    readonly property string windowInactiveLightLight: "#D4D1CC"
-    // estimate: hairline around a light (darkening, drawn in the glyph colour), keeps the grey light visible on a same-grey toolbar
-    readonly property real windowLightBorderOpacity: 0.18
-    // estimate: a pressed light darkens by this much
-    readonly property real windowPressedOpacity: 0.2
+    // R-4.1.3, Q-10: Terre, close on hover, white glyph 6.1:1 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string windowCloseColor: "#9B4A35"
+    // R-4.1.3: accent tint of the capsule on hover [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string windowMinimizeColor: "#27723F"
+    // R-4.1.3: accent tint of the capsule on hover [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string windowZoomColor: "#27723F"
     // ADR-0015 / f1-reference-gaps.md:109: toolbar window title, about 15 pt bold
     readonly property int windowTitleSize: Math.round(15 * Appearance.textScale)
     // estimate: gap between toolbar items and groups
@@ -3717,6 +3693,12 @@ QtObject {
     readonly property int windowCapsuleMenuDelayMs: 450
     // R-4.1.8: horizon line on the top edge of the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int windowActiveLineHeight: 2
+    // R-4.1.3, Q-10: the white symbol of the close button over Terre on hover (6.1:1) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string windowCapsuleCloseGlyph: "#FFFFFF"
+    // R-4.1.3, R-4.1.5: the capsule's distance from the window's side in the 52 px toolbar row, the same as from its top and bottom ((52 - 26) / 2); the cahier is silent on it, the design system gives the row and the capsule [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleInsetUnified: 13
+    // R-4.1.3, R-4.1.6: the capsule's distance from the window's side in the 32 px titlebar row (3 px above and below): 17 - 13, so its end is concentric with the window's corner (radius 17) and stays inside it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleInsetTitlebar: 4
     // R-4.1.8: active window shadow [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int windowShadowActiveBlur: 60
     // R-4.1.8: active window shadow [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -3794,10 +3776,6 @@ QtObject {
     readonly property string titlebarTitleLight: "#2A2824"
     // estimate: the title a little softer than full ink, both appearances [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
     readonly property real titlebarTitleOpacity: 0.85
-    // the three lights of an inactive window, dark appearance: one step above its bar (macOS greys them); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #5A5A5E at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
-    readonly property string titlebarInactiveButtonDark: "#5C5A56"
-    // the same, light appearance: the light-appearance reference samples about #D4D4D4 on a white bar; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #D1D1D3 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
-    readonly property string titlebarInactiveButtonLight: "#D4D1CC"
     // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string titlebarPreviewTintDark: "#17221C"
     // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

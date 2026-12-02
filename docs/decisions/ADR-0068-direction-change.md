@@ -261,6 +261,9 @@ candidates continue on the beta channel meanwhile (rc10 onward).
      floor). P3 and the grain's per-frame budget are **not verified**: they need a session on a GPU (`just gate-frames`).
 2. The capsule window controls in apps and in the plugin titlebar, with the tiling menu; the active window's horizon line
    (Q-20); minimize without Genie (the fold).
+   **Built** (2026-12-02): the capsule in the apps, the plugin's titlebar and the GTK themes, its side as a setting; the layout
+   menu (450 ms hover or long press, with Floating and Send to Desktop); the horizon line; the fold. Not verified: the nested
+   scenarios and captures of a live session (no Hyprland session in the integrator's container).
 3. The Dock: the "Ligne d'horizon" (default) and "Étagère en Brume" forms, the "Dock form" setting, line indicators,
    no magnification, bounce, attention hop, poof or fan, folder panel. Early D1b at the end of the lot, on both forms.
 4. Proportions and Mist on every surface: shadows, menus, sidebars, toolbars, fontconfig aliases removed, Hyprland shadow

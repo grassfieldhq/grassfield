@@ -9,13 +9,15 @@
 # Usage: . "$root/tests/compositor/titlebar_geometry.sh" || exit 2   ($root: the repository root)
 
 gf_tb_theme=${root:?titlebar_geometry.sh: set root first}/compositor/src/core/Theme.hpp
+# The capsule (cahier des charges R-4.1.3; ADR-0068 lot 2): the buttons' centres from its inset, padding, button size and gap,
+# with the controls on the left (the default of windows.controlsSide).
 read -r GF_TB_HEIGHT GF_TB_MID GF_TB_CLOSE_X GF_TB_MIN_X GF_TB_ZOOM_X < <(awk '
-  /inline constexpr double k(TitlebarHeight|ButtonDiameter|ButtonSpacing|ButtonInsetLeft) *=/ {
+  /inline constexpr double k(TitlebarHeight|CapsuleButton|CapsulePadding|CapsuleGap|CapsuleInset) *=/ {
     name = $4; value = $6; sub(/;.*/, "", value); v[name] = value + 0; n++
   }
   END {
-    if (n != 4 || v["kTitlebarHeight"] <= 0 || v["kButtonDiameter"] <= 0) exit 1
-    h = v["kTitlebarHeight"]; d = v["kButtonDiameter"]; pitch = d + v["kButtonSpacing"]; c = v["kButtonInsetLeft"] + d / 2
+    if (n != 5 || v["kTitlebarHeight"] <= 0 || v["kCapsuleButton"] <= 0) exit 1
+    h = v["kTitlebarHeight"]; b = v["kCapsuleButton"]; pitch = b + v["kCapsuleGap"]; c = v["kCapsuleInset"] + v["kCapsulePadding"] + b / 2
     printf "%d %d %d %d %d\n", h + 0.5, h / 2 + 0.5, c + 0.5, c + pitch + 0.5, c + 2 * pitch + 0.5
   }' "$gf_tb_theme")
 unset gf_tb_theme

@@ -292,9 +292,11 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   larger than its own output's work area keeps its size when it changes Desktop on that output, as on macOS.
 
 ### Popover and Window menu (step 3, waits for the merge of PRs #8-#10)
-- **TL22** Hover: the pointer resting on the zoom light for `tiling.hoverDelay` (about a second on macOS; measured in
-  nested) makes the plugin post `tile-hover` (enter) with the window and the light's rectangle; leaving the light posts
-  leave. The shell opens the popover (popup kind `tiling` of `qs.overlay`) below the light, without a tail (owner's
+- **TL22** Hover: the pointer resting on the capsule's zoom button for `window.capsuleMenuDelayMs` (450 ms; cahier des
+  charges R-4.1.3, ADR-0068 lot 2: the layout menu; it was `tiling.hoverDelay` with the lights), or a press held there as
+  long (the long press: `CHoverDwell::hold`, whose release then zooms nothing, `openedByHold`), makes the plugin post
+  `tile-hover` (enter) with the window and the button's rectangle; leaving the button posts leave. A press released sooner
+  is a click: it zooms, and the button waits until the pointer has left it. The shell opens the popover (popup kind `tiling` of `qs.overlay`) below the light, without a tail (owner's
   captures gs-068-161, gs-069-175), shifted sideways or placed above when the output has no room. It closes on Esc, a
   click outside, an action, the window closing or losing its tile eligibility, a capabilities change without the
   feature, and when the pointer has been outside both the light and the popover for `tiling.hoverDelay`.
@@ -330,7 +332,11 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   step 6 turns it into Full Screen › (D17; step 6a as built: TL33); the arrangements are greyed without `tiling-arrange`. Move to <display> rows
   name the output as Settings > Displays does (Built-in Display, its model, else its connector) and call `move_to` (D18,
   D22).
-- **TL24** Client chrome (M25): on windows tagged `grassfield-client-chrome` whose app is a Grassfield app, the plugin
+  Lot 2 (cahier des charges R-4.1.4): after Full Screen, a "Floating" row (the window leaves its tile for the size it had
+  before: the `previous` place) and a "Send to Desktop" row whose submenu lists the display's desktops by position ("Desktop
+  N"; the window's own checked and greyed) and "New Desktop" (`moveToplevelToSpace`).
+- **TL24** Client chrome (M25; the capsule's zoom button since lot 2: `core/TitlebarLayout` appZoomButton, on the side
+  `config controlsSide` says): on windows tagged `grassfield-client-chrome` whose app is a Grassfield app, the plugin
   hit-tests the zoom light at its token position (ADR-0015 `WindowControls`) to post the same hover; spike first in step 3
   (full-screen and zoomed windows, right-to-left layouts). Third-party client chrome gets no popover.
   Step 3 as built (D23): an `org.grassfield.*` window with the client-chrome tag, not in full screen: its xdg-toplevel tag

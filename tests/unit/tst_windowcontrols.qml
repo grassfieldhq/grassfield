@@ -3,10 +3,13 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// ADR-0015 L0: the window lights (WindowControls) and the unified toolbar (UnifiedToolbar) of grassfield-ui.
-// Geometry per style from the window.* tokens, every state (active, inactive, hover, pressed, disabled, full screen),
-// the xdg-toplevel requests each light makes (a stand-in window records them), Option/Alt = true full screen, the
-// double-click setting and the accessibility surface (names, roles, press actions that respect disabled lights).
+// The capsule (WindowControls; cahier des charges R-4.1.1 to R-4.1.8, docs/design-system.md, the Capsule component and the
+// horizon line) and the unified toolbar (UnifiedToolbar) of grassfield-ui (ADR-0015): one capsule, never three dots; geometry per
+// style and side from the window.* tokens; every state (rest, inactive, hover, pressed, disabled, full screen) and the colour
+// of the button under the pointer; the xdg-toplevel requests each button makes (a stand-in window records them); Option/Alt =
+// true full screen; a long press on zoom never zooms (the layout menu is the compositor plugin's); the side setting, the
+// sidebar toolbars and the room they keep; the horizon line of the key window; the double-click setting and the accessibility
+// surface (names, roles, press actions that respect disabled buttons).
 TestCase {
     id: tc
     name: "WindowControls"
@@ -54,6 +57,14 @@ TestCase {
     }
 
     Component {
+        id: rightControlsComponent
+        WindowControls {
+            window: win
+            side: "right"
+        }
+    }
+
+    Component {
         id: toolbarComponent
         UnifiedToolbar {
             width: 600
@@ -68,6 +79,22 @@ TestCase {
         win.calls = [];
     }
 
+    function cleanup() {
+        Appearance.controlsSide = "left";
+        Appearance.increaseContrast = false;
+        Appearance.accentSetting = "multicolor";
+        Appearance.dark = false;
+    }
+
+    function contrast(a: color, b: color): real {
+        const lum = c => {
+            const f = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+        };
+        const la = lum(Qt.color(a)), lb = lum(Qt.color(b));
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
     function make(component: var, props: var): var {
         const o = component.createObject(stage, props);
         verify(o !== null, component.errorString());
@@ -79,68 +106,74 @@ TestCase {
         return {x: p.x, y: p.y};
     }
 
-    // Tokens: the reference metrics of F1 (52 row, 14 lights, 9 gap, centre 25.75) ----------------------------------
+    // Tokens: the capsule of the design system --------------------------------------------------------------------------
 
-    function test_referenceMetrics() {
+    function test_capsuleMetrics() {
         compare(Tokens.windowUnifiedHeight, 52);
-        compare(Tokens.windowLightDiameter, 14);
-        compare(Tokens.windowLightGap, 9);
-        // macOS 27 measures (26.0, 25.5-25.75); 26 keeps the discs on whole pixels (ADR-0024).
-        fuzzyCompare(Tokens.windowUnifiedLightCentre, 26, 0.01);
         compare(Tokens.windowTitlebarHeight, Tokens.overviewWindowTitlebarHeight);
-        fuzzyCompare(Tokens.windowLightHitSlop, Tokens.windowLightDiameter / 6, 0.01);
+        compare(Tokens.windowCapsuleHeight, 26);
+        compare(Tokens.windowCapsuleRadius, Tokens.windowCapsuleHeight / 2, "a capsule: its radius is half its height");
+        compare(Tokens.windowCapsuleButtonSize, 22);
+        compare(Tokens.windowCapsulePadding, 2);
+        compare(Tokens.windowCapsuleButtonSize + 2 * Tokens.windowCapsulePadding, Tokens.windowCapsuleHeight, "the buttons fill its height");
+        compare(Tokens.windowCapsuleGlyphSize, 12);
+        compare(Tokens.windowCapsuleMenuDelayMs, 450);
+        compare(Tokens.windowActiveLineHeight, 2);
     }
 
-    // Geometry per style --------------------------------------------------------------------------------------------
+    // Geometry per style and side --------------------------------------------------------------------------------------------
 
     function test_unifiedGeometry() {
-        const c = make(controlsComponent, {style: "unified"});
-        compare(c.height, Tokens.windowUnifiedHeight);
-        const close = c.closeLight, minimize = c.minimizeLight, zoom = c.zoomLight;
-        fuzzyCompare(close.x + close.width / 2, 26, 0.01);
-        fuzzyCompare(close.y + close.height / 2, 26, 0.01);
-        fuzzyCompare(minimize.x - close.x, 23, 0.01);
-        fuzzyCompare(zoom.x - minimize.x, 23, 0.01);
-        compare(close.width, 14);
-        compare(zoom.y, close.y);
-        // The toolbar's content starts after the last light and the least gap.
-        fuzzyCompare(c.contentStart, zoom.x + zoom.width + Tokens.windowTitleGap, 0.01);
+        const c = make(controlsComponent, {});
+        const g = c.geometry;
+        compare(c.implicitHeight, 52);
+        compare(g.y0 + g.height / 2, 26, "centred in the 52 px row");
+        compare(g.x0, Tokens.windowCapsuleInsetUnified, "as far from the side as from the top");
+        compare(g.width, 2 * Tokens.windowCapsulePadding + 3 * Tokens.windowCapsuleButtonSize + 2 * Tokens.windowCapsuleGap);
+        const capsule = findChild(c, "capsule");
+        compare(capsule.radius, Tokens.windowCapsuleRadius);
+        compare(capsule.height, Tokens.windowCapsuleHeight);
+        // One capsule holds the three buttons (R-4.1.1, R-4.1.3): each lies inside it, left to right.
+        let last = -1;
+        for (const b of [c.closeButton, c.minimizeButton, c.zoomButton]) {
+            verify(b.x >= capsule.x && b.x + b.width <= capsule.x + capsule.width, "inside the capsule");
+            verify(b.y >= capsule.y && b.y + b.height <= capsule.y + capsule.height);
+            verify(b.x > last);
+            last = b.x;
+        }
+        compare(c.minimizeButton.x - c.closeButton.x, Tokens.windowCapsuleButtonSize + Tokens.windowCapsuleGap);
+        compare(c.contentStart, g.extent + Tokens.windowTitleGap);
         c.destroy();
     }
 
     function test_titlebarGeometry() {
         const c = make(controlsComponent, {style: "titlebar"});
-        compare(c.height, Tokens.windowTitlebarHeight);
-        fuzzyCompare(c.closeLight.x, 9, 0.01);
-        // Centre (16, 16): the plugin's titlebar draws the first light there.
-        fuzzyCompare(c.closeLight.x + 7, 16, 0.01);
-        fuzzyCompare(c.closeLight.y + 7, 16, 0.01);
-        fuzzyCompare(c.minimizeLight.x - c.closeLight.x, 23, 0.01);
+        const g = c.geometry;
+        compare(c.implicitHeight, Tokens.windowTitlebarHeight);
+        compare(g.y0, (Tokens.windowTitlebarHeight - Tokens.windowCapsuleHeight) / 2);
+        compare(g.x0, Tokens.windowCapsuleInsetTitlebar);
+        // Concentric with the window's corner: the capsule's end stays inside the 17 px rounded corner.
+        verify(Tokens.windowCapsuleInsetTitlebar + Tokens.windowCapsuleRadius <= Tokens.radiusSheet);
         c.destroy();
     }
 
-    function test_lightGeometryFollowsTokens() {
+    function test_theRightSide() {
+        const c = make(rightControlsComponent, {});
+        compare(c.geometry.x0, 0, "the capsule starts at the item's left; the host puts the item at the window's right edge");
+        compare(c.implicitWidth, c.geometry.width + Tokens.windowCapsuleInsetUnified, "its inset is on the window's side");
+        compare(c.contentStart, 0, "nothing reserved on the left");
+        verify(c.reserve > c.geometry.width);
+        c.destroy();
+    }
+
+    function test_onlyTheCapsuleIsControls() {
         const c = make(controlsComponent, {style: "unified"});
         const g = c.geometry;
-        fuzzyCompare(g.x0 + Tokens.windowLightDiameter / 2, Tokens.windowUnifiedLightCentre, 1e-9);
-        fuzzyCompare(g.pitch, Tokens.windowLightDiameter + Tokens.windowLightGap, 1e-9);
-        c.destroy();
-    }
-
-    // The hit area is larger than the disc by the slop; the gaps between lights are not hit ---------------------------
-
-    function test_hitRadius() {
-        const c = make(controlsComponent, {});
-        const slop = Tokens.windowLightHitSlop;
-        const cp = centre(c.closeLight);
-        const mp = centre(c.minimizeLight);
-        // Just inside the slop of the close light: acts. In the gap, equidistant: nothing.
-        mouseClick(stage, cp.x + 7 + slop - 0.5, cp.y);
-        compare(win.calls.length, 1);
-        compare(win.calls[0], "close");
-        win.calls = [];
-        mouseClick(stage, (cp.x + mp.x) / 2, cp.y);
-        compare(win.calls.length, 0, "the gap between two lights is drag area, not a light");
+        verify(c.overControls(g.x0 + 11, g.y0 + 13), "the close button");
+        verify(c.overControls(g.x0 + g.width - 1, g.y0 + 13), "the zoom button's end");
+        verify(c.overControls(g.x0 + 2 + 22, g.y0 + 13), "between two buttons, still the capsule");
+        verify(!c.overControls(g.x0 + g.width + 1, g.y0 + 13), "right of the capsule");
+        verify(!c.overControls(g.x0 + 11, g.y0 + g.height + 1), "below it");
         c.destroy();
     }
 
@@ -148,8 +181,8 @@ TestCase {
 
     function test_closeAndMinimize() {
         const c = make(controlsComponent, {});
-        mouseClick(stage, centre(c.closeLight).x, centre(c.closeLight).y);
-        mouseClick(stage, centre(c.minimizeLight).x, centre(c.minimizeLight).y);
+        mouseClick(stage, centre(c.closeButton).x, centre(c.closeButton).y);
+        mouseClick(stage, centre(c.minimizeButton).x, centre(c.minimizeButton).y);
         compare(win.calls.join(","), "close,minimize");
         c.destroy();
     }
@@ -167,12 +200,28 @@ TestCase {
 
     function test_optionClickIsTrueFullScreen() {
         const c = make(controlsComponent, {});
-        const p = centre(c.zoomLight);
+        const p = centre(c.zoomButton);
         mouseClick(stage, p.x, p.y, Qt.LeftButton, Qt.AltModifier);
         compare(win.calls.join(","), "fullscreen");
         win.visibility = 5;
         c.zoomWindow(true);
         compare(win.calls.join(","), "fullscreen,normal", "a second Option-zoom leaves full screen");
+        c.destroy();
+    }
+
+    // R-4.1.3: resting on zoom or holding it opens the layout menu (the compositor plugin sees the pointer rest there); a press
+    // held that long is the menu's, never a zoom.
+    function test_aLongPressOnZoomNeverZooms() {
+        const c = make(controlsComponent, {});
+        const p = centre(c.zoomButton);
+        mousePress(stage, p.x, p.y);
+        wait(Tokens.windowCapsuleMenuDelayMs + 100);
+        mouseRelease(stage, p.x, p.y);
+        compare(win.calls.length, 0, "held past the menu's delay: no zoom");
+        mouseClick(stage, p.x, p.y);
+        compare(win.calls.join(","), "maximize", "a click still zooms");
+        verify(WindowActions.zoomOnRelease(100, 450));
+        verify(!WindowActions.zoomOnRelease(450, 450));
         c.destroy();
     }
 
@@ -188,70 +237,89 @@ TestCase {
 
     // States ------------------------------------------------------------------------------------------------------------
 
-    function test_activeInactiveAndHover() {
+    function test_theStatesOfTheCapsule() {
         const c = make(controlsComponent, {});
-        verify(!c.closeLight.grey, "active window: coloured");
+        const capsule = findChild(c, "capsule");
+        compare(c.capsuleState, "rest");
+        fuzzyCompare(Qt.color(capsule.color).a, Tokens.windowCapsuleFillOpacityLight, 0.01, "monochrome at rest: the text colour, lightly");
+        compare(Qt.color(capsule.color).r, Qt.color(Appearance.colors.text).r);
+        fuzzyCompare(Qt.color(capsule.border.color).a, Tokens.windowCapsuleOutlineOpacity, 0.01);
         win.active = false;
-        verify(c.closeLight.grey, "inactive window: grey");
-        verify(c.zoomLight.grey);
+        compare(c.capsuleState, "inactive");
+        compare(Qt.color(capsule.color).a, 0, "a window that is not key keeps only the outline");
+        fuzzyCompare(Qt.color(findChild(c.closeButton, "glyph").ink).a, Tokens.windowCapsuleInactiveGlyphOpacity, 0.01, "its symbols dimmed");
         c.hovered = true;
-        verify(!c.closeLight.grey, "coloured again while the pointer is over the group");
+        compare(c.capsuleState, "hover");
+        fuzzyCompare(Qt.color(capsule.color).a, Tokens.windowCapsuleHoverTintOpacity, 0.01, "the pointer brings the accent");
+        compare(Qt.color(capsule.color).g, Qt.color(Appearance.colors.accent).g);
+        fuzzyCompare(Qt.color(capsule.border.color).a, Tokens.windowCapsuleHoverOutlineOpacity, 0.01);
         c.hovered = false;
         win.active = true;
+        Appearance.increaseContrast = true;
+        fuzzyCompare(Qt.color(capsule.border.color).a, 2 * Tokens.windowCapsuleOutlineOpacity, 0.01, "Increase Contrast doubles the outline");
+        Appearance.dark = true;
+        fuzzyCompare(Qt.color(capsule.color).a, Tokens.windowCapsuleFillOpacityDark, 0.01);
         c.destroy();
     }
 
-    function test_glyphsShowOnGroupHover() {
+    function test_thePressedState() {
         const c = make(controlsComponent, {});
-        const glyph = item => item.children.filter(o => o.kind !== undefined)[0];
-        verify(!glyph(c.closeLight).visible);
-        c.hovered = true;
-        verify(glyph(c.closeLight).visible && glyph(c.minimizeLight).visible && glyph(c.zoomLight).visible);
-        compare(glyph(c.zoomLight).kind, "plus");
-        c.altHeld = true;
-        compare(glyph(c.zoomLight).kind, "arrows", "Option held: the zoom light shows the full-screen arrows");
-        c.destroy();
-    }
-
-    // chrome.sh 4 (nested, 2026-10-23): the app's lights measured 11.7 px across instead of 14. The hairline was the disc's
-    // own border: on the GPU a translucent border is drawn instead of the fill there, so the outer pixel showed what is
-    // behind the light (the software renderer of this test draws it differently, so the structure is checked: the disc
-    // has no border of its own, a transparent ring over it darkens its edge).
-    function test_theHairlineDarkensTheEdgeInsteadOfCuttingIt() {
-        const c = make(controlsComponent, {});
-        const disc = c.closeLight.children.filter(o => o.radius !== undefined && o.border !== undefined)[0];
-        verify(disc !== undefined, "the disc");
-        compare(disc.width, Tokens.windowLightDiameter, "the disc is the whole light");
-        compare(disc.border.width, 0, "the disc draws no border of its own");
-        const ring = disc.children.filter(o => o.border !== undefined && o.border.width === 1 && o.color.a === 0)[0];
-        verify(ring !== undefined, "a transparent ring over the disc");
-        compare(ring.width, disc.width);
-        c.destroy();
-    }
-
-    function test_disabledLightIsGreyAndInert() {
-        const c = make(controlsComponent, {canMinimize: false});
-        verify(c.minimizeLight.grey);
-        verify(!c.closeLight.grey);
-        const p = centre(c.minimizeLight);
-        mouseClick(stage, p.x, p.y);
-        c.minimizeLight.Accessible.pressAction();
-        compare(win.calls.length, 0, "a disabled light never acts, by pointer or by accessibility press");
-        c.destroy();
-    }
-
-    function test_pressedDarkens() {
-        const c = make(controlsComponent, {});
-        const p = centre(c.closeLight);
+        const p = centre(c.closeButton);
         mousePress(stage, p.x, p.y);
-        verify(c.closeLight.pressed);
-        mouseRelease(stage, p.x, p.y);
-        verify(!c.closeLight.pressed);
-        win.calls = [];
+        compare(c.capsuleState, "pressed");
+        fuzzyCompare(Qt.color(findChild(c, "capsule").color).a, Tokens.windowCapsulePressedOpacity, 0.01);
+        mouseMove(stage, p.x + 300, p.y);
+        mouseRelease(stage, p.x + 300, p.y);
+        compare(win.calls.length, 0, "released elsewhere: nothing");
         c.destroy();
     }
 
-    function test_fullScreenHidesTheLights() {
+    // R-4.1.7: told apart by their symbols, always shown, never by colour alone.
+    function test_theSymbolsAreAlwaysShown() {
+        const c = make(controlsComponent, {});
+        compare(findChild(c.closeButton, "glyph").kind, "close");
+        compare(findChild(c.minimizeButton, "glyph").kind, "minimize");
+        compare(findChild(c.zoomButton, "glyph").kind, "zoom");
+        for (const b of [c.closeButton, c.minimizeButton, c.zoomButton])
+            verify(findChild(b, "glyph").visible, "visible at rest");
+        c.altHeld = true;
+        compare(findChild(c.zoomButton, "glyph").kind, "arrows", "Option held: the full-screen arrows");
+        c.destroy();
+    }
+
+    // The button under the pointer: Terre with a white symbol for close (6.1:1), the accent for minimize and zoom.
+    function test_theButtonUnderThePointer() {
+        const c = make(controlsComponent, {});
+        const p = centre(c.closeButton);
+        mouseMove(stage, p.x, p.y);
+        tryVerify(() => c.closeButton.hovered);
+        const disc = findChild(c.closeButton, "disc");
+        verify(disc.visible);
+        compare(Qt.color(disc.color), Qt.color(Tokens.windowCloseColor));
+        compare(Qt.color(Tokens.windowCloseColor), Qt.color(Tokens.colorBrand.terre), "close is Terre");
+        compare(Qt.color(findChild(c.closeButton, "glyph").ink), Qt.color(Tokens.windowCapsuleCloseGlyph));
+        verify(contrast(Tokens.windowCapsuleCloseGlyph, Tokens.windowCloseColor) >= 4.5, "the white symbol on Terre");
+        const q = centre(c.minimizeButton);
+        mouseMove(stage, q.x, q.y);
+        tryVerify(() => c.minimizeButton.hovered && !c.closeButton.hovered);
+        compare(Qt.color(findChild(c.minimizeButton, "disc").color), Qt.color(Appearance.colors.accent));
+        compare(Qt.color(findChild(c.minimizeButton, "glyph").ink), Qt.color(Appearance.colors.accentText));
+        verify(!findChild(c.closeButton, "disc").visible);
+        mouseMove(stage, 590, 190);
+        c.destroy();
+    }
+
+    function test_aDisabledButtonIsDimmedAndInert() {
+        const c = make(controlsComponent, {canMinimize: false});
+        fuzzyCompare(Qt.color(findChild(c.minimizeButton, "glyph").ink).a, Tokens.windowCapsuleInactiveGlyphOpacity, 0.01);
+        const p = centre(c.minimizeButton);
+        mouseClick(stage, p.x, p.y);
+        c.minimizeButton.Accessible.pressAction();
+        compare(win.calls.length, 0);
+        c.destroy();
+    }
+
+    function test_fullScreenHidesTheCapsule() {
         const c = make(controlsComponent, {});
         verify(c.visible);
         compare(c.contentStart > 0, true);
@@ -266,19 +334,19 @@ TestCase {
 
     function test_accessibleSurface() {
         const c = make(controlsComponent, {});
-        compare(c.closeLight.Accessible.role, Accessible.Button);
-        compare(c.minimizeLight.Accessible.role, Accessible.Button);
-        compare(c.zoomLight.Accessible.role, Accessible.Button);
-        compare(c.closeLight.Accessible.name, "Close");
-        compare(c.minimizeLight.Accessible.name, "Minimize");
-        compare(c.zoomLight.Accessible.name, "Zoom");
-        verify(c.closeLight.Accessible.description !== "");
-        verify(c.closeLight.Accessible.focusable);
-        verify(!c.closeLight.activeFocusOnTab, "not in the Tab chain (macOS); the Window menu is the keyboard route");
+        compare(c.closeButton.Accessible.role, Accessible.Button);
+        compare(c.minimizeButton.Accessible.role, Accessible.Button);
+        compare(c.zoomButton.Accessible.role, Accessible.Button);
+        compare(c.closeButton.Accessible.name, "Close");
+        compare(c.minimizeButton.Accessible.name, "Minimize");
+        compare(c.zoomButton.Accessible.name, "Zoom");
+        verify(c.closeButton.Accessible.description !== "");
+        verify(c.closeButton.Accessible.focusable);
+        verify(!c.closeButton.activeFocusOnTab, "not in the Tab chain; the Window menu is the keyboard route");
         compare(c.Accessible.role, Accessible.Grouping);
-        c.closeLight.Accessible.pressAction();
-        c.minimizeLight.Accessible.pressAction();
-        c.zoomLight.Accessible.pressAction();
+        c.closeButton.Accessible.pressAction();
+        c.minimizeButton.Accessible.pressAction();
+        c.zoomButton.Accessible.pressAction();
         compare(win.calls.join(","), "close,minimize,maximize", "the screen reader's press does what the pointer does");
         c.destroy();
     }
@@ -295,15 +363,73 @@ TestCase {
         t.destroy();
     }
 
-    function test_toolbarItemsStartAfterTheLights() {
+    function test_toolbarItemsStartAfterTheCapsule() {
         const v = make(toolbarComponent, {showControls: false});
-        compare(v.contentStart, Tokens.windowItemsInset, "no lights here: the items start at the inset");
+        compare(v.contentStart, Tokens.windowItemsInset, "no capsule here: the items start at the inset");
         verify(!v.controls.visible);
         v.destroy();
         const w = make(toolbarComponent, {});
-        verify(w.contentStart >= w.controls.contentStart);
+        verify(w.contentStart >= w.controls.reserve);
+        compare(w.contentEnd, Tokens.windowItemsInset);
         verify(w.controls.visible);
         w.destroy();
+    }
+
+    // R-4.1.5: the capsule sits on the right when the setting says so; the trailing items end before it.
+    function test_theControlsSideSetting() {
+        Appearance.controlsSide = "right";
+        const u = make(toolbarComponent, {});
+        compare(u.controls.side, "right");
+        compare(u.controls.x, u.width - u.controls.implicitWidth, "at the window's right edge");
+        compare(u.contentStart, Tokens.windowItemsInset);
+        verify(u.contentEnd >= u.controls.reserve, "the right end is kept for it");
+        verify(u.titleEnd <= u.width - u.contentEnd);
+        const capsule = findChild(u.controls, "capsule");
+        const right = u.mapFromItem(capsule, capsule.width, 0).x;
+        compare(right, u.width - Tokens.windowCapsuleInsetUnified, "as far from the right edge as from the top");
+        u.destroy();
+    }
+
+    // A window with a sidebar: the toolbar that touches the capsule's side of the window holds it.
+    function test_theSidebarToolbarsShareTheCapsule() {
+        const side = make(toolbarComponent, {edges: "left", showTitle: false});
+        const content = make(toolbarComponent, {edges: "right"});
+        verify(side.holdsControls && !content.holdsControls, "left: over the sidebar");
+        Appearance.controlsSide = "right";
+        verify(!side.holdsControls && content.holdsControls, "right: over the content");
+        compare(side.contentStart, Tokens.windowItemsInset);
+        side.destroy();
+        content.destroy();
+    }
+
+    // R-4.1.8: the horizon line of the key window: the accent's line colour along the top, none on a window that is not key.
+    function test_theHorizonLine() {
+        const u = make(toolbarComponent, {});
+        const line = findChild(u, "horizonLine");
+        verify(line !== null);
+        compare(line.y, 0);
+        compare(line.width, u.width);
+        compare(line.height, Tokens.windowActiveLineHeight);
+        compare(Qt.color(line.color), Qt.color(Appearance.colors.accentLine));
+        compare(Qt.color(Appearance.colors.accentLine), Qt.color(Tokens.colorLight.accentLine), "the default green's line");
+        u.horizonLine = false;
+        verify(!line.visible);
+        u.horizonLine = true;
+        // The toolbar reads the key state of its own QtQuick Window (Appearance.looksKey), not of the stand-in.
+        compare(line.visible, Appearance.looksKey(u.Window.window, u.Window.active));
+        u.destroy();
+    }
+
+    // The line holds 3:1 against the window paper in every accent and appearance (A2, a graphic).
+    function test_theHorizonLineHoldsOnTheWindowPaper() {
+        for (const dark of [false, true]) {
+            Appearance.dark = dark;
+            for (const accent of ["multicolor", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"]) {
+                Appearance.accentSetting = accent;
+                const paper = dark ? Tokens.colorDark.windowBackground : Tokens.colorLight.windowBackground;
+                verify(contrast(Appearance.colors.accentLine, paper) >= 3, accent + (dark ? " dark: " : " light: ") + contrast(Appearance.colors.accentLine, paper).toFixed(2));
+            }
+        }
     }
 
     function test_doubleClickSetting() {
@@ -340,8 +466,6 @@ TestCase {
         u.destroy();
     }
 
-    // client_chrome.sh 7 (nested, 2026-10-23): a drag that starts on a light moved the window. The press belongs to the
-    // lights (macOS): only a drag from empty space starts the compositor's move.
     function test_dragFromEmptySpaceMovesTheWindow() {
         const u = make(toolbarComponent, {});
         mouseDrag(u, 400, 26, 200, 100);
@@ -349,19 +473,19 @@ TestCase {
         u.destroy();
     }
 
-    function test_dragFromALightNeverMovesTheWindow() {
+    function test_dragFromTheCapsuleNeverMovesTheWindow() {
         const u = make(toolbarComponent, {});
-        for (const light of [u.controls.closeLight, u.controls.minimizeLight, u.controls.zoomLight]) {
+        for (const button of [u.controls.closeButton, u.controls.minimizeButton, u.controls.zoomButton]) {
             win.calls = [];
-            const p = u.mapFromItem(light, light.width / 2, light.height / 2);
+            const p = u.mapFromItem(button, button.width / 2, button.height / 2);
             mouseDrag(u, p.x, p.y, 200, 100);
-            compare(win.calls.indexOf("move"), -1, "a drag from a light: " + win.calls.join(","));
+            compare(win.calls.indexOf("move"), -1, "a drag from a button: " + win.calls.join(","));
         }
         u.destroy();
     }
 
-    // A drag that starts on a toolbar control is the control's (macOS: the button tracks the pointer), never a window move
-    // that would also cancel its click (Preview's Glance header test, 2026-11-22: Qt's default let the drag area take over).
+    // A drag that starts on a toolbar control is the control's, never a window move that would also cancel its click
+    // (Preview's Glance header test, 2026-11-22: Qt's default let the drag area take over).
     Component {
         id: toolbarWithButton
         UnifiedToolbar {
@@ -391,42 +515,30 @@ TestCase {
         u.destroy();
     }
 
-    function test_theLightsGroupCoversTheLightsAndTheirSlop() {
-        const c = make(controlsComponent, {style: "unified"});
-        const g = c.geometry;
-        verify(c.overLights(g.x0 + 7, g.y0 + 7), "the close light's centre");
-        verify(c.overLights(g.x0 + g.width - 1, g.y0 + 7), "the zoom light's right edge");
-        verify(c.overLights(g.x0 + 18, g.y0 + 7), "the gap between two lights");
-        verify(!c.overLights(g.x0 + g.width + Tokens.windowLightHitSlop + 1, g.y0 + 7), "right of the group");
-        verify(!c.overLights(g.x0 + 7, g.y0 + Tokens.windowLightDiameter + Tokens.windowLightHitSlop + 1), "below the group");
-        c.destroy();
-    }
-
-    function test_pressOnALightDoesNotReachTheDragArea() {
+    function test_pressOnTheCapsuleDoesNotReachTheDragArea() {
         const u = make(toolbarComponent, {});
-        const p = centre(u.controls.closeLight);
+        const p = centre(u.controls.closeButton);
         mouseDoubleClickSequence(stage, p.x, p.y);
-        compare(win.calls.indexOf("maximize"), -1, "the lights sit above the drag area");
+        compare(win.calls.indexOf("maximize"), -1, "the capsule sits above the drag area");
         u.destroy();
     }
 
-    // ADR-0015 Q4(b): the shell's capabilities file greys the minimize light without the plugin ---------------------
+    // ADR-0015 Q4(b): the shell's capabilities file dims the minimize button without the plugin --------------------
 
     function test_minimizeAvailableFollowsTheShellsCapabilitiesFile() {
         verify(WindowActions.minimizeAvailable('{"v":1,"pluginPresent":true,"features":["decorations","minimize"]}'));
-        verify(!WindowActions.minimizeAvailable('{"v":1,"pluginPresent":false,"features":[]}'), "no plugin: greyed");
-        verify(!WindowActions.minimizeAvailable('{"v":1,"pluginPresent":true,"features":["decorations"]}'), "plugin without minimize: greyed");
-        // Unknown state (no file, unreadable, another version, wrong types) leaves the light enabled.
+        verify(!WindowActions.minimizeAvailable('{"v":1,"pluginPresent":false,"features":[]}'), "no plugin: dimmed");
+        verify(!WindowActions.minimizeAvailable('{"v":1,"pluginPresent":true,"features":["decorations"]}'), "plugin without minimize: dimmed");
+        // Unknown state (no file, unreadable, another version, wrong types) leaves the button enabled.
         for (const text of ["", "not json", "[]", "null", '{"v":2,"pluginPresent":false}', '{"v":1,"pluginPresent":"no"}', '{"v":1,"pluginPresent":true}'])
             verify(WindowActions.minimizeAvailable(text), "unknown state keeps it enabled: " + text);
     }
 
-    function test_toolbarGreysAndDisablesMinimizeWhenUnavailable() {
+    function test_toolbarDimsAndDisablesMinimizeWhenUnavailable() {
         const u = make(toolbarComponent, {canMinimize: false});
-        verify(u.controls.minimizeLight.grey);
-        verify(!u.controls.minimizeLight.lightEnabled);
-        verify(!u.controls.closeLight.grey);
-        u.controls.minimizeLight.Accessible.pressAction();
+        verify(!u.controls.minimizeButton.buttonEnabled);
+        verify(u.controls.closeButton.buttonEnabled);
+        u.controls.minimizeButton.Accessible.pressAction();
         compare(win.calls.length, 0);
         u.destroy();
     }

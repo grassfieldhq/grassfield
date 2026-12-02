@@ -122,22 +122,17 @@ Item {
                 border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 clip: true
 
-                Row {
+                // The window's capsule, in miniature (cahier des charges R-4.1.3).
+                Rectangle {
+                    objectName: "choiceCapsule"
                     x: Math.round(Tokens.settingsDisplayChoiceMargin * cellItem.textScale)
                     y: Math.round(Tokens.settingsDisplayChoiceMargin * cellItem.textScale)
-                    spacing: Tokens.settingsDisplayChoiceDot / 2 * cellItem.textScale
-
-                    Repeater {
-                        model: [Tokens.windowCloseColor, Tokens.windowMinimizeColor, Tokens.windowZoomColor]
-
-                        delegate: Rectangle {
-                            required property string modelData
-                            width: Tokens.settingsDisplayChoiceDot * cellItem.textScale
-                            height: width
-                            radius: width / 2
-                            color: modelData
-                        }
-                    }
+                    width: 4 * Tokens.settingsDisplayChoiceDot * cellItem.textScale
+                    height: Tokens.settingsDisplayChoiceDot * cellItem.textScale
+                    radius: height / 2
+                    color: Appearance.withAlpha(Appearance.colors.text, Appearance.dark ? Tokens.windowCapsuleFillOpacityDark : Tokens.windowCapsuleFillOpacityLight)
+                    border.width: 1
+                    border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.windowCapsuleOutlineOpacity)
                 }
 
                 Column {

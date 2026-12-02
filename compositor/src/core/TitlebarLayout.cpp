@@ -27,41 +27,40 @@ namespace gf::titlebar {
         }
     } // namespace
 
-    Rect buttonRect(Button button, const Metrics& m) {
-        const double i = static_cast<double>(indexOf(button));
+    Rect capsuleRect(double barWidth, const Metrics& m) {
+        const double width = (2.0 * m.padding) + (3.0 * m.button) + (2.0 * m.gap);
         return Rect{
-            .x = m.insetLeft + (i * (m.diameter + m.spacing)),
-            .y = (m.height - m.diameter) / 2.0,
-            .w = m.diameter,
-            .h = m.diameter,
+            .x = m.rightSide ? barWidth - m.inset - width : m.inset,
+            .y = (m.height - m.capsuleHeight) / 2.0,
+            .w = width,
+            .h = m.capsuleHeight,
         };
     }
 
-    Rect appZoomLight(bool titlebarRow) {
-        if (titlebarRow)
-            return buttonRect(Button::Zoom, Metrics{.height = theme::tokens::kWindowTitlebarHeight, .insetLeft = theme::tokens::kWindowTitlebarLightInset});
-        const double d = theme::tokens::kWindowLightDiameter;
-        return buttonRect(Button::Zoom, Metrics{.height = theme::tokens::kWindowUnifiedHeight, .insetLeft = theme::tokens::kWindowUnifiedLightCentre - (d / 2.0)});
+    Rect buttonRect(Button button, double barWidth, const Metrics& m) {
+        const Rect   capsule = capsuleRect(barWidth, m);
+        const double i       = static_cast<double>(indexOf(button));
+        return Rect{
+            .x = capsule.x + m.padding + (i * (m.button + m.gap)),
+            .y = capsule.y + m.padding,
+            .w = m.button,
+            .h = m.button,
+        };
     }
 
-    double buttonsRightEdge(const Metrics& m) {
-        const Rect last = buttonRect(kButtonOrder.back(), m);
-        return last.x + last.w;
+    Rect appZoomButton(bool titlebarRow, bool rightSide, double surfaceWidth) {
+        if (titlebarRow)
+            return buttonRect(Button::Zoom, surfaceWidth, Metrics{.height = theme::tokens::kWindowTitlebarHeight, .inset = theme::tokens::kWindowCapsuleInsetTitlebar, .rightSide = rightSide});
+        return buttonRect(Button::Zoom, surfaceWidth, Metrics{.height = theme::tokens::kWindowUnifiedHeight, .inset = theme::tokens::kWindowCapsuleInsetUnified, .rightSide = rightSide});
     }
 
     HitTarget hitTest(double x, double y, double barWidth, const Metrics& m) {
         if (barWidth <= 0 || x < 0 || y < 0 || x >= barWidth || y >= m.height)
             return HitTarget::None;
-
-        const double radius = (m.diameter / 2.0) + m.hitSlop;
         for (const Button button : kButtonOrder) {
-            const Rect   r  = buttonRect(button, m);
-            const double cx = r.x + (r.w / 2.0);
-            const double cy = r.y + (r.h / 2.0);
-            if (std::hypot(x - cx, y - cy) <= radius)
+            if (buttonRect(button, barWidth, m).contains(x, y))
                 return hitFor(button);
         }
-
         return HitTarget::DragArea;
     }
 
@@ -76,21 +75,14 @@ namespace gf::titlebar {
         return std::nullopt;
     }
 
-    Rect buttonGroupRect(const Metrics& m) {
-        const Rect first = buttonRect(kButtonOrder.front(), m);
-        const Rect last  = buttonRect(kButtonOrder.back(), m);
-        return Rect{
-            .x = first.x - m.hitSlop,
-            .y = first.y - m.hitSlop,
-            .w = (last.x + last.w + m.hitSlop) - (first.x - m.hitSlop),
-            .h = first.h + (2.0 * m.hitSlop),
-        };
+    Rect buttonGroupRect(double barWidth, const Metrics& m) {
+        return capsuleRect(barWidth, m);
     }
 
     bool overButtonGroup(double x, double y, double barWidth, const Metrics& m) {
         if (barWidth <= 0 || x < 0 || y < 0 || x >= barWidth || y >= m.height)
             return false;
-        return buttonGroupRect(m).contains(x, y);
+        return buttonGroupRect(barWidth, m).contains(x, y);
     }
 
     int glyphSizePx(int buttonPx, double ratio) {
@@ -141,8 +133,8 @@ namespace gf::titlebar {
 
         std::vector<uint8_t> arrowsMask(int sizePx) {
             const double                   n = sizePx;
-            const std::array<Point, 3>     bottomLeft{Point{0, n}, Point{0, 0.3 * n}, Point{0.7 * n, n}};
-            const std::array<Point, 3>     topRight{Point{n, 0}, Point{n, 0.7 * n}, Point{0.3 * n, 0}};
+            const std::array<Point, 3>     bottomLeft{Point{0, n}, Point{0, 0.5 * n}, Point{0.5 * n, n}};
+            const std::array<Point, 3>     topRight{Point{n, 0}, Point{n, 0.5 * n}, Point{0.5 * n, 0}};
             std::vector<uint8_t>           mask(static_cast<size_t>(sizePx) * static_cast<size_t>(sizePx), 0);
             for (int y = 0; y < sizePx; ++y) {
                 for (int x = 0; x < sizePx; ++x) {
@@ -167,7 +159,7 @@ namespace gf::titlebar {
         const double hi  = n - half;
         const double mid = n / 2.0;
 
-        std::array<Segment, 2> segments{};
+        std::array<Segment, 4> segments{};
         size_t                 count = 0;
         switch (button) {
             case Button::Close:
@@ -176,8 +168,11 @@ namespace gf::titlebar {
                 break;
             case Button::Minimize: segments[count++] = Segment{lo, mid, hi, mid}; break;
             case Button::Zoom:
-                segments[count++] = Segment{lo, mid, hi, mid};
-                segments[count++] = Segment{mid, lo, mid, hi};
+                // The square: its four sides (the round caps meet at the corners).
+                segments[count++] = Segment{lo, lo, hi, lo};
+                segments[count++] = Segment{hi, lo, hi, hi};
+                segments[count++] = Segment{hi, hi, lo, hi};
+                segments[count++] = Segment{lo, hi, lo, lo};
                 break;
         }
 
@@ -211,15 +206,78 @@ namespace gf::titlebar {
         return out;
     }
 
-    theme::Rgba lightColor(Button button, bool windowActive, bool groupHovered, theme::Appearance appearance) {
-        if (!windowActive && !groupHovered)
-            return theme::titlebarPalette(appearance).inactiveLight;
-        switch (button) {
-            case Button::Close: return theme::kCloseColor;
-            case Button::Minimize: return theme::kMinimizeColor;
-            case Button::Zoom: return theme::kZoomColor;
+    std::optional<AccentColors> parseAccentColors(std::string_view value) {
+        // Three "#rrggbb", lower case, joined by commas: 23 characters.
+        if (value.size() != 23 || value[7] != ',' || value[15] != ',')
+            return std::nullopt;
+        const auto hex = [&](size_t at) -> std::optional<theme::Rgba> {
+            if (value[at] != '#')
+                return std::nullopt;
+            uint32_t rgb = 0;
+            for (size_t i = at + 1; i < at + 7; ++i) {
+                const char c = value[i];
+                const int  v = c >= '0' && c <= '9' ? c - '0' : (c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1);
+                if (v < 0)
+                    return std::nullopt;
+                rgb = (rgb << 4U) | static_cast<uint32_t>(v);
+            }
+            return theme::fromHex(rgb);
+        };
+        const auto accent = hex(0);
+        const auto text   = hex(8);
+        const auto line   = hex(16);
+        if (!accent || !text || !line)
+            return std::nullopt;
+        return AccentColors{.accent = *accent, .accentText = *text, .accentLine = *line};
+    }
+
+    namespace {
+        // `color` at `alpha` over the opaque `background`: opaque.
+        theme::Rgba over(const theme::Rgba& color, double alpha, const theme::Rgba& background) {
+            const auto a   = static_cast<float>(std::clamp(alpha, 0.0, 1.0));
+            const auto mix = [a](float fg, float bg) { return (fg * a) + (bg * (1.F - a)); };
+            return theme::Rgba{.r = mix(color.r, background.r), .g = mix(color.g, background.g), .b = mix(color.b, background.b), .a = 1.F};
         }
-        return theme::kCloseColor;
+
+        theme::Rgba withAlpha(theme::Rgba color, double alpha) {
+            color.a = static_cast<float>(std::clamp(alpha, 0.0, 1.0));
+            return color;
+        }
+    } // namespace
+
+    CapsuleLook capsuleLook(const CapsuleState& state, const theme::Rgba& background, const theme::Rgba& ink, const AccentColors& accent,
+                            theme::Appearance appearance) {
+        namespace tk = theme::tokens;
+        CapsuleLook look;
+        const bool  tinted  = state.hovered || state.pressed;
+        const auto& tone    = tinted ? accent.accent : ink;
+        const double fill   = state.pressed ? tk::kWindowCapsulePressedOpacity
+                            : state.hovered ? tk::kWindowCapsuleHoverTintOpacity
+                            : state.windowActive ? (appearance == theme::Appearance::Dark ? tk::kWindowCapsuleFillOpacityDark : tk::kWindowCapsuleFillOpacityLight)
+                                                 : 0.0;
+        const double outline = tinted ? tk::kWindowCapsuleHoverOutlineOpacity : tk::kWindowCapsuleOutlineOpacity;
+        look.edge            = over(tone, outline, background);
+        look.fill            = over(tone, fill, background);
+        const bool lit       = state.windowActive || tinted;
+        for (const Button button : kButtonOrder) {
+            const size_t i         = indexOf(button);
+            const bool   available = state.available[i];
+            look.disc[i]           = available && state.under == button;
+            look.discColor[i]      = button == Button::Close ? theme::kCloseColor : accent.accent;
+            if (look.disc[i])
+                look.glyph[i] = button == Button::Close ? theme::kCloseGlyphColor : accent.accentText;
+            else
+                look.glyph[i] = lit && available ? ink : withAlpha(ink, tk::kWindowCapsuleInactiveGlyphOpacity);
+        }
+        return look;
+    }
+
+    double horizonLineInset(double rounding, double lineHeight) {
+        if (!(rounding > 0) || !(lineHeight > 0))
+            return 0.0;
+        const double h = std::min(lineHeight, rounding);
+        // The corner's circle (centre at `rounding` from both edges) crosses the line's bottom edge at this distance from the side.
+        return rounding - std::sqrt((rounding * rounding) - ((rounding - h) * (rounding - h)));
     }
 
     CornerPatch contentCornerPatch(const Rect& bar, double rounding, const Rect& texture) {
@@ -246,8 +304,9 @@ namespace gf::titlebar {
     }
 
     double maxTitleWidth(double barWidth, const Metrics& m) {
-        // Symmetric margins keep the title centered on the whole bar, like the reference layout.
-        const double margin = buttonsRightEdge(m) + m.titlePadding;
+        // Symmetric margins keep the title centred on the whole bar, whichever side the capsule is on.
+        const Rect   capsule = capsuleRect(barWidth, Metrics{.height = m.height, .capsuleHeight = m.capsuleHeight, .button = m.button, .padding = m.padding, .gap = m.gap, .inset = m.inset, .titlePadding = m.titlePadding, .rightSide = false});
+        const double margin  = capsule.x + capsule.w + m.titlePadding;
         return std::max(0.0, barWidth - (2.0 * margin));
     }
 

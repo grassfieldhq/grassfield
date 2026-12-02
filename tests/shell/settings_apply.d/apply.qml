@@ -26,6 +26,8 @@ ShellRoot {
         ["density", "dense", () => Settings.density === "dense"],
         ["density", "tight", () => Settings.density === "comfort"],
         ["density", "compact", () => Settings.density === "compact"],
+        ["windows.controlsSide", "right", () => Settings.controlsSide === "right"],
+        ["windows.controlsSide", "middle", () => Settings.controlsSide === "left"],
         ["accessibility.reduceTransparency", true, () => Settings.reduceTransparency === true],
         ["accessibility.reduceMotion", true, () => Settings.reduceMotion === true],
         ["dock.pinned", ["a", "b"], () => Settings.dockPinned.join(",") === "a,b"],

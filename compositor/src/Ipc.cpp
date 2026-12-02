@@ -5,7 +5,6 @@
 #include "CursorRefresh.hpp"
 #include "DesktopFocus.hpp"
 #include "FrameProbe.hpp"
-#include "GenieDraw.hpp"
 #include "LayerPointer.hpp"
 #include "Minimize.hpp"
 #include "MonitorPresented.hpp"
@@ -23,7 +22,6 @@
 #include "core/Overview.hpp"
 #include "core/OverviewFocus.hpp"
 #include "core/Protocol.hpp"
-#include "core/RunMode.hpp"
 #include "core/FileProbe.hpp"
 #include "core/FrameLog.hpp"
 #include "core/MonitorPresented.hpp"
@@ -42,7 +40,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -153,18 +150,6 @@ namespace gf::ipc {
         return s.luaMinimizeRegistered && s.luaRestoreRegistered && minimizer::ready();
     }
 
-    namespace {
-        // A dev session by the run-mode rule (ADR-0019, core/RunMode.hpp): scripts/dev/nested-up.sh exports
-        // GRASSFIELD_DEV=1 to the nested Hyprland, whose config never sets GRASSFIELD_SESSION; the installed session
-        // sets GRASSFIELD_SESSION=1 (session.lua, hl.env: Hyprland's own environment), so a GRASSFIELD_DEV=1 that
-        // leaked into it opens no dev hook. Read at each call (only the rare testFault request asks): hl.env can change
-        // Hyprland's environment on a config reload.
-        bool devSession() {
-            // NOLINTNEXTLINE(concurrency-mt-unsafe): compositor thread only, as hl.env's setenv
-            return runmode::dev(std::getenv("GRASSFIELD_DEV"), std::getenv("GRASSFIELD_SESSION"));
-        }
-    } // namespace
-
     bool minimizeEffectAvailable() {
         return minimizeAvailable() && state().luaConfigRegistered;
     }
@@ -229,7 +214,7 @@ namespace gf::ipc {
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
-                                                monitorPresentedAvailable());
+                                                monitorPresentedAvailable(), state().luaConfigRegistered);
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -336,16 +321,10 @@ namespace gf::ipc {
                         postCapabilities(); // "stages" appears or goes away
                     return;
                 }
-                // Dev fault injection: only in a dev session, never advertised (core/Minimize.hpp kConfigTestFault).
-                if (key.ok && value.ok && minimize::isFunnelShaderFault(key.view(), value.view(), devSession())) {
-                    genie::injectShaderFault();
-                    logRequest(Log::WARN, "config: {} = {} (dev fault injection)", minimize::kConfigTestFault, value.view());
-                    return;
-                }
                 if (key.ok && value.ok && key.view() == minimize::kConfigMinimizeEffect) {
                     const auto effect = minimize::parseEffect(key.view(), value.view());
                     if (!effect || !minimizeEffectAvailable()) {
-                        logRequest(Log::WARN, "config: rejected ({} = funnel|shrink|fade, and only while minimize is available)", minimize::kConfigMinimizeEffect);
+                        logRequest(Log::WARN, "config: rejected ({} = fold|shrink|fade, and only while minimize is available)", minimize::kConfigMinimizeEffect);
                         return;
                     }
                     minimizer::setEffect(*effect);
@@ -366,6 +345,33 @@ namespace gf::ipc {
                         CGrassfieldTitlebar::onAppearanceChanged();
                         CGrassfieldRim::onAppearanceChanged(); // the dark appearance's inner rim comes or goes
                     }
+                    return;
+                }
+                // The capsule (feature "capsule"; R-4.1.5, R-4.1.3, R-4.1.8): its side, and the accent it and the horizon line take.
+                if (key.ok && value.ok && key.view() == gfc::kConfigControlsSide) {
+                    const auto right = gfc::parseControlsRight(key.view(), value.view());
+                    if (!right) {
+                        logRequest(Log::WARN, "config: rejected ({} = left|right)", gfc::kConfigControlsSide);
+                        return;
+                    }
+                    const bool changed     = state().controlsRight != *right;
+                    state().controlsRight  = *right;
+                    logRequest(Log::INFO, "config: {} = {}", gfc::kConfigControlsSide, value.view());
+                    if (changed)
+                        CGrassfieldTitlebar::onAppearanceChanged();
+                    return;
+                }
+                if (key.ok && value.ok && key.view() == gfc::kConfigAccentColors) {
+                    const auto colours = titlebar::parseAccentColors(value.view());
+                    if (!colours) {
+                        logRequest(Log::WARN, "config: rejected ({} = three lower-case #rrggbb joined by commas)", gfc::kConfigAccentColors);
+                        return;
+                    }
+                    const bool changed = !(state().accent == *colours);
+                    state().accent     = *colours;
+                    logRequest(Log::INFO, "config: {} = {}", gfc::kConfigAccentColors, value.view());
+                    if (changed)
+                        CGrassfieldTitlebar::onAppearanceChanged();
                     return;
                 }
                 // Window tiling (core/Tiling.hpp): the switches of Desktop & Dock > Windows (tiling.md TL32).
@@ -397,7 +403,7 @@ namespace gf::ipc {
                 }
                 const auto action = key.ok && value.ok ? gfc::parseDoubleClickAction(key.view(), value.view()) : std::nullopt;
                 if (!action) {
-                    logRequest(Log::WARN, "config: rejected (only {} = zoom|minimize|none|fill, {} = dark|light, {} = true|false, {} = funnel|shrink|fade and the tiling keys are accepted)",
+                    logRequest(Log::WARN, "config: rejected (only {} = zoom|minimize|none|fill, {} = dark|light, {} = true|false, {} = fold|shrink|fade and the tiling keys are accepted)",
                                gfc::kConfigTitlebarDoubleClick, gfc::kConfigAppearance, gf::stages::kConfigStagesEnabled, minimize::kConfigMinimizeEffect);
                     return;
                 }

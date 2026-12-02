@@ -1247,6 +1247,14 @@
         <translation>Remplir et disposer</translation>
     </message>
     <message>
+        <source>Floating</source>
+        <translation>Flottante</translation>
+    </message>
+    <message>
+        <source>Send to Desktop</source>
+        <translation>Envoyer vers un bureau</translation>
+    </message>
+    <message>
         <source>Left of Screen</source>
         <translation>À gauche de l’écran</translation>
     </message>
@@ -4806,10 +4814,6 @@
         <translation>Animation de réduction des fenêtres</translation>
     </message>
     <message>
-        <source>Funnel</source>
-        <translation>Entonnoir</translation>
-    </message>
-    <message>
         <source>Shrink</source>
         <translation>Rétrécissement</translation>
     </message>
@@ -4952,6 +4956,26 @@
     <message>
         <source>Size, Magnification, Position and Automatically hide apply to every display that has no setting of its own.</source>
         <translation>La taille, l’agrandissement, la position et le masquage automatique s’appliquent à tous les écrans qui n’ont pas de réglage propre.</translation>
+    </message>
+    <message>
+        <source>Fold</source>
+        <translation>Repli</translation>
+    </message>
+    <message>
+        <source>Window controls</source>
+        <translation>Commandes des fenêtres</translation>
+    </message>
+    <message>
+        <source>The capsule with close, minimize and zoom, on every window.</source>
+        <translation>La capsule avec fermer, réduire et agrandir, sur chaque fenêtre.</translation>
+    </message>
+    <message>
+        <source>On the left</source>
+        <translation>À gauche</translation>
+    </message>
+    <message>
+        <source>On the right</source>
+        <translation>À droite</translation>
     </message>
     <message>
         <source>Show the Dock on all displays</source>
@@ -19083,16 +19107,16 @@
         <translation>Réduire</translation>
     </message>
     <message>
-        <source>Minimizes the window to the Dock</source>
-        <translation>Réduit la fenêtre dans le Dock</translation>
+        <source>Folds the window into the Dock</source>
+        <translation>Replie la fenêtre dans le Dock</translation>
+    </message>
+    <message>
+        <source>Fills the screen below the menu bar, or restores the window. Alt-click for full screen. Rest on it or hold it for the layout menu</source>
+        <translation>Remplit l’écran sous la barre de menus, ou rétablit la fenêtre. Alt-clic pour le plein écran. Restez dessus ou maintenez-le pour le menu de disposition</translation>
     </message>
     <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
-    </message>
-    <message>
-        <source>Fills the screen below the menu bar, or restores the window. Alt-click for full screen</source>
-        <translation>Remplit l’écran sous la barre des menus, ou restaure la fenêtre. Alt-clic pour le plein écran</translation>
     </message>
 </context>
 <context>

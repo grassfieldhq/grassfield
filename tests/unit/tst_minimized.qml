@@ -146,6 +146,23 @@ TestCase {
         compare(Minimized.configCall("constructor", "zoom"), "");
     }
 
+    // The plugin's capsule (cahier des charges R-4.1.3, R-4.1.5, R-4.1.8): its side, and the accent colours of the appearance
+    // shown as three lower-case "#rrggbb" joined by commas, nothing else.
+    function test_configCallCapsule() {
+        compare(Minimized.configCall("controlsSide", "right"),
+                "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"controlsSide\", \"right\") end end");
+        verify(Minimized.configCall("controlsSide", "left") !== "");
+        compare(Minimized.configCall("controlsSide", "top"), "");
+        const colours = Minimized.accentColors({accent: "#27723F", accentText: "#FFFFFF", accentLine: "#27723f"});
+        compare(colours, "#27723f,#ffffff,#27723f");
+        verify(Minimized.configCall("accentColors", colours) !== "");
+        compare(Minimized.accentColors({accent: "#27723F", accentText: "white", accentLine: "#27723f"}), "", "a name is not a colour");
+        compare(Minimized.accentColors(null), "");
+        compare(Minimized.configCall("accentColors", "#27723f,#ffffff"), "", "three colours");
+        compare(Minimized.configCall("accentColors", "#27723f,#ffffff,#27723f\") os.exit() --"), "");
+        compare(Minimized.configCall("accentColors", "#27723F,#FFFFFF,#27723F"), "", "lower case only");
+    }
+
     // Settings > Desktop & Dock > Windows (docs/specs/tiling.md TL32): the tiling switches as "true" | "false", Fill as an
     // action of the title bar's double-click.
     function test_configCallTiling() {
@@ -249,15 +266,16 @@ TestCase {
 
     // Settings dock.minimizeEffect, or "fade" under Reduce Motion (plugin feature "minimize-effect").
     function test_configCallMinimizeEffect() {
-        compare(Minimized.configCall("minimizeEffect", "funnel"),
-                "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"minimizeEffect\", \"funnel\") end end");
+        compare(Minimized.configCall("minimizeEffect", "fold"),
+                "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"minimizeEffect\", \"fold\") end end");
+        compare(Minimized.configCall("minimizeEffect", "funnel"), "", "the Genie is retired (R-4.3.1)");
         verify(Minimized.configCall("minimizeEffect", "shrink") !== "");
         verify(Minimized.configCall("minimizeEffect", "fade") !== "");
         compare(Minimized.configCall("minimizeEffect", "genie"), "");
         compare(Minimized.configCall("minimizeEffect", "scale"), "");
-        compare(Minimized.configCall("minimizeEffect", "Funnel"), "");
+        compare(Minimized.configCall("minimizeEffect", "Fold"), "");
         compare(Minimized.configCall("minimizeEffect", "zoom"), "");
-        compare(Minimized.configCall("minimizeEffect", "funnel\") os.exit() --"), "");
+        compare(Minimized.configCall("minimizeEffect", "fold\") os.exit() --"), "");
         compare(Minimized.configCall("minimizeEffect", null), "");
     }
 

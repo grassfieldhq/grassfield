@@ -30,9 +30,10 @@ D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from the macOS c
 # A source of the direction change.
 DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system\.md")
 
-# The count on 2026-12-02 after lot 1 merged the direction's tokens and moved the spacing scale, the push button height and
-# the D1a swatches to Grassfield sources (1261 on main ffab149 before it). Lower it when it drops.
-REFERENCE_CITING_MAX = 1219
+# The count on 2026-12-02 after lot 2 retired the traffic lights' tokens (1219 after lot 1, which merged the direction's tokens
+# and moved the spacing scale, the push button height and the D1a swatches to Grassfield sources; 1261 on main ffab149
+# before it). Lower it when it drops.
+REFERENCE_CITING_MAX = 1205
 
 
 def leaves(node, path=()):

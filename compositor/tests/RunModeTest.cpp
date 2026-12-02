@@ -1,9 +1,8 @@
 // The run-mode rule (ADR-0019) in the plugin, against the vectors the shell (shell/lib/RunMode.js) and the apps are held
 // to: tests/fixtures/run-mode-vectors.json, read here with the plugin's own strict JSON reader (no Qt in the plugin).
-// A Grassfield session with a leaked GRASSFIELD_DEV=1 is no dev run, so the dev fault injection stays closed there.
+// A Grassfield session with a leaked GRASSFIELD_DEV=1 is no dev run, so a development hook stays closed there.
 
 #include "core/Json.hpp"
-#include "core/Minimize.hpp"
 #include "core/RunMode.hpp"
 
 #include <gtest/gtest.h>
@@ -141,16 +140,12 @@ TEST(RunMode, TheSharedVectorsHold) {
         const char* session = value(m, "GRASSFIELD_SESSION");
         EXPECT_EQ(gf::runmode::dev(dev, session), m.dev) << m.name;
         EXPECT_EQ(gf::runmode::session(session), m.session) << m.name;
-        // The dev fault injection follows the rule exactly (the plugin's only dev hook).
-        EXPECT_EQ(gf::minimize::isFunnelShaderFault(gf::minimize::kConfigTestFault, gf::minimize::kTestFaultFunnelShader, gf::runmode::dev(dev, session)), m.dev)
-            << m.name << ": testFault";
     }
 }
 
 TEST(RunMode, ALeakedDevInAGrassfieldSessionOpensNoDevHook) {
     EXPECT_FALSE(gf::runmode::dev("1", "1")) << "GRASSFIELD_DEV=1 leaked into the session";
     EXPECT_TRUE(gf::runmode::session("1"));
-    EXPECT_FALSE(gf::minimize::isFunnelShaderFault(gf::minimize::kConfigTestFault, gf::minimize::kTestFaultFunnelShader, gf::runmode::dev("1", "1")));
     EXPECT_TRUE(gf::runmode::dev("1", nullptr)) << "the nested development session (GRASSFIELD_SESSION unset)";
     EXPECT_TRUE(gf::runmode::dev("1", "")) << "an empty value is not \"1\"";
     EXPECT_FALSE(gf::runmode::dev(nullptr, nullptr));

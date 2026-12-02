@@ -444,6 +444,10 @@ Singleton {
 
     // The appearance the shell shows: the compositor-drawn titlebars follow it (feature "appearance", audit UX-06).
     readonly property string chromeAppearance: Appearance.dark ? "dark" : "light"
+    // The capsule of the plugin's titlebars (cahier des charges R-4.1.3, R-4.1.5, R-4.1.8; feature "capsule"): its side and the
+    // accent colours of the appearance shown (the hover tint, the minimize and zoom discs and their symbol, the horizon line).
+    readonly property string controlsSide: Settings.controlsSide
+    readonly property string accentColors: Minimized.accentColors(Appearance.colors)
     // Stages (Settings windows.stages, ADR-0013, owner decision D-4): the plugin's flag follows the setting while the plugin
     // offers Stages (feature "stages-available"; "stages" is then advertised while the flag is on, and the strip sends its
     // operations with stages() below). Off by default; the flag alone changes nothing on screen until the strip sends op:on.
@@ -665,6 +669,8 @@ Singleton {
     onMinimizeEffectChanged: pushPluginConfig()
     onTilingConfigChanged: pushPluginConfig()
     onChromeAppearanceChanged: pushPluginConfig()
+    onControlsSideChanged: pushPluginConfig()
+    onAccentColorsChanged: pushPluginConfig()
     onStagesFlagChanged: pushStagesFlag()
     onStagesAvailableChanged: pushStagesFlag()
 
@@ -693,6 +699,12 @@ Singleton {
             console.info("grassfield: compositor setting minimizeEffect =", root.minimizeEffect);
         if (Capabilities.has("appearance") && dispatchRequest(Minimized.configCall("appearance", root.chromeAppearance)))
             console.info("grassfield: compositor setting appearance =", root.chromeAppearance);
+        if (Capabilities.has("capsule")) {
+            if (dispatchRequest(Minimized.configCall("controlsSide", root.controlsSide)))
+                console.info("grassfield: compositor setting controlsSide =", root.controlsSide);
+            if (dispatchRequest(Minimized.configCall("accentColors", root.accentColors)))
+                console.info("grassfield: compositor setting accentColors =", root.accentColors);
+        }
         const sent = [];
         for (const [key, value] of root.tilingPushes()) {
             if (dispatchRequest(Minimized.configCall(key, value)))

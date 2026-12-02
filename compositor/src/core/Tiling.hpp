@@ -118,10 +118,12 @@ namespace gf::tiling {
         bool                 m_shown = false;
     };
 
-    // TL22: the pointer resting on a window's zoom light for kHoverDelay ms (token tiling.hoverDelay) is a hover: `enter`,
-    // and `leave` once the pointer is off that light. One light at a time. A press while the pointer is on the light (its
-    // click zooms the window) ends the hover and holds it off until the pointer has left that light.
-    inline constexpr uint64_t kHoverDelay = theme::tokens::kTilingHoverDelay;
+    // TL22, R-4.1.3: the pointer resting on a window's zoom button for kHoverDelay ms (token window.capsuleMenuDelayMs, 450) is
+    // a hover, which opens the layout menu: `enter`, and `leave` once the pointer is off that button. One button at a time. A
+    // press that begins on the button keeps the wait going (hold()): held that long, it opens the menu too, and its release
+    // then zooms nothing (openedByHold()); released sooner it is a click (release()), which zooms the window and holds the
+    // hover off until the pointer has left the button. Any other press ends the hover the same way (press()).
+    inline constexpr uint64_t kHoverDelay = theme::tokens::kWindowCapsuleMenuDelayMs;
     struct HoverChange {
         std::optional<uint64_t> leave; // the window whose hover ended (post leave)
         std::optional<uint64_t> enter; // the window whose hover began (post enter)
@@ -132,6 +134,13 @@ namespace gf::tiling {
         HoverChange             update(std::optional<uint64_t> window, uint64_t nowMs);
         // A press (or a drag) begins: a hover that began ends, and the light waits until the pointer has left it.
         HoverChange             press();
+        // A press begins on the zoom button of the window the pointer rests on (R-4.1.3, the long press): the wait goes on.
+        // Where no hover is being waited for, or one has already begun, it is press().
+        HoverChange             hold(uint64_t window);
+        // The press that hold() kept ends: before the hover began it was a click (the hover waits until the pointer leaves).
+        void                    release();
+        // The hover began while the press was held: the release must not zoom (the long press opened the menu).
+        bool                    openedByHold() const;
         // Milliseconds until the light under the pointer is a hover if the pointer stays (the timer that posts enter then);
         // nullopt when there is nothing to wait for.
         std::optional<uint64_t> remaining(uint64_t nowMs) const;
@@ -143,6 +152,8 @@ namespace gf::tiling {
         uint64_t                m_since   = 0;
         bool                    m_entered = false;
         bool                    m_held    = false; // pressed: no hover on this light until the pointer leaves it
+        bool                    m_holding = false; // a press on the button goes on (hold()): the wait goes on
+        bool                    m_byHold  = false; // the hover began while that press was held
     };
 
     // The shell's popup layer (shell/overlay/Overlay.qml): mapped Exclusive while a shell popup is open, the tiling popover

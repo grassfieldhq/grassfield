@@ -483,7 +483,27 @@ Review of lot 1 (2026-12-02), fixed in lot 1:
 - `ui/tools/gen-tokens.py` refuses a `density` or `textScale` mark it would drop (a colour role, a group the plugin reads as
   constants); `scripts/dev/apply-design-tokens.py` writes a value that only changes type (1 → 1.0).
 
-**Deferred to lot 2**: `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
+Lot 2 (2026-12-02):
+- The capsule replaces the lights in the apps (`WindowControls`, `CapsuleButton`), the plugin's titlebar (`core/TitlebarLayout`
+  capsuleLook) and the GTK themes (`capsule_css`); `window.closeColor` (Terre), `window.minimizeColor` and `window.zoomColor`
+  (the default accent) are merged from `design-tokens.json`, judged as identity colours (D1a 22.3 and 22.8). New tokens:
+  `window.capsuleInsetUnified` (13: as far from the side as from the top of the 52 px row), `window.capsuleInsetTitlebar` (4:
+  concentric with the 17 px corner), `window.capsuleCloseGlyph` (white). The side is a setting, `windows.controlsSide`.
+- The horizon line of the key window: `colors.accentLine` (the accent's ink for the other accents, 3:1 or more on the window
+  paper in every accent and appearance, `tst_windowcontrols`), drawn by `UnifiedToolbar` and the plugin's titlebar.
+- The fold replaces the Genie (`dock.minimizeEffect` `fold`, the default; `motion.fold*`, `motion.restoreDuration`,
+  `motion.curveEnter` and `motion.curveExit` exported to the plugin: the minimize runs the exit curve, the restore the enter
+  curve). `compositor/tests/GenieTest.cpp`, `tests/compositor/genie.sh` and `genie_shape.py` went with it;
+  `compositor/tests/FoldTest.cpp` pins the fold, and gate C2's fallback check moved to `tests/compositor/minimize_fallback.sh`.
+- Updated with them: `tests/unit/tst_windowcontrols.qml`, `tst_pixelgrid.qml`, `tst_iconmodes.qml` (the red swatch of before),
+  `tst_foldercolors.qml`, `tst_minimized.qml`, `tst_appmenumodel.qml`, `compositor/tests/TitlebarLayoutTest.cpp`,
+  `ClientChromeTest.cpp`, `TilingTest.cpp` (the long press), `tests/ci/gtk_themes.py`, the contrast suite
+  (`test_the_capsules_symbols_hold` replaces the lights' glyph test). `tests/compositor/titlebar_geometry.sh`,
+  `zoom_fill_apps.sh` and `tiling.sh` read the capsule's geometry. **Pending, not verified**: `tests/compositor/chrome.sh` and
+  `gtk_lights.sh` measured the lights' pixels; their capsule measurement is to be written on a nested session (they say so and
+  verify nothing until then).
+
+**Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
 window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these three with the capsule and the tests above.
@@ -494,8 +514,8 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 
 | Retired | Lot |
 |---|---|
-| `window.light*`, the traffic-light glyph tokens, `WindowLight.qml` | 2 |
-| Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 |
+| `window.light*`, the traffic-light glyph tokens, `WindowLight.qml` | 2 (done) |
+| Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
 | `dock.magnification*`, `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`, `Magnify.js` | 3 |
 | `glass.*`, specular rims, `material.highlightOpacity*` | 4 |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 |

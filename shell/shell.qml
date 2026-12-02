@@ -194,6 +194,14 @@ ShellRoot {
         value: Settings.density
     }
 
+    // The side of a window's capsule (windows.controlsSide; cahier des charges R-4.1.5): the shell draws none, but its surfaces
+    // that picture a window follow it, and the compositor plugin gets it from Compositor.
+    Binding {
+        target: Appearance
+        property: "controlsSide"
+        value: Settings.controlsSide
+    }
+
     Binding {
         target: Appearance
         property: "accentSetting"

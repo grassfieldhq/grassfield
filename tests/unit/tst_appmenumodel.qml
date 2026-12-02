@@ -210,15 +210,32 @@ TestCase {
         compare(p.sections[0].items.map(i => i.place).join(","), "left,right,top,bottom");
         compare(p.sections[1].items.map(i => i.place || i.layout).join(","), "fill,left-right,left-quarters,quarters");
         verify(p.sections.every(s => s.items.every(i => i.enabled && i.glyph && i.glyph.zones.length > 0)));
-        compare(p.rows.map(i => i.id).join(","), "fullscreen,moveToOutput");
+        // R-4.1.4: Full Screen, Floating (the size before), then Move to <display>; no desktops in this context.
+        compare(p.rows.map(i => i.id).join(","), "fullscreen,tile,moveToOutput");
         compare(p.rows[0].text, "Full Screen");
-        compare(p.rows[1].text, "Move to LG UltraFine");
-        compare(p.rows[1].output, "DP-1");
+        compare(p.rows[1].text, "Floating");
+        compare(p.rows[1].place, "previous");
+        compare(p.rows[2].text, "Move to LG UltraFine");
+        compare(p.rows[2].output, "DP-1");
         // Alt (M20): the quarters, Center, Right & Left, Right & Quarters; Quarters and Full Screen unchanged.
         const alt = model.tilingPopover({alt: true, tileable: true, canArrange: true, fullscreen: false, outputs: []});
         compare(alt.sections[0].items.map(i => i.place).join(","), "top-left,top-right,bottom-left,bottom-right");
         compare(alt.sections[1].items.map(i => i.place || i.layout).join(","), "center,right-left,right-quarters,quarters");
-        compare(alt.rows.map(i => i.id).join(","), "fullscreen");
+        compare(alt.rows.map(i => i.id).join(","), "fullscreen,tile");
+    }
+
+    // R-4.1.4: Send to Desktop › the display's desktops by position, the window's own checked and greyed, then New Desktop.
+    function test_tilingPopoverSendsToADesktop() {
+        const p = model.tilingPopover({alt: false, tileable: true, canArrange: true, fullscreen: false, outputs: [],
+                                       spaces: [{id: 3}, {id: 5}, {id: 8}], windowSpaceId: 5, newSpaceId: 9});
+        const send = p.rows.find(r => r.id === "sendToDesktop");
+        verify(send);
+        compare(send.text, "Send to Desktop");
+        compare(send.submenu.map(i => i.text).join(","), "Desktop 1,Desktop 2,Desktop 3,New Desktop");
+        compare(send.submenu.map(i => i.space).join(","), "3,5,8,9");
+        verify(send.submenu[1].checked && !send.submenu[1].enabled, "the window's own desktop");
+        verify(send.submenu[0].enabled && send.submenu[3].enabled);
+        compare(send.submenu[3].id, "moveToNew");
     }
 
     function test_tilingPopoverGreysWhatTheWindowCannotDo() {
@@ -226,7 +243,8 @@ TestCase {
         const no = model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: outputs});
         verify(no.sections.every(s => s.items.every(i => !i.enabled)), "a window that cannot be tiled: every glyph greyed (TL9)");
         verify(no.rows[0].enabled, "Full Screen stays");
-        verify(!no.rows[1].enabled);
+        verify(!no.rows[1].enabled, "Floating needs a window that can be tiled");
+        verify(!no.rows[2].enabled);
         const noArrange = model.tilingPopover({alt: false, tileable: true, canArrange: false, fullscreen: false, outputs: []});
         compare(noArrange.sections[1].items.map(i => i.enabled).join(","), "true,false,false,false", "arrangements need tiling-arrange");
         verify(noArrange.sections[0].items.every(i => i.enabled));

@@ -31,14 +31,9 @@ NUDGE_TARGET = 9.5
 IDENTITY = ("color.light.accent", "color.dark.accent", "color.light.accentLine", "color.dark.accentLine",
             "color.selectionDark.multicolor", "color.brand.green", "color.brand.light", "color.brand.terre", "window.closeColor",
             "window.minimizeColor", "window.zoomColor")
-# A token whose direction value comes with a later lot: {path: (lot, the value it keeps until then)}. The capsule's hover
-# colours (Terre, the accent) move with the capsule in lot 2: until then the traffic lights draw a black glyph over them,
-# which would read 2.5:1 on the new values (docs/design-system.md § 14).
-PENDING = {
-    "window.closeColor": (2, "#E83A52"),
-    "window.minimizeColor": (2, "#E6C619"),
-    "window.zoomColor": (2, "#2DC47A"),
-}
+# A token whose direction value comes with a later lot: {path: (lot, the value it keeps until then)}. Empty since lot 2 merged
+# the capsule's colours (Terre and the accent) with the capsule (docs/design-system.md § 14).
+PENDING = {}
 # Colour tokens that are not Grassfield colours drawn on screen: {path (a list token covers its items): reason}.
 EXEMPT = {
     "iconMode.retiredTintColors": "stored swatches of before lot 1, read as their new swatch (IconModes.currentSwatch); never drawn",
@@ -193,7 +188,12 @@ def selftest(refs):
     sample = {"a": {"value": "#FF383C", "source": "x"}, "b": {"value": ["#808080", "#27723F"], "source": "x"},
               "window": {"closeColor": {"value": "#123456", "source": "x"}}}
     assert colour_tokens(sample) == {"a": "#FF383C", "b[0]": "#808080", "b[1]": "#27723F", "window.closeColor": "#123456"}
-    rows = {r[0]: r for r in scan(sample, refs)}
+    # A pending token whose value changed is reported (the rule, with an entry of the sample's own).
+    PENDING["window.closeColor"] = (2, "#E83A52")
+    try:
+        rows = {r[0]: r for r in scan(sample, refs)}
+    finally:
+        del PENDING["window.closeColor"]
     assert rows["a"][5].startswith("dE 0.0"), rows["a"]
     assert "b[0]" not in rows and rows["b[1]"][5] == ""
     assert "remove it from PENDING" in rows["window.closeColor"][5]

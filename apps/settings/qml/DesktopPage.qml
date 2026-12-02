@@ -133,9 +133,23 @@ SettingsPage {
             ComboBox {
                 inline: true
                 accessibleName: qsTr("Minimized window animation")
-                model: [{id: "funnel", text: qsTr("Funnel")}, {id: "shrink", text: qsTr("Shrink")}]
+                // The fold (cahier des charges R-4.3.1), or a plain shrink; a stored "funnel" (the retired Genie) reads as the fold.
+                model: [{id: "fold", text: qsTr("Fold")}, {id: "shrink", text: qsTr("Shrink")}]
                 value: root.store.value("dock.minimizeEffect")
                 onPicked: id => root.store.set("dock.minimizeEffect", id)
+            }
+        }
+
+        // The side of the window controls (cahier des charges R-4.1.5): left by default, keeping the habit; right as a choice.
+        SettingsRow {
+            title: qsTr("Window controls")
+            subtitle: qsTr("The capsule with close, minimize and zoom, on every window.")
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Window controls")
+                model: [{id: "left", text: qsTr("On the left")}, {id: "right", text: qsTr("On the right")}]
+                value: root.store.value("windows.controlsSide")
+                onPicked: id => root.store.set("windows.controlsSide", id)
             }
         }
 

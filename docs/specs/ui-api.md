@@ -101,6 +101,14 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `Appearance.mistLevel`, `Appearance.mistClasses`, `Appearance.mistAlpha()`: Highland Mist (ADR-0068 lot 1; docs/specs/ui.md
   "Highland Mist"). Existing users unchanged (`""` keeps the glass). Test: `tests/unit/tst_mist.qml`.
 
+- 2026-12-02 `WindowControls` is the capsule (ADR-0068 lot 2; docs/specs/ui.md "The capsule and the horizon line"): added `side`,
+  `reserve`, `capsuleState`, `overControls(x, y)`, `closeButton`, `minimizeButton`, `zoomButton`; removed `closeLight`,
+  `minimizeLight`, `zoomLight` and `overLights()` (their only users were the toolbar and the tests); `geometry` is
+  `WindowActions.capsuleGeometry`'s. `WindowActions`: `capsuleGeometry`, `zoomOnRelease` added, `lightGeometry`, `lightIsGrey`,
+  `glyphVisible` removed; `zoomGlyph` says "zoom" for the square. `UnifiedToolbar`: added `edges`, `holdsControls`,
+  `controlsSide`, `contentEnd`, `horizonLine`; `onLights()` is `onControls()`. `Appearance.controlsSide` added. Apps with a
+  sidebar set `edges` instead of `showControls: false` on the toolbar beside it. Tests: `tests/unit/tst_windowcontrols.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

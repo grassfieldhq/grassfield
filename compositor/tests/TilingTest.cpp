@@ -893,6 +893,39 @@ TEST(TilingHover, TheZoomLightIsAHoverAfterTheDelay) {
     EXPECT_FALSE(h.update(std::nullopt, 9002).leave.has_value()) << "leave once";
 }
 
+// R-4.1.3: the layout menu opens after the capsule's delay (window.capsuleMenuDelayMs, 450), and a press held on the zoom button
+// opens it too; such a press never zooms (openedByHold); a press released sooner is a click, after which the button waits until
+// the pointer has left it.
+TEST(TilingHover, TheCapsulesDelayAndTheLongPress) {
+    EXPECT_EQ(kHoverDelay, 450U);
+    CHoverDwell h;
+    h.update(7, 0);
+    EXPECT_FALSE(h.hold(7).leave.has_value());
+    EXPECT_EQ(h.remaining(100), kHoverDelay - 100) << "the wait goes on while the press is held";
+    const auto c = h.update(7, kHoverDelay);
+    EXPECT_EQ(c.enter, 7U) << "held that long: the menu";
+    EXPECT_TRUE(h.openedByHold()) << "its release zooms nothing";
+    h.release();
+    EXPECT_TRUE(h.openedByHold());
+    EXPECT_EQ(h.update(std::nullopt, kHoverDelay + 10).leave, 7U);
+    EXPECT_FALSE(h.openedByHold());
+
+    CHoverDwell click;
+    click.update(3, 0);
+    click.hold(3);
+    click.release(); // released before the delay: a click
+    EXPECT_FALSE(click.update(3, kHoverDelay * 2).enter.has_value()) << "after a click, nothing until the pointer leaves";
+    EXPECT_FALSE(click.openedByHold());
+    click.update(std::nullopt, kHoverDelay * 2 + 1);
+    click.update(3, kHoverDelay * 3);
+    EXPECT_EQ(click.update(3, kHoverDelay * 4).enter, 3U) << "back on it: the delay again";
+
+    CHoverDwell other;
+    other.update(5, 0);
+    other.hold(9); // a press on another window's button than the one waited for: an ordinary press
+    EXPECT_FALSE(other.update(5, kHoverDelay).enter.has_value());
+}
+
 TEST(TilingHover, AnotherLightStartsOverAndLeavesTheFirst) {
     CHoverDwell h;
     h.update(1, 0);

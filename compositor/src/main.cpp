@@ -296,6 +296,10 @@ namespace {
         // statics as they were. The appearance (and whether the shell has said it) and the rims' globals start over, so a
         // reload in a session turned light draws no dark rim before the shell's push (FR57, gate C2).
         step("appearance", [&s] { s.appearance.reset(); });
+        step("capsule", [&s] {
+            s.controlsRight = false;
+            s.accent        = gf::titlebar::AccentColors{};
+        });
         step("rim globals", [] { CGrassfieldRim::resetGlobals(); });
         step("withdraw", [] { gf::ipc::postWithdrawn(); }); // last: the shell drops every feature and uses its fallbacks
         s.active = false;

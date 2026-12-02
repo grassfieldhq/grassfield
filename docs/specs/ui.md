@@ -68,7 +68,8 @@ Design system shared by the shell and (later) native apps: tokens, frosted mater
 | `dock.clickMinimizes` | bool | true | Dock, Settings ("Click an open app's icon to minimize its windows"; off: a click only brings the app forward, as macOS) |
 | `dock.animateOpening` | bool | true | Dock, Settings |
 | `dock.showIndicators` | bool | true | Dock, Settings |
-| `dock.minimizeEffect` | `"funnel"` \| `"shrink"` | `"funnel"` | Settings ("Minimize animation": "Funnel" \| "Shrink"); the shell pushes it to the compositor plugin (`hl.plugin.grassfield.config("minimizeEffect", …)`, feature `minimize-effect`), `"fade"` instead while `accessibility.reduceMotion` is true; without the plugin minimize has no animation |
+| `dock.minimizeEffect` | `"fold"` \| `"shrink"` (the retired `"funnel"` reads as the default) | `"fold"` | Settings ("Minimized window animation": "Fold" \| "Shrink"); the shell pushes it to the compositor plugin (`config minimizeEffect`, `"fade"` under Reduce Motion): the fold of cahier des charges R-4.3.1 (docs/specs/compositor.md FR44, FR45) |
+| `windows.controlsSide` | `"left"` \| `"right"` | `"left"` | The side of every window's capsule (cahier des charges R-4.1.5): Appearance.controlsSide in every process, the plugin's titlebars (`config controlsSide`), Settings > Desktop & Dock > Window controls |
 | `dock.endTask` | bool | false | Dock (End Task in an app's menu, ADR-0038 AM63), Settings ("Show End Task in Dock menus") |
 | `notifications.dnd` | bool | false | Notifications (banners suppressed except critical), menu bar moon |
 | `notifications.previews` | `"always"` \| `"unlocked"` \| `"never"` | `"unlocked"` | Notifications (`never` hides bodies; `unlocked` hides them while locked) |
@@ -228,6 +229,29 @@ the shared controls at scale 1 (0 drawing items off the grid) and checks the che
 Tests: `tst_controlsbuttons.qml`, `tst_controlstext.qml`, `tst_controlsmisc.qml` (pointer, keys, state, role and name, ring, Increase Contrast, Reduce Motion), plus the existing `tst_buttonkeys.qml` / `tst_a11ypress.qml` for the Button guard; `tst_increasecontrast.qml` (what the switches, sliders, knobs and rimmed capsules render with and without Increase Contrast, in both appearances, through `grabImage`; the inline pop-up's disc outline and its whole-pixel disc) and `tst_pixelgrid.qml` (above); `tst_reducemotion.qml` (the knobs jump, Settings' spinner and Preview's animated images stand still under Reduce Motion).
 
 Left: `Slider` and `Toggle` are host-driven, not stock-shaped, so the style does not map them; a `Menu` / `Dialog` style needs the PopupMenu hosting question above; the polkit dialog (security) keeps using the shared `Button`, now on a Template (reviewer pass needed for `shell/security`, which was not edited).
+
+## The capsule and the horizon line (cahier des charges R-4.1; docs/design-system.md, the Capsule component and the horizon line; ADR-0068 lot 2)
+`WindowControls` is one capsule (`window.capsule*` tokens; never three coloured discs): `window.capsuleHeight` high, radius
+`window.capsuleRadius`, centred in its row ("unified" 52 px, "titlebar" 32 px), `window.capsuleInsetUnified` /
+`window.capsuleInsetTitlebar` from the window's side (`side`, from `Appearance.controlsSide`: "left" by default, "right" as a
+setting); three `window.capsuleButtonSize` buttons (`CapsuleButton`, internal) with their symbols always shown (`WindowGlyph`:
+× − and a square, the arrows with Option/Alt on zoom). States (`capsuleState`): rest (the text colour at
+`window.capsuleFillOpacity*` inside, `window.capsuleOutlineOpacity` round it), inactive (the outline only, symbols at
+`window.capsuleInactiveGlyphOpacity`), hover (the accent at `window.capsuleHoverTintOpacity`, outline
+`window.capsuleHoverOutlineOpacity`), pressed (`window.capsulePressedOpacity`); the button under the pointer fills, close in
+Terre (`window.closeColor`) with a white symbol (`window.capsuleCloseGlyph`, 6.1:1), minimize and zoom in the accent with its
+text colour; Increase Contrast doubles the outline. A press on zoom held `window.capsuleMenuDelayMs` (450 ms) never zooms: the
+compositor plugin, which sees the pointer rest on it, opens the layout menu (docs/specs/tiling.md TL22, TL23). API:
+`geometry` (`WindowActions.capsuleGeometry`), `reserve` (the room the controls take along their side), `contentStart`,
+`overControls(x, y)`, `closeButton`, `minimizeButton`, `zoomButton`, the signals and functions as before.
+`UnifiedToolbar` places the capsule on its side: `edges` ("both", "left" over a sidebar, "right" beside one) says which edges
+of the window it touches; `holdsControls`; `contentStart` and `contentEnd` the room kept on the left and on the right; the
+trailing items end at `contentEnd`. It draws the horizon line of the key window (R-4.1.8): `window.activeLineHeight` of
+`colors.accentLine` (the accent's ink for the other accents, `Accent.apply`) along its top edge, clipped by the window's
+corners, none while the window is not key (`horizonLine: false` for a toolbar that is not at the top edge); it never
+animates. The plugin's titlebar draws the same capsule and line (docs/specs/compositor.md FR4 to FR4c). GTK 3 header bars
+and GTK 4 window controls get the capsule from the generated themes (`ui/tools/gen-gtk-themes.py` capsule_css).
+Tests: `tests/unit/tst_windowcontrols.qml`, `compositor/tests/TitlebarLayoutTest.cpp`, `tests/ci/gtk_themes.py`.
 
 ## Highland Mist (cahier des charges § 5.2; docs/design-system.md section 4; ADR-0068 lot 1)
 `Material.mistClass` ("bar", "dock", "sidebar", "panel", "menu", "notification", "overlay", "lock"; "" keeps the glass) turns a

@@ -38,11 +38,12 @@
     "clickMinimizes": true,
     "animateOpening": true,
     "showIndicators": true,
-    "minimizeEffect": "funnel",
+    "minimizeEffect": "fold",
     "endTask": false
   },
   "windows": {
     "titlebarDoubleClick": "fill",
+    "controlsSide": "left",
     "tilingEdges": true,
     "tilingMenuBar": true,
     "tilingOptionDrag": true,

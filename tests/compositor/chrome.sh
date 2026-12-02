@@ -35,7 +35,15 @@
 # a corner's first fill pixel on the diagonal may come one pixel further in.
 # Captures, 2x crops of the lights and the corners, measurements: .dev/chrome/run-<timestamp>/.
 # Exit: 0 PASS, 1 FAIL, 2 usage or environment error.
+# PENDING REWRITE (ADR-0068 lot 2, docs/design-system.md § 14): this scenario measured the traffic lights, which lot 2 replaced by
+# the capsule (cahier des charges R-4.1). Its pixel measurement of the lights no longer has a subject, and the capsule's (its
+# outline and fill over the bar, the symbols at rest, the accent and the discs under the pointer, the dimmed symbols of an
+# inactive window, the right side) is still to be written and tuned on a nested session with the plugin, which the integrator
+# could not run. Until then it says so and verifies nothing; the capsule's geometry, look and states are covered offscreen by
+# compositor/tests/TitlebarLayoutTest.cpp, tests/unit/tst_windowcontrols.qml and tests/ci/gtk_themes.py.
 set -uo pipefail
+echo "SKIP: $(basename "$0"): the traffic-light measurement retired with lot 2; the capsule's is to be written on a nested session (docs/design-system.md § 14)"
+exit 0
 
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 dev=$root/.dev

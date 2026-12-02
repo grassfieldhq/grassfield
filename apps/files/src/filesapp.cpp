@@ -4,6 +4,7 @@
 #include "appscope.h"
 #include "chromecaps.h"
 #include "autoappearance.h"
+#include "controlsside.h"
 #include "density.h"
 
 #include "filelogic.h"
@@ -393,6 +394,7 @@ void FilesApp::readAppearance()
     const bool contrast = a11y.value(QStringLiteral("increaseContrast")).toBool(false);
     const qreal scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
     const QString density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
+    const QString controlsSide = grassfield::apps::controlsSideName(root);
     // Icon appearance: the same validation as the shell (unknown values fall back to the defaults).
     const QJsonObject icons = root.value(QStringLiteral("icons")).toObject();
     QString mode = icons.value(QStringLiteral("mode")).toString();
@@ -427,7 +429,7 @@ void FilesApp::readAppearance()
         m_canMinimize = canMinimize;
         emit appearanceChanged();
     }
-    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || mode != m_iconMode || tint != m_iconTint
+    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || mode != m_iconMode || tint != m_iconTint
         || folderColor != m_folderColor || accent != m_accentColor || highlight != m_accentHighlight || shortcuts != m_shortcutStyle) {
         m_accentColor = accent;
         m_accentHighlight = highlight;
@@ -438,6 +440,7 @@ void FilesApp::readAppearance()
         m_increaseContrast = contrast;
         m_textScale = scale;
         m_density = density;
+        m_controlsSide = controlsSide;
         m_iconMode = mode;
         m_iconTint = tint;
         emit appearanceChanged();

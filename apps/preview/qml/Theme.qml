@@ -48,6 +48,12 @@ Item {
         property: "density"
         value: root.backend.density || "comfort"
     }
+    // The side of the capsule (windows.controlsSide; cahier des charges R-4.1.5).
+    Binding {
+        target: Appearance
+        property: "controlsSide"
+        value: root.backend.controlsSide || "left"
+    }
 
     // The window's own surface and its secondary text grey (ADR-0024: app windows draw the window neutrals, not the shell's
     // material tint; Appearance.windowFill, Appearance.windowSecondary).

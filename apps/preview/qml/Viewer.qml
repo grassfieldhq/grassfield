@@ -52,9 +52,10 @@ Window {
     }
     readonly property real searchExtra: searchBox.visible && viewerWin.searchOpen ? Tokens.previewSearchMinWidth - Tokens.toolbarCapsule : 0
     readonly property real toolbarRest: (sidebarGroup.visible ? sidebarGroup.width + Tokens.spacingMd : 0) + viewerWin.toolsClosedWidth + viewerWin.searchExtra + Tokens.spacingMd
-    readonly property real toolbarNeed: Tokens.windowItemsInset + viewerWin.toolbarRest
+    // The capsule on the right (cahier des charges R-4.1.5) takes its room at the right end (toolbar.contentEnd).
+    readonly property real toolbarNeed: toolbar.contentEnd + viewerWin.toolbarRest
     // The narrowest window: the toolbar with the lights in it (the sidebar hidden), so its items never overlap.
-    readonly property real toolbarMin: Math.max(toolbar.controls.contentStart, Tokens.windowItemsInset) + viewerWin.toolbarRest
+    readonly property real toolbarMin: Math.max(toolbar.controls.contentStart, Tokens.windowItemsInset) + viewerWin.toolbarRest + toolbar.contentEnd - Tokens.windowItemsInset
     readonly property bool roomForSidebar: viewerWin.width >= Tokens.previewSidebarWidth + viewerWin.toolbarNeed
     readonly property bool showSidebar: viewerWin.sidebarOpen && viewerWin.hasSidebar && viewerWin.roomForSidebar
     // The sidebar toggle (button and shortcut) is off while the window is too narrow for the sidebar: a client cannot resize its
@@ -297,6 +298,7 @@ Window {
         height: Tokens.previewToolbarHeight
         visible: sidebar.visible
         z: 2
+        edges: "left"
         window: viewerWin
         showTitle: false
         doubleClickAction: viewerWin.backend.titlebarDoubleClick
@@ -311,8 +313,8 @@ Window {
         visible: !viewerWin.slideshow
         z: 2
         window: viewerWin
-        // The lights move here when the sidebar is hidden (View > Hide Sidebar), as Files.
-        showControls: !sidebar.visible
+        // The capsule is here when it sits on the right, or when the sidebar is hidden (View > Hide Sidebar), as Files.
+        edges: sidebar.visible ? "right" : "both"
         showTitle: false
         doubleClickAction: viewerWin.backend.titlebarDoubleClick
         canMinimize: viewerWin.backend.canMinimize
@@ -531,7 +533,7 @@ Window {
                 // Open: its own width where the toolbar has it, else the room the other items leave (the title yields), never
                 // under preview.searchMinWidth (the window's minimum counts that much).
                 readonly property real spare: toolbar.width - (sidebarGroup.visible ? sidebarGroup.x + sidebarGroup.width + Tokens.spacingMd : toolbar.contentStart)
-                    - viewerWin.toolsClosedWidth - Tokens.spacingMd
+                    - viewerWin.toolsClosedWidth - Tokens.spacingMd - (toolbar.contentEnd - Tokens.windowItemsInset)
                 width: viewerWin.searchOpen ? Math.floor(Math.max(Tokens.previewSearchMinWidth, Math.min(Tokens.previewSearchWidth, Tokens.toolbarCapsule + searchBox.spare))) : Tokens.toolbarCapsule
                 height: Tokens.toolbarCapsule
 

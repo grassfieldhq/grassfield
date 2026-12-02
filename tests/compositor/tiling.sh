@@ -1366,7 +1366,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tile-hover")' >
       check "fixed: tile_popover posts no tile-hover for it" test -z "$(about_events)"
       check "fixed: the plugin says why (fixed size)" plugin_logged "tile_popover: refused: window ${about#0x} is of fixed size"
       check "fixed: no shell popup opens from tile_popover" no_popup
-      read -r zx zy < <(jq -r '.window | "\(.titlebarLightInset.value + 2 * (.lightDiameter.value + .lightGap.value) + .lightDiameter.value / 2 | floor) \(.titlebarHeight.value / 2 | floor)"' "$root/ui/tokens/tokens.json")
+      read -r zx zy < <(jq -r '.window | "\(.capsuleInsetTitlebar.value + .capsulePadding.value + 2 * (.capsuleButtonSize.value + .capsuleGap.value) + .capsuleButtonSize.value / 2 | floor) \(.titlebarHeight.value / 2 | floor)"' "$root/ui/tokens/tokens.json")
       lzx=$((ax0 + zx - mx)) lzy=$((ay0 + zy - my))
       pointer abs $((lzx + 200)) $((lzy + 150)) sleep 200
       mark_events
@@ -1405,7 +1405,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tile-hover")' >
       read -r x y _ < <(mode_box "$1")
       echo "$((x + zl - mx)) $((y - GF_TB_MID - my))"
     }
-    zl=$(jq -r '.window | .titlebarLightInset.value + 2 * (.lightDiameter.value + .lightGap.value) + .lightDiameter.value / 2 | floor' "$root/ui/tokens/tokens.json")
+    zl=$(jq -r '.window | .capsuleInsetTitlebar.value + .capsulePadding.value + 2 * (.capsuleButtonSize.value + .capsuleGap.value) + .capsuleButtonSize.value / 2 | floor' "$root/ui/tokens/tokens.json")
     nestctl dispatch "hl.dsp.focus({ window = 'address:$fixed_addr' })" >>"$log" 2>&1
     sleep 0.5
     fb0=$(mode_box "$fixed_addr")

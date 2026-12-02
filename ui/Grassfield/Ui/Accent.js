@@ -47,7 +47,9 @@ function glassInk(ink, text, mix) {
 }
 
 // A copy of palette `base` with the accent applied (`accentInk` the palette's own accent for the default; `accentGlass` its
-// legibility-adjusted variant for text on glass). The highlight colour (text selection, Automatic) is the accent.
+// legibility-adjusted variant for text on glass; `accentLine` the horizon line of the key window and the focus ring on dark,
+// cahier des charges R-4.1.8: the palette's own `accentLine` for the default, the accent's ink for the others, which keeps a
+// light accent's line visible on a light window). The highlight colour (text selection, Automatic) is the accent.
 function apply(base, setting, dark, tokens) {
     const c = Object.assign({}, base);
     const a = resolve(setting, dark, tokens);
@@ -55,6 +57,7 @@ function apply(base, setting, dark, tokens) {
         c.accent = a.accent;
         c.accentText = a.accentText;
         c.accentInk = a.accentInk;
+        c.accentLine = a.accentInk;
     } else {
         c.accentInk = c.accent;
     }

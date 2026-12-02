@@ -33,9 +33,10 @@
 # centre of that rectangle. Nothing about the Dock layout (pinned apps, recents, separators, sizes) is computed
 # here, so Dock changes cannot make the click miss; without that line the test fails and clicks nothing.
 # The animation itself is reported (not asserted): time from the plugin's move of the window to its
-# minimized/restored event (~300 ms when animated; ~0 when the rectangle the shell sent was rejected, e.g. the
-# Dock of Quickshell.screens[0] laid out for an output size that changed since), plus captures requested
-# 0-90 ms after the animation started and the number of them that differ from both the start and the end state.
+# minimized/restored event (when animated, 550 ms for the fold's minimize, 450 ms for its restore, 300 ms with the
+# shrink; ~0 when the rectangle the shell sent was rejected, e.g. the Dock of Quickshell.screens[0] laid out for an
+# output size that changed since), plus captures requested 0-90 ms after the animation started and the number of
+# them that differ from both the start and the end state.
 # Exit: 0 PASS, 1 FAIL, 2 usage or environment error. Log: .dev/minimize/run-<timestamp>/run.log.
 set -uo pipefail
 
@@ -105,7 +106,7 @@ pointer() { timeout 20 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log
 shot() { WAYLAND_DISPLAY=$sock grim -l 0 -o "$out" "$run/$1.png" 2>>"$log"; }
 # Captures of the whole layout (every output: the Dock tile the shell targets may be on another output),
 # uncompressed, requested 0, 30, 60 and 90 ms after the plugin moved the window (its movewindowv2 event
-# starts the 300 ms animation). Each runs in its own grim, whose start-up and screencopy round trip add
+# starts the animation). Each runs in its own grim, whose start-up and screencopy round trip add
 # ~100-200 ms before the frame is taken. File names carry the request delay.
 frames_after_move() { # <movewindowv2 regex> <matches before> <prefix>
   local d deadline=$(($(date +%s%3N) + 3000)) shots=()
@@ -272,7 +273,7 @@ wait_event() { # <type> <address> <count before> [timeout ms] -> 0 when the coun
   return 1
 }
 
-# Time from the plugin's move of A to its end-of-animation event: ~300 ms when animated, ~0 when the
+# Time from the plugin's move of A to its end-of-animation event: 300 to 550 ms when animated, ~0 when the
 # rectangle the shell sent was rejected (no Dock, or a tile outside the current monitor layout).
 animation_ms() { # <movewindowv2 regex> <event type>
   local t0 t1 ms

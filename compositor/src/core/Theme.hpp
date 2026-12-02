@@ -31,25 +31,24 @@ namespace gf::theme {
     }
 
     // ---- Metrics (logical pixels at scale 1) ----
-    // macOS 26 titlebar-only window (docs/testing/f1-reference-gaps.md, "Window chrome"): 14-pt lights on a 23-pt
-    // pitch, the first centre (15.6, 15.6) +-1 from the window's top-left corner, a titlebar of about 32 pt.
-    // Plain literals: tests/compositor/titlebar_geometry.sh reads the first four from this file.
+    // The capsule (cahier des charges R-4.1.3, R-4.1.6; docs/design-system.md, the Capsule component): the plugin's titlebar
+    // draws the capsule the apps draw (ui/Grassfield/Ui/WindowControls.qml), from the same window.* tokens: one capsule 26 high
+    // in the 32 px bar, three 22 px buttons inside it (2 px padding, 1 px apart), 4 px from the window's side (concentric with
+    // its 17 px corner). Plain literals: tests/compositor/titlebar_geometry.sh reads them from this file.
     // Overview and Stages draw the same band: ui/tokens/tokens.json overview.windowTitlebarHeight follows
     // kTitlebarHeight, and core/Stages.hpp uses it directly.
     inline constexpr double kTitlebarHeight  = 32.0;
-    inline constexpr double kButtonDiameter  = 14.0;
-    inline constexpr double kButtonSpacing   = 9.0; // gap between adjacent button edges (pitch 23)
-    inline constexpr double kButtonInsetLeft = 9.0; // titlebar left edge -> first button edge: first centre at (16, 16)
-    // Extra hit radius around each button; it scales with the diameter (2 at the former 12) and leaves the gaps
-    // between the buttons to the drag area (centres 23 apart, hit radius 7 + 2.33).
-    inline constexpr double kButtonHitSlop = kButtonDiameter / 6.0;
-    inline constexpr double kTitlePadding  = 8.0; // min gap between the buttons and the title
+    inline constexpr double kCapsuleHeight   = 26.0;
+    inline constexpr double kCapsuleButton   = 22.0;
+    inline constexpr double kCapsulePadding  = 2.0;
+    inline constexpr double kCapsuleGap      = 1.0;
+    inline constexpr double kCapsuleInset    = 4.0; // the window's side -> the capsule's end
+    inline constexpr double kCapsuleRadius   = kCapsuleHeight / 2.0;
+    inline constexpr double kTitlePadding    = 8.0; // min gap between the capsule and the title
 
-    // ---- Hover glyphs: x (close), - (minimize), + (zoom) on all three lights while the pointer is over them ----
-    // Measured on the 2x reference (14-pt lights): glyph extents 0.50-0.57 of the diameter, strokes about 1.6 pt, the
-    // glyph about half as bright as its light.
-    inline constexpr double kGlyphRatio  = 0.55; // glyph box side / button diameter
-    inline constexpr double kGlyphStroke = 0.12; // stroke width / button diameter
+    // ---- Symbols: x (close), - (minimize), a square (zoom), always shown (R-4.1.7) ----
+    inline constexpr double kGlyphSize   = 12.0; // the symbol's box
+    inline constexpr double kGlyphStroke = 1.6;  // its stroke
     inline constexpr int    kMaxGlyphPx  = 256;  // larger glyph textures are refused (device px)
 
     // ---- Title text ----
@@ -65,23 +64,26 @@ namespace gf::theme {
     // floating geometry, which the zoom toggle restores).
     inline constexpr double kDragThreshold = 4.0;
 
-    // ---- Colors (design tokens "window": the apps' lights are the same) ----
-    inline constexpr Rgba kCloseColor    = fromHex(tokens::kWindowCloseColor);
-    inline constexpr Rgba kMinimizeColor = fromHex(tokens::kWindowMinimizeColor);
-    inline constexpr Rgba kZoomColor     = fromHex(tokens::kWindowZoomColor);
-    inline constexpr Rgba kGlyphColor    = Rgba{.r = 0.F, .g = 0.F, .b = 0.F, .a = static_cast<float>(tokens::kWindowGlyphOpacity)}; // darkens the light under it
+    // ---- Colors (design tokens "window": the apps' capsule is the same) ----
+    // Close under the pointer: Terre with a white symbol (R-4.1.3, Q-10). Minimize and zoom take the accent, which is the
+    // user's: the shell pushes it (config "accentColors"); until then the default accent of the tokens.
+    inline constexpr Rgba kCloseColor      = fromHex(tokens::kWindowCloseColor);
+    inline constexpr Rgba kCloseGlyphColor = fromHex(tokens::kWindowCapsuleCloseGlyph);
+    inline constexpr Rgba kDefaultAccent   = fromHex(tokens::kWindowZoomColor);
 
-    // ADR-0015 P7: the lights the plugin draws are the ones the apps draw (ui/tokens/tokens.json "window"). The metrics stay
-    // literals for titlebar_geometry.sh; a token change that leaves them behind does not build.
-    static_assert(kButtonDiameter == tokens::kWindowLightDiameter, "kButtonDiameter must equal window.lightDiameter");
-    static_assert(kButtonSpacing == tokens::kWindowLightGap, "kButtonSpacing must equal window.lightGap");
+    // ADR-0015 P7, R-4.1.6: the capsule the plugin draws is the one the apps draw. The metrics stay literals for
+    // titlebar_geometry.sh; a token change that leaves them behind does not build.
     static_assert(kTitlebarHeight == tokens::kWindowTitlebarHeight, "kTitlebarHeight must equal window.titlebarHeight");
-    static_assert(kButtonInsetLeft == tokens::kWindowTitlebarLightInset, "kButtonInsetLeft must equal window.titlebarLightInset");
+    static_assert(kCapsuleHeight == tokens::kWindowCapsuleHeight, "kCapsuleHeight must equal window.capsuleHeight");
+    static_assert(kCapsuleButton == tokens::kWindowCapsuleButtonSize, "kCapsuleButton must equal window.capsuleButtonSize");
+    static_assert(kCapsulePadding == tokens::kWindowCapsulePadding, "kCapsulePadding must equal window.capsulePadding");
+    static_assert(kCapsuleGap == tokens::kWindowCapsuleGap, "kCapsuleGap must equal window.capsuleGap");
+    static_assert(kCapsuleInset == tokens::kWindowCapsuleInsetTitlebar, "kCapsuleInset must equal window.capsuleInsetTitlebar");
+    static_assert(kCapsuleRadius == tokens::kWindowCapsuleRadius, "kCapsuleRadius must equal window.capsuleRadius");
     static_assert(kTitlePadding == tokens::kWindowTitleGap, "kTitlePadding must equal window.titleGap");
-    static_assert(kGlyphRatio == tokens::kWindowGlyphRatio, "kGlyphRatio must equal window.glyphRatio");
-    static_assert(kGlyphStroke == tokens::kWindowGlyphStroke, "kGlyphStroke must equal window.glyphStroke");
-    static_assert(tokens::kWindowInactiveLightDark == tokens::kTitlebarInactiveButtonDark, "window.inactiveLightDark must equal titlebar.inactiveButtonDark");
-    static_assert(tokens::kWindowInactiveLightLight == tokens::kTitlebarInactiveButtonLight, "window.inactiveLightLight must equal titlebar.inactiveButtonLight");
+    static_assert(kGlyphSize == tokens::kWindowCapsuleGlyphSize, "kGlyphSize must equal window.capsuleGlyphSize");
+    static_assert(kGlyphStroke == tokens::kWindowCapsuleGlyphStroke, "kGlyphStroke must equal window.capsuleGlyphStroke");
+    static_assert(kCapsuleButton + (2 * kCapsulePadding) == kCapsuleHeight, "the buttons fill the capsule's height");
 
     enum class Appearance : uint8_t {
         Dark,
@@ -93,8 +95,8 @@ namespace gf::theme {
     struct TitlebarPalette {
         Rgba background;
         Rgba title;
-        // The three lights of an inactive window (macOS: grey; coloured again while the pointer is over them).
-        Rgba inactiveLight;
+        // The capsule's ink (its symbols, fill and outline): the title colour at full strength (the apps' text colour).
+        Rgba ink;
         // Window-tiling preview (core/Tiling.hpp, FR48; owner decision D-8): the frame of the place a titlebar drag would
         // tile into, drawn under the dragged window as the blurred material (Hyprland's blur of what is behind it, under
         // this tint, as macOS's frosted pane), and its edge.
@@ -112,7 +114,7 @@ namespace gf::theme {
             case Appearance::Light:
                 return TitlebarPalette{.background    = fromHex(tokens::kTitlebarBackgroundLight),
                                        .title         = fromHex(tokens::kTitlebarTitleLight, titleAlpha),
-                                       .inactiveLight = fromHex(tokens::kTitlebarInactiveButtonLight),
+                                       .ink           = fromHex(tokens::kTitlebarTitleLight),
                                        .previewTint   = fromHex(tokens::kTitlebarPreviewTintLight, tintAlpha),
                                        .previewRim    = fromHex(tokens::kTitlebarPreviewRimLight, rimAlpha),
                                        .rule          = fromHex(tokens::kTitlebarRuleLight, static_cast<float>(tokens::kTitlebarRuleOpacityLight))};
@@ -120,7 +122,7 @@ namespace gf::theme {
             default:
                 return TitlebarPalette{.background    = fromHex(tokens::kTitlebarBackgroundDark),
                                        .title         = fromHex(tokens::kTitlebarTitleDark, titleAlpha),
-                                       .inactiveLight = fromHex(tokens::kTitlebarInactiveButtonDark),
+                                       .ink           = fromHex(tokens::kTitlebarTitleDark),
                                        .previewTint   = fromHex(tokens::kTitlebarPreviewTintDark, tintAlpha),
                                        .previewRim    = fromHex(tokens::kTitlebarPreviewRimDark, rimAlpha),
                                        .rule          = fromHex(tokens::kTitlebarRuleDark, static_cast<float>(tokens::kTitlebarRuleOpacityDark))};

@@ -219,8 +219,9 @@ QtObject {
         ];
     }
 
-    // The tiling popover of the zoom light (TL23): ctx {alt, tileable, canArrange, canLayouts, canSplit, splitBlocked, splittable,
-    // outputClass, fullscreen, inSplit, outputs, fit} (`splittable` false: the window does not fit half of its output, TL8; `fit`
+    // The layout menu of the capsule's zoom button (TL23; cahier des charges R-4.1.4: halves, quarters, full screen, floating, send
+    // to a desktop): ctx {alt, tileable, canArrange, canLayouts, canSplit, splitBlocked, splittable, outputClass, fullscreen, inSplit,
+    // outputs, fit, spaces, windowSpaceId, newSpaceId} (`splittable` false: the window does not fit half of its output, TL8; `fit`
     // the places, arrangements and Layouts zones it does not fit, greyed: ADR-0036 D69).
     // {sections: [{title, items}], layouts, rows}: the glyph sections Move & Resize and Fill & Arrange (with
     // Alt: the quarters, Center, Right & Left and Right & Quarters), the Layouts section of the window's output class (with the
@@ -246,8 +247,31 @@ QtObject {
                     ]}
             ],
             layouts: ctx.canLayouts === true ? root.layoutsSection(ctx.outputClass, can, fit) : [],
-            rows: [root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false)].concat(root.moveToOutputItems(ctx.outputs, can))
+            rows: [root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false), root.floatingRow(can)]
+                .concat(root.sendToDesktopRows(ctx)).concat(root.moveToOutputItems(ctx.outputs, can))
         };
+    }
+
+    // Floating (R-4.1.4): the window leaves its tile and takes back the size it had before (Return to Previous Size).
+    function floatingRow(enabled: bool): var {
+        return {id: "tile", place: "previous", text: qsTr("Floating"), glyph: {zones: [], own: -1}, enabled: enabled};
+    }
+
+    // Send to Desktop › Desktop 1 … N, New Desktop (R-4.1.4): the desktops of the window's display, numbered by position as in
+    // the Overview and the Window menu; the window's own one checked and greyed. None without the desktops in ctx.
+    function sendToDesktopRows(ctx: var): var {
+        if (!Array.isArray(ctx.spaces) || ctx.spaces.length === 0)
+            return [];
+        const items = ctx.spaces.map((s, i) => ({
+                    id: "moveTo",
+                    space: s.id,
+                    text: qsTr("Desktop %1").arg(i + 1),
+                    glyph: {zones: [], own: -1},
+                    checked: s.id === ctx.windowSpaceId,
+                    enabled: s.id !== ctx.windowSpaceId
+                }));
+        items.push({id: "moveToNew", space: ctx.newSpaceId, text: qsTr("New Desktop"), glyph: {zones: [], own: -1}, enabled: true});
+        return [{id: "sendToDesktop", text: qsTr("Send to Desktop"), glyph: {zones: [], own: -1}, enabled: true, submenu: items}];
     }
 
     // Left or Right of Screen (docs/specs/tiling.md TL33): the window's own half in full, the other light.

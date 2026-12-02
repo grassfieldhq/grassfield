@@ -481,6 +481,7 @@ Window {
         UnifiedToolbar {
             id: sidebarToolbar
             width: parent.width
+            edges: "left"
             window: root
             showTitle: false
             canMinimize: root.canMinimize
@@ -754,7 +755,7 @@ Window {
             id: detailToolbar
             width: parent.width
             window: root
-            showControls: false
+            edges: "right"
             title: root.sectionTitle
             canMinimize: root.canMinimize
             doubleClickAction: cfg.value("windows.titlebarDoubleClick")

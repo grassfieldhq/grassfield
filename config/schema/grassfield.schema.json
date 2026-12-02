@@ -291,10 +291,10 @@
         "minimizeEffect": {
           "type": "string",
           "enum": [
-            "funnel",
+            "fold",
             "shrink"
           ],
-          "default": "funnel"
+          "default": "fold"
         },
         "endTask": {
           "type": "boolean",
@@ -315,6 +315,14 @@
             "none"
           ],
           "default": "fill"
+        },
+        "controlsSide": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "default": "left"
         },
         "tilingEdges": {
           "type": "boolean",

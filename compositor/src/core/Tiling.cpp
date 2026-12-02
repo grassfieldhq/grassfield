@@ -106,9 +106,12 @@ namespace gf::tiling {
             m_since   = nowMs;
             m_entered = false;
             m_held    = false;
+            m_holding = false;
+            m_byHold  = false;
         }
         if (m_window && !m_entered && !m_held && nowMs - m_since >= kHoverDelay) {
             m_entered    = true;
+            m_byHold     = m_holding;
             change.enter = m_window;
         }
         return change;
@@ -120,7 +123,28 @@ namespace gf::tiling {
             change.leave = m_window;
         m_entered = false;
         m_held    = m_window.has_value();
+        m_holding = false;
+        m_byHold  = false;
         return change;
+    }
+
+    HoverChange CHoverDwell::hold(uint64_t window) {
+        if (m_window != window || m_entered || m_held)
+            return press();
+        m_holding = true;
+        return {};
+    }
+
+    void CHoverDwell::release() {
+        if (!m_holding)
+            return;
+        m_holding = false;
+        if (!m_entered)
+            m_held = m_window.has_value(); // a click: no hover until the pointer has left the button
+    }
+
+    bool CHoverDwell::openedByHold() const {
+        return m_entered && m_byHold;
     }
 
     std::optional<uint64_t> CHoverDwell::remaining(uint64_t nowMs) const {
@@ -139,6 +163,8 @@ namespace gf::tiling {
         m_since   = 0;
         m_entered = false;
         m_held    = false;
+        m_holding = false;
+        m_byHold  = false;
     }
 
     HoverCoverEffect hoverCoverEffect(const HoverCover& cover) {

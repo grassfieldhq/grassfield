@@ -15,9 +15,10 @@
 //   minimized window), animate window box -> tile. Restore: move back to the focused monitor's workspace,
 //   focus, snapshot, keep the window transparent (WINDOW_ALPHA_MOVE_FROM_WORKSPACE, the alpha Hyprland uses
 //   to fade windows in on arrival) while the snapshot grows tile -> window box, then show it.
-// - Effects (Settings dock.minimizeEffect, hl.plugin.grassfield.config("minimizeEffect", ...)): Genie (default) draws
-//   the snapshot on a mesh that bends into the tile (core/Genie.*, drawn by GenieDraw.*); Scale shrinks it uniformly
-//   (CTexPassElement); Fade (Reduce Motion) fades it in place. Genie falls back to Scale when it cannot be drawn.
+// - Effects (Settings dock.minimizeEffect, hl.plugin.grassfield.config("minimizeEffect", ...)): Fold (the default,
+//   cahier des charges R-4.3.1) draws the snapshot into a band around the window's middle that then travels to the tile
+//   (core foldFrameAt); Scale ("shrink") shrinks it uniformly (core frameAt); both with a CTexPassElement into the
+//   frame's box. Fade (Reduce Motion) fades it in place.
 
 #include "core/Minimize.hpp"
 
@@ -38,7 +39,7 @@ namespace gf::minimizer {
     // start() succeeded and stop() has not run.
     bool ready();
 
-    // The effect of the next animations (a running one keeps its own). Genie until the shell says otherwise.
+    // The effect of the next animations (a running one keeps its own). Fold until the shell says otherwise.
     void                   setEffect(gf::minimize::Effect effect);
     gf::minimize::Effect   effect();
 

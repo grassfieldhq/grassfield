@@ -84,8 +84,6 @@ ALLOWED = {
     "ui/Grassfield/Ui/FolderPlate.qml": (1, "black when no mode tint is set (the plate's own fallback)"),
     "shell/desktop/WallpaperSlot.qml": (1, "black as the neutral default of a colour property the host sets"),
     "shell/saver/SaverSlides.qml": (1, "black as the fill of a prepared slide's empty border (a picture, not UI)"),
-    "ui/Grassfield/Ui/WindowGlyph.qml": (1, "black as an ink whose alpha is a token (window.glyphOpacity)"),
-    "ui/Grassfield/Ui/WindowLight.qml": (2, "black as an ink whose alpha is a token (window.pressedOpacity, window.lightBorderOpacity)"),
     "ui/Grassfield/Ui/RimmedCapsule.qml": (1, "black as the capsule shadow cut-out mask (a mask, never drawn)"),
     "ui/Grassfield/Ui/Material.qml": (1, "black as the shadow cut-out mask (a mask, never drawn)"),
 }

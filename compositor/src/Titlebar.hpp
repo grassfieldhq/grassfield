@@ -63,6 +63,8 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
 
     // The titlebar is shown and `pos` (global layout coordinates) is over its group of lights (hover glyphs).
     bool buttonGroupContains(const Vector2D& pos) const;
+    // The capsule's button under `pos` (global layout coordinates), if any (its disc shows under the pointer, R-4.1.3).
+    std::optional<gf::titlebar::Button> buttonAt(const Vector2D& pos) const;
 
     // Global pointer button listener (Event::bus()->m_events.input.mouse.button), called before any
     // titlebar or client sees the event; it never cancels it. Tracks press ownership (so a titlebar
@@ -176,7 +178,7 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
     // The glyphs over the lights; `bar` in monitor-local logical coordinates. `fullscreen`: the zoom light shows the arrows
     // and minimize none (unavailable); `fixedSize` and `sized`: a window of fixed size neither zoomed nor in full screen shows
     // no zoom glyph (its light is disabled, core lightAvailable).
-    void drawGlyphs(const CBox& bar, float scale, float alpha, bool fullscreen, bool fixedSize, bool sized);
+    void drawGlyphs(const CBox& bar, float scale, float alpha, bool fullscreen, const gf::titlebar::CapsuleLook& look);
     // The content's own pixels in the surface's rounded top corners (under the surface), when its texture maps 1:1 and,
     // for a window hidden from captures, while `monitor` is not captured (SEC-01: outside the box Hyprland blacks out).
     void drawContentCorners(const PHLMONITOR& monitor, const PHLWINDOW& w, const CBox& bar, double rounding, float scale, float alpha);
@@ -201,7 +203,8 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
         SP<Render::ITexture> texture;
         int                  sizePx = 0;
         float                scale  = 0.F;
-        bool                 arrows = false; // the zoom light's full-screen arrows (Alt held) instead of its +
+        bool                 arrows = false; // the zoom button's full-screen arrows (Alt held) instead of its square
+        gf::theme::Rgba      color{};        // the symbol's colour (it changes with the capsule's state)
     };
     std::array<SGlyph, gf::titlebar::kButtonOrder.size()> m_glyphs;
 };

@@ -45,6 +45,7 @@ FocusScope {
     UnifiedToolbar {
         id: toolbar
         width: parent.width
+        edges: "left"
         window: root.win
         showTitle: false
         canMinimize: root.win.backend.canMinimize

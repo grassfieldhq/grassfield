@@ -1,11 +1,13 @@
 #pragma once
 
-// Minimize / restore animation logic (master-prompt §5.6 feature 2, ADR-0002). Plain C++ with no Hyprland
-// includes, so it is unit-testable (compositor/tests/). The Hyprland glue (Minimize.cpp) validates the
-// shell's arguments with it and draws a window snapshot at the boxes it computes.
+// Minimize / restore animation logic (master-prompt §5.6 feature 2, ADR-0002; the fold: cahier des charges R-4.3.1,
+// lot 2 of ADR-0068). Plain C++ with no Hyprland includes, so it is unit-testable (compositor/tests/). The Hyprland glue
+// (Minimize.cpp) validates the shell's arguments with it and draws a window snapshot at the boxes it computes.
 //
 // Coordinates: "layout" = Hyprland's global logical coordinates (what hyprctl reports as `at`/`size`, and
 // what the shell sends as the Dock tile rectangle); "pixels" = a monitor's framebuffer coordinates.
+
+#include "ThemeTokens.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,34 +63,27 @@ namespace gf::minimize {
 
     enum class Kind : uint8_t {
         Minimize, // window box -> tile, ease-in, fades out at the end
-        Restore,  // tile -> window box, ease-out, fades in at the start
+        Restore,  // tile -> window box, ease-out (the fold: the enter curve), fades in at the start
     };
 
     // The minimize effect (Settings dock.minimizeEffect, pushed by the shell with hl.plugin.grassfield.config):
-    // Genie = "funnel" (the default, core/Genie.*), Scale = "shrink" (uniform shrink into the tile, frameAt) or
-    // Fade = "fade" (Reduce Motion: the window fades out where it is, fadeFrameAt; the shell sends it while
-    // accessibility.reduceMotion is on).
+    // Fold = "fold" (the default, cahier des charges R-4.3.1: foldFrameAt), Scale = "shrink" (uniform shrink into the
+    // tile, frameAt) or Fade = "fade" (Reduce Motion: the window fades out where it is, fadeFrameAt; the shell sends it
+    // while accessibility.reduceMotion is on).
     enum class Effect : uint8_t {
-        Genie,
+        Fold,
         Scale,
         Fade,
     };
 
     inline constexpr std::string_view kConfigMinimizeEffect = "minimizeEffect";
 
-    // nullopt unless key is kConfigMinimizeEffect and value is exactly "funnel", "shrink" or "fade" (the values of Settings
-    // dock.minimizeEffect, Grassfield's own names; the code keeps Genie / Scale as internal identifiers).
+    // nullopt unless key is kConfigMinimizeEffect and value is exactly "fold", "shrink" or "fade" (the values of Settings
+    // dock.minimizeEffect; the code keeps Scale as the shrink's internal identifier). The retired "funnel" is read as
+    // "fold" for one release: a shell older than lot 2 of ADR-0068 still sends it.
     std::optional<Effect> parseEffect(std::string_view key, std::string_view value);
 
-    // Dev fault injection (tests/compositor/genie.sh fault): hl.plugin.grassfield.config("testFault", "funnel-shader") makes
-    // the next funnel draw compile a broken shader. Honoured only in a dev session by the run-mode rule (core/RunMode.hpp:
-    // GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not "1" in Hyprland's environment; scripts/dev/nested-up.sh sets the first,
-    // the installed session the second); never advertised, rejected like any unknown key otherwise.
-    inline constexpr std::string_view kConfigTestFault       = "testFault";
-    inline constexpr std::string_view kTestFaultFunnelShader = "funnel-shader";
-    bool                              isFunnelShaderFault(std::string_view key, std::string_view value, bool devSession);
-
-    // Shift held when a minimize or restore starts plays it in slow motion, as on macOS (any effect).
+    // Shift held when a minimize or restore starts plays it in slow motion (any effect).
     inline constexpr double kSlowMotionFactor = 10.0;
 
     struct Frame {
@@ -97,18 +92,51 @@ namespace gf::minimize {
         bool  done  = false; // elapsed >= duration: the animation is over
     };
 
-    // Animation timing (Grassfield values; ~300 ms like the macOS "Scale" effect).
+    // The shrink's timing (the "shrink" effect, unchanged by lot 2 of ADR-0068).
     inline constexpr double kMinimizeDurationMs = 300.0;
     inline constexpr double kRestoreDurationMs  = 300.0;
-    inline constexpr double kFadeFraction       = 0.2; // share of the duration spent fading (end / start)
+    inline constexpr double kFadeFraction       = 0.2; // share of the duration spent fading (end / start); the fold's travel too
     double                  durationMs(Kind kind);
-    CCubicBezier            curve(Kind kind); // ease-in for Minimize, its time-reverse (ease-out) for Restore
+    // The exit curve (motion.curveExit, docs/design-system.md section 8) for Minimize, its time-reverse for Restore.
+    CCubicBezier curve(Kind kind);
+    // The enter curve (motion.curveEnter): the fold's restore runs on it (docs/design-system.md section 8, Restore).
+    CCubicBezier enterCurve();
 
-    // State of an animation from `from` to `to` after elapsedMs (negative elapsed = start).
+    // State of a shrink animation from `from` to `to` after elapsedMs (negative elapsed = start).
     Frame frameAt(Kind kind, const Box& from, const Box& to, double elapsedMs);
 
-    // Reduce Motion: a quick fade in place, no movement (Tokens.motionReducedMax, docs/specs/ui.md).
-    inline constexpr double kFadeDurationMs = 100.0;
+    // ---- The fold (cahier des charges R-4.3.1; docs/design-system.md section 8, Motion: Fold, Restore) ----
+    // Minimize: the window folds into a horizontal band around its vertical middle in kFoldDurationMs, keeping its x and
+    // width (foldBand); then the band travels to the target (its box interpolated from the band to the target) in
+    // kFoldTravelMs and fades out over the last kFadeFraction of the travel. Both phases run curve(Kind::Minimize).
+    // Restore: the minimize played backwards in kFoldRestoreMs on the enter curve: at elapsed e it shows the minimize's
+    // timeline at fraction 1 - enterCurve()(e / kFoldRestoreMs), from the target back to the window, fading in at its start.
+    inline constexpr double kFoldDurationMs = static_cast<double>(theme::tokens::kMotionFoldDuration);    // motion.foldDuration
+    inline constexpr double kFoldTravelMs   = static_cast<double>(theme::tokens::kMotionFoldTravel);      // motion.foldTravel
+    inline constexpr double kFoldRestoreMs  = static_cast<double>(theme::tokens::kMotionRestoreDuration); // motion.restoreDuration
+
+    // The whole fold of `kind`: kFoldDurationMs + kFoldTravelMs for a minimize, kFoldRestoreMs for a restore.
+    double foldDurationMs(Kind kind);
+
+    // The band `window` folds into before it travels to `target`: the window's x and width, the target's height clamped to
+    // the window's (and at least 1), centred on the window's vertical middle.
+    Box foldBand(const Box& window, const Box& target);
+
+    // State of a fold of `kind` after elapsedMs (negative elapsed = start, non-finite = the end). `from` and `to` as for
+    // frameAt: the window and its target for a Minimize, the target and the window for a Restore.
+    Frame foldFrameAt(Kind kind, const Box& from, const Box& to, double elapsedMs);
+
+    // Where a fold of `kind` is on the minimize's timeline after elapsedMs: 0 the window .. 1 the target (a restore runs
+    // from 1 down to 0). Non-finite: the end of `kind`.
+    double foldProgress(Kind kind, double elapsedMs);
+
+    // The elapsed time at which a fold of `kind` is at `progress` on the minimize's timeline (clamped to [0, 1];
+    // non-finite: the end of `kind`). A fold interrupted by the opposite one (WM-06) hands over its foldProgress, so the
+    // window continues from where it is: foldProgress(Restore, foldElapsedFor(Restore, p)) == p and the same for Minimize.
+    double foldElapsedFor(Kind kind, double progress);
+
+    // Reduce Motion: a quick fade in place, no movement (motion.reducedMax, docs/design-system.md section 8).
+    inline constexpr double kFadeDurationMs = static_cast<double>(theme::tokens::kMotionReducedMax);
 
     // State of a Fade animation of the window box `box` after elapsedMs: the box never moves; alpha goes 1 -> 0
     // (Minimize) or 0 -> 1 (Restore), linearly.
@@ -116,7 +144,7 @@ namespace gf::minimize {
 
     // ---- An animation interrupted by the opposite one (a minimize clicked back from the Dock, WM-06) ----
     // The new animation continues from the state on screen instead of starting over: no jump, no flash, and only the part
-    // of its duration that is left (macOS reverses an interrupted minimize from where it is).
+    // of its duration that is left.
 
     // The eased progress (0 window .. 1 its end) of a running shrink animation of `kind` after elapsedMs.
     double easedProgress(Kind kind, double elapsedMs);
@@ -138,6 +166,13 @@ namespace gf::minimize {
 
     // A fade of `kind` taking over at `alpha` (the interrupted fade's): the elapsed time where fadeFrameAt gives that alpha.
     double fadeElapsedFor(Kind kind, float alpha);
+
+    // Across effects (the setting changed while a window was animating), the share of the way from the window to the
+    // target is handed over, a shrink's being its eased progress; a non-finite input is a fresh start (0):
+    // a fold of `kind` taking over a shrink of the opposite kind whose eased progress toward its own end is `eased`;
+    double foldElapsedAfterShrink(Kind kind, double eased);
+    // a shrink of `kind` taking over a fold of the opposite kind at `progress` (foldProgress) on the minimize's timeline.
+    double shrinkElapsedAfterFold(Kind kind, double progress);
 
     // The affine map that sends `src` onto `dst` (per-axis scale + translation), applied to `inner`
     // (e.g. the window's full box with its shadow, for damage).
@@ -162,7 +197,7 @@ namespace gf::minimize {
     // Boxes intersect (shared area > 0).
     bool intersects(const Box& a, const Box& b);
 
-    // ---- Where a restored window goes (owner decision D-1, 2026-10-23, the macOS model; audit GF-001) ----
+    // ---- Where a restored window goes (owner decision D-1, 2026-10-23; audit GF-001) ----
     // A window restored from the Dock or the Window menu comes back on the display it was minimized from, at its frame, on
     // the Desktop that display shows now: never on the display of the Dock that was clicked. The place is recorded when the
     // plugin minimizes the window. When that display is gone, the focused display takes the window, its frame kept at the

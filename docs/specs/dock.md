@@ -100,7 +100,7 @@ Pinned, running and recent apps, Trash, launch/focus/cycle, launch bounce, badge
 | Magnification option, off by default | present |
 | Auto-hide | present |
 | Minimize into app icon (setting + target tile) | present (setting, model and target rect; the animation is plugin work) |
-| Genie / Scale minimize effect choice | present (`dock.minimizeEffect` funnel / scale, plugin `minimize-effect`) |
+| Minimize effect choice | present (`dock.minimizeEffect` fold / shrink, plugin `minimize-effect`; the Genie retired, ADR-0068 lot 2) |
 | Dock position left / right | present (2026-10-22 pass 2, requirement 23: `dock.position`, column layout, magnification along it, tooltips and menus beside the tile, sideways autohide, exclusive zone on that edge) |
 | Folder / Downloads stack (fan, grid or list; sort; Display as Stack or Folder; Open in Files) | present (requirement 27; unit-tested logic, nested `dock-stacks.sh`; visual NOT verified when this was written, see Known limitations) |
 | Empty Trash from the Dock menu | present (2026-10-22 pass 1: Open, Empty Trash… with the macOS confirmation; in dev only the isolated Trash) |

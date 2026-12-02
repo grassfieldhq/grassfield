@@ -86,8 +86,15 @@ namespace gf::minimize {
     }
 
     CCubicBezier curve(Kind kind) {
-        // Ease-in (motion token "accelerate": 0.4, 0, 1, 1) and its time-reverse for the way back.
-        return kind == Kind::Minimize ? CCubicBezier{0.4, 0.0, 1.0, 1.0} : CCubicBezier{0.0, 0.0, 0.6, 1.0};
+        // Ease-in (motion.curveExit) and its time-reverse for the way back: (x1, y1, x2, y2) -> (1 - x2, 1 - y2, 1 - x1, 1 - y1).
+        using theme::tokens::kMotionCurveExit;
+        return kind == Kind::Minimize ? CCubicBezier{kMotionCurveExit[0], kMotionCurveExit[1], kMotionCurveExit[2], kMotionCurveExit[3]}
+                                      : CCubicBezier{1.0 - kMotionCurveExit[2], 1.0 - kMotionCurveExit[3], 1.0 - kMotionCurveExit[0], 1.0 - kMotionCurveExit[1]};
+    }
+
+    CCubicBezier enterCurve() {
+        using theme::tokens::kMotionCurveEnter;
+        return CCubicBezier{kMotionCurveEnter[0], kMotionCurveEnter[1], kMotionCurveEnter[2], kMotionCurveEnter[3]};
     }
 
     Frame frameAt(Kind kind, const Box& from, const Box& to, double elapsedMs) {
@@ -103,6 +110,89 @@ namespace gf::minimize {
             frame.alpha = t >= kFadeFraction ? 1.F : static_cast<float>(t / kFadeFraction);
         frame.alpha = std::clamp(frame.alpha, 0.F, 1.F);
         return frame;
+    }
+
+    namespace {
+        // The minimize's fold timeline: its whole length, and the fade over the last kFadeFraction of the travel.
+        constexpr double kFoldMinimizeMs = kFoldDurationMs + kFoldTravelMs;
+
+        float travelAlpha(double q) {
+            return std::clamp(q <= 1.0 - kFadeFraction ? 1.F : static_cast<float>((1.0 - q) / kFadeFraction), 0.F, 1.F);
+        }
+
+        // The minimize from `window` to `target` at elapsed m in [0, kFoldMinimizeMs] (R-4.3.1).
+        Frame foldMinimizeAt(const Box& window, const Box& target, double m) {
+            const auto ease = curve(Kind::Minimize);
+            const Box  band = foldBand(window, target);
+            Frame      frame;
+            if (m < kFoldDurationMs) {
+                frame.box = lerp(window, band, ease(m / kFoldDurationMs)); // x, width and the vertical middle held
+                return frame;
+            }
+            const double q = kFoldTravelMs > 0 ? std::clamp((m - kFoldDurationMs) / kFoldTravelMs, 0.0, 1.0) : 1.0;
+            frame.box      = lerp(band, target, ease(q));
+            frame.alpha    = travelAlpha(q);
+            return frame;
+        }
+    } // namespace
+
+    double foldDurationMs(Kind kind) {
+        return kind == Kind::Minimize ? kFoldMinimizeMs : kFoldRestoreMs;
+    }
+
+    Box foldBand(const Box& window, const Box& target) {
+        const double h = std::clamp(target.h, 1.0, std::max(1.0, window.h));
+        return Box{window.x, window.y + ((window.h - h) / 2.0), window.w, h};
+    }
+
+    double foldProgress(Kind kind, double elapsedMs) {
+        const double duration = foldDurationMs(kind);
+        const double t        = duration > 0 && std::isfinite(elapsedMs) ? std::clamp(elapsedMs / duration, 0.0, 1.0) : 1.0;
+        return kind == Kind::Minimize ? t : 1.0 - enterCurve()(t);
+    }
+
+    double foldElapsedFor(Kind kind, double progress) {
+        const double p = std::isfinite(progress) ? std::clamp(progress, 0.0, 1.0) : (kind == Kind::Minimize ? 1.0 : 0.0);
+        if (kind == Kind::Minimize)
+            return p * foldDurationMs(kind);
+        // The restore's time t at which 1 - enter(t) == p: the enter curve is monotonic in t (y1, y2 in [0, 1]).
+        const auto c      = enterCurve();
+        const double want = 1.0 - p;
+        double       lo = 0.0, hi = 1.0;
+        for (int i = 0; i < 48; ++i) {
+            const double mid = (lo + hi) / 2.0;
+            if (c(mid) < want)
+                lo = mid;
+            else
+                hi = mid;
+        }
+        if (want <= 0.0)
+            return 0.0;
+        const double t = want >= 1.0 ? 1.0 : (lo + hi) / 2.0;
+        return t * foldDurationMs(kind);
+    }
+
+    Frame foldFrameAt(Kind kind, const Box& from, const Box& to, double elapsedMs) {
+        const double position = foldProgress(kind, elapsedMs);
+        // A restore shows the minimize from its window (`to`) to its target (`from`) at the same point of the timeline.
+        Frame frame = kind == Kind::Minimize ? foldMinimizeAt(from, to, position * kFoldMinimizeMs) : foldMinimizeAt(to, from, position * kFoldMinimizeMs);
+        frame.done  = !std::isfinite(elapsedMs) || elapsedMs >= foldDurationMs(kind);
+        return frame;
+    }
+
+    double foldElapsedAfterShrink(Kind kind, double eased) {
+        if (!std::isfinite(eased))
+            return 0.0; // nothing to continue from: a fresh start
+        // The interrupted shrink ran the other way: a minimize's eased progress runs window -> target, a restore's back.
+        const double e = std::clamp(eased, 0.0, 1.0);
+        return foldElapsedFor(kind, kind == Kind::Restore ? e : 1.0 - e);
+    }
+
+    double shrinkElapsedAfterFold(Kind kind, double progress) {
+        if (!std::isfinite(progress))
+            return 0.0;
+        const double p = std::clamp(progress, 0.0, 1.0);
+        return elapsedForEased(kind, kind == Kind::Minimize ? p : 1.0 - p);
     }
 
     double easedProgress(Kind kind, double elapsedMs) {
@@ -143,17 +233,13 @@ namespace gf::minimize {
     std::optional<Effect> parseEffect(std::string_view key, std::string_view value) {
         if (key != kConfigMinimizeEffect)
             return std::nullopt;
-        if (value == "funnel")
-            return Effect::Genie;
+        if (value == "fold" || value == "funnel") // "funnel": the retired default an older shell still sends (one release)
+            return Effect::Fold;
         if (value == "shrink")
             return Effect::Scale;
         if (value == "fade")
             return Effect::Fade;
         return std::nullopt;
-    }
-
-    bool isFunnelShaderFault(std::string_view key, std::string_view value, bool devSession) {
-        return devSession && key == kConfigTestFault && value == kTestFaultFunnelShader;
     }
 
     Frame fadeFrameAt(Kind kind, const Box& box, double elapsedMs) {

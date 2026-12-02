@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace gf::titlebar {
@@ -44,55 +45,102 @@ namespace gf::titlebar {
     };
 
     struct Metrics {
-        double height       = theme::kTitlebarHeight;
-        double diameter     = theme::kButtonDiameter;
-        double spacing      = theme::kButtonSpacing;
-        double insetLeft    = theme::kButtonInsetLeft;
-        double hitSlop      = theme::kButtonHitSlop;
-        double titlePadding = theme::kTitlePadding;
+        double height        = theme::kTitlebarHeight;
+        double capsuleHeight = theme::kCapsuleHeight;
+        double button        = theme::kCapsuleButton;
+        double padding       = theme::kCapsulePadding;
+        double gap           = theme::kCapsuleGap;
+        double inset         = theme::kCapsuleInset;
+        double titlePadding  = theme::kTitlePadding;
+        // The capsule sits at the bar's right end (windows.controlsSide "right", cahier des charges R-4.1.5); left by default.
+        bool   rightSide     = false;
     };
 
-    // Bounding square of a button (the drawn circle is inscribed in it).
-    Rect buttonRect(Button button, const Metrics& m = {});
+    // The capsule (cahier des charges R-4.1.3; docs/design-system.md, the Capsule component) of a bar `barWidth` wide: centred in
+    // the bar's height, `inset` from the side the controls are on.
+    Rect capsuleRect(double barWidth, const Metrics& m = {});
 
-    // The zoom light a Grassfield app draws itself (ADR-0015 WindowControls, ui/Grassfield/Ui/WindowActions.js
-    // lightGeometry), relative to its surface's top-left: in the 32-pt titlebar row (`titlebarRow`, the "info" role) as
-    // the plugin's own titlebar, else in the unified toolbar row (52 pt, the first light's centre at 26, 26).
-    Rect appZoomLight(bool titlebarRow);
+    // The square of a button, inside the capsule (Close, Minimize, Zoom from the capsule's left end).
+    Rect buttonRect(Button button, double barWidth, const Metrics& m = {});
 
-    // X coordinate of the right edge of the last button.
-    double buttonsRightEdge(const Metrics& m = {});
+    // The zoom button a Grassfield app draws itself (ADR-0015 WindowControls, ui/Grassfield/Ui/WindowActions.js
+    // capsuleGeometry), relative to its surface's top-left, for a surface `surfaceWidth` wide: in the 32 px titlebar row
+    // (`titlebarRow`, the "info" role) as the plugin's own titlebar, else in the unified toolbar row (52 px, the capsule
+    // `window.capsuleInsetUnified` from the side); on the right end when `rightSide`.
+    Rect appZoomButton(bool titlebarRow, bool rightSide, double surfaceWidth);
 
-    // What a pointer at (x, y) is over. Buttons are hit inside their circle grown by hitSlop.
+    // What a pointer at (x, y) is over: a button's square, else the bar (the capsule's padding and gaps included).
     HitTarget hitTest(double x, double y, double barWidth, const Metrics& m = {});
 
     std::optional<Button> buttonForHit(HitTarget hit);
 
-    // ---- Hover glyphs (macOS: the three glyphs show together while the pointer is over the group of lights) ----
+    // The capsule as the pointer sees it: over it, the capsule takes the accent.
+    Rect buttonGroupRect(double barWidth, const Metrics& m = {});
 
-    // The group of lights: the box of the three hit circles (gaps between the lights included).
-    Rect buttonGroupRect(const Metrics& m = {});
-
-    // The pointer at (x, y) is over the group of lights of a bar barWidth wide (and on the bar).
+    // The pointer at (x, y) is over the capsule of a bar barWidth wide (and on the bar).
     bool overButtonGroup(double x, double y, double barWidth, const Metrics& m = {});
 
-    // Side in device px of the square a glyph is drawn in, for a light buttonPx device px across: about
-    // ratio x buttonPx, with the parity of buttonPx so that the glyph is centred on whole pixels. 0 if invalid.
-    int glyphSizePx(int buttonPx, double ratio = theme::kGlyphRatio);
+    // Side in device px of the square a symbol is drawn in, for a button buttonPx device px across: about ratio x buttonPx,
+    // with the parity of buttonPx so that the symbol is centred on whole pixels. 0 if invalid.
+    int glyphSizePx(int buttonPx, double ratio = theme::kGlyphSize / theme::kCapsuleButton);
 
-    // Coverage mask of a button's glyph (x close, - minimize, + zoom): sizePx x sizePx bytes, row-major, 0..255. Strokes
-    // strokePx wide with round caps, inside the square, anti-aliased over one pixel. Empty if sizePx is outside
+    // Coverage mask of a button's symbol (x close, - minimize, a square for zoom): sizePx x sizePx bytes, row-major, 0..255.
+    // Strokes strokePx wide with round caps, inside the square, anti-aliased over one pixel. Empty if sizePx is outside
     // [1, kMaxGlyphPx] or strokePx is not positive. fullScreenArrows (zoom only, Alt held: ADR-0015 P6): the full-screen
-    // arrows instead of the +, two filled triangles pointing at the bottom-left and top-right corners, the shape the
-    // apps' WindowGlyph.qml draws ("arrows": legs of 0.7 of the box along two edges).
+    // arrows instead of the square, two filled triangles pointing at the bottom-left and top-right corners, the shape the
+    // apps' WindowGlyph.qml draws ("arrows": legs of half the box along two edges).
     std::vector<uint8_t> glyphMask(Button button, int sizePx, double strokePx, bool fullScreenArrows = false);
 
     // The mask as premultiplied 32-bit pixels, bytes B, G, R, A (DRM_FORMAT_ARGB8888 on little-endian).
     std::vector<uint8_t> premultipliedBgra(const std::vector<uint8_t>& mask, const theme::Rgba& color);
 
-    // Colour of a light (macOS): its own colour on the active window, and on any window while the pointer is over the group
-    // of lights; the palette's inactive grey otherwise.
-    theme::Rgba lightColor(Button button, bool windowActive, bool groupHovered, theme::Appearance appearance = theme::kDefaultAppearance);
+    // ---- The capsule's look (cahier des charges R-4.1.2, R-4.1.3; docs/design-system.md, the Capsule component) ----
+
+    // The accent of the appearance shown, as the shell pushes it (config "accentColors"): the hover tint, the minimize and zoom
+    // discs and their symbol, the horizon line of the active window.
+    struct AccentColors {
+        theme::Rgba accent     = theme::kDefaultAccent;
+        theme::Rgba accentText = theme::kCloseGlyphColor;
+        theme::Rgba accentLine = theme::kDefaultAccent;
+        bool        operator==(const AccentColors& o) const {
+            const auto same = [](const theme::Rgba& a, const theme::Rgba& b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; };
+            return same(accent, o.accent) && same(accentText, o.accentText) && same(accentLine, o.accentLine);
+        }
+    };
+
+    // "#rrggbb,#rrggbb,#rrggbb" (accent, its text, its line), lower case: the shell's value; nullopt for anything else.
+    std::optional<AccentColors> parseAccentColors(std::string_view value);
+
+    struct CapsuleState {
+        bool                  windowActive = true;  // the window is the active one
+        bool                  hovered      = false; // the pointer is over the capsule
+        bool                  pressed      = false; // a button of it is pressed
+        std::optional<Button> under{};              // the button under the pointer
+        std::array<bool, 3>   available{true, true, true};
+    };
+
+    // Colours of the capsule over the bar's opaque background: `edge` the one-pixel outline, `fill` inside it (both opaque, the
+    // translucent tints composited over `background`), and for each button its disc (shown when `disc`) and its symbol.
+    struct CapsuleLook {
+        theme::Rgba                edge;
+        theme::Rgba                fill;
+        std::array<bool, 3>        disc{};
+        std::array<theme::Rgba, 3> discColor{};
+        std::array<theme::Rgba, 3> glyph{};
+    };
+
+    // Rest: the ink at window.capsuleFillOpacity* inside, at window.capsuleOutlineOpacity round it, symbols in the ink. A window
+    // that is not active: the outline only, symbols at window.capsuleInactiveGlyphOpacity. Over the capsule: the accent at
+    // window.capsuleHoverTintOpacity (window.capsulePressedOpacity pressed), outline window.capsuleHoverOutlineOpacity; the button
+    // under the pointer fills, Terre with a white symbol for close, the accent with its text colour for the others. An
+    // unavailable button keeps a dimmed symbol and no disc.
+    CapsuleLook capsuleLook(const CapsuleState& state, const theme::Rgba& background, const theme::Rgba& ink, const AccentColors& accent,
+                            theme::Appearance appearance);
+
+    // ---- The horizon line of the active window (R-4.1.8) ----
+    // A line `lineHeight` high along the top of a window whose corners are `rounding` in radius is clipped by them: it starts
+    // and ends where the corner's arc is at the line's bottom edge. 0 when there is no rounding.
+    double horizonLineInset(double rounding, double lineHeight);
 
     // ---- Content corners under the bar ----
     // Hyprland 0.56.2 rounds all four corners of a window's surface with one radius, so a rounded window shows a curve
@@ -126,10 +174,10 @@ namespace gf::titlebar {
         double maxWidth = 0; // width available to the text (longer titles must be clipped/ellipsized)
     };
 
-    // Width available to a centered title that never overlaps the buttons.
+    // Width available to a centered title that never overlaps the capsule (the same margin on both sides, whichever side it is on).
     double maxTitleWidth(double barWidth, const Metrics& m = {});
 
-    // Centers a title of width textWidth on the bar; keeps it clear of the buttons.
+    // Centers a title of width textWidth on the bar; keeps it clear of the capsule.
     TitlePlacement placeTitle(double barWidth, double textWidth, const Metrics& m = {});
 
     // True once a press on the drag area has travelled far enough (Euclidean distance strictly greater than

@@ -411,6 +411,12 @@ Window {
         property: "density"
         value: root.backend.density || "comfort"
     }
+    // The side of the capsule (windows.controlsSide; cahier des charges R-4.1.5).
+    Binding {
+        target: Appearance
+        property: "controlsSide"
+        value: root.backend.controlsSide || "left"
+    }
 
     Binding {
         target: Appearance
@@ -658,7 +664,7 @@ Window {
             id: toolbar
             width: parent.width
             window: root
-            showControls: false
+            edges: "right"
             showTitle: false
             canMinimize: root.backend.canMinimize
             doubleClickAction: root.backend.titlebarDoubleClick

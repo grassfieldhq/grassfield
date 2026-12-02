@@ -282,20 +282,20 @@ TestCase {
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);
         }
-        compare(bars.length, 2, "the lights' toolbar over the sidebar and the one over the view");
+        compare(bars.length, 2, "the capsule's toolbar over the sidebar and the one over the view");
         const sideBar = bars.find(b => b.objectName === "sidebarToolbar");
         const mainBar = bars.find(b => b !== sideBar);
         viewer.sidebarOpen = true;
         wait(50);
-        verify(sideBar.visible && sideBar.showControls, "the lights are over the sidebar");
-        verify(!mainBar.showControls, "none in the toolbar over the view");
+        verify(sideBar.visible && sideBar.holdsControls, "the capsule is over the sidebar");
+        verify(!mainBar.holdsControls, "none in the toolbar over the view");
         compare(sideBar.width, Tokens.previewSidebarWidth);
         compare(mainBar.x, Tokens.previewSidebarWidth, "the toolbar starts at the sidebar's right edge");
         compare(mainBar.x + mainBar.width, viewer.contentItem.width, "and runs to the window's right edge");
         viewer.sidebarOpen = false;
         wait(50);
         verify(!sideBar.visible, "no sidebar toolbar once the sidebar is hidden");
-        verify(mainBar.showControls, "the lights moved into the toolbar");
+        verify(mainBar.holdsControls, "the capsule moved into the toolbar");
         compare(mainBar.x, 0);
         compare(mainBar.width, viewer.contentItem.width);
     }

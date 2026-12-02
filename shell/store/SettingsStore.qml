@@ -387,6 +387,8 @@ Scope {
         return stable("dockStackOptions", stored !== null && typeof stored === "object" && !Array.isArray(stored) ? stored : ({}));
     }
     readonly property string titlebarDoubleClick: read("windows.titlebarDoubleClick")
+    // The side of a window its capsule sits on (cahier des charges R-4.1.5): "left" (the default) or "right".
+    readonly property string controlsSide: read("windows.controlsSide")
     readonly property bool windowsTilingEdges: read("windows.tilingEdges")
     readonly property bool windowsTilingMenuBar: read("windows.tilingMenuBar")
     readonly property bool windowsTilingOptionDrag: read("windows.tilingOptionDrag")

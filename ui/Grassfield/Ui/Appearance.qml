@@ -21,6 +21,9 @@ QtObject {
     // bar heights, icon sizes) follow densityScale; a hit target never goes under Tokens.densityMinHit. Text follows
     // textScale, never density.
     property string density: "comfort"
+    // The side of a window its controls (the capsule) sit on: "left" (the default) or "right" (windows.controlsSide; cahier des
+    // charges R-4.1.5). The compositor plugin's titlebar follows the same setting.
+    property string controlsSide: "left"
     readonly property real densityScale: density === "dense" ? Tokens.densityDense : density === "compact" ? Tokens.densityCompact : Tokens.densityComfort
     // An opaque app window (Settings, Files): the window's own background and a lighter secondary text replace the
     // material's tint and the A2-darkened secondary text (those are for text over a blurred wallpaper). The shell never sets it.

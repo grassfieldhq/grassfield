@@ -671,16 +671,6 @@ namespace gf::compat {
     void draw(RenderContext& ctx, const Data& data, const CRegion& damage = {}) {
         g_pHyprRenderer->draw(ctx, data, damage);
     }
-    inline Mat3x3 projectBoxToTarget(RenderContext& ctx, const CBox& box, std::optional<eTransform> transform = std::nullopt) {
-        return g_pHyprRenderer->projectBoxToTarget(ctx, box, transform);
-    }
-    inline void scissor(RenderContext& ctx, const pixman_box32_t* rect) {
-        Render::GL::g_pHyprOpenGL->scissor(ctx, rect);
-    }
-    // Hyprland's premultiplied blend; 0.57 caches the blend function, so it is set through it.
-    inline void blendPremultiplied() {
-        Render::GL::g_pHyprOpenGL->blendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    }
 #else
     struct RenderContext {};
     inline RenderContext& rendererContext() {
@@ -699,15 +689,6 @@ namespace gf::compat {
     template <typename Data>
     void draw(RenderContext& /*ctx*/, const Data& data, const CRegion& damage = {}) {
         g_pHyprRenderer->draw(data, damage);
-    }
-    inline Mat3x3 projectBoxToTarget(RenderContext& /*ctx*/, const CBox& box, std::optional<eTransform> transform = std::nullopt) {
-        return g_pHyprRenderer->projectBoxToTarget(box, transform);
-    }
-    inline void scissor(RenderContext& /*ctx*/, const pixman_box32_t* rect) {
-        Render::GL::g_pHyprOpenGL->scissor(rect);
-    }
-    inline void blendPremultiplied() {
-        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     }
 #endif
 
@@ -754,22 +735,6 @@ namespace gf::compat {
     inline void markFramebufferTexture([[maybe_unused]] CTexPassElement::SRenderData& data) {
 #if !GF_HYPRLAND_057
         data.flipEndFrame = true;
-#endif
-    }
-
-    // Removes the plugin's queued pass elements of one kind (passName) from the render passes (an unload).
-    inline void removeQueuedPassElements(const std::string& passName) {
-        if (!g_pHyprRenderer)
-            return;
-#if GF_HYPRLAND_057
-        auto& ctx = g_pHyprRenderer->context();
-        ctx.m_pass.removeAllOfType(passName);
-        if (ctx.m_currentPass && ctx.m_currentPass != &ctx.m_pass)
-            ctx.m_currentPass->removeAllOfType(passName);
-#else
-        g_pHyprRenderer->m_renderPass.removeAllOfType(passName);
-        if (auto& current = g_pHyprRenderer->currentPass(); &current != &g_pHyprRenderer->m_renderPass)
-            current.removeAllOfType(passName);
 #endif
     }
 
@@ -828,50 +793,6 @@ namespace gf::compat {
 #else
         CRegion                           m_saved;
         UP<Hyprutils::Utils::CScopeGuard> m_guard;
-#endif
-    };
-
-    // ---- pass elements: the plugin's own draws (0.57 passes the context to every method) ----
-    class CPassElementBase : public IPassElement {
-      public:
-        virtual void                drawGf()        = 0; // with the current context
-        virtual std::optional<CBox> boundingBoxGf() = 0;
-
-#if GF_HYPRLAND_057
-        std::vector<UP<IPassElement>> draw(Render::CRenderContext& ctx) override {
-            const CCurrentContext current{ctx};
-            drawGf();
-            return {};
-        }
-        bool needsLiveBlur(Render::CRenderContext& /*ctx*/) override {
-            return false;
-        }
-        bool needsPrecomputeBlur(Render::CRenderContext& /*ctx*/) override {
-            return false;
-        }
-        std::optional<CBox> boundingBox(Render::CRenderContext& /*ctx*/) override {
-            return boundingBoxGf();
-        }
-        CRegion opaqueRegion(Render::CRenderContext& /*ctx*/) override {
-            return {};
-        }
-#else
-        std::vector<UP<IPassElement>> draw() override {
-            drawGf();
-            return {};
-        }
-        bool needsLiveBlur() override {
-            return false;
-        }
-        bool needsPrecomputeBlur() override {
-            return false;
-        }
-        std::optional<CBox> boundingBox() override {
-            return boundingBoxGf();
-        }
-        CRegion opaqueRegion() override {
-            return {};
-        }
 #endif
     };
 

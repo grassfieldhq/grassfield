@@ -1147,7 +1147,7 @@ TestCase {
             const c = root.children[i];
             if (c instanceof Sidebar)
                 sidebar = c;
-            else if (c.contentStart !== undefined && c.controls !== undefined && c.showControls === true && c.showTitle === false)
+            else if (c.contentStart !== undefined && c.controls !== undefined && c.holdsControls === true && c.showTitle === false)
                 toolbar = c;
             else if (c instanceof KioSheets || c instanceof Sheet || c instanceof GoToFolderPanel || c instanceof MenuLayer)
                 overlays.push(c);

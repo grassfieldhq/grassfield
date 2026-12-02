@@ -22,6 +22,7 @@ ShellRoot {
     readonly property var readers: ({
             "appearance": "appearance",
             "density": "density",
+            "windows.controlsSide": "controlsSide",
             "material.transparency": "transparency",
             "material.profile": "materialProfile",
             "accessibility.reduceTransparency": "reduceTransparency",

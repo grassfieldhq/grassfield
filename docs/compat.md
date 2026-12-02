@@ -40,7 +40,7 @@ has run the plugin. Owner checks in a real 0.57 session (`hyprctl version` 0.57.
 - the Overview and the Stages strip: windows fitted at their rects, no copy at their real place, no trail when they move,
   blurred windows' blur follows the fitted window, a window spanning two displays only on its own (the transformer path is new in
   0.57: HV3); Hyprland's own motion blur or wobble on the same window;
-- minimize: the Funnel (Genie) and Shrink animations, then restore; Shift slow motion (modifiers);
+- minimize: the fold and the shrink, then restore; Shift slow motion (modifiers);
 - tiling: an X11 window's tile (no resize-increment snapping on 0.57, and a fixed-size X11 window is not tiled: HV4);
 - focus: a click on a window gives it the keyboard (0.57's CLICK_DOWN / CLICK_UP), Stages and Overview close focus, a
   menu (Exclusive layer) popup under the pointer;

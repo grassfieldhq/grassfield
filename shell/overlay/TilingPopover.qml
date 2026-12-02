@@ -41,7 +41,10 @@ FocusScope {
         inSplit: root.inSplit,
         canSplitRows: Compositor.canSplitRows,
         splitPair: root.toplevel ? Compositor.splitPair(root.toplevel) : false,
-        outputs: Compositor.otherOutputs(root.toplevel)
+        outputs: Compositor.otherOutputs(root.toplevel),
+        spaces: Compositor.spacesOn(Popups.screenName, Compositor.topologyRevision).filter(s => !s.split).map(s => ({id: s.id})),
+        windowSpaceId: root.toplevel ? Compositor.spaceOf(root.toplevel) : 0,
+        newSpaceId: Compositor.nextSpaceId()
     })
     // The Layouts section in rows of this many layouts, as the glyph sections.
     readonly property int layoutColumns: 4
@@ -175,6 +178,10 @@ FocusScope {
             break;
         case "moveToOutput":
             Compositor.moveToOutput(window, item.output);
+            break;
+        case "moveTo":
+        case "moveToNew":
+            Compositor.moveToplevelToSpace(window, item.space);
             break;
         case "zone":
             Compositor.placeInZone(window, item.layout, item.zone);

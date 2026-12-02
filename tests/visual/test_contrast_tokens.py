@@ -895,8 +895,8 @@ class ContrastTokens(unittest.TestCase):
         for name in ("sidebarTileInactiveLight", "sidebarTileInactiveDark"):
             grey = hex_rgb(self.tok.path("settings." + name))
             self.assertGreaterEqual(wcag(glyph, grey), 3.0, "%s: %.2f:1" % (name, wcag(glyph, grey)))
-        # Negative control: the lights' inactive grey is under it.
-        self.assertLess(wcag(glyph, hex_rgb(self.tok.path("window.inactiveLightLight"))), 3.0)
+        # Negative control: the first version's grey, the retired lights' #D4D1CC, is under it.
+        self.assertLess(wcag(glyph, hex_rgb("#D4D1CC")), 3.0)
 
     # Gate D1a (cahier des charges § 11, ADR-0068 D-8; was "own colours", validated by the owner on 2026-11-03,
     # docs/legal/visual-review.md E18, E34). The reference list is tests/visual/d1a-reference.json: the 62 macOS colours this
@@ -1064,15 +1064,26 @@ class ContrastTokens(unittest.TestCase):
                 self.assertLess(min(abs(a - b), 360 - abs(a - b)), 40, name)
 
     # The traffic lights are vivid own colours; their hover glyph (black at window.glyphOpacity) holds the 3:1 icon floor on each.
-    def test_vivid_lights_keep_their_glyph_legible(self):
-        for name in ("closeColor", "minimizeColor", "zoomColor"):
-            disc = hex_rgb(self.tok.path("window." + name))
-            alpha = float(self.tok.path("window.glyphOpacity"))
-            glyph = tuple(c * (1 - alpha) for c in disc)
-            self.assertGreaterEqual(wcag(glyph, disc), 3.0, "%s: %.2f:1" % (name, wcag(glyph, disc)))
-        # Negative control: the first glyph opacity, 0.5, was 2.64:1 on the close light.
-        disc = hex_rgb(self.tok.path("window.closeColor"))
-        self.assertLess(wcag(tuple(c * 0.5 for c in disc), disc), 3.0)
+    # The capsule (cahier des charges R-4.1.3, Q-10; ADR-0068 lot 2, replacing the traffic lights' glyph test): the close button
+    # under the pointer is Terre with a white symbol at 6.1:1; minimize and zoom take the default accent with its text colour
+    # (4.5:1, as every accent pair); at rest and on a window that is not key, the symbol in the text colour holds 3:1 (a glyph)
+    # on the window paper, dimmed to window.capsuleInactiveGlyphOpacity it is a disabled state's (exempt, as macOS's own).
+    def test_the_capsules_symbols_hold(self):
+        terre = hex_rgb(self.tok.path("window.closeColor"))
+        self.assertEqual(self.tok.path("window.closeColor"), self.tok.path("color.brand.terre"))
+        white = hex_rgb(self.tok.path("window.capsuleCloseGlyph"))
+        self.assertGreaterEqual(wcag(white, terre), 6.0, "white on Terre: %.2f:1" % wcag(white, terre))
+        for name in ("minimizeColor", "zoomColor"):
+            self.assertEqual(self.tok.path("window." + name), self.tok.path("color.light.accent"), name)
+        accent, text = hex_rgb(self.tok.path("color.light.accent")), hex_rgb(self.tok.path("color.light.accentText"))
+        self.assertGreaterEqual(wcag(text, accent), 4.5)
+        for appearance in ("light", "dark"):
+            paper = hex_rgb(self.tok.path("color.%s.windowBackground" % appearance))
+            ink = hex_rgb(self.tok.path("color.%s.text" % appearance))
+            fill = over(ink, self.tok.path("window.capsuleFillOpacity" + appearance.capitalize()), paper)
+            self.assertGreaterEqual(wcag(ink, fill), 3.0, "%s: the symbol on the capsule at rest" % appearance)
+        # Negative control: the retired lights' glyph (black at window.glyphOpacity, 0.62, over the light) on Terre: 2.5:1.
+        self.assertLess(wcag(tuple(c * (1 - 0.62) for c in terre), terre), 3.0)
 
     def test_accent_token_groups_are_complete(self):
         for group in ("accentDark", "accentLight"):
