@@ -1,0 +1,140 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+
+// Highland Mist, the lot 1 prototype (cahier des charges § 5.2, R-5.2.1, R-5.2.2; docs/design-system.md section 4; ADR-0068): a
+// Material with a Mist class takes the class density at the Mist level, Light Mist's x0.78, Opaque's 0.97 at transparency 0,
+// Increase Contrast's +0.12 without grain and with the edge doubled; it never goes under the alpha that keeps its text legible
+// (the glass's adaptive alpha); it draws the dew rim and the matt edge, never the specular rims; its grain is laid in window
+// coordinates. Quick Settings is the surface it is prototyped on.
+TestCase {
+    id: testCase
+    name: "Mist"
+    width: 400
+    height: 300
+    visible: true
+    when: windowShown
+
+    Component {
+        id: materialComponent
+        Material {
+            x: 30
+            y: 40
+            width: 200
+            height: 120
+            radius: Tokens.quicksettingsRadiusTile
+        }
+    }
+
+    function cleanup() {
+        Appearance.dark = false;
+        Appearance.increaseContrast = false;
+        Appearance.reduceTransparency = false;
+        Appearance.transparency = Tokens.materialDefaultTransparency;
+        Appearance.mistLevel = "mist";
+    }
+
+    function make(mistClass) {
+        const m = createTemporaryObject(materialComponent, testCase, {mistClass: mistClass});
+        verify(m);
+        return m;
+    }
+
+    function named(item, name) {
+        for (let i = 0; i < item.children.length; i++) {
+            if (item.children[i].objectName === name)
+                return item.children[i];
+        }
+        return null;
+    }
+
+    function test_theClassDensityAtTheDefaultTransparency() {
+        const t = Tokens.materialDefaultTransparency;
+        for (const dark of [false, true]) {
+            Appearance.dark = dark;
+            // The Dock carries no text over the backdrop: its density is the class value itself.
+            compare(Appearance.mistAlpha("dock", t, "", Qt.rect(0, 0, 0, 0)), dark ? Tokens.mistClassDockDark : Tokens.mistClassDockLight);
+            // A class with text is never under what keeps that text legible (its glass class's adaptive alpha).
+            const panel = Appearance.mistAlpha("panel", t, "", Qt.rect(0, 0, 0, 0));
+            verify(panel >= (dark ? Tokens.mistClassPanelDark : Tokens.mistClassPanelLight));
+            verify(panel >= Appearance.glassAlpha("controls", t, "", Qt.rect(0, 0, 0, 0)) - 1e-9);
+            verify(panel <= Tokens.mistLevelOpaque);
+        }
+    }
+
+    function test_theLevels() {
+        const t = Tokens.materialDefaultTransparency;
+        Appearance.mistLevel = "light";
+        compare(Appearance.mistAlpha("dock", t, "", Qt.rect(0, 0, 0, 0)), Tokens.mistClassDockLight * Tokens.mistLevelLightScale);
+        Appearance.mistLevel = "mist";
+        // Opaque: the transparency at 0 (the slider at its end, or Reduce Transparency through effectiveTransparency).
+        compare(Appearance.mistAlpha("dock", 0, "", Qt.rect(0, 0, 0, 0)), Tokens.mistLevelOpaque);
+        Appearance.reduceTransparency = true;
+        const m = make("panel");
+        compare(m.tintAlpha, Tokens.mistLevelOpaque);
+        verify(!m.grainShown, "Opaque has no grain");
+    }
+
+    // The transparency slider keeps working on the class values: more transparency, a lighter tint, never above Opaque.
+    function test_theSliderMovesTheDensity() {
+        const a = Appearance.mistAlpha("dock", 0.6, "", Qt.rect(0, 0, 0, 0));
+        const b = Appearance.mistAlpha("dock", Tokens.materialDefaultTransparency, "", Qt.rect(0, 0, 0, 0));
+        const c = Appearance.mistAlpha("dock", 0.1, "", Qt.rect(0, 0, 0, 0));
+        verify(a < b && b < c, [a, b, c].join(" "));
+        verify(c <= Tokens.mistLevelOpaque);
+    }
+
+    function test_increaseContrast() {
+        const t = Tokens.materialDefaultTransparency;
+        const before = Appearance.mistAlpha("dock", t, "", Qt.rect(0, 0, 0, 0));
+        const m = make("panel");
+        verify(m.grainShown);
+        const edge = m.mistEdgeOpacity;
+        Appearance.increaseContrast = true;
+        fuzzyCompare(Appearance.mistAlpha("dock", t, "", Qt.rect(0, 0, 0, 0)), Math.min(Tokens.mistLevelOpaque, before + Tokens.mistContrastBoost), 1e-9);
+        verify(!m.grainShown, "Increase Contrast takes the grain away");
+        fuzzyCompare(m.mistEdgeOpacity, 2 * edge, 1e-9, "and doubles the edge");
+    }
+
+    function test_mistDrawsItsRimAndEdgeNeverTheSpecularRims() {
+        const glass = make("");
+        verify(!glass.mist);
+        const grainOfGlass = named(glass, "mistGrain");
+        verify(grainOfGlass && !grainOfGlass.visible);
+        const m = make("panel");
+        verify(m.mist);
+        compare(m.tintColor, Appearance.colors.materialTint);
+        compare(Qt.color(m.tintColor), Qt.color(Tokens.mistTintLight), "the Mist tint is the material tint");
+        verify(named(m, "mistRim").visible, "the dew rim");
+        verify(named(m, "mistGrain").visible, "the grain");
+        compare(Qt.color(m.mistEdgeColor), Qt.color(Tokens.colorBrand.forest), "a Forêt edge in the light appearance");
+        compare(m.mistEdgeOpacity, Tokens.mistEdgeOpacityLight);
+        compare(m.mistRimOpacity, Tokens.mistRimOpacityLight);
+        Appearance.dark = true;
+        compare(m.mistEdgeOpacity, Tokens.mistEdgeOpacityDark);
+        compare(m.mistRimOpacity, Tokens.mistRimOpacityDark);
+        compare(Qt.color(m.tintColor), Qt.color(Tokens.mistTintDark));
+        // No specular rim on Mist: every rim item but the dew rim is hidden.
+        let specular = 0;
+        for (let i = 0; i < m.children.length; i++) {
+            const c = m.children[i];
+            if (c.objectName === "" && c.visible && c.border !== undefined && c.color !== undefined && c.border.width > 0 && Qt.color(c.border.color).hslLightness > 0.9)
+                specular++;
+        }
+        compare(specular, 0);
+    }
+
+    // The grain is fixed to the screen: laid in window coordinates, it follows the surface's position in its window.
+    function test_theGrainIsLaidInWindowCoordinates() {
+        const m = make("panel");
+        tryCompare(m, "windowOrigin", Qt.point(30, 40));
+        const g = named(m, "mistGrain");
+        compare(g.origin, Qt.point(30, 40));
+        compare(g.tile, Tokens.mistGrainTile);
+        m.x = 80;
+        tryCompare(g, "origin", Qt.point(80, 40));
+        // The tile is the generated one (ui/tools/gen-mist-grain.py) and loads.
+        tryCompare(g.grain, "status", Image.Ready);
+        compare(g.grain.sourceSize.width, Tokens.mistGrainTile);
+    }
+}

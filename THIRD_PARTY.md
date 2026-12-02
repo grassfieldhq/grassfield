@@ -152,9 +152,15 @@ Run-time use without copying: `config/hypr/grassfield/omarchy.lua` requires Omar
 Inter 4.1 (package `inter-font`): SIL OFL 1.1, "Copyright (c) 2016 The Inter Project Authors
 (https://github.com/rsms/inter)" (`/usr/share/licenses/inter-font/LICENSE.txt`); pacman says `OFL-1.1-RFN`.
 Referenced by family name, not bundled or modified. Noto Sans is the fallback family (OFL-1.1-no-RFN per pacman).
-No font file is in this repository. The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) only names
+The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) only names
 Inter and Inter Display; the `SF Pro*`, `-apple-system`, `BlinkMacSystemFont` and `.AppleSystemUIFont` entries are aliases that resolve to Inter, and
 no Apple font is used, shipped or required.
+
+Fraunces (variable: opsz 9–144, wght 100–900, SOFT, WONK; ADR-0069): SIL OFL 1.1, "Copyright 2018 The Fraunces Project
+Authors (https://github.com/undercasetype/Fraunces)", no Reserved Font Name. Shipped unmodified in the Grassfield.Ui module as
+`ui/Grassfield/Ui/fonts/Fraunces-VF.ttf` (the google/fonts file `ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf` at commit
+d6d38578, sha256 177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb, renamed only), with its licence beside it
+(`ui/Grassfield/Ui/fonts/OFL.txt`); installed with the module under `/usr/lib/qt6/qml/Grassfield/Ui/fonts/`. Headings only.
 
 ## 5. Icons and wallpaper
 

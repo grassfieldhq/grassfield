@@ -89,6 +89,8 @@
  {"path": "tests/unit/tst_contrast.qml", "layer": "headless"},
  {"path": "tests/unit/tst_desktopfocus.qml", "layer": "headless"},
  {"path": "tests/unit/tst_density.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_mist.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_heading.qml", "layer": "headless"},
  {"path": "tests/unit/tst_desktopicons.qml", "layer": "headless"},
  {"path": "tests/unit/tst_activitylink.qml", "layer": "headless"},
  {"path": "tests/unit/tst_dockattention.qml", "layer": "headless"},

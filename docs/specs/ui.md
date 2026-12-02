@@ -229,6 +229,29 @@ Tests: `tst_controlsbuttons.qml`, `tst_controlstext.qml`, `tst_controlsmisc.qml`
 
 Left: `Slider` and `Toggle` are host-driven, not stock-shaped, so the style does not map them; a `Menu` / `Dialog` style needs the PopupMenu hosting question above; the polkit dialog (security) keeps using the shared `Button`, now on a Template (reviewer pass needed for `shell/security`, which was not edited).
 
+## Highland Mist (cahier des charges § 5.2; docs/design-system.md section 4; ADR-0068 lot 1)
+`Material.mistClass` ("bar", "dock", "sidebar", "panel", "menu", "notification", "overlay", "lock"; "" keeps the glass) turns a
+surface into Mist: the tint is the material tint (`mist.tintLight` / `mist.tintDark`), its alpha `Appearance.mistAlpha`: the
+class density of the appearance (`mist.class*`) at the level `Appearance.mistLevel` ("mist" x1, "light" x`mist.levelLightScale`),
+moved by the transparency slider as the glass is (the default transparency gives the class value), never under the glass's
+adaptive alpha of the class's text (bar and menu: "menu", panel: "controls", notification, sidebar and overlay: "apps"; the
+Dock and the lock carry no text over the backdrop), `mist.levelOpaque` at transparency 0 (Reduce Transparency), plus
+`mist.contrastBoost` with Increase Contrast, never over Opaque. Mist draws its grain (`shaders/grain.frag`: one sample per
+pixel of `textures/mist-grain.png`, the tile `ui/tools/gen-mist-grain.py` writes and `just check-shaders` checks, laid in
+window coordinates so it stays put on the screen; off at Opaque and with Increase Contrast), the dew rim (one device pixel of
+white at `mist.rimOpacity*` along the top) and a matt edge (Forêt at `mist.edgeOpacityLight`, white at `mist.edgeOpacityDark`,
+doubled by Increase Contrast); never the glass's specular rims. Lot 1 prototypes it on Quick Settings
+(`shell/overlay/controlcenter/Module.qml`, panel class); lot 4 moves every surface and the Material setting of the levels.
+Tests: `tests/unit/tst_mist.qml`. Not verified here: the grain on a GPU scene graph and its frame budget (P3).
+
+## Headings (Fraunces; cahier des charges R-5.3; ADR-0069)
+`Heading` (role "large" 44, "page" 34, "small" 26: `typography.heading*`, Text Size applied, density never) draws a title in
+Fraunces, which ships inside this module (`fonts/Fraunces-VF.ttf`, loaded by the `HeadingFont` singleton in every process) with
+the axes of the tokens (weight `typography.headingWeight`, softness `headingSoft`, wonky `headingWonk`, the optical size
+following the size within `headingOpticalMin`..`headingOpticalMax`). It reads as a heading (Accessible.Heading) and ends a text
+too long with an ellipsis. Only for headings: never running text, menus, controls, tables, Search or the menu bar.
+Tests: `tests/unit/tst_heading.qml`.
+
 ## Material blur follows transparency (GF-125)
 Hyprland holds one blur size and one pass count for every surface (the `ext-background-effect-v1` region and the layer rules carry no strength), so the shell asks the compositor for the pair of the current effective transparency; it never fakes a blur. Mapping (`Appearance.blurSize(t)`, `blurPasses(t)`, tokens `material.blurSize{Min,Max}`, `blurPasses{Light,Full}`, `blurPassesFrom`):
 - size = round(12 + 24 t) px (36 at t = 1); at the default 0.25 it is 18 with 3 passes (2 passes below transparency 0.15). The defaults are exactly what `config/hypr/grassfield/looknfeel.lua` ships (a test pins it), so a config reload at the default restores a right value.

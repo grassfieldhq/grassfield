@@ -255,8 +255,10 @@ candidates continue on the beta channel meanwhile (rc10 onward).
      colours moved for D1a); the three tests that pin retired values updated (`docs/design-system.md` § 14).
    - Provenance test and primitive scales.
    - Density mechanism.
-   - Fraunces integrated (the lot 1 checks of D-5) and packaged.
-   - Mist prototype on one surface, with P3 (three profiles) and A2 measured.
+   - Fraunces integrated (the lot 1 checks of D-5) and packaged: **done**, inside the Grassfield.Ui module (ADR-0069).
+   - Mist prototype on one surface, with P3 (three profiles) and A2 measured: **built** on Quick Settings (Material's Mist
+     mode: class density, levels, grain fixed to the screen, dew rim, matt edge; A2 through the glass's adaptive alpha as a
+     floor). P3 and the grain's per-frame budget are **not verified**: they need a session on a GPU (`just gate-frames`).
 2. The capsule window controls in apps and in the plugin titlebar, with the tiling menu; the active window's horizon line
    (Q-20); minimize without Genie (the fold).
 3. The Dock: the "Ligne d'horizon" (default) and "Étagère en Brume" forms, the "Dock form" setting, line indicators,
@@ -321,8 +323,7 @@ candidates continue on the beta channel meanwhile (rc10 onward).
     that needs it falls back to Inter for that one space, or uses U+00A0;
   - **no tabular figures** (GSUB has `case`, `liga`, `rvrn`, `ss01`, no `tnum`; the default digits are proportional): the
     clock takes R-5.3.4's fallback, fixed-width digits laid out by the component.
-  - How it is packaged (a file in `branding/` installed by `grassfield-desktop`, or a pinned download in the PKGBUILD) is a
-    new dependency in the packaging: the owner's call (CONTRIBUTING.md), asked with lot 1.
+  - How it is packaged: **decided in ADR-0069** (the file ships inside the Grassfield.Ui module, loaded by `HeadingFont`).
 - The risk that a Mac silhouette and macOS 27 radii fail D1b despite the new forms: measured early, at the end of lot 3.
 - Terre `#9B4A35` against the macOS colour list (D1a): checked on 2026-12-01, ΔE 22.3.
 - The three tests that pin retired values (accent glass pins, the GlassTint worst case, the lights' glyph): updated in

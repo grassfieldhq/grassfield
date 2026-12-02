@@ -6,6 +6,8 @@ import Grassfield.Ui
 // `contentHeight`, used by the opened detail module). The host (ControlCenter) places the module and
 // lists it in `surfaces`, which is how the Overlay window gives each one its own blur region.
 // The material draws no shadow here: ten shadow layers cost more than they add on a transparent window.
+// Highland Mist, panel class (cahier des charges § 5.2, R-5.2.2; docs/design-system.md sections 4 and 12.12): Quick Settings is the
+// surface lot 1 of ADR-0068 prototypes Mist on, before lot 4 moves every surface.
 Item {
     id: root
 
@@ -23,7 +25,9 @@ Item {
     height: rows > 0 ? spanHeight : contentHeight
 
     Material {
+        objectName: "moduleMaterial"
         glassClass: "controls"
+        mistClass: "panel"
         anchors.fill: parent
         radius: root.radius
         shadowEnabled: false

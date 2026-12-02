@@ -27,7 +27,19 @@ Item {
     // the text legible over the backdrop the shell knows for this output (Appearance.glassAlpha); "" keeps the one material
     // tint (Appearance.tintAlpha).
     property string glassClass: ""
-    // The tint colour (a host that adapts its tone to the backdrop sets it: the menu bar's band, Appearance.glassBand).
+    // Highland Mist (cahier des charges § 5.2, docs/design-system.md section 4): a class ("bar", "dock", "sidebar", "panel",
+    // "menu", "notification", "overlay", "lock") makes this surface Mist instead of glass: the vegetal tint at the class density
+    // (Appearance.mistAlpha), the grain fixed to the screen, the dew rim along the top, a matt one-pixel edge and no specular
+    // rim. "" keeps the glass (ADR-0068: lot 1 prototypes Mist on Quick Settings, lot 4 moves every surface and retires glass).
+    property string mistClass: ""
+    readonly property bool mist: mistClass !== ""
+    // The grain shows at the Mist and Light Mist levels; Opaque (Reduce Transparency) and Increase Contrast take it away.
+    readonly property bool grainShown: mist && transparency > 0 && !Appearance.increaseContrast
+    // Where the surface's top-left corner lies in its window: the grain is laid in window coordinates, so it stays where it is on
+    // the screen while the content under it changes. Measured with the backdrop area (measureRect).
+    property point windowOrigin: Qt.point(0, 0)
+    // The tint colour (a host that adapts its tone to the backdrop sets it: the menu bar's band, Appearance.glassBand). The Mist
+    // tint (mist.tintLight, mist.tintDark) is the material tint.
     property color tintColor: Appearance.colors.materialTint
     // The output this surface is shown on (the Screen attached property of its window).
     readonly property string screenName: Screen.name
@@ -42,6 +54,8 @@ Item {
     // Not while the host gives the area (backdropRect): a surface whose size animates (the Search panel) then costs nothing per
     // frame here. A host that moves a Material by moving an ancestor calls this when the motion ends, or gives backdropRect.
     function measureRect(): void {
+        if (root.mist && root.Window.window)
+            root.windowOrigin = root.mapToItem(null, 0, 0);
         if (root.backdropRect.width > 0)
             return;
         const w = root.Window.window;
@@ -62,13 +76,19 @@ Item {
     // Rims (default: the material tokens): the inner specular rim (highlight) and the outer edge (border), each one device
     // pixel wide at every scale. The outer edge is dark in both appearances, the inner rim light.
     property real highlightOpacity: Appearance.dark ? Tokens.materialHighlightOpacity : Tokens.materialHighlightOpacityLight
+    // Mist's edge: Forêt at mist.edgeOpacityLight in the light appearance, white at mist.edgeOpacityDark in the dark one, doubled by
+    // Increase Contrast; its rim: white at mist.rimOpacityLight / Dark along the top.
+    readonly property color mistEdgeColor: Appearance.dark ? Appearance.colors.materialBorder : Tokens.colorBrand.forest
+    readonly property real mistEdgeOpacity: (Appearance.dark ? Tokens.mistEdgeOpacityDark : Tokens.mistEdgeOpacityLight) * (Appearance.increaseContrast ? 2 : 1)
+    readonly property real mistRimOpacity: Appearance.dark ? Tokens.mistRimOpacityDark : Tokens.mistRimOpacityLight
     // Increase Contrast raises both edges (material.edgeOpacityDark and material.borderOpacity; the dark one by ADR-0039 step 22).
     property real borderOpacity: Appearance.dark ? Math.max(Tokens.materialEdgeOpacityDark, Tokens.materialBorderOpacity) : Tokens.materialBorderOpacity
     property color borderColor: Appearance.dark ? Appearance.colors.shadow : Appearance.colors.materialBorder
     readonly property real hairline: 1 / Math.max(1, Screen.devicePixelRatio)
     readonly property real baseTintAlpha: tintAlphaOverride >= 0 && blurActive ? tintAlphaOverride : (glassClass !== "" ? Appearance.glassAlpha(glassClass, transparency, screenName, glassRect) : Appearance.tintAlpha(transparency))
-    // Increase Contrast frosts every glass surface (ADR-0024 G-8); Reduce Transparency has already made it opaque.
-    readonly property real tintAlpha: Appearance.frosted(baseTintAlpha)
+    // Increase Contrast frosts every glass surface (ADR-0024 G-8); Reduce Transparency has already made it opaque. Mist has its own
+    // rule (Appearance.mistAlpha: the class density, Opaque, and mist.contrastBoost).
+    readonly property real tintAlpha: mist ? Appearance.mistAlpha(mistClass, transparency, screenName, glassRect) : Appearance.frosted(baseTintAlpha)
     // The tint as drawn: what a piece of the same glass outside the shape (a menu's or a tooltip's tail) fills with.
     readonly property color fillColor: Appearance.withAlpha(root.tintColor, root.tintAlpha)
     // The host window needs this much room around the shape for the shadow.
@@ -112,7 +132,7 @@ Item {
     // straight parts of the top and left edges.
     Rectangle {
         id: rim
-        visible: root.highlightEnabled
+        visible: root.highlightEnabled && !root.mist
         anchors.fill: parent
         anchors.margins: root.hairline
         radius: Math.max(0, root.radius - root.hairline)
@@ -123,7 +143,7 @@ Item {
 
     Item {
         id: lightCorner
-        visible: root.highlightEnabled
+        visible: root.highlightEnabled && !root.mist
         width: Math.min(root.radius, root.width / 2)
         height: Math.min(root.radius, root.height / 2)
         clip: true
@@ -142,7 +162,7 @@ Item {
 
     Rectangle {
         id: topLight
-        visible: root.highlightEnabled
+        visible: root.highlightEnabled && !root.mist
         x: lightCorner.width
         y: root.hairline
         width: Math.max(0, root.width - 2 * lightCorner.width)
@@ -162,7 +182,7 @@ Item {
 
     Rectangle {
         id: leftLight
-        visible: root.highlightEnabled
+        visible: root.highlightEnabled && !root.mist
         x: root.hairline
         y: lightCorner.height
         width: root.hairline
@@ -179,14 +199,56 @@ Item {
         }
     }
 
-    // Outer edge: one device pixel.
+    // Outer edge: one device pixel (Mist: its matt edge).
     Rectangle {
         visible: root.borderEnabled
         anchors.fill: parent
         radius: root.radius
         color: "transparent"
         border.width: root.hairline
-        border.color: Appearance.withAlpha(root.borderColor, root.borderOpacity)
+        border.color: root.mist ? Appearance.withAlpha(root.mistEdgeColor, root.mistEdgeOpacity) : Appearance.withAlpha(root.borderColor, root.borderOpacity)
+    }
+
+    // Mist's grain: one sample of the tile per pixel, in window coordinates (shaders/grain.frag). It never animates.
+    Image {
+        id: grainTile
+        visible: false
+        source: Qt.resolvedUrl("textures/mist-grain.png")
+        smooth: false
+    }
+
+    ShaderEffect {
+        id: grain
+        objectName: "mistGrain"
+        visible: root.grainShown && root.width > 0 && root.height > 0
+        anchors.fill: parent
+        readonly property color grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
+        readonly property real strength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
+        readonly property size itemSize: Qt.size(grain.width, grain.height)
+        readonly property point origin: root.windowOrigin
+        readonly property real tile: Tokens.mistGrainTile
+        readonly property real radius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
+        readonly property Image grain: grainTile
+        fragmentShader: Qt.resolvedUrl("shaders/grain.frag.qsb")
+    }
+
+    // Mist's dew rim: one device pixel of white along the top of the shape, round the top corners.
+    Item {
+        id: dewRim
+        objectName: "mistRim"
+        visible: root.mist && root.highlightEnabled
+        width: root.width
+        height: Math.max(root.radius, 2 * root.hairline)
+        clip: true
+
+        Rectangle {
+            width: root.width
+            height: root.height
+            radius: root.radius
+            color: "transparent"
+            border.width: root.hairline
+            border.color: Appearance.withAlpha(Appearance.colors.materialHighlight, root.mistRimOpacity)
+        }
     }
 
     Item {

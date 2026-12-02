@@ -83,6 +83,7 @@ check-shell:
 # The committed .qsb shaders are current with their .frag sources (rebuild: scripts/dev/build-shaders.sh).
 check-shaders:
     scripts/dev/build-shaders.sh --check
+    python3 -I ui/tools/gen-mist-grain.py --check
 
 # Gate I1: every visible string is in qsTr(); the fr catalog is current and complete.
 check-i18n:

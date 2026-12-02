@@ -193,6 +193,41 @@ QtObject {
         return Tokens.materialTintAlphaClamp + (Tokens.materialTintAlphaMin - Tokens.materialTintAlphaClamp) * (x - until) / (1 - until);
     }
 
+    // Highland Mist (cahier des charges § 5.2, docs/design-system.md section 4; ADR-0068 lot 1 prototypes it on one surface, lot 4
+    // moves every surface). The level of Settings > Appearance > Material: "mist" (the default) or "light" (Light Mist, the class
+    // densities x mist.levelLightScale); Opaque is the transparency at 0, Reduce Transparency included.
+    property string mistLevel: "mist"
+    // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and the glass class whose
+    // adaptive alpha keeps text legible over the backdrop under it ("" for a class that carries no text over the backdrop).
+    readonly property var mistClasses: ({
+            bar: {alpha: [Tokens.mistClassBarLight, Tokens.mistClassBarDark], legibility: "menu"},
+            dock: {alpha: [Tokens.mistClassDockLight, Tokens.mistClassDockDark], legibility: ""},
+            sidebar: {alpha: [Tokens.mistClassSidebarLight, Tokens.mistClassSidebarDark], legibility: "apps"},
+            panel: {alpha: [Tokens.mistClassPanelLight, Tokens.mistClassPanelDark], legibility: "controls"},
+            menu: {alpha: [Tokens.mistClassMenuLight, Tokens.mistClassMenuDark], legibility: "menu"},
+            notification: {alpha: [Tokens.mistClassNotificationLight, Tokens.mistClassNotificationDark], legibility: "notification"},
+            overlay: {alpha: [Tokens.mistClassOverlayLight, Tokens.mistClassOverlayDark], legibility: "apps"},
+            lock: {alpha: [Tokens.mistClassLockLight, Tokens.mistClassLockDark], legibility: ""}
+        })
+
+    // The tint alpha of a Mist surface of `mistClass` at transparency `t`: Opaque (mist.levelOpaque) at 0; else the class density
+    // at the level, moved by the transparency slider as the glass is (the default transparency gives the class value), never
+    // under the alpha that keeps the class's text legible over the backdrop under `rect` (the Mist tint is the material tint, so
+    // the glass's adaptive alpha applies), raised by mist.contrastBoost with Increase Contrast; never over Opaque.
+    function mistAlpha(mistClass: string, t: real, screenName: string, rect: var): real {
+        if (t <= 0)
+            return Tokens.mistLevelOpaque;
+        const entry = mistClasses[mistClass] ?? mistClasses.panel;
+        const scale = mistLevel === "light" ? Tokens.mistLevelLightScale : Tokens.mistLevelMistScale;
+        const slider = tintAlpha(t) / tintAlpha(Tokens.materialDefaultTransparency);
+        let a = entry.alpha[dark ? 1 : 0] * scale * slider;
+        if (entry.legibility !== "")
+            a = Math.max(a, glassAlpha(entry.legibility, t, screenName, rect));
+        if (increaseContrast)
+            a += Tokens.mistContrastBoost;
+        return Math.min(Tokens.mistLevelOpaque, a);
+    }
+
     // Adaptive glass (ADR-0024 section 2, G-1 to G-3): {output name: {lumMin, lumMax, grid}} for an output that shows the bare
     // desktop (no window on its active workspace) over a wallpaper of known luminance, fed by the shell; `grid` (optional,
     // GlassTint.gridRange) narrows the range to what lies under one surface. On any other output the backdrop is unknown and a

@@ -255,6 +255,10 @@ QtObject {
     readonly property int typographyHeadingSoft: 50
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int typographyHeadingWonk: 0
+    // R-5.3.4: the optical size follows the size, within the range of the shipped Fraunces file (its fvar: opsz 9 to 144) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0069]
+    readonly property int typographyHeadingOpticalMin: 9
+    // R-5.3.4: the top of that range [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0069]
+    readonly property int typographyHeadingOpticalMax: 144
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int typographyClockWeight: 400
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
