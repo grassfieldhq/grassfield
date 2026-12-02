@@ -289,6 +289,13 @@ candidates continue on the beta channel meanwhile (rc10 onward).
    nested scenarios, Orca.
 6. The "pousse" and fold motions, sounds, Quick Settings, Le Fil, the lexicon in the translation files, Quoi de neuf, the
    lock screen (security review, R12).
+   **Built** (2026-12-02): the sprout as Hyprland can draw it (popin from 85 % on a token bezier, 350 ms, peak 103 %, from
+   the window's centre); the sound palette checked against R-4.7.1; What's New from the checker's verified notes, no
+   change to the R12 update path; Quick Settings as one Mist panel of tiles and Le Fil with its head plate and "N more"
+   groups, both entering from their edge; the lock screen in Mist with the clock in Fraunces and the security sheets in
+   Mist (**security review pending**, R12; no pinned file changed). Open: the sprout's origin (plugin), the panels'
+   overshoot (owner), the security host's bindings (pinned), "Change user", the greeter and saver, the lexicon pass. Not
+   verified: anything on a compositor or hardware.
 7. D1a, D1b and D1c; legal review; rc10, then 1.0.
 
 ## Alternatives rejected

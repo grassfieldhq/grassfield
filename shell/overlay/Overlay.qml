@@ -11,10 +11,11 @@ import qs.services
 import "../platform/WindowTiling.js" as WindowTiling
 import "../services/PopupKinds.js" as PopupKinds
 
-// Host of every popup (menus, status menus, Control Center, dialogs): one transparent
+// Host of every popup (menus, status menus, Quick Settings, dialogs): one transparent
 // layer-shell window per screen, mapped only while a popup is open on that screen. It takes
 // exclusive keyboard focus, closes on a click outside and hands the menu bar strip to that output's
-// bar so the user can switch menus (hover or click, macOS). Content is declared in Popups (kind, anchor, payload).
+// bar so the user can switch menus by hover or click (the global menu bar's habit, cahier des charges § 6.1). Content is
+// declared in Popups (kind, anchor, payload).
 Variants {
     id: root
 
@@ -92,7 +93,8 @@ Variants {
         // window under it.
         // qmllint disable missing-type
         mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough
-        // Quick Settings is several floating modules: one blur region each. Everything else is one surface (a Dock stack too: its
+        // Quick Settings lists its Mist surfaces (one panel, cahier des charges § 6.7): a region each, on the surface itself, so the
+        // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
         // Mist panel, R-4.2.3).
         BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.open ? (Popups.kind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
@@ -190,7 +192,7 @@ Variants {
         Variants {
             id: moduleRegions
             model: {
-                const cc = holder.item as ControlCenter;
+                const cc = holder.item as QuickSettings;
                 return Popups.kind === "controlcenter" && cc ? cc.surfaces : [];
             }
 
@@ -314,7 +316,8 @@ Variants {
             readonly property real margin: Tokens.panelPopupMargin
             readonly property bool ccPlaced: Popups.kind === "controlcenter"
             readonly property real wantedX: {
-                // Quick Settings keeps the macOS offsets: a fixed inset from the right edge of the screen.
+                // Quick Settings hangs under the menu bar at a fixed inset from the screen's right edge, the edge it comes in from
+                // (cahier des charges R-7.7; quicksettings.edgeMargin, quicksettings.topGap).
                 if (ccPlaced)
                     return win.width - width - Tokens.quicksettingsEdgeMargin;
                 switch (Popups.align) {
@@ -364,8 +367,8 @@ Variants {
             y: Math.round(Math.max(0, Math.min(win.height - height - margin, wantedY)) * dpr) / dpr
             opacity: item ? 1 : 0
 
-            // Menus and the menu bar's popovers appear at once (macOS: no motion on a frequent interaction, audit F6, C-23);
-            // centred dialogs (About, Force Quit, confirmations) keep their short fade in.
+            // Menus and the menu bar's popovers appear at once (cahier des charges R-7.7: menus are instant; Quick Settings runs its
+            // own entrance); centred dialogs (About, Force Quit, confirmations) keep their short fade in.
             Behavior on opacity {
                 enabled: Popups.align === "center"
 
@@ -401,7 +404,7 @@ Variants {
                 case "input":
                     return inputMenu;
                 case "controlcenter":
-                    return controlCenter;
+                    return quickSettings;
                 case "dock":
                     return dockMenu;
                 case "dockstack":
@@ -495,12 +498,12 @@ Variants {
         }
 
         Component {
-            id: controlCenter
-            ControlCenter {}
+            id: quickSettings
+            QuickSettings {}
         }
 
         // Quick Settings is made once in the background a few seconds after start, never shown, and let go: its types (the
-        // modules, the controls, the glass) are compiled then, so the first click on the menu bar item only makes the instance
+        // tiles, the controls, the Mist) are compiled then, so the first click on the menu bar item only makes the instance
         // (it was built on the click, compilation included; audit note). On the first output only.
         Timer {
             id: prewarmDelay
@@ -514,7 +517,7 @@ Variants {
             active: false
             asynchronous: true
             visible: false
-            sourceComponent: controlCenter
+            sourceComponent: quickSettings
             onLoaded: Qt.callLater(() => prewarm.active = false)
         }
 

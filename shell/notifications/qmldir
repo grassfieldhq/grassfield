@@ -5,4 +5,5 @@ BannerStack 1.0 BannerStack.qml
 Banner 1.0 Banner.qml
 NotificationContent 1.0 NotificationContent.qml
 NotificationList 1.0 NotificationList.qml
-NotificationCenter 1.0 NotificationCenter.qml
+Feed 1.0 Feed.qml
+FeedHead 1.0 FeedHead.qml

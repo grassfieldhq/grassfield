@@ -5,11 +5,13 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform
 
-// Grassfield's sound effects (ADR-0047 part B): the alert on the compositor's bell (GTK 4 apps ring it through
-// xdg-system-bell; Hyprland posts `bell`), the interface sounds (Empty Trash, an item poofed off the Dock, power connected)
-// and the volume feedback once the volume keys rest. What plays, how loud and where is SoundEffects.js (Grassfield.Ui), from
-// the sound.* settings; this service only runs `pw-play` with that argument vector (never a shell). Do Not Disturb changes
-// nothing (macOS keeps these sounds with a Focus on).
+// Grassfield's sound effects (ADR-0047 part B; cahier des charges R-4.7.1, R-7.4; docs/design-system.md section 9): the alert
+// on the compositor's bell (GTK 4 apps ring it through xdg-system-bell; Hyprland posts `bell`), the interface sounds (Empty
+// Trash, an item removed from the Dock, power connected; the screenshot's is grassfield-capture's) and the volume feedback
+// once the volume keys rest. The gestures (the sprout, the fold, the Overview) are silent: nothing here plays for them
+// (tests/unit/tst_soundpalette.qml). What plays, how loud and where is SoundEffects.js (Grassfield.Ui), from the sound.*
+// settings; this service only runs `pw-play` with that argument vector (never a shell). Quiet and Calm change nothing: the
+// sounds are few and discreet, and each has its own switch.
 // GRASSFIELD_DEV: a nested session runs on the owner's machine, so nothing plays: play() logs, signals devSuppressed and
 // returns false (tests/shell/audio_dev_guard.sh counts it); lastArgv still shows what would have run.
 Singleton {

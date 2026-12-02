@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure logic of the Control Center (no QML types, unit-tested in tests/unit/tst_ccmodel.qml).
+// Pure logic of Quick Settings (no QML types, unit-tested in tests/unit/tst_ccmodel.qml).
 
 // Wi-Fi rows: {name, strength 0..1, secured, enterprise, connected, known, connecting, net}.
 // Hidden (empty) names are dropped, duplicates (same SSID on several access points) keep the
@@ -100,7 +100,7 @@ function navTarget(rects, current, dx, dy) {
     return best;
 }
 
-// Subtitle of the Appearance module for the stored setting; `labels` = {light, dark, auto} (translated by the caller).
+// Subtitle of the Appearance tile for the stored setting; `labels` = {light, dark, auto} (translated by the caller).
 function appearanceLabel(setting, labels) {
     return setting === "light" ? labels.light : (setting === "auto" ? labels.auto : labels.dark);
 }

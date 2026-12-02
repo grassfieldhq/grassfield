@@ -76,11 +76,14 @@ TestCase {
     }
 
     function test_hostsGiveTheArea() {
-        const center = source("shell/notifications/NotificationCenter.qml");
+        const center = source("shell/notifications/Feed.qml");
         verify(center.indexOf("property alias backdropRect: pillSurface.backdropRect") >= 0, "the footer pill takes a rect");
         verify(/id: editPill[\s\S]{0,80}backdropRect: panelItem\.restRect/.test(center), "Edit Widgets is judged over the column at rest");
         verify(/id: closeSurface[\s\S]{0,500}backdropRect: panelItem\.restRect/.test(center), "the close disc too");
-        verify(/id: titlePlate[\s\S]{0,900}backdropRect: titleRow\.area/.test(center), "the title plate over its row at rest");
+        verify(/FeedHead \{[\s\S]{0,500}backdropRect: Qt\.rect\(panelItem\.restRect\.x, panelItem\.restRect\.y, panelItem\.width, head\.height\)/.test(center), "the Feed's head over its place at rest");
+        verify(source("shell/notifications/FeedHead.qml").indexOf("property alias backdropRect: headPlate.backdropRect") >= 0, "the head's plate takes it");
+        const quick = source("shell/overlay/QuickSettings.qml");
+        verify(/id: panel\n[\s\S]{0,600}backdropRect: root\.restRect/.test(quick), "Quick Settings' panel over its place at rest while it slides in");
         verify(/delegate: WidgetHost \{[\s\S]{0,700}backdropRect: panelItem\.restRect/.test(center), "the widget tiles over the column at rest");
         const host = source("shell/widgets/WidgetHost.qml");
         verify(host.indexOf("property alias backdropRect: tileGlass.backdropRect") >= 0);

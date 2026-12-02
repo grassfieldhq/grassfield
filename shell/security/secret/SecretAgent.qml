@@ -430,6 +430,9 @@ Scope {
             objectName: "secretEndedNotice"
             visible: root.lingering
             anchors.centerIn: parent
+            // The sheet's Mist (panel class, an alert's elevation; ADR-0068 lot 6).
+            mistClass: "panel"
+            elevation: "alert"
             width: Tokens.panelAlertWidth
             height: endedColumn.implicitHeight + 2 * Tokens.spacingLg
             radius: Tokens.radiusDialog

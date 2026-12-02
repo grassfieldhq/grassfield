@@ -349,7 +349,7 @@ QtObject {
     readonly property int motionReducedMax: 100
     // estimate; Easing.BezierSpline control points [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
     readonly property var motionCurveStandard: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
-    // a panel or a sheet arriving or leaving (the Notification Center, a banner sliding in): Apple's documented default spring (response 0.55, no bounce) as a fixed-duration stand-in, the owner's answer to ADR-0039 Q6 (a) of 2026-10-29; menus stay instant; Reduce Motion caps it (Appearance.duration) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]
+    // R-7.7: a panel, a sheet and Le Fil come in from their edge in 650 ms with a slight overshoot (the panel curve), the longest motion there is; menus stay instant; Reduce Motion caps it at motion.reducedMax (Appearance.duration, R-7.3) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int motionPanel: 650
     // Easing.BezierSpline control points of the panel motion: the default spring's stand-in, cubic-bezier (0.24, 0.24, 0.15, 1.04) (ADR-0039 Q6 (a)) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]
     readonly property var motionCurvePanel: [0.24, 0.24, 0.15, 1.04, 1.0, 1.0]
@@ -375,6 +375,10 @@ QtObject {
     readonly property int motionOverviewStagger: 70
     // R-7.7: the Overview opens in about 300 ms (motion spec, section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int motionOverviewOpen: 300
+    // R-7.2: the share of its size a window grows from when it sprouts (motion spec, section 8): Hyprland's popin, the core's one growth, which starts from the window's centre; from here motion.curveSprout takes it to 1 + motion.sproutOvershoot before it settles (tests/unit/tst_sprout.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real motionSproutFrom: 0.85
+    // R-7.2: the sprout's curve (motion spec, section 8; Easing.BezierSpline control points, gfSprout in config/hypr/grassfield/looknfeel.lua): it rises, passes its end by a fifth of the travel at about 0.6 of motion.sproutDuration and settles with no speed left, so a window growing from motion.sproutFrom tops out at 1 + motion.sproutOvershoot (tests/unit/tst_sprout.qml). A fixed-length cubic stands in for the spring of motion.sproutStiffness and sproutDamping: Hyprland 0.56.2's spring ignores the leaf's duration, and at damping 0.82 it passes its end by 1.1 % of the travel, 0.2 % of a growing window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property var motionCurveSprout: [0.5, 1.86, 0.7, 1.0, 1.0, 1.0]
 
     // master-prompt § 5.5 default, owner validates on screenshots
     readonly property real materialDefaultTransparency: 0.25
@@ -964,56 +968,48 @@ QtObject {
     // a search field (SearchField: the rimmed capsule of an app window's sidebar and toolbar), Settings' 28 (moved from settings.searchHeight, an estimate of the Settings app; ADR-0039 step 14) [ref: docs/testing/f1-reference-gaps.md § Settings]
     readonly property int toolbarSearchHeight: 28
 
-    // F1 gap 6: grid cell 63 (1x1 circle, 2x1 capsule 139 x 63) [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // docs/design-system.md 12.12: Quick Settings lays its tiles on a 4-column grid of 63 cells (a 1x1 tile 63 x 63, a 2x1 tile 139 x 63) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsCell: 63
-    // F1 gap 6: gap between modules 12.5-13.3 [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // docs/design-system.md 12.12: the gap between two tiles of Quick Settings, 13 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsGap: 13
+    // cahier des charges 6.7 (one unified panel), docs/design-system.md 12.12: the Quick Settings panel's padding round its tiles, one gap (quicksettings.gap), so a tile is as far from the panel's edge as from the next tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int quicksettingsPanelPadding: 13
+    // cahier des charges 5.2 (Deux reliefs), docs/design-system.md 12.12 and 12.3: a Quick Settings tile at rest, the near plane on the panel's Mist: the text colour at 6 % in the light appearance, the window capsule's rest fill (one language for Grassfield's controls) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real quicksettingsTileFillOpacityLight: 0.06
+    // cahier des charges 5.2 (Deux reliefs), docs/design-system.md 12.12 and 12.3: the same in the dark appearance, the text colour at 10 % (the capsule's dark rest fill) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real quicksettingsTileFillOpacityDark: 0.1
+    // docs/design-system.md 12.12 and 12.3: a Quick Settings tile's one-pixel outline at rest, the text colour at 10 % (the capsule's outline), doubled by Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real quicksettingsTileOutlineOpacity: 0.1
+    // docs/design-system.md 12.12 and 12.3: a toggle tile that is on takes the accent's tint at 14 %, as the capsule does under the pointer; its disk and its state line say the state too (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real quicksettingsTileOnTintOpacity: 0.14
+    // docs/design-system.md 12.12 and 12.3: the outline of a toggle tile that is on, the accent at 35 % (the capsule's hover outline), doubled by Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real quicksettingsTileOnOutlineOpacity: 0.35
+    // docs/design-system.md 12.12: one row of the Quick Settings levels tile (a 22 slider and its 22 controls with room above and below; at least density.minHit at every density, R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int quicksettingsLevelRowHeight: 32
+    // docs/design-system.md 12.12: the glyph that names a level in the levels tile (sun, keyboard, the sound's mute button), between the menu icon (14) and the disk glyph (20) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int quicksettingsLevelGlyph: 18
     // F1 gap 6: 14 +-1 from the right edge of the screen [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
     readonly property int quicksettingsEdgeMargin: 14
     // F1 gap 6: about 13 below the menu bar [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
     readonly property int quicksettingsTopGap: 13
-    // F1 gap 6: 36-pt icon disk of a 2x1 module [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // docs/design-system.md 12.12: the disk of a toggle tile, centred in its 63 cell (13.5 from the tile's edges); filled with the selection colour while the toggle is on (R-8.4: the state is a shape as well as a colour) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsIconDisk: 36
-    // F1 gap 6: 2x2 module radius 30 +-3 [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // docs/design-system.md 12.12: the corner of a Quick Settings tile (the toggles, Now Playing; the Now Playing popover takes it too) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsRadiusTile: 30
-    // F1 gap 6: slider module radius 20 +-3 [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // docs/design-system.md 12.12: the corner of the Quick Settings levels tile (the display, keyboard and sound sliders) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsRadiusSlider: 20
-    // estimate: opened detail module (same radius as a slider module) [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
-    readonly property int quicksettingsRadiusDetail: 20
-    // F1 gap 6: slider module 62.5, rounded to the cell so rows align [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
-    readonly property int quicksettingsSliderModuleHeight: 63
-    // F1 gap 6: inset of the content in a module (13.5) [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // docs/design-system.md 12.12: the inset of the content inside a Quick Settings tile (Now Playing's artwork and transport, the levels' rows) and of the battery line, kept from the earlier layout as the Grassfield layout's own [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsPadding: 14
-    // estimate: bold title of a slider module [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
-    readonly property int quicksettingsTitleSize: Math.round(13 * Appearance.textScale)
     // estimate: back button of an opened detail module [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
     readonly property int quicksettingsBackSize: 28
-    // estimate: dev-guard note capsule [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
-    readonly property int quicksettingsNoteHeight: 26
-    // knobless module slider track 4 thick, fill and track (macOS 26 composites read 4.7) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Quick Settings]
-    readonly property int quicksettingsSliderTrack: 4
     // ms after Airplane Mode is switched on, or at start, before a persisted on that no radio backs is erased: the rfkill and NetworkManager state settle in this time (behaviour pinned by tests/unit/tst_airplane.qml) [ref: docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsAirplaneSettleMs: 3000
     // ms: a burst of rfkill events re-reads the list once [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
     readonly property int quicksettingsRfkillDebounce: 150
     // Quick Settings slider track: the shadow colour at this opacity, (light appearance) so the white fill holds 3:1 (WCAG 1.4.11) against it over the lightest module, tested (the dark appearance uses sliderTrackOpacityDark); visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/visual/test_contrast_tokens.py WindowSurfacePairs)
     readonly property real quicksettingsSliderTrackOpacity: 0.42
-    // Glyph at the low end of a module slider; audit 2026-10-25 (Quick Settings sliders: a glyph at both ends, macOS model) [ref: docs/testing/f1-reference-gaps.md; docs/specs/controlcenter.md]
-    readonly property int quicksettingsEndGlyphSmall: 12
-    // Glyph at the high end of a module slider; audit 2026-10-25 (Quick Settings sliders: a glyph at both ends, macOS model) [ref: docs/testing/f1-reference-gaps.md; docs/specs/controlcenter.md]
-    readonly property int quicksettingsEndGlyphLarge: 18
-    // Glyph inside the 36-pt icon disk of a capsule and the glyph of a 1x1 circle module: about 20 (macOS ~20 x 14, was the 14-pt menu icon); audit 2026-10-25 priority 8 (Quick Settings; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // docs/design-system.md 12.12: the glyph inside the 36 disk of a toggle tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsDiskGlyph: 20
-    // disk to title gap 6.2 [ref: docs/audits/visual-tahoe-2026-10-25.md § Quick Settings — partly close, 5.5/10]
-    readonly property int quicksettingsDiskTextGap: 6
-    // status line of a 2x1 module about 12, in the title colour [ref: docs/audits/visual-tahoe-2026-10-25.md § Quick Settings — partly close, 5.5/10]
-    readonly property int quicksettingsStatusSize: Math.round(12 * Appearance.textScale)
-    // slider module title 15.6 from the module's left edge [ref: docs/audits/visual-tahoe-2026-10-25.md § Quick Settings — partly close, 5.5/10]
-    readonly property int quicksettingsSliderTitleX: 16
-    // slider module title: its cap 13.7 below the module top (a 13-pt label box starts about 3.5 above its cap) [ref: docs/audits/visual-tahoe-2026-10-25.md § Quick Settings — partly close, 5.5/10]
-    readonly property int quicksettingsSliderTitleTop: 10
-    // slider track centre 41.7 below the module top (macOS 27 capture about 40.5) [ref: docs/audits/visual-tahoe-2026-10-25.md § Quick Settings — partly close, 5.5/10]
-    readonly property int quicksettingsSliderTrackCentre: 42
     // Quick Settings slider track in the dark appearance: the fill colour (white) at this opacity, a lighter groove: 2.0:1 or more against the module (non-text), the white fill 4.5:1 against it, tested (docs/testing/f1-reference-gaps.md § Quick Settings; tests/visual/test_contrast_tokens.py WindowSurfacePairs)
     readonly property real quicksettingsSliderTrackOpacityDark: 0.25
 
@@ -1058,16 +1054,10 @@ QtObject {
     readonly property int notificationCloseSize: 20
     // footer pill label about 12, regular, secondary [ref: docs/audits/visual-tahoe-2026-10-25.md § Notifications column — partly close, 5/10]
     readonly property int notificationPillTextSize: Math.round(12 * Appearance.textScale)
-    // the Notification Center title above the cards, about 19 pt bold (cap 13.5) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
-    readonly property int notificationTitleSize: Math.round(19 * Appearance.textScale)
-    // title row: about 12 from the title's baseline to the first card [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
-    readonly property int notificationTitleRowHeight: 30
-    // the title 2.5 from the column edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
-    readonly property int notificationTitleInset: 2
-    // the round x at the right of the title row, 20 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
+    // docs/design-system.md 12.11: Clear All in the head of Le Fil, a round x the size of a card's x (notification.closeSize) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationTitleCloseSize: 20
-    // estimate: side padding of the glass plate the title gets over a backdrop it cannot be read on directly (A2) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
-    readonly property int notificationTitlePlatePadding: 10
+    // docs/design-system.md 12.11 (cahier des charges 6.7: the title line is redrawn): the head of Le Fil, one Mist plate of the notification class holding its name (Fraunces, the small heading), Calm's switch and Clear All; it grows with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int notificationHeadHeight: 48
     // estimate: close glyph is this much smaller than its button [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
     readonly property int notificationCloseGlyphInset: 8
     // estimate: bell glyph is this much larger than a menu icon [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
@@ -1092,14 +1082,10 @@ QtObject {
     readonly property int notificationCenterPillHeight: 23
     // F1 gap 7: 24-pt close circle of the footer [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
     readonly property int notificationCenterCloseDisk: 24
-    // a collapsed group is a stack: its newest card in front, the others as a tail under it (owner decision 2026-10-26) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
+    // docs/design-system.md 12.11 (cahier des charges 6.7: the stacks are redrawn): a group of Le Fil that is not opened shows its newest card only, with the line "N more" that opens it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationCenterGroupCollapsed: 1
-    // each card behind the front one shows 4 below the card above it, two at most (a 7.5-pt tail for a stack of three or more) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
-    readonly property int notificationStackStep: 4
-    // estimate: each card behind is this much narrower on each side than the one in front [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
-    readonly property int notificationStackInset: 10
-    // cards drawn behind the front one at most [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications]
-    readonly property int notificationStackLayers: 2
+    // docs/design-system.md 12.11 (cahier des charges 6.7, R-8.4): the line "N more" on the newest card of a group that is not opened, a capsule of the fill across the card that opens the group; a hit target of density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int notificationMoreHeight: 24
     // estimate: pixels of rows kept alive beyond the viewport (keyboard reach) [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
     readonly property int notificationCenterCache: 2000
     // Banner and card action capsules, macOS 22 tall, equal width across the card (audit 2026-10-25, Banners) [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
@@ -1301,6 +1287,12 @@ QtObject {
     readonly property int lockShakeDistance: 12
     // estimate: duration of one shake leg in ms [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property int lockShakeDuration: 60
+    // R-5.2 (Profondeur: two reliefs; Contraste: A2 at every level) on the lock screen in Mist of the lock class (cahier des charges 6.8): the near plane of the lock screen's Highland Mist, the dark Mist tint's alpha under the two text bands (the date and clock, the account column), raised over the lock class density (mist.classLockDark, the far plane between them) to the legibility floor of the lock's text over any wallpaper (0.64, black to white) with the margin the grain and its other roles need: text 5.2:1 (4.8:1 where the grain is brightest), initials 3.4:1, return arrow 3.1:1; Increase Contrast adds mist.contrastBoost, Reduce Transparency gives mist.levelOpaque; tested in tests/visual/test_contrast_tokens.py [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/security.md]
+    readonly property real lockMistBandAlpha: 0.68
+    // R-8 and A2 (3:1 for glyphs) on the lock screen (cahier des charges 6.8): the disc of the return arrow in the lock's password field, the text colour at this alpha (twice when hovered), the chevron 3.1:1 or more on it over any wallpaper; it replaces the glass rim's material.highlightOpacity, retired with the glass (docs/design-system.md section 15); tested in tests/visual/test_contrast_tokens.py [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/security.md]
+    readonly property real lockSubmitFillOpacity: 0.22
+    // R-4.5.1 (alerts and the search field: 26) and docs/design-system.md section 12.16 (the lock's password field, radius 26): on the 32 px field (lock.fieldHeight) it draws a capsule [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int lockFieldRadius: 26
 
     // estimate: idle dim before the lock [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property real idleDimOpacity: 0.55

@@ -463,8 +463,8 @@ Singleton {
             console.info("grassfield: compositor setting stagesEnabled =", root.stagesFlag);
     }
 
-    // Reduce Motion also shortens what Hyprland animates itself: window pop-in and the Spaces slide become crossfades
-    // (Minimized.motionCall). Applied whenever it changes, at every shell start (the compositor keeps what the previous shell
+    // Reduce Motion also shortens what Hyprland animates itself: a window's sprout and its closing become fades in place, the
+    // Spaces slide a crossfade, all within motion.reducedMax (cahier des charges R-7.3; Minimized.motionCall). Applied whenever it changes, at every shell start (the compositor keeps what the previous shell
     // set), and after a config reload while it is on (the reload restores the config's own animations, which is already
     // right when it is off).
     readonly property bool reduceMotion: Settings.reduceMotion

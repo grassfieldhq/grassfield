@@ -193,12 +193,21 @@ hl.curve("gfStandard", { type = "bezier", points = { { 0.2, 0.0 }, { 0.0, 1.0 } 
 hl.curve("gfDecelerate", { type = "bezier", points = { { 0.32, 0.72 }, { 0.0, 1.0 } } })
 hl.curve("gfAccelerate", { type = "bezier", points = { { 0.4, 0.0 }, { 1.0, 1.0 } } })
 hl.curve("gfLinear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
+-- The sprout's curve (token motion.curveSprout; cahier des charges R-7.2, docs/design-system.md section 8): it rises, passes
+-- its end by a fifth of the travel and settles with no speed left. A bezier, not one of Hyprland 0.56's springs: a spring
+-- runs for as long as its physics says (the leaf's speed does not bound it) and the token spring (260 / 0.82) passes its end
+-- by 1.1 % of the travel, which no one sees on a window growing by 15 %.
+hl.curve("gfSprout", { type = "bezier", points = { { 0.5, 1.86 }, { 0.7, 1.0 } } })
 
 -- Speeds are in Hyprland units (1 = 100 ms).
 hl.animation({ leaf = "global", enabled = true, speed = 3, bezier = "gfDecelerate" })
 hl.animation({ leaf = "border", enabled = true, speed = 2, bezier = "gfStandard" })
--- macOS: a new window opens with a quick, subtle scale and fade (about 0.2 s); closing is the reverse and shorter (about 0.12 s).
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 2, bezier = "gfDecelerate", style = "popin 94%" })
+-- The sprout (R-7.2): a new window grows from motion.sproutFrom (85 %) of its size, rises past it to 1 + motion.sproutOvershoot
+-- (103 %) and settles, in motion.sproutDuration (350 ms: speed 3.5); it fades in meanwhile (fadeIn). Hyprland's popin grows
+-- from the window's centre: the core has no style that starts where the action came from (0.56.2: popin, slide, gnomed).
+-- Closing is short: the window draws back to 96 % and fades on the exit curve in motion.fast (120 ms). Reduce Motion
+-- replaces both with a fade of at most motion.reducedMax (shell/platform/Minimized.js motionLeaves, tests/unit/tst_sprout.qml).
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 3.5, bezier = "gfSprout", style = "popin 85%" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.2, bezier = "gfAccelerate", style = "popin 96%" })
 hl.animation({ leaf = "windowsMove", enabled = true, speed = 3, bezier = "gfDecelerate" })
 hl.animation({ leaf = "zoomFactor", enabled = true, speed = 3, bezier = "gfDecelerate" })

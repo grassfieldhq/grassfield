@@ -514,6 +514,9 @@ Scope {
             // Where the sheet was (holder).
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -win.height * Tokens.panelDialogRaise
+            // The sheet's Mist (panel class, an alert's elevation; ADR-0068 lot 6).
+            mistClass: "panel"
+            elevation: "alert"
             width: Tokens.panelDialogWidth
             height: endedColumn.implicitHeight + 2 * Tokens.spacingLg
             radius: Tokens.radiusDialog

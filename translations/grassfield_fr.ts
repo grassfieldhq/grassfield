@@ -4433,121 +4433,6 @@
     </message>
 </context>
 <context>
-    <name>ControlCenter</name>
-    <message>
-        <source>dev: not applied</source>
-        <translation>dév.&#xa0;: non appliqué</translation>
-    </message>
-    <message>
-        <source>Wi-Fi</source>
-        <translation>Wi-Fi</translation>
-    </message>
-    <message>
-        <source>Unavailable</source>
-        <translation>Indisponible</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Désactivé</translation>
-    </message>
-    <message>
-        <source>Not connected</source>
-        <translation>Non connecté</translation>
-    </message>
-    <message>
-        <source>Bluetooth</source>
-        <translation>Bluetooth</translation>
-    </message>
-    <message>
-        <source>Airplane Mode</source>
-        <translation>Mode Avion</translation>
-    </message>
-    <message>
-        <source>Quick Settings</source>
-        <translation>Réglages rapides</translation>
-    </message>
-    <message>
-        <source>Do Not Disturb</source>
-        <translation>Ne pas déranger</translation>
-    </message>
-    <message>
-        <source>On</source>
-        <translation>Activé</translation>
-    </message>
-    <message>
-        <source>Auto</source>
-        <translation>Automatique</translation>
-    </message>
-    <message>
-        <source>Display</source>
-        <translation>Écran</translation>
-    </message>
-    <message>
-        <source>Display brightness</source>
-        <translation>Luminosité de l’écran</translation>
-    </message>
-    <message>
-        <source>Battery</source>
-        <translation>Batterie</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1&#xa0;%</translation>
-    </message>
-    <message>
-        <source>Low Power Mode</source>
-        <translation>Mode économie d’énergie</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Retour</translation>
-    </message>
-    <message>
-        <source>Sound</source>
-        <translation>Son</translation>
-    </message>
-    <message>
-        <source>Night Light</source>
-        <translation>Éclairage nocturne</translation>
-    </message>
-    <message>
-        <source>Unmute</source>
-        <translation>Réactiver le son</translation>
-    </message>
-    <message>
-        <source>Mute</source>
-        <translation>Couper le son</translation>
-    </message>
-    <message>
-        <source>Output volume</source>
-        <translation>Volume de sortie</translation>
-    </message>
-    <message>
-        <source>Sound devices</source>
-        <translation>Périphériques audio</translation>
-    </message>
-    <message>
-        <source>Keyboard Brightness</source>
-        <translation>Rétroéclairage du clavier</translation>
-    </message>
-    <message>
-        <source>Keyboard brightness</source>
-        <translation>Rétroéclairage du clavier</translation>
-    </message>
-    <message>
-        <source>Appearance</source>
-        <translation>Apparence</translation>
-    </message>
-    <message>
-        <source>Light</source>
-        <translation>Clair</translation>
-    </message>
-    <message>
-        <source>Dark</source>
-        <translation>Sombre</translation>
-    </message>
-</context>
-<context>
     <name>CountBadge</name>
     <message>
         <source>1 update</source>
@@ -5885,6 +5770,36 @@
     <message>
         <source>The action failed: %1</source>
         <translation>L’action a échoué&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Feed</name>
+    <message>
+        <source>The Feed</source>
+        <translation>Le Fil</translation>
+    </message>
+    <message>
+        <source>Edit Widgets</source>
+        <translation>Modifier les widgets</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>FeedHead</name>
+    <message>
+        <source>The Feed</source>
+        <translation>Le Fil</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Silence</translation>
+    </message>
+    <message>
+        <source>Clear All</source>
+        <translation>Tout effacer</translation>
     </message>
 </context>
 <context>
@@ -11131,25 +11046,6 @@
     </message>
 </context>
 <context>
-    <name>NotificationCenter</name>
-    <message>
-        <source>Notifications</source>
-        <translation>Notifications</translation>
-    </message>
-    <message>
-        <source>Clear All</source>
-        <translation>Tout effacer</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Fermer</translation>
-    </message>
-    <message>
-        <source>Edit Widgets</source>
-        <translation>Modifier les widgets</translation>
-    </message>
-</context>
-<context>
     <name>NotificationContent</name>
     <message>
         <source>More</source>
@@ -11167,6 +11063,10 @@
         <translation>Fermer</translation>
     </message>
     <message>
+        <source>%1 notifications</source>
+        <translation>%1 notifications</translation>
+    </message>
+    <message>
         <source>Show Less</source>
         <translation>Afficher moins</translation>
     </message>
@@ -11177,6 +11077,14 @@
     <message>
         <source>Show All (%1)</source>
         <translation>Tout afficher (%1)</translation>
+    </message>
+    <message>
+        <source>1 more</source>
+        <translation>1 de plus</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1 de plus</translation>
     </message>
 </context>
 <context>
@@ -11892,6 +11800,21 @@
     <message>
         <source>%1 windows</source>
         <translation>%1 fenêtres</translation>
+    </message>
+</context>
+<context>
+    <name>PlateausToggle</name>
+    <message>
+        <source>Plateaus</source>
+        <translation>Plateaux</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
     </message>
 </context>
 <context>
@@ -13017,6 +12940,113 @@
     <message>
         <source>A local PNG file or a file: URL.</source>
         <translation>Un fichier PNG local ou une URL file:.</translation>
+    </message>
+</context>
+<context>
+    <name>QuickSettings</name>
+    <message>
+        <source>dev: not applied</source>
+        <translation>dév.&#xa0;: non appliqué</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Quick Settings</source>
+        <translation>Réglages rapides</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>Indisponible</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Silence</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>Airplane Mode</source>
+        <translation>Mode Avion</translation>
+    </message>
+    <message>
+        <source>Night Light</source>
+        <translation>Éclairage nocturne</translation>
+    </message>
+    <message>
+        <source>Low Power Mode</source>
+        <translation>Mode économie d’énergie</translation>
+    </message>
+    <message>
+        <source>Display brightness</source>
+        <translation>Luminosité de l’écran</translation>
+    </message>
+    <message>
+        <source>Keyboard brightness</source>
+        <translation>Rétroéclairage du clavier</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Réactiver le son</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Couper le son</translation>
+    </message>
+    <message>
+        <source>Output volume</source>
+        <translation>Volume de sortie</translation>
+    </message>
+    <message>
+        <source>Sound devices</source>
+        <translation>Périphériques audio</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Retour</translation>
+    </message>
+    <message>
+        <source>Battery %1%</source>
+        <translation>Batterie %1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
 </context>
 <context>
@@ -16114,21 +16144,6 @@
     </message>
 </context>
 <context>
-    <name>StagesToggle</name>
-    <message>
-        <source>Plateaus</source>
-        <translation>Plateaux</translation>
-    </message>
-    <message>
-        <source>On</source>
-        <translation>Activé</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Désactivé</translation>
-    </message>
-</context>
-<context>
     <name>StoragePage</name>
     <message>
         <source>Storage</source>
@@ -18902,6 +18917,25 @@
         <source>%1</source>
         <comment>an hour of a 24-hour clock in the row of forecast hours</comment>
         <translation>%1 h</translation>
+    </message>
+</context>
+<context>
+    <name>WhatsNewPanel</name>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Quoi de neuf</translation>
+    </message>
+    <message>
+        <source>Grassfield %1</source>
+        <translation>Grassfield %1</translation>
+    </message>
+    <message>
+        <source>New in this version</source>
+        <translation>Nouveautés de cette version</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuer</translation>
     </message>
 </context>
 <context>

@@ -35,8 +35,8 @@ Item {
     readonly property bool hovered: hover.hovered
     // Hover or drag pauses this notification's expiry timer.
     readonly property bool held: hovered || drag.active
-    // Entrance offset (slides in from the right edge). Under Reduce Motion the banner fades in where it stands instead
-    // (macOS: slides become fades; ADR-0039 step 5).
+    // Entrance offset (slides in from the right edge, R-7.7). Under Reduce Motion the banner fades in where it stands instead
+    // (R-7.3; ADR-0039 step 5).
     property real slide: Appearance.reduceMotion ? 0 : Tokens.notificationBannerWidth
     property real entrance: Appearance.reduceMotion ? 0 : 1
 

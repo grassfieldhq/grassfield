@@ -30,13 +30,14 @@ D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from the macOS c
 # A source of the direction change.
 DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system\.md")
 
-# The count on 2026-12-02 after lot 5 retired the Stages strip's and the Apps panel's measured tokens (1173 after lot 4,
+# The count on 2026-12-02 after lot 6 retired the measured Quick Settings and notification title and stack tokens (1164 after
+# lot 5, which retired the Stages strip's and the Apps panel's measured tokens; 1173 after lot 4,
 # which retired the glass classes (glass.*, but glass.menu and glass.contrastFrost that shell/security reads until lot 6)
 # and the floating sidebar panel's corner, rim and shadow; 1180 after lot 3, which retired
 # the Dock's bounce, puff, dot, fan and pile tokens; 1205 after lot 2, which retired the traffic lights' tokens; 1219 after
 # lot 1, which merged the direction's tokens and moved the spacing scale, the push button height and the D1a swatches to
 # Grassfield sources; 1261 on main ffab149 before it). Lower it when it drops.
-REFERENCE_CITING_MAX = 1164
+REFERENCE_CITING_MAX = 1135
 
 
 def leaves(node, path=()):

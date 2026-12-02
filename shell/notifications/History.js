@@ -199,8 +199,8 @@ function bounded(text, max) {
 // Longest image reference considered (a path or URL; Quickshell's own references are far shorter).
 const MAX_IMAGE_REF = 4096;
 
-// The images a notification may show (GF-AUDIT-001 GF-114, DT-07; macOS model: a notification shows the app's icon or an
-// image the app attached, never a picture fetched from somewhere). Accepted, as given:
+// The images a notification may show (GF-AUDIT-001 GF-114, DT-07; docs/specs/security-images.md: a notification shows the app's
+// icon or an image the app attached, never a picture fetched from somewhere). Accepted, as given:
 //   "file"     a local file: an absolute path ("/…", not "//…"), a file: URL without a host or with "localhost", and
 //              Quickshell's image://icon//<absolute path> (an app_icon path);
 //   "attached" Quickshell's in-memory copy of the image data the app sent (image://qsimage/…, the image-data hint);
@@ -240,8 +240,8 @@ function imageRef(image) {
     return refused;
 }
 
-// A plain icon-theme name (review of 6e24d36; macOS model: a notification shows its app's icon, never a file the sender
-// names). Qt resolves a name through the theme AND its fallback directories (/usr/share/pixmaps): a name like
+// A plain icon-theme name (review of 6e24d36; docs/specs/security-images.md: a notification shows its app's icon, never a file
+// the sender names). Qt resolves a name through the theme AND its fallback directories (/usr/share/pixmaps): a name like
 // "../../../dir/evil" reached any file, a FIFO included, which stalled the one image loader. "" for anything else: the
 // generic notification icon is shown. The rule itself is NotificationPrefs.safeIconName (Grassfield.Ui), the one test
 // shared with the previews-hidden icon rule (NotificationPrefs.appIconShown). Without it (a Grassfield.Ui that lacks the

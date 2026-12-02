@@ -220,7 +220,7 @@ def power_plug():
 
 
 def dock_remove():
-    # A soft puff: a short burst of airy noise opening up then fading.
+    # A breath of mist as the icon dissolves (docs/design-system.md section 8): airy noise opening up, then fading.
     def env(t):
         return (1 - math.exp(-t / 0.008)) * math.exp(-t * 11)
     return finish(filtered_noise(0.32, 41, 900.0, 5000.0, env, highpass=200.0))

@@ -3,12 +3,12 @@
   "Text roles of the shell for the exact token calculation of gate A2 (tests/visual/test_contrast_tokens.py).",
   "fg: <palette>.<colour token> (palette colors = the current appearance, darkColors = always dark). opacity: factors applied to the",
   "text alpha (numbers or token paths such as lock.focusRingOpacity). backdrop: material (every Highland Mist class with text at both levels,",
-  "raised to its legibility floor over the backdrop unknown and known, and the glass shell/security keeps until lot 6: the tint at 1 - t*(1-tintAlphaMin) and the safe mode card's menu glass; over a",
+  "raised to its legibility floor over the backdrop unknown and known, shell/security's sheets and safe mode alert included since lot 6 (no glass is drawn any more); over a",
   "flat wallpaper colour, with and without a fill overlay), mist (the Mist classes alone), window (an opaque app window: windowBackground and sidebarFill, bare and under a rimmed capsule's fill and the search field's; window-pane: the same without the field), accent (solid accent), selection (solid selection: the light accent in both appearances), rename-field",
   "(colors.fieldFill at desktopIcon.renameFillOpacity over the wallpaper), weather-sky (the Weather widget's opaque day, night and grey gradients, widget.weatherSky*, both ends of each), bar-light-tone and bar-dark-tone (the adaptive menu bar: the wallpaper itself, for the wallpaper colours the tone can be chosen for, see test_contrast_tokens.py), desktop-label (shadow colour at desktopIcon.labelShadowOpacity over the wallpaper: conservative core of",
-  "the drop shadow), lock (lock screen: dark shadow-colour scrim at lock.dimOpacity over the blurred wallpaper, the same in both appearances and at",
-  "every transparency), lock-field (lock + the dark password field fill at lock.fieldFillOpacity), lock-avatar (lock + the light avatar disc at",
-  "lock.avatarFillOpacity), lock-submit (lock-field + the return arrow disc: text colour at material.highlightOpacity, x2 when hovered),",
+  "the drop shadow), lock (lock screen, ADR-0068 lot 6: the near plane of its Highland Mist, the dark Mist tint at lock.mistBandAlpha over the lock class's density at both levels,",
+  "mist.levelOpaque at transparency 0, over the sharp wallpaper, the same in both appearances), scrim (the shadow-colour scrim at lock.dimOpacity that the screen saver and the login greeter keep), lock-field (lock + the dark password field fill at lock.fieldFillOpacity), lock-avatar (lock + the light avatar disc at",
+  "lock.avatarFillOpacity), lock-submit (lock-field + the return arrow disc: text colour at lock.submitFillOpacity, x2 when hovered),",
   "lock-selection (the opaque dark-palette accent band of a selection in the lock's password field).",
   "kind: text >= 4.5, large|icon >= 3.0. exempt: reason, the role is listed but not asserted (a disabled control, or a",
   "surface outside the A2 scope that is tracked as a known limitation in the module spec, docs/specs/<module>.md).",
@@ -37,12 +37,13 @@
   {"id": "secondary on material", "fg": "colors.textSecondary", "backdrop": "material", "kind": "text", "sites": [
         {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 2},
    {"file": "shell/desktop/AttributionCard.qml", "class": "secondary", "count": 2},
+   {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "secondary", "count": 1},
    {"file": "shell/capture/CaptureToolbar.qml", "class": "secondary", "count": 1},
    {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "secondary", "count": 1},
-   {"file": "shell/notifications/NotificationCenter.qml", "class": "secondary", "count": 1},
+   {"file": "shell/notifications/Feed.qml", "class": "secondary", "count": 1},
    {"file": "shell/notifications/NotificationContent.qml", "class": "secondary", "count": 1},
-   {"file": "shell/notifications/NotificationList.qml", "class": "secondary", "count": 2},
-   {"file": "shell/overlay/ControlCenter.qml", "class": "secondary", "count": 3},
+   {"file": "shell/notifications/NotificationList.qml", "class": "secondary", "count": 1},
+   {"file": "shell/overlay/QuickSettings.qml", "class": "secondary", "count": 2},
    {"file": "shell/overlay/Dialog.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/AppAboutPanel.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/SharePickerPanel.qml", "class": "secondary", "count": 3},
@@ -122,16 +123,18 @@
     {"file": "shell/desktop/DesktopIcon.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/dock/Dock.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/Tooltip.qml", "class": "opacity-dynamic", "count": 1},
-    {"file": "shell/notifications/NotificationCenter.qml", "class": "opacity-dynamic", "count": 3},
+    {"file": "shell/notifications/Feed.qml", "class": "opacity-dynamic", "count": 3},
+    {"file": "shell/overlay/QuickSettings.qml", "class": "opacity-dynamic", "count": 7},
+    {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}
   ]},
-  {"id": "lock text on the scrim (date, clock, the user's message, name, error and notice lines; the scrim's text bands at lock.dimOpacity, the clear band between them holds no text, ADR-0040 step 4a; the idle dim carried under them while they fade in, step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
+  {"id": "lock text on the Mist (date, clock, the user's message, name, error and notice lines; the near plane of the lock's Mist under its two text bands at lock.mistBandAlpha, the far plane between them holds no text, ADR-0068 lot 6 over ADR-0040 step 4a's bands; the idle dim carried under them while they fade in, ADR-0040 step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 6},
    {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 4},
    {"file": "shell/security/lock/Lock.qml", "class": "backdrop", "count": 1}
   ]},
-  {"id": "screen saver date and time over the dimmed wallpaper (ADR-0032: saver.wallpaperDimOpacity is lock.dimOpacity; the clock alone is the same text at saver.clockOnlyOpacity on black, far above 4.5:1)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
+  {"id": "screen saver date and time over the dimmed wallpaper (ADR-0032: saver.wallpaperDimOpacity is lock.dimOpacity, the scrim the lock had before lot 6; the clock alone is the same text at saver.clockOnlyOpacity on black, far above 4.5:1)", "fg": "darkColors.text", "backdrop": "scrim", "kind": "text", "sites": [
    {"file": "shell/saver/SaverView.qml", "class": "opacity-dynamic", "count": 2}
   ]},
   {"id": "lock avatar initials on the disc", "fg": "darkColors.text", "backdrop": "lock-avatar", "kind": "large", "sites": [
@@ -146,7 +149,8 @@
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1}
   ]},
   {"id": "lock return arrow (rest and hover)", "fg": "darkColors.text", "backdrop": "lock-submit", "kind": "icon", "sites": []},
-  {"id": "lock password field focus ring", "fg": "darkColors.text", "opacity": ["lock.focusRingOpacity"], "backdrop": "lock", "kind": "icon", "note": "drawn only by the SDDM greeter (packaging/sddm/theme/Main.qml, border at lockFocusRingOpacity), outside the scanned QML trees; the shell lock draws no ring since UI audit 2026-11-05 U23", "sites": []},
+  {"id": "login password field focus ring", "fg": "darkColors.text", "opacity": ["lock.focusRingOpacity"], "backdrop": "scrim", "kind": "icon", "note": "drawn only by the SDDM greeter (packaging/sddm/theme/Main.qml, border at lockFocusRingOpacity, over the shadow-colour scrim it keeps), outside the scanned QML trees; the shell lock draws no ring since UI audit 2026-11-05 U23", "sites": []},
+  {"id": "login text on the scrim (the SDDM greeter: date, clock, name, the field's text and the error line over the shadow-colour scrim at lock.dimOpacity, ADR-0042; it keeps the scrim the lock had before lot 6)", "fg": "darkColors.text", "backdrop": "scrim", "kind": "text", "note": "packaging/sddm/theme/Main.qml, outside the scanned QML trees", "sites": []},
   {"id": "lock password selection (dots on the accent band)", "fg": "darkColors.accentText", "backdrop": "lock-selection", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},
    {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 1}

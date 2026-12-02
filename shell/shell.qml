@@ -30,6 +30,7 @@ import qs.saver
 import qs.search
 import qs.services
 import qs.switcher
+import qs.whatsnew
 import "platform/ExtensionStatus.js" as ExtensionStatus
 
 // grassfield-shell root. Settings feed the design-system Appearance singleton; surfaces
@@ -598,8 +599,14 @@ ShellRoot {
     }
     Overlay {}
     Plateaus {}
+    // What's New (cahier des charges section 6.11, docs/specs/updates.md U40): after an update, the signed notes of the version
+    // now running, once; its window is built only then.
+    WhatsNew {
+        language: root.language
+        locked: SessionState.locked
+    }
     Banners {}
-    NotificationCenter {}
+    Feed {}
     // The surfaces below that are only used on demand (the OSD, the app switcher's window, Search, Overview, Apps) are built on
     // their first use and destroyed, windows and content, SurfaceDemand.lingerMs (30 s) after their last use (stability audit
     // 2026-11-30, 4.3; ADR-0056 amendment 2). Built right after "started" and kept for good, as they were since the first

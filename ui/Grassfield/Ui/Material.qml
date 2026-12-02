@@ -11,9 +11,10 @@ import QtQuick
 //     BackgroundEffect.blurRegion: Region { item: material; radius: material.radius }
 // and only while material.blurActive is true.
 //
-// Every surface names its class (`mistClass`). Lot 6 (R12): a Material with no class is the glass that shell/security still
-// draws until its security review (the one material tint, or `glassClass` "menu"; specular rims and a dark edge); nothing else
-// may use it (tests/unit/tst_glassclasses.qml), and it goes in lot 6.
+// Every surface names its class (`mistClass`), shell/security's too since lot 6 (R12). A Material with no class is the former
+// glass (the one material tint, or `glassClass` "menu"; specular rims and a dark edge): no surface draws it any more
+// (tests/unit/tst_glassclasses.qml), and it goes with glass.menu, glass.contrastFrost and material.highlightOpacity*
+// (docs/design-system.md section 15).
 Item {
     id: root
 
@@ -41,7 +42,7 @@ Item {
     // density at the level (Appearance.mistAlpha), never under the alpha that keeps its text legible over the backdrop.
     property string mistClass: ""
     readonly property bool mist: mistClass !== ""
-    // Lot 6 only (shell/security's safe mode card): the glass class of a Material with no Mist class (Appearance.glassAlpha).
+    // The former glass's class (Appearance.glassAlpha), used by no surface since lot 6: it goes with the glass.
     property string glassClass: ""
     // The shadow (docs/design-system.md section 7): "menu" (menus and popovers: 0 18 44 at 24 %), "alert" (alerts and sheets:
     // 0 30 80 at 32 %), "notification" (banners: 0 12 32 at 20 %), or "" (every other surface: shadow.blur, shadow.offsetY and
@@ -113,9 +114,9 @@ Item {
 
     default property alias content: contentItem.data
 
-    // Lot 6 (R12): the edge and the rims of the glass that shell/security still draws (a Material with no Mist class). Its dark
-    // edge (material.edgeOpacityDark, material.borderOpacity; Increase Contrast raises both) and its inner specular rim
-    // (material.highlightOpacity, material.highlightOpacityLight) go with it in lot 6.
+    // The edge and the rims of the former glass (a Material with no Mist class), drawn by no surface since lot 6: its dark edge
+    // (material.edgeOpacityDark, material.borderOpacity; Increase Contrast raises both) and its inner specular rim
+    // (material.highlightOpacity, material.highlightOpacityLight) go with it.
     QtObject {
         id: glassOfLot6
         readonly property real rimOpacity: Appearance.dark ? Tokens.materialHighlightOpacity : Tokens.materialHighlightOpacityLight
@@ -238,27 +239,17 @@ Item {
         border.color: root.mist ? Appearance.withAlpha(root.mistEdgeColor, root.mistEdgeOpacity) : Appearance.withAlpha(glassOfLot6.edgeColor, glassOfLot6.edgeOpacity)
     }
 
-    // Mist's grain: one sample of the tile per pixel, in window coordinates (shaders/grain.frag). It never animates.
-    Image {
-        id: grainTile
-        visible: false
-        source: Qt.resolvedUrl("textures/mist-grain.png")
-        smooth: false
-    }
-
-    ShaderEffect {
+    // Mist's grain (MistGrain: one sample of the tile per pixel, in window coordinates; the lock screen draws the same). It never
+    // animates.
+    MistGrain {
         id: grainEffect
         objectName: "mistGrain"
         visible: root.surfaceVisible && root.grainShown && root.width > 0 && root.height > 0
         anchors.fill: parent
-        readonly property color grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
-        readonly property real strength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
-        readonly property size itemSize: Qt.size(grainEffect.width, grainEffect.height)
-        readonly property point origin: root.windowOrigin
-        readonly property real tile: Tokens.mistGrainTile
-        readonly property real radius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
-        readonly property Image grain: grainTile
-        fragmentShader: Qt.resolvedUrl("shaders/grain.frag.qsb")
+        grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
+        strength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
+        origin: root.windowOrigin
+        radius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
     }
 
     // Mist's dew rim: one device pixel of white along the top of the shape, round the top corners.

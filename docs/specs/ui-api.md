@@ -88,6 +88,8 @@ add Glide
 add DisplayScope
 add HeadingFont singleton
 add Heading
+add MistGrain
+add ClockText
 ```
 
 ## Property changes of public types
@@ -129,6 +131,16 @@ Properties added to a public type (not machine-checked: the block above tracks t
   (the host fills its slot; added `contentSide`; no corner, rim or shadow). Users in shell/, apps/ and ui/ moved in the same change.
   Tests: `tests/unit/tst_glassclasses.qml`, `tst_glasstint.qml`, `tst_mist.qml`, `tst_materialshadow.qml`, `tst_popupmenu.qml`,
   `tst_previewviewer.qml`, `tst_filessidebar.qml`, `tests/visual/test_contrast_tokens.py`.
+
+- 2026-12-02 `MistGrain` and `ClockText` added (ADR-0068 lot 6; docs/specs/ui.md "Highland Mist" and "Headings"). `MistGrain`: the
+  Mist's grain alone (the ShaderEffect `Material` drew inline, moved out unchanged: `grainColor` and `strength` required, `origin`,
+  `radius`, `itemSize`, `tile`, `grain`), palette-free so that the lock screen, which draws the dark palette whatever the appearance,
+  lays the dark Mist's grain over its own Mist; `Material`'s grain is a `MistGrain` named `mistGrain`, its uniforms unchanged.
+  `ClockText`: the clock role of the heading face (Fraunces 96/400, Text Size applied) with digits in cells of one width (R-5.3.4),
+  `text`, `color` (required), `pixelSize`, `axes`, `cell`. No existing user changes. `Material.glassClass`, `Appearance.glassAlpha()`
+  and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` have no user left (shell/security moved to Mist in lot 6); they go with
+  the glass tokens. Tests: `tests/unit/tst_clocktext.qml`, `tst_mist.qml`, `tst_glassclasses.qml`, `tests/security/tst_lockmist.qml`,
+  `tests/security/lock_palette.py`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

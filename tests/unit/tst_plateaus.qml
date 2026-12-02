@@ -404,7 +404,7 @@ TestCase {
     // R-4.8.2 and docs/design-system.md section 13: the user sees "Plateaus" (fr « Plateaux »), never "Stages".
     function test_theVisibleWordIsPlateausNeverStages() {
         const visible = /(?:qsTr\(|QT_TRANSLATE_NOOP\(\s*"[^"]*"\s*,)\s*"([^"]*)"/g;
-        const files = ["shell/plateaus/Plateaus.qml", "shell/plateaus/Tier.qml", "shell/overlay/controlcenter/StagesToggle.qml",
+        const files = ["shell/plateaus/Plateaus.qml", "shell/plateaus/Tier.qml", "shell/overlay/controlcenter/PlateausToggle.qml",
             "apps/settings/qml/DesktopPage.qml", "apps/settings/qml/Bindings.js"];
         for (const f of files) {
             const text = read(f);
@@ -413,7 +413,7 @@ TestCase {
             while ((m = visible.exec(text)) !== null)
                 verify(!/\bStages?\b/.test(m[1]), f + ": " + m[1]);
         }
-        verify(read("shell/overlay/controlcenter/StagesToggle.qml").indexOf("qsTr(\"Plateaus\")") > 0, "the Quick Settings tile");
+        verify(read("shell/overlay/controlcenter/PlateausToggle.qml").indexOf("qsTr(\"Plateaus\")") > 0, "the Quick Settings tile");
         verify(read("apps/settings/qml/DesktopPage.qml").indexOf("title: qsTr(\"Plateaus\")") > 0, "the Settings row");
         const lua = read("config/hypr/grassfield/bindings.lua");
         const bind = /bind\("[^"]*",\s*"([^"]*)"/g;

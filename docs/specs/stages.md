@@ -259,7 +259,7 @@ tilt of stacked thumbnails (they are stacked flat, 8 px apart).
 | ST17-ST18 | unit `StagesGeometry.TilesMustLieInsideTheStripSurfaceAndTheMonitor`; nested: `no-strip` without the surface; strip process exit → `interrupted`, 0 % grey, every window takes input; `op:on` again resumes with its stages | L0 / L1 | PASS |
 | ST19 | nested: `scripts/nestctl plugin unload` during Stages → rc 0, Hyprland alive, `unavailable`, no thumbnail, b3 takes clicks, sizes unchanged; reload → `stages-available` without `stages` | L1 | PASS |
 | ST20 | unit `StagesRequest.*`; nested: 6 invalid payloads → `invalid`; 1000 activate requests in one dispatch → 1 stages event, 1 `activewindowv2`, no socket2 subscriber dropped | L0 / L1 | PASS |
-| ST21 | `nested-up.sh --no-plugin` (no `grassfield` capabilities at all); shell: `tests/unit/tst_stages.qml` (verb and config builders), toggle visible only with `stages-available` (`StagesToggle.visible`, `StagesLink.available`) | L0 / L1 | plugin side by construction; shell side NOT verified nested |
+| ST21 | `nested-up.sh --no-plugin` (no `grassfield` capabilities at all); shell: `tests/unit/tst_stages.qml` (verb and config builders), toggle visible only with `stages-available` (`PlateausToggle.visible`, `StagesLink.available`) | L0 / L1 | plugin side by construction; shell side NOT verified nested |
 | ST22 | nested: switch to workspace 9 (no stage) and back: the same stage ids, thumbnails in the tiles | L1 | PASS |
 | Multi-output | per-workspace model and per-monitor strips; only GF-REF had a strip in the run (WAYLAND-1 had no Stages windows) | L1 | NOT VERIFIED |
 
@@ -600,7 +600,7 @@ Files: `shell/platform/StagesLink.qml` (capability, setting, events, verb, the `
 access), `shell/platform/StagesState.js` (event parser), `shell/platform/Minimized.js` (`stages` verb, `stagesCall` and
 `Compositor.stages(request)` from the compositor enable path), `shell/plateaus/Plateaus.qml` (one surface per output, the
 keyboard mode), `shell/plateaus/Tier.qml` (a tier: its plate, rings, keys and pointer; loads without Quickshell),
-`shell/plateaus/Tiers.js` (geometry, requests, names, keys), `shell/overlay/controlcenter/StagesToggle.qml`,
+`shell/plateaus/Tiers.js` (geometry, requests, names, keys), `shell/overlay/controlcenter/PlateausToggle.qml` (`StagesToggle.qml` until lot 6),
 `apps/settings/qml/DesktopPage.qml` (Settings > Desktop & Dock > Desktop & Plateaus). Tokens: `plateaus.*` (`stages.*`
 until lot 5). Tests: `tests/unit/tst_plateaus.qml` (the tiers, requests, keys, a tier offscreen, the words, the module's
 identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests/shell/reduce_motion_wiring.sh`,
@@ -620,10 +620,10 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   `gf-shell-blur` lists it), the plugin's config key `stagesEnabled`, the setting `windows.stages` (`Settings.windowsStages`,
   `setStagesEnabled`), the IPC target `stages`, the platform files `StagesLink.qml`, `StagesState.js` and `StagesFront.js`
   (the link to the wire, shared with Compositor, the menu bar and AppEnergy), `StagesToggle.qml` (Quick Settings, reworked in
-  lot 6), `compositor/src/**/Stages.*` and this file's name. Renaming the wire needs an ADR (ADR-0007's table,
+  lot 6: now `PlateausToggle.qml`), `compositor/src/**/Stages.*` and this file's name. Renaming the wire needs an ADR (ADR-0007's table,
   `just check-contracts`).
 - **Setting.** `windows.stages` in grassfield.json (schema, defaults `false`, Settings app Store rules). Off by default (C-X-13).
-  The Quick Settings tile "Plateaus" (1x1 beside Airplane Mode; on its own row while Now Playing takes that slot) exists only
+  The Quick Settings tile "Plateaus" (a 1x1 toggle tile among the toggles, after Airplane Mode; docs/specs/controlcenter.md) exists only
   with `Capabilities.has("stages-available")`; the Settings app cannot see capabilities, so its row "Plateaus" ("Keep the
   windows of one app in front and stage the other recent apps on plates behind them, each with its name.") is always listed
   with a footnote that the compositor extension is needed.

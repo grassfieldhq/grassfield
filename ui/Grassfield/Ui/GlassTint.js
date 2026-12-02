@@ -7,8 +7,8 @@
 // band does the same for each of its states (bandAlpha). The luminance grid of an output, the range under one surface and the
 // ink for text straight on the wallpaper live here too. Pure functions, no I/O; tests/visual/test_contrast_tokens.py holds the
 // same calculation for gate A2.
-// Lot 6 (R12, security review): `targetAlpha` and `alpha` remain only for the glass that shell/security still draws (the safe
-// mode card's "menu" glass, Appearance.glassAlpha); they go with it.
+// `targetAlpha` and `alpha` remain only for the former glass (Appearance.glassAlpha), which no surface draws since lot 6 moved
+// shell/security to Mist (R12); they go with it.
 
 // Channels (0..1) of "#rrggbb"/"#aarrggbb" or of a QML color ({r, g, b}).
 function channels(c) {
@@ -115,7 +115,7 @@ function floorSearch(t, f, ink, fillAlpha, lumMin, lumMax, need) {
     return 1;
 }
 
-// Lot 6 (shell/security's glass only): the glass class tint at slider value t (0 = opaque, as Reduce Transparency; `defaultT` = the
+// The former glass only: the glass class tint at slider value t (0 = opaque, as Reduce Transparency; `defaultT` = the
 // class target; 1 = clear): linear from 1 to the target up to the default, then from the target to 0.
 function targetAlpha(target, t, defaultT) {
     const x = Math.max(0, Math.min(1, t));
@@ -209,7 +209,7 @@ function legibleFloor(backdrop, tint, texts, fill, fillAlpha, margin) {
                  : floorAlpha(tint, texts, fill, fillAlpha, 0, 1, 4.5);
 }
 
-// Lot 6 (shell/security's glass only): the tint of a glass class, its target at the slider raised to the legibility floor;
+// The former glass only: the tint of a glass class, its target at the slider raised to the legibility floor;
 // opaque at slider 0.
 function alpha(target, t, defaultT, backdrop, tint, texts, fill, fillAlpha, margin) {
     if (t <= 0)

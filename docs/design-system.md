@@ -236,12 +236,12 @@ The Hyprland shadow values move to these in lot 4; nothing is measured from macO
 
 Tokens: `motion.fast` 120, `normal` 220, `slow` 350, `panel` 650, `reducedMax` 100; curves `curveStandard`
 (0.2, 0, 0, 1), `curvePanel` (0.24, 0.24, 0.15, 1.04), `curveEnter` (0.32, 0.72, 0, 1), `curveExit` (0.4, 0, 1, 1).
-New: `sproutDuration` 350, `sproutOvershoot` 0.03, `sproutStiffness` 260, `sproutDamping` 0.82, `foldDuration` 220,
+New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350, `sproutOvershoot` 0.03, `sproutStiffness` 260, `sproutDamping` 0.82, `foldDuration` 220,
 `foldTravel` 330, `restoreDuration` 450, `overviewStagger` 70, `overviewOpen` 300.
 
 | Gesture | Motion | Timing | Reduce Motion |
 |---|---|---|---|
-| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, panel curve (spring 260 / 0.82 when available) | 100 ms fade in place |
+| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland grows the window from its centre (styles popin, slide, gnomed); growing from the icon needs the plugin | 100 ms fade in place |
 | Launching | No bounce. The icon's line appears pale and pulses until the first window | pulse 1.2 s | static pale line |
 | **Fold** (minimize) | The window folds into a band around its middle, then travels to its icon | 220 ms fold + 330 ms travel, exit curve | 100 ms fade |
 | Restore | Fold reversed | 450 ms, enter curve | 100 ms fade |
@@ -366,10 +366,13 @@ full width. Popovers: radius 18, a tail of 19 × 13.
 
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
-from the right edge; groups by app; Silence and Calm toggles at its top.
+from the right edge; groups by app; Silence and Calm toggles at its top. Calm has one mode, Quiet: its switch is on the
+head (a Mist plate with "The Feed" in Fraunces and Clear All); a collapsed group shows its newest card and "N more".
 
 ### 12.12 Quick Settings
-Cells of 63, gap 13, Mist panel class; tile radius 30, slider radius 20; details open in place.
+Cells of 63, gap 13, Mist panel class; tile radius 30, slider radius 20; details open in place. One panel (radius 18)
+with the tiles on it as its near plane; the toggle disk is concentric with the tile's rounded end; an on tile takes the
+accent tint and outline, its state also in words. It comes in from the right edge on `motion.panel` (650 ms).
 
 ### 12.13 Overview (layout kept, owner decision of 2026-12-01)
 A row of **named desktops** at the top (rename in place, + to add), windows of the current desktop below with their app
@@ -604,6 +607,42 @@ Lot 5 (2026-12-02):
   Plateaus' wire names. Not verified: anything on a compositor (workspace events, the plugin drawing the tiers, the
   staggered open's frames and P3, blur), the nested scenarios, `just shot`.
 
+Lot 6 (2026-12-02):
+- The sprout (R-7.2) as Hyprland 0.56 can draw it: `windowsIn` popin from `motion.sproutFrom` (85 %) on the token bezier
+  `gfSprout` (`motion.curveSprout`), 350 ms, peaking at 103 %, from the window's centre (its origin and rise need the
+  plugin). The Reduce Motion form now shortens the window fade too (it ran 200 ms). The sound palette was already the
+  cahier's (meadow, dewdrop, reed, lantern, ember, thistle; five events; gestures silent): `tst_soundpalette` pins it
+  (each file at most 1 s and -3 dBFS). What's New (§ 6.11): `shell/whatsnew/` keeps the verified notes of the offered
+  release (`whats-new.json`, 0600) until it runs, then shows them once in a Mist panel under a Fraunces heading, with
+  Continue; absent or invalid notes never show; no change to the R12 update path.
+- Quick Settings and Le Fil (12.11, 12.12): one Mist panel with tiles as its near plane (toggles in rows, a levels tile,
+  Now Playing, the battery line, details in place); Le Fil's head plate (Fraunces "The Feed", the Quiet switch, Clear
+  All), collapsed groups as "N more", the counter, a worded Clear All; both come in from the right on `motion.panel`,
+  Reduce Motion a fade. Renamed (R-4.8.3): `ControlCenter.qml` → `QuickSettings.qml`, `Module.qml` → `Tile.qml`,
+  `StagesToggle.qml` → `PlateausToggle.qml`, `NotificationCenter.qml` → `Feed.qml`; the popup kind, IPC targets, layer
+  namespace and settings keys keep their names. Tokens: `quicksettings.panelPadding`, `tile*`, `levelRowHeight`,
+  `levelGlyph`, `notification.headHeight`, `moreHeight` added; the slider-module, detail, title and stack tokens retired.
+- The lock screen (R12, security review pending): Highland Mist of the lock class in the dark tint (ADR-0041 S4 keeps the
+  lock dark), two layers (the far one at the class density, the near one under the text at `lock.mistBandAlpha` 0.68:
+  text 5.21:1, 4.87 at the grain's peak), the grain from the new `MistGrain`, Opaque under Reduce Transparency, +0.12
+  under Increase Contrast, no blur (the compositor draws nothing behind a session lock); the clock is the new `ClockText`,
+  Fraunces 96/400 with fixed-width digits (R-5.3.4). The security sheets, notices and the safe mode alert are the panel
+  class with the alert elevation: no surface draws the glass any more. New tokens: `lock.mistBandAlpha`,
+  `lock.submitFillOpacity`, `lock.fieldRadius`.
+- New tests: `tst_sprout`, `tst_soundpalette`, `tst_whatsnew`, `tests/shell/whats_new_service.sh`, `tst_quicksettings`,
+  `tst_feedform`, `tests/shell/quick_feed/`, `tst_lockmist`, `tst_clocktext`. Updated with what they pinned:
+  `tst_minimized` (popin 94 %), `tests/visual/reduce-motion-compositor.sh`, `tst_cclabels`, `tst_ccmodel`,
+  `tst_notifcenter`, `notif_center_list` scene 37, `tst_glassclasses`, `tst_glassrects`, `tst_motionroles`, `tst_plateaus`,
+  `tst_radiusroles`, `tests/security/lock_palette.py` (new allowed members and rules, 14 new mutants),
+  `test_contrast_tokens.py` (the lock as Mist, a "scrim" backdrop for the saver and the greeter), the wiring scripts,
+  `contrast-roles.json`, `contrast-regions.json` (computed, not measured), the provenance ratchet.
+- **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
+  would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
+  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (never built:
+  needs the greeter's D-Bus and an ADR); the SDDM greeter and the screen saver keep the old scrim and Inter clock; the
+  glass code and tokens are unused and can go; the lexicon pass over the rest of the tree. Not verified: anything on a
+  compositor or hardware, the nested scenarios, P3, Orca, `just shot`.
+
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
@@ -619,7 +658,8 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
 | `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
 | `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
-| `glass.*`, specular rims, `material.highlightOpacity*` | 4 (done but for the security process: lot 6) |
+| `glass.*`, specular rims, `material.highlightOpacity*` | 4 and 6: no surface draws them since lot 6; the code and tokens are ready to go |
+| `notification.stack*`, `notification.title*` (but `titleCloseSize`), the slider-module and detail `quicksettings.*` tokens | 6 (done) |
 | `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |

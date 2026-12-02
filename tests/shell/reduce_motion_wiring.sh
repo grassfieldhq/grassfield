@@ -7,7 +7,8 @@
 #    moves or resizes (any property but opacity, colour and the fades below) is off under Reduce Motion
 #    (`enabled: ... !Appearance.reduceMotion`); the Overview's `progress` is exempt (under Reduce Motion it is the crossfade:
 #    zoom 1, tiles at their opacity);
-#  * a banner and the Notification Center fade in where they stand under Reduce Motion instead of sliding in;
+#  * a banner, Le Fil (the Feed) and Quick Settings fade in where they stand under Reduce Motion instead of sliding in (cahier des
+#    charges R-7.3, R-7.7);
 #  * the stack panel opens in place with no motion of its own (the fan that sprang out of the tile is retired, R-4.2.3);
 #  * a banner dropped short of dismissing is back in place at once;
 #  * the saver's slide crossfade stays a whole dissolve (not motion; macOS keeps its dissolves).
@@ -17,10 +18,10 @@ cd "$root" || exit 2
 fail=0
 check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi; }
 
-surfaces=(shell/notifications/Banner.qml shell/notifications/Banners.qml shell/notifications/BannerStack.qml shell/notifications/NotificationCenter.qml
-  shell/notifications/NotificationList.qml
+surfaces=(shell/notifications/Banner.qml shell/notifications/Banners.qml shell/notifications/BannerStack.qml shell/notifications/Feed.qml
+  shell/notifications/NotificationList.qml shell/overlay/QuickSettings.qml
   shell/overview/OverviewWindow.qml shell/search/SearchPanel.qml shell/overlay/StackPopup.qml shell/osd/OsdWindow.qml
-  shell/saver/SaverView.qml shell/plateaus/Plateaus.qml shell/plateaus/Tier.qml)
+  shell/saver/SaverView.qml shell/plateaus/Plateaus.qml shell/plateaus/Tier.qml shell/whatsnew/WhatsNewPanel.qml)
 
 # Prints "file:line property" for each moving Behavior whose first lines carry no Reduce Motion gate.
 ungated() {
@@ -44,10 +45,17 @@ check bash -c 'grep -q "property real slide: Appearance.reduceMotion ? 0 : Token
   && grep -q "opacity: root.entrance \* (1 - " "$0" \
   && awk "/Behavior on entrance \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion"' shell/notifications/Banner.qml
 
-desc="Notification Center: under Reduce Motion the column fades in at its place instead of sliding"
+desc="Le Fil: under Reduce Motion the column fades in at its place instead of sliding"
 check bash -c 'grep -q "property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : " "$0" \
   && grep -q "opacity: hostItem.shown || !Appearance.reduceMotion ? 1 : 0" "$0" \
-  && awk "/Behavior on opacity \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion"' shell/notifications/NotificationCenter.qml
+  && awk "/Behavior on opacity \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion"' shell/notifications/Feed.qml
+
+desc="Quick Settings: under Reduce Motion the panel fades in at its place (entrance) instead of sliding in from the edge"
+check bash -c 'grep -q "property real slide: Appearance.reduceMotion ? 0 : entranceTravel" "$0" \
+  && grep -q "property real entrance: Appearance.reduceMotion ? 0 : 1" "$0" \
+  && grep -q "opacity: root.entrance$" "$0" \
+  && awk "/Behavior on entrance \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion" \
+  && awk "/Behavior on slide \\{/{getline; print}" "$0" | grep -q "enabled: !Appearance.reduceMotion"' shell/overlay/QuickSettings.qml
 
 desc="Stack panel: it opens in place with no motion of its own, nothing springs out of the tile (no animation, no Behavior)"
 check bash -c '! grep -qE "Animation \{|Behavior on |easing\.|Appearance\.curve" "$0" \
@@ -55,6 +63,10 @@ check bash -c '! grep -qE "Animation \{|Behavior on |easing\.|Appearance\.curve"
 
 desc="Banner: dropped short of dismissing, it is back in place at once under Reduce Motion"
 check bash -c 'grep -B1 -A1 "else if (Appearance.reduceMotion)" "$0" | grep -q "card.dragX = 0;"' shell/notifications/Banner.qml
+
+desc="What's New: under Reduce Motion it does not sprout (scale 1) and fades within motion.reducedMax (R-7.3)"
+check bash -c 'grep -q "scale: root.opened || Appearance.reduceMotion ? 1 : Tokens.motionSproutFrom" "$0" \
+  && grep -q "duration: Appearance.reduceMotion ? Tokens.motionReducedMax : " "$0"' shell/whatsnew/WhatsNewPanel.qml
 
 desc="Saver: the slides' crossfade stays a whole dissolve under Reduce Motion"
 check grep -q "duration: Tokens.saverSlideFadeMs$" shell/saver/SaverView.qml

@@ -1,0 +1,4 @@
+module qs.whatsnew
+WhatsNew 1.0 WhatsNew.qml
+WhatsNewPanel 1.0 WhatsNewPanel.qml
+WhatsNewWindow 1.0 WhatsNewWindow.qml

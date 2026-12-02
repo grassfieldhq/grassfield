@@ -625,10 +625,14 @@ TestCase {
         verify(reduced.indexOf("leaf = \"windowsIn\", enabled = true, speed = 1, bezier = \"gfStandard\", style = \"popin 100%\"") >= 0);
         verify(reduced.indexOf("leaf = \"workspaces\", enabled = true, speed = 1, bezier = \"gfStandard\", style = \"fade\"") >= 0);
         verify(reduced.indexOf("leaf = \"windowsMove\", enabled = false") >= 0);
+        // The opening's and the closing's fade is the whole of their Reduce Motion form (cahier des charges R-7.3).
+        verify(reduced.indexOf("leaf = \"fadeIn\", enabled = true, speed = 1, bezier = \"gfStandard\"") >= 0);
+        verify(reduced.indexOf("leaf = \"fadeOut\", enabled = true, speed = 1, bezier = \"gfStandard\"") >= 0);
         for (const l of Minimized.motionLeaves.reduced)
             verify(l.speed <= 1, l.leaf + " is at most 100 ms");
         compare(Minimized.motionCall(false).indexOf("slide") >= 0, true, "normal restores the Spaces slide");
-        compare(Minimized.motionCall(false).indexOf("popin 94%") >= 0, true);
+        // Lot 6 of ADR-0068: the window opens with the sprout (R-7.2), no longer the 94 % pop-in (tests/unit/tst_sprout.qml).
+        compare(Minimized.motionCall(false).indexOf("leaf = \"windowsIn\", enabled = true, speed = 3.5, bezier = \"gfSprout\", style = \"popin 85%\"") >= 0, true);
     }
 
     // GF-064: Reduce Motion also stops the compositor's screen zoom from gliding.

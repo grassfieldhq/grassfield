@@ -13,8 +13,8 @@ sRGB, as Qt does. Backdrops:
   material       every material text sits on: each Highland Mist class that carries text (docs/design-system.md section 4.3) at the
                  Mist and Light Mist levels, its density moved by the slider and raised to the legibility floor over the backdrop
                  unknown (black to white) and known (the wallpaper colour itself, plus mist.contrastMargin), Opaque at t = 0 (ADR-0068
-                 lot 4); and the glass shell/security still draws until lot 6 (R12): the one tint at alpha 1 - t * (1 -
-                 material.tintAlphaMin) and the safe mode card's "menu" glass; each bare and with the fill overlay (a tile or field fill)
+                 lot 4; shell/security's sheets and safe mode alert too since lot 6, R12: no glass is drawn any more); each bare and
+                 with the fill overlay (a tile or field fill)
   mist           the Mist classes alone (the shell's surfaces since lot 4): what text in the accent colour is drawn on
   window         an opaque app window: color.windowBackground and color.sidebarFill, bare and under a rimmed capsule's fill (the text
                  colour at toolbar.fieldFillOpacity, or white at toolbar.capsuleFillOpacity); the same at every transparency and wallpaper
@@ -29,15 +29,19 @@ sRGB, as Qt does. Backdrops:
                  shadow taken as fully opaque behind the glyph. That is the BEST case (19:1), a ceiling that only proves the token
                  colours still contrast; the rendered contrast of the labels over a white wallpaper (blurred shadow, 4.8:1) is
                  measured by tests/visual/contrast.sh --surfaces desktop, which is the evidence for that surface.
-  lock           the lock screen: the shadow-colour scrim at lock.dimOpacity over the (blurred) wallpaper; the lock always uses the
-                 dark palette and no material, so both appearances and every transparency give the same values
+  lock           the lock screen's Highland Mist (ADR-0068 lot 6): the dark Mist tint (the lock always uses the dark palette) over
+                 the sharp wallpaper, at the near plane under its text bands: lock.mistBandAlpha over the lock class's density
+                 (mist.classLockDark at the Mist and Light Mist levels, moved by the slider), mist.levelOpaque at t = 0 (Reduce
+                 Transparency); without Increase Contrast, which only adds to it. Both appearances give the same values
   lock-field     lock + the dark password field fill (shadow colour at lock.fieldFillOpacity)
   lock-avatar    lock + the light avatar disc (dark-palette fill at lock.avatarFillOpacity)
-  lock-submit    lock-field + the return arrow disc (text colour at material.highlightOpacity, and x2 when hovered: worst of the two)
+  lock-submit    lock-field + the return arrow disc (text colour at lock.submitFillOpacity, and x2 when hovered: worst of the two)
   lock-selection the opaque dark-palette accent band behind selected dots in the password field (Shift+arrows, Ctrl+A); the band
                  itself is checked against lock-field as a graphic (3:1)
                  The lock model is checked against LockView.qml and PasswordField.qml (test_lock_model_matches_the_qml); the text
-                 shadow is decoration and not counted.
+                 shadow and the Mist's grain are decoration and not counted.
+  scrim          the shadow-colour scrim at lock.dimOpacity (saver.wallpaperDimOpacity) over the wallpaper: the screen saver's dimmed
+                 wallpaper and the login greeter's bands (packaging/sddm/theme/Main.qml, ADR-0042), which keep it
 The role table is cross-checked against the QML (tests/visual/qml_scan.py, a structural scan: palette aliases, colors["textSecondary"],
 opacity on any ancestor, one-line items, Qt.darker/lighter/alpha/tint/rgba, `opacity :`): a new secondary-text, danger-colour, derived
 text-colour (alpha), computed-palette-key (dynamic) or text-opacity use without a role fails. Inside shell/security/ every palette
@@ -151,11 +155,6 @@ def glass_floor(tok, appearance, lum_min, lum_max, need):
     return 1.0
 
 
-def glass_target(target, t, default):
-    x = max(0.0, min(1.0, t))
-    return 1 - (1 - target) * x / default if x <= default else target * (1 - (x - default) / (1 - default))
-
-
 _FLOOR_CACHE = {}
 
 
@@ -169,13 +168,6 @@ def legible_floor(tok, appearance, backdrop):
         else:
             _FLOOR_CACHE[key] = glass_floor(tok, appearance, backdrop[0], backdrop[1], 4.5 + tok.path("mist.contrastMargin"))
     return _FLOOR_CACHE[key]
-
-
-def glass_alpha(tok, appearance, target, t, backdrop):
-    """Lot 6 (R12): mirror of GlassTint.alpha, the safe mode card's "menu" glass in shell/security until its review."""
-    if t <= 0:
-        return 1.0
-    return max(legible_floor(tok, appearance, backdrop), glass_target(target, t, tok.path("material.defaultTransparency")))
 
 
 # The Mist classes that carry text over their backdrop (Appearance.mistClasses, `legible`) and the levels of the material setting.
@@ -192,6 +184,17 @@ def mist_alpha(tok, appearance, cls, level, t, backdrop):
     scale = tok.path("mist.levelLightScale") if level == "light" else tok.path("mist.levelMistScale")
     density = tok.path("mist.class%s%s" % (cls[:1].upper() + cls[1:], ap)) * scale * tok.tint_alpha(t) / tok.tint_alpha(tok.path("material.defaultTransparency"))
     return min(tok.path("mist.levelOpaque"), max(density, legible_floor(tok, appearance, backdrop)))
+
+
+def lock_mist_alpha(tok, level, t, near):
+    """Mirror of the lock screen's Mist (LockView.qml, scrim.nearAlpha and scrim.farAlpha; ADR-0068 lot 6), without Increase
+    Contrast (which only adds to it): Opaque at t = 0; else the lock class's dark density at the level, moved by the slider (the
+    far plane), and under the text bands that density raised to lock.mistBandAlpha (the near plane)."""
+    if t <= 0:
+        return tok.path("mist.levelOpaque")
+    scale = tok.path("mist.levelLightScale") if level == "light" else tok.path("mist.levelMistScale")
+    density = tok.path("mist.classLockDark") * scale * tok.tint_alpha(t) / tok.tint_alpha(tok.path("material.defaultTransparency"))
+    return max(tok.path("lock.mistBandAlpha"), density) if near else density
 
 
 class Tokens:
@@ -279,10 +282,6 @@ def backdrops(tok, role, appearance, t, wallpaper):
         known = (lum(wallpaper), lum(wallpaper))
         alphas = {mist_alpha(tok, appearance, cls, level, t, backdrop)
                   for cls in MIST_TEXT_CLASSES for level in MIST_LEVELS for backdrop in (None, known)}
-        if kind == "material":
-            # Lot 6 (R12): the glass shell/security still draws, the one tint and the safe mode card's "menu" glass.
-            alphas.add(tok.tint_alpha(t))
-            alphas |= {glass_alpha(tok, appearance, tok.path("glass.menu"), t, backdrop) for backdrop in (None, known)}
         out = []
         for a in sorted(alphas):
             out += material_variants(tok, pal, appearance, over(tint, a, wallpaper))
@@ -321,19 +320,25 @@ def backdrops(tok, role, appearance, t, wallpaper):
     if kind == "lock-selection":
         # Opaque band: whatever lies under it (field, scrim, wallpaper) is hidden.
         return [tok.color("darkColors", appearance, "accent")]
-    if kind in LOCK_BACKDROPS:
+    if kind == "scrim":
+        # The shadow-colour scrim the screen saver and the login greeter keep (the lock moved to Mist in lot 6).
         shadow = tok.color("darkColors", appearance, "shadow")
-        base = over(shadow, tok.path("lock.dimOpacity"), wallpaper)
+        return [over(shadow, tok.path(a), wallpaper) for a in ("lock.dimOpacity", "saver.wallpaperDimOpacity")]
+    if kind in LOCK_BACKDROPS:
+        # The near plane of the lock's Mist (every text line lies on it) at both levels, then what lies on it.
+        tint = tok.color("darkColors", appearance, "materialTint")
+        shadow = tok.color("darkColors", appearance, "shadow")
+        bases = [over(tint, lock_mist_alpha(tok, level, t, True), wallpaper) for level in MIST_LEVELS]
         if kind == "lock":
-            return [base]
+            return bases
         if kind == "lock-avatar":
-            return [over(tok.color("darkColors", appearance, "fill"), tok.path("lock.avatarFillOpacity"), base)]
-        field = over(shadow, tok.path("lock.fieldFillOpacity"), base)
+            return [over(tok.color("darkColors", appearance, "fill"), tok.path("lock.avatarFillOpacity"), base) for base in bases]
+        fields = [over(shadow, tok.path("lock.fieldFillOpacity"), base) for base in bases]
         if kind == "lock-field":
-            return [field]
+            return fields
         text = tok.color("darkColors", appearance, "text")
-        hl = tok.path("material.highlightOpacity")
-        return [over(text, hl, field), over(text, 2 * hl, field)]
+        disc = tok.path("lock.submitFillOpacity")
+        return [over(text, a, field) for field in fields for a in (disc, 2 * disc)]
     raise ValueError("unknown backdrop " + kind)
 
 
@@ -579,10 +584,47 @@ class ContrastTokens(unittest.TestCase):
             lo = min(r for r, _ in self.table[role["id"]].values())
             self.assertGreaterEqual(lo, THRESHOLD[role["kind"]], role["id"])
         self.assertEqual({r["backdrop"] for r in lock}, set(LOCK_BACKDROPS))
-        # The lock does not follow the appearance or the transparency: every column of a lock role is the same.
+        # The lock does not follow the appearance (its Mist is the dark one): both columns of each transparency are the same.
+        # Since lot 6 it follows the Mist's level: Opaque at t = 0 (Reduce Transparency) holds at least what the Mist holds.
         for role in lock:
-            values = {round(r, 9) for r, _ in self.table[role["id"]].values()}
-            self.assertEqual(len(values), 1, role["id"])
+            cells = self.table[role["id"]]
+            for t in TRANSPARENCIES:
+                self.assertAlmostEqual(cells[("dark", t)][0], cells[("light", t)][0], 9, role["id"])
+            self.assertGreaterEqual(cells[("dark", 0.0)][0], min(cells[("dark", t)][0] for t in TRANSPARENCIES) - 1e-9, role["id"])
+
+    def test_lock_mist_band_holds_the_floor(self):
+        # ADR-0068 lot 6 (cahier des charges § 6.8, R-5.2 "Profondeur" and "Contraste"): the lock's Mist has two reliefs. The near
+        # plane under the text, lock.mistBandAlpha, is denser than the lock class's density (the far plane, at both levels and
+        # at the default transparency), never under the legibility floor of the lock's white text over any wallpaper (the dark
+        # Mist tint, black to white: GlassTint.legibleFloor's worst case for the text alone), and under Opaque.
+        band = self.tok.path("lock.mistBandAlpha")
+        d = self.tok.path("material.defaultTransparency")
+        for level in MIST_LEVELS:
+            self.assertGreater(band, lock_mist_alpha(self.tok, level, d, False), level)
+            self.assertEqual(lock_mist_alpha(self.tok, level, d, True), band, level)
+        self.assertEqual(lock_mist_alpha(self.tok, "mist", d, False), self.tok.path("mist.classLockDark"))
+        self.assertEqual(lock_mist_alpha(self.tok, "mist", 0.0, True), self.tok.path("mist.levelOpaque"))
+        self.assertLess(band, self.tok.path("mist.levelOpaque"))
+        tint = self.tok.color("darkColors", "dark", "materialTint")
+        text = self.tok.color("darkColors", "dark", "text")
+        floor = next(i / 100 for i in range(101)
+                     if all(wcag(text, over(tint, i / 100, back)) >= 4.5 for back in glass_backdrops(0.0) + glass_backdrops(1.0)))
+        self.assertGreaterEqual(band, floor)
+        self.assertEqual(floor, 0.64, "the worst-case floor of the lock's text on the dark Mist")
+
+    def test_lock_text_holds_under_the_grain(self):
+        # The grain is decoration, but it lightens the near plane where its tile is brightest (shaders/grain.frag: the grain
+        # colour at 2 x strength x the tile's value, at most 1): the lock's text still holds 4.5:1 there over every wallpaper
+        # colour, at both levels (the margin of lock.mistBandAlpha over the floor is for it).
+        text = self.tok.color("darkColors", "dark", "text")
+        tint = self.tok.color("darkColors", "dark", "materialTint")
+        grain = hex_rgb(self.tok.path("mist.grainDark"))
+        peak = 2 * self.tok.path("mist.grainStrengthDark")
+        d = self.tok.path("material.defaultTransparency")
+        for level in MIST_LEVELS:
+            for wp in WALLPAPER_COLORS:
+                base = over(tint, lock_mist_alpha(self.tok, level, d, True), wp)
+                self.assertGreaterEqual(wcag(text, over(grain, peak, base)), 4.5, "%s %s" % (level, wp))
 
     def test_lock_model_matches_the_qml(self):
         # The lock backdrops above mirror these lines; a change in the QML must change the model (and this test) too.
@@ -591,30 +633,35 @@ class ContrastTokens(unittest.TestCase):
         with open(os.path.join(ROOT, "shell", "security", "PasswordField.qml")) as f:
             field = f.read()
         for line in ("readonly property var colors: Appearance.darkColors",
-                     # The banded scrim (ADR-0040 step 4a, IQ-W4 A): lock.dimOpacity from the top to the bottom of the date and
-                     # clock and from the top of the account column down; the clear band only between them, on the far side
-                     # of each feather; all at lock.dimOpacity without room for it.
-                     "readonly property color dim: Appearance.withAlpha(root.colors.shadow, Tokens.lockDimOpacity)",
-                     "readonly property color clear: Appearance.withAlpha(root.colors.shadow, Tokens.lockScrimClearOpacity)",
+                     # The banded Mist (ADR-0068 lot 6 over ADR-0040 step 4a's bands): the near plane from the top to the bottom
+                     # of the date and clock and from the top of the account column down; the far plane only between them, on
+                     # the far side of each feather; all on the near plane without room for it. The dark Mist's tint, the lock
+                     # class's dark density at the level, Opaque at t = 0 and Increase Contrast's boost (Appearance.mistRaised).
+                     "readonly property real transparency: Appearance.effectiveTransparency",
+                     "readonly property real density: Appearance.mistDensity(\"lock\", scrim.transparency, true)",
+                     "readonly property real farAlpha: Appearance.mistRaised(scrim.density, scrim.transparency)",
+                     "readonly property real nearAlpha: Appearance.mistRaised(Math.max(Tokens.lockMistBandAlpha, scrim.density), scrim.transparency)",
+                     "readonly property color near: Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)",
+                     "readonly property color far: Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)",
                      "readonly property real upperEdge: (dateClock.y + dateClock.height) / Math.max(1, height)",
                      "readonly property real lowerEdge: account.y / Math.max(1, height)",
                      "readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)",
                      "readonly property bool banded: lowerEdge - upperEdge > 2 * feather",
-                     "position: scrim.banded ? scrim.upperEdge : 0\n                color: scrim.dim",
-                     "position: scrim.banded ? scrim.upperEdge + scrim.feather : 0\n                color: scrim.banded ? scrim.clear : scrim.dim",
-                     "position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1\n                color: scrim.banded ? scrim.clear : scrim.dim",
-                     "position: scrim.banded ? scrim.lowerEdge : 1\n                color: scrim.dim",
+                     "position: scrim.banded ? scrim.upperEdge : 0\n                color: scrim.near",
+                     "position: scrim.banded ? scrim.upperEdge + scrim.feather : 0\n                color: scrim.banded ? scrim.far : scrim.near",
+                     "position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1\n                color: scrim.banded ? scrim.far : scrim.near",
+                     "position: scrim.banded ? scrim.lowerEdge : 1\n                color: scrim.near",
                      "color: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)",
                      "textColor: root.colors.text",
                      "placeholderColor: root.colors.textSecondary",
                      "fillColor: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)",
-                     # No focus ring on the lock's field (UI audit 2026-11-05 U23): it always has the focus, macOS draws none.
+                     # No focus ring on the lock's field (UI audit 2026-11-05 U23): it always holds the keyboard, its caret is the cue.
                      "focusRing: false\n",
                      "selectionColor: root.colors.accent\n",
                      "selectedTextColor: root.colors.accentText\n"):
             self.assertIn(line, view)
-        for line in ("color: Appearance.withAlpha(root.textColor, submitMouse.containsMouse ? Tokens.materialHighlightOpacity * 2"
-                     " : Tokens.materialHighlightOpacity)",
+        for line in ("color: Appearance.withAlpha(root.textColor, submitMouse.containsMouse ? Tokens.lockSubmitFillOpacity * 2"
+                     " : Tokens.lockSubmitFillOpacity)",
                      "color: root.textColor\n        selectionColor: root.selectionColor\n        selectedTextColor: root.selectedTextColor\n",
                      "property color selectionColor: Appearance.colors.accent\n",
                      "property color selectedTextColor: Appearance.colors.accentText\n",
@@ -625,14 +672,19 @@ class ContrastTokens(unittest.TestCase):
         # Every text item on the scrim and the disc uses the primary text colour: date, clock, the user's message, initials,
         # name, error, notice.
         self.assertEqual(view.count("color: root.colors.text\n"), 7)
-        # The clear part of the scrim is lighter than the text bands, and only the two middle stops use it.
-        self.assertLess(self.tok.path("lock.scrimClearOpacity"), self.tok.path("lock.dimOpacity"))
-        self.assertEqual(view.count("scrim.clear"), 2)
+        # The far plane is lighter than the near one (test_lock_mist_band_holds_the_floor), and only the two middle stops use it.
+        self.assertEqual(len(re.findall(r"scrim\.far\b", view)), 2)
         self.assertEqual(view.count("GradientStop {"), 6)
-        # The date and clock are in the top column, every other text in the account column: the bands' geometry follows
-        # the two columns, so no text lies in the clear band.
+        # The grain lies in the Mist (a child of it: it fades with it), only at the Mist levels without Increase Contrast.
+        mist = view[view.index("id: scrim"):view.index("// Any click focuses the password field.")]
+        self.assertIn("MistGrain {", mist)
+        self.assertIn("readonly property bool grainShown: scrim.transparency > 0 && !Appearance.increaseContrast", mist)
+        self.assertIn("visible: scrim.grainShown", mist)
+        # The date and the clock (ClockText, the heading face's clock role) are in the top column, every other text in the
+        # account column: the bands' geometry follows the two columns, so no text lies on the far plane.
         top = view[view.index("id: dateClock"):view.index("id: account")]
-        self.assertEqual(top.count("Text {"), 2)
+        self.assertEqual(len(re.findall(r"^\s*Text \{", top, re.M)), 1)
+        self.assertEqual(len(re.findall(r"^\s*ClockText \{", top, re.M)), 1)
         # The error and notice lines (the two AlertMessage items) carry no layer or effect: a failed effect would hide
         # "Authentication service unavailable" / "Crash recovery unavailable" (R12 review of 0513f6e).
         alerts = [i for i in range(len(view)) if view.startswith("Accessible.role: Accessible.AlertMessage", i)]
@@ -668,7 +720,7 @@ class ContrastTokens(unittest.TestCase):
         for r in self.roles:
             self.assertIn(r["kind"], THRESHOLD)
             self.assertIn(r["backdrop"], ("material", "window", "window-pane", "accent", "selection", "rename-field", "desktop-label",
-                                          "weather-sky", "mist") + BAR_TONES + LOCK_BACKDROPS)
+                                          "weather-sky", "mist", "scrim") + BAR_TONES + LOCK_BACKDROPS)
             for site in r["sites"]:
                 self.assertIn(site["class"], ("secondary", "danger", "alpha", "dynamic", "opacity", "opacity-dynamic", "primary",
                                               "backdrop"))
@@ -1189,8 +1241,15 @@ class ContrastTokens(unittest.TestCase):
         # The overlay class (0.55, 0.60) sits under that floor over an unknown backdrop, the menu class (0.86) above it.
         self.assertEqual(mist_alpha(self.tok, "light", "overlay", "mist", d, None), 0.81)
         self.assertEqual(mist_alpha(self.tok, "dark", "menu", "mist", d, None), self.tok.path("mist.classMenuDark"))
-        # Lot 6 (R12): the safe mode card's "menu" glass keeps its worst case.
-        self.assertEqual(glass_alpha(self.tok, "dark", self.tok.path("glass.menu"), d, None), 0.82)
+        # Lot 6 (R12): no surface draws the former glass, so the material backdrop models the Mist alone: shell/security's
+        # sheets, their notices and the safe mode alert name the panel class (tests/unit/tst_glassclasses.qml holds every
+        # Material of the tree to its class), and none names a glass class.
+        for path in ("shell/security/polkit/AuthDialog.qml", "shell/security/polkit/AuthAgent.qml", "shell/security/secret/SecretSheet.qml",
+                     "shell/security/secret/SecretAgent.qml", "shell/security/safemode/SafeModeCard.qml"):
+            with open(os.path.join(ROOT, path)) as f:
+                qml = f.read()
+            self.assertNotIn("glassClass", qml, path)
+            self.assertEqual(len(re.findall(r"\bMaterial \{", qml)), len(re.findall(r"\bMaterial \{[^}]*?mistClass: \"panel\"", qml)), path)
 
     def test_search_selection_is_inside_the_material_fill_overlay(self):
         # The selected Search row is a neutral fill (colors.fill at search.selectionFillOpacity) under ordinary text (ADR-0024):

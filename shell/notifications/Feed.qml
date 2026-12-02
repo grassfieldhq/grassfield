@@ -10,25 +10,30 @@ import qs.services
 import qs.widgets
 import "CenterLogic.js" as CenterLogic
 
-// Notifications column (N7, internal Notification Center): the macOS model. No full-height panel:
-// a column of floating glass cards as wide as a banner, at the right under the menu bar, opened from the clock or
-// by IPC. No title: the cards grouped by app, newest first (the first card of a group carries the app name, its
-// count and, on hover or focus, "Show Less" and a round x that grows into a "Clear All" pill; the last visible
-// one carries Show All), then the widgets placed there; a footer of an Edit Widgets pill (gallery overlay,
-// docs/specs/widgets.md) and a close circle, centred one spacing.lg below the last card. No permanent global Clear All
-// (macOS 26 model): a card shows a round x at its top-left corner on hover or focus. A clear takes effect in the
-// model at once (history, "No Notifications", persistence); the column only animates it: the removed cards slide out
-// to the right while they fade (ListView remove transition) and the cards below glide up, so closing
-// the column mid-animation never loses a clear. A card that arrives while the column is open slides in and fades in.
-// Reduce Motion: nothing slides, cards only fade (Appearance.duration caps the fade). Every card is its own surface with its own blur region
-// (registered by the card, see addSurface). Esc or a click outside the cards closes.
+// Le Fil / The Feed (N7; cahier des charges § 6.7, R-4.8.5, R-7.7; docs/design-system.md sections 4.3, 8 and 12.11): the history
+// of the notifications, a column at the right of the screen under the menu bar, opened from the clock, SUPER+N or IPC. Every
+// surface in it is Highland Mist of the notification class. From the top:
+//  * the head: one Mist plate with the name "The Feed" (Fraunces, the small heading: the Feed's own title, R-5.3.2), Calm's
+//    switch (Quiet, the Calm mode Grassfield has: notifications.dnd) and, while there are notifications, Clear All;
+//  * the cards, grouped by app, newest first. A group of two or more that is not opened shows its newest card only, and on that
+//    card a line "N more" (the group's Show All); opened, its first card carries the group's header (app name, Counter, Show
+//    Less, Clear All) and every card follows. A card shows a round x at its top-left corner on hover or focus. A clear takes
+//    effect in the model at once (history, "No Notifications", persistence); the column only animates it: the removed cards
+//    slide out to the right while they fade and the cards below glide up, so closing the column mid-animation never loses a
+//    clear. A card that arrives while the column is open slides in and fades in;
+//  * the widgets placed there, then a footer of an Edit Widgets pill (gallery overlay, docs/specs/widgets.md) and a close
+//    circle, centred one spacing.lg below the last card.
+// The column comes in from the screen's right edge over motion.panel on the panel curve (R-7.7); under Reduce Motion nothing
+// slides: it fades in where it stands and the cards only fade (Appearance.duration caps the fades at motion.reducedMax). Every
+// card and plate is its own surface with its own blur region (registered by the card, see addSurface). Esc or a click outside
+// the cards closes.
 //
-// The window exists per screen but its content (a Loader) only while the Center is open on that
-// screen, so a closed Center costs nothing. Rows come from the keyed Notifications.centerModel
-// (displayed rows only, ordered by group; the first row of a group draws its header), so new notifications never rebuild the list.
-// Keyboard: Tab moves between rows and buttons in visual order (tabStep), Return opens the row's default action, Delete or
-// Backspace clears the row and moves focus to the next card (the previous one when it was the last); each card's
-// x and the group controls are reachable with Tab.
+// The window exists per screen but its content (a Loader) only while the Feed is open on that screen, so a closed Feed costs
+// nothing. Rows come from the keyed Notifications.centerModel (displayed rows only, ordered by group; the first row of a group
+// draws its header), so new notifications never rebuild the list.
+// Keyboard: Tab moves in visual order (tabStep): Quiet, Clear All, the cards and their controls, the widgets, Edit Widgets, the
+// close circle. Return opens the row's default action, Delete or Backspace clears the row and moves focus to the next card (the
+// previous one when it was the last).
 Variants {
     id: root
 
@@ -113,14 +118,14 @@ Variants {
             sourceComponent: CenterContent {}
         }
 
-        // Glass pill of the footer.
+        // Mist pill of the footer.
         component Pill: Item {
             id: pill
 
             // The CenterContent that owns the blur regions.
             required property var surfaceHost
             property string text: ""
-            // The area its glass is judged over (the column at rest): the pill moves with the column's slide, which its
+            // The area its Mist is judged over (the column at rest): the pill moves with the column's slide, which its
             // Material does not see, so a measured rect would be the one of the column's first, off-screen frame (audit B-13).
             property alias backdropRect: pillSurface.backdropRect
 
@@ -200,11 +205,11 @@ Variants {
                 else if (Notifications.centerKeyboardScreen === name)
                     Notifications.centerKeyboardScreen = "";
             }
-            // One blur region per glass surface (cards, title capsule, widgets, footer).
+            // One blur region per Mist surface (the head, cards, widgets, footer).
             readonly property var regionList: regions.instances
             // Slides in from the right edge after creation.
             property bool shown: false
-            // Registered glass surfaces: {id, item, clip (inside the list viewport), radius, fader (the card whose
+            // Registered Mist surfaces: {id, item, clip (inside the list viewport), radius, fader (the card whose
             // opacity the blur follows, or null)}. Destroyed items read as null and are dropped a little after a row
             // left, and when a surface registers. Every record carries a unique id: Variants ignores (and warns
             // about) equal values, which dead records ({item: null, ...}) otherwise are.
@@ -260,12 +265,12 @@ Variants {
 
             // Rectangle of a surface in window coordinates, cut to the list viewport for rows (left and right too: a card
             // sliding out stops at the column edge) and shrunk about its centre as its card fades, so the blur never
-            // outlives the glass.
+            // outlives the Mist.
             function rectOf(rec: var): rect {
                 const it = rec.item as Item;
                 if (!it)
                     return Qt.rect(0, 0, 0, 0);
-                // A card that has faded out has no glass left: nothing to map.
+                // A card that has faded out has no Mist left: nothing to map.
                 const fade = rec.fader as Item;
                 if (fade && fade.opacity <= 0)
                     return Qt.rect(0, 0, 0, 0);
@@ -349,7 +354,7 @@ Variants {
                 }
             }
 
-            // A click outside every card closes; a click on a card or the title capsule does not.
+            // A click outside every card closes; a click on a card or the head does not.
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
@@ -412,13 +417,13 @@ Variants {
                         Widgets.stepCenter(entry.uid, 1);
                 }
 
-                // Only the slide animates (macOS: the column comes in from the right edge). The column's place follows
-                // the window at once: the window can still be 0 wide when the column is created, and animating x then
-                // swept the column across the whole screen from the left (owner, real session 2026-10-22). Under Reduce
-                // Motion the column fades in at its place instead (macOS: slides become fades; ADR-0039 step 5).
+                // Only the slide animates: the column comes in from the screen's right edge (cahier des charges R-7.7). The
+                // column's place follows the window at once: the window can still be 0 wide when the column is created, and
+                // animating x then swept the column across the whole screen from the left (owner, real session 2026-10-22).
+                // Under Reduce Motion the column fades in at its place instead (R-7.3; ADR-0039 step 5).
                 property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : width + Tokens.notificationCenterInset
                 property bool glide: false
-                // The column at rest on the output (the window covers it): every card's glass is judged over this area, wherever
+                // The column at rest on the output (the window covers it): every card's Mist is judged over this area, wherever
                 // the list scrolls it (G-3 per surface).
                 readonly property rect restRect: Qt.rect(hostItem.width - width - Tokens.notificationCenterInset, y, width, height)
                 x: hostItem.width - width - Tokens.notificationCenterInset + slideOffset
@@ -426,7 +431,7 @@ Variants {
                 width: Tokens.notificationCenterWidth
                 height: hostItem.height - y - Tokens.notificationCenterInset
                 Accessible.role: Accessible.Window
-                Accessible.name: qsTr("Notifications")
+                Accessible.name: qsTr("The Feed")
                 Keys.onEscapePressed: Notifications.closeCenter()
 
                 // Tab and Shift+Tab reach every card in visual order (ListView.tabStep). A shortcut, because Qt moves the
@@ -453,7 +458,8 @@ Variants {
                     }
                 }
 
-                // A panel arriving or leaving: the panel motion (Apple's default spring as a stand-in, ADR-0039 Q6, step 20).
+                // The Feed comes in from its edge on the panel motion: motion.panel on the panel curve, whose slight overshoot is
+                // the cahier's (R-7.7; docs/design-system.md section 8).
                 Behavior on slideOffset {
                     enabled: !Appearance.reduceMotion
                     NumberAnimation {
@@ -463,126 +469,32 @@ Variants {
                     }
                 }
 
-                // "Notification Center" title row above the cards while there are any (macOS 27, owner decision 2026-10-26), with a
-                // round x that clears them all. The title sits straight on the wallpaper in the ink that keeps 4.5:1 over what is
-                // under it (GlassTint.inkOn over the output's luminance grid); on a glass plate when that is unknown or mixed (A2).
-                Item {
-                    id: titleRow
-
-                    readonly property bool shown: list.count > 0
-                    readonly property rect area: Qt.rect(panelItem.restRect.x, panelItem.restRect.y, panelItem.width, Tokens.notificationTitleRowHeight)
-                    readonly property var known: Appearance.backdrops[Screen.name] ?? null
-                    readonly property var range: known ? (known.grid ? (GlassTint.gridRange(known.grid, area, Tokens.mistBackdropPad) ?? known) : known) : null
-                    readonly property string ink: GlassTint.inkOn(range, [String(Appearance.darkColors.text), String(Appearance.lightColors.text)], Tokens.menubarToneNeededContrast)
-                    readonly property bool plated: ink === ""
-
-                    visible: shown
+                // The head (docs/design-system.md 12.11, FeedHead.qml): one Mist plate across the column, always there while the
+                // Feed is open: the name, Calm's switch (Quiet) and Clear All.
+                FeedHead {
+                    id: head
+                    objectName: "feedHead"
                     width: parent.width
-                    height: shown ? Tokens.notificationTitleRowHeight : 0
-
-                    Material {
-                        id: titlePlate
-                        mistClass: "notification"
-                        x: 0
-                        y: titleText.y - Tokens.spacingXs
-                        width: titleRow.plated && titleRow.shown ? titleText.implicitWidth + 2 * Tokens.notificationTitlePlatePadding : 0
-                        height: titleText.height + 2 * Tokens.spacingXs
-                        radius: height / 2
-                        shadowEnabled: false
-                        visible: width > 0
-                        // Over the title row at rest, not where the sliding column was when the plate was made (audit B-13).
-                        backdropRect: titleRow.area
-                        Component.onCompleted: hostItem.addSurface(titlePlate, false, Math.floor(height / 2), null)
-                    }
-
-                    Text {
-                        id: titleText
-                        x: titleRow.plated ? Tokens.notificationTitlePlatePadding : Tokens.notificationTitleInset
-                        y: 0
-                        text: qsTr("Notifications")
-                        textFormat: Text.PlainText
-                        color: titleRow.plated ? Appearance.colors.text : titleRow.ink
-                        font.family: Appearance.fontFamilyFor(Tokens.notificationTitleSize)
-                        font.pixelSize: Tokens.notificationTitleSize
-                        font.weight: Tokens.typographyMenuBoldWeight
-                        Accessible.role: Accessible.Heading
-                        Accessible.name: text
-                    }
-
-                    // Clear All, on the keyboard too: the Tab stop before the cards (NotificationList.headTarget; ADR-0039 step 7).
-                    Item {
-                        id: clearAllButton
-                        x: parent.width - width
-                        y: titleText.y + (titleText.height - height) / 2
-                        width: Tokens.notificationTitleCloseSize
-                        height: width
-                        activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Clear All")
-                        Accessible.focusable: true
-                        Accessible.onPressAction: if (titleRow.shown)
-                            Notifications.clearAll()
-                        Keys.onPressed: event => {
-                            if (ActivationKeys.activation(event.key)) {
-                                if (titleRow.shown)
-                                    Notifications.clearAll();
-                                event.accepted = true;
-                            }
-                        }
-
-                        FocusGuard {}
-
-                        KeyFocus {
-                            id: clearAllFocus
-                        }
-
-                        FocusRing {
-                            shapeRadius: width / 2
-                            visible: clearAllFocus.active
-                        }
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
-                            // One device pixel at every scale (UI audit 2026-11-05 U37).
-                            border.width: 1 / Math.max(1, Screen.devicePixelRatio)
-                            border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
-                        }
-
-                        // Pressed: the shared pressed fill over the disk (LOW, UI audit 2026-11-05).
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-                            visible: clearAllArea.pressed
-                        }
-
-                        Icon {
-                            anchors.centerIn: parent
-                            size: parent.width - Tokens.notificationCloseGlyphInset
-                            name: "close-glyph"
-                        }
-
-                        MouseArea {
-                            id: clearAllArea
-                            anchors.fill: parent
-                            cursorShape: Qt.ArrowCursor
-                            onClicked: Notifications.clearAll()
-                        }
-                    }
+                    quiet: Notifications.dnd
+                    clearShown: list.count > 0
+                    // Over the head at rest, not where the sliding column was when the plate was made.
+                    backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y, panelItem.width, head.height)
+                    onQuietToggled: on => Notifications.setDnd(on)
+                    onClearAllRequested: Notifications.clearAll()
+                    Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
                 }
 
                 NotificationList {
                     id: list
                     x: -panelItem.gutter
-                    y: titleRow.height - panelItem.gutter
+                    y: head.height + Tokens.notificationBannerGap - panelItem.gutter
                     width: parent.width + panelItem.gutter
                     host: hostItem
                     panel: panelItem
                     editTarget: editPill
                     closeTarget: closeDisk
-                    headTarget: clearAllButton
+                    headTarget: head.quietSwitch
+                    clearTarget: head.clearAllButton
                     // As tall as its content (the area below the last card is outside the list, so a click there closes);
                     // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.
                     bottomReserve: widgetsFooter.height + Tokens.spacingLg
@@ -591,7 +503,7 @@ Variants {
                     onCountChanged: pruneSurfaces.restart()
                 }
 
-                // Widgets: the footer of the list, so they scroll with the notifications. Each is a glass tile.
+                // Widgets: the footer of the list, so they scroll with the notifications. Each is a Mist tile.
                 Component {
                     id: widgetsArea
 
@@ -637,7 +549,7 @@ Variants {
                     }
                 }
 
-                // Footer (macOS model): Edit Widgets and the close circle, centred under the column, one spacing.lg below
+                // Footer: Edit Widgets and the close circle, centred under the column, one spacing.lg below
                 // the last card. No Clear All here: it lives on the group headers.
                 Row {
                     id: widgetsFooter
@@ -758,7 +670,8 @@ Variants {
                 }
             }
 
-            // Widget gallery: a glass panel at the bottom left (macOS), over the desktop and clear of the Dock; its own blur region.
+            // Widget gallery: a Mist panel at the bottom left (docs/specs/widgets.md), over the desktop and clear of the Dock; its own
+            // blur region.
             Loader {
                 id: gallery
 

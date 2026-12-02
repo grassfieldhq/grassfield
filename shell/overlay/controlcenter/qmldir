@@ -1,7 +1,8 @@
 module qs.overlay.controlcenter
 Label 1.0 Label.qml
 Caption 1.0 Caption.qml
-Module 1.0 Module.qml
+Tile 1.0 Tile.qml
+ToggleTile 1.0 ToggleTile.qml
 NavItem 1.0 NavItem.qml
 RadioRow 1.0 RadioRow.qml
 ListRow 1.0 ListRow.qml
@@ -10,4 +11,4 @@ BluetoothList 1.0 BluetoothList.qml
 SoundList 1.0 SoundList.qml
 NowPlaying 1.0 NowPlaying.qml
 AppearanceSection 1.0 AppearanceSection.qml
-StagesToggle 1.0 StagesToggle.qml
+PlateausToggle 1.0 PlateausToggle.qml

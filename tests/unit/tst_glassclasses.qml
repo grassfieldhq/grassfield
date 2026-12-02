@@ -3,11 +3,12 @@ import QtTest
 import Grassfield.Ui
 
 // Highland Mist on every surface, the glass retired (cahier des charges R-4.4.1, R-5.2.1, § 5.2; docs/design-system.md sections
-// 4.3, 7 and 12; ADR-0068 lot 4): every Material outside shell/security names its Mist class, popovers and alerts their
-// elevation; a class with text is never under the legibility floor; a tail fills with its body's Mist; a close capsule with no
-// blur under it follows Reduce Transparency and Increase Contrast. Lot 6 (R12): the glass that shell/security still draws (a
-// Material with no class) keeps its look until its security review: its inner rim stronger toward the top left, its dark edge
-// raised by Increase Contrast. (Named for the glass classes it replaced: lot 4 rewrote it for the Mist.)
+// 4.3, 7 and 12; ADR-0068 lots 4 and 6): every Material names its Mist class (shell/security's too since lot 6, R12), popovers
+// and alerts their elevation; a class with text is never under the legibility floor; a tail fills with its body's Mist; a close
+// capsule with no blur under it follows Reduce Transparency and Increase Contrast. The former glass (a Material with no class)
+// is drawn by no surface since lot 6; until its code and tokens go (glass.menu, glass.contrastFrost, material.highlightOpacity*)
+// it keeps its look: its inner rim stronger toward the top left, its dark edge raised by Increase Contrast. (Named for the glass
+// classes it replaced: lot 4 rewrote it for the Mist.)
 TestCase {
     id: tc
 
@@ -23,7 +24,7 @@ TestCase {
         height: 200
         color: Appearance.colors.windowBackground
 
-        // Lot 6: the glass of shell/security (no Mist class).
+        // The former glass (no Mist class): no surface draws it since lot 6; its two tests below go with it.
         Material {
             id: glass
             x: 40
@@ -94,7 +95,7 @@ TestCase {
     }
 
     // Every surface declares its Mist class, popovers and alerts their elevation (the shell's are read as source: Quickshell is
-    // not loaded here). The list is every file outside shell/security that draws a Material.
+    // not loaded here). The list is every file that draws a Material, shell/security's included since lot 6 (R12).
     function test_everySurfaceHasAClass_data() {
         return [
             {tag: "Overview", path: "shell/overview/OverviewWindow.qml", classes: ["overlay", "menu"]},
@@ -109,7 +110,10 @@ TestCase {
             {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay", "overlay"]},
             {tag: "Apps", path: "shell/launchpad/AppsWindow.qml", classes: ["overlay"]},
             {tag: "OSD", path: "shell/osd/OsdWindow.qml", classes: ["panel"]},
-            {tag: "Quick Settings module", path: "shell/overlay/controlcenter/Module.qml", classes: ["panel"]},
+            // Quick Settings is one panel (cahier des charges § 6.7, lot 6); its tiles are no surfaces. The Now Playing popover
+            // shows the tile on a panel of its own.
+            {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: ["panel"]},
             {tag: "sound menu", path: "shell/overlay/VolumeMenu.qml", classes: ["menu"]},
             {tag: "in progress menu", path: "shell/overlay/OngoingPopover.qml", classes: ["menu"]},
@@ -117,9 +121,13 @@ TestCase {
             {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: ["panel"], elevation: "menu"},
             {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: ["panel"], elevation: "menu"},
             {tag: "dialog", path: "shell/overlay/Dialog.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "What's New", path: "shell/whatsnew/WhatsNewPanel.qml", classes: ["panel"], elevation: "alert"},
             {tag: "banner", path: "shell/notifications/Banner.qml", classes: ["notification"]},
-            {tag: "Le Fil", path: "shell/notifications/NotificationCenter.qml", classes: ["notification", "notification", "notification"]},
-            {tag: "Le Fil's list", path: "shell/notifications/NotificationList.qml", classes: ["notification", "notification", "notification"]},
+            // Le Fil (lot 6): the footer pill and the close circle; its head's plate; its list: the empty card and the cards (no
+            // stack layers: a group that is not opened says "N more").
+            {tag: "Le Fil", path: "shell/notifications/Feed.qml", classes: ["notification", "notification"]},
+            {tag: "Le Fil's head", path: "shell/notifications/FeedHead.qml", classes: ["notification"]},
+            {tag: "Le Fil's list", path: "shell/notifications/NotificationList.qml", classes: ["notification", "notification"]},
             {tag: "capture countdown", path: "shell/capture/CaptureCountdown.qml", classes: ["panel"]},
             {tag: "capture thumbnail", path: "shell/capture/CaptureThumbnailCard.qml", classes: ["panel", "panel", "panel"]},
             {tag: "capture toolbar", path: "shell/capture/CaptureToolbar.qml", classes: ["menu", "panel"]},
@@ -132,7 +140,13 @@ TestCase {
             {tag: "Viewer's play control", path: "apps/preview/qml/ImageView.qml", classes: ["panel"]},
             {tag: "Viewer's code chip", path: "apps/preview/qml/CodeChip.qml", classes: ["panel"]},
             {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: ["panel"], elevation: "menu"},
-            {tag: "material preview", path: "apps/settings/qml/GlassPreview.qml", classes: ["panel"]}
+            {tag: "material preview", path: "apps/settings/qml/GlassPreview.qml", classes: ["panel"]},
+            // Lot 6 (R12, the security review): the sheets of the security process, their notices and the safe mode alert.
+            {tag: "authorization sheet", path: "shell/security/polkit/AuthDialog.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "authorization notice", path: "shell/security/polkit/AuthAgent.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "password sheet", path: "shell/security/secret/SecretSheet.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "password notice", path: "shell/security/secret/SecretAgent.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "safe mode alert", path: "shell/security/safemode/SafeModeCard.qml", classes: ["panel"], elevation: "alert"}
         ];
     }
 
@@ -151,12 +165,20 @@ TestCase {
             verify(new RegExp("\\bMaterial \\{[^}]*?elevation: \"" + data.elevation + "\"").test(text), data.path + ": the " + data.elevation + " elevation");
     }
 
-    // Lot 6 (R12): only shell/security draws the glass, and none of its files changed in lot 4 (the safe mode card's "menu" glass,
-    // the authorization and keyring sheets on the one material tint).
-    function test_onlyTheSecurityModulesKeepTheGlass() {
-        compare(source("shell/security/safemode/SafeModeCard.qml").match(/glassClass: "menu"/g).length, 1);
-        for (const path of ["shell/security/polkit/AuthDialog.qml", "shell/security/secret/SecretSheet.qml"])
-            verify(source(path).indexOf("mistClass") < 0, path + " keeps its glass until its review");
+    // Lot 6 (R12): the security process draws Mist too. Its sheets, their notices and the safe mode alert are the panel class
+    // with an alert's elevation (above), the lock screen draws its own Mist (shell/security/lock/LockView.qml, held by
+    // tests/security/lock_palette.py and tst_lockmist.qml), and no file of shell/ names a glass class any more. The safe mode
+    // window leaves room for the alert's shadow, whatever its elevation.
+    function test_theSecurityModulesDrawMist() {
+        const card = source("shell/security/safemode/SafeModeCard.qml");
+        verify(card.indexOf("glassClass") < 0, "the safe mode alert's \"menu\" glass is gone");
+        verify(/readonly property int shadowMargin: material\.shadowMargin/.test(card));
+        verify(/readonly property int margin: card\.shadowMargin\n/.test(source("shell/security/safemode/SafeModeNotice.qml")));
+        for (const path of ["shell/security/lock/LockView.qml", "shell/security/PasswordField.qml"]) {
+            const text = source(path);
+            verify(!/\bMaterial \{/.test(text) && text.indexOf("glassClass") < 0, path);
+            verify(text.indexOf("materialHighlightOpacity") < 0, path + ": no specular rim's opacity");
+        }
     }
 
     function tailPath(item) {
@@ -232,14 +254,15 @@ TestCase {
         Appearance.reduceTransparency = false;
         Appearance.transparency = 0;
         compare(Appearance.fixedMistAlpha(a), Tokens.mistLevelOpaque, "Opaque with the slider at opaque");
-        for (const path of ["shell/notifications/Banner.qml", "shell/notifications/NotificationCenter.qml", "shell/notifications/NotificationList.qml"]) {
+        for (const path of ["shell/notifications/Banner.qml", "shell/notifications/Feed.qml", "shell/notifications/NotificationList.qml"]) {
             const text = source(path);
             verify(text.indexOf("Tokens.notificationCloseTintOpacity)") < 0 || text.indexOf("fixedMistAlpha(Tokens.notificationCloseTintOpacity)") >= 0, path);
             compare(text.split("Appearance.withAlpha(Appearance.colors.materialTint, Tokens.notificationCloseTintOpacity)").length, 1, path + ": no fixed tint left");
         }
     }
 
-    // Lot 6: the glass's inner rim at the start and the end of a straight edge (one device pixel inside the shape at 1x).
+    // The former glass's inner rim at the start and the end of a straight edge (one device pixel inside the shape at 1x): no surface
+    // draws it since lot 6; it goes with material.highlightOpacity*.
     function test_theRimIsStrongerTowardTheTopLeft() {
         Appearance.reduceTransparency = true; // an opaque tint: the rim is read against a flat colour
         Appearance.dark = true;
@@ -274,7 +297,7 @@ TestCase {
         return null;
     }
 
-    // Lot 6: Increase Contrast raises the glass's dark edge (material.edgeOpacityDark, material.borderOpacity).
+    // The former glass: Increase Contrast raises its dark edge (material.edgeOpacityDark, material.borderOpacity); it goes with it.
     function test_increaseContrastRaisesTheDarkEdge() {
         glass.borderEnabled = true;
         const edge = edgeOf(glass);

@@ -27,8 +27,9 @@ Scope {
         // qmllint enable uncreatable-type
         id: win
 
-        // Room for the alert's shadow (Material.shadowMargin) around it.
-        readonly property int margin: Tokens.shadowBlur + Tokens.shadowOffsetY
+        // Room for the alert's shadow (its Material's shadowMargin: the alert elevation of docs/design-system.md section 7)
+        // around it.
+        readonly property int margin: card.shadowMargin
 
         implicitWidth: card.width + 2 * win.margin
         implicitHeight: card.height + 2 * win.margin

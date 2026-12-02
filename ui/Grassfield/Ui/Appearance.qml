@@ -202,7 +202,8 @@ QtObject {
     property string mistLevel: "mist"
     // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and whether the class carries
     // text over its backdrop (`legible`): its tint is then never under the legibility floor (mistFloor). The Dock's shelf and
-    // veil carry none; the lock is drawn by shell/security, which keeps its own look until lot 6 (R12).
+    // veil carry none; the lock screen draws its Mist itself (shell/security/lock/LockView.qml, ADR-0068 lot 6: the dark tint at
+    // this density between its text bands, raised to lock.mistBandAlpha under them).
     readonly property var mistClasses: ({
             bar: {alpha: [Tokens.mistClassBarLight, Tokens.mistClassBarDark], legible: true},
             dock: {alpha: [Tokens.mistClassDockLight, Tokens.mistClassDockDark], legible: false},
@@ -331,17 +332,16 @@ QtObject {
         return mistBand(effectiveTransparency, range, darkTone);
     }
 
-    // Lot 6 (R12): the glass that shell/security still draws until its security review (a Material with no Mist class: the
-    // authorization and keyring sheets, their notices, the safe mode card). Nothing else may use it
-    // (tests/unit/tst_glassclasses.qml). Its tint: the one material tint (tintAlpha), or for the safe mode card's "menu" class
-    // glass.menu raised to the legibility floor (GlassTint.alpha). It goes in lot 6 with glass.menu and glass.contrastFrost.
+    // The former glass (a Material with no Mist class), drawn by no surface since lot 6 moved shell/security to Mist (R12):
+    // nothing may use it (tests/unit/tst_glassclasses.qml). Its tint: the one material tint (tintAlpha), or for the "menu"
+    // class glass.menu raised to the legibility floor (GlassTint.alpha). It goes with glass.menu and glass.contrastFrost.
     function glassAlpha(glassClass: string, t: real, screenName: string, rect: var): real {
         if (glassClass !== "menu")
             return tintAlpha(t);
         return GlassTint.alpha(Tokens.glassMenu, t, Tokens.materialDefaultTransparency, backdropUnder(screenName, rect), colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.mistContrastMargin);
     }
 
-    // Lot 6, the same glass: Increase Contrast frosts it, a tint alpha raised to glass.contrastFrost.
+    // The same former glass: Increase Contrast frosts it, a tint alpha raised to glass.contrastFrost.
     function frosted(a: real): real {
         return increaseContrast ? Math.max(Tokens.glassContrastFrost, a) : a;
     }

@@ -19,7 +19,7 @@ Item {
     property string body: ""
     property string timeText: ""
     // The app's icon (the tile at the leading edge, always: UI audit 2026-11-05 U27) and the picture the app attached,
-    // shown as a rounded thumbnail at the trailing edge (macOS); "" for none.
+    // shown as a rounded thumbnail at the trailing edge; "" for none.
     property string iconSource: ""
     property string imageSource: ""
     readonly property bool hasThumbnail: imageSource !== "" && !thumbCanvas.failed
@@ -246,7 +246,7 @@ Item {
             readonly property Repeater repeater: rep
             readonly property Item moreButton: more
 
-            // macOS: equal-width capsules spanning the card, 22 tall. More reveals the rest on further rows of the same
+            // Equal-width capsules spanning the card (notification.actionHeight). More reveals the rest on further rows of the same
             // capsules (LOW, UI audit 2026-11-05: they were squeezed into one row down to "…"); never more than
             // notificationMaxActions + 1 to a row.
             readonly property int shownCount: rep.count + (more.visible ? 1 : 0)
