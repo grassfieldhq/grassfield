@@ -428,11 +428,11 @@ TestCase {
         compare(Object.keys(same.slide).length + same.enter.length, 0);
     }
 
-    function test_bounceKeys() {
+    function test_launchingKeys() {
         const items = DockModel.merge(["foot", "chromium"], [{appId: "chromium", ref: "c"}], lookup);
-        const out = DockModel.bounceKeys({foot: 1000, chromium: 1000, old: 0}, items, 5000, 10000);
+        const out = DockModel.launchingKeys({foot: 1000, chromium: 1000, old: 0}, items, 5000, 10000);
         compare(Object.keys(out).join(","), "foot");
-        compare(Object.keys(DockModel.bounceKeys({foot: 1000}, items, 20000, 10000)).length, 0);
+        compare(Object.keys(DockModel.launchingKeys({foot: 1000}, items, 20000, 10000)).length, 0);
     }
 
     // A folder whose name has an extension is a folder (the stat type wins over the name), a file keeps its name type.
@@ -577,14 +577,14 @@ TestCase {
         compare(kinds(build(["foot"], [], min)), "files:files,apps,app:foot,separator,minimized,trash");
     }
 
-    function test_tileKeysAndBounce() {
+    function test_tileKeysAndLaunching() {
         compare(DockModel.tileKey({kind: "files", key: "files"}), "files:files");
         compare(DockModel.tileKey({kind: "apps", key: "grid"}), "apps:grid");
         const items = build(["foot"], []);
-        const kept = DockModel.bounceKeys({files: Date.now(), foot: Date.now()}, items, Date.now(), 10000);
+        const kept = DockModel.launchingKeys({files: Date.now(), foot: Date.now()}, items, Date.now(), 10000);
         compare(Object.keys(kept).sort().join(","), "files,foot");
         const running = build(["foot"], [{appId: "org.grassfield.Files", ref: "f"}]);
-        compare(Object.keys(DockModel.bounceKeys({files: Date.now()}, running, Date.now(), 10000)).length, 0);
+        compare(Object.keys(DockModel.launchingKeys({files: Date.now()}, running, Date.now(), 10000)).length, 0);
     }
 
     function test_defaultPinsMigrate() {

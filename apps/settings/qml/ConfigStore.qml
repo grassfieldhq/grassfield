@@ -99,8 +99,8 @@ Item {
         return true;
     }
 
-    // A slider's writes (Dock size, Magnification, Transparency, Pointer size): the first change is written at once, the ones
-    // that follow within settingsColorWriteMs are held and only the last of them is written when that time is up, so a drag
+    // A slider's writes (Dock size, Transparency, Pointer size): the first change is written at once, the ones that follow
+    // within settingsColorWriteMs are held and only the last of them is written when that time is up, so a drag
     // writes a few times a second and its final position is always written (also when the slider gives no release: the
     // trailing write does it). The store lives with the window: a page left in the middle of a drag still gets its last value
     // written, and closing the window writes what waits (flush).

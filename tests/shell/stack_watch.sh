@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The newest items of a folder stack, live (shell/dock/StackWatch.qml over the native helper, ADR-0025: what the pile on a stack
-# tile reads): files f1..f4 (f4 the newest) give the pile f4, f3, f2 (never the oldest), a file added later becomes the
-# top, a removed one leaves. Runs tests/shell/stack_watch.d/guard.qml offscreen with the real component. Prints PASS or FAIL.
+# The items of a folder stack, live while its panel is open (shell/dock/StackHelper.qml over the native helper, ADR-0025, with the
+# window of shell/overlay/StackPopup.qml): files f1..f4 (f4 the newest) come as f4, f3, f2, f1 in Date Modified, a file added
+# later comes first, a removed one leaves. Runs tests/shell/stack_watch.d/guard.qml offscreen with the real component. Prints PASS
+# or FAIL.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$root"

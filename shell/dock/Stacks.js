@@ -1,15 +1,17 @@
 .pragma library
 
-// Dock folder stacks (macOS: a folder kept in the right section of the Dock, e.g. Downloads, opens as a Fan, a Grid or a
-// List). Pure functions, tested in tests/unit/tst_dockstacks.qml. Spec: docs/specs/dock.md requirement 25.
+// Dock folder stacks (cahier des charges R-4.2.3; docs/design-system.md section 12.4): a folder kept in the Dock right of the
+// divider (Downloads by default) opens in a Highland Mist panel, as a Grid or a List. Pure functions, tested in
+// tests/unit/tst_dockstacks.qml. Spec: docs/specs/dock.md requirement 27.
 //
-// Settings: `dock.folders` (paths, "~/" allowed), `dock.stackOptions` ({path: {sort, view, display}}).
+// Settings: `dock.folders` (paths, "~/" allowed), `dock.stackOptions` ({path: {sort, view}}).
 
 var SORTS = ["name", "dateAdded", "dateModified", "dateCreated", "kind"];
-var VIEWS = ["automatic", "fan", "grid", "list"];
-var DISPLAYS = ["stack", "folder"];
+// "automatic" opens as the Grid (resolveView). A stored "fan" (retired with the fan, R-4.2.3) is none of these: it reads as
+// "automatic".
+var VIEWS = ["automatic", "grid", "list"];
 
-var DEFAULTS = {sort: "dateAdded", view: "automatic", display: "stack"};
+var DEFAULTS = {sort: "dateAdded", view: "automatic"};
 
 function pick(value, allowed, fallback) {
     return typeof value === "string" && allowed.indexOf(value) >= 0 ? value : fallback;
@@ -21,10 +23,6 @@ function normalizeSort(value) {
 
 function normalizeView(value) {
     return pick(value, VIEWS, DEFAULTS.view);
-}
-
-function normalizeDisplay(value) {
-    return pick(value, DISPLAYS, DEFAULTS.display);
 }
 
 // "~" and "~/x" read against `home`; anything else is returned as it is.
@@ -62,14 +60,15 @@ function folderList(list, home, max) {
     return out;
 }
 
-// Options of one folder: its stored entry, each field validated, the macOS defaults for what is missing.
+// Options of one folder: its stored entry, each field validated, the defaults for what is missing. A stored `display` ("stack" or
+// "folder", retired with the pile, R-4.2.3: the tile always shows the folder's icon) is ignored, as any other field.
 function optionsFor(all, path) {
     const o = all && typeof all === "object" && all[path] && typeof all[path] === "object" ? all[path] : {};
-    return {sort: normalizeSort(o.sort), view: normalizeView(o.view), display: normalizeDisplay(o.display)};
+    return {sort: normalizeSort(o.sort), view: normalizeView(o.view)};
 }
 
-// The stored options after one field of one folder changed. Entries of unknown fields and values are dropped; a folder whose
-// options all equal the defaults has no entry.
+// The stored options after one field of one folder changed. Entries of unknown fields and values are dropped (a retired
+// `display` too); a folder whose options all equal the defaults has no entry.
 function withOption(all, path, key, value) {
     const next = {};
     const source = all && typeof all === "object" ? all : {};
@@ -82,12 +81,10 @@ function withOption(all, path, key, value) {
         o.sort = normalizeSort(value);
     else if (key === "view")
         o.view = normalizeView(value);
-    else if (key === "display")
-        o.display = normalizeDisplay(value);
     next[path] = o;
     for (const p of Object.keys(next)) {
         const v = next[p];
-        if (v.sort === DEFAULTS.sort && v.view === DEFAULTS.view && v.display === DEFAULTS.display)
+        if (v.sort === DEFAULTS.sort && v.view === DEFAULTS.view)
             delete next[p];
     }
     return next;
@@ -185,29 +182,11 @@ function parseWindow(line, dir) {
 
 // ---- Views ----
 
-// The view an "Automatic" stack shows (macOS): a Fan while the items fit in it, a Grid beyond that. The others are as chosen.
-function resolveView(view, count, fanMax) {
+// The view a stack shows: "automatic" is the Grid (no count decides it), "grid" and "list" as chosen; anything else (a stored
+// "fan") reads as "automatic".
+function resolveView(view) {
     const v = normalizeView(view);
-    if (v !== "automatic")
-        return v;
-    return count <= fanMax ? "fan" : "grid";
-}
-
-// Items a Fan shows (the rest are reached through "Open in Files").
-function fanItems(count, fanMax) {
-    return Math.max(0, Math.min(count, fanMax));
-}
-
-// Where the n icons of a Fan sit. `step` is the distance between two icons along the line away from the Dock and `bend`
-// how far the last one has moved sideways; the sideways offset grows with the square of the position (a curve like
-// macOS'). Item 0 is the one nearest the Dock. Returns [{out, side}] in px: `out` is the distance from the tile (>= 0),
-// `side` the offset along the Dock.
-function fanLayout(n, step, bend) {
-    const out = [];
-    const last = Math.max(1, n - 1);
-    for (let i = 0; i < n; i++)
-        out.push({out: i * step, side: bend * (i / last) * (i / last)});
-    return out;
+    return v === "automatic" ? "grid" : v;
 }
 
 // Columns of a Grid: a square-ish grid, at most `maxColumns`, at least 1.
@@ -260,7 +239,7 @@ function iconCandidates(mime, isDir) {
     return out;
 }
 
-// Image types that have a real preview (drawn from the file itself, like macOS' thumbnails in a stack).
+// Image types that have a real preview (drawn from the file itself).
 function hasPreview(mime) {
     return ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/svg+xml"].indexOf(String(mime)) >= 0;
 }
@@ -270,7 +249,7 @@ function fileUrl(path) {
     return "file://" + String(path).split("/").map(encodeURIComponent).join("/");
 }
 
-// ---- Adding a folder by dropping it on the Dock (macOS: drag a folder to the right section of the Dock) ----
+// ---- Adding a folder by dropping it on the Dock, right of the divider ----
 
 // The folders after `add` (clean absolute paths, or ~/ ones) were dropped at slot `index` of the current list (0: first,
 // list.length: last). A folder that already is in the Dock moves to the slot instead of being added twice. At most `max`.
@@ -315,20 +294,7 @@ function folderSlot(main, centers, separator, count) {
     return k;
 }
 
-// ---- The pile on a stack tile (macOS "Display as: Stack": the newest items piled up, the newest on top) ----
-
-// The sheets of the pile, back to front, from the folder's newest items (newest first, as the listing gives them): at most
-// `max` of them, each {path, isDir, rank} with rank 0 the newest (the top sheet). A different newest item makes a different
-// top sheet: the result is a pure function of `newest`, so a view bound to it follows the folder.
-function pileSheets(newest, max) {
-    const list = Array.from(newest || []).filter(e => e && typeof e.path === "string" && e.path !== "").slice(0, Math.max(0, max));
-    const out = [];
-    for (let i = list.length - 1; i >= 0; i--)
-        out.push({path: list[i].path, isDir: list[i].isDir === true, rank: i});
-    return out;
-}
-
-// The visible label of a Grid cell (macOS stack labels): the name wraps at word boundaries onto two lines at most, and what does
+// The visible label of a Grid cell: the name wraps at word boundaries onto two lines at most, and what does
 // not fit is cut in the MIDDLE of the second line, so the end of the name (its extension) stays. A name whose first word is
 // wider than the cell is one line cut in the middle. `fits(text)`: the text is no wider than the cell; `elide(text)`: the text
 // cut in the middle to the cell's width (the font metrics' elidedText). Returns the lines joined by "\n".

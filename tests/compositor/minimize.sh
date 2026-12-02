@@ -378,7 +378,7 @@ say "  minimize animation on screen: $(intermediate_frames min "$run/before-all.
 # 2 restore with a click on the Dock tile
 say "2 restore with a click on the Dock tile"
 n=$(event_count restored "$hex")
-dock_pointer abs "$tx" "$tile_y" sleep 300 # hover first (Dock magnification settles)
+dock_pointer abs "$tx" "$tile_y" sleep 300 # hover first (the veil and the label settle)
 WAYLAND_DISPLAY=$sock grim -t ppm "$run/before-restore-all.ppm" 2>>"$log"
 # D-1: A's own display and the Desktop it shows now (here the Desktop A was on), whichever display has the Dock.
 expect_ws=$(shown_ws "$mon0")

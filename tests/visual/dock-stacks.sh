@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Dock folder stacks and shrink to fit (docs/specs/dock.md requirements 24 and 25), on the nested session:
+# Dock folder stacks and shrink to fit (docs/specs/dock.md requirements 27 and 26), on the nested session:
 #   stack    a fixture folder kept in the Dock's right section (dock.folders) is a tile left of the Trash; a click opens its stack
-#            (popup kind dockstack) as Fan, Grid or List per dock.stackOptions; the items come in the order of the chosen sort
-#            (Name, Date Added, Date Modified, Kind) and hidden files never show; Esc closes it. Captures of the three views.
+#            (popup kind dockstack) in a Mist panel, as a Grid or a List per dock.stackOptions (Automatic, and a "fan" stored before
+#            the fan was retired, open as the Grid: cahier des charges R-4.2.3); the items come in the order of the chosen sort
+#            (Name, Date Added, Date Modified, Kind) and hidden files never show; Esc closes it. Captures of each view.
 #   fit      with dock.size 96 and 24 running apps with distinct ids the tiles shrink so that the shelf fits the output
 #            (`dock fitsize` below `dock sizenow`), and grow back to the setting when the apps are gone.
 #   drop     a folder dragged (a real GTK4 drag, tests/visual/fixtures/dragsrc.py, as dock-drops.sh) onto the Dock right of the
@@ -45,7 +46,6 @@ state() { vs_ipc dockstack state; }
 
 vs_session en
 vs_reset dark 0.25
-vs_ipc dock magnify 1.6 false >/dev/null
 vs_ipc dock autohide false >/dev/null
 vs_ipc dock position bottom >/dev/null
 vs_ipc dock size 48 >/dev/null
@@ -67,13 +67,16 @@ if want stack; then
   [[ $(jq -r --arg k "$fix" 'index($k) < index("trash")' <<<"$tiles") == true ]]; check "the folder tile is left of the Trash" $?
   [[ $(jq -r --arg k "$fix" 'index("separator") // index(null) | . != null' <<<"$tiles") == true ]]; check "a divider sits before the folder section" $?
 
-  for v in fan grid list; do
+  # stored view:shown view
+  for pair in automatic:grid fan:grid grid:grid list:list; do
+    v=${pair%%:*}
+    shown=${pair#*:}
     setting ".dock.stackOptions = {\"$fix\": {\"view\": \"$v\"}}"
     vs_ipc dock stack "$idx" "$VS_OUTPUT" >/dev/null
     sleep 1.5
     [[ $(popup) == dockstack ]]; check "$v: a click on the tile opens the stack" $?
     s=$(state)
-    [[ ${s%%|*} == "$v" ]]; check "$v: the stack shows as $v (state $s)" $?
+    [[ ${s%%|*} == "$shown" ]]; check "$v: the stack shows as $shown (state $s)" $?
     [[ ${s#*|} != *hidden* ]]; check "$v: hidden files are not listed" $?
     VS_SETTLE=1 vs_capture "dock-stack-$v" >/dev/null
     cp "$VS_SHOTS/dock-stack-$v.en.png" "$out/$v.png" 2>/dev/null
@@ -82,7 +85,7 @@ if want stack; then
     [[ -z $(popup) ]]; check "$v: Esc closes the stack" $?
   done
 
-  # A folder of a Grid or a List opens in place, with a back control (macOS Grid view); a Fan opens it in Files (not tested here).
+  # A folder item of a Grid or a List opens in place, with a back row.
   for v in grid list; do
     setting ".dock.stackOptions = {\"$fix\": {\"view\": \"$v\", \"sort\": \"name\"}}"
     vs_ipc dock stack "$idx" "$VS_OUTPUT" >/dev/null

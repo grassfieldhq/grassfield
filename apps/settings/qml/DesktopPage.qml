@@ -5,10 +5,10 @@ import Grassfield.Ui
 import "DefaultBrowser.js" as DefaultBrowser
 import "DefaultApps.js" as DefaultApps
 
-// Settings > Desktop & Dock as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Desktop & Dock): Dock (Size
-// and Magnification side by side; the Dock's position, the minimize animation, the title bar's double click and minimizing
-// into the app's icon; then how the Dock behaves), the folders kept in the Dock (Grassfield's own), Desktop & Stages,
-// Windows, and the Screen Corners… sheet (macOS: Hot Corners…; screenCornersRequested, Main opens it).
+// Settings > Desktop & Dock (docs/audits/settings-parity-2026-10-26.md § Desktop & Dock): Dock (its form, then Size, the Dock's
+// position and hiding for the display chosen; the minimize animation, the title bar's double click and minimizing into the app's
+// icon; then how the Dock behaves), the folders kept in the Dock (Grassfield's own), Desktop & Stages, Windows, and the Screen
+// Corners… sheet (screenCornersRequested, Main opens it).
 SettingsPage {
     id: root
 
@@ -18,7 +18,7 @@ SettingsPage {
 
     signal screenCornersRequested
 
-    // ---- which display the Dock's size, magnification, position and hiding are for (owner 2026-11-22) ----
+    // ---- which display the Dock's size, position and hiding are for (owner 2026-11-22) ----
     // All Displays (the top-level dock keys, the default) or one display whose entry of `dock.outputs` overrides those settings
     // (DisplayScopeState, DisplayScope). What the Dock holds and how it behaves (apps, folders, clicks) is the same everywhere.
     DisplayScopeState {
@@ -43,35 +43,32 @@ SettingsPage {
 
     title: qsTr("Desktop & Dock")
 
-    // Magnification as one slider (macOS 27): Off at its start, then Small (dockMagnificationSmallAt of the knob's travel) to
-    // Large, the largest magnification the schema allows. A position between Off and Small goes to the nearer of the two.
-    readonly property real magnificationLarge: SettingsContract.RULES["dock.magnification"].max
-    readonly property real magnificationPosition: {
-        if (!root.scoped("magnificationEnabled"))
-            return 0;
-        const m = Math.max(Tokens.settingsDockMagnificationSmall, root.scoped("magnification"));
-        return Tokens.settingsDockMagnificationSmallAt + (1 - Tokens.settingsDockMagnificationSmallAt) * (m - Tokens.settingsDockMagnificationSmall) / (root.magnificationLarge - Tokens.settingsDockMagnificationSmall);
-    }
-
-    function setMagnification(position: real): void {
-        const small = Tokens.settingsDockMagnificationSmallAt;
-        if (position < small / 2) {
-            root.setScoped({"magnificationEnabled": false}, true);
-            return;
-        }
-        const t = Math.max(0, (position - small) / (1 - small));
-        const m = Math.round((Tokens.settingsDockMagnificationSmall + t * (root.magnificationLarge - Tokens.settingsDockMagnificationSmall)) * 100) / 100;
-        root.setScoped({"magnificationEnabled": true, "magnification": m}, true);
-    }
-
-    // The settings that can differ per display (owner 2026-11-22): size, magnification, position and auto-hide follow the display
-    // chosen in the pop-up that opens the group (with several displays); everything below it is the same on every display.
-    ScopeGroup {
+    // The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4): the Horizon line (the default) or the Mist
+    // shelf, applied live. One form for every display, so it opens the Dock's settings in a group of its own, above the group whose
+    // rows follow the display chosen (the settings that are the same everywhere stay outside the ScopeGroup). There is no
+    // magnification, not even as an option (R-4.2.1).
+    SettingsGroup {
         caption: qsTr("Dock")
+
+        SettingsRow {
+            title: qsTr("Dock form")
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Dock form")
+                model: [{id: "horizon", text: qsTr("Horizon line")}, {id: "shelf", text: qsTr("Mist shelf")}]
+                value: root.store.value("dock.form")
+                onPicked: id => root.store.set("dock.form", id)
+            }
+        }
+    }
+
+    // The settings that can differ per display (owner 2026-11-22): size, position and auto-hide follow the display chosen in the
+    // pop-up that opens the group (with several displays); everything below it is the same on every display.
+    ScopeGroup {
         scope: dockScope
         title: qsTr("Dock settings for")
-        appliesToOne: qsTr("Size, Magnification, Position and Automatically hide apply to %1 only.")
-        appliesToAll: qsTr("Size, Magnification, Position and Automatically hide apply to every display that has no setting of its own.")
+        appliesToOne: qsTr("Size, Position and Automatically hide apply to %1 only.")
+        appliesToAll: qsTr("Size, Position and Automatically hide apply to every display that has no setting of its own.")
 
         Item {
             width: parent.width
@@ -88,20 +85,6 @@ SettingsPage {
                 slider.ticks: 2
                 slider.value: root.scoped("size")
                 slider.onMoved: v => root.setScoped({"size": Math.round(v)}, true)
-                slider.onReleased: root.store.flush()
-            }
-
-            DockSlider {
-                x: Tokens.settingsDockMagnificationX
-                width: parent.width - x - Tokens.settingsRowInset
-                title: qsTr("Magnification")
-                labels: [{text: qsTr("Off"), at: 0}, {text: qsTr("Small"), at: Tokens.settingsDockMagnificationSmallAt}, {text: qsTr("Large"), at: 1}]
-                slider.from: 0
-                slider.to: 1
-                slider.stepSize: 0.05
-                slider.tickValues: [Tokens.settingsDockMagnificationSmallAt, 1]
-                slider.value: root.magnificationPosition
-                slider.onMoved: v => root.setMagnification(v)
                 slider.onReleased: root.store.flush()
             }
         }

@@ -23,9 +23,8 @@
     ],
     "size": 48,
     "position": "bottom",
-    "magnification": 1.6,
+    "form": "horizon",
     "autohide": false,
-    "magnificationEnabled": false,
     "recent": [],
     "showRecents": true,
     "folders": [

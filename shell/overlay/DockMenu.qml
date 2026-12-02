@@ -80,19 +80,12 @@ PopupMenu {
                 ])
             },
             {
-                id: "stackDisplay",
-                text: qsTr("Display as"),
-                submenu: choice("display", info.display, [
-                    {value: "stack", text: qsTr("Stack")},
-                    {value: "folder", text: qsTr("Folder")}
-                ])
-            },
-            {
+                // The stack opens in a Mist panel, as a Grid or a List (cahier des charges R-4.2.3: no fan, no pile on the tile).
+                // A stored "fan" reads as Automatic (Stacks.normalizeView).
                 id: "stackView",
                 text: qsTr("View content as"),
-                submenu: choice("view", info.view, [
+                submenu: choice("view", Stacks.normalizeView(info.view), [
                     {value: "automatic", text: qsTr("Automatic")},
-                    {value: "fan", text: qsTr("Fan")},
                     {value: "grid", text: qsTr("Grid")},
                     {value: "list", text: qsTr("List")}
                 ])

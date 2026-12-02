@@ -32,7 +32,7 @@ TestCase {
         const vectors = readJson("../fixtures/settings-vectors.json").vectors;
         verify(vectors.length > 40);
         for (const v of vectors) {
-            const data = v.absent === true ? {} : dataFor(v.path, v.stored);
+            const data = v.document !== undefined ? v.document : v.absent === true ? {} : dataFor(v.path, v.stored);
             const want = v.default === true ? SettingsContract.DEFAULTS[v.path] : v.read;
             compare(SettingsContract.read(data, v.path), want, v.name);
             if (v.valid !== undefined)
@@ -67,6 +67,27 @@ TestCase {
         for (const path in SettingsContract.DEFAULTS)
             compare(SettingsContract.read(file, path), SettingsContract.DEFAULTS[path], path);
         compare(file.version, SettingsContract.VERSION);
+    }
+
+    // The Dock's form (cahier des charges R-4.2.6): the Horizon line or the Mist shelf, and the schema's default is the token's
+    // (ui/tokens/tokens.json dock.form).
+    function test_dockFormDefaultIsTheToken() {
+        compare(SettingsContract.RULES["dock.form"], {type: "enum", values: ["horizon", "shelf"]});
+        compare(SettingsContract.DEFAULTS["dock.form"], readJson("../../ui/tokens/tokens.json").dock.form.value);
+    }
+
+    // The magnification is retired (R-4.2.1: not even as an option): no default, no rule, nothing in a new file; a file that
+    // still holds it reads every other key (the shared vectors), and a write of it is refused as an unknown setting.
+    function test_magnificationIsNoSetting() {
+        for (const path of ["dock.magnification", "dock.magnificationEnabled"]) {
+            verify(SettingsContract.RULES[path] === undefined, path);
+            verify(SettingsContract.DEFAULTS[path] === undefined, path);
+            verify(SettingsContract.ALL_DEFAULTS[path] === undefined, path);
+            verify(SettingsContract.validate(path, true) !== "", path);
+            compare(SettingsContract.read({dock: {magnification: 2, magnificationEnabled: true}}, path), undefined, path);
+        }
+        const file = readJson("../../config/defaults/grassfield.json");
+        verify(!("magnification" in file.dock) && !("magnificationEnabled" in file.dock), "a new file has no magnification");
     }
 
     // Tokens repeat the Dock's size bounds (the shell clamps with them): the schema is the source.

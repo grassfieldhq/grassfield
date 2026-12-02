@@ -130,19 +130,30 @@
           ],
           "default": "bottom"
         },
+        "form": {
+          "type": "string",
+          "enum": [
+            "horizon",
+            "shelf"
+          ],
+          "default": "horizon",
+          "description": "The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4; Settings > Desktop & Dock > Dock form, applied live; one form for every display, not a per-display field): `horizon`, the Horizon line (the default, the token `dock.form`): no shelf, the icons rest on a 2 px line that thickens under the open apps; `shelf`, the Mist shelf: a rounded shelf of Highland Mist under the same lines. Any other stored value reads as `horizon`."
+        },
         "magnification": {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 2.5,
-          "default": 1.6
+          "description": "Retired with the Dock's magnification (cahier des charges R-4.2.1: no magnification, not even as an option; lot 3 of ADR-0068). Not a setting: no default, read by nothing, never written. Named here only so that a file written by an earlier version still validates; such a file keeps it as it is and loads every other key.",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "autohide": {
           "type": "boolean",
           "default": false
         },
         "magnificationEnabled": {
-          "type": "boolean",
-          "default": false
+          "description": "Retired with the Dock's magnification (cahier des charges R-4.2.1: no magnification, not even as an option; lot 3 of ADR-0068). Not a setting: no default, read by nothing, never written. Named here only so that a file written by an earlier version still validates; such a file keeps it as it is and loads every other key.",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "recent": {
           "type": "array",
@@ -192,20 +203,20 @@
                 "type": "string",
                 "enum": [
                   "automatic",
-                  "fan",
                   "grid",
                   "list"
-                ]
+                ],
+                "description": "How the folder's panel lists its items: `automatic` (the Dock chooses for the folder), `grid` or `list` (cahier des charges R-4.2.3: a folder opens in a Mist panel, grid or list). The retired fan (`fan`, stored by an earlier version) reads as `automatic`."
               },
               "display": {
-                "type": "string",
-                "enum": [
-                  "stack",
-                  "folder"
-                ]
+                "description": "Retired with the stack's pile (cahier des charges R-4.2.3: no fan, no pile; lot 3 of ADR-0068): the tile of a folder is its folder icon. Not an option any more: read by nothing, never written. Named here only so that a file written by an earlier version still validates; such a file keeps it as it is.",
+                "x-grassfield": {
+                  "retired": true
+                }
               }
             }
           },
+          "description": "Options of each folder kept in the Dock, by its path as `dock.folders` names it: `sort` and `view` (owned by the Dock: written from the folder's menu).",
           "default": {},
           "x-grassfield": {
             "settable": false
@@ -217,7 +228,7 @@
         },
         "outputs": {
           "type": "array",
-          "description": "Per-display overrides of the Dock's size, position, magnification and auto-hide (at most 16): an entry names a display (model and serial when the serial is not empty, else the connector) and the fields it changes; the others come from the top-level dock keys (All Displays). An override of a display that is not connected stays stored.",
+          "description": "Per-display overrides of the Dock's size, position and auto-hide (at most 16): an entry names a display (model and serial when the serial is not empty, else the connector) and the fields it changes; the others come from the top-level dock keys (All Displays). An override of a display that is not connected stays stored. The Dock's form (`dock.form`) is the same on every display and has no field here.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -251,12 +262,16 @@
                 ]
               },
               "magnification": {
-                "type": "number",
-                "minimum": 1,
-                "maximum": 2.5
+                "description": "Retired (see `dock.magnification`): an entry written by an earlier version that still has it is read without it, its other fields apply; a write that has it is refused.",
+                "x-grassfield": {
+                  "retired": true
+                }
               },
               "magnificationEnabled": {
-                "type": "boolean"
+                "description": "Retired (see `dock.magnificationEnabled`): an entry written by an earlier version that still has it is read without it, its other fields apply; a write that has it is refused.",
+                "x-grassfield": {
+                  "retired": true
+                }
               },
               "autohide": {
                 "type": "boolean"
@@ -282,11 +297,13 @@
         },
         "animateOpening": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "description": "Animate opening applications: while an app opens from the Dock, the pale line under its icon pulses until its first window opens (cahier des charges R-4.2.2 and R-4.2.4: the launch is told by the line, never by a bounce). Off, or with Reduce Motion: the line stays pale and still."
         },
         "showIndicators": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "description": "Show indicators for open applications: the line under an open app's icon, whose length tells its windows (one: 25 % of the icon's width, two: 50 %, three or more: 70 %), pale while only minimized windows are left, pulsing while the app opens (cahier des charges R-4.2.4; never a dot). Off: no app has a line, the tiles do not move; the Dock's form stays as chosen (`dock.form`)."
         },
         "minimizeEffect": {
           "type": "string",

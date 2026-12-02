@@ -53,7 +53,6 @@ vs_reset dark 0.25
 vs_foot dgeo-one 70x16 >/dev/null
 vs_wait_clients 1 >/dev/null
 vs_sleep 1
-vs_ipc dock magnify 1.6 false >/dev/null
 vs_ipc dock autohide false >/dev/null
 vs_ipc dock position bottom >/dev/null
 vs_ipc dock size 48 >/dev/null

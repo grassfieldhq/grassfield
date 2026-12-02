@@ -2,17 +2,22 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Grassfield.Ui
 import qs.dock
 
-// Body of tests/shell/stack_watch.sh: the real StackWatch (what the pile on a stack tile reads) on a folder with files f1..f4
-// (f4 the newest), served by the real grassfield-stack-helper (ADR-0025; GRASSFIELD_STACK_HELPER names it). It follows the folder, uses the
-// stack's own order (the same as the popup), follows a burst while it lasts, and sees a file appended to as modified.
+// Body of tests/shell/stack_watch.sh: the real StackHelper, as the open stack panel lists its folder (shell/overlay/StackPopup.qml:
+// the same window, Tokens.dockStackItemMax entries), on a folder with files f1..f4 (f4 the newest), served by the real
+// grassfield-stack-helper (ADR-0025; GRASSFIELD_STACK_HELPER names it). The checks read the first three entries of the window. It
+// follows the folder while the panel is open, uses the stack's own order, follows a burst while it lasts, and sees a file appended
+// to as modified.
 ShellRoot {
     id: root
 
     readonly property string dir: Quickshell.env("GF_STACK_DIR")
     property var failures: []
     property int step: -1
+    // The first three entries of the window, in the stack's order.
+    readonly property var newest: watch.entries.slice(0, 3)
 
     function check(name: string, ok: bool): void {
         if (!ok)
@@ -20,13 +25,15 @@ ShellRoot {
     }
 
     function names(): string {
-        return watch.newest.map(e => e.path.replace(/^.*\//, "")).join(",");
+        return root.newest.map(e => e.path.replace(/^.*\//, "")).join(",");
     }
 
-    StackWatch {
+    StackHelper {
         id: watch
         folder: root.dir
         sort: "dateModified"
+        limit: Tokens.dockStackItemMax
+        low: Math.round(Tokens.dockStackItemMax * 2 / 3)
     }
 
     // [shell command run in the folder ($1), pause ms after it, check]
@@ -42,7 +49,7 @@ ShellRoot {
         {
             cmd: "printf x > \"$1/newest.txt\"; touch -d '2026-06-01' \"$1/newest.txt\"",
             wait: 1700,
-            check: () => root.check("a new file is the top of the pile: " + root.names(), root.names().startsWith("newest.txt,") && watch.newest.length === 3)
+            check: () => root.check("a new file is the first entry: " + root.names(), root.names().startsWith("newest.txt,") && root.newest.length === 3)
         },
         {
             cmd: "printf more >> \"$1/f1\"",
@@ -52,10 +59,10 @@ ShellRoot {
         {
             cmd: "rm -f \"$1/newest.txt\"",
             wait: 1700,
-            check: () => root.check("a removed file leaves the pile: " + root.names(), root.names().indexOf("newest.txt") < 0)
+            check: () => root.check("a removed file leaves the window: " + root.names(), root.names().indexOf("newest.txt") < 0)
         },
         {
-            // creates every 150 ms for 2.4 s: no quiet moment ever comes, the pile still follows to the last file
+            // creates every 150 ms for 2.4 s: no quiet moment ever comes, the window still follows to the last file
             cmd: "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do printf x > \"$1/burst$i\"; sleep 0.15; done",
             wait: 700,
             check: () => root.check("a burst is followed to its last file: " + root.names(), root.names().startsWith("burst16,"))
@@ -82,7 +89,7 @@ ShellRoot {
             check: () => root.check("Date Added: the file that came last is on top (the inode change time), not the newest modification: " + root.names(), root.names().startsWith("old.pdf,"))
         },
         {
-            // the folder is deleted and made again: the helper arms the watch again (it looks again after 2 s) and the pile follows
+            // the folder is deleted and made again: the helper arms the watch again (it looks again after 2 s) and the window follows
             cmd: "rm -rf \"$1\"; sleep 0.5; mkdir \"$1\"; printf x > \"$1/reborn1\"",
             wait: 3500,
             check: () => {
@@ -106,22 +113,22 @@ ShellRoot {
             cmd: ":",
             wait: 1200,
             check: () => {
-                root.check("a symlinked stack folder gives a pile: " + root.names(), root.names().indexOf("reborn") >= 0);
+                root.check("a symlinked stack folder is listed: " + root.names(), root.names().indexOf("reborn") >= 0);
                 watch.folder = root.dir;
                 watch.sort = "dateModified";
             }
         },
         {
-            // a name with a line break and a fake line in it must not empty the pile or forge a window
+            // a name with a line break and a fake line in it must not empty the window or forge one
             cmd: "printf x > \"$1/$(printf 'x\\nG')\"",
             wait: 2500,
-            check: () => root.check("a name with a line break does not empty the pile: " + root.names(), watch.newest.length >= 2 && watch.watching)
+            check: () => root.check("a name with a line break does not empty the window: " + root.names(), root.newest.length >= 2 && watch.watching)
         },
         {
             // a name that is not UTF-8 is not lost: it shows as the popup and Files show it (U+FFFD for the bad byte)
             cmd: "printf x > \"$1/$(printf 'caf\\351.txt')\"",
             wait: 3000,
-            check: () => root.check("a name that is not valid UTF-8 shows in the pile: " + root.names(), root.names().indexOf("caf\ufffd.txt") >= 0 && watch.watching)
+            check: () => root.check("a name that is not valid UTF-8 is listed: " + root.names(), root.names().indexOf("caf\ufffd.txt") >= 0 && watch.watching)
         },
         {
             // a subfolder whose own date changes re-sorts (Date Modified): created, then made old again
@@ -163,7 +170,7 @@ ShellRoot {
         {
             cmd: ":",
             wait: 1500,
-            check: () => root.check("an unreadable folder is not watched and shows nothing: " + root.names(), !watch.watching && watch.newest.length === 0)
+            check: () => root.check("an unreadable folder is not watched and shows nothing: " + root.names(), !watch.watching && root.newest.length === 0)
         },
         {
             cmd: "chmod 755 \"$1.3\"",

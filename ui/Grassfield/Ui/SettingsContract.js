@@ -22,9 +22,8 @@ const DEFAULTS = {
     "accessibility.zoomLevel": 2,
     "dock.size": 48,
     "dock.position": "bottom",
-    "dock.magnification": 1.6,
+    "dock.form": "horizon",
     "dock.autohide": false,
-    "dock.magnificationEnabled": false,
     "dock.showRecents": true,
     "dock.folders": ["~/Downloads"],
     "dock.minimizeIntoApp": false,
@@ -184,9 +183,8 @@ const ALL_DEFAULTS = {
     "dock.pinned": ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"],
     "dock.size": 48,
     "dock.position": "bottom",
-    "dock.magnification": 1.6,
+    "dock.form": "horizon",
     "dock.autohide": false,
-    "dock.magnificationEnabled": false,
     "dock.recent": [],
     "dock.showRecents": true,
     "dock.folders": ["~/Downloads"],
@@ -346,9 +344,8 @@ const RULES = {
     "accessibility.zoomLevel": {"type": "number", "min": 1.5, "max": 5},
     "dock.size": {"type": "integer", "min": 32, "max": 96},
     "dock.position": {"type": "enum", "values": ["left", "bottom", "right"]},
-    "dock.magnification": {"type": "number", "min": 1, "max": 2.5},
+    "dock.form": {"type": "enum", "values": ["horizon", "shelf"]},
     "dock.autohide": {"type": "boolean"},
-    "dock.magnificationEnabled": {"type": "boolean"},
     "dock.showRecents": {"type": "boolean"},
     "dock.folders": {"type": "pathList"},
     "dock.minimizeIntoApp": {"type": "boolean"},
@@ -492,13 +489,14 @@ const RULES = {
     "wallpaper.outputs": {"type": "wallpaperOutputs"}
 };
 
-// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound).
+// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound);
+// a retired field, which an entry written by an earlier version may still hold, is {"type": "retired"}.
 const DOCK_SCHEMA = {
     "size": RULES["dock.size"],
     "position": RULES["dock.position"],
-    "magnification": RULES["dock.magnification"],
-    "magnificationEnabled": RULES["dock.magnificationEnabled"],
-    "autohide": RULES["dock.autohide"]
+    "autohide": RULES["dock.autohide"],
+    "magnification": {"type": "retired"},
+    "magnificationEnabled": {"type": "retired"}
 };
 const MENUBAR_SCHEMA = {
     "autoHide": RULES["menubar.autoHide"],

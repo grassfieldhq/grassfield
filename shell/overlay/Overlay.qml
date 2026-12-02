@@ -92,8 +92,9 @@ Variants {
         // window under it.
         // qmllint disable missing-type
         mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough
-        // Quick Settings is several floating modules: one blur region each. Everything else is one surface.
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.open && !(Popups.kind === "dockstack" && ((holder.item as StackPopup)?.fan ?? false)) ? (Popups.kind === "controlcenter" ? modulesRegion : blurRegion) : null
+        // Quick Settings is several floating modules: one blur region each. Everything else is one surface (a Dock stack too: its
+        // Mist panel, R-4.2.3).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.open ? (Popups.kind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out

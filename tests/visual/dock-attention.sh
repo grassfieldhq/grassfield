@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Dock attention requests on the nested output (macOS: an app that needs attention bounces its icon until it is activated).
+# Dock attention requests on the nested output (cahier des charges R-4.2.8: the veil behind the icon pulses three times, then
+# stays as a still plate until the app is activated; the icon never moves).
 # A test client asks for attention by printing BEL after a delay (foot with `-o bell.urgent=yes`), while another window has the
 # focus; Hyprland then emits `urgent>>ADDRESS`, which the platform layer relays (Compositor.attention) to the Dock. Observed through
-# the shell log (`dock-attention:` lines, fixtures only), like dock-launch.sh's `lift` lines.
-#   bounce   the icon of the unfocused app hops three times (Attention.HOPS; lift lines, each about a third of the icon), the
-#            focused app's icon does not; focusing a window of the app stops it (settled line, lift back to 0)
-#   focused  BEL from the window that has the focus: no bounce (nothing is logged as a bounce)
+# the shell log (`dock-attention:` lines, fixtures only), like dock-launch.sh's `line` lines.
+#   bounce   the veil of the unfocused app pulses three times (dock.attentionPulses; `veil` lines, its opacity), then stays;
+#            the focused app's does not; focusing a window of the app ends it (settled line)
+#   focused  BEL from the window that has the focus: no attention (nothing is logged as attention)
 #   autohide an auto-hidden Dock comes out for a moment (dock.attentionReveal) and hides again afterwards
 #   toggle   IPC dock toggleAutohide flips auto-hide (Option-Command-D equivalent)
-#   reduced  Reduce Motion on: no hop (no lift line), the tile is still marked (screenshot crop attention-reduced.png)
+#   reduced  Reduce Motion on: no pulse (no veil line), the still plate shows at once (screenshot crop attention-reduced.png)
 # Run as a BARE command (reference machine only). The nested session this script starts is torn down on exit.
 #   tests/visual/dock-attention.sh [part ...]     all parts by default
 # Output: .dev/visual/dock-attention/. Exit status 1 when a check fails.
@@ -56,14 +57,13 @@ bell_client() {
 plain_client() { vs_spawn foot --app-id "$1" sh -c "exec sleep 100000"; }
 shell_mark() { wc -l < "$VS_DEV/shell.log"; }
 log_since() { tail -n +"$(( $1 + 1 ))" "$VS_DEV/shell.log" | grep "dock-attention:"; }
-lifts() { grep -c "dock-attention: lift" <<<"$1"; }
-# Number of separate hops in the lift lines: a hop starts when the lift rises from 0.
-hops() { awk '/dock-attention: lift/ {v = $NF; if (v > 0 && prev == 0) n++; prev = v} END {print n + 0}' <<<"$1"; }
-peak() { awk '/dock-attention: lift/ {if ($NF > m) m = $NF} END {print m + 0}' <<<"$1"; }
+lifts() { grep -c "dock-attention: veil" <<<"$1"; }
+# Number of separate pulses in the veil lines: a pulse starts when the veil's opacity rises from 0.
+hops() { awk '/dock-attention: veil/ {v = $NF; if (v > 0 && prev == 0) n++; prev = v} END {print n + 0}' <<<"$1"; }
+peak() { awk '/dock-attention: veil/ {if ($NF > m) m = $NF} END {print m + 0}' <<<"$1"; }
 
 vs_session en
 vs_reset dark 0.25
-vs_ipc dock magnify 1 false >/dev/null
 vs_ipc dock autohide false >/dev/null
 vs_ipc controlcenter reduceMotion false >/dev/null
 # The session config has misc.focus_on_activate = true: a bell then FOCUSES the window (no attention state is left to show). The
@@ -88,11 +88,11 @@ if want bounce; then
   sleep 8
   log=$(log_since "$mark")
   echo "$log" > "$out/bounce.log"
-  grep -q "dock-attention: urgent .* bounce" <<<"$log"; check "bounce: Hyprland's urgent event reached the Dock and started a bounce" $?
+  grep -q "dock-attention: urgent .* attention" <<<"$log"; check "bounce: Hyprland's urgent event reached the Dock and started the veil" $?
   h=$(hops "$log")
-  [[ $h -ge 3 ]]; check "bounce: the icon hops (Attention.HOPS = 3; $h hops in 8 s)" $?
+  [[ $h -eq 3 ]]; check "bounce: the veil pulses three times (dock.attentionPulses; $h pulses in 8 s)" $?
   p=$(peak "$log")
-  awk -v p="$p" 'BEGIN {exit !(p > 8)}'; check "bounce: a hop rises ($p px)" $?
+  awk -v p="$p" 'BEGIN {exit !(p > 0.9)}'; check "bounce: a pulse reaches the full plate ($p)" $?
   keys=$(vs_ipc dock tiles)
   echo "tiles $keys" >> "$out/bounce.log"
   mark=$(shell_mark)
@@ -100,10 +100,10 @@ if want bounce; then
   sleep 2
   log=$(log_since "$mark")
   echo "$log" >> "$out/bounce.log"
-  grep -q "dock-attention: settled 0" <<<"$log"; check "bounce: focusing the app stopped the bounce (settled 0)" $?
+  grep -q "dock-attention: settled 0" <<<"$log"; check "bounce: focusing the app ended the attention (settled 0)" $?
   mark=$(shell_mark)
   sleep 3
-  [[ $(lifts "$(log_since "$mark")") -eq 0 ]]; check "bounce: no hop after the app was activated" $?
+  [[ $(lifts "$(log_since "$mark")") -eq 0 ]]; check "bounce: no pulse after the app was activated" $?
 fi
 
 if want focused; then
@@ -114,8 +114,8 @@ if want focused; then
   sleep 5
   log=$(log_since "$mark")
   echo "$log" > "$out/focused.log"
-  ! grep -q "dock-attention: urgent .* bounce" <<<"$log"; check "focused: a bell from the focused window does not bounce" $?
-  [[ $(lifts "$log") -eq 0 ]]; check "focused: no hop" $?
+  ! grep -q "dock-attention: urgent .* attention" <<<"$log"; check "focused: a bell from the focused window asks for nothing" $?
+  [[ $(lifts "$log") -eq 0 ]]; check "focused: no pulse" $?
 fi
 
 if want autohide; then
@@ -159,8 +159,8 @@ if want reduced; then
   sleep 6
   log=$(log_since "$mark")
   echo "$log" > "$out/reduced.log"
-  grep -q "dock-attention: urgent .* bounce" <<<"$log"; check "reduced: the request is registered" $?
-  [[ $(lifts "$log") -eq 0 ]]; check "reduced: no hop with Reduce Motion" $?
+  grep -q "dock-attention: urgent .* attention" <<<"$log"; check "reduced: the request is registered" $?
+  [[ $(lifts "$log") -eq 0 ]]; check "reduced: no pulse with Reduce Motion" $?
   "$VS_ROOT/scripts/dev/shot.sh" dock-attention-reduced "$VS_OUTPUT" >/dev/null
   cp "$VS_DEV/shots/dock-attention-reduced.png" "$out/attention-reduced.png"
   magick "$out/attention-reduced.png" -crop 700x140+610+940 +repage "$out/attention-reduced-crop.png"

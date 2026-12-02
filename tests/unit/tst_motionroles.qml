@@ -46,7 +46,6 @@ TestCase {
         return [
             {tag: "the Notification Center slides as a panel", path: "shell/notifications/NotificationCenter.qml", has: ["Tokens.motionPanel", "Appearance.curvePanel"]},
             {tag: "a banner slides in as a panel", path: "shell/notifications/Banner.qml", has: ["Tokens.motionPanel", "Appearance.curvePanel"]},
-            {tag: "the stack fan arrives", path: "shell/overlay/StackPopup.qml", has: ["Appearance.curveEnter"]},
             {tag: "the switcher arrives", path: "shell/switcher/SwitcherWindow.qml", has: ["Appearance.curveEnter"]},
             {tag: "the Overview's tiles move", path: "shell/overview/OverviewWindow.qml", has: ["Appearance.curve"]},
             {tag: "Search resizes", path: "shell/search/SearchPanel.qml", has: ["Appearance.curve"]}

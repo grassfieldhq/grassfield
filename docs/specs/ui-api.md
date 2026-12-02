@@ -109,6 +109,11 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `controlsSide`, `contentEnd`, `horizonLine`; `onLights()` is `onControls()`. `Appearance.controlsSide` added. Apps with a
   sidebar set `edges` instead of `showControls: false` on the toolbar beside it. Tests: `tests/unit/tst_windowcontrols.qml`.
 
+- 2026-12-02 `Material.surfaceVisible` (bool, default `true`): `false` draws nothing of the surface (shadow, fill, rims, edge,
+  grain) and asks for no blur (`blurActive` false) while the content still shows: the Dock's horizon line form lays its tiles
+  out in a shelf it does not draw (ADR-0068 lot 3, cahier des charges R-4.2.6). Material's edge is named `materialEdge`.
+  Existing users unchanged. Tests: `tests/shell/dock_forms.sh`, `tests/unit/tst_mist.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

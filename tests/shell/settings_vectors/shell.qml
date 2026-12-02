@@ -33,8 +33,7 @@ ShellRoot {
             "accessibility.zoomLevel": "zoomLevel",
             "dock.size": "dockSize",
             "dock.position": "dockPosition",
-            "dock.magnification": "dockMagnification",
-            "dock.magnificationEnabled": "dockMagnificationEnabled",
+            "dock.form": "dockForm",
             "dock.autohide": "dockAutohide",
             "dock.showRecents": "dockShowRecents",
             "dock.folders": "dockFolders",
@@ -188,6 +187,9 @@ ShellRoot {
     function dataFor(v): string {
         if (v.raw !== undefined)
             return v.raw;
+        // A whole file: the key is read beside others (the retired dock.magnification of an older file).
+        if (v.document !== undefined)
+            return JSON.stringify(Object.assign({version: 1}, v.document));
         if (v.absent === true || v.allAbsent === true)
             return '{"version":1}';
         const parts = v.path.split(".");

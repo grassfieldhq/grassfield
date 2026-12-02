@@ -18,8 +18,11 @@ Item {
     property bool highlightEnabled: true
     property bool borderEnabled: true
 
-    // Host contract: request a blur region only when the surface is not opaque.
-    readonly property bool blurActive: transparency > 0
+    // false: the surface draws nothing of its own (no shadow, fill, rims, edge or grain) and only holds its content: the Dock's
+    // horizon line form keeps its tiles in a shelf that is not drawn (cahier des charges R-4.2.6).
+    property bool surfaceVisible: true
+    // Host contract: request a blur region only when the surface is drawn and not opaque.
+    readonly property bool blurActive: transparency > 0 && surfaceVisible
     // Surfaces without text (the Dock shelf) may be more translucent than the A2 clamp allows: an explicit tint alpha
     // (0..1, -1 = from `transparency`) that applies only while the surface is not opaque (Reduce Transparency wins).
     property real tintAlphaOverride: -1
@@ -101,7 +104,7 @@ Item {
     // before, reallocated on every frame of a size animation (the Search panel's height, audit B-03).
     ShaderEffect {
         id: shadow
-        visible: root.shadowEnabled && root.width > 0 && root.height > 0
+        visible: root.surfaceVisible && root.shadowEnabled && root.width > 0 && root.height > 0
         x: -root.shadowMargin
         y: -root.shadowMargin
         width: root.width + 2 * root.shadowMargin
@@ -122,6 +125,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.surfaceVisible
         anchors.fill: parent
         radius: root.radius
         color: root.fillColor
@@ -132,7 +136,7 @@ Item {
     // straight parts of the top and left edges.
     Rectangle {
         id: rim
-        visible: root.highlightEnabled && !root.mist
+        visible: root.surfaceVisible && root.highlightEnabled && !root.mist
         anchors.fill: parent
         anchors.margins: root.hairline
         radius: Math.max(0, root.radius - root.hairline)
@@ -143,7 +147,7 @@ Item {
 
     Item {
         id: lightCorner
-        visible: root.highlightEnabled && !root.mist
+        visible: root.surfaceVisible && root.highlightEnabled && !root.mist
         width: Math.min(root.radius, root.width / 2)
         height: Math.min(root.radius, root.height / 2)
         clip: true
@@ -162,7 +166,7 @@ Item {
 
     Rectangle {
         id: topLight
-        visible: root.highlightEnabled && !root.mist
+        visible: root.surfaceVisible && root.highlightEnabled && !root.mist
         x: lightCorner.width
         y: root.hairline
         width: Math.max(0, root.width - 2 * lightCorner.width)
@@ -182,7 +186,7 @@ Item {
 
     Rectangle {
         id: leftLight
-        visible: root.highlightEnabled && !root.mist
+        visible: root.surfaceVisible && root.highlightEnabled && !root.mist
         x: root.hairline
         y: lightCorner.height
         width: root.hairline
@@ -202,7 +206,7 @@ Item {
     // Outer edge: one device pixel (Mist: its matt edge).
     Rectangle {
         objectName: "materialEdge"
-        visible: root.borderEnabled
+        visible: root.surfaceVisible && root.borderEnabled
         anchors.fill: parent
         radius: root.radius
         color: "transparent"
@@ -221,7 +225,7 @@ Item {
     ShaderEffect {
         id: grainEffect
         objectName: "mistGrain"
-        visible: root.grainShown && root.width > 0 && root.height > 0
+        visible: root.surfaceVisible && root.grainShown && root.width > 0 && root.height > 0
         anchors.fill: parent
         readonly property color grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
         readonly property real strength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
@@ -237,7 +241,7 @@ Item {
     Item {
         id: dewRim
         objectName: "mistRim"
-        visible: root.mist && root.highlightEnabled
+        visible: root.surfaceVisible && root.mist && root.highlightEnabled
         width: root.width
         height: Math.max(root.radius, 2 * root.hairline)
         clip: true

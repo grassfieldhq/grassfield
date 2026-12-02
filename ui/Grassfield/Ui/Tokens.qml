@@ -10,7 +10,6 @@ QtObject {
         text: "#F8F5F0",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F5F5F7 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
         textSecondary: "#DFDDD7",  // A2: was #B8B8C0; 4.5:1 or more on every material backdrop up to transparency 0.6 over a white wallpaper (tint alpha floor 0.82), tested in tests/visual/test_contrast_tokens.py; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #DCDCE4 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
         accent: "#52AE71",  // R-5.2, palette v2 (owner, 2026-12-01): Vert lumière v2, the dark accent [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        indicator: "#FFFFFF",  // Dock fidelity fix: running dot, pure white in dark mode like macOS; the per-appearance shelf tint (dock.tintAlphaDark) keeps it at 3:1 or more over any backdrop [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         hover: "#FFFFFF",  // estimate; drawn at hoverOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         materialTint: "#17221C",  // R-5.2, palette v2 (owner, 2026-12-01): Brume tint of the dark appearance (mist.tintDark) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         materialHighlight: "#FFFFFF",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
@@ -54,7 +53,6 @@ QtObject {
         text: "#1D1B18",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
         textSecondary: "#3D3B37",  // A2: was #55555D; 4.5:1 or more on every material backdrop up to transparency 0.6 over a black wallpaper (tint alpha floor 0.82), tested in tests/visual/test_contrast_tokens.py; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #3A3A42 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
         accent: "#27723F",  // R-5.2, palette v2 (owner, 2026-12-01): Vert Grassfield v2, the light accent: white text 5.9:1; replaces #195E3F [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        indicator: "#000000",  // Dock fidelity fix: running dot, pure black in light mode like macOS; the per-appearance shelf tint (dock.tintAlphaLight) keeps it at 3:1 or more over any backdrop [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         hover: "#000000",  // estimate; drawn at hoverOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         materialTint: "#E8F1E6",  // R-5.2, palette v2 (owner, 2026-12-01): Brume tint of the light appearance (mist.tintLight) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         materialHighlight: "#FFFFFF",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
@@ -488,8 +486,6 @@ QtObject {
     readonly property int dockMagnificationRadius: 3
     // estimate: pointer hot strip in px when autohidden [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockRevealZone: 2
-    // estimate (no macOS capture under design/reference to measure): a magnified icon rises by this fraction of its growth, iconSize * (scale - 1); kept small [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockMagnificationLift: 0.1
     // clean-room study of a GPL dock: exponential smoothing of the displayed scales toward the pointer target, time constant in ms (frame rate independent) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockMagnificationTau: 26
     // same study: a frame step is capped at 1/30 s, so a stalled frame never makes a jump (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -526,12 +522,6 @@ QtObject {
     readonly property real dockTintAlphaLight: 0.05
     // ADR-0024 section 2 point 1 (G-7): as tintAlphaLight in the dark appearance [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
     readonly property real dockTintAlphaDark: 0.05
-    // ADR-0024 G-7: the running dot's ring of the opposite colour, so it keeps 3:1 over any backdrop on a clear shelf [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
-    readonly property real dockDotHalo: 1.5
-    // ADR-0024 G-7: the ring is the opposite of the dot at this opacity: over any backdrop it stays at or below 0.5 of white under a white dot (3.98:1) and at or above it under a black dot (5.3:1), tested in tests/unit/tst_bartone.qml [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
-    readonly property real dockDotHaloOpacity: 0.5
-    // Dock fidelity pass: top rim gradient strength (reference: lighter rim along the top edge) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockHighlightOpacity: 0.34
     // macOS convention: at most three recent applications [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockRecentMax: 3
     // estimate: recent documents listed in an app's Dock menu (macOS lists up to ten; five keep the menu short) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -540,15 +530,9 @@ QtObject {
     readonly property int dockFitMargin: 6
     // shrink to fit: smallest tile the Dock shrinks to, px (below this it would be unusable; the shelf then overflows the screen) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockFitMin: 16
-    // macOS: a Fan shows about ten items; with Automatic a folder of more items opens as a Grid [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockStackFanMax: 9
     // estimate: folder stacks kept in the Dock (macOS has no hard limit) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockStackMax: 12
-    // estimate from macOS Fan: distance between two fanned icons along the way out, px (icon 48 + gap) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockStackFanStep: 56
-    // estimate from macOS Fan: sideways drift of the last fanned icon, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockStackFanBend: 80
-    // estimate: icon of a stack item in the Fan and the Grid, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // R-4.2.3: icon of a stack item in the Mist panel's grid, px (kept from the earlier stack) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockStackIconSize: 48
     // estimate: width of a Grid cell, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockStackCellWidth: 96
@@ -566,22 +550,12 @@ QtObject {
     readonly property int dockStackItemMax: 300
     // estimate: the longest the GUI thread reads a stack folder's window at once (names are read in slices of this many milliseconds), far under a frame at 60 Hz
     readonly property int dockStackParseSliceMs: 6
-    // macOS stack icon: sheets behind the top one are turned by this angle, degrees [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockStackPileTilt: 5
-    // estimate: size of a pile sheet relative to the tile [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockStackPileScale: 0.78
-    // macOS 26 launch bounce rises about a third of the icon height (per icon size) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockBounceHeightScale: 0.34
     // macOS: an icon darkens slightly while the mouse button is held (brightness, negative) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property real dockPressDim: 0.25
-    // macOS 26: one up-and-down hop of the launch bounce, about 0.5 s (ease out up, ease in down) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockBounceDuration: 500
     // estimate (same as switcher.layerWaitMs): a window chosen from the Dock menu is activated when the compositor reports the overlay surface unmapped (Hyprland refuses to focus a window while an Exclusive layer exists); if no such event arrives within this time it is activated anyway, ms [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockMenuLayerWait: 250
     // macOS: an app asking for attention hops again and again with a short rest between hops; one hop (dock.bounceDuration) every this many ms, estimate [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockAttentionPeriod: 1500
-    // macOS: the attention hop is the launch hop; same rise as dock.bounceHeightScale (fraction of the icon height) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockAttentionHeightScale: 0.34
     // NextKDE and others: an auto-hidden Dock comes out for a moment when an app asks for attention, ms, estimate [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockAttentionReveal: 3000
     // estimate: the longest the Dock waits at startup for the apps model and the focused output once the settings file is in (the file itself it always waits for), ms; inside gate P5's 2 s [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -600,10 +574,6 @@ QtObject {
     readonly property int dockDragArea: 168
     // estimate: px above the shelf top (icon centre) from which a dropped tile leaves the Dock [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockDragOutDistance: 56
-    // estimate: removal puff, ms [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockPoofDuration: 420
-    // estimate: final diameter of each puff circle, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockPoofSize: 56
     // estimate: notification badge height and minimum width [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockBadgeSize: 20
     // estimate: how far the badge sticks out of the icon corner, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -616,14 +586,6 @@ QtObject {
     readonly property int dockProgressBottomOffset: 4
     // estimate: opacity of the progress track (the appearance fill colour: white in dark, black in light) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property real dockProgressTrackOpacity: 0.4
-    // estimate: starting opacity of the removal puff [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockPoofOpacity: 0.5
-    // estimate: centre circle of the puff, fraction of poofSize [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockPoofCoreScale: 0.7
-    // estimate: outer circles of the puff, fraction of poofSize [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockPoofPuffScale: 0.4
-    // estimate: circles start at this fraction of their size and grow by one more [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockPoofGrowFrom: 0.5
     // estimate: accent fill of a tile under a file drag [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property real dockDropHighlightOpacity: 0.28
     // reference gs-014-019: icon menu tail base ~19 px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -634,12 +596,6 @@ QtObject {
     readonly property int dockMenuTailGap: 16
     // estimate: shrink to fit: px kept free beyond the computed worst case of the magnified shelf (rounding of the search for the maximum of the magnification curve)
     readonly property real dockFitSlack: 0.25
-    // estimate: macOS stack icon: the newest three items are piled up
-    readonly property int dockStackPileSheets: 3
-    // estimate: the top sheet of a pile sits this fraction of the tile lower than the sheets behind it
-    readonly property real dockStackPileLift: 0.04
-    // estimate: the icon or preview on a pile sheet, relative to the sheet
-    readonly property real dockStackPileIconScale: 0.8
     // running dot in the bottom padding, its centre 6 above the shelf's edge (padding 10 - 6 - half the dot); macOS 26 read about 5 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock]
     readonly property int dockIndicatorGap: 2
     // Room the tile reserves for the running dot: none, the dot sits in the padding (shelf 76 -> 68); audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Dock) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -676,6 +632,8 @@ QtObject {
     readonly property real dockLaunchingOpacity: 0.4
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockLaunchingPulseMs: 1200
+    // R-4.2.4: the launching line is pale and pulses: its opacity runs from dock.launchingOpacity down to this and back every dock.launchingPulseMs, still visible at its lowest [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockLaunchingPulseLow: 0.15
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real dockMinimizedOpacity: 0.45
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -1609,12 +1567,6 @@ QtObject {
     readonly property real settingsDockSliderLabelBaseline: 56.5
     // macOS 27: the Size slider (262-462) [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
     readonly property int settingsDockSizeSliderWidth: 200
-    // macOS 27: the Magnification slider from the group's left edge (490); it runs to 10 from the right edge [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
-    readonly property int settingsDockMagnificationX: 238
-    // macOS 27: the Magnification slider's Small tick, this fraction of the knob's travel (525 on 500-700) [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
-    readonly property real settingsDockMagnificationSmallAt: 0.125
-    // Grassfield: the magnification at the Small tick (macOS gives no number; the schema's 1.0 does not grow); Large is the schema's 2.5 [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
-    readonly property real settingsDockMagnificationSmall: 1.2
     // estimate, no capture of macOS's Hot Corners sheet (Grassfield: Screen Corners): the screen's picture, 16:10 [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
     readonly property int settingsScreenCornersPictureWidth: 200
     // estimate, no capture of macOS's Hot Corners sheet (Grassfield: Screen Corners): the screen's picture, 16:10 [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]

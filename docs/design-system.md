@@ -503,6 +503,38 @@ Lot 2 (2026-12-02):
   `gtk_lights.sh` measured the lights' pixels; their capsule measurement is to be written on a nested session (they say so and
   verify nothing until then).
 
+Lot 3 (2026-12-02):
+- The Dock's two forms (`dock.form`: `horizon`, the default, or `shelf`; Settings › Desktop and Dock › Dock form), its line
+  indicators, the hover veil and the shelf's lift, attention as three pulses of the veil, the folders in a Mist panel
+  (`shell/dock/Indicators.js`, `Dock.qml`, `StackPopup.qml`; `Material.surfaceVisible` lets the horizon line lay its tiles out
+  in a shelf it does not draw). New token: `dock.launchingPulseLow` (0.15, the low point of the launching line's pulse). The
+  lines' ink is the ground colour (Surface claire or Forêt) that stands out most from the surface under the icons, by contrast
+  ratio: whole, an indicator holds 3:1 over any uniform surface (`tst_dockindicators`).
+- Retired tokens: `dock.poof*` (6), `dock.bounceHeightScale`, `dock.bounceDuration`, `dock.attentionHeightScale`,
+  `dock.dotHalo`, `dock.dotHaloOpacity`, `dock.highlightOpacity`, `dock.magnificationLift`, `dock.stackFan*` (3),
+  `dock.stackPile*` (5), `color.dark.indicator` and `color.light.indicator` (the running dot's), and
+  `settings.dockMagnificationX`, `dockMagnificationSmallAt`, `dockMagnificationSmall`. `dock.magnification` and
+  `dock.magnificationEnabled` are retired settings (schema `x-grassfield.retired`: a file written before still loads).
+  `dock.magnificationMax` (1) stays until `Magnify.js`'s plain layout helpers move to `Geometry.js` with the magnification
+  tokens they still read (`dock.magnificationRadius`, `Tau`, `MaxDt`); `dock.tintAlpha*` stay the icon tone's model of a
+  near-clear surface until lot 4 retires the glass.
+- Tests that pinned what went, updated in this lot: `tst_dockattention` (`test_pulsesAreBounded` replaces the hops' test),
+  `tst_dockdesktopfinish` (no `poofAnim`), `tst_dockgeometry` (the line replaces `Geometry.dotOrigin`), `tst_dockmodel`
+  (`launchingKeys`), `tst_bartone` (the dot's contrast and pure tones go with it; the indicators' gate is in
+  `tst_dockindicators`), `tst_dockstacks` (`test_automaticViewIsFanThenGrid`, `test_fanLayout`, `test_pileHasTheNewestOnTop`,
+  `test_aNewerItemMakesANewTopSheet`, `test_pileEdgeCases` went with `Stacks.fanItems`, `fanLayout`, `pileSheets`,
+  `StackPile.qml` and `StackWatch.qml`; `test_automaticIsTheGrid`, `test_aStoredFanReadsAsAutomatic`,
+  `test_aStoredDisplayIsIgnored`, `test_theFanAndThePileAreGone` and `test_theStackOpensInAMistPanel` replace them),
+  `tst_motionroles` ("the stack fan arrives"), `tst_radiusroles`, `tst_overlayblur`, `tests/shell/reduce_motion_wiring.sh`
+  ("Stack panel"), the settings suites (`tst_settingsdesktop`, `tst_settingsstore`, `tst_displayscope`,
+  `tst_settingscontract`, settings vectors, apply and round trip). `tests/shell/dock_transform.sh` (the magnification by
+  transforms) became `tests/shell/dock_forms.sh`, the real Dock offscreen in both forms; `stack_watch.sh` and
+  `stack_watch_cost.sh` now measure `StackHelper` alone. The nested and visual scripts (`dock-launch`, `dock-attention`,
+  `dock-feel`, `dock-hit`, `presented-frames`, `scripts/gates/frame-pacing.sh`) read the launching line, the veil and the
+  hover sweep: **not verified** (no nested session in the integrator's container).
+- Not in this lot: R-4.2.5 (the Dock's windows by desktop) waits for the named desktops of lot 5; the early D1b needs a
+  panel of people and the captures of a live session (`docs/testing/d1-protocol.md`).
+
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
@@ -516,7 +548,8 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 |---|---|
 | `window.light*`, the traffic-light glyph tokens, `WindowLight.qml` | 2 (done) |
 | Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
-| `dock.magnification*`, `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`, `Magnify.js` | 3 |
+| `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
+| `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
 | `glass.*`, specular rims, `material.highlightOpacity*` | 4 |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 |
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |

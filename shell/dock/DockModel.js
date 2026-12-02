@@ -217,7 +217,7 @@ function removable(item) {
 
 // Dock geometry, the single formula shared by the Dock and by whoever reserves its area (Overview).
 // `t` = {iconSize, padding, indicatorSize, spacing, bottomMargin} (the dock tokens).
-// macOS: no band under the icons; the running dot sits in the bottom padding (Geometry.dotOrigin).
+// No band under the icons: the line indicators sit in the bottom padding (Indicators.lineRect, cahier des charges R-4.2.4).
 function shelfHeight(t) {
     return t.iconSize + 2 * t.padding;
 }
@@ -737,9 +737,9 @@ function commandsForFiles(command, files) {
     return multi ? [build(list)] : list.map(f => build([f]));
 }
 
-// Launch bounce: tiles that were launched and have no window yet. `launching` maps key -> start (ms); entries older
+// Launching tiles (their line pulses, R-4.2.2): tiles that were launched and have no window yet. `launching` maps key -> start (ms); entries older
 // than `timeoutMs` or whose app now has a window are dropped.
-function bounceKeys(launching, items, now, timeoutMs) {
+function launchingKeys(launching, items, now, timeoutMs) {
     const out = {};
     for (const key of Object.keys(launching ? launching : {})) {
         if (now - launching[key] > timeoutMs)

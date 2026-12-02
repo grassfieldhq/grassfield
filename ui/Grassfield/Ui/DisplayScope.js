@@ -11,6 +11,9 @@
 // entry does not have follows the global value. An override of a display that is not connected stays stored.
 // `schema` is a map field -> rule; a rule is {type: "integer"|"number", min, max}, {type: "boolean"} or {type: "enum", values}:
 // the rules of the keys themselves, taken from the generated SettingsContract (DOCK_SCHEMA, MENUBAR_SCHEMA, HOTCORNERS_SCHEMA).
+// A rule {type: "retired"} is a field an earlier version wrote that nothing reads any more (the Dock's magnification, cahier des
+// charges R-4.2.1): an entry that still holds it is read without it, its other fields apply (normalize), and a write that holds
+// it is refused (problem); no entry made here has it (clean).
 
 const MAX_OUTPUTS = 16;
 
@@ -45,17 +48,25 @@ function fieldProblem(rule, value) {
     return false;
 }
 
-function entryProblem(schema, entry) {
+function isRetired(schema, key) {
+    return schema[key].type === "retired";
+}
+
+// "" when `entry` is a valid entry, else the reason. `reading`: a retired field is passed over (an older file's entry still
+// applies); a write is strict and refuses it.
+function entryProblem(schema, entry, reading) {
     if (!isPlainObject(entry))
         return "not-an-object";
     for (const key of Object.keys(entry)) {
         if (key !== "display" && !(key in schema))
             return "unknown key " + key;
+        if (key !== "display" && !reading && isRetired(schema, key))
+            return "retired key " + key;
     }
     if (!WallpaperConfig.validDisplay(entry.display))
         return "display";
     for (const key of Object.keys(schema)) {
-        if (key in entry && !fieldProblem(schema[key], entry[key]))
+        if (key in entry && !isRetired(schema, key) && !fieldProblem(schema[key], entry[key]))
             return key;
     }
     return "";
@@ -70,7 +81,7 @@ function problem(schema, raw) {
         return "too-many";
     const seen = {};
     for (let i = 0; i < list.length; i++) {
-        const why = entryProblem(schema, list[i]);
+        const why = entryProblem(schema, list[i], false);
         if (why !== "")
             return "entry " + i + ": " + why;
         const k = WallpaperConfig.displayKey(list[i].display);
@@ -81,23 +92,25 @@ function problem(schema, raw) {
     return "";
 }
 
+// The entry with its display and its fields only (a retired field is left out).
 function clean(schema, entry) {
     const out = {display: {name: entry.display.name, model: entry.display.model, serial: entry.display.serial}};
     for (const key of Object.keys(schema)) {
-        if (key in entry)
+        if (key in entry && !isRetired(schema, key))
             out[key] = entry[key];
     }
     return out;
 }
 
-// The valid entries of what is stored (a bad entry or a repeated display is dropped, the list is capped); what a reader uses.
+// The valid entries of what is stored (a bad entry or a repeated display is dropped, the list is capped, a retired field is left
+// out of its entry); what a reader uses.
 function normalize(schema, raw) {
     const list = asArray(raw, MAX_OUTPUTS);
     if (list === null)
         return [];
     const out = [];
     for (const e of list) {
-        if (entryProblem(schema, e) !== "")
+        if (entryProblem(schema, e, true) !== "")
             continue;
         if (out.some(o => WallpaperConfig.sameDisplay(o.display, e.display)))
             continue;

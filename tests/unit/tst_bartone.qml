@@ -130,32 +130,11 @@ TestCase {
         return {r: parseInt(hex.substr(1, 2), 16) / 255, g: parseInt(hex.substr(3, 2), 16) / 255, b: parseInt(hex.substr(5, 2), 16) / 255};
     }
 
-    // The dot follows the appearance (white in dark, black in light) and reads by its own halo, the opposite colour at
-    // dock.dotHaloOpacity (ADR-0024 G-7), whatever lies behind the clear shelf (wallpaper or a window: black, white, greys,
-    // noise averaged by the blur; the shelf's own faint tint only moves the backdrop within that range). The worst cases are
-    // the extremes; the halo is composited over the backdrop in sRGB, as the renderer does.
-    function test_dockDotKeepsContrastOverAnyBackdrop() {
-        const dots = {dark: rgb(Tokens.colorDark.indicator), light: rgb(Tokens.colorLight.indicator)};
-        const halos = {dark: rgb(Tokens.colorDark.shadow), light: rgb(Tokens.colorLight.knob)};
-        const a = Tokens.dockDotHaloOpacity;
-        for (const appearance of ["dark", "light"]) {
-            const d = dots[appearance];
-            const h = halos[appearance];
-            const dotLum = Logic.luminance(d.r, d.g, d.b);
-            let worst = 99;
-            for (let i = 0; i <= 100; i++) {
-                const g = i / 100;  // backdrop grey, sRGB 0..1
-                const ring = Logic.luminance(h.r * a + g * (1 - a), h.g * a + g * (1 - a), h.b * a + g * (1 - a));
-                worst = Math.min(worst, ratio(dotLum, ring));
-            }
-            verify(worst >= 3, appearance + " worst case " + worst);
-        }
-    }
-
-    function test_dockShelfIsClearGlass() {
-        // ADR-0024 section 2 point 1: the shelf holds no text; its tint is the class value.
+    // The Dock's running dot and its halo went with the direction change (cahier des charges R-4.2.4): the line indicators that
+    // replace them are gated in tests/unit/tst_dockindicators.qml (3:1 over any surface). The near-clear tint below stays the icon
+    // tone's model of what lies under the Dock's icons until lot 4 retires the glass tokens.
+    function test_dockTintIsNearlyClear() {
         verify(Tokens.dockTintAlphaLight <= 0.1 && Tokens.dockTintAlphaDark <= 0.1);
-        verify(Tokens.dockDotHalo > 0 && Tokens.dockDotHaloOpacity > 0);
     }
 
     // ---- percentile decision and the automatic band (ADR-0016 W6) ----
@@ -286,11 +265,6 @@ TestCase {
         compare(Logic.forcedOutputs({"eDP-1": true, "DP-1": false, "HDMI-A-1": "yes"}), {"eDP-1": true});
         compare(Logic.forcedOutputs({}), {});
         compare(Logic.forcedOutputs(null), {});
-    }
-
-    function test_dockDotColoursArePureTones() {
-        compare(Tokens.colorDark.indicator, "#FFFFFF");
-        compare(Tokens.colorLight.indicator, "#000000");
     }
 
     // ---- ADR-0040 step 2: a crossfade between two artworks (gate A2 inside the fade) ----

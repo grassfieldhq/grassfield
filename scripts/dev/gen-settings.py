@@ -3,6 +3,10 @@
 
 The schema is the one source of the settings contract (ADR-0020). Every leaf (a property that is not an object with
 `properties`) must carry a `default`. Keys of array items and of additionalProperties objects are not leaves.
+A retired key (`x-grassfield: {retired: true}`, e.g. dock.magnification, cahier des charges R-4.2.1) is not a leaf: it has no
+type and no default, so a file written before it was retired still validates, and it is in no generated file (no default, no
+rule: a reader ignores it, a write of it is refused as an unknown setting). A retired field of a per-display list is
+`{"type": "retired"}` in its scope (DisplayScope.js reads an entry without it and refuses a write that has it).
 Written files:
   config/defaults/grassfield.json        the defaults, nested, in schema order
   ui/Grassfield/Ui/SettingsContract.js   VERSION, DEFAULTS and RULES of the settable keys, validate, normalize, read
@@ -26,11 +30,12 @@ DEFAULTS = ROOT / "config/defaults/grassfield.json"
 CONTRACT = ROOT / "ui/Grassfield/Ui/SettingsContract.js"
 
 PATTERN_RULES = ("tint", "folderColor", "pointerColor", "localeName", "plainText", "nodeName")
-# Per-display override lists (DisplayScope): rule type -> (group, fields). The bounds of a field are the key's own rule.
+# Per-display override lists (DisplayScope): rule type -> (group, fields, retired fields). The bounds of a field are the key's
+# own rule; a retired field (one an earlier version wrote, read by nothing now) is {"type": "retired"}.
 DISPLAY_SCOPES = {
-    "dockOutputs": ("DOCK_SCHEMA", "dock", ["size", "position", "magnification", "magnificationEnabled", "autohide"]),
-    "menubarOutputs": ("MENUBAR_SCHEMA", "menubar", ["autoHide", "showBackground"]),
-    "hotCornersOutputs": ("HOTCORNERS_SCHEMA", "hotCorners", ["topLeft", "topRight", "bottomLeft", "bottomRight"]),
+    "dockOutputs": ("DOCK_SCHEMA", "dock", ["size", "position", "autohide"], ["magnification", "magnificationEnabled"]),
+    "menubarOutputs": ("MENUBAR_SCHEMA", "menubar", ["autoHide", "showBackground"], []),
+    "hotCornersOutputs": ("HOTCORNERS_SCHEMA", "hotCorners", ["topLeft", "topRight", "bottomLeft", "bottomRight"], []),
 }
 CUSTOM_RULES = ("wallpaperPath", "wallpaperOutputs", "dockOutputs", "menubarOutputs", "hotCornersOutputs", "mainDisplays", "notificationApps", "notificationStyles", "pathList")
 
@@ -39,11 +44,22 @@ def is_group(node):
     return node.get("type") == "object" and "properties" in node
 
 
+def is_retired(node, where, errors):
+    """True for a retired key: it is skipped. One that still has a type or a default is an error (it would still be a setting)."""
+    if node.get("x-grassfield", {}).get("retired") is not True:
+        return False
+    if "default" in node or "type" in node:
+        errors.append(f"{where}: a retired key has no type and no default")
+    return True
+
+
 def leaves(node, path, errors):
     """[(dotted path, leaf schema)] in schema order; a leaf without `default` is an error."""
     out = []
     for key, child in node["properties"].items():
         where = f"{path}.{key}" if path else key
+        if is_retired(child, where, errors):
+            continue
         if is_group(child):
             out += leaves(child, where, errors)
         elif "default" in child:
@@ -58,6 +74,8 @@ def defaults_of(node, path, errors):
     out = {}
     for key, child in node["properties"].items():
         where = f"{path}.{key}" if path else key
+        if is_retired(child, where, errors):
+            continue
         if is_group(child):
             out[key] = defaults_of(child, where, errors)
         elif "default" in child:
@@ -247,13 +265,14 @@ def render_contract(schema, errors):
     out.append(",\n".join(f"    {json.dumps(p)}: {json.dumps(leaf['default'], ensure_ascii=False)}" for p, leaf in entries if p != "version"))
     out += ["};", "", "// Rule of every settable key.", "const RULES = {"]
     out.append(",\n".join(f"    {json.dumps(p)}: {json.dumps(rule_of(p, leaf, errors), ensure_ascii=False)}" for p, leaf in settable))
-    out += ["};", "", "// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound)."]
-    for name, (const, group, fields) in DISPLAY_SCOPES.items():
+    out += ["};", "", "// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound);",
+            "// a retired field, which an entry written by an earlier version may still hold, is {\"type\": \"retired\"}."]
+    for name, (const, group, fields, retired) in DISPLAY_SCOPES.items():
         out.append(f"const {const} = {{")
-        out.append(",\n".join(f'    "{f}": RULES["{group}.{f}"]' for f in fields))
+        out.append(",\n".join([f'    "{f}": RULES["{group}.{f}"]' for f in fields] + [f'    "{f}": {{"type": "retired"}}' for f in retired]))
         out.append("};")
     out += ["", "function scopeSchema(ruleType) {", "    switch (ruleType) {"]
-    for name, (const, group, fields) in DISPLAY_SCOPES.items():
+    for name, (const, group, fields, retired) in DISPLAY_SCOPES.items():
         out += [f'    case "{name}":', f"        return {const};"]
     out += ["    }", "    return null;", "}"]
     return "\n".join(out) + "\n" + ENGINE
@@ -293,6 +312,15 @@ def selftest():
     unruled["properties"]["group"]["properties"]["list"] = {"type": "array", "default": []}
     if not stale(unruled):
         failures.append("a leaf without a rule was accepted")
+    retired = json.loads(json.dumps(tiny))
+    retired["properties"]["group"]["properties"]["old"] = {"description": "retired", "x-grassfield": {"retired": True}}
+    errors = []
+    if any('"group.old"' in text or '"old"' in text for _, text in outputs(retired, errors)) or errors:
+        failures.append("a retired key reached a generated file")
+    still = json.loads(json.dumps(retired))
+    still["properties"]["group"]["properties"]["old"]["default"] = 1
+    if not stale(still):
+        failures.append("a retired key with a default was accepted")
     with tempfile.TemporaryDirectory() as tmp:
         fake = {DEFAULTS: pathlib.Path(tmp) / "grassfield.json", CONTRACT: pathlib.Path(tmp) / "SettingsContract.js"}
         for target, text in outputs(tiny, []):

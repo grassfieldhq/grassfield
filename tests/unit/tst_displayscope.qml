@@ -8,7 +8,7 @@ TestCase {
     name: "DisplayScope"
 
     readonly property var schema: SettingsContract.DOCK_SCHEMA
-    readonly property var globals: ({size: 48, position: "bottom", magnification: 1.6, magnificationEnabled: false, autohide: false})
+    readonly property var globals: ({size: 48, position: "bottom", autohide: false})
     readonly property var a: ({name: "DP-1", model: "U2723QE", serial: "A1"})
     readonly property var b: ({name: "DP-2", model: "U2723QE", serial: "A2"})
     // The same monitor on another port: identified by model and serial, not by the connector.
@@ -58,12 +58,14 @@ TestCase {
 
     function test_validationRefusesWhatTheSchemaRefuses() {
         compare(DisplayScope.problem(schema, []), "");
-        compare(DisplayScope.problem(schema, [{display: a, size: 40, position: "right", magnification: 2, magnificationEnabled: true, autohide: false}]), "");
+        compare(DisplayScope.problem(schema, [{display: a, size: 40, position: "right", autohide: false}]), "");
         verify(DisplayScope.problem(schema, "no") !== "");
         verify(DisplayScope.problem(schema, [{display: a, size: 31}]) !== "");
         verify(DisplayScope.problem(schema, [{display: a, size: 40.5}]) !== "");
         verify(DisplayScope.problem(schema, [{display: a, position: "top"}]) !== "");
-        verify(DisplayScope.problem(schema, [{display: a, magnification: 3}]) !== "");
+        // The retired magnification (R-4.2.1) is never written, whatever its value.
+        verify(DisplayScope.problem(schema, [{display: a, size: 40, magnification: 2}]) !== "");
+        verify(DisplayScope.problem(schema, [{display: a, magnificationEnabled: false}]) !== "");
         verify(DisplayScope.problem(schema, [{display: a, autohide: "yes"}]) !== "");
         verify(DisplayScope.problem(schema, [{display: a, colour: "red"}]) !== "");
         verify(DisplayScope.problem(schema, [{size: 40}]) !== "");
@@ -81,6 +83,26 @@ TestCase {
         compare(list.length, 1);
         compare(list[0].size, 80);
         compare(DisplayScope.normalize(schema, 5), []);
+    }
+
+    // A file written before the magnification was retired (R-4.2.1): an entry that still holds magnification or
+    // magnificationEnabled is read without them and its other fields apply (nothing else of the entry is lost); whatever their
+    // value, they are passed over, and a write of the entry leaves them out.
+    function test_retiredFieldsOfAnOlderFile() {
+        const raw = [{display: a, size: 80, magnification: 2.2, magnificationEnabled: true}, {display: b, magnification: "junk"},
+                     {display: panel, position: "left", magnificationEnabled: 7, autohide: true}];
+        const list = DisplayScope.normalize(schema, raw);
+        compare(list, [{display: a, size: 80}, {display: b}, {display: panel, position: "left", autohide: true}]);
+        compare(DisplayScope.resolve(schema, globals, raw, a), {size: 80, position: "bottom", autohide: false});
+        compare(DisplayScope.resolve(schema, globals, raw, panel), {size: 48, position: "left", autohide: true});
+        verify(DisplayScope.overridden(schema, raw, a, "size"));
+        verify(!DisplayScope.overridden(schema, raw, a, "magnification"));
+        verify(DisplayScope.hasOverride(schema, raw, b), "an entry with only a retired field is still the display's entry");
+        const written = DisplayScope.withOverride(schema, raw, a, {autohide: true, magnification: 2});
+        compare(written[0], {display: a, size: 80, autohide: true});
+        compare(DisplayScope.problem(schema, written), "", "what is written back is valid");
+        compare(SettingsContract.validate("dock.outputs", raw) !== "", true, "a write of the older list is refused");
+        compare(SettingsContract.read({dock: {outputs: raw}}, "dock.outputs"), list, "the contract reads it as DisplayScope does");
     }
 
     // The menu bar and the screen corners use the same model with their own fields.
@@ -108,7 +130,12 @@ TestCase {
     // The bounds are the keys' own: a field's rule in the schema IS the rule of its key, so the two cannot drift apart.
     function test_schemasAreTheKeysOwnRules() {
         compare(schema.size, SettingsContract.RULES["dock.size"]);
-        compare(schema.magnification, SettingsContract.RULES["dock.magnification"]);
+        compare(Object.keys(schema).sort(), ["autohide", "magnification", "magnificationEnabled", "position", "size"]);
+        // The retired fields are no rule of a key: dock.magnification is no setting any more (R-4.2.1).
+        compare(schema.magnification, {type: "retired"});
+        compare(schema.magnificationEnabled, {type: "retired"});
+        verify(SettingsContract.RULES["dock.magnification"] === undefined);
+        verify(SettingsContract.RULES["dock.magnificationEnabled"] === undefined);
         compare(SettingsContract.MENUBAR_SCHEMA.autoHide, SettingsContract.RULES["menubar.autoHide"]);
         compare(SettingsContract.HOTCORNERS_SCHEMA.topLeft, SettingsContract.RULES["hotCorners.topLeft"]);
     }

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Gate P3: frame pacing while the Dock magnifies and the Overview and Apps open and close (ADR-0006 as amended on 2026-11-19:
+# Gate P3: frame pacing while the pointer sweeps the Dock (the hover veil, lot 3) and the Overview and Apps open and close (ADR-0006 as amended on 2026-11-19:
 # at least 95 % of the frames within 1.2 refresh periods of the previous one, the output's own rate, Balanced profile).
 #
 #   scripts/gates/frame-pacing.sh [--nested | --real | --proxy] [--output NAME] [--out DIR] [dock|overview|apps|all] [N]
 #     N = repetitions, default 20 (the gate's count)
 #     --nested  (default) this tree's NESTED session, started or reused through tests/visual/lib.sh: the Dock swept N times
-#               by the scripted pointer (magnification on), the Overview and Apps opened and closed N times through the dev
+#               by the scripted pointer (the horizon line form: the veil rises behind each icon), the Overview and Apps opened and closed N times through the dev
 #               IPC. Judged on nested terms: "NESTED, NOT VERIFIED" (exit 2) or "NESTED FAIL" (exit 1, indicative); the
 #               nested output is paced by its host compositor, so it is never a PASS.
 #     --real    the owner's REAL session (this terminal's WAYLAND_DISPLAY; run by the owner, bare). The Overview and Apps
 #               are opened and closed N times through the running grassfield-shell's IPC (`qs ipc --pid`), on the focused
-#               display; the Dock is swept BY HAND for 10 s when the script asks (Dock magnification on in Settings). The
+#               display; the Dock is swept BY HAND for 10 s when the script asks (Dock form: Horizon line in Settings). The
 #               only mode that can PASS (exit 0).
 #     --proxy   the former L1 proxy, kept as the fallback where the probe cannot run: the nested shell's render-thread time
 #               (GRASSFIELD_RENDER_TIMING=1, "frame rendered in R ms" lines of .dev/shell.log), never a PASS. --nested falls
@@ -131,7 +131,7 @@ if [[ $mode == real ]]; then
   apps_real() { local i; for i in $(seq 1 "$n"); do mark open "$apps_ms"; ipc apps open; sleep 1.2; mark close "$apps_ms"; ipc apps close; sleep 1; done; }
   dock_real() {
     local i
-    echo "P3 dock: with Dock magnification on, sweep the pointer slowly along the Dock and back, for 10 s from GO"
+    echo "P3 dock: with the Dock form on Horizon line, sweep the pointer slowly along the Dock and back, for 10 s from GO"
     for i in 3 2 1; do echo "  $i"; sleep 1; done
     echo "  GO"
     mark sweep 10000
@@ -200,7 +200,7 @@ run_surface() { # <surface> <function exercising it once>
   judge_surface "$surface" nested
 }
 
-vs_ipc dock magnify 1.6 true >/dev/null
+vs_ipc dock form horizon >/dev/null
 vs_park
 vs_sleep 1.5
 if [[ $what == dock || $what == all ]]; then run_surface dock dock_once || worst $?; fi

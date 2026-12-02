@@ -7,7 +7,7 @@
 #    (`enabled: ... !Appearance.reduceMotion`); the Overview's `progress` is exempt (under Reduce Motion it is the crossfade:
 #    zoom 1, tiles at their opacity);
 #  * a banner and the Notification Center fade in where they stand under Reduce Motion instead of sliding in;
-#  * the stack fan's items stand at their places and only fade in;
+#  * the stack panel opens in place with no motion of its own (the fan that sprang out of the tile is retired, R-4.2.3);
 #  * a banner dropped short of dismissing is back in place at once;
 #  * the saver's slide crossfade stays a whole dissolve (not motion; macOS keeps its dissolves).
 set -uo pipefail
@@ -48,11 +48,9 @@ check bash -c 'grep -q "property real slideOffset: hostItem.shown || Appearance.
   && grep -q "opacity: hostItem.shown || !Appearance.reduceMotion ? 1 : 0" "$0" \
   && awk "/Behavior on opacity \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion"' shell/notifications/NotificationCenter.qml
 
-desc="Stack fan: its items stand at their places under Reduce Motion and fade in"
-check bash -c 'grep -q "readonly property real spread: Appearance.reduceMotion ? 1 : progress" "$0" \
-  && grep -q "readonly property real out: at.out \* root.spread" "$0" \
-  && grep -q "readonly property real side: at.side \* root.spread" "$0" \
-  && grep -q "opacity: root.progress" "$0"' shell/overlay/StackPopup.qml
+desc="Stack panel: it opens in place with no motion of its own, nothing springs out of the tile (no animation, no Behavior)"
+check bash -c '! grep -qE "Animation \{|Behavior on |easing\.|Appearance\.curve" "$0" \
+  && grep -q "opacity: root.loaded ? 1 : 0" "$0"' shell/overlay/StackPopup.qml
 
 desc="Banner: dropped short of dismissing, it is back in place at once under Reduce Motion"
 check bash -c 'grep -B1 -A1 "else if (Appearance.reduceMotion)" "$0" | grep -q "card.dragX = 0;"' shell/notifications/Banner.qml

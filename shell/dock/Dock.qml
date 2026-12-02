@@ -16,6 +16,7 @@ import "Launch.js" as Launch
 import "../desktop/IconsLogic.js" as Icons // layering-exception: GF-087
 import "AutoHide.js" as AutoHide
 import "Attention.js" as Attention
+import "Indicators.js" as Indicators
 import "Magnify.js" as Magnify
 import "Geometry.js" as Geometry
 import "Stacks.js" as Stacks
@@ -23,18 +24,19 @@ import "TileGraph.js" as TileGraph
 
 // Bottom dock, one per screen: pinned apps (Settings) and running apps (foreign-toplevel app ids
 // mapped to desktop entries), a separator and the Trash. Click launches, focuses the most recent
-// window or cycles windows; right click opens the item menu. Magnification and autohide follow
-// Settings (dock.magnification, dock.autohide) and Reduce Motion.
+// window or cycles windows; right click opens the item menu. Its form follows Settings (dock.form: the horizon line or the
+// Mist shelf, cahier des charges R-4.2.6), as do autohide (dock.autohide) and Reduce Motion. Line indicators, never a dot
+// (Indicators.js); no magnification, no bounce, no puff (R-4.2.1 to R-4.2.3).
 Scope {
     id: root
 
     // [{kind, key, name, icon, entry, windows, pinned}], rebuilt when apps/toplevels/pins change.
     property var items: []
 
-    // The first tile is "Apps" (macOS 26: Launchpad became Apps and keeps its Dock tile). The shell root opens the panel.
+    // The first tile is "Apps" (the Apps panel, docs/specs/dock.md requirement 19). The shell root opens the panel.
     signal appsRequested
     // Tiles are a keyed list model updated by diffing (DockModel.diffKeys) so a delegate survives a rebuild and its animations
-    // (glide, launch bounce and landing) keep running. A delegate reads its item from itemByKey by its key.
+    // (glide and the launching line) keep running. A delegate reads its item from itemByKey by its key.
     property var itemByKey: ({})
     property var tileKeys: []
     ListModel {
@@ -70,18 +72,18 @@ Scope {
         items = next;
         applyOps(ops.filter(o => o.op !== "remove"));
     }
-    // Resize by dragging the separator (macOS): the size while the drag runs (-1 when none). The Dock follows it live; the setting is
+    // Resize by dragging the separator (requirement 25): the size while the drag runs (-1 when none). The Dock follows it live; the setting is
     // written once, when the button is released.
     property real liveSize: -1
     // The screen whose Dock is being resized (liveSize is that Dock's, not every Dock's, once displays have their own size).
     property string liveScreen: ""
 
-    // One Dock across displays (macOS: the Dock is on the display where the pointer last reached its edge, and moves there). Every
+    // One Dock across displays (R-4.2.7: it is on the display where the pointer last reached its edge, and moves there). Every
     // output keeps its Dock window, but only the one of `dockScreen` is shown and takes the exclusive zone; the others are, in
     // effect, an auto-hidden Dock that never shows on its own: the 2 px strip at the Dock's edge is their only input, and the
     // pointer resting on it for Tokens.dockRevealDwell makes that output the Dock's (`moveDockTo`). It starts on the focused output.
     property string chosenScreen: ""
-    // The Dock starts on the main display (macOS: Displays > Use as > Main display holds the Dock, ADR-0044), and
+    // The Dock starts on the main display (Displays > Use as > Main display holds the Dock, ADR-0044), and
     // moves there when the main display changes (a choice in Settings, the main display unplugged or plugged back); from then on
     // the pointer reaching another output's Dock edge moves it, as before.
     readonly property string startHint: MainDisplay.screenName
@@ -116,7 +118,7 @@ Scope {
         value: Settings.dockAllDisplays ? "" : root.dockScreen
     }
 
-    // Test hooks (IPC): a pointer position along the Dock (x at the bottom, y on a side edge, in the Dock window) forcing magnification, and a forced reveal.
+    // Test hooks (IPC): a pointer position along the Dock (x at the bottom, y on a side edge, in the Dock window) holding the hover, and a forced reveal.
     property real testPointerX: -1
     property bool testReveal: false
     // Keyboard navigation mode: the dock takes exclusive keyboard focus until Esc, an
@@ -152,13 +154,13 @@ Scope {
         });
     }
 
-    // Tiles launched from the Dock that have no window yet (they bounce): key -> start time (ms).
+    // Tiles launched from the Dock that have no window yet (their line pulses, R-4.2.2): key -> start time (ms).
     property var launching: ({})
 
-    // Time of the last launch click (ms); with the visual fixtures the bounce curve is logged against it (tests/visual/dock-launch.sh).
+    // Time of the last launch click (ms; tests/visual/dock-launch.sh reads it through the launch logs).
     property real launchClickedAt: 0
 
-    // Attention (macOS: an app that needs attention bounces its icon until it is activated; Attention.js, pure): window addresses
+    // Attention (R-4.2.8: the veil pulses Tokens.dockAttentionPulses times, then stays as a plate; Attention.js, pure): window addresses
     // that sent Hyprland's `urgent` event and have not been satisfied, the tiles they belong to, and the moment an auto-hidden
     // Dock comes out (a token duration after a new request).
     property var attention: ({})
@@ -180,7 +182,7 @@ Scope {
         return tops.map(t => Compositor.addressOf(t));
     }
 
-    // An app is activated or a window went away: the bounce stops.
+    // An app is activated or a window went away: its attention ends.
     function settleAttention(): void {
         if (Object.keys(attention).length === 0)
             return;
@@ -202,7 +204,7 @@ Scope {
     function requestAttention(address: string): void {
         const next = Attention.request(attention, address, Compositor.focusedToplevel ? Compositor.addressOf(Compositor.focusedToplevel) : "");
         if (VisualFixtures.active)
-            console.info("dock-attention: urgent", address, next !== attention ? "bounce" : "ignored", Date.now());
+            console.info("dock-attention: urgent", address, next !== attention ? "attention" : "ignored", Date.now());
         if (next === attention)
             return;
         attention = next;
@@ -216,7 +218,7 @@ Scope {
         const focusedAddress = Compositor.focusedToplevel ? Compositor.addressOf(Compositor.focusedToplevel) : "";
         const next = urgent ? Attention.requestApp(attention, attentionGroups(), app, focusedAddress) : Attention.clearApp(attention, attentionGroups(), app);
         if (VisualFixtures.active)
-            console.info("dock-attention: launcher", app, urgent ? (next !== attention ? "bounce" : "ignored") : "clear", Date.now());
+            console.info("dock-attention: launcher", app, urgent ? (next !== attention ? "attention" : "ignored") : "clear", Date.now());
         if (next === attention)
             return;
         attention = next;
@@ -305,12 +307,12 @@ Scope {
         const keys = Object.keys(launching);
         if (keys.length === 0)
             return;
-        const kept = DockModel.bounceKeys(launching, items, Date.now(), Tokens.dockLaunchTimeout);
+        const kept = DockModel.launchingKeys(launching, items, Date.now(), Tokens.dockLaunchTimeout);
         if (Object.keys(kept).length !== keys.length)
             launching = kept;
     }
 
-    // Starts an app tile: the launch bounce runs until a window appears (or the timeout), and an app that is not kept
+    // Starts an app tile: its line pulses until a window appears (or the timeout), and an app that is not kept
     // in the Dock is remembered as a recent application.
     function launchItem(item: var): void {
         if (!item.entry) {
@@ -319,7 +321,7 @@ Scope {
                 Apps.openDetached(["gio", "open", Quickshell.env("HOME")]);
             return;
         }
-        // A second click while the tile bounces does nothing (no double launch).
+        // A second click while the tile is launching does nothing (no double launch).
         const click = Launch.click(launching, item.key, Date.now(), Tokens.dockLaunchTimeout);
         if (!click.start)
             return;
@@ -332,8 +334,8 @@ Scope {
     }
 
     // Removes a tile from the Dock (drag out): unpins it and forgets it as a recent app. A running app is removable too
-    // (macOS): it is no longer kept, its tile stays with its running dot until it quits. True when the Dock changed (the pin or
-    // the recent entry went); the caller plays the puff only when the tile is gone, that is when it has no window.
+    // too: it is no longer kept, its tile stays with its line until it quits. True when the Dock changed (the pin or the recent
+    // entry went).
     function removeItem(item: var): bool {
         if (item.kind !== "app")
             return false;
@@ -386,7 +388,7 @@ Scope {
     }
 
     // A click on a running app's tile. With dock.clickMinimizes the frontmost app's visible windows minimize (each into its own
-    // tile or the app icon, Compositor.minimize) and an all-minimized app comes back whole; otherwise bringForward (macOS).
+    // tile or the app icon, Compositor.minimize) and an all-minimized app comes back whole; otherwise bringForward.
     function clickRunning(windows: var, pointer: bool): void {
         const plan = Launch.clickPlan(windows.map(t => Compositor.windowInfo(t)), pointer && Settings.dockClickMinimizes);
         if (plan.action === "minimize") {
@@ -406,7 +408,7 @@ Scope {
         }
     }
 
-    // macOS: every window of the app comes forward, the most recent one ends focused; with everything minimized, the most
+    // Every window of the app comes forward, the most recent one ends focused; with everything minimized, the most
     // recent one is restored (Launch.activationPlan). A click on the focused app does not cycle its windows. The tile group
     // of the window that ends focused comes forward with it (TL29).
     function bringForward(windows: var): void {
@@ -417,31 +419,7 @@ Scope {
             Compositor.groupForward(Compositor.addressOf(plan[plan.length - 1]));
     }
 
-    // The newest items of every folder shown as a stack (StackWatch: one watcher per folder for the whole Dock, not one per
-    // output), by folder path, for the pile on its tile.
-    property var pileItems: ({})
-
-    function setPile(path: string, newest: var): void {
-        const next = Object.assign({}, pileItems);
-        next[path] = newest;
-        pileItems = next;
-    }
-
-    Instantiator {
-        model: root.items.filter(it => it.kind === "folder" && Stacks.optionsFor(Settings.dockStackOptions, it.path).display === "stack").map(it => it.path)
-
-        delegate: StackWatch {
-            id: watch
-
-            required property string modelData
-
-            folder: modelData
-            sort: Stacks.optionsFor(Settings.dockStackOptions, modelData).sort
-            onNewestChanged: root.setPile(modelData, newest)
-        }
-    }
-
-    // Opens the stack of a folder tile on the Dock's output (macOS: a click on Downloads).
+    // Opens the stack of a folder tile on the Dock's output (a click on Downloads).
     function openStackOf(item: var): void {
         const all = windows.instances;
         const index = items.indexOf(item);
@@ -710,7 +688,7 @@ Scope {
         }
     }
 
-    // Test hooks: qs ipc call dock <hover|unhover|reveal|autohide|magnify|click|keyboard|menu|pinned|tiles|centre|popup|holdmenu|forcehold|forceinterrupt>. autohide, magnify, click
+    // Test hooks: qs ipc call dock <hover|unhover|reveal|autohide|form|click|keyboard|menu|pinned|tiles|centre|popup|holdmenu|forcehold|forceinterrupt>. autohide, form, click
     // and pinned (read-only) act only with the visual fixtures (dev, --visual-fixtures); elsewhere they are inert. `reopen`
     // is no test hook: apps call it.
     IpcHandler {
@@ -718,7 +696,7 @@ Scope {
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
         Component.onCompleted: Shortcuts.attach(this)
 
-        // A running app launched again asks for its windows (macOS: launching a running app brings it forward, a minimized
+        // A running app launched again asks for its windows (launching a running app brings it forward, a minimized
         // window back): what a click on its tile does (bringForward). Called by the app itself, `qs ipc -p <shell> call dock
         // reopen <desktop id>` (apps/runmode.h shellIpcArgs), when its window is not on screen; xdg-activation alone
         // switches to another Desktop but leaves a window on special:minimized (ADR-0038 AD34; Activity Monitor). An app
@@ -852,7 +830,7 @@ Scope {
             return VisualFixtures.active ? JSON.stringify(Compositor.dockRect(screen, Compositor.minimized.length, true, null)) : "";
         }
 
-        // Option-Command-D (macOS): turns Dock hiding on or off. The integrator binds a key to it (config/hypr); not fixtures-gated.
+        // Super+Alt+D: turns Dock hiding on or off. The integrator binds a key to it (config/hypr); not fixtures-gated.
         function toggleAutohide(): void {
             // The Dock of the focused display; written where that display reads it from (its override, else All Displays).
             Settings.setDockOn(root.actionScreen, {autohide: !Settings.dockForScreen(root.actionScreen).autohide});
@@ -864,7 +842,7 @@ Scope {
             Settings.setDockAutohide(on);
         }
 
-        // Tile size and screen edge through the settings (fixtures only), like autohide and magnify.
+        // Tile size and screen edge through the settings (fixtures only), like autohide and form.
         function size(px: int): void {
             if (VisualFixtures.active)
                 Settings.setDockSize(px);
@@ -883,10 +861,11 @@ Scope {
             return w ? String(w.sizeNow) : "";
         }
 
-        function magnify(factor: real, enabled: bool): void {
+        // The Dock's form, "horizon" or "shelf" (R-4.2.6), through the settings (fixtures only), like autohide.
+        function form(name: string): void {
             if (!VisualFixtures.active)
                 return;
-            Settings.setDockMagnification(factor, enabled);
+            Settings.setDockForm(name);
         }
 
         // Same code path as a click on item `index`.
@@ -895,7 +874,7 @@ Scope {
                 root.activateItem(root.items[index], true);
         }
 
-        // Centre "x y" of tile `index` on `screen` in output coordinates (fixtures only; the magnification must be off).
+        // Centre "x y" of tile `index` on `screen` in output coordinates (fixtures only).
         function centre(index: int, screen: string): string {
             if (!VisualFixtures.active)
                 return "";
@@ -993,7 +972,7 @@ Scope {
             readonly property var cfg: Settings.dockFor(Settings.displayOf(screenName))
             readonly property int sizeNow: root.liveSize >= 0 && root.liveScreen === screenName ? Math.round(root.liveSize) : cfg.size
 
-            // Tile size (Settings > Size) shrunk to fit the screen along the Dock (Geometry.fitSize, macOS): everything below follows
+            // Tile size (Settings > Size) shrunk to fit the screen along the Dock (Geometry.fitSize, requirement 26): everything below follows
             // it (Geometry.metrics). The setting itself is never changed.
             readonly property int iconSize: Geometry.fitSizeMagnified(win.sizeNow, root.items.map(it => it.kind === "separator"), mainTotal - 2 * Tokens.dockFitMargin, Tokens.dockFitMin, {
                     separatorWidth: separatorWidth,
@@ -1018,7 +997,9 @@ Scope {
             // The separator is being dragged (resize).
             property bool resizing: false
             readonly property int separatorWidth: Tokens.dockSeparatorSpace
-            readonly property real maxScale: cfg.magnificationEnabled ? cfg.magnification : 1
+            // No magnification, not even as an option (cahier des charges R-4.2.1): the scale stays dock.magnificationMax (1). The
+            // layout still goes through Magnify.js's plain helpers (centersFor, totalWidth, shifts) until they move to Geometry.js.
+            readonly property real maxScale: Tokens.dockMagnificationMax
             readonly property real pitch: iconSize + Tokens.dockSpacing
             readonly property var dockMetrics: Geometry.metrics(iconSize, {
                 iconSize: Tokens.dockIconSize,
@@ -1037,6 +1018,9 @@ Scope {
             // Position on screen (Settings > Position on screen): the window is anchored to this edge. "main" is the direction along
             // the Dock, "cross" the one away from the screen edge (Geometry.js: one formula for the three edges).
             readonly property string edge: cfg.position
+            // The Dock's form (Settings > Desktop and Dock > Dock form, live; R-4.2.6): "horizon" (no shelf, the icons on a line) or
+            // "shelf" (a Mist shelf).
+            readonly property string form: Indicators.form(Settings.dockForm)
             readonly property bool vertical: Geometry.isVertical(edge)
             readonly property var outDir: Geometry.outward(edge)
             // Extent of the window along the Dock (the screen's width or height) and of a tile across it.
@@ -1072,13 +1056,10 @@ Scope {
             // reorder): the tile glides back. A press that was already interrupted when the drag would start does not start it at all.
             property bool dragInterrupted: false
             readonly property bool dragRemovable: dragFrom >= 0 && DockModel.removable(root.items[dragFrom])
-            property real poofX: 0
-            property real poofY: 0
-            property real poofProgress: 1
 
             // A tile is removed only when ALL hold: releasedOutside was set by a positive release event outside the Dock's drop zone,
             // the live drag offset agrees, the item can be removed and the drag was not interrupted. A release inside the shelf never
-            // removes (macOS).
+            // removes.
             function finishDrag(tileItem: Item): void {
                 const from = dragFrom;
                 const all = root.items;
@@ -1090,11 +1071,6 @@ Scope {
                 const fromApp = dragFromApp;
                 releasedOutside = false;
                 dragInterrupted = false;
-                // mapToItem already includes the tile's drag translation (its Translate transform): adding dragDx/dragDy put the puff off the window.
-                const at = tileItem.iconPos();
-                const centre = tileItem.mapToItem(area, at.x + tileItem.iconPx / 2, at.y + tileItem.iconPx / 2);
-                const cx = centre.x;
-                const cy = centre.y;
                 const dx = dragDx;
                 const dy = dragDy;
                 // The tiles keep their dragged / displaced places until the rebuild: it animates from there.
@@ -1113,11 +1089,11 @@ Scope {
                     holdTimer.restart();
                     const removed = root.removeItem(item);
                     if (removed && item.windows.length === 0) {
-                        win.poof(cx, cy);
+                        // Gone: its neighbours close the gap (no puff, R-4.2.3).
                         Sounds.play("dock-remove");
                     } else {
-                        // A running app (macOS): no puff, the icon slides back into the Dock, now not kept. The rebuild already
-                        // glides it along the Dock; only the cross-axis offset of the drop is added.
+                        // A running app: the icon slides back into the Dock, now not kept. The rebuild already glides it along the
+                        // Dock; only the cross-axis offset of the drop is added.
                         tileItem.glideFrom(win.vertical ? dx : tileItem.glide, win.vertical ? tileItem.glideY : dy);
                     }
                     return;
@@ -1166,7 +1142,7 @@ Scope {
                 easing.bezierCurve: Appearance.curve
             }
 
-            // A folder dragged over the shelf (macOS: dropped in the right section it becomes a stack): the slot it would take
+            // A folder dragged over the shelf (dropped in the right section it is kept in the Dock): the slot it would take
             // among the folder tiles (-1 none), and the gap that opens there (0..1, animated).
             property int folderDropIndex: -1
             property int folderDropLast: 0
@@ -1236,24 +1212,6 @@ Scope {
                 }
             }
 
-            // Removal puff (own drawing, no artwork): a ring of fading circles around (x, y).
-            function poof(x: real, y: real): void {
-                poofX = x;
-                poofY = y;
-                poofAnim.restart();
-            }
-
-            NumberAnimation {
-                id: poofAnim
-                target: win
-                property: "poofProgress"
-                from: 0
-                to: 1
-                duration: Appearance.duration(Tokens.dockPoofDuration)
-                // Leaving: the exit curve (ADR-0039 step 25).
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curveExit
-            }
             // This output has the Dock (modelData is null while the window is destroyed: the name is kept in screenName).
             readonly property bool isDockScreen: screenName !== "" && screenName === root.dockScreen
             // A Dock that moved here comes out of its edge strip: until it has slid in, the machine runs even with auto-hide off.
@@ -1279,7 +1237,8 @@ Scope {
             readonly property var targetScales: pointerActive ? Magnify.slotScales(baseCenters, widths, Tokens.dockSpacing, separatorFlags, pointerX, pitch, maxScale, Tokens.dockMagnificationRadius) : widths.map(() => 1)
             property var smoothScales: []
             readonly property var scaleList: widths.map((w, i) => smoothScales[i] !== undefined ? smoothScales[i] : 1)
-            // What the icons stand on (R7-REQ-13, ADR-0014): the Dock's glass is almost clear, so its tone is the wallpaper's under the shelf, not the system appearance's.
+            // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line nothing is drawn under them and the Mist shelf is translucent, so their tone is the
+            // wallpaper's under the Dock (through the Mist with the shelf), not the system appearance's.
             // The shelf's RESTING strip on the output (output px, centred along the edge: no magnification, drag or gap, so a hover frame does not re-measure it), the effective
             // luminance of the glass over the wallpaper there with the alpha the shelf really draws (Appearance.fixedTintAlpha: opaque under Reduce Transparency, frosted under
             // Increase Contrast), and the held decision with a hysteresis band (IconModes.surfaceIsDark): over black the light-appearance Dock is dark, over white the
@@ -1302,8 +1261,9 @@ Scope {
             // The wallpaper luminance the menu bar's tone reads (Backdrop.wallpaperUnder, ungated by bare outputs) is the shelf's backdrop only while no window can be under the shelf:
             // with auto-hide (no reserved zone, DockModel.reservedHeight; the shelf slides over windows) and in full screen a window may be, and the wallpaper says nothing about it.
             // Then the only known backdrop is the bare-output one (Appearance.backdrops: no window on the workspace), else -1 and the icons follow the system appearance. With the
-            // reserved zone a floating window can still overlap the shelf for a moment: its tone is not read (the glass blurs it, as macOS's does), a documented limit (ui.md).
-            readonly property real tintAlpha: Appearance.fixedTintAlpha(Appearance.dark ? Tokens.dockTintAlphaDark : Tokens.dockTintAlphaLight, Appearance.effectiveTransparency)
+            // reserved zone a floating window can still overlap the shelf for a moment: its tone is not read (the Mist blurs it), a documented limit (ui.md).
+            // What lies under the icons: the wallpaper alone with the horizon line (nothing is drawn), the Mist at its dock density with the shelf.
+            readonly property real tintAlpha: form === "shelf" ? Appearance.mistAlpha("dock", Appearance.effectiveTransparency, win.screen ? win.screen.name : "", win.shelfStrip) : 0
             readonly property bool wallpaperOnly: !autohide && !fullscreen
             readonly property var wallpaperStrip: win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, win.shelfStrip) : null
             readonly property real surfaceLuma: {
@@ -1313,6 +1273,15 @@ Scope {
             // The luminance the icons are drawn for: the same with a hysteresis around the plate and tone edge (IconModes.heldSurface).
             property real heldSurface: win.surfaceLuma
             property bool iconDark: IconModes.surfaceIsDark(Appearance.dark, win.surfaceLuma, Appearance.dark, Tokens)
+            // The lines' ground colour (R-4.2.4, R-4.2.6; Indicators.ink): of the light and the deep ground, the one that stands out most from
+            // the surface the icons are read on. The horizon line takes it at dock.lineOpacity, the indicators whole.
+            readonly property color lineGround: Indicators.ink(win.surfaceLuma, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+            readonly property color lineInk: win.lineGround
+            readonly property color horizonInk: Appearance.withAlpha(win.lineGround, Tokens.dockLineOpacity)
+            // From an icon's edge to the middle of the lines: the thin horizon line and the thick indicator share a middle.
+            readonly property real lineMiddle: Indicators.across(Tokens.dockIndicatorGap, Tokens.dockIndicatorThickness)
+            // The veil showing now (the hovered tile's), for the blur region; null when none shows.
+            property Item veilItem: null
             function refreshIconDark(): void {
                 const d = IconModes.surfaceIsDark(win.iconDark, win.surfaceLuma, Appearance.dark, Tokens);
                 if (d !== win.iconDark)
@@ -1464,7 +1433,7 @@ Scope {
                 return Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, Tokens.dockBottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
             }
 
-            // The stack of a folder tile (Fan, Grid or List: Stacks.js); toggles when it is already open.
+            // The stack of a folder tile (Grid or List in a Mist panel: Stacks.js, R-4.2.3); toggles when it is already open.
             function openStack(index: int): void {
                 root.keyboardMode = false;
                 const item = root.items[index];
@@ -1486,13 +1455,13 @@ Scope {
                 const centre = win.vertical ? win.origin.y + c.y : win.origin.x + c.x;
                 const at = Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, Tokens.dockBottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
                 if (item.kind === "folder") {
-                    // macOS stack menu: Sort by, Display as, View content as, Options, Open.
+                    // The folder menu: Sort by, View content as, Remove from Dock, Open in Files.
                     const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
-                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, display: o.display, windows: [], running: false});
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false});
                     return;
                 }
                 if (item.kind === "trash") {
-                    // macOS Trash menu: Open, Empty Trash…
+                    // The Trash menu: Open, Empty Trash…
                     Trash.refresh();
                     Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "trash", key: "trash", windows: [], running: false});
                     return;
@@ -1560,7 +1529,8 @@ Scope {
             // Only the dock itself (or the reveal strip while hidden) takes input.
             // qmllint disable missing-type
             mask: win.reveal ? hitMask : emptyMask
-            BackgroundEffect.blurRegion: win.reveal && shelf.blurActive ? blurRegion : null
+            // Blur under the Mist: the shelf, or with the horizon line the veil behind a hovered icon while it shows.
+            BackgroundEffect.blurRegion: !win.reveal ? null : (shelf.blurActive ? blurRegion : (win.form === "horizon" && win.veilItem && win.veilItem.blurActive ? veilRegion : null))
             // qmllint enable missing-type
 
             Region {
@@ -1577,6 +1547,12 @@ Scope {
                 id: blurRegion
                 item: blurItem
                 radius: shelf.radius
+            }
+
+            Region {
+                id: veilRegion
+                item: win.veilItem
+                radius: Tokens.dockVeilRadius
             }
 
             // Rectangle (global layout coordinates) of the minimized tile `index` (0 = first right of the
@@ -1751,31 +1727,6 @@ Scope {
                     height: r.h
                 }
 
-                // Removal puff.
-                Item {
-                    id: poofLayer
-                    visible: win.poofProgress < 1
-                    z: 50
-
-                    Repeater {
-                        model: 7
-
-                        delegate: Rectangle {
-                            id: puff
-
-                            required property int index
-                            readonly property real angle: index === 6 ? 0 : index * Math.PI / 3
-                            readonly property real reach: index === 6 ? 0 : win.poofProgress * Tokens.dockPoofSize / 2
-                            width: Tokens.dockPoofSize * (index === 6 ? Tokens.dockPoofCoreScale : Tokens.dockPoofPuffScale) * (Tokens.dockPoofGrowFrom + win.poofProgress)
-                            height: width
-                            radius: width / 2
-                            x: win.poofX + Math.cos(angle) * reach - width / 2
-                            y: win.poofY + Math.sin(angle) * reach - height / 2
-                            color: Appearance.withAlpha(Appearance.colors.materialHighlight, Tokens.dockPoofOpacity * (1 - win.poofProgress))
-                        }
-                    }
-                }
-
                 // Where the blur goes: the shelf, its length by whole steps while it moves (win.blurLength).
                 Item {
                     id: blurItem
@@ -1789,6 +1740,7 @@ Scope {
 
                 Material {
                     id: shelf
+                    objectName: "dockShelf"
                     // Centred along the Dock, a margin off the screen edge, slid toward the edge while the Dock hides (any edge).
                     // Under Reduce Motion the Dock fades where it stands instead of sliding (ADR-0039 D2, step 25): in place while
                     // any of it shows, out of the window once hidden (its blur region and input with it).
@@ -1800,10 +1752,10 @@ Scope {
                     height: r.h
                     opacity: Appearance.reduceMotion ? AutoHide.ease(win.hideMachine.visible) : 1
                     radius: Tokens.radiusDock
-                    tintAlphaOverride: Appearance.dark ? Tokens.dockTintAlphaDark : Tokens.dockTintAlphaLight
-                    // The glass edge of every surface (ADR-0024 section 2.5, ADR-0039 step 25): Material's darker outer edge,
-                    // then the bright inner rim; the shelf's light outer rim (dock.rimOpacity) goes.
-                    highlightOpacity: Tokens.dockHighlightOpacity
+                    // The Mist shelf (R-4.2.6): Highland Mist at the dock class, its grain, dew rim and matt edge. With the horizon line the
+                    // shelf is not drawn at all: it only lays the tiles out (Material.surfaceVisible), and the line below carries the Dock.
+                    mistClass: "dock"
+                    surfaceVisible: win.form === "shelf"
 
                     // Folders dragged from Files, the desktop or anywhere that offers text/uri-list: dropped in the right section
                     // (after the divider) they are kept in the Dock as stacks, at the slot where the gap opened. Under the tiles:
@@ -1863,6 +1815,21 @@ Scope {
                         }
                     }
 
+                    // The horizon line (the default form, R-4.2.6): no shelf; the icons rest on a dock.lineThickness line along the whole
+                    // Dock, in the ground colour at dock.lineOpacity. The indicators thicken it under open apps (in each tile, above it).
+                    Rectangle {
+                        id: horizonLine
+                        objectName: "dockHorizon"
+                        readonly property var r: Indicators.horizonRect(win.edge, shelf.width, shelf.height, Tokens.dockPadding, win.iconSize, win.lineMiddle, Tokens.dockLineThickness)
+                        visible: win.form === "horizon"
+                        x: r.x
+                        y: r.y
+                        width: r.w
+                        height: r.h
+                        radius: Math.min(width, height) / 2
+                        color: win.horizonInk
+                    }
+
                     // A row of tiles, or a column (first tile on top) on a side edge.
                     Grid {
                         id: tiles
@@ -1891,7 +1858,6 @@ Scope {
                                 readonly property bool isSeparator: modelData.kind === "separator"
                                 readonly property bool isMinimized: modelData.kind === "minimized"
                                 readonly property bool isFolder: modelData.kind === "folder"
-                                readonly property var folderOptions: isFolder ? Stacks.optionsFor(Settings.dockStackOptions, modelData.path) : ({sort: "dateAdded", view: "automatic", display: "stack"})
                                 readonly property bool running: isApp && modelData.windows.length > 0
                                 // An app's name in the shell's language (Apps.displayName), whatever DockModel copied.
                                 readonly property string label: isTrash ? qsTr("Trash") : isAppsTile ? qsTr("Apps") : isApp && modelData.entry ? DisplayName.text(Apps.displayName(modelData.entry)) : (isApp || isMinimized || isFolder ? DisplayName.text(modelData.name) : "")
@@ -1907,14 +1873,23 @@ Scope {
                                 }
                                 readonly property bool dragging: win.dragFrom === index
                                 readonly property Item pressBox: hit
-                                // The button is held on an app tile: the icon darkens slightly (macOS).
+                                // The button is held on an app tile: the icon darkens slightly (dock.pressDim).
                                 readonly property bool pressedDown: isApp && leftTap.pressed && ownsPress && !dragging
                                 property bool tipSuppressed: false
                                 // The hovered state outlives the pointer by Tokens.dockHoverHold, so the label does not flicker
                                 // when the pointer crosses the gap between two icons.
                                 property bool hoverHeld: false
-                                // A magnified icon rises by a small part of its growth (the running dot stays on the shelf).
-                                readonly property real hoverLift: win.iconSize * (tileScale - 1) * Tokens.dockMagnificationLift
+                                // With the Mist shelf a hovered icon rises by dock.shelfLift away from the screen edge (R-4.2.1); its line stays.
+                                // None with the horizon line (the veil shows instead) and none under Reduce Motion.
+                                property real hoverLift: Indicators.hoverLift(win.form, tile.hoverHeld && !tile.dragging && !tile.isSeparator, Appearance.reduceMotion, Tokens.dockShelfLift)
+                                Behavior on hoverLift {
+                                    enabled: !Appearance.reduceMotion
+                                    NumberAnimation {
+                                        duration: Appearance.duration(Tokens.motionFast)
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: Tokens.motionCurveStandard
+                                    }
+                                }
                                 // The Dock menu was opened by holding the button: the release is not a click.
                                 property bool menuByHold: false
                                 // root.clickCancels when the button went down, and whether Qt cancelled the press (the tap is refused then).
@@ -1925,19 +1900,23 @@ Scope {
                                 property bool ownsPress: true
                                 // root.dragInterruptions when the button went down (a drag of this press is refused when it changed).
                                 property int dragMark: 0
-                                readonly property bool bouncing: isApp && !running && typeof root.launching[modelData.key] === "number" && !Appearance.reduceMotion && Settings.dockAnimateOpening
-                                // An app asking for attention: its icon hops Attention.HOPS times, then a static accent plate stays behind it
-                                // until the app is activated (stability audit 2026-11-30, 4.4: hopping for good redrew the Dock, its blur
-                                // included, about 20 times a second for as long as the person was away). With Reduce Motion it does not move:
-                                // the plate shows at once.
+                                // The line under an app (R-4.2.4, Indicators.js): its windows (minimized ones included), how many are minimized,
+                                // and whether a launch from the Dock waits for its first window.
+                                readonly property int windowCount: isApp ? modelData.windows.length : 0
+                                readonly property int minimizedCount: isApp ? modelData.windows.filter(w => Compositor.isMinimized(w)).length : 0
+                                readonly property bool launchingNow: isApp && !running && typeof root.launching[modelData.key] === "number"
+                                readonly property string lineState: isApp ? Indicators.state(windowCount, minimizedCount, launchingNow) : "none"
+                                // An app asking for attention: the veil behind its icon pulses Tokens.dockAttentionPulses times, then stays as a
+                                // still plate until the app is activated (R-4.2.8; the icon never moves). With Reduce Motion the plate shows at
+                                // once. A finite pulse: a request left for hours does not keep redrawing the Dock (stability audit 2026-11-30, 4.4).
                                 readonly property bool attentive: isApp && running && root.attentionKeys.indexOf(modelData.key) >= 0
-                                // The hops of this request are done (reset when the request is settled, so a new one hops again).
-                                property bool attentionHopped: false
+                                // The pulses of this request are done (reset when the request is settled, so a new one pulses again).
+                                property bool attentionPulsed: false
                                 onAttentiveChanged: {
                                     if (!attentive)
-                                        attentionHopped = false;
+                                        attentionPulsed = false;
                                 }
-                                readonly property bool attentionHops: attentive && !Appearance.reduceMotion && !attentionHopped
+                                readonly property bool attentionPulses: attentive && !Appearance.reduceMotion && !attentionPulsed
                                 // The count the app set itself (LauncherEntry) wins over the notifications' while it is known; 0 hides it.
                                 readonly property int badge: isApp ? DockModel.tileBadge(Notifications.history, modelData, root.launcherState) : 0
                                 // Settings' badge counts Software Update's releases, not notifications (its accessible name says so).
@@ -1946,7 +1925,7 @@ Scope {
                                 readonly property real progress: isApp ? DockModel.tileProgress(root.launcherState, modelData) : -1
                                 // Neighbours of a dragged tile make room along the Dock (or close the gap while it is dragged out).
                                 readonly property real shiftMain: {
-                                    // A folder is dragged over the shelf: the tiles from the slot on make room for it (macOS).
+                                    // A folder is dragged over the shelf: the tiles from the slot on make room for it.
                                     if (win.dragFrom < 0 && (win.folderDropIndex >= 0 || win.gapGrow > 0))
                                         return index >= win.separatorAt + 1 + win.folderDropLast ? win.gapGrow * win.pitch : 0;
                                     if (win.dragFrom < 0 || index === win.dragFrom)
@@ -2033,7 +2012,7 @@ Scope {
                                 }
                                 activeFocusOnTab: !isSeparator
                                 Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button
-                                Accessible.name: isAppsTile ? qsTr("Apps") : isFolder ? qsTr("%1, folder stack").arg(label) : isTrash ? (Trash.empty ? qsTr("Trash, empty") : qsTr("Trash, contains items")) : (isMinimized ? qsTr("%1, minimized").arg(label) : ((running ? qsTr("%1, running").arg(label) : label) + (badge > 0 ? (updatesBadge ? (badge === 1 ? qsTr(", 1 update") : qsTr(", %1 updates").arg(badge)) : (badge === 1 ? qsTr(", 1 notification") : qsTr(", %1 notifications").arg(badge))) : "") + (attentive ? qsTr(", needs attention") : "")))
+                                Accessible.name: isAppsTile ? qsTr("Apps") : isFolder ? qsTr("%1, folder").arg(label) : isTrash ? (Trash.empty ? qsTr("Trash, empty") : qsTr("Trash, contains items")) : (isMinimized ? qsTr("%1, minimized").arg(label) : ((lineState === "minimized" ? qsTr("%1, minimized windows only").arg(label) : running ? qsTr("%1, running").arg(label) : lineState === "launching" ? qsTr("%1, opening").arg(label) : label) + (badge > 0 ? (updatesBadge ? (badge === 1 ? qsTr(", 1 update") : qsTr(", %1 updates").arg(badge)) : (badge === 1 ? qsTr(", 1 notification") : qsTr(", %1 notifications").arg(badge))) : "") + (attentive ? qsTr(", needs attention") : "")))
                                 Accessible.focusable: !isSeparator
                                 Accessible.ignored: isSeparator
                                 Accessible.onPressAction: root.activateItem(modelData)
@@ -2093,7 +2072,7 @@ Scope {
                                             color: Appearance.withAlpha(Appearance.colors.separator, Tokens.dockSeparatorOpacity)
                                         }
 
-                                        // Resize (macOS): the separator is a handle. The pointer shows the resize cursor over it (across the Dock, along
+                                        // Resize (requirement 25): the separator is a handle. The pointer shows the resize cursor over it (across the Dock, along
                                         // the direction it moves) and dragging away from the screen edge makes the Dock larger, live; the setting is
                                         // written on release. The shelf grows by the change of the tile, so its middle (the separator) follows the
                                         // pointer when the size changes by twice the pointer's distance.
@@ -2126,6 +2105,36 @@ Scope {
                                                     root.liveSize = Geometry.resizeSize(startSize, win.edge, translation.x, translation.y, Tokens.dockSizeMin, Tokens.dockSizeMax);
                                             }
                                         }
+                                    }
+                                }
+
+                                // The veil (the horizon line form, R-4.2.1): Highland Mist rising behind the hovered icon, the icon inset
+                                // dock.veilInset / 2 in it, dock.veilRadius round, at dock.veilOpacity; it fades in and out on motion.fast
+                                // (Reduce Motion: at most motion.reducedMax). Created only while it shows; the Dock blurs under it (win.veilItem).
+                                readonly property bool veilWanted: win.form === "horizon" && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
+                                property real veilAmount: veilWanted ? 1 : 0
+                                Behavior on veilAmount {
+                                    NumberAnimation {
+                                        duration: Appearance.duration(Tokens.motionFast)
+                                    }
+                                }
+
+                                Loader {
+                                    id: veilLoader
+                                    readonly property var r: Indicators.veilRect(iconBox.x, iconBox.y, win.iconSize, Tokens.dockVeilInset)
+                                    active: tile.veilAmount > 0
+                                    z: -1
+                                    x: r.x
+                                    y: r.y
+                                    width: r.w
+                                    height: r.h
+                                    onLoaded: win.veilItem = item
+                                    sourceComponent: Material {
+                                        objectName: "dockVeil"
+                                        mistClass: "dock"
+                                        radius: Tokens.dockVeilRadius
+                                        shadowEnabled: false
+                                        opacity: tile.veilAmount * Tokens.dockVeilOpacity
                                     }
                                 }
 
@@ -2168,12 +2177,49 @@ Scope {
                                     id: appComponent
 
                                     Item {
-                                        // Attention after its hops, or at once with Reduce Motion: a static accent plate behind the icon.
+                                        // Attention (R-4.2.8): the veil's shape behind the icon in the accent, pulsing Tokens.dockAttentionPulses
+                                        // times (one every Tokens.dockAttentionPeriod), then still until the app is activated; still at once with
+                                        // Reduce Motion. The icon does not move.
                                         Rectangle {
-                                            visible: tile.attentive && (Appearance.reduceMotion || tile.attentionHopped)
-                                            anchors.fill: parent
-                                            radius: win.dockMetrics.iconRadius
+                                            id: attentionPlate
+                                            objectName: "dockAttention"
+                                            readonly property var r: Indicators.veilRect(0, 0, win.iconSize, Tokens.dockVeilInset)
+                                            visible: tile.attentive
+                                            x: r.x
+                                            y: r.y
+                                            width: r.w
+                                            height: r.h
+                                            radius: Tokens.dockVeilRadius
                                             color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockAttentionHighlightOpacity)
+                                            opacity: tile.attentionPulses ? 0 : 1
+                                            // Fixtures only: the veil's pulse against the request (tests/visual/dock-attention.sh).
+                                            onOpacityChanged: if (VisualFixtures.active && root.attentionAt > 0 && tile.attentive)
+                                                console.info("dock-attention: veil", Date.now() - root.attentionAt, Math.round(opacity * 100) / 100)
+
+                                            SequentialAnimation {
+                                                running: tile.attentionPulses
+                                                loops: Tokens.dockAttentionPulses
+                                                onFinished: tile.attentionPulsed = true
+
+                                                NumberAnimation {
+                                                    target: attentionPlate
+                                                    property: "opacity"
+                                                    from: 0
+                                                    to: 1
+                                                    duration: Tokens.dockAttentionPeriod / 2
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: Tokens.motionCurveStandard
+                                                }
+                                                NumberAnimation {
+                                                    target: attentionPlate
+                                                    property: "opacity"
+                                                    from: 1
+                                                    to: 0
+                                                    duration: Tokens.dockAttentionPeriod / 2
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: Tokens.motionCurveStandard
+                                                }
+                                            }
                                         }
 
                                         // Application icon, growing upward from the shelf.
@@ -2196,100 +2242,13 @@ Scope {
                                             layer.effect: MultiEffect {
                                                 brightness: -Tokens.dockPressDim
                                             }
-
-                                            // Launch bounce: hops until the app has a window (or the launch timeout).
-                                            property real lift: 0
-                                            onLiftChanged: {
-                                                if (VisualFixtures.active && root.launchClickedAt > 0 && tile.bouncing)
-                                                    console.info("dock-launch: lift", Date.now() - root.launchClickedAt, Math.round(lift * 10) / 10);
-                                                if (VisualFixtures.active && root.attentionAt > 0 && tile.attentionHops)
-                                                    console.info("dock-attention: lift", Date.now() - root.attentionAt, Math.round(lift * 10) / 10);
-                                            }
-                                            transform: Translate {
-                                                x: win.outDir.x * appIcon.lift
-                                                y: win.outDir.y * appIcon.lift
-                                            }
-
-                                            // Attention: the launch hop repeated Attention.HOPS times, one every Tokens.dockAttentionPeriod; then
-                                            // the plate above until the app is activated.
-                                            SequentialAnimation {
-                                                running: tile.attentionHops
-                                                loops: Attention.HOPS
-                                                onFinished: tile.attentionHopped = true
-                                                onRunningChanged: {
-                                                    if (running)
-                                                        landAnim.stop();
-                                                    else if (appIcon.lift > 0)
-                                                        landAnim.restart();
-                                                }
-
-                                                NumberAnimation {
-                                                    target: appIcon
-                                                    property: "lift"
-                                                    to: win.iconSize * Tokens.dockAttentionHeightScale
-                                                    duration: Tokens.dockBounceDuration / 2
-                                                    easing.type: Easing.OutQuad
-                                                }
-                                                NumberAnimation {
-                                                    target: appIcon
-                                                    property: "lift"
-                                                    to: 0
-                                                    duration: Tokens.dockBounceDuration / 2
-                                                    easing.type: Easing.InQuad
-                                                }
-                                                PauseAnimation {
-                                                    duration: Math.max(0, Tokens.dockAttentionPeriod - Tokens.dockBounceDuration)
-                                                }
-                                            }
-
-                                            SequentialAnimation {
-                                                running: tile.bouncing
-                                                loops: Animation.Infinite
-                                                // The hop ends by landing (a few small rebounds), not by snapping back.
-                                                onRunningChanged: {
-                                                    if (running)
-                                                        landAnim.stop();
-                                                    else if (appIcon.lift > 0)
-                                                        landAnim.restart();
-                                                }
-
-                                                NumberAnimation {
-                                                    target: appIcon
-                                                    property: "lift"
-                                                    to: win.iconSize * Tokens.dockBounceHeightScale
-                                                    duration: Tokens.dockBounceDuration / 2
-                                                    easing.type: Easing.OutQuad
-                                                }
-                                                NumberAnimation {
-                                                    target: appIcon
-                                                    property: "lift"
-                                                    to: 0
-                                                    duration: Tokens.dockBounceDuration / 2
-                                                    easing.type: Easing.InQuad
-                                                }
-                                            }
-
-                                            NumberAnimation {
-                                                id: landAnim
-                                                target: appIcon
-                                                property: "lift"
-                                                to: 0
-                                                duration: Appearance.duration(Tokens.motionNormal)
-                                                easing.type: Easing.OutBounce
-                                            }
                                         }
 
-                                        // Progress an application set on its tile (LauncherEntry): a thin bar near the bottom of the icon, like
-                                        // macOS' progress on a Dock tile. It hops with the icon, the way the icon hops (away from the screen
-                                        // edge: sideways on a side Dock; it rose on every edge, UI audit 2026-11-05 LOW).
+                                        // Progress an application set on its tile (LauncherEntry): a thin bar near the bottom of the icon (R-4.2.7).
                                         Rectangle {
                                             id: progressTrack
                                             objectName: "dockProgress"
                                             visible: tile.progress >= 0
-                                            transform: Translate {
-                                                x: win.outDir.x * appIcon.lift
-                                                y: win.outDir.y * appIcon.lift
-                                            }
                                             height: Tokens.dockProgressHeight
                                             radius: height / 2
                                             anchors.left: appIcon.left
@@ -2309,14 +2268,9 @@ Scope {
                                         }
 
                                         // Notification badge (counts from the notification history). Not a child of the icon: the press-dim layer
-                                        // would clip the part that overhangs the icon. It hops with the icon, and grows with it under
-                                        // magnification (macOS; it kept its size on a magnified icon, UI audit 2026-11-05 LOW).
+                                        // would clip the part that overhangs the icon. It rises with the icon on the Mist shelf (the tile moves).
                                         Rectangle {
                                             visible: tile.badge > 0
-                                            transform: Translate {
-                                                x: win.outDir.x * appIcon.lift
-                                                y: win.outDir.y * appIcon.lift
-                                            }
                                             height: win.dockMetrics.badgeSize
                                             width: Math.max(height, badgeLabel.implicitWidth + Tokens.spacingSm)
                                             radius: height / 2
@@ -2338,15 +2292,11 @@ Scope {
                                             }
                                         }
 
-                                        // Activity Monitor's live graph over its tile (ADR-0038 AM62), moving with the icon's hops.
+                                        // Activity's live graph over its tile (ADR-0038 AM62).
                                         TileGraphView {
                                             graph: tile.isApp && tile.running && String(tile.modelData.key).toLowerCase() === "org.grassfield.activity" ? TileGraph.parse(ActivityLink.tileText, ActivityLink.tilePids) : null
                                             anchors.fill: parent
                                             radius: win.dockMetrics.iconRadius
-                                            transform: Translate {
-                                                x: win.outDir.x * appIcon.lift
-                                                y: win.outDir.y * appIcon.lift
-                                            }
                                         }
 
                                         // Files over the tile that its app can open.
@@ -2423,21 +2373,12 @@ Scope {
                                     id: folderComponent
 
                                     Item {
-                                        // Folder stack (macOS: Downloads and other folders right of the divider): the newest items piled up
-                                        // ("Display as: Stack", live), or the folder icon of the icon theme ("Folder", and an empty folder).
-                                        StackPile {
-                                            id: pile
-                                            visible: tile.folderOptions.display === "stack" && !empty
-                                            items: tile.folderOptions.display === "stack" ? (root.pileItems[tile.modelData.path] ?? []) : []
-                                            size: win.iconSize
-                                            anchors.fill: parent
-                                        }
-
+                                        // A folder kept in the Dock (right of the divider): the folder icon of the icon theme. It opens as a Mist
+                                        // panel (R-4.2.3: no pile on the tile, no fan).
                                         TintedIcon {
                                             id: folderThemed
                                             darkAppearance: win.iconDark
                                             surfaceLuma: win.heldSurface
-                                            visible: !(tile.folderOptions.display === "stack" && !pile.empty)
                                             size: win.iconSize
                                             oversample: folderThemed.modeActive ? Tokens.dockIconOversample : folderThemed.defaultOversample
                                             anchors.fill: parent
@@ -2527,24 +2468,59 @@ Scope {
                                     }
                                 }
 
-                                // Running indicator, ringed by a halo of the opposite colour: it reads over any backdrop on the clear
-                                // shelf (ADR-0024 G-7: black under a white dot in dark, white under a black dot in light).
+                                // The line indicator (R-4.2.4, Indicators.js): under an app, the line thickens to dock.indicatorThickness over
+                                // a share of the icon's width that says how many windows it has (one, two, three or more); pale while it only
+                                // has minimized windows; pale and pulsing while it launches. In the ground colour that stands out from what is
+                                // under the icons (win.lineInk). It stays on the line while a hovered icon rises (the shelf form).
                                 Rectangle {
-                                    visible: tile.running && Settings.dockShowIndicators
-                                    width: Tokens.dockIndicatorSize + 2 * Tokens.dockDotHalo
-                                    height: width
-                                    radius: width / 2
-                                    color: Appearance.withAlpha(Appearance.dark ? Appearance.colors.shadow : Appearance.colors.knob, Tokens.dockDotHaloOpacity)
-                                    readonly property var dot: Geometry.dotOrigin(win.edge, tile.width, tile.height, win.iconSize, Tokens.dockIndicatorGap, Tokens.dockIndicatorSize, tile.hoverLift)
-                                    x: dot.x - Tokens.dockDotHalo
-                                    y: dot.y - Tokens.dockDotHalo
+                                    id: lineIndicator
+                                    objectName: "dockLine"
+                                    readonly property real share: Indicators.share(tile.lineState, tile.windowCount, {
+                                        one: Tokens.dockIndicatorOne,
+                                        two: Tokens.dockIndicatorTwo,
+                                        many: Tokens.dockIndicatorMany
+                                    })
+                                    readonly property var r: Indicators.lineRect(win.edge, win.iconSize, win.lineMiddle, win.iconSize * share, Tokens.dockIndicatorThickness)
+                                    readonly property real restOpacity: Indicators.opacity(tile.lineState, {
+                                        minimized: Tokens.dockMinimizedOpacity,
+                                        launching: Tokens.dockLaunchingOpacity
+                                    })
+                                    readonly property bool pulsing: Indicators.pulses(tile.lineState, Appearance.reduceMotion, Settings.dockAnimateOpening)
+                                    visible: tile.isApp && share > 0 && Settings.dockShowIndicators
+                                    x: r.x
+                                    y: r.y
+                                    width: r.w
+                                    height: r.h
+                                    radius: Math.min(width, height) / 2
+                                    color: win.lineInk
+                                    opacity: restOpacity
+                                    // Fixtures only: the launching line against the click (tests/visual/dock-launch.sh).
+                                    onOpacityChanged: if (VisualFixtures.active && root.launchClickedAt > 0 && tile.lineState === "launching")
+                                        console.info("dock-launch: line", Date.now() - root.launchClickedAt, Math.round(opacity * 100) / 100)
+                                    transform: Translate {
+                                        x: -win.outDir.x * tile.hoverLift
+                                        y: -win.outDir.y * tile.hoverLift
+                                    }
 
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: Tokens.dockIndicatorSize
-                                        height: width
-                                        radius: width / 2
-                                        color: Appearance.colors.indicator
+                                    SequentialAnimation on opacity {
+                                        running: lineIndicator.pulsing && lineIndicator.visible
+                                        loops: Animation.Infinite
+                                        onStopped: lineIndicator.opacity = Qt.binding(() => lineIndicator.restOpacity)
+
+                                        NumberAnimation {
+                                            from: Tokens.dockLaunchingOpacity
+                                            to: Tokens.dockLaunchingPulseLow
+                                            duration: Tokens.dockLaunchingPulseMs / 2
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
+                                        NumberAnimation {
+                                            from: Tokens.dockLaunchingPulseLow
+                                            to: Tokens.dockLaunchingOpacity
+                                            duration: Tokens.dockLaunchingPulseMs / 2
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
                                     }
                                 }
 
@@ -2553,7 +2529,8 @@ Scope {
                                     z: 10
                                     tail: true
                                     tailSide: Geometry.tooltipTailSide(win.edge)
-                                    text: tile.dragging ? qsTr("Remove") : tile.label
+                                    // The name and, for an app, how many windows it has (R-4.2.1).
+                                    text: tile.dragging ? qsTr("Remove") : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("1 window"), qsTr("%1 windows")) : tile.label
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
                                     // One turn of the event loop later: `delay` reads tipsWarm and visibleNow reads delay, so setting it from this
                                     // handler is a binding loop (Qt warned each time a label showed).
@@ -2664,7 +2641,7 @@ Scope {
                                     }
                                 }
 
-                                // Drag to reorder; dragged far above the shelf it leaves the Dock (poof).
+                                // Drag to reorder; dragged far above the shelf it leaves the Dock.
                                 DragHandler {
                                     id: dragHandler
                                     parent: hit
@@ -2734,7 +2711,7 @@ Scope {
                                     parent: hit
                                     enabled: !tile.isSeparator
                                     acceptedButtons: Qt.LeftButton
-                                    // macOS: a press held past Tokens.dockMenuHold opens the Dock menu and its release launches nothing; a
+                                    // A press held past Tokens.dockMenuHold opens the Dock menu and its release launches nothing; a
                                     // shorter press is a click; a press that turns into a drag is a drag (the drag cancels this handler).
                                     // Only a tile with a Dock menu (apps and Files, the same as a right click) takes the hold; the others
                                     // (Apps, Trash, minimized windows) keep the click on release however long the button is held, as before.
@@ -2804,7 +2781,7 @@ Scope {
                                     parent: hit
                                     enabled: tile.isApp || tile.isTrash || tile.isFolder
                                     acceptedButtons: Qt.RightButton
-                                    // macOS: a secondary click opens the Dock menu on the press, however long the button is held.
+                                    // A secondary click opens the Dock menu on the press, however long the button is held.
                                     onPressedChanged: if (pressed && win.tileOwningPress(point.scenePosition) === tile.index) {
                                         if (VisualFixtures.active)
                                             console.info("dock-launch: menu-by-right-press", Date.now());

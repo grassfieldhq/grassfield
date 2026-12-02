@@ -1,15 +1,12 @@
 .pragma library
 
-// Attention requests of the Dock (pure, tested in tests/unit/tst_dockattention.qml). macOS: an app that needs attention
-// bounces its Dock icon until the app is activated.
+// Attention requests of the Dock (pure, tested in tests/unit/tst_dockattention.qml). Cahier des charges R-4.2.8: an app that
+// needs attention never makes its icon jump; the veil behind its icon pulses dock.attentionPulses times, then stays as a still
+// plate until the app is activated (Dock.qml).
 //
 // State: an object whose keys are normalised window addresses that asked for attention (Hyprland's `urgent` event), value true.
-// A tile bounces while one of its windows is in the state. Functions return a new state and never change their argument.
+// A tile is marked while one of its windows is in the state. Functions return a new state and never change their argument.
 // `groups` is [{key, addresses: [..]}]: one entry per app tile, its windows' addresses (any hex spelling).
-
-// How many times a tile hops for one request before it holds a static accent plate until the app is activated (stability audit
-// 2026-11-30, 4.4: macOS bounces a few times; hopping for good redrew the Dock about 20 times a second while the person was away).
-var HOPS = 3;
 
 // Hyprland address as the shell compares them: lower-case hex without 0x; "" when it is not an address.
 function normalize(address) {

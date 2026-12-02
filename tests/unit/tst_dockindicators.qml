@@ -1,0 +1,163 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+import "../../shell/dock/Indicators.js" as Indicators
+
+// The Dock's forms and line indicators (cahier des charges R-4.2.1, R-4.2.2, R-4.2.4, R-4.2.6, R-4.2.8; docs/design-system.md
+// section 12.4): shell/dock/Indicators.js, and the Dock's source for what must never come back.
+TestCase {
+    name: "DockIndicators"
+
+    readonly property var shares: ({one: Tokens.dockIndicatorOne, two: Tokens.dockIndicatorTwo, many: Tokens.dockIndicatorMany})
+    readonly property var pale: ({minimized: Tokens.dockMinimizedOpacity, launching: Tokens.dockLaunchingOpacity})
+
+    function dockSource() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/dock/Dock.qml"), false);
+        xhr.send();
+        return xhr.responseText;
+    }
+
+    function test_theTokens() {
+        compare(Tokens.dockForm, "horizon");
+        compare(Tokens.dockLineThickness, 2);
+        compare(Tokens.dockIndicatorThickness, 4);
+        compare(Tokens.dockIndicatorOne, 0.25);
+        compare(Tokens.dockIndicatorTwo, 0.5);
+        compare(Tokens.dockIndicatorMany, 0.7);
+        compare(Tokens.dockMagnificationMax, 1, "no magnification (R-4.2.1)");
+        verify(Tokens.dockLaunchingPulseLow > 0 && Tokens.dockLaunchingPulseLow < Tokens.dockLaunchingOpacity, "the pulse stays visible and pale");
+    }
+
+    function test_theForm() {
+        compare(Indicators.form("horizon"), "horizon");
+        compare(Indicators.form("shelf"), "shelf");
+        for (const v of ["", "Shelf", "magnify", undefined, null, 3])
+            compare(Indicators.form(v), "horizon", String(v));
+    }
+
+    // R-4.2.4: open, only minimized, launching, nothing.
+    function test_theState() {
+        compare(Indicators.state(0, 0, false), "none");
+        compare(Indicators.state(0, 0, true), "launching");
+        compare(Indicators.state(1, 0, false), "open");
+        compare(Indicators.state(1, 0, true), "open", "a window ends the launch");
+        compare(Indicators.state(2, 1, false), "open", "one window still shown");
+        compare(Indicators.state(2, 2, false), "minimized");
+        compare(Indicators.state(1, 1, false), "minimized");
+    }
+
+    // One window 25 % of the icon's width, two 50 %, three or more 70 %; a launch the share of one.
+    function test_theLengthSaysTheWindowCount() {
+        compare(Indicators.share("open", 1, shares), 0.25);
+        compare(Indicators.share("open", 2, shares), 0.5);
+        compare(Indicators.share("open", 3, shares), 0.7);
+        compare(Indicators.share("open", 12, shares), 0.7);
+        compare(Indicators.share("minimized", 2, shares), 0.5, "the length counts minimized windows too");
+        compare(Indicators.share("launching", 0, shares), 0.25);
+        compare(Indicators.share("none", 0, shares), 0);
+        verify(shares.one < shares.two && shares.two < shares.many && shares.many < 1, "longer with more windows, never the whole icon");
+    }
+
+    function test_paleStates() {
+        compare(Indicators.opacity("open", pale), 1);
+        compare(Indicators.opacity("minimized", pale), Tokens.dockMinimizedOpacity);
+        compare(Indicators.opacity("launching", pale), Tokens.dockLaunchingOpacity);
+        compare(Indicators.opacity("none", pale), 0);
+        // Pulsing only while launching, and never with Reduce Motion or with "Animate opening applications" off.
+        verify(Indicators.pulses("launching", false, true));
+        verify(!Indicators.pulses("launching", true, true));
+        verify(!Indicators.pulses("launching", false, false));
+        verify(!Indicators.pulses("minimized", false, true));
+        verify(!Indicators.pulses("open", false, true));
+    }
+
+    function test_theGroundInk() {
+        const light = Tokens.colorBrand.surface, deep = Tokens.colorBrand.forest;
+        compare(Indicators.ink(0, false, light, deep), light, "over black, the light ground");
+        compare(Indicators.ink(1, true, light, deep), deep, "over white, the deep ground");
+        compare(Indicators.ink(-1, true, light, deep), light, "no reading: the appearance's");
+        compare(Indicators.ink(-1, false, light, deep), deep);
+        compare(Indicators.luminance("#FFFFFF"), 1);
+        compare(Indicators.luminance("#000000"), 0);
+    }
+
+    function ratio(a, b) {
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+
+    // Gate A2 for the indicators (3:1, a glyph): whole, in the ground ink the Dock picks, they hold over any uniform surface, black to
+    // white (the worst is a mid grey). The thin horizon line at dock.lineOpacity is the Dock's form, not information: not gated.
+    function test_theIndicatorsHoldThreeToOneOverAnySurface() {
+        const light = Tokens.colorBrand.surface, deep = Tokens.colorBrand.forest;
+        let worst = 99;
+        for (let i = 0; i <= 200; i++) {
+            const g = i / 200;
+            const c = g <= 0.04045 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
+            const inkLum = Indicators.luminance(Indicators.ink(c, false, light, deep));
+            worst = Math.min(worst, ratio(inkLum, c));
+        }
+        verify(worst >= 3, "worst " + worst);
+    }
+
+    // The thin line and the thick indicator share a middle, 4 px below a bottom Dock's icons; whole pixels on every edge.
+    function test_theLinesShareAMiddle() {
+        const middle = Indicators.across(Tokens.dockIndicatorGap, Tokens.dockIndicatorThickness);
+        compare(middle, 4);
+        const thick = Indicators.lineRect("bottom", 48, middle, 12, 4);
+        compare(thick.x, 18);
+        compare(thick.y, 50);
+        compare(thick.w, 12);
+        compare(thick.h, 4);
+        const line = Indicators.horizonRect("bottom", 400, 68, 10, 48, middle, 2);
+        compare(line.x, 0);
+        compare(line.w, 400, "along the whole Dock");
+        compare(line.y + line.h / 2, 10 + 48 + middle, "the line's middle");
+        compare(thick.y + thick.h / 2 + 10, line.y + line.h / 2, "the indicator thickens the line itself");
+        for (const edge of ["bottom", "left", "right"]) {
+            for (const size of [32, 47, 48, 61, 96]) {
+                const r = Indicators.lineRect(edge, size, middle, size * 0.7, 4);
+                for (const k of ["x", "y", "w", "h"])
+                    compare(r[k] % 1, 0, edge + " " + size + " " + k);
+            }
+        }
+        // Side Docks: the line on the screen-edge side of the icons.
+        verify(Indicators.lineRect("left", 48, middle, 12, 4).x < 0);
+        verify(Indicators.lineRect("right", 48, middle, 12, 4).x > 48);
+        compare(Indicators.horizonRect("left", 68, 400, 10, 48, middle, 2).h, 400);
+    }
+
+    function test_theVeil() {
+        const v = Indicators.veilRect(0, 0, 48, Tokens.dockVeilInset);
+        compare(v.x, -7);
+        compare(v.w, 62);
+        verify(v.w - 48 <= 2 * Tokens.dockSpacing, "it reaches its neighbours' edges, not over them");
+        compare(Tokens.dockVeilRadius, 24);
+    }
+
+    // R-4.2.1: the Mist shelf lifts the hovered icon 3 px; the horizon line has the veil instead; Reduce Motion keeps it still.
+    function test_theLift() {
+        compare(Indicators.hoverLift("shelf", true, false, Tokens.dockShelfLift), 3);
+        compare(Indicators.hoverLift("shelf", false, false, 3), 0);
+        compare(Indicators.hoverLift("horizon", true, false, 3), 0);
+        compare(Indicators.hoverLift("shelf", true, true, 3), 0);
+    }
+
+    function test_theLabelSaysTheWindows() {
+        compare(Indicators.label("Files", 0, "1 window", "%1 windows"), "Files");
+        compare(Indicators.label("Files", 1, "1 window", "%1 windows"), "Files · 1 window");
+        compare(Indicators.label("Files", 3, "1 window", "%1 windows"), "Files · 3 windows");
+    }
+
+    // What the direction change retired from the Dock must not come back (R-4.2.1 to R-4.2.4; CLAUDE.md "Never").
+    function test_noDotNoPuffNoBounce() {
+        const src = dockSource();
+        for (const gone of ["dockDotHalo", "Tokens.dockIndicatorGap, Tokens.dockIndicatorSize", "Geometry.dotOrigin", "poof", "Poof", "Easing.OutBounce",
+                            "dockBounce", "dockAttentionHeightScale", "setDockMagnification", "cfg.magnification", "StackPile",
+                            "StackWatch"])
+            verify(src.indexOf(gone) < 0, "the Dock no longer has: " + gone);
+        verify(src.indexOf("readonly property real maxScale: Tokens.dockMagnificationMax") >= 0, "the scale is the token, 1");
+        verify(src.indexOf("surfaceVisible: win.form === \"shelf\"") >= 0, "no shelf is drawn with the horizon line");
+        verify(src.indexOf("mistClass: \"dock\"") >= 0, "the shelf and the veil are Highland Mist");
+    }
+}

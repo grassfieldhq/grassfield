@@ -10,7 +10,7 @@ import "../../shell/menubar/ClockFormat.js" as ClockFormat
 
 // The pure parts of the shell-ui fixes of the second audit round: Dock shrink to fit (A-05), the Dock's magnification by transforms,
 // a Dock reorder on the pins as stored now (A-09), the desktop icons' stored slots (A-19), the hot corners in process (A-20) and
-// the clock's crowding width (A-21). The QML behaviour is in tests/shell/dock_transform.sh, overview_keyed.sh, wallpaper_retarget.sh.
+// the clock's crowding width (A-21). The QML behaviour is in tests/shell/dock_forms.sh, overview_keyed.sh, wallpaper_retarget.sh.
 TestCase {
     name: "ShellUiFluidity"
 

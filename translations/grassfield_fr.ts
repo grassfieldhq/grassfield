@@ -4782,10 +4782,6 @@
         <translation>Dock</translation>
     </message>
     <message>
-        <source>Magnification</source>
-        <translation>Agrandissement</translation>
-    </message>
-    <message>
         <source>Size</source>
         <translation>Taille</translation>
     </message>
@@ -4862,6 +4858,26 @@
         <translation>Le navigateur web par défaut n’a pas pu être changé.</translation>
     </message>
     <message>
+        <source>Dock form</source>
+        <translation>Forme du Dock</translation>
+    </message>
+    <message>
+        <source>Horizon line</source>
+        <translation>Ligne d’horizon</translation>
+    </message>
+    <message>
+        <source>Mist shelf</source>
+        <translation>Étagère en Brume</translation>
+    </message>
+    <message>
+        <source>Size, Position and Automatically hide apply to %1 only.</source>
+        <translation>La taille, la position et le masquage automatique ne s’appliquent qu’à %1.</translation>
+    </message>
+    <message>
+        <source>Size, Position and Automatically hide apply to every display that has no setting of its own.</source>
+        <translation>La taille, la position et le masquage automatique s’appliquent à tous les écrans qui n’ont pas de réglage propre.</translation>
+    </message>
+    <message>
         <source>Choose a folder for the Dock</source>
         <translation>Choisir un dossier pour le Dock</translation>
     </message>
@@ -4926,10 +4942,6 @@
         <translation>Stages</translation>
     </message>
     <message>
-        <source>Off</source>
-        <translation>Désactivé</translation>
-    </message>
-    <message>
         <source>Dock position on screen</source>
         <translation>Position du Dock à l’écran</translation>
     </message>
@@ -4948,14 +4960,6 @@
     <message>
         <source>Desktop &amp; Dock</source>
         <translation>Bureau et Dock</translation>
-    </message>
-    <message>
-        <source>Size, Magnification, Position and Automatically hide apply to %1 only.</source>
-        <translation>La taille, l’agrandissement, la position et le masquage automatique ne s’appliquent qu’à %1.</translation>
-    </message>
-    <message>
-        <source>Size, Magnification, Position and Automatically hide apply to every display that has no setting of its own.</source>
-        <translation>La taille, l’agrandissement, la position et le masquage automatique s’appliquent à tous les écrans qui n’ont pas de réglage propre.</translation>
     </message>
     <message>
         <source>Fold</source>
@@ -5382,8 +5386,12 @@
         <translation>, demande votre attention</translation>
     </message>
     <message>
-        <source>%1, folder stack</source>
-        <translation>%1, pile de dossier</translation>
+        <source>1 window</source>
+        <translation>1 fenêtre</translation>
+    </message>
+    <message>
+        <source>%1 windows</source>
+        <translation>%1 fenêtres</translation>
     </message>
     <message>
         <source>, 1 update</source>
@@ -5392,6 +5400,18 @@
     <message>
         <source>, %1 updates</source>
         <translation>, %1 mises à jour</translation>
+    </message>
+    <message>
+        <source>%1, folder</source>
+        <translation>%1, dossier</translation>
+    </message>
+    <message>
+        <source>%1, minimized windows only</source>
+        <translation>%1, fenêtres réduites seulement</translation>
+    </message>
+    <message>
+        <source>%1, opening</source>
+        <translation>%1, ouverture en cours</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -5469,28 +5489,12 @@
         <translation>Type</translation>
     </message>
     <message>
-        <source>Display as</source>
-        <translation>Afficher comme</translation>
-    </message>
-    <message>
-        <source>Stack</source>
-        <translation>Pile</translation>
-    </message>
-    <message>
-        <source>Folder</source>
-        <translation>Dossier</translation>
-    </message>
-    <message>
         <source>View content as</source>
         <translation>Afficher le contenu comme</translation>
     </message>
     <message>
         <source>Automatic</source>
         <translation>Automatique</translation>
-    </message>
-    <message>
-        <source>Fan</source>
-        <translation>Éventail</translation>
     </message>
     <message>
         <source>Grid</source>
@@ -9841,6 +9845,10 @@
         <translation>Bureau et Dock</translation>
     </message>
     <message>
+        <source>dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins</source>
+        <translation>dock forme ligne d’horizon étagère brume masquage bureau icônes éléments coins de l’écran barre de titre fenêtre mosaïque disposer dispositions suggestions marges</translation>
+    </message>
+    <message>
         <source>monitor screen resolution refresh scale arrangement brightness external display ddc</source>
         <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité écran externe ddc</translation>
     </message>
@@ -9927,10 +9935,6 @@
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
-    </message>
-    <message>
-        <source>dock magnification autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins</source>
-        <translation>dock agrandissement masquage bureau icônes éléments coins de l’écran barre de titre fenêtre mosaïque disposer dispositions suggestions marges</translation>
     </message>
     <message>
         <source>volume output input speakers microphone mute audio alert sound effects beep feedback</source>
@@ -13700,10 +13704,6 @@
         <translation>dock</translation>
     </message>
     <message>
-        <source>magnification</source>
-        <translation>agrandissement</translation>
-    </message>
-    <message>
         <source>screen corners</source>
         <translation>coins de l’écran</translation>
     </message>
@@ -13718,6 +13718,18 @@
     <message>
         <source>layouts</source>
         <translation>dispositions</translation>
+    </message>
+    <message>
+        <source>dock form</source>
+        <translation>forme du dock</translation>
+    </message>
+    <message>
+        <source>horizon line</source>
+        <translation>ligne d’horizon</translation>
+    </message>
+    <message>
+        <source>mist shelf</source>
+        <translation>étagère en brume</translation>
     </message>
     <message>
         <source>Menu Bar</source>
@@ -15999,10 +16011,6 @@
 </context>
 <context>
     <name>StackPopup</name>
-    <message>
-        <source>%1 more in Files</source>
-        <translation>%1 de plus dans Fichiers</translation>
-    </message>
     <message>
         <source>Open in Files</source>
         <translation>Ouvrir dans Fichiers</translation>

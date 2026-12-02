@@ -337,8 +337,10 @@ Scope {
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
     readonly property string dockPosition: read("dock.position")
-    readonly property real dockMagnification: read("dock.magnification")
-    readonly property bool dockMagnificationEnabled: read("dock.magnificationEnabled")
+    // The Dock's form (cahier des charges R-4.2.6, Settings > Desktop & Dock > Dock form): "horizon" (the default) or "shelf";
+    // the same on every display. There is no magnification (R-4.2.1): a file that still holds dock.magnification or
+    // dock.magnificationEnabled keeps them, unread.
+    readonly property string dockForm: read("dock.form")
     readonly property bool dockAutohide: read("dock.autohide")
     readonly property bool dockAllDisplays: read("dock.allDisplays")
     readonly property var dockOutputs: read("dock.outputs")
@@ -619,9 +621,9 @@ Scope {
         change("dock.position", dockEdge(value));
     }
 
-    function setDockMagnification(value: real, enabled: bool): void {
-        change("dock.magnification", Math.max(1, Math.min(2.5, value)));
-        change("dock.magnificationEnabled", enabled);
+    // A form the contract does not know is the default form.
+    function setDockForm(value: string): void {
+        change("dock.form", SettingsContract.validate("dock.form", value) === "" ? value : SettingsContract.DEFAULTS["dock.form"]);
     }
 
     function setDockOutputs(list: var): void {
@@ -640,7 +642,8 @@ Scope {
         change("dock.folders", stringList(list));
     }
 
-    // Options of the stacks as a whole ({path: {sort, view, display}}, already normalized by Stacks.withOption).
+    // Options of the stacks as a whole ({path: {sort, view}}, already normalized by Stacks.withOption; the retired `display` and
+    // `fan` of an older file are the Dock's to read past, R-4.2.3).
     function setDockStackOptions(options: var): void {
         change("dock.stackOptions", options && typeof options === "object" ? options : ({}));
     }

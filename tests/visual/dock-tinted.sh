@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Dock's icons in every icon mode, light and dark appearance, with the owner's settings (pink accent, magnification 1.35,
+# The Dock's icons in every icon mode, light and dark appearance, with the owner's settings (pink accent,
 # size 39), pinned apps (no folder stack: `folders` is empty). Looks for an outer halo around a tile (docs/specs/ui.md "Icon shader").
 # Writes $VS_SHOTS/dock-tinted-<appearance>-<mode>.<lang>.png. Usage (bare command): tests/visual/dock-tinted.sh ["light dark"] ["tinted default dark clear"]
 source "$(dirname "$0")/lib.sh"
@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 
 config() { # config APPEARANCE MODE
   mkdir -p "$VS_DEV/config"
-  printf '{"version":1,"appearance":"%s","lock":{"idleMinutes":0},"icons":{"mode":"%s","tint":"accent","folderColor":"accent"},"accent":{"color":"pink"},"dock":{"magnificationEnabled":true,"magnification":1.35,"size":39,"pinned":["foot","org.grassfield.Files","org.grassfield.Settings","org.grassfield.Preview","chromium","org.grassfield.Store"],"folders":[]}}\n' "$1" "$2" > "$VS_DEV/config/grassfield.json.tmp"
+  printf '{"version":1,"appearance":"%s","lock":{"idleMinutes":0},"icons":{"mode":"%s","tint":"accent","folderColor":"accent"},"accent":{"color":"pink"},"dock":{"size":39,"pinned":["foot","org.grassfield.Files","org.grassfield.Settings","org.grassfield.Preview","chromium","org.grassfield.Store"],"folders":[]}}\n' "$1" "$2" > "$VS_DEV/config/grassfield.json.tmp"
   mv "$VS_DEV/config/grassfield.json.tmp" "$VS_DEV/config/grassfield.json"
   vs_sleep 2
 }

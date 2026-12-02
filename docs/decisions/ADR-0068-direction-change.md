@@ -266,6 +266,12 @@ candidates continue on the beta channel meanwhile (rc10 onward).
    scenarios and captures of a live session (no Hyprland session in the integrator's container).
 3. The Dock: the "Ligne d'horizon" (default) and "Étagère en Brume" forms, the "Dock form" setting, line indicators,
    no magnification, bounce, attention hop, poof or fan, folder panel. Early D1b at the end of the lot, on both forms.
+   **Built** (2026-12-02): both forms and `dock.form`, the line indicators (by window count; pale with only minimized
+   windows; pale and pulsing while launching), the hover veil and the shelf's lift, the label with the window count,
+   attention as three pulses of the veil then a still plate, no magnification setting (`dock.magnificationMax` 1 until
+   `Magnify.js`'s plain helpers move), no bounce, puff, fan, pile or dot, folders in a Mist panel. R-4.2.5 (windows by
+   desktop) waits for the named desktops of lot 5. **Not done**: the early D1b, which needs a panel of people
+   (`docs/testing/d1-protocol.md`) and the captures of a live session.
 4. Proportions and Mist on every surface: shadows, menus, sidebars, toolbars, fontconfig aliases removed, Hyprland shadow
    values. The radii keep macOS 27's values; the `radius.*` sources are rewritten to cite Q-14, and the values still marked
    "estimate" are confirmed on captures.

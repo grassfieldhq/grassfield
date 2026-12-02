@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../shell/dock/Geometry.js" as Geometry
+import "../../shell/dock/Indicators.js" as Indicators
 import "../../shell/dock/DockModel.js" as DockModel
 import "../../shell/dock/Magnify.js" as Magnify
 import "../../shell/dock/AutoHide.js" as AutoHide
@@ -205,30 +206,26 @@ TestCase {
         compare(Geometry.hitOwner([null], 1, 1), -1);
     }
 
-    function test_iconAndDotSitOnOppositeSidesOfTheTile() {
+    function test_iconAndLineSitOnOppositeSidesOfTheTile() {
         const area = 0;
-        // Unmagnified: the icon is at the tile's origin on the outward side of the dot.
+        // The icon is at the tile's origin on the outward side of the line.
         compare(Geometry.iconOrigin("bottom", 48, 48, area).y, 0);
         compare(Geometry.iconOrigin("left", 48, 48, area).x, area);
         compare(Geometry.iconOrigin("right", 48, 48, area).x, 0);
-        // Magnified 1.5x: it grows away from the screen edge, its edge-side stays put.
+        // A larger icon grows away from the screen edge, its edge-side stays put.
         const bottom = Geometry.iconOrigin("bottom", 48, 72, area);
         compare(bottom.y + 72, 48);
         const right = Geometry.iconOrigin("right", 48, 72, area);
         compare(right.x + 72, 48);
         const left = Geometry.iconOrigin("left", 48, 72, area);
         compare(left.x, area);
-        // The dot is on the screen-edge side, spacing away from the icon, and the hover lift is cancelled.
-        // It sits in the padding, dock.indicatorGap (3) from the icon: with a 10-pt padding and a 4-pt dot its centre is 5 from the shelf edge.
-        const dotB = Geometry.dotOrigin("bottom", 48, 48, 48, 3, 4, 0);
-        compare(dotB.y, 51);
-        compare(dotB.x, 22);
-        compare(dotB.y + 2 - (48 + 10), -5);
-        compare(Geometry.dotOrigin("right", 48, 48, 48, 3, 4, 0).x, 51);
-        compare(Geometry.dotOrigin("left", 48, 48, 48, 3, 4, 0).x, -7);
-        compare(Geometry.dotOrigin("left", 48, 48, 48, 3, 4, 5).x, -12);
-        compare(Geometry.dotOrigin("right", 48, 48, 48, 3, 4, 5).x, 56);
-        compare(Geometry.dotOrigin("bottom", 48, 48, 48, 3, 4, 5).y, 56);
+        // The line is on the screen-edge side, in the padding (cahier des charges R-4.2.4; the dot it replaced, Geometry.dotOrigin, is
+        // gone): its middle dock.indicatorGap + half the thick line from the icon, 6 from the edge of a 10-pt padding.
+        const middle = Indicators.across(2, 4);
+        const lineB = Indicators.lineRect("bottom", 48, middle, 12, 4);
+        compare(lineB.y + 2 - (48 + 10), -6);
+        verify(Indicators.lineRect("right", 48, middle, 12, 4).x >= 48);
+        verify(Indicators.lineRect("left", 48, middle, 12, 4).x + 4 <= 0);
     }
 
     function test_tooltipIsOnTheOutwardSideOfTheIcon() {

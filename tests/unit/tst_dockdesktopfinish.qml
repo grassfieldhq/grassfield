@@ -57,7 +57,9 @@ TestCase {
         verify(shelf.indexOf("borderColor") < 0 && shelf.indexOf("borderOpacity") < 0, "the shelf keeps Material's darker outer edge");
         verify(shelf.indexOf("opacity: Appearance.reduceMotion ? AutoHide.ease(win.hideMachine.visible) : 1") > 0, "Reduce Motion: the Dock fades");
         verify(/readonly property real hidden: Appearance\.reduceMotion \? \(win\.hideMachine\.visible > 0 \? 0 : 1\)/.test(shelf), "and stays in place while it shows");
-        for (const id of ["collapseAnim", "gapAnim", "poofAnim", "fadeAnim"]) {
+        // The removal puff (poofAnim) went with the direction change (cahier des charges R-4.2.3): a removed tile's neighbours close its gap.
+        verify(dock.indexOf("poofAnim") < 0, "no puff");
+        for (const id of ["collapseAnim", "gapAnim", "fadeAnim"]) {
             const at = dock.indexOf("id: " + id);
             const block = dock.slice(at, dock.indexOf("}", at));
             verify(block.indexOf("Easing.BezierSpline") > 0 && block.indexOf("Easing.OutQuad") < 0, id + " on a role's curve");
