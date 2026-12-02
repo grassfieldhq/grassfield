@@ -308,9 +308,24 @@ candidates continue on the beta channel meanwhile (rc10 onward).
 
 ## Not verified, open questions
 - The Mist's GPU cost on i915 and on the owner's hardware (P3), and its A2 values per class: lot 1.
-- Whether Fraunces is in Arch's repositories today, and its tabular figures: lot 1.
+- Whether Fraunces is in Arch's repositories today, and its tabular figures: lot 1. **Checked 2026-12-02** (lot 1), on an
+  Omarchy machine of the stable channel (the gate-rc setup: `[omarchy]`, then Arch from the channel's mirror; Qt 6.12.0,
+  Quickshell 0.3.2.r7, Hyprland 0.56.2-4) and on the Google Fonts build of Fraunces (`ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf`,
+  upstream commit d6d38578, version 1.000, sha256 177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb):
+  - not packaged by `[omarchy]`, `[core]` or `[extra]`: Grassfield packages it;
+  - SIL OFL 1.1 with **no Reserved Font Name** ("Copyright 2018 The Fraunces Project Authors"): the font may be shipped,
+    and renamed or subset if ever needed, with its licence;
+  - one variable file: `opsz` 9 to 144, `wght` 100 to 900 (default 900), `SOFT` 0 to 100, `WONK` 0 to 1 (default 1), so
+    the tokens' axes (weight 500, softness 50, wonky off) must always be set;
+  - French: every accented letter, « », ’ and U+00A0 are there; **U+202F (narrow no-break space) is missing**: a heading
+    that needs it falls back to Inter for that one space, or uses U+00A0;
+  - **no tabular figures** (GSUB has `case`, `liga`, `rvrn`, `ss01`, no `tnum`; the default digits are proportional): the
+    clock takes R-5.3.4's fallback, fixed-width digits laid out by the component.
+  - How it is packaged (a file in `branding/` installed by `grassfield-desktop`, or a pinned download in the PKGBUILD) is a
+    new dependency in the packaging: the owner's call (CONTRIBUTING.md), asked with lot 1.
 - The risk that a Mac silhouette and macOS 27 radii fail D1b despite the new forms: measured early, at the end of lot 3.
 - Terre `#9B4A35` against the macOS colour list (D1a): checked on 2026-12-01, ΔE 22.3.
 - The three tests that pin retired values (accent glass pins, the GlassTint worst case, the lights' glyph): updated in
-  lots 1 and 2.
+  lots 1 and 2. Lot 1 updated the first two and the other pins the tokens moved, and left the lights' colours for lot 2
+  (`docs/design-system.md` § 14).
 - Legal: this ADR draws no legal conclusion; D1c is the review.
