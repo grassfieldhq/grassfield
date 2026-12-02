@@ -26,7 +26,7 @@ Design system shared by the shell and (later) native apps: tokens, frosted mater
 | `terminal.matchAppearance` | bool | false | services/TerminalTheme.qml: Omarchy's theme follows the effective appearance (`appearance`, Auto's hours included) through `grassfield-terminal-theme` (ADR-0045 OC-11; docs/specs/settings.md, Appearance) |
 | `terminal.lightTheme`, `terminal.darkTheme` | string, an Omarchy theme name as `omarchy-theme-list` prints it (`^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,62}$`) | `"Catppuccin Latte"`, `"Tokyo Night"` | the theme `grassfield-terminal-theme light` / `dark` applies (ADR-0045 names them `appearance.terminal*`: `appearance` is a string in contract version 1) |
 | `material.transparency` | number 0–1 | 0.25 | Appearance.transparency |
-| `density` | `"comfort"` \| `"compact"` \| `"dense"` (anything else reads as `"comfort"`) | `"comfort"` | Appearance.density, in every process that draws Grassfield.Ui (Density, below; cahier des charges R-5.4) |
+| `density` | `"comfort"` \| `"compact"` \| `"dense"` (anything else reads as `"comfort"`) | `"comfort"` | Appearance.density, in every process that draws Grassfield.Ui (Density, below; cahier des charges R-5.4), except the security process: `shell/security/host/SecurityHost.qml` is pinned by its hash (R12), so the lock and the prompts keep `"comfort"` until lot 6 brings them to the security review |
 | `accessibility.reduceTransparency` | bool | false | Appearance |
 | `accessibility.reduceMotion` | bool | false | Appearance |
 | `dock.pinned` | string[] (desktop entry ids) | `["sanaga","grassfield-notes","foot","org.grassfield.Settings"]` (the old default lists read as this one, ADR-0055) | Dock |

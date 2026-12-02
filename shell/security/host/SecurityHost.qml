@@ -72,13 +72,6 @@ Scope {
         property: "textScale"
         value: Settings.textSize
     }
-
-    // Density (cahier des charges R-5.4): spacing, rows, bars and icons; text keeps its size.
-    Binding {
-        target: Appearance
-        property: "density"
-        value: Settings.density
-    }
     Binding {
         target: Appearance
         property: "accentSetting"

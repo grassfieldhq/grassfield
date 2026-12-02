@@ -122,6 +122,11 @@ TestCase {
             verify(!it.layer.enabled, "no layer under a Material: " + it);
             const t = String(it);
             verify(t.indexOf("MultiEffect") < 0 && t.indexOf("ShaderEffectSource") < 0, "no MultiEffect or ShaderEffectSource: " + t);
+            // The Mist grain (lot 1, cahier des charges § 5.2) is a second shader, hidden on glass: it draws nothing here.
+            if (t.indexOf("ShaderEffect") >= 0 && String(it.fragmentShader).indexOf("shaders/grain.frag.qsb") >= 0) {
+                verify(!it.visible, "the grain is hidden on glass");
+                continue;
+            }
             if (t.indexOf("ShaderEffect") >= 0) {
                 effects++;
                 verify(String(it.fragmentShader).indexOf("shaders/shadow.frag.qsb") >= 0, "the shadow shader");
