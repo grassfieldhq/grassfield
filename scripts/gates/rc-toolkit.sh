@@ -275,8 +275,9 @@ inside() { # <channel> <wanted steps>
   curl -fsS "https://keys.openpgp.org/vks/v1/by-fingerprint/$FPR" -o /tmp/omarchy.asc && quiet pacman-key --add /tmp/omarchy.asc &&
     quiet pacman-key --lsign-key "$FPR" || setup_fail "Omarchy's public key from keys.openpgp.org"
   # The whole base to the channel's snapshot, Omarchy's keyring with it: the package set of a machine on that channel.
-  # git with the base: the snapshot below is a git repository before the toolkit is installed (archlinux:base has no git).
-  quiet pacman -Syuu --noconfirm omarchy-keyring git || setup_fail "pacman -Syuu on the $channel channel"
+  # git and python with the base: the snapshot below is a git repository, and rc_deps reads the PKGBUILD with python3, before
+  # the toolkit is installed (archlinux:base has neither).
+  quiet pacman -Syuu --noconfirm omarchy-keyring git python || setup_fail "pacman -Syuu on the $channel channel"
   {
     for db in "extra.db https://${channel}-mirror.omarchy.org/extra/os/x86_64/extra.db" "omarchy.db https://pkgs.omarchy.org/$channel/x86_64/omarchy.db"; do
       set -- $db
