@@ -103,7 +103,7 @@ TestCase {
         verify(grainOfGlass && !grainOfGlass.visible);
         const m = make("panel");
         verify(m.mist);
-        compare(m.tintColor, Appearance.colors.materialTint);
+        verify(Qt.colorEqual(m.tintColor, Appearance.colors.materialTint), "the material tint: " + m.tintColor);
         verify(Qt.colorEqual(m.tintColor, Tokens.mistTintLight), "the Mist tint is the material tint: " + m.tintColor);
         verify(named(m, "mistRim").visible, "the dew rim");
         verify(named(m, "mistGrain").visible, "the grain");
@@ -114,7 +114,9 @@ TestCase {
         compare(m.mistEdgeOpacity, Tokens.mistEdgeOpacityDark);
         compare(m.mistRimOpacity, Tokens.mistRimOpacityDark);
         verify(Qt.colorEqual(m.tintColor, Tokens.mistTintDark), "the dark Mist tint: " + m.tintColor);
-        // No specular rim on Mist: every rim item but the dew rim is hidden.
+        // No specular rim on Mist: every rim item but the dew rim is hidden (the matt edge, white in the dark appearance, is
+        // "materialEdge", outside the rim).
+        verify(named(m, "materialEdge").visible, "the matt edge");
         let specular = 0;
         for (let i = 0; i < m.children.length; i++) {
             const c = m.children[i];

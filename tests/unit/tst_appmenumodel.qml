@@ -325,7 +325,8 @@ TestCase {
     function test_tilingPopoverFullScreenSubmenu() {
         const outputs = [{name: "DP-1", model: "LG UltraFine", builtIn: false}];
         const p = model.tilingPopover({alt: false, tileable: true, canArrange: true, canSplit: true, fullscreen: false, outputs: outputs});
-        compare(p.rows.map(i => i.id).join(","), "fullScreenMenu,moveToOutput");
+        // Full Screen, then Floating (R-4.1.4), then the displays.
+        compare(p.rows.map(i => i.id).join(","), "fullScreenMenu,tile,moveToOutput");
         const row = p.rows[0];
         compare(row.text, "Full Screen");
         verify(row.enabled);
@@ -337,7 +338,7 @@ TestCase {
         compare(row.submenu[2].glyph.own, 1);
         // Alt changes the glyph sections, not the Full Screen submenu.
         const alt = model.tilingPopover({alt: true, tileable: true, canArrange: true, canSplit: true, fullscreen: false, outputs: []});
-        compare(alt.rows.map(i => i.id).join(","), "fullScreenMenu");
+        compare(alt.rows.map(i => i.id).join(","), "fullScreenMenu,tile");
         // A window that cannot be tiled now: the halves greyed, Entire Screen stays.
         const no = model.tilingPopover({alt: false, tileable: false, canArrange: true, canSplit: true, fullscreen: false, outputs: []});
         compare(no.rows[0].submenu.map(i => i.enabled).join(","), "true,false,false");

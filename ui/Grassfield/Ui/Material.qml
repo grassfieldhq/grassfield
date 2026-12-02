@@ -201,6 +201,7 @@ Item {
 
     // Outer edge: one device pixel (Mist: its matt edge).
     Rectangle {
+        objectName: "materialEdge"
         visible: root.borderEnabled
         anchors.fill: parent
         radius: root.radius
