@@ -95,11 +95,12 @@ Scope {
     property var parsedText: null
 
     // One revision per top-level section of the schema (config/schema/grassfield.schema.json), and one for any other key.
-    // tests/unit/tst_settingsstore.qml checks that every section of the contract has its own.
+    // tests/shell/settings_churn checks that every section of the contract has its own.
     QtObject {
         id: revs
         property int version: 0
         property int appearance: 0
+        property int density: 0
         property int material: 0
         property int accessibility: 0
         property int dock: 0
@@ -127,9 +128,9 @@ Scope {
         property int wallpaper: 0
         property int other: 0
     }
-    readonly property var sectionNames: ["version", "appearance", "material", "accessibility", "dock", "windows", "notifications", "lock",
-        "energy", "hotCorners", "desktop", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons", "pointer",
-        "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
+    readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
+        "lock", "energy", "hotCorners", "desktop", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
+        "pointer", "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
     function sectionOf(path: string): string {
