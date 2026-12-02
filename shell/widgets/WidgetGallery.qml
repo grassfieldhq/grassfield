@@ -21,10 +21,11 @@ FocusScope {
     Accessible.name: qsTr("Widget gallery")
     Keys.onEscapePressed: root.closed()
 
-    // Clear glass under the widgets' previews (ADR-0024 section 2: the gallery's class, 0.15; ADR-0039 step 22).
+    // The gallery that adds widgets is a panel over Le Fil: the panel class, as the widgets it shows (docs/design-system.md
+    // sections 4.3 and 12.18).
     Material {
         id: glass
-        glassClass: "gallery"
+        mistClass: "panel"
         anchors.fill: parent
         radius: Tokens.radiusPanel
     }

@@ -26,7 +26,6 @@ Item {
 
     Material {
         objectName: "moduleMaterial"
-        glassClass: "controls"
         mistClass: "panel"
         anchors.fill: parent
         radius: root.radius

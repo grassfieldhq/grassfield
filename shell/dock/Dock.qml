@@ -1240,7 +1240,7 @@ Scope {
             // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line nothing is drawn under them and the Mist shelf is translucent, so their tone is the
             // wallpaper's under the Dock (through the Mist with the shelf), not the system appearance's.
             // The shelf's RESTING strip on the output (output px, centred along the edge: no magnification, drag or gap, so a hover frame does not re-measure it), the effective
-            // luminance of the glass over the wallpaper there with the alpha the shelf really draws (Appearance.fixedTintAlpha: opaque under Reduce Transparency, frosted under
+            // luminance of the surface over the wallpaper there with the alpha the Dock really draws (win.tintAlpha: none with the horizon line, the Mist density with the shelf; opaque under Reduce Transparency, raised under
             // Increase Contrast), and the held decision with a hysteresis band (IconModes.surfaceIsDark): over black the light-appearance Dock is dark, over white the
             // dark-appearance Dock is light, and the icons are drawn for that.
             readonly property real restWidth: baseTotal + 2 * Tokens.dockPadding

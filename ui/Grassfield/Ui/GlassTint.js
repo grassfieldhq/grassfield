@@ -1,10 +1,14 @@
 .pragma library
 
-// Adaptive glass (ADR-0024 section 2, points 1 to 4; G-1, G-2, G-3; owner decision 2026-10-26: the adaptive tint first).
-// A surface class has a target tint (the clearer macOS 26 value at the default slider); the tint is raised to the
-// smallest alpha that keeps its text at 4.5:1 over the backdrop: over the luminance range the shell measured when the
-// output shows the bare desktop, else over any backdrop (black to white: the worst case of today's material). Pure
-// functions, no I/O; tests/visual/test_contrast_tokens.py holds the same calculation for gate A2.
+// The backdrop's legibility rule of the material (cahier des charges § 5.2 "Contraste", R-5.2; docs/design-system.md section 4.3:
+// the adaptive tint from the wallpaper luminance keeps working on the Highland Mist classes; ADR-0068 lot 4). A Mist surface's
+// tint is never under the smallest alpha that keeps its text at 4.5:1 over the backdrop (legibleFloor): over the luminance
+// range the shell measured when it knows what lies behind the surface, else over any backdrop (black to white). The menu bar's
+// band does the same for each of its states (bandAlpha). The luminance grid of an output, the range under one surface and the
+// ink for text straight on the wallpaper live here too. Pure functions, no I/O; tests/visual/test_contrast_tokens.py holds the
+// same calculation for gate A2.
+// Lot 6 (R12, security review): `targetAlpha` and `alpha` remain only for the glass that shell/security still draws (the safe
+// mode card's "menu" glass, Appearance.glassAlpha); they go with it.
 
 // Channels (0..1) of "#rrggbb"/"#aarrggbb" or of a QML color ({r, g, b}).
 function channels(c) {
@@ -111,8 +115,8 @@ function floorSearch(t, f, ink, fillAlpha, lumMin, lumMax, need) {
     return 1;
 }
 
-// The class tint at slider value t (0 = opaque, as Reduce Transparency; `defaultT` = the class target; 1 = clear): linear
-// from 1 to the target up to the default, then from the target to 0 (G-2: the dead zone of the one-tint curve goes).
+// Lot 6 (shell/security's glass only): the glass class tint at slider value t (0 = opaque, as Reduce Transparency; `defaultT` = the
+// class target; 1 = clear): linear from 1 to the target up to the default, then from the target to 0.
 function targetAlpha(target, t, defaultT) {
     const x = Math.max(0, Math.min(1, t));
     if (x <= defaultT)
@@ -195,35 +199,37 @@ function inkOn(range, inks, need) {
     return "";
 }
 
-// The tint of a class: `backdrop` is {lumMin, lumMax} when the shell knows what lies behind the surface, null otherwise.
-// `margin` is added to 4.5 over a measured backdrop (a picture's percentiles, the blur's own lift); none for the worst case,
-// which is exact (black and white bound every backdrop).
+// The legibility floor of a material over its backdrop: the smallest tint alpha that keeps `texts` at 4.5:1 over it, bare and
+// under the fill of a row or a tile (`fill` at `fillAlpha`). `backdrop` is {lumMin, lumMax} when the shell knows what lies behind
+// the surface (4.5:1 plus `margin`: a picture's percentiles, the blur's own lift), null otherwise: the worst case, black to white,
+// which is exact (black and white bound every backdrop), so no margin there.
+function legibleFloor(backdrop, tint, texts, fill, fillAlpha, margin) {
+    const known = backdrop !== null && backdrop !== undefined && typeof backdrop.lumMin === "number" && typeof backdrop.lumMax === "number";
+    return known ? floorAlpha(tint, texts, fill, fillAlpha, backdrop.lumMin, backdrop.lumMax, 4.5 + margin)
+                 : floorAlpha(tint, texts, fill, fillAlpha, 0, 1, 4.5);
+}
+
+// Lot 6 (shell/security's glass only): the tint of a glass class, its target at the slider raised to the legibility floor;
+// opaque at slider 0.
 function alpha(target, t, defaultT, backdrop, tint, texts, fill, fillAlpha, margin) {
     if (t <= 0)
         return 1;
-    const known = backdrop !== null && backdrop !== undefined && typeof backdrop.lumMin === "number" && typeof backdrop.lumMax === "number";
-    const floor = known ? floorAlpha(tint, texts, fill, fillAlpha, backdrop.lumMin, backdrop.lumMax, 4.5 + margin)
-                        : floorAlpha(tint, texts, fill, fillAlpha, 0, 1, 4.5);
-    return Math.max(floor, targetAlpha(target, t, defaultT));
+    return Math.max(legibleFloor(backdrop, tint, texts, fill, fillAlpha, margin), targetAlpha(target, t, defaultT));
 }
 
-// The tint of the menu bar's band over a strip whose luminance range is known (ADR-0024 point 3): the class tint raised to the
-// smallest alpha that keeps the bar's text legible in every state the band can show, over each end of the range (and the colours
-// that bound it, backdropsOf): at rest (4.5:1 plus `margin`), under the open title's capsule (`hover` at `capsuleAlpha`, the
-// real fill of BarButton: 4.5:1 plus `margin`), and dimmed on a display that is not the active one (band and text both at
-// `dim` opacity: `dimNeed`, the 3:1 of the glyph rule). Never below the class target; opaque at slider 0.
-function bandAlpha(target, t, defaultT, range, tint, text, hover, capsuleAlpha, dim, need, dimNeed, margin) {
-    if (t <= 0)
-        return 1;
-    const floor = targetAlpha(target, t, defaultT);
+// The tint of the menu bar's band over a strip whose luminance range is known (cahier des charges § 6.1: the band adapts to the
+// wallpaper; the Mist bar class): `least` (the bar class density at the level and slider) raised to the smallest alpha that keeps
+// the bar's text legible in every state the band can show, over each end of the range (and the colours that bound it,
+// backdropsOf): at rest (`need` plus `margin`), under the open title's capsule (`hover` at `capsuleAlpha`, the real fill of
+// BarButton: `need` plus `margin`), and dimmed on a display that is not the active one (band and text both at `dim` opacity:
+// `dimNeed`, the 3:1 of the glyph rule). Never below `least`; opaque when nothing under 1 holds.
+function bandAlpha(least, range, tint, text, hover, capsuleAlpha, dim, need, dimNeed, margin) {
     const tc = channels(tint);
     const ink = channels(text);
     const cap = channels(hover);
     const backs = backdropsOf(range.lumMin).concat(backdropsOf(range.lumMax));
-    for (let i = Math.max(0, Math.floor(floor * 100 - 1e-9)); i <= 100; i++) {
-        const a = i / 100;
-        if (a < floor - 1e-9)
-            continue;
+    for (let i = Math.max(0, Math.floor(least * 100 - 1e-9)); i <= 100; i++) {
+        const a = Math.max(least, i / 100);
         let ok = true;
         for (let b = 0; b < backs.length && ok; b++) {
             const base = over(tc, a, backs[b]);

@@ -18,8 +18,8 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
 1. O1 The OSD shows on a change of the default sink volume or mute (Quickshell Pipewire through `qs.services.Audio`), on a change
    of the backlight (`/sys/class/backlight/<first>/actual_brightness`, watched by FileView plus a 1.5 s poll fallback), and on a
    brightness key that changed an external display over DDC/CI (requirement 10).
-2. O2 Layout: pill `osd.width` x `osd.height` (220 x 44) at `menubarHeight + osd.gap` from the top, right aligned, material
-   background with compositor blur, `volume-*`/`sun` icon, bar `osd.barHeight` (6) using `text` over a `fill` track; muted shows an
+2. O2 Layout: pill `osd.width` x `osd.height` (220 x 44) at `menubarHeight + osd.gap` from the top, right aligned, Highland Mist of the panel class (ADR-0068 lot 4; docs/design-system.md section 4.3)
+   with compositor blur, `volume-*`/`sun` icon, bar `osd.barHeight` (6) using `text` over a `fill` track; muted shows an
    empty bar and the `volume-mute` icon.
 3. O3 It fades in/out (`motion.normal`, capped by Reduce Motion) and hides `osd.hideDelay` (1.6 s) after the last change; a new change
    restarts the timer. Never takes input (empty input region).

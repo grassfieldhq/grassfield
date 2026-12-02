@@ -31,9 +31,9 @@ function resolve(setting, dark, tokens) {
     return {accent: group[name], accentText: group[name + "Text"], accentInk: ink || group[name]};
 }
 
-// Accent text on glass (`accentGlass`): the accent ink mixed toward the palette's text colour by `mix` (sRGB, rounded to a channel
-// value), so that it holds 4.5:1 over the material's tint floor on every wallpaper (A2); macOS draws accent text on vibrancy with
-// a legibility-adjusted accent, never the raw one. "#rrggbb"; the ink itself when a colour cannot be read.
+// Accent text on the Mist (`accentGlass`): the accent ink mixed toward the palette's text colour by `mix` (sRGB, rounded to a
+// channel value), so that it holds 4.5:1 over the Mist's legibility floor on every wallpaper and level (A2; cahier des charges
+// § 5.2 "Contraste"). "#rrggbb"; the ink itself when a colour cannot be read.
 function glassInk(ink, text, mix) {
     const a = rgb(ink);
     const b = rgb(text);
@@ -47,7 +47,7 @@ function glassInk(ink, text, mix) {
 }
 
 // A copy of palette `base` with the accent applied (`accentInk` the palette's own accent for the default; `accentGlass` its
-// legibility-adjusted variant for text on glass; `accentLine` the horizon line of the key window and the focus ring on dark,
+// legibility-adjusted variant for text on the Mist; `accentLine` the horizon line of the key window and the focus ring on dark,
 // cahier des charges R-4.1.8: the palette's own `accentLine` for the default, the accent's ink for the others, which keeps a
 // light accent's line visible on a light window). The highlight colour (text selection, Automatic) is the accent.
 function apply(base, setting, dark, tokens) {
@@ -61,7 +61,7 @@ function apply(base, setting, dark, tokens) {
     } else {
         c.accentInk = c.accent;
     }
-    c.accentGlass = glassInk(c.accentInk, c.text, dark ? tokens.glassAccentInkMixDark : tokens.glassAccentInkMixLight);
+    c.accentGlass = glassInk(c.accentInk, c.text, dark ? tokens.mistAccentInkMixDark : tokens.mistAccentInkMixLight);
     return c;
 }
 

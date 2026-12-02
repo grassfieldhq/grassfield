@@ -572,13 +572,14 @@ Variants {
                 Accessible.role: Accessible.StaticText
                 Accessible.name: readoutText.text
 
+                // A small text plate that follows the pointer, as a tooltip: the menu class (docs/design-system.md section 4.3).
                 Material {
-                    glassClass: "menu"
+                    mistClass: "menu"
                     anchors.fill: parent
                     radius: Tokens.captureReadoutRadius
                     shadowEnabled: false
                     // Judged over the whole output (the window covers it), once: the readout follows the pointer, and its rect
-                    // measured on each move judged the glass again on each move (audit B-15).
+                    // measured on each move judged the floor again on each move (audit B-15).
                     backdropRect: Qt.rect(0, 0, readout.parent.width, readout.parent.height)
                 }
 
@@ -666,9 +667,9 @@ Variants {
                 onPressed: win.closeMenu()
             }
 
-            // The bar's glass: a text surface (Options, Capture), the menus' class.
+            // The bar's Mist: a floating bar of controls, the panel class (docs/design-system.md section 4.3).
             Material {
-                glassClass: "menu"
+                mistClass: "panel"
                 anchors.fill: parent
                 radius: Tokens.captureToolbarHeight / 2
             }

@@ -3,11 +3,11 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 
-// The glass row's picture of Settings > Appearance (macOS 27, docs/audits/settings-parity-2026-10-26.md § Appearance): the
-// Grassfield artwork with three glass controls along its top (a two-button pill, a round button, a search capsule) and a
-// caption band along its bottom, then a slider between a clear-glass and a tinted-glass symbol. The controls show the glass
-// the shell's surfaces get at `transparency` (material.transparency): the artwork under them really blurred, their tint
-// Appearance.tintAlpha of it. The slider runs from clear (left, the most transparent) to tinted (right), as macOS's.
+// The material row's picture of Settings > Appearance: the Grassfield artwork with three Mist controls along its top (a two-button
+// pill, a round button, a search capsule) and a caption band along its bottom, then a slider between a clear and a tinted
+// symbol. The controls show the Mist the shell's panels get at `transparency` (material.transparency): the artwork under them
+// really blurred, their tint, grain, dew rim and matt edge those of a Material of the panel class (cahier des charges § 5.2;
+// docs/design-system.md section 4). The slider runs from clear (left, the most transparent) to tinted (right).
 Item {
     id: root
 
@@ -18,19 +18,18 @@ Item {
     // The knob was let go: the host writes the last position now.
     signal released
 
-    // The tint of the glass controls' class (glass.controls), as the shell draws them at this transparency over a backdrop it has
-    // not measured (the worst case), where it was the single tint every class shared before the classes; opaque under Reduce
-    // Transparency (ADR-0039 step 15).
-    readonly property real tint: Appearance.glassAlphaOver("controls", Appearance.reduceTransparency ? 0 : root.transparency, null)
+    // The tint of the panel class (mist.classPanel*), as the shell draws it at this transparency over a backdrop it has not
+    // measured (the worst case of its legibility floor); Opaque under Reduce Transparency.
+    readonly property real tint: Appearance.mistAlpha("panel", Appearance.reduceTransparency ? 0 : root.transparency, "", Qt.rect(0, 0, 0, 0))
 
     implicitWidth: Tokens.settingsGlassPreviewWidth
     implicitHeight: Tokens.settingsGlassSliderCenter - Tokens.settingsGlassPreviewTop + Tokens.controlSliderKnob
 
-    component Glass: Rectangle {
+    component Glass: Material {
+        mistClass: "panel"
+        transparency: Appearance.reduceTransparency ? 0 : root.transparency
         radius: height / 2
-        color: Appearance.withAlpha(Appearance.colors.materialTint, root.tint)
-        border.width: Tokens.appsBorderWidth
-        border.color: Appearance.withAlpha(Appearance.colors.materialHighlight, Appearance.dark ? Tokens.materialHighlightOpacity : Tokens.materialHighlightOpacityLight)
+        shadowEnabled: false
     }
 
     Item {
@@ -187,7 +186,7 @@ Item {
         radius: Tokens.settingsGlassPreviewRadius
     }
 
-    // Clear glass, the slider, tinted glass (the slider's value is 1 - transparency), centred under the picture.
+    // Clear, the slider, tinted (the slider's value is 1 - transparency), centred under the picture.
     Item {
         x: Math.round((preview.width - width) / 2 * 2) / 2
         y: Tokens.settingsGlassSliderCenter - Tokens.settingsGlassPreviewTop - height / 2

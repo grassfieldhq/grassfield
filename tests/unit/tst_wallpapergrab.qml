@@ -48,7 +48,7 @@ TestCase {
         const ctx = probe.getContext("2d");
         ctx.clearRect(0, 0, 128, 80);
         ctx.drawImage(url, 0, 0, 128, 80);
-        const grid = GlassTint.gridOf(ctx.getImageData(0, 0, 128, 80).data, 128, 80, Tokens.glassGridColumns, Tokens.glassGridRows, 1536, 864);
+        const grid = GlassTint.gridOf(ctx.getImageData(0, 0, 128, 80).data, 128, 80, Tokens.mistGridColumns, Tokens.mistGridRows, 1536, 864);
         const black = grid.max.filter(v => v === 0).length;
         compare(black, 0, "black cells of a white wallpaper (" + grid.max.length + " cells)");
         verify(grid.min.every(v => v > 0.9), "every cell is white");

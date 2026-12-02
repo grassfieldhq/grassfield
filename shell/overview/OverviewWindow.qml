@@ -612,10 +612,11 @@ Variants {
                 Accessible.role: Accessible.List
                 Accessible.name: qsTr("Desktops")
 
-                // Thumbnails on clear glass (ADR-0024 section 2: the band's class, 0.15; ADR-0039 step 22).
+                // The Desktops band: the Overview's Mist, the overlay class (docs/design-system.md sections 4.3 and 12.13). No dew rim
+                // along the screen's top edge; the hairline under it is its edge.
                 Material {
                     id: band
-                    glassClass: "gallery"
+                    mistClass: "overlay"
                     anchors.fill: parent
                     radius: 0
                     shadowEnabled: false
@@ -1123,10 +1124,11 @@ Variants {
 
             // App icon and window title under the selected (hovered) window, the app's name for a window without a title (macOS
             // Mission Control names the hovered window; UI audit 2026-11-05, LOW). Shown only for that window, as macOS.
-            // The window's name on a plate: a text surface, the menus' class (ADR-0039 step 22).
+            // The window's name on a plate: a small text plate under the pointer, as a tooltip is, in the menu class
+            // (docs/design-system.md section 4.3: the densest class that carries text).
             Material {
                 id: label
-                glassClass: "menu"
+                mistClass: "menu"
 
                 readonly property var info: win.marked !== "" && win.spaceFocus < 0 ? win.byKey[win.marked] : undefined
                 readonly property var rect: win.marked !== "" ? win.placedMap[win.marked] : undefined

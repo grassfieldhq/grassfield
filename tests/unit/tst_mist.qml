@@ -5,8 +5,8 @@ import Grassfield.Ui
 // Highland Mist, the lot 1 prototype (cahier des charges § 5.2, R-5.2.1, R-5.2.2; docs/design-system.md section 4; ADR-0068): a
 // Material with a Mist class takes the class density at the Mist level, Light Mist's x0.78, Opaque's 0.97 at transparency 0,
 // Increase Contrast's +0.12 without grain and with the edge doubled; it never goes under the alpha that keeps its text legible
-// (the glass's adaptive alpha); it draws the dew rim and the matt edge, never the specular rims; its grain is laid in window
-// coordinates. Quick Settings is the surface it is prototyped on.
+// (the legibility floor, Appearance.mistFloor); it draws the dew rim and the matt edge, never the specular rims; its grain is laid
+// in window coordinates. Quick Settings was the surface it was prototyped on; every surface is Mist since lot 4.
 TestCase {
     id: testCase
     name: "Mist"
@@ -54,10 +54,11 @@ TestCase {
             Appearance.dark = dark;
             // The Dock carries no text over the backdrop: its density is the class value itself.
             compare(Appearance.mistAlpha("dock", t, "", Qt.rect(0, 0, 0, 0)), dark ? Tokens.mistClassDockDark : Tokens.mistClassDockLight);
-            // A class with text is never under what keeps that text legible (its glass class's adaptive alpha).
+            // A class with text is never under what keeps that text legible (the legibility floor over the backdrop, here the
+            // worst case: no backdrop is known; lot 4 moved the floor under mist.*).
             const panel = Appearance.mistAlpha("panel", t, "", Qt.rect(0, 0, 0, 0));
             verify(panel >= (dark ? Tokens.mistClassPanelDark : Tokens.mistClassPanelLight));
-            verify(panel >= Appearance.glassAlpha("controls", t, "", Qt.rect(0, 0, 0, 0)) - 1e-9);
+            verify(panel >= Appearance.mistFloor(null) - 1e-9);
             verify(panel <= Tokens.mistLevelOpaque);
         }
     }

@@ -609,9 +609,10 @@ Window {
         Accessible.role: Accessible.Pane
         Accessible.name: qsTr("Info")
 
-        // A popover: the menus' class (ADR-0039 step 22).
+        // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
         Material {
-            glassClass: "menu"
+            mistClass: "panel"
+            elevation: "menu"
             anchors.fill: parent
             radius: Tokens.radiusMenu
         }
@@ -697,21 +698,16 @@ Window {
         }
         width: viewerWin.showSidebar && !viewerWin.slideshow ? Tokens.previewSidebarWidth : 0
         visible: width > 0
-        // Above the view: the panel's shadow falls on it (not clipped, so it can).
+        // Above the view.
         z: 1
 
-        // The floating panel as Settings' and Files' (macOS 26; ADR-0024 amendment 2026-11-03): inset from the window's left, top and
-        // bottom edges, the view straight beside it, the lights (sidebarToolbar) drawn over its corner.
+        // The sidebar, edge to edge in Mist as Settings' and Files' (cahier des charges § 6.3, docs/design-system.md section 12.9),
+        // the view straight beside it, the capsule (sidebarToolbar) drawn over its corner.
         SidebarPanel {
             id: panel
-            // Where the lists start: under the lights' row, as Files' sidebar rows.
-            readonly property real contentTop: Math.max(sidebarToolbar.height - Tokens.windowSidebarPanelInset, 0) + Tokens.spacingSm
-            anchors {
-                fill: parent
-                leftMargin: Tokens.windowSidebarPanelInset
-                topMargin: Tokens.windowSidebarPanelInset
-                bottomMargin: Tokens.windowSidebarPanelInset
-            }
+            // Where the lists start: under the capsule's row, as Files' sidebar rows.
+            readonly property real contentTop: Math.max(sidebarToolbar.height, Tokens.windowSidebarPanelInset) + Tokens.spacingSm
+            anchors.fill: parent
 
             // Files: thumbnails of the images, names of the other kinds. Beside the page thumbnails of a PDF they are
             // a short list of names.
@@ -725,6 +721,8 @@ Window {
                     left: parent.left
                     right: parent.right
                     margins: Tokens.spacingSm
+                    // Where the rows stood beside the floating panel of before: the window's inset, then the list's own.
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
                     topMargin: panel.contentTop
                     // The picture plates leave the right gap to the scroll bar: the list runs to the panel's edge.
                     rightMargin: fileList.compact ? Tokens.spacingSm : 0
@@ -881,6 +879,7 @@ Window {
                     left: parent.left
                     right: parent.right
                     margins: Tokens.spacingSm
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
                     rightMargin: 0
                 }
                 active: viewerWin.isPdf && viewerWin.view !== null

@@ -461,20 +461,15 @@ Window {
 
     Item {
         id: sidebar
-        z: 1 // above the detail pane: the panel's shadow falls on it
+        z: 1 // above the detail pane
         width: Tokens.settingsSidebarWidth
         height: parent.height
 
-        // The floating panel: inset from the window's left, top and bottom edges, the detail pane straight beside it (macOS 26;
-        // ADR-0024 amendment 2026-11-03). Everything below keeps window coordinates, so the lights sit at the macOS position.
+        // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the detail pane
+        // straight beside it. Everything below keeps window coordinates (the capsule and the search field where they were).
         SidebarPanel {
             id: panel
-            anchors {
-                fill: parent
-                leftMargin: Tokens.windowSidebarPanelInset
-                topMargin: Tokens.windowSidebarPanelInset
-                bottomMargin: Tokens.windowSidebarPanelInset
-            }
+            anchors.fill: parent
         }
 
         // The window lights, in the corner of the sidebar panel (ADR-0015); the toolbar over the detail pane holds the title.
@@ -492,9 +487,9 @@ Window {
         // ADR-0039 step 14). Tab, Shift+Tab, Down and Return hand the focus to the list by the keyboard.
         SearchField {
             id: search
-            x: panel.x + Tokens.settingsSidebarInset
+            x: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset
             y: sidebarToolbar.height + Tokens.spacingSm
-            width: panel.width - 2 * Tokens.settingsSidebarInset
+            width: panel.width - Tokens.windowSidebarPanelInset - 2 * Tokens.settingsSidebarInset
             activeFocusOnTab: true
             accessibleName: qsTr("Search settings")
             onTextChanged: root.query = text
@@ -524,8 +519,10 @@ Window {
                 left: parent.left
                 right: parent.right
                 bottom: panel.bottom
-                leftMargin: panel.x + Tokens.settingsSidebarInset
+                // Where the rows stood in the floating panel of before: the window's inset, then the sidebar's own.
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset
                 rightMargin: Tokens.settingsSidebarInset
+                bottomMargin: Tokens.windowSidebarPanelInset
             }
             model: root.filtered
             spacing: 0

@@ -152,8 +152,9 @@ Scope {
             }
             if (!bar)
                 return "{}";
-            const alpha = bar.bandAlpha >= 0 ? bar.bandAlpha : Appearance.glassAlpha("menu", Appearance.effectiveTransparency, screen, Qt.rect(0, 0, bar.width, Tokens.menubarHeight));
-            return JSON.stringify({showBackground: bar.showBackground, blurred: bar.bandBlurred, measured: bar.band !== null, strip: bar.wallpaperStrip, alpha: Appearance.frosted(alpha)});
+            const t = Appearance.effectiveTransparency;
+            const alpha = bar.bandAlpha >= 0 ? Appearance.mistRaised(bar.bandAlpha, t) : Appearance.mistAlpha("bar", t, screen, Qt.rect(0, 0, bar.width, Tokens.menubarHeight));
+            return JSON.stringify({showBackground: bar.showBackground, blurred: bar.bandBlurred, measured: bar.band !== null, strip: bar.wallpaperStrip, alpha: alpha});
         }
 
         // Test hook (tests/integration/global_menus.sh): JSON with the shown window, the bridge state, the bar's
@@ -337,18 +338,18 @@ Scope {
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this
             // output's bar (BarTone, the macOS model): white text over a dark wallpaper, black over a light one, with a faint
             // shadow of the opposite colour (gate A2). On the material it is the appearance's text colour.
-            // The glass band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
-            // (BarHide.bandOnWallpaper); else the appearance's own material at the worst case (Appearance.barBand).
+            // The Mist band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
+            // (BarHide.bandOnWallpaper); else the appearance's own Mist at the worst case (Appearance.barBand).
             readonly property var bandRange: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null
             readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName))
             // Without a measured strip (the artwork, a colour, a picture the bar's tone was not measured on) the band is the
-            // appearance's menu glass over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
+            // appearance's bar Mist over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
             // nothing else lies behind it, windows open below it or not. It took Appearance's backdrop of the output before, which is
             // known only while the output shows no window, so a display with a window open drew the band at the worst case,
             // nearly opaque, and a bare one translucent (owner 2026-11-07, "not translucent on every display"). Unknown wallpaper,
             // a bar over windows or a full-screen window: null, the worst case.
             readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.outputName, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null
-            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.glassAlphaOver("menu", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)
+            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.mistTint("bar", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)
             readonly property bool darkTone: BarTone.toneOf(win.outputName) === "dark"
             readonly property var barPalette: darkTone ? Appearance.lightColors : Appearance.darkColors
             readonly property var foreground: Appearance.barForeground(showBackground, band, darkTone)
@@ -1082,12 +1083,13 @@ Scope {
                 // Transparency (ADR-0039 step 25): the opaque band stays opaque, its content dims. It comes in with the bar.
                 opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance
                 visible: win.showBackground
-                // ADR-0024: the band is glass like the other surfaces (the "menu" class: its target at the slider, raised to keep the
-                // text at 4.5:1 over the wallpaper strip), not the legacy clamped tint; the strip under the bar is what lies behind it.
-                glassClass: "menu"
+                // The band is Mist of the bar class (cahier des charges § 6.1, docs/design-system.md sections 4.3 and 12.5): its density,
+                // raised to keep the text at 4.5:1 over the wallpaper strip; the strip under the bar is what lies behind it.
+                mistClass: "bar"
                 backdropRect: Qt.rect(0, 0, win.width, Tokens.menubarHeight)
-                // The band's tone follows the strip under it (Appearance.glassBand), not the appearance; Reduce Transparency keeps the
-                // appearance's own opaque colours. Its alpha: the band's, else the menu glass over the wallpaper under the bar.
+                // The band's tone follows the strip under it (Appearance.mistBand), not the appearance; Reduce Transparency keeps the
+                // appearance's own Opaque Mist. Its alpha: the band's, else the bar class over the wallpaper under the bar. No dew
+                // rim along the screen's top edge; the hairline along the bottom is its edge.
                 tintAlphaOverride: win.bandAlpha
                 tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint
                 radius: Tokens.radiusMenuBar
@@ -1095,7 +1097,7 @@ Scope {
                 highlightEnabled: false
                 borderEnabled: false
 
-                // Hairline along the bottom edge instead of a full border.
+                // The Mist's matt edge along the bottom only, instead of a full border.
                 Rectangle {
                     anchors {
                         left: parent.left
@@ -1103,8 +1105,8 @@ Scope {
                         bottom: parent.bottom
                     }
                     // One device pixel at every scale (UI audit 2026-11-05 U37).
-                    height: 1 / Math.max(1, Screen.devicePixelRatio)
-                    color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+                    height: material.hairline
+                    color: Appearance.withAlpha(material.mistEdgeColor, material.mistEdgeOpacity)
                 }
             }
 
@@ -1660,7 +1662,7 @@ Scope {
             }
 
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on
-            // a capsule of the band's glass, where a status item's capsule sits, at the bar's right inset. Never dimmed with an
+            // a capsule of the band's Mist (the bar class), where a status item's capsule sits, at the bar's right inset. Never dimmed with an
             // inactive display's bar; it takes no input (the edge strip still brings the bar, and its status item, back).
             Material {
                 id: pinnedShare
@@ -1672,7 +1674,7 @@ Scope {
                 radius: height / 2
                 opacity: win.pinnedShareOpacity
                 visible: win.pinnedShareOpacity > 0
-                glassClass: "menu"
+                mistClass: "bar"
                 backdropRect: Qt.rect(x, y, width, height)
                 tintAlphaOverride: win.band ? win.band.alpha : -1
                 tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint

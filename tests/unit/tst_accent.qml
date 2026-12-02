@@ -175,8 +175,8 @@ TestCase {
         compare(Accent.glassInk("#ffffff", "#000000", 0), "#ffffff");
         compare(Accent.glassInk("#0a0a0a", "#0a0a0a", 0.7), "#0a0a0a");
         compare(Accent.glassInk("not a colour", "#ffffff", 0.5), "not a colour");
-        compare(Tokens.glassAccentInkMixDark, 0.76);
-        compare(Tokens.glassAccentInkMixLight, 0.58);
+        compare(Tokens.mistAccentInkMixDark, 0.76);
+        compare(Tokens.mistAccentInkMixLight, 0.58);
         for (const dark of [false, true]) {
             const ap = dark ? "dark" : "light";
             for (const n of Accent.NAMES) {

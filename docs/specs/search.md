@@ -78,7 +78,7 @@ command); in French the Settings page reads "Écran verrouillé" and the command
 - Apps: entries with NoDisplay, or hidden by OnlyShowIn/NotShowIn for `$XDG_CURRENT_DESKTOP`, are not listed. Search uses the same list as the Apps window (`Apps.isListed()` in `shell/services/Apps.qml`, fed by `launchpad/hidden-entries.sh`); the list is rebuilt, debounced, when desktop entries change and Search re-ranks on `Apps.listChanged`.
 - Commands: Sleep, Restart, Shut Down, Log Out reuse `Power` and the confirmation dialogs. Lock Screen (REQ-SRCH-PRV-d2) locks through the lock module (`Lock.lock("search")`, the singleton behind the `lock` IPC target of shell/security/lock; the System menu calls the same function); `Search.lockAvailable` is true.
 - Settings pages provider (REQ-SRCH-PRV-d1, macOS model: Spotlight lists System Settings panes): typing a page name or one of its keywords (title scores like a command, keywords at 0.8 of that) lists the page in a "Settings" group (also as Top Hit when it beats the best app and command) and Return opens Grassfield Settings on it (`SettingsApp.openSection(id)`, `grassfield-settings --section=<id>`). Pure matching in `shell/search/SettingsPages.js` (page ids = the Settings sections); a fourth filter chip "Settings" joins Applications, Commands and Documents. Test: `tests/unit/tst_searchsettings.qml`.
-- The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). The panel's height glides, its glass judged over its height at rest.
+- The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). The panel's height glides, its legibility floor judged over its height at rest.
 - Rows (ADR-0024 lot 2, macOS 27 Spotlight; measured in `docs/audits/visual-tahoe-2026-10-25.md` § Search — partly close, 6/10
   and `docs/audits/ui-finesse-2026-10-25.md` § 7.1 macOS 27 changed the target): one row per result, no header rows (the groups
   still order the list, Page Down and Page Up move between them and `status()` reports them); 17 / 15 type (Inter sizes with the cap height of
@@ -86,7 +86,8 @@ command); in French the Settings page reads "Écran verrouillé" and the command
   selected row 12 from the panel sides, radius 18, a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary
   text colours, inside the A2 material fill overlay).
 - Capsule (macOS 27, owner decision 2026-10-26; `docs/audits/ui-finesse-2026-10-25/f1-macos27.md` § Search): the query sits in
-  a glass capsule (`search.capsule*`: 520 x 85, fully round, top at 0.157 of the screen, the 26-pt magnifier 32 and the query
+  a capsule of Highland Mist (the overlay class, as the panel under it and the clipboard preview: docs/design-system.md sections 4.3
+  and 12.8, ADR-0068 lot 4; `search.capsule*`: 520 x 85, fully round, top at 0.157 of the screen, the 26-pt magnifier 32 and the query
   at 22 pt, Inter Display, 75 from its edge), with its own blur region. The chips and results come in a 520-wide panel
   (`search.width`) `capsuleGap` 11 under it, chips 20 from its top and 20 from its sides; the panel exists only when it has
   something to show (chips, results or "No Results").

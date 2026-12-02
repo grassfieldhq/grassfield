@@ -352,8 +352,9 @@ Scope {
                         onPressed: field.forceActiveFocus()
                     }
 
+                    // The Apps panel is a Mist overlay (docs/design-system.md sections 4.3 and 12.15): its field and its panel.
                     Material {
-                        glassClass: "apps"
+                        mistClass: "overlay"
                         anchors.fill: parent
                         radius: height / 2
                     }
@@ -452,7 +453,7 @@ Scope {
                     }
 
                     Material {
-                        glassClass: "apps"
+                        mistClass: "overlay"
                         anchors.fill: parent
                         radius: Tokens.launcherPanelRadius
                     }

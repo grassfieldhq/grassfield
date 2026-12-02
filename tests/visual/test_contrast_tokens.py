@@ -10,7 +10,12 @@ the backdrop) is compared with the backdrop (WCAG 2.x relative luminance) for bo
 mid-grey, saturated red and blue and the extreme colours of the five contrast wallpapers (contrast.py: white, black, grey, the yellow/
 green noise palette, the black/white checker). Blur makes the backdrop a local average, so flat colours bound it. Compositing is done in
 sRGB, as Qt does. Backdrops:
-  material       tint at alpha 1 - t * (1 - material.tintAlphaMin), then (worst case) with the fill overlay (a tile or field fill)
+  material       every material text sits on: each Highland Mist class that carries text (docs/design-system.md section 4.3) at the
+                 Mist and Light Mist levels, its density moved by the slider and raised to the legibility floor over the backdrop
+                 unknown (black to white) and known (the wallpaper colour itself, plus mist.contrastMargin), Opaque at t = 0 (ADR-0068
+                 lot 4); and the glass shell/security still draws until lot 6 (R12): the one tint at alpha 1 - t * (1 -
+                 material.tintAlphaMin) and the safe mode card's "menu" glass; each bare and with the fill overlay (a tile or field fill)
+  mist           the Mist classes alone (the shell's surfaces since lot 4): what text in the accent colour is drawn on
   window         an opaque app window: color.windowBackground and color.sidebarFill, bare and under a rimmed capsule's fill (the text
                  colour at toolbar.fieldFillOpacity, or white at toolbar.capsuleFillOpacity); the same at every transparency and wallpaper
   accent         the solid accent colour
@@ -151,23 +156,42 @@ def glass_target(target, t, default):
     return 1 - (1 - target) * x / default if x <= default else target * (1 - (x - default) / (1 - default))
 
 
-_GLASS_CACHE = {}
+_FLOOR_CACHE = {}
+
+
+def legible_floor(tok, appearance, backdrop):
+    """Mirror of GlassTint.legibleFloor (Appearance.mistFloor): backdrop (lum_min, lum_max) or None for the worst case. Cached:
+    the search is slow and the answer depends only on the appearance's tokens and the backdrop."""
+    key = (id(tok.data), appearance, backdrop)
+    if key not in _FLOOR_CACHE:
+        if backdrop is None:
+            _FLOOR_CACHE[key] = glass_floor(tok, appearance, 0.0, 1.0, 4.5)
+        else:
+            _FLOOR_CACHE[key] = glass_floor(tok, appearance, backdrop[0], backdrop[1], 4.5 + tok.path("mist.contrastMargin"))
+    return _FLOOR_CACHE[key]
 
 
 def glass_alpha(tok, appearance, target, t, backdrop):
-    """Mirror of GlassTint.alpha: backdrop (lum_min, lum_max) or None for the worst case. Cached: the search is slow and the
-    answer depends only on the appearance's tokens, the target, the slider value and the backdrop."""
-    key = (id(tok.data), appearance, target, t, backdrop)
-    if key not in _GLASS_CACHE:
-        if t <= 0:
-            _GLASS_CACHE[key] = 1.0
-        else:
-            if backdrop is None:
-                floor = glass_floor(tok, appearance, 0.0, 1.0, 4.5)
-            else:
-                floor = glass_floor(tok, appearance, backdrop[0], backdrop[1], 4.5 + tok.path("glass.contrastMargin"))
-            _GLASS_CACHE[key] = max(floor, glass_target(target, t, tok.path("material.defaultTransparency")))
-    return _GLASS_CACHE[key]
+    """Lot 6 (R12): mirror of GlassTint.alpha, the safe mode card's "menu" glass in shell/security until its review."""
+    if t <= 0:
+        return 1.0
+    return max(legible_floor(tok, appearance, backdrop), glass_target(target, t, tok.path("material.defaultTransparency")))
+
+
+# The Mist classes that carry text over their backdrop (Appearance.mistClasses, `legible`) and the levels of the material setting.
+MIST_TEXT_CLASSES = ("bar", "sidebar", "panel", "menu", "notification", "overlay")
+MIST_LEVELS = ("mist", "light")
+
+
+def mist_alpha(tok, appearance, cls, level, t, backdrop):
+    """Mirror of Appearance.mistTint (no Increase Contrast): Opaque at t = 0; else the class density at the level, moved by the
+    slider, never under the legibility floor over the backdrop (None: the worst case), never over Opaque."""
+    if t <= 0:
+        return tok.path("mist.levelOpaque")
+    ap = "Dark" if appearance == "dark" else "Light"
+    scale = tok.path("mist.levelLightScale") if level == "light" else tok.path("mist.levelMistScale")
+    density = tok.path("mist.class%s%s" % (cls[:1].upper() + cls[1:], ap)) * scale * tok.tint_alpha(t) / tok.tint_alpha(tok.path("material.defaultTransparency"))
+    return min(tok.path("mist.levelOpaque"), max(density, legible_floor(tok, appearance, backdrop)))
 
 
 class Tokens:
@@ -190,7 +214,7 @@ class Tokens:
             ap = fixed.get(palette, appearance)
             ink = self.color(palette, appearance, "accentInk")
             text = self.color(palette, appearance, "text")
-            mix = self.path("glass.accentInkMix" + ap.capitalize())
+            mix = self.path("mist.accentInkMix" + ap.capitalize())
             # The same arithmetic as the JS, step for step: channels as v / 255, mixed, times 255, Math.round.
             return tuple(round_half_up((ink[i] / 255 + (text[i] / 255 - ink[i] / 255) * mix) * 255) for i in range(3))
         if name in ("selection", "selectionText"):
@@ -234,9 +258,6 @@ def material_variants(tok, pal, appearance, base):
     return out
 
 
-GLASS_CLASSES = ("menu", "notification", "controls", "apps", "gallery", "widgets")
-
-
 def backdrops(tok, role, appearance, t, wallpaper):
     """Backdrop colours (opaque RGB) behind the text for one role/appearance/transparency/wallpaper colour."""
     kind = role["backdrop"]
@@ -248,21 +269,23 @@ def backdrops(tok, role, appearance, t, wallpaper):
         if kind == "bar-light-tone":
             return [wallpaper] if l <= tok.path("menubar.toneDarkAbove") else []
         return [wallpaper] if l >= tok.path("menubar.toneLightBelow") else []
-    if kind == "material":
-        return material_variants(tok, pal, appearance, over(tok.color(pal, appearance, "materialTint"), tok.tint_alpha(t), wallpaper))
-    if kind == "glass":
-        # The shell's real glass (Appearance.glassAlpha, GlassTint.alpha): every glass class at the slider value t, over the
-        # wallpaper colour with the tint alpha the class really gets, in the two cases the shell can be in: the backdrop unknown
-        # (the worst case, black to white) and the backdrop known to be this colour (its own luminance range). Each with the fills
-        # a tile, a field or a hovered row draws over the tint. The tint alpha protects the text and the secondary text only, so
-        # it is thinner than tintAlpha(t) says: 0.79 in the light appearance over a window, not 0.85.
+    if kind in ("material", "mist"):
+        # Highland Mist (Appearance.mistAlpha, ADR-0068 lot 4): every class with text at the slider value t and at both levels,
+        # over the wallpaper colour with the tint alpha the class really gets, in the two cases the shell can be in: the backdrop
+        # unknown (the worst case, black to white) and the backdrop known to be this colour (its own luminance range). Each with the
+        # fills a tile, a field or a hovered row draws over the tint. The floor protects the text and the secondary text only, so a
+        # class may be thinner than tintAlpha(t) says: 0.81 in the light appearance over a window, not 0.85.
+        tint = tok.color(pal, appearance, "materialTint")
+        known = (lum(wallpaper), lum(wallpaper))
+        alphas = {mist_alpha(tok, appearance, cls, level, t, backdrop)
+                  for cls in MIST_TEXT_CLASSES for level in MIST_LEVELS for backdrop in (None, known)}
+        if kind == "material":
+            # Lot 6 (R12): the glass shell/security still draws, the one tint and the safe mode card's "menu" glass.
+            alphas.add(tok.tint_alpha(t))
+            alphas |= {glass_alpha(tok, appearance, tok.path("glass.menu"), t, backdrop) for backdrop in (None, known)}
         out = []
-        for cls in GLASS_CLASSES:
-            target = tok.path("glass." + cls)
-            known = (lum(wallpaper), lum(wallpaper))
-            for backdrop in (None, known):
-                a = glass_alpha(tok, appearance, target, t, backdrop)
-                out += material_variants(tok, pal, appearance, over(tok.color(pal, appearance, "materialTint"), a, wallpaper))
+        for a in sorted(alphas):
+            out += material_variants(tok, pal, appearance, over(tint, a, wallpaper))
         return out
     if kind in ("window", "window-pane"):
         # window-pane: the same without the search field's grey fill (accent text never sits in a field: a field's own text
@@ -645,7 +668,7 @@ class ContrastTokens(unittest.TestCase):
         for r in self.roles:
             self.assertIn(r["kind"], THRESHOLD)
             self.assertIn(r["backdrop"], ("material", "window", "window-pane", "accent", "selection", "rename-field", "desktop-label",
-                                          "weather-sky", "glass") + BAR_TONES + LOCK_BACKDROPS)
+                                          "weather-sky", "mist") + BAR_TONES + LOCK_BACKDROPS)
             for site in r["sites"]:
                 self.assertIn(site["class"], ("secondary", "danger", "alpha", "dynamic", "opacity", "opacity-dynamic", "primary",
                                               "backdrop"))
@@ -773,8 +796,8 @@ class ContrastTokens(unittest.TestCase):
             for accent in self.ACCENTS:
                 got = "#%02x%02x%02x" % AccentTokens(self.tok.data, accent).color("colors", ap, "accentGlass")
                 self.assertEqual(got, self.GLASS_PINNED[ap][accent], "%s %s" % (ap, accent))
-        self.assertEqual(self.tok.path("glass.accentInkMixDark"), 0.76)
-        self.assertEqual(self.tok.path("glass.accentInkMixLight"), 0.58)
+        self.assertEqual(self.tok.path("mist.accentInkMixDark"), 0.76)
+        self.assertEqual(self.tok.path("mist.accentInkMixLight"), 0.58)
 
     def test_accent_glass_worst_case_per_accent_and_glass_class(self):
         # The worst ratio of each accent over the shell's real glass (every class at its real tint alpha, worst-case and known
@@ -1112,47 +1135,61 @@ class ContrastTokens(unittest.TestCase):
             self.assertGreaterEqual(wcag(text, fill), 4.85 if light_text == (255, 255, 255) else 4.5, accent)
             self.assertEqual(text == (255, 255, 255), light_text == (255, 255, 255), accent)
 
-    def test_glass_classes_hold_a2_over_any_backdrop(self):
-        # ADR-0024 G-1 to G-3: a glass class whose backdrop the shell does not know takes the worst case; its text and secondary
-        # text keep 4.5:1 over every wallpaper colour, with and without the fill overlay, at every slider value tested.
+    def test_mist_classes_hold_a2_over_any_backdrop(self):
+        # Cahier des charges § 5.2 "Contraste" (A2 on every level): a Mist class with text whose backdrop the shell does not know
+        # takes the worst case of the legibility floor; its text and secondary text keep 4.5:1 over every wallpaper colour, with
+        # and without the fill overlay, at the Mist and Light Mist levels and every slider value tested (ADR-0068 lot 4).
         for ap in APPEARANCES:
             tint = self.tok.color("colors", ap, "materialTint")
             fill = self.tok.color("colors", ap, "fill")
             inks = [self.tok.color("colors", ap, "text"), self.tok.color("colors", ap, "textSecondary")]
-            for cls in GLASS_CLASSES:
-                target = self.tok.path("glass." + cls)
-                for t in TRANSPARENCIES + (self.tok.path("material.defaultTransparency"), 1.0):
-                    a = glass_alpha(self.tok, ap, target, t, None)
-                    for wp in WALLPAPER_COLORS:
-                        base = over(tint, a, wp)
-                        filled = over(fill, self.tok.path("material.fillOpacity"), base)
-                        for ink in inks:
-                            self.assertGreaterEqual(min(wcag(ink, base), wcag(ink, filled)), 4.5, "%s %s t=%s wp=%s a=%.2f" % (ap, cls, t, wp, a))
+            for cls in MIST_TEXT_CLASSES:
+                for level in MIST_LEVELS:
+                    for t in TRANSPARENCIES + (self.tok.path("material.defaultTransparency"), 1.0):
+                        a = mist_alpha(self.tok, ap, cls, level, t, None)
+                        for wp in WALLPAPER_COLORS:
+                            base = over(tint, a, wp)
+                            filled = over(fill, self.tok.path("material.fillOpacity"), base)
+                            for ink in inks:
+                                self.assertGreaterEqual(min(wcag(ink, base), wcag(ink, filled)), 4.5, "%s %s %s t=%s wp=%s a=%.2f" % (ap, cls, level, t, wp, a))
 
-    def test_glass_classes_hold_a2_over_a_known_backdrop(self):
-        # Over a bare desktop the class tint may drop to its target; each wallpaper colour as its own (exact) range, coloured
-        # backdrops approximated by the grey of their luminance plus glass.contrastMargin.
+    def test_mist_classes_hold_a2_over_a_known_backdrop(self):
+        # Over a bare desktop a class's tint may drop to its density; each wallpaper colour as its own (exact) range, coloured
+        # backdrops approximated by the grey of their luminance plus mist.contrastMargin.
         for ap in APPEARANCES:
             tint = self.tok.color("colors", ap, "materialTint")
             fill = self.tok.color("colors", ap, "fill")
             inks = [self.tok.color("colors", ap, "text"), self.tok.color("colors", ap, "textSecondary")]
-            for cls in GLASS_CLASSES:
-                target = self.tok.path("glass." + cls)
-                for t in TRANSPARENCIES + (1.0,):
-                    for wp in WALLPAPER_COLORS:
-                        l = lum(wp)
-                        a = glass_alpha(self.tok, ap, target, t, (l, l))
-                        base = over(tint, a, wp)
-                        filled = over(fill, self.tok.path("material.fillOpacity"), base)
-                        for ink in inks:
-                            self.assertGreaterEqual(min(wcag(ink, base), wcag(ink, filled)), 4.5, "%s %s t=%s wp=%s a=%.2f" % (ap, cls, t, wp, a))
+            for cls in MIST_TEXT_CLASSES:
+                for level in MIST_LEVELS:
+                    for t in TRANSPARENCIES + (1.0,):
+                        for wp in WALLPAPER_COLORS:
+                            l = lum(wp)
+                            a = mist_alpha(self.tok, ap, cls, level, t, (l, l))
+                            base = over(tint, a, wp)
+                            filled = over(fill, self.tok.path("material.fillOpacity"), base)
+                            for ink in inks:
+                                self.assertGreaterEqual(min(wcag(ink, base), wcag(ink, filled)), 4.5, "%s %s %s t=%s wp=%s a=%.2f" % (ap, cls, level, t, wp, a))
 
-    def test_glass_worst_case_matches_the_qml_test(self):
-        # tests/unit/tst_glasstint.qml asserts the same two numbers for GlassTint.js.
+    def test_mist_mirror_matches_the_qml(self):
+        # Appearance.mistClasses lists the same classes with text as MIST_TEXT_CLASSES, the dock and the lock without.
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "Appearance.qml")) as f:
+            qml = f.read()
+        legible = set(re.findall(r"(\w+): \{alpha: \[Tokens\.mistClass\w+, Tokens\.mistClass\w+\], legible: true\}", qml))
+        self.assertEqual(legible, set(MIST_TEXT_CLASSES))
+        self.assertIn("return Math.min(Tokens.mistLevelOpaque, entry.legible ? Math.max(a, mistFloor(backdrop)) : a);", qml)
+
+    def test_mist_worst_case_matches_the_qml_test(self):
+        # tests/unit/tst_glasstint.qml asserts the same two numbers for GlassTint.js (Appearance.mistFloor(null)).
         d = self.tok.path("material.defaultTransparency")
         # light 0.81 since the Mist tint of palette v2 (ADR-0068 lot 1, docs/design-system.md § 14; 0.79 with the warm neutrals of
         # 2026-10-30, 0.78 with the cool ones before them)
-        self.assertEqual(glass_alpha(self.tok, "light", self.tok.path("glass.menu"), d, None), 0.81)
+        self.assertEqual(legible_floor(self.tok, "light", None), 0.81)
+        self.assertEqual(legible_floor(self.tok, "dark", None), 0.82)
+        # The overlay class (0.55, 0.60) sits under that floor over an unknown backdrop, the menu class (0.86) above it.
+        self.assertEqual(mist_alpha(self.tok, "light", "overlay", "mist", d, None), 0.81)
+        self.assertEqual(mist_alpha(self.tok, "dark", "menu", "mist", d, None), self.tok.path("mist.classMenuDark"))
+        # Lot 6 (R12): the safe mode card's "menu" glass keeps its worst case.
         self.assertEqual(glass_alpha(self.tok, "dark", self.tok.path("glass.menu"), d, None), 0.82)
 
     def test_search_selection_is_inside_the_material_fill_overlay(self):

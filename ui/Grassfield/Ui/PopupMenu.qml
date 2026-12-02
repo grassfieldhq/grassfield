@@ -275,12 +275,13 @@ FocusScope {
         }
     }
 
-    // The menu's glass as drawn, for a piece of it outside the shape (the Dock menu's tail, ADR-0039 step 22).
+    // The menu's Mist as drawn, for a piece of it outside the shape (the Dock menu's tail).
     readonly property color glassFill: material.fillColor
 
+    // The menu class, radius 12, rows 24 (docs/design-system.md sections 4.3 and 12.6); its shadow by class (section 7).
     Material {
         id: material
-        glassClass: "menu"
+        mistClass: "menu"
         anchors.fill: parent
         radius: Tokens.radiusMenu
     }

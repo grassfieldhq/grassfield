@@ -467,8 +467,9 @@ Variants {
                 acceptedButtons: Qt.AllButtons
             }
 
+            // Search is a Mist overlay (docs/design-system.md sections 4.3 and 12.8): its capsule, its panel and its preview.
             Material {
-                glassClass: "menu"
+                mistClass: "overlay"
                 anchors.fill: parent
                 radius: height / 2
             }
@@ -704,7 +705,7 @@ Variants {
             }
 
             Material {
-                glassClass: "menu"
+                mistClass: "overlay"
                 anchors.fill: parent
                 radius: Tokens.radiusSearch
                 // The window covers the output, so the panel's own coordinates are the output's.
@@ -1189,7 +1190,7 @@ Variants {
             }
 
             Material {
-                glassClass: "menu"
+                mistClass: "overlay"
                 anchors.fill: parent
                 radius: Tokens.radiusSearch
             }

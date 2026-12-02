@@ -539,6 +539,37 @@ Lot 3 (2026-12-02):
 - Not in this lot: R-4.2.5 (the Dock's windows by desktop) waits for the named desktops of lot 5; the early D1b needs a
   panel of people and the captures of a live session (`docs/testing/d1-protocol.md`).
 
+Lot 4 (2026-12-02):
+- Highland Mist on every surface but the security process's (R12, lot 6). Classes by section 4.3: **menu** (PopupMenu and
+  the menu bar's menus, the layout menu, tooltips and the small labels under the pointer), **notification** (banners, Le
+  Fil), **panel** (Quick Settings, the OSD, the switcher, Plateaus badges, widgets and their gallery, the capture toolbar
+  and cards, dialogs and sheets, popovers), **overlay** (the Overview's Desktops band, the Apps panel, Search), **bar** (the
+  menu bar's band, which keeps adapting its tone to the strip under it: `Appearance.mistBand`), **sidebar**
+  (`SidebarPanel`, now edge to edge with a matt edge on the content side; app windows are opaque, so it is Mist without
+  blur). `mistAlpha` = class density × level × slider, never below the legibility floor of a class with text
+  (`GlassTint.legibleFloor`, `mist.contrastMargin`), then Increase Contrast. Shadows by `Material.elevation` (section 7:
+  `shadow.menu*`, `shadow.alert*`, `shadow.notification*`). Menus: the highlight radius 7 in `accent` with `accentText`.
+- Retired: the glass classes and `glass.*` except what the security process reads (`glass.menu`, `glass.contrastFrost`,
+  `material.highlightOpacity*`: lot 6); `glass.accentInkMix*`, `contrastMargin`, `grid*` and `backdropPad` moved to
+  `mist.*`; `window.sidebarPanel*` (radius, rim, shadow). `Material.highlightOpacity`, `borderOpacity`, `borderColor`,
+  `baseTintAlpha` and the Appearance glass helpers went (docs/specs/ui-api.md).
+- Symbols on the 24-unit grid (section 10): `tests/ci/icon_strokes.py` re-derived (it pinned 2 and 2.4); 172 regular
+  symbols 2 → 1.75, 24 bold 2.4 → 2.25, drawings unchanged; `tst_visualaudit`'s twin test with them.
+- No Apple font alias in the session's fontconfig (R-4.6.2); `tests/shell/fontconfig_session.sh` rewritten. Window
+  shadows on section 7 (range 60, offset 0 24, 0.28 / 0.16): `tst_windowshadow` (new); `window_edge.sh` and
+  `edge_measure.py` lose their macOS 27 target.
+- Tests that pinned retired values, updated: `tst_glassclasses` and `tst_glasstint` (rewritten for Mist), `tst_mist`,
+  `tst_settingsfinish`, `tst_popupmenu`, `tst_previewviewer`, `tst_filessidebar`, `tst_accent`, `tst_wallpapergrab`,
+  `tst_barbandwiring`, `tests/shell/menu_grammar_wiring.sh`, the contrast suite (A2 over every Mist class with text at
+  both levels; the "glass" backdrop is "mist") and the provenance ratchet (1173); `tst_materialshadow` gains the
+  elevations.
+- **Open**: the Mist level control (Opaque, Mist, Light Mist) is not in Settings yet (`Appearance.mistLevel` is unbound);
+  the blur strengths of section 4.2 (28 px, 18 px) are not pushed to the compositor; section 7's 1 px window edge (12 %,
+  10 %) and the dark shadow opacities are not applied (Hyprland 0.56 has one shadow size for every window); Omarchy's
+  own fontconfig still maps two Apple names to Liberation Sans (an owner decision); `window.capsuleGlyphStroke` (1.6 on a
+  12 px box) and three toolbar strokes are off the symbol scale; Preview and Screenshot keep their own drawings of a few
+  symbols. Not verified: anything on a compositor (blur, grain, P3), the nested scenarios.
+
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
@@ -554,6 +585,6 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
 | `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
 | `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
-| `glass.*`, specular rims, `material.highlightOpacity*` | 4 |
-| fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 |
+| `glass.*`, specular rims, `material.highlightOpacity*` | 4 (done but for the security process: lot 6) |
+| fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |

@@ -27,7 +27,7 @@ Item {
     signal hovered
 
     readonly property color foreground: !enabled ? Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)
-        : highlighted ? Appearance.colors.selectionText
+        : highlighted ? Appearance.colors.accentText
         : destructive ? Appearance.colors.danger
         : Appearance.colors.text
 
@@ -52,11 +52,12 @@ Item {
     Accessible.onPressAction: if (root.visible && root.enabled)
         root.clicked()
 
-    // The highlight is concentric with the menu: its radius is the menu's less the menu padding around the rows.
+    // The highlight is concentric with the menu: its radius is the menu's less the menu padding around the rows (12 - 5 = 7), in
+    // the accent with the accent's text (docs/design-system.md section 12.6).
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radiusMenu - Tokens.menuPadding
-        color: Appearance.colors.selection
+        color: Appearance.colors.accent
         visible: root.highlighted && root.enabled
     }
 

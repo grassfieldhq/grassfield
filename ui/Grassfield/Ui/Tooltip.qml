@@ -59,10 +59,10 @@ Item {
         width: Math.ceil((label.implicitWidth + 2 * Tokens.controlTooltipPaddingX) * root.pixelRatio) / root.pixelRatio
         height: Math.ceil((label.implicitHeight + 2 * Tokens.controlTooltipPaddingY) * root.pixelRatio) / root.pixelRatio
 
-        // A text surface: the menus' class (ADR-0039 step 22).
+        // A small text plate: the menu class (docs/design-system.md section 4.3), with no rim and no shadow.
         Material {
             id: glass
-            glassClass: "menu"
+            mistClass: "menu"
             anchors.fill: parent
             radius: height / 2
             highlightEnabled: false

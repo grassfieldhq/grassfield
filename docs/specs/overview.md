@@ -57,8 +57,10 @@ Shell side only, no plugin change: the plugin does not transform windows parked 
 Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows given by the harness).
 
 ## Known limitations
-- Contrast: the Desktops bar is a Material band (full width, 164 pt with the menu bar, hairline under it) and its names use the
-  primary text colour on it, so the old "overview captions" exemption is gone (the window count captions were removed).
+- Contrast: the Desktops bar is a band of Highland Mist, the overlay class of the Overview (docs/design-system.md sections 4.3
+  and 12.13; ADR-0068 lot 4: it was the clear "gallery" glass; full width, 164 pt with the menu bar, hairline under it, no dew
+  rim at the screen's top edge), raised to the legibility floor over the backdrop, and its names use the primary text colour on it;
+  the hovered window's name plate is the menu class (a small text plate under the pointer), so the old "overview captions" exemption is gone (the window count captions were removed).
 - v1 shows thumbnails, not the real windows moving; real-window transforms need the plugin (v2).
 - v2 (plugin side): popups are not transformed, full-screen windows are not transformed, fractional scales and
   rotated outputs are not verified (see "Shell contract" item 8).

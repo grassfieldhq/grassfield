@@ -327,7 +327,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   halves, Right & Left and Right & Quarters. In full screen: Exit Full Screen only. Glyphs not available for the window
   (TL9) are greyed.
   Step 3 as built: AppMenuModel `tilingPopover` (shared with the Window menu's rows, glyphs and texts) and
-  overlay/TilingPopover (glass `menu`, `tiling.popoverWidth` wide, glyphs `tiling.glyph*` on a `tiling.glyphPitch` pitch,
+  overlay/TilingPopover (Mist of the menu class since ADR-0068 lot 4, `tiling.popoverWidth` wide, glyphs `tiling.glyph*` on a `tiling.glyphPitch` pitch,
   the TileGlyph component of Grassfield.Ui). Layouts waits for step 4 (D16); the Full Screen row enters full screen until
   step 6 turns it into Full Screen › (D17; step 6a as built: TL33); the arrangements are greyed without `tiling-arrange`. Move to <display> rows
   name the output as Settings > Displays does (Built-in Display, its model, else its connector) and call `move_to` (D18,
@@ -401,7 +401,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   ends it. The shell (platform/TilingLink) fetches the reply after the `placed` notice of an arrangement it asked itself
   (`Compositor.suggestionAsked`: a zone of the Layouts section, Window > Move & Resize > Arrange and its keys, a pick) and
   shows the suggestion when it belongs to that notice and fills that window's layout; services/TilingSuggest opens popup kind
-  `tilingSuggest` (overlay/TilingSuggestions) centred in the first empty zone: menu glass, the windows as live thumbnails
+  `tilingSuggest` (overlay/TilingSuggestions) centred in the first empty zone: Mist of the panel class with a popover's shadow (ADR-0068 lot 4), the windows as live thumbnails
   (ScreencopyView) with the app's icon and the window's title, as large as the zone allows (`WindowTiling.suggestionGrid`,
   at most `tiling.suggestTileWidth`), the arrows (`WindowTiling.gridStep`), Return or a click to pick, Esc, any other key
   (a modifier alone aside) or a click outside to end. A pick is `arrange` with `zone` and `with`: the window joins the asker's group (a new group when it had none); a
@@ -678,16 +678,17 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   titles in the menu header style, `tiling.hoverDelay` (estimate 1000 ms), `tiling.previewDelay` (estimate, U),
   `tiling.margin` 8, `tiling.edge` 4, `tiling.cornerBand` 96, `tiling.centerMaxFraction` 0.9, `tiling.handleLength`
   (estimate, U), `tiling.layouts` (TL5).
-- Popover: the glass of the "Menus, Search" class (it carries text: the A2 floor applies), rims per ADR-0024, no tail
-  (owner's captures), shadow of menus. Glyphs: the outline and the window's own area in the label colour, the other
-  windows' areas in the secondary label colour; hover and keyboard focus: the accent fill with white glyphs (ADR-0024
-  "white on the accent"); disabled: the tertiary label colour.
+- Popover: the layout menu is Mist of the menu class (ADR-0068 lot 4; docs/design-system.md sections 4.3, 12.3 and 12.6: it
+  carries text, the A2 floor applies), its dew rim and matt edge, no tail, the menus' shadow (section 7). Glyphs: the outline
+  and the window's own area in the label colour, the other windows' areas in the secondary label colour; hover and keyboard
+  focus: the menus' highlight, the accent with the glyphs and labels in `accentText` (section 12.6); disabled: the tertiary
+  label colour.
 - Light and dark appearances: popover, glyphs, suggestions overlay, handle and preview follow `Appearance.dark`; the
   preview keeps its tokens `titlebar.previewTint*` / `previewRim*` (FR48, FR53).
 - Preview: the frosted pane of owner decision D-8 (not macOS's outline), corners at the window radius, inset by the
   margins.
 - Suggestions overlay: the work area dimmed outside the empty zone, thumbnails fitted in the zone with the window's
-  title below, accent focus ring; glass of the "Overview band" class.
+  title below, accent focus ring; Mist of the panel class with a popover's shadow (ADR-0068 lot 4).
 - Reduce Transparency: opaque surfaces of the same class. Reduce Motion: window moves are instant (Hyprland `windowsMove`
   off, already pushed by the shell), overlays crossfade within `motion.reducedMax`.
 

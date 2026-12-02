@@ -145,7 +145,7 @@ Variants {
 
             Material {
                 id: pillSurface
-                glassClass: "notification"
+                mistClass: "notification"
                 anchors.fill: parent
                 radius: height / 2
                 shadowEnabled: false
@@ -472,7 +472,7 @@ Variants {
                     readonly property bool shown: list.count > 0
                     readonly property rect area: Qt.rect(panelItem.restRect.x, panelItem.restRect.y, panelItem.width, Tokens.notificationTitleRowHeight)
                     readonly property var known: Appearance.backdrops[Screen.name] ?? null
-                    readonly property var range: known ? (known.grid ? (GlassTint.gridRange(known.grid, area, Tokens.glassBackdropPad) ?? known) : known) : null
+                    readonly property var range: known ? (known.grid ? (GlassTint.gridRange(known.grid, area, Tokens.mistBackdropPad) ?? known) : known) : null
                     readonly property string ink: GlassTint.inkOn(range, [String(Appearance.darkColors.text), String(Appearance.lightColors.text)], Tokens.menubarToneNeededContrast)
                     readonly property bool plated: ink === ""
 
@@ -482,7 +482,7 @@ Variants {
 
                     Material {
                         id: titlePlate
-                        glassClass: "notification"
+                        mistClass: "notification"
                         x: 0
                         y: titleText.y - Tokens.spacingXs
                         width: titleRow.plated && titleRow.shown ? titleText.implicitWidth + 2 * Tokens.notificationTitlePlatePadding : 0
@@ -544,7 +544,7 @@ Variants {
                         Rectangle {
                             anchors.fill: parent
                             radius: width / 2
-                            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedGlassAlpha(Tokens.notificationCloseTintOpacity))
+                            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                             // One device pixel at every scale (UI audit 2026-11-05 U37).
                             border.width: 1 / Math.max(1, Screen.devicePixelRatio)
                             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
@@ -685,7 +685,7 @@ Variants {
 
                         Material {
                             id: closeSurface
-                            glassClass: "notification"
+                            mistClass: "notification"
                             anchors.fill: parent
                             radius: width / 2
                             shadowEnabled: false

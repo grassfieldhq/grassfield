@@ -110,7 +110,7 @@ ListView {
             anchors.fill: parent
             radius: height / 2
             // Same backing as the x of a card (A2: the label must stay legible on any wallpaper).
-            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedGlassAlpha(Tokens.notificationCloseTintOpacity))
+            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
             // One device pixel at every scale (UI audit 2026-11-05 U37).
             border.width: 1 / Math.max(1, Screen.devicePixelRatio)
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
@@ -221,7 +221,7 @@ ListView {
 
         Material {
             id: emptySurface
-            glassClass: "notification"
+            mistClass: "notification"
             x: list.panel.gutter
             width: parent.width - list.panel.gutter
             height: parent.height - Tokens.notificationBannerGap
@@ -904,7 +904,7 @@ ListView {
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedGlassAlpha(Tokens.notificationCloseTintOpacity))
+                    color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                     // One device pixel at every scale (UI audit 2026-11-05 U37).
                     border.width: 1 / Math.max(1, Screen.devicePixelRatio)
                     border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
@@ -990,7 +990,7 @@ ListView {
 
                             Material {
                                 id: stackSurface
-                                glassClass: "notification"
+                                mistClass: "notification"
                                 backdropRect: list.panel.restRect ?? Qt.rect(0, 0, 0, 0)
                                 x: (stackLayer.index + 1) * Tokens.notificationStackInset
                                 y: stackLayer.height - height
@@ -1006,7 +1006,7 @@ ListView {
 
                     Material {
                         id: cardSurface
-                        glassClass: "notification"
+                        mistClass: "notification"
                         backdropRect: list.panel.restRect ?? Qt.rect(0, 0, 0, 0)
                         width: parent.width
                         height: body.cardHeight

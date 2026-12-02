@@ -9,7 +9,10 @@ import Grassfield.Ui
 // reallocated on every frame of a size animation (the Search panel's height). It is one ShaderEffect now (shaders/shadow.frag).
 // - no item under a Material enables a layer, and no MultiEffect or ShaderEffectSource is left (any scene graph);
 // - the shader's pixels match the old composition outside the shape, and nothing is drawn under the glass (GPU scene graph
-//   only: the software renderer of the offscreen platform does not run ShaderEffect; under Xvfb with Mesa it runs).
+//   only: the software renderer of the offscreen platform does not run ShaderEffect; under Xvfb with Mesa it runs);
+// - a Mist surface casts the elevation of docs/design-system.md section 7 (ADR-0068 lot 4): menus and popovers 0 18 44 at 24 %,
+//   alerts and sheets 0 30 80 at 32 %, banners 0 12 32 at 20 %; every other surface the shadow.* of before. The surface under
+//   test above is the lot 6 glass (no Mist class), which keeps that shadow.
 TestCase {
     id: tc
 
@@ -203,5 +206,51 @@ TestCase {
         verify(samples > 500);
         verify(darkest < 0.97, "a shadow is drawn: darkest " + darkest);
         verify(worst <= 2 / 255, "the look of the old composition, worst difference " + Math.round(worst * 255) + "/255");
+    }
+
+    Component {
+        id: mistComponent
+        Material {
+            width: 120
+            height: 80
+            radius: 12
+        }
+    }
+
+    function shaderOf(m) {
+        for (const it of walk(m, [])) {
+            if (String(it).indexOf("ShaderEffect") >= 0 && String(it.fragmentShader).indexOf("shaders/shadow.frag.qsb") >= 0)
+                return it;
+        }
+        return null;
+    }
+
+    function test_theElevationsOfSection7_data() {
+        return [
+            {tag: "menu", props: {mistClass: "menu"}, elevation: "menu", blur: 44, drop: 18, opacity: 0.24},
+            {tag: "popover", props: {mistClass: "panel", elevation: "menu"}, elevation: "menu", blur: 44, drop: 18, opacity: 0.24},
+            {tag: "alert", props: {mistClass: "panel", elevation: "alert"}, elevation: "alert", blur: 80, drop: 30, opacity: 0.32},
+            {tag: "banner", props: {mistClass: "notification"}, elevation: "notification", blur: 32, drop: 12, opacity: 0.2},
+            {tag: "panel", props: {mistClass: "panel"}, elevation: "", blur: Tokens.shadowBlur, drop: Tokens.shadowOffsetY, opacity: -1}
+        ];
+    }
+
+    function test_theElevationsOfSection7(row) {
+        const m = createTemporaryObject(mistComponent, tc, row.props);
+        verify(m !== null);
+        compare(m.elevation, row.elevation);
+        compare(m.shadowBlur, row.blur);
+        compare(m.shadowOffsetY, row.drop);
+        compare(m.shadowMargin, row.blur + row.drop, "the room the host leaves round the shape");
+        if (row.opacity >= 0)
+            fuzzyCompare(m.shadowOpacity, row.opacity, 1e-9);
+        else
+            fuzzyCompare(m.shadowOpacity, Tokens.shadowOpacity * (0.35 + 0.65 * m.tintAlpha), 1e-9, "lighter on a clearer surface, as before");
+        const fx = shaderOf(m);
+        verify(fx !== null);
+        compare(fx.b, row.blur);
+        compare(fx.width, m.width + 2 * m.shadowMargin);
+        fuzzyCompare(Qt.color(fx.color).a, m.shadowOpacity, 0.005);
+        compare(fx.shadowCentre.y, m.shadowMargin + row.drop + m.height / 2);
     }
 }

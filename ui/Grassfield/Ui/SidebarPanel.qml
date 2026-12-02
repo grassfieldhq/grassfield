@@ -1,47 +1,46 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Window
 
-// The floating sidebar panel of an app window (macOS 26 System Settings and Finder; ADR-0024, amendment 2026-11-03): an
-// inset rounded panel in the sidebar fill, lit by a white rim and lifted by a soft shadow, with the window behind it in the
-// gutters. The host places it: `anchors.fill: slot; anchors.leftMargin / topMargin / bottomMargin:
-// Tokens.windowSidebarPanelInset`, the content area running straight on from its right edge, and gives the slot a z above the
-// content so the shadow falls on it. An app window is opaque, so the fill is opaque and the shadow a plain drop shadow:
-// there is nothing behind the panel to blur, and nothing here fakes it.
+// The sidebar of an app window, edge to edge in Highland Mist (cahier des charges § 6.3: "les barres latérales bord à bord en
+// Brume"; docs/design-system.md sections 4.3, 12.1 and 12.9). The host fills its sidebar slot with it, from the window's left,
+// top and bottom edges to the content (`anchors.fill: slot`); the window's own rounded corners clip it, so it has no radius,
+// no rim of its own and no shadow. Its ground is `sidebarFill`, the sidebar class's density of the Mist tint over the window's
+// paper: an app window is opaque (no blur region is asked for an app window), so the sidebar is the Mist of the sidebar class
+// without blur, its tint, grain and matt edge kept (the Reduced profile of the cahier des charges § 5.2). The grain shows at
+// the Mist levels (not under Reduce Transparency or Increase Contrast); the matt edge runs down its content side, doubled by
+// Increase Contrast, which also draws the control outline of every shared control there.
 Rectangle {
     id: root
 
     // The window's own ratio (what its surface is drawn at), the screen's where there is no window yet: on a fractional-scale
     // surface the two can differ.
     readonly property real pixelRatio: Math.max(1, root.Window.window ? root.Window.window.devicePixelRatio : Screen.devicePixelRatio)
-    // The rim, a whole number of device pixels (1 pt: 1 px at 1.25), so it never splits between two pixels.
-    readonly property real rimWidth: Math.max(1, Math.round(Tokens.windowSidebarPanelRimWidth * root.pixelRatio)) / root.pixelRatio
+    // The side the content lies on: the matt edge runs down it ("right" for a sidebar on the window's left).
+    property string contentSide: "right"
 
-    // A circle concentric with the window's corner (16.7 pt circle-equivalent less the inset, ADR-0024 note 2026-11-04), on
-    // whole device pixels as the inset is: 11 px at 1.25 (8.8 pt), so the panel's curve runs parallel to the window's.
-    radius: Math.round(Tokens.windowSidebarPanelRadius * root.pixelRatio) / root.pixelRatio
     color: Appearance.colors.sidebarFill
 
-    // Under the panel (z -1), reaching the content beside it.
-    RectangularShadow {
+    // The Mist of the sidebar class over the sidebar's own ground: its tint is the same colour, so it adds only the grain fixed to
+    // the screen (no dew rim: the window's top edge carries the horizon line of the key window, R-4.1.8).
+    Material {
+        id: mist
+        objectName: "sidebarMist"
         anchors.fill: parent
-        z: -1
-        radius: root.radius
-        blur: Tokens.windowSidebarPanelShadowBlur
-        offset: Qt.vector2d(0, Tokens.windowSidebarPanelShadowOffsetY)
-        color: Appearance.withAlpha(Appearance.colors.shadow, Appearance.dark ? Tokens.windowSidebarPanelShadowOpacityDark : Tokens.windowSidebarPanelShadowOpacity)
+        mistClass: "sidebar"
+        tintColor: root.color
+        radius: 0
+        shadowEnabled: false
+        highlightEnabled: false
+        borderEnabled: false
     }
 
-    // The rim lies inside the panel's bounds, its far edges snapped down to whole device pixels. Increase Contrast: the
-    // control outline of every shared control instead.
+    // The matt edge on the content side, one device pixel (Increase Contrast: the control outline of every shared control).
     Rectangle {
-        objectName: "panelRim"
-        width: Math.floor(root.width * root.pixelRatio) / root.pixelRatio
-        height: Math.floor(root.height * root.pixelRatio) / root.pixelRatio
-        radius: root.radius
-        color: "transparent"
-        border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : root.rimWidth
-        border.color: Appearance.increaseContrast ? Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
-            : Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.windowSidebarPanelRimOpacityDark : Tokens.windowSidebarPanelRimOpacity)
+        objectName: "sidebarEdge"
+        x: root.contentSide === "right" ? root.width - width : 0
+        width: Appearance.increaseContrast ? Tokens.controlBorderWidth : mist.hairline
+        height: root.height
+        color: Appearance.increaseContrast ? Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+            : Appearance.withAlpha(mist.mistEdgeColor, mist.mistEdgeOpacity)
     }
 }

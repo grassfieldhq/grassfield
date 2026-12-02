@@ -106,10 +106,12 @@ FocusScope {
         event.accepted = true;
     }
 
-    // Menu glass, as the popover (the overlay blurs a popup at the menu radius).
+    // A popover of window thumbnails: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7; the
+    // overlay blurs a popup at the menu radius).
     Material {
         anchors.fill: parent
-        glassClass: "menu"
+        mistClass: "panel"
+        elevation: "menu"
         radius: Tokens.radiusMenu
     }
 

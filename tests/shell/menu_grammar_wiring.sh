@@ -7,8 +7,8 @@
 #    tiling popover's sections, which were 13 pt (docs/specs/tiling.md asks for the menu header style);
 #  * the sound menu's rows sit a row tall with no gap between them, and one highlight shows: the pointer moving onto a
 #    device row gives it the focus, so a focused row and a hovered one are never both lit;
-#  * the tiling popover's rows and glyphs take the menus' selection with the label or glyph white on it (the spec's "accent
-#    fill with white glyphs"), not a neutral tint;
+#  * the tiling popover's rows and glyphs take the menus' highlight, the accent with the label or glyph in the accent's text
+#    (docs/design-system.md section 12.6, ADR-0068 lot 4; it was the selection pair before), not a neutral tint;
 #  * the stack's list is a menu: a row's icon at the inset in the menus' icon size, its label after the icon and its gap,
 #    and no extra half row before the separator band of the Open in Files row.
 set -uo pipefail
@@ -41,9 +41,10 @@ check bash -c 'grep -q "deviceRow.pointerFocus = true;" "$0" \
 desc="the tiling popover's section titles are MenuHeader (its glyph sections and Layouts), none hand-drawn"
 check bash -c 'test "$(grep -c "MenuHeader {" "$0")" -eq 2 && ! grep -q "typographyMenuBoldWeight" "$0"' shell/overlay/TilingPopover.qml
 
-desc="the tiling popover's rows and glyphs take the menus' selection, white on it, not a neutral tint"
-check bash -c 'test "$(grep -c "color: Appearance.colors.selection$" "$0")" -eq 2 \
-  && test "$(grep -c "highlighted ? Appearance.colors.selectionText : Appearance.colors.text" "$0")" -eq 2 \
+desc="the tiling popover's rows and glyphs take the menus' highlight, the accent with the accent's text, not a neutral tint"
+check bash -c 'test "$(grep -c "color: Appearance.colors.accent$" "$0")" -eq 2 \
+  && test "$(grep -c "highlighted ? Appearance.colors.accentText : Appearance.colors.text" "$0")" -eq 2 \
+  && ! grep -q "Appearance.colors.selection" "$0" \
   && ! grep -q "withAlpha(Appearance.colors.text, Tokens.materialHoverOpacity)" "$0"' shell/overlay/TilingPopover.qml
 
 desc="the stack's list rows: the icon in the menus' icon size, the label after it and its gap (MenuItem's)"

@@ -1570,7 +1570,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   Overview, Apps, Search and the app switcher (ExclusiveSurfaces) and an open menu; the key focus returns to the window that
   had it when it closes. It never opens while the session is locked (`SessionState.refuses("capture")`) and closes when the
   session locks.
-- SC7 Layout (macOS 27): a floating bar of the macOS 26 glass (the menus' class, `capture.toolbarHeight` 48 with round ends,
+- SC7 Layout (macOS 27): a floating bar of Highland Mist (the panel class, ADR-0068 lot 4; `capture.toolbarHeight` 48 with round ends,
   `capture.toolbarPadding` 8 inside), centred `capture.toolbarBottomGap` above the Dock's band (or the display's bottom edge):
   Close (`xmark-circle-fill`: a grey filled disc, the secondary text colour, with the cross knocked out) | Capture Entire
   Screen, Capture Selected Window, Capture Selected Portion | Record Entire Screen, Record Selected Portion | Options and its
@@ -1645,7 +1645,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   defaults (a key twice in one object, an integer beyond 2^53, an integer-like key: `JsonSafety.js`) reads as the defaults in
   the helper too (`settings_group`), so the keys and the toolbar never disagree on Save to.
 - SC12 Timer: after the choice (the window clicked, the area dragged), the helper counts down; the shell shows the seconds
-  left on a glass plate (`capture.countdownSize`, the menus' class, `grassfield-capture-countdown`, no keyboard, clicks pass
+  left on a plate of Mist (`capture.countdownSize`, the panel class of the OSD, ADR-0068 lot 4, `grassfield-capture-countdown`, no keyboard, clicks pass
   through) centred on what will be captured, and drops it when the time is up; the picture or the recording waits half a
   second more, so the plate is in none (Hyprland draws the plate's layer without a fade, `windows.lua`). Ctrl-Super-Esc or
   the session locking cancels a countdown: nothing is captured.

@@ -296,11 +296,11 @@ Scope {
                         }
                     }
 
-                    // App icon badge at the bottom-left corner (frosted: the layer rule of the namespace blurs it).
+                    // App icon badge at the bottom-left corner (Mist: the layer rule of the namespace blurs it).
                     Material {
                         id: badge
-                        // A glyph on a disk: the controls' class (ADR-0039 step 22).
-                        glassClass: "controls"
+                        // A glyph on a disk: the panel class (docs/design-system.md section 4.3).
+                        mistClass: "panel"
                         x: Tokens.stagesBadgeInset
                         y: parent.height - height - Tokens.stagesBadgeInset
                         width: Tokens.stagesBadgeSize
@@ -357,7 +357,7 @@ Scope {
                 readonly property var apps: Layout.appIds(StagesState.stageAtSlot(win.monitorState, win.dragSlot), a => StagesLink.appIdOf(a, Compositor.topologyRevision))
                 readonly property var entry: apps.length > 0 ? Apps.lookup(apps[0]) : null
 
-                glassClass: "controls"
+                mistClass: "panel"
                 visible: win.dragSlot >= 0
                 x: win.dragPoint.x - width / 2
                 y: win.dragPoint.y - height / 2

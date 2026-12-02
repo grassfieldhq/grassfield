@@ -214,12 +214,12 @@ PanelWindow {
                 win.controller.act(Thumbs.clickAction(win.card), win.cardId);
         }
 
-        // The shadow of the picture (outside its shape), and the glass of a Capture Text card (a text surface: the menus' class). The
-        // picture covers it: its rim is drawn over the picture below.
+        // The shadow of the picture (outside its shape), and the Mist of a Capture Text card: a floating card, the panel class
+        // (docs/design-system.md section 4.3). The picture covers it: its edge is drawn over the picture below.
         Material {
             id: material
 
-            glassClass: "menu"
+            mistClass: "panel"
             anchors.fill: parent
             radius: Tokens.captureThumbnailRadius
             highlightEnabled: win.isText
@@ -282,25 +282,15 @@ PanelWindow {
             layer.enabled: true
         }
 
-        // The picture's rim, one device pixel wide at every scale (ADR-0024): the dark edge on its outline and the light specular
-        // line just inside it, over the picture.
+        // The picture's edge, one device pixel wide at every scale: Mist's matt edge over the picture (docs/design-system.md
+        // section 4.1), never a specular line (cahier des charges R-4.4.1).
         Rectangle {
             visible: !win.isText
             anchors.fill: parent
             radius: Tokens.captureThumbnailRadius
             color: "transparent"
             border.width: material.hairline
-            border.color: Appearance.withAlpha(material.borderColor, material.borderOpacity)
-        }
-
-        Rectangle {
-            visible: !win.isText
-            anchors.fill: parent
-            anchors.margins: material.hairline
-            radius: Math.max(0, Tokens.captureThumbnailRadius - material.hairline)
-            color: "transparent"
-            border.width: material.hairline
-            border.color: Appearance.withAlpha(Appearance.colors.materialHighlight, material.highlightOpacity / 2)
+            border.color: Appearance.withAlpha(material.mistEdgeColor, material.mistEdgeOpacity)
         }
 
         // Measures the recognised text the way the card shows it (it wraps by words, so only a Text knows the lines): the lines it
@@ -483,7 +473,7 @@ PanelWindow {
             height: width
 
             Material {
-                glassClass: "menu"
+                mistClass: "panel"
                 anchors.fill: parent
                 radius: height / 2
             }
@@ -512,7 +502,7 @@ PanelWindow {
             y: Tokens.captureThumbnailInset
 
             Material {
-                glassClass: "menu"
+                mistClass: "panel"
                 anchors.fill: parent
                 radius: height / 2
             }

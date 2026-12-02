@@ -162,9 +162,9 @@ Variants {
                 acceptedButtons: Qt.AllButtons
             }
 
-            // The app's name under the selection: a text surface, the menus' class (ADR-0039 step 22).
+            // The switcher's panel, the app's name under the selection: the panel class (docs/design-system.md section 4.3).
             Material {
-                glassClass: "menu"
+                mistClass: "panel"
                 anchors.fill: parent
                 radius: Tokens.switcherPanelRadius
             }

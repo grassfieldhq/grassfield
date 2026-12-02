@@ -195,65 +195,93 @@ QtObject {
         return Tokens.materialTintAlphaClamp + (Tokens.materialTintAlphaMin - Tokens.materialTintAlphaClamp) * (x - until) / (1 - until);
     }
 
-    // Highland Mist (cahier des charges § 5.2, docs/design-system.md section 4; ADR-0068 lot 1 prototypes it on one surface, lot 4
-    // moves every surface). The level of Settings > Appearance > Material: "mist" (the default) or "light" (Light Mist, the class
-    // densities x mist.levelLightScale); Opaque is the transparency at 0, Reduce Transparency included.
+    // Highland Mist (cahier des charges § 5.2, R-4.4.1, R-5.2.1; docs/design-system.md section 4; ADR-0068): the only translucent
+    // material; every surface of the shell and of Grassfield.Ui is Mist since lot 4 (Material.mistClass). The level of
+    // Settings > Appearance > Material: "mist" (the default) or "light" (Light Mist, the class densities x mist.levelLightScale);
+    // Opaque is the transparency at 0, Reduce Transparency included.
     property string mistLevel: "mist"
-    // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and the glass class whose
-    // adaptive alpha keeps text legible over the backdrop under it ("" for a class that carries no text over the backdrop).
+    // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and whether the class carries
+    // text over its backdrop (`legible`): its tint is then never under the legibility floor (mistFloor). The Dock's shelf and
+    // veil carry none; the lock is drawn by shell/security, which keeps its own look until lot 6 (R12).
     readonly property var mistClasses: ({
-            bar: {alpha: [Tokens.mistClassBarLight, Tokens.mistClassBarDark], legibility: "menu"},
-            dock: {alpha: [Tokens.mistClassDockLight, Tokens.mistClassDockDark], legibility: ""},
-            sidebar: {alpha: [Tokens.mistClassSidebarLight, Tokens.mistClassSidebarDark], legibility: "apps"},
-            panel: {alpha: [Tokens.mistClassPanelLight, Tokens.mistClassPanelDark], legibility: "controls"},
-            menu: {alpha: [Tokens.mistClassMenuLight, Tokens.mistClassMenuDark], legibility: "menu"},
-            notification: {alpha: [Tokens.mistClassNotificationLight, Tokens.mistClassNotificationDark], legibility: "notification"},
-            overlay: {alpha: [Tokens.mistClassOverlayLight, Tokens.mistClassOverlayDark], legibility: "apps"},
-            lock: {alpha: [Tokens.mistClassLockLight, Tokens.mistClassLockDark], legibility: ""}
+            bar: {alpha: [Tokens.mistClassBarLight, Tokens.mistClassBarDark], legible: true},
+            dock: {alpha: [Tokens.mistClassDockLight, Tokens.mistClassDockDark], legible: false},
+            sidebar: {alpha: [Tokens.mistClassSidebarLight, Tokens.mistClassSidebarDark], legible: true},
+            panel: {alpha: [Tokens.mistClassPanelLight, Tokens.mistClassPanelDark], legible: true},
+            menu: {alpha: [Tokens.mistClassMenuLight, Tokens.mistClassMenuDark], legible: true},
+            notification: {alpha: [Tokens.mistClassNotificationLight, Tokens.mistClassNotificationDark], legible: true},
+            overlay: {alpha: [Tokens.mistClassOverlayLight, Tokens.mistClassOverlayDark], legible: true},
+            lock: {alpha: [Tokens.mistClassLockLight, Tokens.mistClassLockDark], legible: false}
         })
 
-    // The tint alpha of a Mist surface of `mistClass` at transparency `t`: Opaque (mist.levelOpaque) at 0; else the class density
-    // at the level, moved by the transparency slider as the glass is (the default transparency gives the class value), never
-    // under the alpha that keeps the class's text legible over the backdrop under `rect` (the Mist tint is the material tint, so
-    // the glass's adaptive alpha applies), raised by mist.contrastBoost with Increase Contrast; never over Opaque.
-    function mistAlpha(mistClass: string, t: real, screenName: string, rect: var): real {
+    // What lies behind the surfaces, as the shell measured it (design system section 4.3: the adaptive tint from the wallpaper
+    // luminance keeps working on the class values): {output name: {lumMin, lumMax, grid}} for an output that shows the bare
+    // desktop (no window on its active workspace) over a wallpaper of known luminance; `grid` (optional, GlassTint.gridRange)
+    // narrows the range to what lies under one surface. On any other output the backdrop is unknown: the worst case.
+    property var backdrops: ({})
+
+    // The backdrop under `rect` (output px; optional) on an output: {lumMin, lumMax}, or null when the shell does not know it.
+    function backdropUnder(screenName: string, rect: var): var {
+        const known = backdrops[screenName] ?? null;
+        if (!known)
+            return null;
+        const under = known.grid ? GlassTint.gridRange(known.grid, rect, Tokens.mistBackdropPad) : null;
+        return under ?? known;
+    }
+
+    // The density of `mistClass` at the level, moved by the transparency slider (the default transparency gives the class value;
+    // more transparency, a lighter tint). `darkTint`: the class value of the dark tint (the appearance's, or the tone of a host
+    // that adapts it: the menu bar's band).
+    function mistDensity(mistClass: string, t: real, darkTint: bool): real {
+        const entry = mistClasses[mistClass] ?? mistClasses.panel;
+        const scale = mistLevel === "light" ? Tokens.mistLevelLightScale : Tokens.mistLevelMistScale;
+        return entry.alpha[darkTint ? 1 : 0] * scale * tintAlpha(t) / tintAlpha(Tokens.materialDefaultTransparency);
+    }
+
+    // The legibility floor over `backdrop` ({lumMin, lumMax}; null: the worst case, black to white): the smallest tint alpha that
+    // keeps the appearance's text and secondary text at 4.5:1 there (plus mist.contrastMargin over a measured backdrop), bare and
+    // under the fill of a row or a tile (GlassTint.legibleFloor). A2 on every level (cahier des charges § 5.2 "Contraste").
+    function mistFloor(backdrop: var): real {
+        return GlassTint.legibleFloor(backdrop, colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.mistContrastMargin);
+    }
+
+    // The tint alpha of `mistClass` at transparency `t` over `backdrop` (null: unknown), before Increase Contrast: Opaque
+    // (mist.levelOpaque) at 0; else the class density, never under the floor for a class with text, never over Opaque.
+    function mistTint(mistClass: string, t: real, backdrop: var): real {
         if (t <= 0)
             return Tokens.mistLevelOpaque;
         const entry = mistClasses[mistClass] ?? mistClasses.panel;
-        const scale = mistLevel === "light" ? Tokens.mistLevelLightScale : Tokens.mistLevelMistScale;
-        const slider = tintAlpha(t) / tintAlpha(Tokens.materialDefaultTransparency);
-        let a = entry.alpha[dark ? 1 : 0] * scale * slider;
-        if (entry.legibility !== "")
-            a = Math.max(a, glassAlpha(entry.legibility, t, screenName, rect));
-        if (increaseContrast)
-            a += Tokens.mistContrastBoost;
-        return Math.min(Tokens.mistLevelOpaque, a);
+        const a = mistDensity(mistClass, t, dark);
+        return Math.min(Tokens.mistLevelOpaque, entry.legible ? Math.max(a, mistFloor(backdrop)) : a);
     }
 
-    // Adaptive glass (ADR-0024 section 2, G-1 to G-3): {output name: {lumMin, lumMax, grid}} for an output that shows the bare
-    // desktop (no window on its active workspace) over a wallpaper of known luminance, fed by the shell; `grid` (optional,
-    // GlassTint.gridRange) narrows the range to what lies under one surface. On any other output the backdrop is unknown and a
-    // class takes the worst case.
-    property var backdrops: ({})
-    readonly property var glassTargets: ({menu: Tokens.glassMenu, notification: Tokens.glassNotification, controls: Tokens.glassControls, apps: Tokens.glassApps, gallery: Tokens.glassGallery, widgets: Tokens.glassWidgets})
-
-    // Tint alpha of a glass class at transparency t on an output (GlassTint.alpha): the class target at the default slider,
-    // raised to keep the text and secondary text of the appearance at 4.5:1 over that output's backdrop, or over the part of it
-    // under `rect` (output px; optional) when the output's luminance grid is known.
-    function glassAlpha(glassClass: string, t: real, screenName: string, rect: var): real {
-        const known = backdrops[screenName] ?? null;
-        const under = known && known.grid ? GlassTint.gridRange(known.grid, rect, Tokens.glassBackdropPad) : null;
-        return glassAlphaOver(glassClass, t, under ?? known);
+    // What a Mist surface draws for a tint alpha `a` at transparency `t`: Opaque at 0 (Reduce Transparency), else `a` raised by
+    // mist.contrastBoost with Increase Contrast, the raise never over Opaque. A host that gives its own alpha
+    // (Material.tintAlphaOverride: the menu bar's band) gets this; its alpha itself is never lowered (a band that needs more than
+    // Opaque to keep its text legible keeps it: A2 first).
+    function mistRaised(a: real, t: real): real {
+        if (t <= 0)
+            return Tokens.mistLevelOpaque;
+        return increaseContrast ? Math.max(a, Math.min(Tokens.mistLevelOpaque, a + Tokens.mistContrastBoost)) : a;
     }
 
-    // The effective relative luminance of a nearly clear glass of `alpha` over the backdrop under `rect` (output px) on an output: its tint over the middle of the luminance range the shell
-    // measured there (the same grid as glassAlpha), or -1 when the output's backdrop is unknown (a window below, a video): the caller then follows the system appearance (IconModes.surfaceLuma).
+    // The tint alpha a Mist surface of `mistClass` draws at transparency `t` over the backdrop under `rect` (output px) on an
+    // output (Material.tintAlpha): mistTint raised by Increase Contrast.
+    function mistAlpha(mistClass: string, t: real, screenName: string, rect: var): real {
+        return mistRaised(mistTint(mistClass, t, backdropUnder(screenName, rect)), t);
+    }
+
+    // The tint alpha of a small piece of Mist with no blur under it (a close capsule over a card's corner) whose own alpha is `a`:
+    // Opaque when the Mist is (Reduce Transparency, or the slider at opaque), raised by Increase Contrast.
+    function fixedMistAlpha(a: real): real {
+        return mistRaised(a, effectiveTransparency);
+    }
+
+    // The effective relative luminance of a nearly clear surface of `alpha` over the backdrop under `rect` (output px) on an output: its tint over the middle of the luminance
+    // range the shell measured there (backdropUnder), or -1 when the output's backdrop is unknown (a window below, a video): the caller then follows the system appearance (IconModes.surfaceLuma).
     function surfaceLuma(screenName: string, rect: var, alpha: real): real {
-        const known = backdrops[screenName] ?? null;
-        if (!known)
-            return -1;
-        const under = known.grid ? GlassTint.gridRange(known.grid, rect, Tokens.glassBackdropPad) : null;
-        return surfaceLumaOver(under ?? known, alpha);
+        const under = backdropUnder(screenName, rect);
+        return under ? surfaceLumaOver(under, alpha) : -1;
     }
 
     // The same over a luminance range the caller already has ({lumMin, lumMax}, e.g. Backdrop.wallpaperUnder for a surface that always lies on the wallpaper); -1 for null.
@@ -267,45 +295,21 @@ QtObject {
         return IconModes.surfaceLuma((range.lumMin + range.lumMax) / 2, tintLuma, alpha);
     }
 
-    // The tint alpha a Material draws when a host fixes it (tintAlphaOverride, the Dock's shelf): the override while the surface is not opaque, the slider's own alpha otherwise
-    // (Reduce Transparency: opaque), then frosted by Increase Contrast (Material.baseTintAlpha and tintAlpha, for a glass class of ""). `transparency`: Appearance.effectiveTransparency.
-    function fixedTintAlpha(override: real, transparency: real): real {
-        return frosted(override >= 0 && transparency > 0 ? override : tintAlpha(transparency));
-    }
-
-    // Increase Contrast frosts every glass surface (ADR-0024 G-8): a tint alpha raised to glass.contrastFrost.
-    function frosted(a: real): real {
-        return increaseContrast ? Math.max(Tokens.glassContrastFrost, a) : a;
-    }
-
-    // The tint alpha of a small glass piece with no blur under it (a close capsule over a card's corner): its own alpha,
-    // opaque when the glass is (Reduce Transparency, or the slider at opaque), frosted by Increase Contrast (ADR-0039 step 22).
-    function fixedGlassAlpha(a: real): real {
-        return effectiveTransparency <= 0 ? 1 : frosted(a);
-    }
-
-    // The same over a backdrop range the host knows ({lumMin, lumMax}; null = the worst case, black to white).
-    function glassAlphaOver(glassClass: string, t: real, backdrop: var): real {
-        const target = glassTargets[glassClass];
-        if (target === undefined)
-            return tintAlpha(t);
-        return GlassTint.alpha(target, t, Tokens.materialDefaultTransparency, backdrop, colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.glassContrastMargin);
-    }
-
-    // Adaptive tone of a glass band over a backdrop range the host measured (ADR-0024 point 3, the menu bar: macOS 26's glass
-    // follows what lies behind it, not the system appearance). `darkGlass` is the host's choice of tone (the bar's own: the text
-    // tone with the better worst case over the strip, BarTone): dark glass with light text, or light glass with dark text;
-    // the alpha is the class tint raised to what keeps that text legible over the range in every state of the bar (rest,
-    // the open title's capsule, dimmed). The bar carries primary text and glyphs only, so only the primary text is judged. Returns {dark, alpha, colors}; Reduce Transparency (t <= 0)
-    // and an unknown range keep the appearance's own colours and the standard glass alpha.
-    function glassBand(glassClass: string, t: real, backdrop: var, darkGlass: bool): var {
-        const target = glassTargets[glassClass];
-        if (t <= 0 || !backdrop || target === undefined)
-            return {dark: dark, alpha: glassAlphaOver(glassClass, t, backdrop), colors: colors};
-        const palette = darkGlass ? darkColors : lightColors;
-        // The states the band can show (GlassTint.bandAlpha): at rest, under the open title's capsule at its real fill, dimmed.
-        const alpha = GlassTint.bandAlpha(target, t, Tokens.materialDefaultTransparency, backdrop, palette.materialTint, palette.text, palette.hover, Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor, Tokens.menubarInactiveOpacity, 4.5, 3, Tokens.glassContrastMargin);
-        return {dark: darkGlass, alpha: alpha, colors: palette};
+    // The menu bar's band over a strip whose luminance range the host measured (cahier des charges § 6.1: the band adapts to the
+    // wallpaper, in the Mist bar class). `darkTone` is the host's choice of tone (the bar's own: the text tone with the better worst
+    // case over the strip, BarTone): the dark Mist with light text, or the light Mist with dark text; the alpha is the bar class
+    // density of that tint, raised to what keeps that text legible over the range in every state of the bar (rest, the open
+    // title's capsule, dimmed; GlassTint.bandAlpha). The bar carries primary text and glyphs only, so only the primary text is
+    // judged. Returns {dark, alpha, colors}, alpha before Increase Contrast (Material raises it), above Opaque (up to 1) only where
+    // nothing under it keeps the text legible (the tone the bar does not choose over that strip); Reduce Transparency (t <= 0) and
+    // an unknown range keep the appearance's own colours and the bar class's own tint.
+    function mistBand(t: real, backdrop: var, darkTone: bool): var {
+        if (t <= 0 || !backdrop)
+            return {dark: dark, alpha: mistTint("bar", t, backdrop), colors: colors};
+        const palette = darkTone ? darkColors : lightColors;
+        const least = Math.min(Tokens.mistLevelOpaque, mistDensity("bar", t, darkTone));
+        const alpha = GlassTint.bandAlpha(least, backdrop, palette.materialTint, palette.text, palette.hover, Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor, Tokens.menubarInactiveOpacity, 4.5, 3, Tokens.mistContrastMargin);
+        return {dark: darkTone, alpha: alpha, colors: palette};
     }
 
     // The foreground of the menu bar, {text, hover}: over the band the band's own palette (its tone), or the appearance's when
@@ -320,11 +324,26 @@ QtObject {
     }
 
     // The menu bar's band for the strip under it, or null when there is none to judge it on: no range (the artwork, a colour, a
-    // bar that overlaps windows or a full-screen window) or Reduce Transparency (the appearance's own opaque material).
-    function barBand(range: var, darkGlass: bool): var {
+    // bar that overlaps windows or a full-screen window) or Reduce Transparency (the appearance's own Opaque Mist).
+    function barBand(range: var, darkTone: bool): var {
         if (!range || effectiveTransparency <= 0)
             return null;
-        return glassBand("menu", effectiveTransparency, range, darkGlass);
+        return mistBand(effectiveTransparency, range, darkTone);
+    }
+
+    // Lot 6 (R12): the glass that shell/security still draws until its security review (a Material with no Mist class: the
+    // authorization and keyring sheets, their notices, the safe mode card). Nothing else may use it
+    // (tests/unit/tst_glassclasses.qml). Its tint: the one material tint (tintAlpha), or for the safe mode card's "menu" class
+    // glass.menu raised to the legibility floor (GlassTint.alpha). It goes in lot 6 with glass.menu and glass.contrastFrost.
+    function glassAlpha(glassClass: string, t: real, screenName: string, rect: var): real {
+        if (glassClass !== "menu")
+            return tintAlpha(t);
+        return GlassTint.alpha(Tokens.glassMenu, t, Tokens.materialDefaultTransparency, backdropUnder(screenName, rect), colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.mistContrastMargin);
+    }
+
+    // Lot 6, the same glass: Increase Contrast frosts it, a tint alpha raised to glass.contrastFrost.
+    function frosted(a: real): real {
+        return increaseContrast ? Math.max(Tokens.glassContrastFrost, a) : a;
     }
 
     // Compositor blur follows the transparency (GF-125, docs/specs/ui.md "Material blur"): Hyprland carries one blur size and

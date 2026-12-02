@@ -275,6 +275,11 @@ candidates continue on the beta channel meanwhile (rc10 onward).
 4. Proportions and Mist on every surface: shadows, menus, sidebars, toolbars, fontconfig aliases removed, Hyprland shadow
    values. The radii keep macOS 27's values; the `radius.*` sources are rewritten to cite Q-14, and the values still marked
    "estimate" are confirmed on captures.
+   **Built** (2026-12-02): Mist on every surface but the security process's (lot 6, R12), with shadows by elevation; the
+   glass retired but for those surfaces; sidebars edge to edge; menus with the accent highlight; no Apple font alias;
+   window shadows on the Grassfield scale; symbols on the 24-unit grid. Open: the Mist level control in Settings, the
+   blur strengths, the 1 px window edge and dark shadows, Omarchy's own aliases (owner), the `radius.*` sources still
+   citing measurements. Not verified: anything on a compositor.
 5. Nameable workspaces and Overview; Stages renamed Plateaux / Plateaus and restaged; Search and the Apps panel.
 6. The "pousse" and fold motions, sounds, Quick Settings, Le Fil, the lexicon in the translation files, Quoi de neuf, the
    lock screen (security review, R12).

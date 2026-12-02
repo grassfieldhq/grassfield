@@ -114,6 +114,22 @@ Properties added to a public type (not machine-checked: the block above tracks t
   out in a shelf it does not draw (ADR-0068 lot 3, cahier des charges R-4.2.6). Material's edge is named `materialEdge`.
   Existing users unchanged. Tests: `tests/shell/dock_forms.sh`, `tests/unit/tst_mist.qml`.
 
+- 2026-12-02 Highland Mist on every surface, the glass retired (ADR-0068 lot 4; cahier des charges R-4.4.1, R-5.2.1; docs/specs/ui.md
+  "Highland Mist"). `Material`: every surface names its `mistClass`; added `elevation` ("menu", "alert", "notification" or "",
+  default by class: docs/design-system.md section 7), `shadowBlur`, `shadowOffsetY`, `shadowOpacity`; `tintAlphaOverride` now
+  applies to Mist (raised by Increase Contrast, Opaque under Reduce Transparency: the menu bar's band); `highlightEnabled` is the
+  dew rim; removed `highlightOpacity`, `borderOpacity`, `borderColor` and `baseTintAlpha` (the glass's; the only outside reader,
+  the capture thumbnail, takes `mistEdgeColor` and `mistEdgeOpacity`). `glassClass` and a Material with no class stay only for
+  shell/security's glass until its security review (lot 6, R12). `Appearance`: added `backdropUnder()`, `mistDensity()`,
+  `mistFloor()`, `mistTint()`, `mistRaised()`, `fixedMistAlpha()`, `mistBand()`; `mistClasses` entries carry `legible` instead of
+  a glass class; `barBand()` returns the Mist band; removed `glassTargets`, `glassAlphaOver()`, `glassBand()`, `fixedGlassAlpha()`,
+  `fixedTintAlpha()`; `glassAlpha()` and `frosted()` stay for lot 6 only. `GlassTint`: added `legibleFloor()`; `bandAlpha()` takes
+  the least alpha (the bar class's density) instead of a glass target and slider; `targetAlpha()` and `alpha()` stay for lot 6
+  only. `MenuItem`: the highlight is the accent with `accentText` (section 12.6). `SidebarPanel`: the sidebar edge to edge in Mist
+  (the host fills its slot; added `contentSide`; no corner, rim or shadow). Users in shell/, apps/ and ui/ moved in the same change.
+  Tests: `tests/unit/tst_glassclasses.qml`, `tst_glasstint.qml`, `tst_mist.qml`, `tst_materialshadow.qml`, `tst_popupmenu.qml`,
+  `tst_previewviewer.qml`, `tst_filessidebar.qml`, `tests/visual/test_contrast_tokens.py`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
