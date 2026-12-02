@@ -153,8 +153,8 @@ Inter 4.1 (package `inter-font`): SIL OFL 1.1, "Copyright (c) 2016 The Inter Pro
 (https://github.com/rsms/inter)" (`/usr/share/licenses/inter-font/LICENSE.txt`); pacman says `OFL-1.1-RFN`.
 Referenced by family name, not bundled or modified. Noto Sans is the fallback family (OFL-1.1-no-RFN per pacman).
 The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) only names
-Inter and Inter Display; the `SF Pro*`, `-apple-system`, `BlinkMacSystemFont` and `.AppleSystemUIFont` entries are aliases that resolve to Inter, and
-no Apple font is used, shipped or required.
+Inter and Inter Display, for the generic names (`sans-serif`, `system-ui` and the system's own "UI" families); since lot 4
+of ADR-0068 (cahier des charges R-4.6.2) it aliases no Apple font name, and no Apple font is used, shipped or required.
 
 Fraunces (variable: opsz 9–144, wght 100–900, SOFT, WONK; ADR-0069): SIL OFL 1.1, "Copyright 2018 The Fraunces Project
 Authors (https://github.com/undercasetype/Fraunces)", no Reserved Font Name. Shipped unmodified in the Grassfield.Ui module as

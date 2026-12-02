@@ -143,3 +143,28 @@ The same test's other expectations no longer pin the fonts the system's own font
 aliases on older fontconfig releases, Noto on 2.18, DejaVu where ttf-dejavu is installed): Roboto ends on the system's
 sans-serif (Liberation Sans when Omarchy's 50-omarchy.conf is present), serif and monospace are never Inter, and the Arabic
 and emoji chains end on the system's font, which must cover the script or the character.
+
+## Amendment to ADR-0003 (fonts): no alias with another platform's font name (lot 4 of ADR-0068)
+
+Date: 2026-12-02
+
+Applies the cahier des charges R-4.6.2 and ADR-0068 (D-5, "fontconfig"). The session's `packaging/fontconfig/fonts.conf`
+loses its six family-name aliases (`-apple-system`, `BlinkMacSystemFont`, `SF Pro`, `SF Pro Text`, `.AppleSystemUIFont`
+to Inter, `SF Pro Display` to Inter Display). It keeps only the generic rules: Inter in place before `sans-serif`, `sans`,
+`Sans Serif` and `system-ui` (before the include), and before the `system-ui` that the system's "UI" families get (after it);
+Inter Display from 20 px for a request that leads with Inter. A family that is not installed, whatever its name, is
+resolved as the system's own configuration resolves it; a page or an app that lists `system-ui` or `sans-serif` after it
+gets Inter.
+
+`tests/shell/fontconfig_session.sh` checks it in both of its modes: the file names no family of another platform's system
+font (rules and comments); for fourteen such names the session's substituted family list (`fc-pattern -c`) and its font are
+the system's; `system-ui` and `sans-serif` are Inter, and a list that names those families and goes on to `system-ui` or
+`sans-serif` ends on Inter; a list with an installed family before its generic name (`Noto Sans`) keeps that family. Run
+against the former file (`GRASSFIELD_FONTCONF`), the checks fail on every former alias.
+
+Found on Omarchy 4: `omarchy-settings` installs `50-omarchy.conf` in `/etc/fonts/conf.d`, which itself puts Liberation Sans
+before `-apple-system` and `BlinkMacSystemFont` (`<alias>` `<prefer>`). The session includes the system's configuration, so
+those two names resolve to Liberation Sans, as in the Omarchy session (the test notes it); the other names reach the system's
+`sans-serif` fallback. A web page whose font list starts with one of those two names may therefore show Liberation Sans
+rather than going on to its `system-ui`; not verified in a browser. Overriding Omarchy's rule would need a session rule
+that names them, which R-4.6.2 rules out: left to the owner.

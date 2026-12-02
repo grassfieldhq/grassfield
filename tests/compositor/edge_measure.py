@@ -10,8 +10,8 @@
       Exit 0 when the device pixel x, y is that colour within 3 levels per channel (the wallpaper's crossfade is done).
   edge_measure.py report <out.txt> <out.svg> <range> <power> <alpha> <offset> <profile.json>...
       Compares each profile with Hyprland 0.56.2's shadow model at the given values (shadow.glsl: alpha * (1 - d / range)
-      ^ power outside the window box moved down by the offset, alpha inside it) and with the macOS 27 target below. Writes
-      key=value lines (out.txt) and a plot (out.svg).
+      ^ power outside the window box moved down by the offset, alpha inside it) and, for the record, with the box shadow of
+      docs/design-system.md section 7 at the same values (below). Writes key=value lines (out.txt) and a plot (out.svg).
   edge_measure.py corners <capture.ppm> <scale> <x> <y> <w> <h> <rounding> <power>
       The inner rim on the four corner arcs (the plugin's dark rim, ADR-0024 note 2026-11-03). x y w h: the window's frame
       (logical; with the plugin's titlebar on a third-party window), placed on device pixels as Hyprland places it
@@ -27,38 +27,26 @@
       The levels (mean of the three channels) of n device pixels from (x, y) down, as a JSON list: the rows round the
       titlebar's hairline and the client's top row.
 
-The macOS 27 target: the darkening outside the active window, measured on the 512 Pixels Golden Gate release captures
-(Settings General, Finder Home, Force Quit: window crops with the shadow in their alpha channel, 2 px per pt), the mean of
-the three, which agree within 0.005. Distances in pt from the window's edge to the device pixel's centre; the first entry is
-the contact edge (one device pixel, 0.5 pt: about black 0.2 over the shadow on every side). Apple's pixels are not in the
-repository, only these numbers (docs/audits/ui-finesse-2026-10-25/tools/webref-urls.txt).
+Section 7's box shadow (cahier des charges R-4.5.2; docs/design-system.md section 7, "0 24 60 at 28 %": offset, blur,
+opacity): the window's box moved down by the offset and blurred by a Gaussian of sigma = blur / 2, at that opacity. Hyprland
+draws its own falloff, not a Gaussian (config/hypr/grassfield/looknfeel.lua: range = blur, and render_power 4 holds as much
+shadow outside the window), so this reference is plotted and reported, never judged.
 """
 import json
 import math
 import sys
 
-MAC27_D = [0.25, 0.75, 1.25, 2.25, 3.25, 4.25, 6.25, 8.25, 10.25, 12.25, 16.25, 20.25, 24.25, 28.25, 32.25, 40.25, 48.25, 56.25]
-MAC27 = {
-    "side": [0.374, 0.213, 0.19, 0.182, 0.174, 0.167, 0.151, 0.137, 0.122, 0.108, 0.083, 0.062, 0.044, 0.031, 0.02, 0.009,
-             0.003, 0.0],
-    "top": [0.277, 0.093, 0.066, 0.062, 0.058, 0.051, 0.045, 0.038, 0.03, 0.025, 0.018, 0.009, 0.007, 0.003, 0.002, 0.0, 0.0,
-            0.0],
-    "bottom": [0.474, 0.339, 0.32, 0.313, 0.308, 0.302, 0.288, 0.275, 0.258, 0.244, 0.213, 0.183, 0.152, 0.123, 0.094, 0.052,
-               0.025, 0.011],
-}
 INSIDE, OUTSIDE = 8, 160
 
 
-def mac27(side, d):
-    """The macOS 27 darkening at d pt (linear between the measured distances; 0 beyond them)."""
-    xs, ys = MAC27_D, MAC27["side" if side in ("left", "right", "side") else side]
-    if d <= xs[0]:
-        return ys[0]
-    for i in range(1, len(xs)):
-        if d <= xs[i]:
-            t = (d - xs[i - 1]) / (xs[i] - xs[i - 1])
-            return ys[i - 1] + t * (ys[i] - ys[i - 1])
-    return 0.0
+def section7(side, d, blur, alpha, offset):
+    """Section 7's box shadow at d pt outside the window's edge (the straight part of a side): the box moved down by the
+    offset, under a Gaussian of sigma = blur / 2, at that opacity."""
+    if side == "bottom":
+        d -= offset
+    elif side == "top":
+        d += offset
+    return alpha * 0.5 * math.erfc(d / (blur / 2 * math.sqrt(2)))
 
 
 def model(side, d, rng, power, alpha, offset):
@@ -217,16 +205,14 @@ def report(args):
             # past the contact pixel: the shadow alone (ours: from the second device pixel, 0.8 pt at 1.25)
             shadow = [(d, v) for d, v in pts[1:] if d <= 60]
             dm = max(abs(v - model(side, d, rng, power, alpha, offset)) for d, v in shadow)
-            dmac = max(abs(v - mac27(side, d)) for d, v in shadow)
-            near = [abs(v - mac27(side, d)) for d, v in shadow if d <= 16]
+            ds7 = max(abs(v - section7(side, d, rng, alpha, offset)) for d, v in shadow)
             lines.append(f"{tag}.{side}.contact={pts[0][1]:.3f}")
             lines.append(f"{tag}.{side}.model_max_dev={dm:.3f}")
-            lines.append(f"{tag}.{side}.mac27_max_dev={dmac:.3f}")
-            lines.append(f"{tag}.{side}.mac27_max_dev_16pt={max(near):.3f}")
+            lines.append(f"{tag}.{side}.section7_max_dev={ds7:.3f}")
             for want in (1, 2, 4, 8, 10, 12, 16, 20, 24, 32, 40, 48):
                 d, v = min(shadow, key=lambda t: abs(t[0] - want))
                 lines.append(f"{tag}.{side}.at{want}pt={v:.3f} model={model(side, d, rng, power, alpha, offset):.3f} "
-                             f"mac27={mac27(side, d):.3f}")
+                             f"section7={section7(side, d, rng, alpha, offset):.3f}")
             curves.append((tag + " " + side, side, pts))
     with open(out_txt, "w") as f:
         f.write("\n".join(lines) + "\n")
@@ -234,7 +220,7 @@ def report(args):
 
 
 def write_svg(path, curves, params):
-    """One panel per side: measured curves, the model at the given values and the macOS 27 target."""
+    """One panel per side: measured curves, the model at the given values and section 7's box shadow at the same values."""
     W, H, M = 420, 300, 40
     panels = [("side", ("left", "right")), ("top", ("top",)), ("bottom", ("bottom",))]
     colours = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"]
@@ -256,8 +242,9 @@ def write_svg(path, curves, params):
         for d in (0, 8, 16, 24, 32, 40, 48, 56):
             gx, _ = xy(x0, d, 0)
             svg.append(f'<text x="{gx - 6}" y="{H - M + 14}">{d}</text>')
-        mac = " ".join("%.1f,%.1f" % xy(x0, d / 4, mac27(title, d / 4)) for d in range(0, 241))
-        svg.append(f'<polyline points="{mac}" fill="none" stroke="black" stroke-width="2.5"/>')
+        rng, _, alpha, offset = params
+        ref = " ".join("%.1f,%.1f" % xy(x0, d / 4, section7(title, d / 4, rng, alpha, offset)) for d in range(0, 241))
+        svg.append(f'<polyline points="{ref}" fill="none" stroke="black" stroke-width="2.5"/>')
         mod = " ".join("%.1f,%.1f" % xy(x0, d / 4, model(title if title != "side" else "left", d / 4, *params))
                        for d in range(1, 241))
         svg.append(f'<polyline points="{mod}" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5,3"/>')
@@ -272,8 +259,8 @@ def write_svg(path, curves, params):
             if i == 0 or side != "left":
                 legend.append((label, c))
     y = H + 10
-    svg.append(f'<text x="{M}" y="{y}">black: macOS 27 target; grey dashed: Hyprland model at range {params[0]:g}, power '
-               f'{params[1]:g}, alpha {params[2]:g}, offset {params[3]:g}</text>')
+    svg.append(f'<text x="{M}" y="{y}">black: section 7 box shadow (Gaussian, sigma = range / 2); grey dashed: Hyprland '
+               f'model at range {params[0]:g}, power {params[1]:g}, alpha {params[2]:g}, offset {params[3]:g}</text>')
     for j, (label, c) in enumerate(legend[:24]):
         lx, ly = M + (j % 4) * 290, y + 16 + (j // 4) * 14
         svg.append(f'<rect x="{lx}" y="{ly - 9}" width="10" height="10" fill="{c}"/><text x="{lx + 14}" y="{ly}">{label}</text>')

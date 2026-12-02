@@ -87,16 +87,30 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   arc at the join (radius 12 and 26, scale 1 and 2; the patch is drawn, the anti-aliased edge of the rounded surface
   still blends with what is behind it, cause not proven); a translucent window (foot at alpha 0.5) shows lighter
   corner squares and the curve (before F2a: dark squares).
-  Radius since ADR-0024 lot 2 (C-1): one radius for every window, 17 at rounding_power 2.6 since the note of 2026-11-04
-  (20 before; global `decoration.rounding` and the rules `gf-third-party-rounding` and `gf-client-chrome-info-rounding`),
-  replacing 26 for `org.grassfield.*` and 12 otherwise. Hyprland 0.56.2 draws `CWindow::rounding()` = rounding x
-  rounding_power / 2 (22.1 pt) times the scale, cut to whole device pixels (27 px at 1.25), at the power 2.6: measured
-  16.7 pt circle-equivalent at 45° on GF-REF at 1.25, macOS 27's 16.5–16.7. The bar's top corners, the tiling preview
-  and the rim (FR57) take that same int (core `windowCornerPx`): the bar rounded 32.5 px up to 33 before, a corner a
-  device pixel rounder than the window's edge; the window shadow is the macOS 27 fit (range 68, render_power 4, black 0.25,
-  offset 0 16), rendered as that model within 0.023 on GF-REF at 1.25; the window border is macOS 27's dark contact
-  pixel, pushed by the shell with the appearance (ADR-0024 note 2026-11-03; `tests/compositor/window_edge.sh`, with and
-  without the plugin: the edge and the shadow are not the plugin's). The dark appearance's light inner rim is the
+  Radius since ADR-0024 lot 2 (C-1), kept by the cahier des charges R-4.5.1 (owner decision Q-11): one radius for every
+  window, 17 at rounding_power 2.6 since the note of 2026-11-04 (20 before; global `decoration.rounding` and the rules
+  `gf-third-party-rounding` and `gf-client-chrome-info-rounding`), replacing 26 for `org.grassfield.*` and 12 otherwise.
+  Hyprland 0.56.2 draws `CWindow::rounding()` = rounding x rounding_power / 2 (22.1 pt) times the scale, cut to whole
+  device pixels (27 px at 1.25), at the power 2.6: measured 16.7 pt circle-equivalent at 45° on GF-REF at 1.25 (token
+  `radius.sheet`). The bar's top corners, the tiling preview and the rim (FR57) take that same int (core
+  `windowCornerPx`): the bar rounded 32.5 px up to 33 before, a corner a device pixel rounder than the window's edge.
+  The window shadow (lot 4 of ADR-0068; R-4.5.2, R-4.1.8; `docs/design-system.md` section 7, tokens `window.shadow*`) is
+  the active window's 0 24 60 at 28 %: `decoration.shadow` range 60 (`window.shadowActiveBlur`), offset 0 24
+  (`window.shadowActiveOffsetY`), black at alpha 71/255 (`window.shadowActiveOpacity`), render_power 4 (Hyprland's
+  falloff `(1 - d / range)^power` then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that
+  opacity: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
+  `color_inactive` at 41/255 (`window.shadowInactiveOpacity`). Before lot 4 it was a fit to measured captures (range 68,
+  render_power 4, black 0.25, offset 0 16). Known limits: Hyprland 0.56.2 holds one range and one offset for every
+  window (its only shadow window rule is `no_shadow`), so the inactive shadow keeps the active size and section 7's
+  inactive 0 10 28 is not drawn (a plugin-drawn shadow would be needed); the offset box draws an even band of the full
+  alpha for 24 pt under the window where section 7's Gaussian fades; and the config holds the light appearance's
+  opacities: nothing pushes the dark appearance's (`window.shadowActiveOpacityDark` 0.5,
+  `window.shadowInactiveOpacityDark` 0.35). `tst_windowshadow` holds the config to the tokens; nested,
+  `tests/compositor/window_edge.sh` checks the render against Hyprland's model at those values (within 0.03) and logs
+  the difference to section 7's box shadow. The look of the new shadow on a screen is not verified (no nested session in
+  lot 4's container). The window border is a dark contact pixel, pushed by the shell with the appearance (ADR-0024 note
+  2026-11-03; `tests/compositor/window_edge.sh`, with and without the plugin: the edge and the shadow are not the
+  plugin's). The dark appearance's light inner rim is the
   plugin's (FR57; Hyprland 0.56.2's inner glow cannot draw it: no window rule, no rim along the rounded corners).
   `tests/compositor/chrome.sh` expects the corner's first fill pixel on the diagonal within 1 px of the drawn corner's
   45-degree point (5 px at rounding 17, scale 1; 6 was measured at 20 on 2026-11-03 with the new edge).

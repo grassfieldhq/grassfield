@@ -3,10 +3,11 @@
 # wallpapers, captured on GF-REF one at a time in the same frame: a Grassfield app that draws its own chrome (Settings), a
 # third-party window under the plugin's titlebar (foot) and a third-party window that draws its own (Evince, GTK3 header
 # bar; left out when it is not installed). The darkening along the middle of each side (tests/compositor/edge_measure.py) is
-# compared with Hyprland's shadow model at the values of config/hypr/grassfield/looknfeel.lua, with the macOS 27 target and
-# with the edge tokens the shell pushes; the light just inside the edge, on the sides and round the corner arcs, with the
-# rim tokens. The edge and the shadow are Hyprland's and the shell's; the rim is the plugin's (CGrassfieldRim). Run it with
-# and without the plugin (nested-up.sh --no-plugin, or `just plugin-unload`): the expectations follow `plugin list`.
+# compared with Hyprland's shadow model at the values of config/hypr/grassfield/looknfeel.lua, which are the shadow of
+# docs/design-system.md section 7 (cahier des charges R-4.5.2), and with the edge tokens the shell pushes; the light just
+# inside the edge, on the sides and round the corner arcs, with the rim tokens. The edge and the shadow are Hyprland's and
+# the shell's; the rim is the plugin's (CGrassfieldRim). Run it with and without the plugin (nested-up.sh --no-plugin, or
+# `just plugin-unload`): the expectations follow `plugin list`.
 #
 # Usage: tests/compositor/window_edge.sh
 # NESTED only: needs scripts/dev/nested-up.sh (GF-REF at any scale; the target is measured in points). Clients go through
@@ -18,9 +19,10 @@
 # Checks (device pixels along the middle of each side; 1 to 3 on Settings over the light wallpaper, as in batch 3):
 #   1 the rendered shadow is the configured one: past the contact pixel, within 0.03 of Hyprland's model at every
 #     distance on the left, right, top and bottom, active and inactive (the inactive colour's alpha)
-#   2 the shadow against the macOS 27 target, active, past the contact pixel: within 0.06 on the sides, 0.03 on the top
-#     and 0.08 on the bottom (one offset box holds a plateau under the window where macOS 27 slopes, ADR-0024 note
-#     2026-11-03)
+#   2 the configured shadow is section 7's (tokens window.shadow*: range = window.shadowActiveBlur, offset y =
+#     window.shadowActiveOffsetY, the colours' alpha window.shadowActiveOpacity and window.shadowInactiveOpacity,
+#     render_power 4), so 1 holds the render to section 7's values; the largest difference to section 7's box shadow (a
+#     Gaussian of sigma = blur / 2, edge_measure.py) is logged per side, not judged: Hyprland's falloff is its own
 #   3 the contact edge, the border's one device pixel: its darkening over the shadow next to it (1 - (1 - contact) /
 #     (1 - next)) within 0.03 of the tokens window.edge{Active,Inactive}Opacity{Light,Dark} (black), on every side
 #   4 the inner rim on the straight sides, every window and wallpaper. The light appearance, and the dark one without the
@@ -428,16 +430,18 @@ for state in active inactive; do
   done
 done
 
-# 2 against the macOS 27 target
+token() { jq -r --arg g "${2:-window}" --arg k "$1" '.[$g][$k].value' "$root/ui/tokens/tokens.json"; }
+# 2 the configured shadow is section 7's (1 holds the render to it)
+token_alpha() { awk -v o="$(token "$1")" 'BEGIN { printf "%.4f", int(o * 255 + 0.5) / 255 }'; }
+[[ $s_range == "$(token shadowActiveBlur)" && $s_off == "$(token shadowActiveOffsetY)" && $s_power == 4 &&
+  $s_alpha == "$(token_alpha shadowActiveOpacity)" && $s_alpha_in == "$(token_alpha shadowInactiveOpacity)" ]]
+check "2 the shadow is section 7's: range, offset, power 4, the active and the inactive opacity" $? \
+  "range $s_range, offset $s_off, power $s_power, alpha $s_alpha, inactive $s_alpha_in"
 for side in left right top bottom; do
-  case $side in top) lim=0.03 ;; bottom) lim=0.08 ;; *) lim=0.06 ;; esac
-  v=${r[light-E6E6E6-active.$side.mac27_max_dev]:-9}
-  awk -v v="$v" -v l="$lim" 'BEGIN { exit !(v <= l) }'
-  check "2 settings, light wallpaper, active, $side: shadow against macOS 27" $? "largest difference $v (at most $lim; first 16 pt ${r[light-E6E6E6-active.$side.mac27_max_dev_16pt]:-?})"
+  say "  for the record, settings, light wallpaper, active, $side: largest difference to section 7's box shadow ${r[light-E6E6E6-active.$side.section7_max_dev]:-?}"
 done
 
 # 3 the contact edge
-token() { jq -r --arg g "${2:-window}" --arg k "$1" '.[$g][$k].value' "$root/ui/tokens/tokens.json"; }
 contact_over() { # <json> <side>: the contact pixel's darkening over the shadow next to it
   jq -r --arg s "$2" '.sides[$s].alpha | "\(.[0]) \(.[1])"' "$1" | awk '{ printf "%.3f", 1 - (1 - $1) / (1 - $2) }'
 }

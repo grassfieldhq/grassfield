@@ -295,6 +295,7 @@
  {"path": "tests/unit/tst_widgets.qml", "layer": "headless"},
  {"path": "tests/unit/tst_weather.qml", "layer": "headless"},
  {"path": "tests/unit/tst_windowtiling.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_windowshadow.qml", "layer": "headless"},
  {"path": "tests/unit/files/tst_appscope.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_applications.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_appicons.cpp", "layer": "logic"},

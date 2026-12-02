@@ -31,12 +31,12 @@ hl.config({
   },
 
   decoration = {
-    -- One window radius for every window (macOS 27, ADR-0024 C-1): 16.5 to 16.7 pt circle-equivalent at 45 degrees in the
-    -- release captures, 4.8 to 4.9 pt from both edges. Hyprland 0.56.2 draws a corner of CWindow::rounding() =
-    -- rounding x rounding_power / 2 pt (22.1 here), cut to whole device pixels (27 at 1.25), as a superellipse of that
-    -- power: its 45-degree point is that radius x (1 - 2^(-1/2.6)) in. Measured on GF-REF at 1.25 with the captures'
-    -- method: 17 gives 4.88 to 4.89 pt (16.7 circle-equivalent), 16 gives 16.2, 18 gives 18.1, 20 gave 19.8. The rules
-    -- gf-third-party-rounding and gf-client-chrome-info-rounding (windows.lua) set the same 17 (a rule's cap is 20).
+    -- One window radius for every window (cahier des charges R-4.5.1, owner decision Q-11; token radius.sheet): 16.7 pt
+    -- circle-equivalent at 45 degrees. Hyprland 0.56.2 draws a corner of CWindow::rounding() = rounding x rounding_power / 2
+    -- pt (22.1 here), cut to whole device pixels (27 at 1.25), as a superellipse of that power: its 45-degree point is that
+    -- radius x (1 - 2^(-1/2.6)) in. Measured on GF-REF at 1.25 (ADR-0024 note 2026-11-04): 17 puts it 4.88 to 4.89 pt from
+    -- both edges (16.7 circle-equivalent), 16 gives 16.2, 18 gives 18.1, 20 gave 19.8. The rules gf-third-party-rounding and
+    -- gf-client-chrome-info-rounding (windows.lua) set the same 17 (a rule's cap is 20).
     rounding = 17,
     rounding_power = 2.6,
     active_opacity = 1.0,
@@ -44,19 +44,26 @@ hl.config({
     fullscreen_opacity = 1.0,
     dim_inactive = false,
 
-    -- Diffused shadow fitted to the macOS 27 window shadow (ADR-0024 C-3, docs/audits/ui-finesse-2026-10-25.md 7.3:
-    -- alpha = 0.25 x (1 - d / 68)^4, offset 16 down); inactive windows keep today's ratio to the active shadow (0.2 / 0.35).
-    -- Measured on the GPU at 1.25 (ADR-0024 note 2026-11-03, tests/compositor/window_edge.sh): the render is this model within
-    -- 0.023, and these values stay its least-squares fit to the 27 profile; one offset box cannot draw 27's slope under the
-    -- window (0.34 at 1 pt to 0.21 at 16 pt), it holds 0.25 over those 16 pt.
+    -- The window shadow, on Grassfield's elevation scale (cahier des charges R-4.5.2 and R-4.1.8; docs/design-system.md
+    -- section 7, tokens window.shadow*): the active window's 0 24 60 at 28 %, black (color.light.shadow). range is the blur
+    -- (window.shadowActiveBlur), offset its y (window.shadowActiveOffsetY), color's alpha its opacity
+    -- (window.shadowActiveOpacity: 71 / 255). Hyprland 0.56.2 draws alpha x (1 - d / range)^render_power outside the window
+    -- box moved by the offset, alpha inside it (tests/compositor/edge_measure.py model). render_power 4 puts as much shadow
+    -- outside the window as the section's blur does, a Gaussian of sigma = blur / 2 at the same opacity: range / (power + 1)
+    -- against blur / (2 sqrt(2 pi)) = 0.1995 blur, so power + 1 = 2 sqrt(2 pi) = 5.01.
+    -- An inactive window has the reduced shadow: color_inactive's alpha is window.shadowInactiveOpacity (41 / 255).
+    -- Hyprland 0.56.2 holds one range and one offset for every window (no window rule sets them; its only shadow rule is
+    -- no_shadow), so the inactive shadow keeps the active one's size: section 7's 0 10 28 is not drawn
+    -- (docs/specs/compositor.md FR3). These are the light appearance's opacities; nothing pushes the dark appearance's
+    -- (window.shadow*OpacityDark) yet. tests/unit/tst_windowshadow.qml holds these values to the tokens.
     shadow = {
       enabled = true,
-      range = 68,
+      range = 60,
       render_power = 4,
       sharp = false,
-      color = "rgba(00000040)",
-      color_inactive = "rgba(00000024)",
-      offset = { 0, 16 },
+      color = "rgba(00000047)",
+      color_inactive = "rgba(00000029)",
+      offset = { 0, 24 },
       scale = 1.0,
     },
 
