@@ -1,6 +1,6 @@
 {
  "_note": "Gate D1a's reference list (cahier des charges § 11, ADR-0068 D-8, docs/design-system.md § 2.4): every chromatic token colour stays at CIE76 dE 9 or more from each of these, identity colours at 20 or more. Read by tests/visual/test_contrast_tokens.py and scripts/dev/d1a-scan. Measurement data only: never a token value, never a source.",
- "macos": {
+ "platform": {
   "source": "the 62 colours of test_no_token_copies_a_macos_system_colour (several macOS releases, light and dark, the lights, and values measured on the old reference captures; owner floor of 2026-11-03)",
   "colours": [
    "#FF5F57",

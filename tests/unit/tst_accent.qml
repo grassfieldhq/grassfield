@@ -95,10 +95,12 @@ TestCase {
                 verify(Qt.color(Appearance.colors.selection).hslLightness >= Qt.color(lightFill).hslLightness - 0.005, n + " dark selection darker than the light accent");
             }
         }
-        // The multicolor green in the dark appearance: the owner's #2E8049 with white text, not the dark text of the bright accent.
+        // The multicolor green in the dark appearance: the owner's #2E8049 (#2F804B at gate D1a's identity floor) with white text,
+        // not the dark text of the bright accent.
         Appearance.accentSetting = "multicolor";
         Appearance.dark = true;
-        compare(Qt.color(Appearance.colors.selection), Qt.color("#2e8049"));
+        compare(Qt.color(Appearance.colors.selection), Qt.color(Tokens.colorSelectionDark.multicolor));
+        compare(Qt.color(Tokens.colorSelectionDark.multicolor), Qt.color("#2f804b"));
         compare(Qt.color(Appearance.colors.selectionText), Qt.color("#ffffff"));
         Appearance.devGlyphMode = "white";
         compare(Qt.color(Appearance.colors.selectionText), Qt.color("#fffffe"));

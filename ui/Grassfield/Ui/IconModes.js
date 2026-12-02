@@ -17,6 +17,26 @@ function validTint(setting) {
     return setting === "accent" || (typeof setting === "string" && TINT_PATTERN.test(setting));
 }
 
+// A stored palette colour after gate D1a moved its swatch (ADR-0068 lot 1, docs/design-system.md § 14): a value equal to one
+// of `tokens.iconModeRetiredTintColors` (the swatches before) reads as the swatch at the same index of
+// `tokens.iconModeTintColors`, one equal to one of `tokens.filesRetiredTagColors` (a folder's own colour, picked among the
+// colour tags) as the tag at the same place; any other value is returned as it is. Nothing is written back.
+function currentSwatch(setting, tokens) {
+    if (typeof setting !== "string" || !TINT_PATTERN.test(setting) || !tokens)
+        return setting;
+    const lower = setting.toLowerCase();
+    const pairs = [[tokens.iconModeRetiredTintColors || [], tokens.iconModeTintColors || []],
+                   [tokens.filesRetiredTagColors || [], [tokens.filesTagRed, tokens.filesTagOrange, tokens.filesTagYellow, tokens.filesTagGreen,
+                                                         tokens.filesTagBlue, tokens.filesTagPurple, tokens.filesTagGray]]];
+    for (const [retired, current] of pairs) {
+        for (let i = 0; i < retired.length && i < current.length; i++) {
+            if (retired[i].toLowerCase() === lower && current[i])
+                return current[i];
+        }
+    }
+    return setting;
+}
+
 // The tint colour for a settings value: the hex colour, else (for "accent" or anything invalid) `accent`.
 function tintColor(setting, accent) {
     return typeof setting === "string" && TINT_PATTERN.test(setting) ? setting : accent;

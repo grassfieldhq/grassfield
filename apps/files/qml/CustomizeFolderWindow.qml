@@ -28,7 +28,7 @@ Window {
         ];
         const tags = TagColors.swatches(Tokens, root.app.colorTagNames, []);
         for (const t of tags)
-            out.push({color: t.color, name: t.name, state: root.pickedColor.toLowerCase() === String(t.color).toLowerCase() ? 2 : 0});
+            out.push({color: t.color, name: t.name, state: String(IconModes.currentSwatch(root.pickedColor, Tokens)).toLowerCase() === String(t.color).toLowerCase() ? 2 : 0});
         return out;
     }
     // Suggestions for the symbol: emoji and plain symbols (one grapheme cluster each).

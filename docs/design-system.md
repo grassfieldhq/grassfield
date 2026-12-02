@@ -464,10 +464,24 @@ Found when lot 1 merged the tokens (2026-12-02), updated in lot 1 with them:
   `iconMode.tintColors` blue `#3E7BFA` → `#5077EC`, red `#E5484D` → `#DE484F`, orange `#F5883B` → `#F3873B`, yellow
   `#E6B422` → `#E1B21E`, and two artwork sky stops (`artwork.grassfieldDawnDarkSky` `#886646` → `#7E6641`,
   `artwork.grassfieldEveningLightSky` `#B8806A` → `#BD816E`). With the blue moved, `iconMode.tintedRampLowDark` takes 0.65
-  (not 0.63) to keep it 3:1 out of the dark Mist. A swatch someone picked before keeps its stored value; the pickers show it as
-  a custom colour.
+  (not 0.63) to keep it 3:1 out of the dark Mist. A swatch someone picked before reads as its new swatch where the setting
+  only takes the palette (`icons.tint`, `icons.folderColor`: `iconMode.retiredTintColors` lists the former values index for
+  index, `IconModes.currentSwatch` maps them, nothing is written back), and a folder's own colour picked among the colour tags
+  reads as its new tag (`files.retiredTagColors`); the plain wallpaper and the pointer colours take any
+  colour, so a former swatch there stays a colour of the user's own.
 - Token provenance (`tests/visual/test_token_provenance.py`): 1219 tokens still cite macOS after lot 1 (1261 before), none of
   them a token of the direction; the count only goes down.
+
+Review of lot 1 (2026-12-02), fixed in lot 1:
+- Gate D1a judges as identity colours (ΔE ≥ 20) the default accents' horizon line and their dark selection fill too
+  (`color.dark.accentLine`, `color.selectionDark.multicolor`): the fill moved `#2E8049` → `#2F804B` (19.4 → 20.5, a step of
+  1.2, same luminance and hue, white text 4.87:1). `folderIcon.themePlate` stays Breeze's `#3daee9`: it models a third-party
+  icon theme, so D1a does not judge it; `scripts/dev/d1a-scan` lists such tokens in `EXEMPT`, each with its reason, and
+  `tests/visual/test_contrast_tokens.py` pins that list.
+- Every text size follows Text Size, the new heading, headline, callout and clock sizes included; density never does.
+- `window.shadow*OpacityDark` and `window.shadow*EdgeOpacity` carry the dark opacities and the 1 px edge of section 7.
+- `ui/tools/gen-tokens.py` refuses a `density` or `textScale` mark it would drop (a colour role, a group the plugin reads as
+  constants); `scripts/dev/apply-design-tokens.py` writes a value that only changes type (1 → 1.0).
 
 **Deferred to lot 2**: `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at

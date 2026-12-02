@@ -66,9 +66,11 @@ SettingsPage {
         return Tokens.colorSwatch[name] || root.accentOf(name);
     }
 
-    // The palette entry a stored "#rrggbb" is (its token spelling), or the setting itself.
+    // The palette entry a stored "#rrggbb" is (its token spelling), or the setting itself. A swatch picked before gate D1a
+    // moved it is its new swatch (IconModes.currentSwatch).
     function paletteId(setting: string): string {
-        const hit = Tokens.iconModeTintColors.find(c => c.toLowerCase() === String(setting).toLowerCase());
+        const current = IconModes.currentSwatch(setting, Tokens);
+        const hit = Tokens.iconModeTintColors.find(c => c.toLowerCase() === String(current).toLowerCase());
         return hit ?? setting;
     }
 

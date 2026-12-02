@@ -90,6 +90,8 @@ class StoreBackend : public QObject
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
+    // The top-level density setting: comfort, compact or dense (apps/density.h; cahier des charges R-5.4).
+    Q_PROPERTY(QString density READ density NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
@@ -140,6 +142,7 @@ public:
     bool reduceMotion() const { return m_reduceMotion; }
     bool increaseContrast() const { return m_increaseContrast; }
     qreal textScale() const { return m_textScale; }
+    QString density() const { return m_density; }
     QString accentColor() const { return m_accentColor; }
     QString accentHighlight() const { return m_accentHighlight; }
     QString shortcutStyle() const { return m_shortcutStyle; }
@@ -400,6 +403,7 @@ private:
     bool m_reduceMotion = false;
     bool m_increaseContrast = false;
     qreal m_textScale = 1;
+    QString m_density = QStringLiteral("comfort");
     QString m_accentColor = QStringLiteral("multicolor");
     QString m_accentHighlight = QStringLiteral("automatic");
     QString m_shortcutStyle = QStringLiteral("pc");

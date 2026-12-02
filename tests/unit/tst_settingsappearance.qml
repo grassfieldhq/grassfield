@@ -25,6 +25,7 @@ TestCase {
                     "appearance": "light",
                     "material.transparency": 0.25,
                     "material.profile": "balanced",
+                    "density": "comfort",
                     "accent.color": "multicolor",
                     "accent.highlight": "automatic",
                     "icons.mode": "default",
@@ -260,6 +261,14 @@ TestCase {
         verify(folder.current !== null);
         folder.picked("accent");
         compare(last(t.store), ["icons.folderColor", "accent"]);
+        // A swatch picked before gate D1a moved it (ADR-0068 lot 1) still names its entry: the new swatch at the same index,
+        // never a blank pop-up; the tint pop-up does the same.
+        for (let i = 0; i < Tokens.iconModeRetiredTintColors.length; i++) {
+            t.store.set("icons.folderColor", Tokens.iconModeRetiredTintColors[i]);
+            compare(folder.value, Tokens.iconModeTintColors[i], "folder colour " + Tokens.iconModeRetiredTintColors[i]);
+            verify(folder.current !== null);
+            verify(folder.displayText !== "", "named, not blank");
+        }
     }
 
     function test_glassEffects() {
@@ -268,6 +277,20 @@ TestCase {
         verify(profile);
         profile.picked("reduced");
         compare(last(t.store), ["material.profile", "reduced"]);
+    }
+
+    // Density (cahier des charges R-5.4, R-8.1): the pop-up shows the stored density and writes the one picked.
+    function test_density() {
+        const t = make();
+        const density = named(t.page, "Density");
+        verify(density);
+        compare(density.value, "comfort");
+        compare(density.displayText, "Comfort");
+        density.picked("dense");
+        compare(last(t.store), ["density", "dense"]);
+        compare(density.value, "dense");
+        density.picked("compact");
+        compare(last(t.store), ["density", "compact"]);
     }
 
     // The names under the choices never touch, whatever the language: with French names wider than the icon style's pitch,

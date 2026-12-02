@@ -40,6 +40,8 @@ class ActivityApp : public QObject
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
+    // The top-level density setting: comfort, compact or dense (apps/density.h; cahier des charges R-5.4).
+    Q_PROPERTY(QString density READ density NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
     Q_PROPERTY(QString titlebarDoubleClick READ titlebarDoubleClick NOTIFY appearanceChanged)
@@ -102,6 +104,7 @@ public:
     bool reduceMotion() const { return m_reduceMotion; }
     bool increaseContrast() const { return m_increaseContrast; }
     qreal textScale() const { return m_textScale; }
+    QString density() const { return m_density; }
     QString accentColor() const { return m_accentColor; }
     QString accentHighlight() const { return m_accentHighlight; }
     QString titlebarDoubleClick() const { return m_titlebarDoubleClick; }
@@ -264,6 +267,7 @@ private:
     bool m_autoAppearance = false, m_macDevice = false;
     bool m_dark = true, m_reduceMotion = false, m_increaseContrast = false, m_canMinimize = true;
     qreal m_textScale = 1;
+    QString m_density = QStringLiteral("comfort");
     QString m_accentColor = QStringLiteral("multicolor"), m_accentHighlight = QStringLiteral("automatic");
     QString m_titlebarDoubleClick = QStringLiteral("zoom"), m_shortcutStyle;
     QLocale m_formats;

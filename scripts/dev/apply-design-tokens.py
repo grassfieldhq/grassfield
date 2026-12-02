@@ -55,12 +55,24 @@ def written_leaves(text):
     return found
 
 
+def same(a, b):
+    """Equal as JSON values, types included: Python's 1 == 1.0 == True would keep the old text of a value that changed type
+    (an int that becomes a real changes the generated QML property's type). Key order of an object does not matter."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
 def dumps(node, depth=0, path=(), written=None):
     """tokens.json's own layout: a leaf, or any non-object, on one line; an object of objects one member per line."""
     written = written or {}
     if not isinstance(node, dict) or is_leaf(node) or not node:
         old = written.get(path)
-        if old is not None and json.loads(old) == node:
+        if old is not None and same(json.loads(old), node):
             return old
         return json.dumps(node, ensure_ascii=False)
     pad = "  " * (depth + 1)
@@ -77,6 +89,12 @@ def selftest(tokens_path):
     assert tree == {"a": {"b": {"value": 2, "source": "y"}, "c": {"value": 3, "source": "z"}}}
     merge(tree, {"a": {"b": {"value": 9, "source": "w"}, "d": {"value": 4, "source": "v"}}}, skip={"a.b"})
     assert tree["a"]["b"] == {"value": 2, "source": "y"} and tree["a"]["d"] == {"value": 4, "source": "v"}, "--except keeps a leaf"
+    # A value that only changes type is written, not kept (1 -> 1.0, 0 -> false, 1 -> true); the same value keeps its text.
+    for old, new in ((1, 1.0), (0, False), (1, True), ([1], [1.0])):
+        text = '{\n  "g": {\n    "t": {"value": %s, "source": "x"}\n  }\n}' % json.dumps(old)
+        assert dumps({"g": {"t": {"value": new, "source": "x"}}}, written=written_leaves(text)) != text, (old, new)
+    kept = '{\n  "g": {\n    "t": {"value": 0.10, "source": "x"}\n  }\n}'
+    assert dumps(json.loads(kept), written=written_leaves(kept)) == kept, "0.10 keeps its text"
     print("PASS: apply-design-tokens selftest")
 
 

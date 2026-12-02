@@ -177,7 +177,7 @@ QtObject {
 
     // color roles, selectionDark appearance
     readonly property var colorSelectionDark: ({
-        multicolor: "#2E8049",  // dark-appearance selection fill, multicolor: the Grassfield green: the owner's pick #2E8049 (white 4.88:1; lot 1 used the light accent #26763F) [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
+        multicolor: "#2F804B",  // R-5.5.1, R-5.5.3: the dark-appearance selection fill of the default accent, an identity colour (dE 20 or more, the identity floor of the cahier des charges and of docs/design-system.md, colour rule 2). Gate D1a: was #2E8049 (the owner's pick of 2026-10-26), 19.4 from the reference list; moved to 20.5 with the same luminance and hue, a step of 1.2; white text 4.87:1 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         multicolorText: "#FFFFFF",  // text on the dark-appearance multicolor selection fill (A2: tests/visual/test_contrast_tokens.py)
         blue: "#2A6CDF",  // dark-appearance selection fill, blue: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
         blueText: "#FFFFFF",  // text on the dark-appearance blue selection fill (A2: tests/visual/test_contrast_tokens.py)
@@ -258,17 +258,17 @@ QtObject {
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int typographyClockWeight: 400
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyHeadingLarge: 44
+    readonly property int typographyHeadingLarge: Math.round(44 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyHeading: 34
+    readonly property int typographyHeading: Math.round(34 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyHeadingSmall: 26
+    readonly property int typographyHeadingSmall: Math.round(26 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyClockSize: 96
+    readonly property int typographyClockSize: Math.round(96 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyHeadlineSize: 13
+    readonly property int typographyHeadlineSize: Math.round(13 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyCalloutSize: 12
+    readonly property int typographyCalloutSize: Math.round(12 * Appearance.textScale)
 
     // R-5.1.3, R-5.4: a primitive of the spacing scale (4, 8, 12, 16, 24, 32), scaled by density [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int spacingXs: Math.round(4 * Appearance.densityScale)
@@ -2731,6 +2731,8 @@ QtObject {
     readonly property int filesTagDotsMax: 3
     // own value: a tag dot's edge is its colour darkened by this factor (Qt.darker); Orange, Yellow and Green are under 3:1 against the light window (2.3, 1.6, 2.9), the edge is 3:1 or more on every tag colour in the light appearance (computed, WCAG 1.4.11, tests/visual/test_contrast_tokens.py)
     readonly property real filesTagDotOutlineDarker: 1.6
+    // R-5.5.3: the colour tags before gate D1a moved red, orange and yellow in lot 1, in the order of files.tag* (red, orange, yellow, green, blue, purple, gray). A folder colour stored as one reads as the tag at the same place (IconModes.currentSwatch); nothing is written back and nothing draws these values [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/files.md]
+    readonly property var filesRetiredTagColors: ["#E5484D", "#F08A24", "#E8C02A", "#3DA35D", "#3D7FE0", "#9B5DE5", "#8B8D93"]
     // gate D1a: was #E5484D, 6.5 from the macOS colour #E0383E; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string filesTagRed: "#DF4851"
     // gate D1a: was #F08A24, 4.4 from the macOS colour #FF9230; moved to 9.8 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -3333,6 +3335,8 @@ QtObject {
     readonly property int iconModePreviewFocusGap: 2
     // gate D1a: was #4DA3FF, 3.7 from the macOS colour #45A7FF; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string iconModeSampleTop: "#5A9CFE"
+    // R-5.5.3, R-5.5.4: the swatches of iconMode.tintColors before gate D1a moved four of them in lot 1, index for index. A stored icons.tint or icons.folderColor equal to one reads as the swatch at the same index (IconModes.currentSwatch), so a colour picked before keeps its name and its pop-up; nothing is written back and nothing draws these values [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/settings.md]
+    readonly property var iconModeRetiredTintColors: ["#3E7BFA", "#8E5BEA", "#E25AA1", "#E5484D", "#F5883B", "#E6B422", "#3FAE5A", "#8A8F98"]
     // own picks: the swatches of the Tinted icon colour, the folder colours and the plain wallpapers (blue, purple, pink, red, orange, yellow, green, graphite); the accent is the first swatch. Gate D1a (ADR-0068 lot 1, cahier R-5.5.3): blue, red, orange and yellow moved by the nudge method of the design system, its section 2.4 (was #3E7BFA, #E5484D, #F5883B, #E6B422 at dE 4.7, 6.5, 8.9 and 7.9 from the reference list; now 9.5 or more, luminance within 6 %, hue kept; scripts/dev/d1a-scan) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/settings.md]
     readonly property var iconModeTintColors: ["#5077EC", "#8E5BEA", "#E25AA1", "#DE484F", "#F3873B", "#E1B21E", "#3FAE5A", "#8A8F98"]
 
@@ -3354,8 +3358,8 @@ QtObject {
     readonly property real folderIconGlyphContrastMargin: 0.3
     // estimate, only used when the plate cannot be measured (FolderPlate): plate over the folder colour (measured on the fallback theme, tests/visual/folder_glyph_contrast.py), icon mode default and clear [ref: docs/testing/f1-reference-gaps.md § Files]
     readonly property real folderIconPlateDefault: 0.96
-    // gate D1a: was #3daee9, 1.9 from the macOS colour #32ADE6; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property string folderIconThemePlate: "#6CAEE5"
+    // R-5.5.3: a measurement of a third-party icon theme, not a Grassfield colour (exempt from gate D1a, scripts/dev/d1a-scan): the plate of the base icon theme's folder (Breeze, flat #3daee9 under the symbol) in default mode, used only when the plate cannot be measured (FolderPlate); the symbol shade otherwise follows the measured plate, any theme [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/files.md]
+    readonly property string folderIconThemePlate: "#3daee9"
     // A2 design rule: in the Tinted icon mode the symbol is engraved lighter when the mode's own folder plate (the theme's folder through the mode) has a relative luminance below this (a lighter shade reaches 3.3:1 on plates up to about 0.268), darker otherwise; Default, Dark and Clear darker (a Dark folder keeps its colour on the dark system plate) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
     readonly property real folderIconGlyphLighterBelow: 0.25
     // estimate: samples per axis of the grid read under the symbol from the raw icon (the plate of every colour, mode and appearance is computed from them) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
@@ -3721,6 +3725,14 @@ QtObject {
     readonly property int windowShadowInactiveOffsetY: 10
     // R-4.1.8: inactive window shadow, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real windowShadowInactiveOpacity: 0.16
+    // R-4.1.8, R-4.5.2: active window shadow, dark (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowShadowActiveOpacityDark: 0.5
+    // R-4.1.8, R-4.5.2: inactive window shadow, dark (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowShadowInactiveOpacityDark: 0.35
+    // R-4.1.8, R-4.5.2: the 1 px edge of an active window (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowShadowActiveEdgeOpacity: 0.12
+    // R-4.1.8, R-4.5.2: the 1 px edge of an inactive window (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowShadowInactiveEdgeOpacity: 0.1
 
     // estimate: tile box the plugin fits a stage's windows into (macOS model: small live thumbnails in a left-edge strip)
     readonly property int stagesTileWidth: 160

@@ -907,7 +907,7 @@ class ContrastTokens(unittest.TestCase):
     # 0.08) is exempt: a grey is not a distinctive colour. scripts/dev/d1a-scan lists the same and finds a moved value by the
     # nudge method of docs/design-system.md § 2.4; this test measures with its own dE and checks the two agree.
     D1A_REFERENCE = json.load(open(os.path.join(HERE, "d1a-reference.json"), encoding="utf-8"))
-    MACOS_SYSTEM_COLOURS = tuple(D1A_REFERENCE["macos"]["colours"])
+    MACOS_SYSTEM_COLOURS = tuple(D1A_REFERENCE["platform"]["colours"])
     HIG_SYSTEM_COLOURS = tuple(c for values in D1A_REFERENCE["hig"]["colours"].values() for c in values)
     OWN_COLOUR_MIN_DE = 9.0
     IDENTITY_MIN_DE = 20.0
@@ -976,11 +976,16 @@ class ContrastTokens(unittest.TestCase):
         self.assertGreater(len(tokens), 300, "every colour token, lists included")
         for key in self.own_colour_tokens():
             self.assertIn(key, tokens, "the former scope is inside the new one")
+        # The colour tokens that are not Grassfield colours drawn on screen, each with its reason: the list only changes here.
+        self.assertEqual(sorted(scan.EXEMPT), ["files.retiredTagColors", "folderIcon.themePlate", "iconMode.retiredTintColors"])
+        self.assertTrue(all(reason for reason in scan.EXEMPT.values()))
         checked = identity = 0
         for key, value in sorted(tokens.items()):
             rgb = scan.rgb(value)
             if colorsys.rgb_to_hls(*(v / 255 for v in rgb))[2] < 0.08:
                 continue  # a neutral grey or near-black: see the note above
+            if scan.exempt(key):
+                continue  # not drawn as a Grassfield colour (scripts/dev/d1a-scan, EXEMPT)
             nearest = min(known, key=lambda k: self.delta_e(rgb, k))
             de = self.delta_e(rgb, nearest)
             self.assertAlmostEqual(de, scan.nearest(rgb, known)[0], 6, "the script and this test measure the same")
@@ -995,7 +1000,7 @@ class ContrastTokens(unittest.TestCase):
             self.assertGreaterEqual(de, floor, "%s %s is dE %.1f from the reference colour #%02X%02X%02X (floor %.0f)"
                                     % (key, value, de, *nearest, floor))
         self.assertGreater(checked, 250)
-        self.assertGreaterEqual(identity, 5, "the default accents and Terre are judged as identity colours")
+        self.assertGreaterEqual(identity, 7, "the default accents, their line and fill, and Terre are judged as identity colours")
         # Negative controls: the exact macOS values the first version used are caught, the HIG ones too, and an identity
         # colour at 10 (enough for an ordinary token) is not enough.
         for copy in ("#FF5C60", "#FAC800", "#35C759", "#0088FF", "#FF383C", "#FF2C55", "#6155F5", "#017AFF",
@@ -1080,10 +1085,10 @@ class ContrastTokens(unittest.TestCase):
     def test_selection_pair_per_appearance(self):
         # macOS keeps white text on its accent fill in both appearances (ADR-0024): the light accent's pair in the light
         # appearance; in the dark one the color.selectionDark shade (owner decision 2026-10-26: #2E8049 for the Grassfield
-        # green), never darker than the light accent, white at 4.85:1 or more wherever the light pair has white text.
+        # green, #2F804B since gate D1a's identity floor), never darker than the light accent, white at 4.85:1 or more wherever the light pair has white text.
         roles = self.tok.data["color"]["selectionDark"]
         self.assertEqual(sorted(roles), sorted([n for n in self.ACCENTS] + [n + "Text" for n in self.ACCENTS]))
-        self.assertEqual(self.tok.path("color.selectionDark.multicolor"), "#2E8049")
+        self.assertEqual(self.tok.path("color.selectionDark.multicolor"), "#2F804B")  # #2E8049 moved to the identity floor (D1a, lot 1)
         for accent in self.ACCENTS:
             tok = AccentTokens(self.tok.data, accent)
             light = tok.color("lightColors", "light", "accent")

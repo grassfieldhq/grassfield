@@ -179,6 +179,14 @@ namespace gf::theme::tokens {
     inline constexpr int kWindowShadowInactiveOffsetY = 10;
     // R-4.1.8: inactive window shadow, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr double kWindowShadowInactiveOpacity = 0.16;
+    // R-4.1.8, R-4.5.2: active window shadow, dark (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowShadowActiveOpacityDark = 0.5;
+    // R-4.1.8, R-4.5.2: inactive window shadow, dark (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowShadowInactiveOpacityDark = 0.35;
+    // R-4.1.8, R-4.5.2: the 1 px edge of an active window (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowShadowActiveEdgeOpacity = 0.12;
+    // R-4.1.8, R-4.5.2: the 1 px edge of an inactive window (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowShadowInactiveEdgeOpacity = 0.1;
     // the pointer within this many logical px of a free side edge tiles (grassfield-compositor kEdge before ADR-0036 step 1) [ref: docs/specs/tiling.md § Functional requirements; docs/specs/compositor.md § Functional requirements]
     inline constexpr int kTilingEdge = 4;
     // logical px at the top and bottom of a free side edge where a drag tiles a quarter (kCorner before ADR-0036 step 1; compared with the owner's captures in nested, F1) [ref: docs/specs/tiling.md § Functional requirements]

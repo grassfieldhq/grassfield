@@ -83,7 +83,7 @@ function highlight(setting, dark, palette, tokens) {
 // The dark palette's accent is bright for glyphs, rings and indicators and holds 4.5:1 only with dark text, so a fill that
 // carries text or a mark has its own pair (ADR-0024 section 1): the light appearance's accent and text colour in the light
 // appearance; in the dark one a lighter shade of it that keeps white at 4.85:1 or more (`color.selectionDark`: the
-// Grassfield green #2E8049, the owner's pick of 2026-10-26, and one shade per accent; yellow and green, light accents with
+// Grassfield green #2F804B (the owner's #2E8049 of 2026-10-26 at gate D1a's identity floor), and one shade per accent; yellow and green, light accents with
 // dark text, keep their light pair). `light` is the light palette with the same accent applied.
 function selectionPair(setting, dark, light, tokens) {
     if (!dark)

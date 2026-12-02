@@ -104,6 +104,30 @@ def real():
     return 1 if errors else 0
 
 
+def marks():
+    """The generator refuses a size mark it would drop: density or textScale on a colour role (the color group is written as
+    plain values), and density on a group the compositor plugin reads as constants (cahier des charges R-5.4.2)."""
+    import copy
+    data = json.loads((ROOT / "ui" / "tokens" / "tokens.json").read_text())
+    gen.generate(data)  # the real file passes
+    cases = [(("color", "light", "accent"), "density"), (("color", "dark", "accent"), "textScale"),
+             (("window", "capsuleHeight"), "density"), (("tiling", "margin"), "density")]
+    for path, mark in cases:
+        d = copy.deepcopy(data)
+        node = d
+        for key in path:
+            node = node[key]
+        node[mark] = True
+        try:
+            gen.generate(d)
+        except SystemExit:
+            continue
+        print("FAIL: a %s mark on %s was accepted" % (mark, ".".join(path)))
+        return 1
+    print("PASS: a density or textScale mark the generator would drop is refused (%d cases)" % len(cases))
+    return 0
+
+
 if __name__ == "__main__":
     selftest()
-    sys.exit(real())
+    sys.exit(real() or marks())

@@ -2,6 +2,7 @@
 
 #include "appscope.h"
 #include "autoappearance.h"
+#include "density.h"
 #include "catalog.h"
 #include "childprocess.h"
 #include "chromecaps.h"
@@ -642,6 +643,7 @@ void StoreBackend::readAppearance()
 {
     bool dark = true, reduce = false, contrast = false;
     qreal scale = 1;
+    QString density = QStringLiteral("comfort");
     QString accent = QStringLiteral("multicolor"), highlight = QStringLiteral("automatic"), doubleClick = QStringLiteral("zoom");
     QString shortcutSetting, formats = QStringLiteral("auto");
     bool aur = false, flathub = false, screenshots = true; // the schema's defaults (store.*)
@@ -655,6 +657,7 @@ void StoreBackend::readAppearance()
         reduce = a11y.value(QStringLiteral("reduceMotion")).toBool(false);
         contrast = a11y.value(QStringLiteral("increaseContrast")).toBool(false);
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
+        density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         const QString d = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
         if (d == QLatin1String("minimize") || d == QLatin1String("none"))
             doubleClick = d;
@@ -691,12 +694,13 @@ void StoreBackend::readAppearance()
     }
     const QString shortcuts = apps::shortcutStyle(shortcutSetting, m_macDevice);
     const bool canMinimize = apps::minimizeAvailableInFile();
-    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || accent != m_accentColor
+    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || accent != m_accentColor
         || highlight != m_accentHighlight || doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize || shortcuts != m_shortcutStyle) {
         m_dark = dark;
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
         m_textScale = scale;
+        m_density = density;
         m_accentColor = accent;
         m_accentHighlight = highlight;
         m_titlebarDoubleClick = doubleClick;

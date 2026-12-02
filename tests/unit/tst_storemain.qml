@@ -814,6 +814,18 @@ TestCase {
         verify(!find(t.win.page, i => i.text === "The Store Isn't Available Right Now" && i.visible));
     }
 
+    // Density (cahier des charges R-5.4): the Store follows the setting live, and text keeps its size.
+    function test_density() {
+        const t = make();
+        const body = Tokens.storeBodySize;
+        t.backend.density = "dense";
+        compare(Appearance.density, "dense");
+        compare(Tokens.spacingSm, Math.round(8 * Tokens.densityDense));
+        compare(Tokens.storeBodySize, body);
+        t.backend.density = "comfort";
+        compare(Appearance.density, "comfort");
+    }
+
     // Larger text (Settings > Accessibility > Display, 1.3): the hero's and the cards' titles keep a line height for their
     // size and their room under the eyebrow.
     function test_largeText() {

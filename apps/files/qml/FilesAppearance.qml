@@ -43,6 +43,12 @@ QtObject {
             property: "textScale"
             value: root.app.textScale > 0 ? root.app.textScale : 1
         },
+        // Density (cahier des charges R-5.4): spacing, rows, bars and icons; text keeps its size.
+        Binding {
+            target: Appearance
+            property: "density"
+            value: root.app.density || "comfort"
+        },
         // Accent colour (accent.color): live like the rest.
         Binding {
             target: Appearance

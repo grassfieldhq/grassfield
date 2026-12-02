@@ -541,6 +541,13 @@ Window {
         value: root.backend.textScale
     }
 
+    // Density (cahier des charges R-5.4): spacing, rows, bars and icons; text keeps its size.
+    Binding {
+        target: Appearance
+        property: "density"
+        value: root.backend.density || "comfort"
+    }
+
     Binding {
         target: Appearance
         property: "accentSetting"

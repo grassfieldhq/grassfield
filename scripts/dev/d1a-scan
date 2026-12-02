@@ -10,8 +10,10 @@
                                     hue (within 18 degrees)
   scripts/dev/d1a-scan --selftest   the measures and the search on fixed samples
 
-Neutrals (HLS saturation under 0.08) are exempt. Identity colours: IDENTITY below (the default accents, Terre, the capsule's
-colours). PENDING names tokens whose new value lands with a later lot, each with its lot and the value it keeps until then.
+Neutrals (HLS saturation under 0.08) are exempt. Identity colours: IDENTITY below (the default accents, their horizon line
+and selection fill, Terre, the capsule's colours). PENDING names tokens whose new value lands with a later lot, each with its
+lot and the value it keeps until then. EXEMPT names the few colour tokens that are not Grassfield colours drawn on screen,
+each with its reason; the list is pinned by tests/visual/test_contrast_tokens.py.
 """
 import colorsys
 import json
@@ -26,8 +28,9 @@ MIN_DE = 9.0
 IDENTITY_MIN_DE = 20.0
 NUDGE_TARGET = 9.5
 # Identity colours (cahier § 11): the default accents and the brand greens they are, Terre, the capsule's colours.
-IDENTITY = ("color.light.accent", "color.dark.accent", "color.light.accentLine", "color.brand.green", "color.brand.light",
-            "color.brand.terre", "window.closeColor", "window.minimizeColor", "window.zoomColor")
+IDENTITY = ("color.light.accent", "color.dark.accent", "color.light.accentLine", "color.dark.accentLine",
+            "color.selectionDark.multicolor", "color.brand.green", "color.brand.light", "color.brand.terre", "window.closeColor",
+            "window.minimizeColor", "window.zoomColor")
 # A token whose direction value comes with a later lot: {path: (lot, the value it keeps until then)}. The capsule's hover
 # colours (Terre, the accent) move with the capsule in lot 2: until then the traffic lights draw a black glyph over them,
 # which would read 2.5:1 on the new values (docs/design-system.md § 14).
@@ -35,6 +38,12 @@ PENDING = {
     "window.closeColor": (2, "#E83A52"),
     "window.minimizeColor": (2, "#E6C619"),
     "window.zoomColor": (2, "#2DC47A"),
+}
+# Colour tokens that are not Grassfield colours drawn on screen: {path (a list token covers its items): reason}.
+EXEMPT = {
+    "iconMode.retiredTintColors": "stored swatches of before lot 1, read as their new swatch (IconModes.currentSwatch); never drawn",
+    "files.retiredTagColors": "stored tag colours of before lot 1, read as their new tag (IconModes.currentSwatch); never drawn",
+    "folderIcon.themePlate": "a measurement of a third-party icon theme's art (Breeze's folder plate), not a Grassfield colour",
 }
 COLOUR = re.compile(r"#(?:[0-9A-Fa-f]{2})?[0-9A-Fa-f]{6}")
 
@@ -82,7 +91,7 @@ def is_neutral(c):
 
 def reference():
     data = json.loads(REFERENCE.read_text(encoding="utf-8"))
-    out = list(data["macos"]["colours"])
+    out = list(data["platform"]["colours"])
     for values in data["hig"]["colours"].values():
         out.extend(values)
     return [rgb(h) for h in out]
@@ -108,6 +117,11 @@ def colour_tokens(tokens):
     return found
 
 
+def exempt(path):
+    """The reason a colour token is not judged (its EXEMPT entry, or the entry of the list it is an item of), else None."""
+    return EXEMPT.get(path) or EXEMPT.get(path.split("[", 1)[0])
+
+
 def nearest(c, refs):
     best = min(refs, key=lambda k: delta_e(c, k))
     return delta_e(c, best), best
@@ -118,7 +132,7 @@ def scan(tokens, refs):
     rows = []
     for path, value in sorted(colour_tokens(tokens).items()):
         c = rgb(value)
-        if is_neutral(c):
+        if is_neutral(c) or exempt(path):
             continue
         de, near = nearest(c, refs)
         floor = IDENTITY_MIN_DE if path in IDENTITY and path not in PENDING else MIN_DE
@@ -183,6 +197,9 @@ def selftest(refs):
     assert rows["a"][5].startswith("dE 0.0"), rows["a"]
     assert "b[0]" not in rows and rows["b[1]"][5] == ""
     assert "remove it from PENDING" in rows["window.closeColor"][5]
+    assert exempt("iconMode.retiredTintColors[0]") and exempt("folderIcon.themePlate") and not exempt("iconMode.tintColors[0]")
+    exempted = {"iconMode": {"retiredTintColors": {"value": ["#FF383C"], "source": "x"}}}
+    assert scan(exempted, refs) == [], "an exempt list is not judged"
     print("PASS: d1a-scan selftest")
 
 
@@ -211,9 +228,10 @@ def main(argv):
     for path, value, de, near, floor, problem in rows if argv == ["--list"] else bad:
         print("%-48s %s  dE %5.1f from %s (floor %.0f)%s" % (path, value, de, hexof(near), floor, "  " + problem if problem else ""))
     ident = [r for r in rows if r[0] in IDENTITY and r[0] not in PENDING]
-    print("d1a-scan: %d chromatic colour tokens, %d under their floor; identity colours %s; pending: %s"
+    print("d1a-scan: %d chromatic colour tokens, %d under their floor; identity colours %s; pending: %s; exempt: %s"
           % (len(rows), len(bad), "%.1f to %.1f" % (min(r[2] for r in ident), max(r[2] for r in ident)) if ident else "none",
-             ", ".join("%s (lot %d)" % (p, lot) for p, (lot, _) in sorted(PENDING.items())) or "none"))
+             ", ".join("%s (lot %d)" % (p, lot) for p, (lot, _) in sorted(PENDING.items())) or "none",
+             ", ".join(sorted(EXEMPT)) or "none"))
     return 1 if bad else 0
 
 

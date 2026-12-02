@@ -149,7 +149,8 @@ TestCase {
         const effect = effectOf(icon);
         verify(effect !== null, "the folder effect exists");
         compare(effect.colorization, Tokens.folderIconColorization);
-        compare(effect.colorizationColor.toString(), Qt.color("#e5484d").toString());
+        // The red swatch of before gate D1a (ADR-0068 lot 1) is drawn as the red swatch of now.
+        compare(effect.colorizationColor.toString(), Qt.color(Tokens.iconModeTintColors[3]).toString());
         Appearance.folderColorSetting = "accent";
         compare(effect.colorizationColor.toString(), Qt.color(Appearance.colors.accent).toString());
         Appearance.folderColorSetting = "theme";

@@ -9,6 +9,7 @@
 #include <QTime>
 
 #include "autoappearance.h"
+#include "density.h"
 #include "chromecaps.h"
 #include "runmode.h"
 #include "shortcutstyle.h"
@@ -64,6 +65,7 @@ void AppearanceSettings::readAppearance(const QString &fileOverride)
     bool reduce = false;
     bool contrast = false;
     qreal scale = 1;
+    QString density = QStringLiteral("comfort");
     QString accent = QStringLiteral("multicolor");
     QString highlight = QStringLiteral("automatic");
     QString doubleClick = QStringLiteral("zoom");
@@ -79,6 +81,7 @@ void AppearanceSettings::readAppearance(const QString &fileOverride)
         reduce = a11y.value(QStringLiteral("reduceMotion")).toBool(false);
         contrast = a11y.value(QStringLiteral("increaseContrast")).toBool(false);
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
+        density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         // Same rule as the compositor plugin: anything but "minimize" and "none" is the default, "zoom".
         const QString d = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
         if (d == QLatin1String("minimize") || d == QLatin1String("none"))
@@ -94,7 +97,7 @@ void AppearanceSettings::readAppearance(const QString &fileOverride)
     }
     const QString shortcuts = grassfield::apps::shortcutStyle(shortcutSetting, m_macDevice);
     const bool canMinimize = grassfield::apps::minimizeAvailableInFile();
-    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || accent != m_accentColor
+    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || accent != m_accentColor
         || highlight != m_accentHighlight || doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize || shortcuts != m_shortcutStyle) {
         m_accentHighlight = highlight;
         m_shortcutStyle = shortcuts;
@@ -105,6 +108,7 @@ void AppearanceSettings::readAppearance(const QString &fileOverride)
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
         m_textScale = scale;
+        m_density = density;
         emit appearanceChanged();
     }
 }

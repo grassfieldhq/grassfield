@@ -44,9 +44,10 @@ QtObject {
 
     // Derived values.
     // Tint of the Tinted icon mode: the chosen colour, the accent by default.
-    readonly property color iconTint: IconModes.tintColor(iconTintSetting, colors.accent)
+    // A swatch picked before gate D1a moved it reads as its new value (IconModes.currentSwatch).
+    readonly property color iconTint: IconModes.tintColor(IconModes.currentSwatch(iconTintSetting, Tokens), colors.accent)
     // Colour of folder icons for the global setting (the accent for "accent"); only meaningful when it recolours.
-    readonly property color folderTint: FolderStyle.colorOf(folderColorSetting, colors.accent)
+    readonly property color folderTint: FolderStyle.colorOf(IconModes.currentSwatch(folderColorSetting, Tokens), colors.accent)
     // Reduce Transparency is equivalent to transparency 0 (opaque tinted surfaces).
     readonly property real effectiveTransparency: reduceTransparency ? 0 : clamp01(transparency)
     // Hairline alpha: the light appearance uses a lighter line (F1 gap 18).

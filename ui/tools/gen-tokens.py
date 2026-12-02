@@ -73,6 +73,10 @@ def generate(data):
                 out.append(f"    readonly property var {camel('color', appearance)}: ({{")
                 items = list(roles.items())
                 for i, (role, leaf) in enumerate(items):
+                    # A colour role is a plain value: a size mark would be dropped here without a word.
+                    for mark in ("density", "textScale"):
+                        if mark in leaf:
+                            raise SystemExit(f"tokens.json: color.{appearance}.{role}: a colour takes no \"{mark}\" mark")
                     comma = "," if i < len(items) - 1 else ""
                     out.append(f"        {role}: {qml_literal(leaf['value'])}{comma}  // {leaf['source']}")
                 out.append("    })")
@@ -96,6 +100,10 @@ def generate(data):
                 typ = "int"
             if leaf.get("density") not in (None, True, "hit"):
                 raise SystemExit(f"tokens.json: {group}.{name}: \"density\" is true or \"hit\"")
+            # The plugin's constants (generate_plugin) are the raw values: a density token there would draw one size in the
+            # shell and another in the compositor's titlebars.
+            if leaf.get("density") and group in PLUGIN_GROUPS:
+                raise SystemExit(f"tokens.json: {group}.{name}: the compositor plugin reads {group}.* as constants; no density mark")
             if leaf.get("density"):
                 if not isinstance(v, int) or isinstance(v, bool):
                     raise SystemExit(f"tokens.json: {group}.{name}: a density token is a whole number of pixels")

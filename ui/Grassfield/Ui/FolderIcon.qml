@@ -46,8 +46,9 @@ Item {
                                                                        root.recolored ? String(root.folderTint) : "", root.inkDark || root.wallLook, root.wallLook) : undefined
     // The engraved shade of the plate's colour (opaque).
     readonly property color glyphColor: FolderStyle.glyphShade(root.recolored, root.folderTint, root.modeName, root.tint, Tokens, root.plate, root.inkDark || root.wallLook, root.wallLook)
-    // Its own hex colour, else the global colour (which is the accent for "accent").
-    readonly property color folderTint: FolderStyle.colorOf(root.setting, Appearance.colors.accent)
+    // Its own hex colour, else the global colour (which is the accent for "accent"); a swatch or tag picked before gate D1a moved
+    // it reads as its new value (IconModes.currentSwatch).
+    readonly property color folderTint: FolderStyle.colorOf(IconModes.currentSwatch(root.setting, Tokens), Appearance.colors.accent)
 
     // The icon sits on a solid window material (see TintedIcon.solidMaterial).
     property bool solidMaterial: false

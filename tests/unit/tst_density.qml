@@ -7,6 +7,12 @@ import Grassfield.Ui
 TestCase {
     name: "Density"
 
+    // Before any case sets it (the cases run in name order and cleanup() resets the density, so the default is read here).
+    function initTestCase() {
+        compare(Appearance.density, "comfort", "Comfort is the default");
+        compare(Appearance.densityScale, Tokens.densityComfort);
+    }
+
     function cleanup() {
         Appearance.density = "comfort";
         Appearance.textScale = 1;
@@ -17,7 +23,6 @@ TestCase {
         compare(Tokens.densityCompact, 0.875);
         compare(Tokens.densityDense, 0.75);
         compare(Tokens.densityMinHit, 24);
-        compare(Appearance.density, "comfort", "Comfort is the default");
         compare(Appearance.densityScale, 1);
         Appearance.density = "compact";
         compare(Appearance.densityScale, 0.875);
@@ -48,12 +53,16 @@ TestCase {
         compare(Tokens.controlButtonHeight, 24);
     }
 
-    // Text follows Text Size, never density (docs/design-system.md § 3).
+    // Text follows Text Size, never density (docs/design-system.md § 3), the headings and the clock as much as the body.
     function test_textKeepsItsSize() {
-        const body = Tokens.typographyBodySize;
+        const sizes = () => [Tokens.typographyBodySize, Tokens.typographyHeadlineSize, Tokens.typographyCalloutSize,
+                             Tokens.typographyHeading, Tokens.typographyHeadingSmall, Tokens.typographyHeadingLarge,
+                             Tokens.typographyClockSize];
+        const comfort = [13, 13, 12, 34, 26, 44, 96];
+        compare(sizes(), comfort);
         Appearance.density = "dense";
-        compare(Tokens.typographyBodySize, body);
+        compare(sizes(), comfort, "density leaves text alone");
         Appearance.textScale = 1.3;
-        compare(Tokens.typographyBodySize, Math.round(13 * 1.3));
+        compare(sizes(), comfort.map(v => Math.round(v * 1.3)), "Text Size scales every text size");
     }
 }

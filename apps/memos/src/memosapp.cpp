@@ -1,6 +1,7 @@
 #include "memosapp.h"
 
 #include "autoappearance.h"
+#include "density.h"
 #include "runmode.h"
 #include "shortcutstyle.h"
 
@@ -427,6 +428,7 @@ void MemosApp::readAppearance()
     bool reduce = false;
     bool contrast = false;
     qreal scale = 1;
+    QString density = QStringLiteral("comfort");
     QString accent = QStringLiteral("multicolor");
     QString highlight = QStringLiteral("automatic");
     QString shortcutSetting;
@@ -440,6 +442,7 @@ void MemosApp::readAppearance()
         reduce = a11y.value(QStringLiteral("reduceMotion")).toBool(false);
         contrast = a11y.value(QStringLiteral("increaseContrast")).toBool(false);
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
+        density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         // Same names as ui/Grassfield/Ui/Accent.js; anything else reads as the default.
         const QStringList names{QStringLiteral("blue"), QStringLiteral("purple"), QStringLiteral("pink"), QStringLiteral("red"),
                                 QStringLiteral("orange"), QStringLiteral("yellow"), QStringLiteral("green"), QStringLiteral("graphite")};
@@ -451,12 +454,13 @@ void MemosApp::readAppearance()
         shortcutSetting = root.value(QStringLiteral("keyboard")).toObject().value(QStringLiteral("shortcutStyle")).toString();
     }
     const QString shortcuts = grassfield::apps::shortcutStyle(shortcutSetting, m_macDevice);
-    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || accent != m_accentColor
+    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || accent != m_accentColor
         || highlight != m_accentHighlight || shortcuts != m_shortcutStyle) {
         m_dark = dark;
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
         m_textScale = scale;
+        m_density = density;
         m_accentColor = accent;
         m_accentHighlight = highlight;
         m_shortcutStyle = shortcuts;

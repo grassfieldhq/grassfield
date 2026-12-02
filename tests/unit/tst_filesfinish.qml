@@ -83,6 +83,7 @@ TestCase {
         tabStub.searchText = "";
         tabStub.navigated = "";
         Appearance.textScale = 1;
+        Appearance.density = "comfort";
         Appearance.increaseContrast = false;
     }
 
@@ -99,10 +100,13 @@ TestCase {
     }
 
     function test_filesReadsIncreaseContrastAndTextSize() {
-        const a = createTemporaryObject(appearanceComponent, tc, {app: appStub({increaseContrast: true, textScale: 1.3})});
+        const a = createTemporaryObject(appearanceComponent, tc, {app: appStub({increaseContrast: true, textScale: 1.3, density: "dense"})});
         verify(a !== null);
         compare(Appearance.increaseContrast, true);
         compare(Appearance.textScale, 1.3);
+        // Density (cahier des charges R-5.4): Files and the portal's panels follow the setting like the shell.
+        compare(Appearance.density, "dense");
+        compare(Appearance.densityScale, Tokens.densityDense);
         compare(Tokens.filesIconLabelSize, Math.round(12 * 1.3), "the icon view's names follow Text size");
         a.destroy();
         wait(0);
@@ -110,6 +114,7 @@ TestCase {
         const b = createTemporaryObject(appearanceComponent, tc, {app: appStub({})});
         compare(Appearance.increaseContrast, false);
         compare(Appearance.textScale, 1);
+        compare(Appearance.density, "comfort");
         b.destroy();
     }
 

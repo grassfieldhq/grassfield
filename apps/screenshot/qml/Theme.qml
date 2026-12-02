@@ -42,6 +42,13 @@ Item {
         value: root.backend.textScale
     }
 
+    // Density (cahier des charges R-5.4): spacing, rows, bars and icons; text keeps its size.
+    Binding {
+        target: Appearance
+        property: "density"
+        value: root.backend.density || "comfort"
+    }
+
     // The window's own surface and its secondary text grey (ADR-0024: app windows draw the window neutrals, not the shell's
     // material tint; Appearance.windowFill, Appearance.windowSecondary).
     Binding {

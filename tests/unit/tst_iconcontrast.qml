@@ -39,10 +39,11 @@ TestCase {
         const bad = [];
         const counts = {};
         let pairs = 0;
-        for (const tint of ["#3E7BFA", "#E6B422", "#E25AA1", "#195E3F", "#4FB36B"]) {
+        // The shipped swatches and the default accents of each appearance (palette v2, gate D1a: ADR-0068 lot 1).
+        for (const tint of [Tokens.iconModeTintColors[0], Tokens.iconModeTintColors[5], Tokens.iconModeTintColors[2], Tokens.colorLight.accent, Tokens.colorDark.accent]) {
             for (const dark of [true, false]) {
                 for (const mode of ["dark", "clear", "tinted"]) {
-                    if (mode !== "tinted" && tint !== "#3E7BFA")
+                    if (mode !== "tinted" && tint !== Tokens.iconModeTintColors[0])
                         continue;
                     for (let i = 0; i < colours.length; i++) {
                         for (let j = i + 1; j < colours.length; j++) {
@@ -73,7 +74,7 @@ TestCase {
                 let last = -1;
                 for (let v = 0; v <= 255; v += 5) {
                     const g = v / 255;
-                    const y = FolderStyle.relativeLuminance(composite(mode, [g, g, g], dark, "#3E7BFA"));
+                    const y = FolderStyle.relativeLuminance(composite(mode, [g, g, g], dark, Tokens.iconModeTintColors[0]));
                     // Clear in the light appearance is smoked ink: lighter art is MORE transparent, so the composite gets lighter too
                     // over the light backdrop, and darker over the dark one in the dark appearance; compare ordering of the art itself.
                     if (mode === "clear" && !dark) {
