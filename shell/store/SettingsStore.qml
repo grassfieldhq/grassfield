@@ -322,6 +322,7 @@ Scope {
     }
 
     readonly property string appearance: read("appearance")
+    readonly property string density: read("density")
     readonly property real transparency: read("material.transparency")
     readonly property string materialProfile: read("material.profile")
     readonly property bool reduceTransparency: read("accessibility.reduceTransparency")
@@ -597,6 +598,10 @@ Scope {
 
     function setTextSize(value: real): void {
         change("accessibility.textSize", clampNumber(value, 1, 1.3, 1));
+    }
+
+    function setDensity(value: string): void {
+        change("density", value === "compact" || value === "dense" ? value : "comfort");
     }
 
     function setDockAutohide(value: bool): void {

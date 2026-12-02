@@ -27,6 +27,7 @@ Singleton {
     readonly property bool reduceMotion: store.reduceMotion
     readonly property bool increaseContrast: store.increaseContrast
     readonly property real textSize: store.textSize
+    readonly property string density: store.density
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
     readonly property var dockPinned: store.dockPinned
@@ -278,6 +279,10 @@ Singleton {
 
     function setTextSize(value: real): void {
         store.setTextSize(value);
+    }
+
+    function setDensity(value: string): void {
+        store.setDensity(value);
     }
 
     function setDockAutohide(value: bool): void {

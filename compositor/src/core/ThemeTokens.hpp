@@ -7,10 +7,10 @@
 #include <string_view>
 
 namespace gf::theme::tokens {
-    // the compositor-drawn titlebar of server-side-decorated (third-party) windows, dark appearance: the window's own colour (color.dark.windowBackground), the owner's answer to ADR-0039 Q8 (a) of 2026-10-29, where it was a band of its own (#2A2824, the warm #28282C); a hairline under it (titlebar.rule*) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr uint32_t kTitlebarBackgroundDark = 0x2B2925;
-    // the same, light appearance: the window's own colour (color.light.windowBackground, the warm white), ADR-0039 Q8 (a), where it was a grey band (#EFECE7, the warm #ECECEE: 236 on a white window) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr uint32_t kTitlebarBackgroundLight = 0xFDFCF9;
+    // R-5.2, palette v2 (owner, 2026-12-01): plugin titlebar on window paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr uint32_t kTitlebarBackgroundDark = 0x1F2722;
+    // R-5.2, palette v2 (owner, 2026-12-01): plugin titlebar on window paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr uint32_t kTitlebarBackgroundLight = 0xFBFCFA;
     // window title on the dark titlebar, drawn at titleOpacity; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #ECECEE at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
     inline constexpr uint32_t kTitlebarTitleDark = 0xEFECE7;
     // window title on the light titlebar, drawn at titleOpacity; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #28282C at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
@@ -21,10 +21,10 @@ namespace gf::theme::tokens {
     inline constexpr uint32_t kTitlebarInactiveButtonDark = 0x5C5A56;
     // the same, light appearance: the light-appearance reference samples about #D4D4D4 on a white bar; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #D1D1D3 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
     inline constexpr uint32_t kTitlebarInactiveButtonLight = 0xD4D1CC;
-    // window-tiling preview (titlebar drag to an edge), dark appearance: the material tint (color.dark.materialTint) over Hyprland's blur of what is behind it (owner decision D-8: blurred material, as macOS); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1D1F24 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
-    inline constexpr uint32_t kTitlebarPreviewTintDark = 0x211F1B;
-    // the same, light appearance (color.light.materialTint); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F3F4F6 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
-    inline constexpr uint32_t kTitlebarPreviewTintLight = 0xF6F4EF;
+    // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr uint32_t kTitlebarPreviewTintDark = 0x17221C;
+    // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr uint32_t kTitlebarPreviewTintLight = 0xE8F1E6;
     // estimate: opacity of the preview's tint over the blur: frosted, the windows behind it stay recognisable (pending F1 review) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
     inline constexpr double kTitlebarPreviewTintAlpha = 0.45;
     // the preview's edge, dark appearance (color.dark.materialBorder) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
@@ -135,6 +135,50 @@ namespace gf::theme::tokens {
     inline constexpr double kWindowUnemphasizedSelectionOpacityLight = 0.137;
     // estimate: the same, dark appearance (macOS #464646 on its dark content, white at about 0.14 over the window background) (UI audit 2026-11-05 U16) [ref: docs/audits/ui-audit-2026-11-05.md]
     inline constexpr double kWindowUnemphasizedSelectionOpacityDark = 0.14;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowCapsuleHeight = 26;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowCapsuleButtonSize = 22;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowCapsulePadding = 2;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowCapsuleGap = 1;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowCapsuleRadius = 13;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowCapsuleGlyphSize = 12;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsuleGlyphStroke = 1.6;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsuleFillOpacityLight = 0.06;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsuleFillOpacityDark = 0.1;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsuleOutlineOpacity = 0.1;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsuleHoverTintOpacity = 0.14;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsuleHoverOutlineOpacity = 0.35;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsuleInactiveGlyphOpacity = 0.38;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowCapsulePressedOpacity = 0.28;
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowCapsuleMenuDelayMs = 450;
+    // R-4.1.8: horizon line on the top edge of the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowActiveLineHeight = 2;
+    // R-4.1.8: active window shadow [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowShadowActiveBlur = 60;
+    // R-4.1.8: active window shadow [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowShadowActiveOffsetY = 24;
+    // R-4.1.8: active window shadow, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowShadowActiveOpacity = 0.28;
+    // R-4.1.8: inactive window shadow, reduced [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowShadowInactiveBlur = 28;
+    // R-4.1.8: inactive window shadow, reduced [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kWindowShadowInactiveOffsetY = 10;
+    // R-4.1.8: inactive window shadow, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kWindowShadowInactiveOpacity = 0.16;
     // the pointer within this many logical px of a free side edge tiles (grassfield-compositor kEdge before ADR-0036 step 1) [ref: docs/specs/tiling.md § Functional requirements; docs/specs/compositor.md § Functional requirements]
     inline constexpr int kTilingEdge = 4;
     // logical px at the top and bottom of a free side edge where a drag tiles a quarter (kCorner before ADR-0036 step 1; compared with the owner's captures in nested, F1) [ref: docs/specs/tiling.md § Functional requirements]

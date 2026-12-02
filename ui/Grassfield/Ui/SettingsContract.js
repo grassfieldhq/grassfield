@@ -11,6 +11,7 @@ const VERSION = 1;
 // Default of every settable key, by dotted path (dock.pinned, dock.recent and dock.stackOptions belong to the Dock).
 const DEFAULTS = {
     "appearance": "dark",
+    "density": "comfort",
     "material.transparency": 0.25,
     "material.profile": "balanced",
     "accessibility.reduceTransparency": false,
@@ -170,6 +171,7 @@ const DEFAULTS = {
 // default when the file has none).
 const ALL_DEFAULTS = {
     "appearance": "dark",
+    "density": "comfort",
     "material.transparency": 0.25,
     "material.profile": "balanced",
     "accessibility.reduceTransparency": false,
@@ -331,6 +333,7 @@ const ALL_DEFAULTS = {
 // Rule of every settable key.
 const RULES = {
     "appearance": {"type": "enum", "values": ["dark", "light", "auto"]},
+    "density": {"type": "enum", "values": ["comfort", "compact", "dense"]},
     "material.transparency": {"type": "number", "min": 0, "max": 1},
     "material.profile": {"type": "enum", "values": ["full", "balanced", "reduced"]},
     "accessibility.reduceTransparency": {"type": "boolean"},

@@ -1513,6 +1513,26 @@
         <translation>Effets de verre</translation>
     </message>
     <message>
+        <source>Density</source>
+        <translation>Densité</translation>
+    </message>
+    <message>
+        <source>Compact and Dense fit more on the screen. Text keeps its size.</source>
+        <translation>Compacte et Dense affichent plus de choses à l’écran. Le texte garde sa taille.</translation>
+    </message>
+    <message>
+        <source>Comfort</source>
+        <translation>Confort</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <translation>Compacte</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Dense</translation>
+    </message>
+    <message>
         <source>Terminal and Developer Apps</source>
         <translation>Terminal et apps de développement</translation>
     </message>

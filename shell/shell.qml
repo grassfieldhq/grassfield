@@ -190,6 +190,12 @@ ShellRoot {
 
     Binding {
         target: Appearance
+        property: "density"
+        value: Settings.density
+    }
+
+    Binding {
+        target: Appearance
         property: "accentSetting"
         value: Settings.accentColor
     }

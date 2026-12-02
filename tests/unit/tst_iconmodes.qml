@@ -74,7 +74,8 @@ TestCase {
 
     // Family 1: Tinted, dark appearance. The ramp of the artwork on the dark tinted plate. The brightest 2 percent of the core of kdenlive, obs and the
     // terminal measured 2.47 to 2.82:1 against the dark material over a white wallpaper (24 px); their art luminance (solved from the old ramp 0.55 / 0.8) is 0.20
-    // to 0.25. With the ramp of the tokens that tone stands 3:1 out of the material for the two tints measured (blue, pink) and 2.9:1 (the A2 floor) for every swatch.
+    // to 0.25. With the ramp of the tokens that tone stands 3:1 out of the material for the two tints measured (blue, the first swatch, moved for gate D1a in
+    // ADR-0068 lot 1; pink) and 2.9:1 (the A2 floor) for every swatch.
     function test_tintedRampStandsOutOfADarkMaterial() {
         const panel = lum(materialRgb(true, 1, Tokens.materialDefaultTransparency));
         verify(panel < 0.08, "the dark material over a white wallpaper is dark: " + panel);
@@ -84,7 +85,7 @@ TestCase {
             const hi = t.map(v => v + (1 - v) * Tokens.iconModeTintedRampHighDark);
             for (const yArt of [0.20, 0.22, 0.25]) {
                 const rgb = [0, 1, 2].map(q => Math.pow(Math.pow(lo[q], 2.2) + (Math.pow(hi[q], 2.2) - Math.pow(lo[q], 2.2)) * yArt, 1 / 2.2));
-                verify(contrast(lum(rgb), panel) >= (hex === "#3E7BFA" || hex === "#E25AA1" ? 3.0 : 2.9), `${hex} at art luminance ${yArt}: ${contrast(lum(rgb), panel).toFixed(2)}:1`);
+                verify(contrast(lum(rgb), panel) >= (hex === Tokens.iconModeTintColors[0] || hex === "#E25AA1" ? 3.0 : 2.9), `${hex} at art luminance ${yArt}: ${contrast(lum(rgb), panel).toFixed(2)}:1`);
             }
         }
     }

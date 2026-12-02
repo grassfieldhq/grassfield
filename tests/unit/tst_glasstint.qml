@@ -35,10 +35,11 @@ TestCase {
         return GlassTint.floorAlpha(c.materialTint, [c.text, c.textSecondary], c.fill, Tokens.materialFillOpacity, lumMin, lumMax, need);
     }
 
-    // Today's material over any backdrop: the secondary text is the binding constraint (light 0.79, dark 0.82; light 0.78 with
-    // the cool neutrals before the owner's warm ones of 2026-10-30, ADR-0040).
+    // Today's material over any backdrop: the secondary text is the binding constraint (light 0.81, dark 0.82). Light was 0.79 with
+    // the warm neutrals of 2026-10-30 (ADR-0040) and 0.78 with the cool ones before them; 0.81 since the Mist tint of palette v2
+    // (ADR-0068 lot 1, docs/design-system.md § 14).
     function test_worstCaseFloors() {
-        compare(floorOf(false, 0, 1, 4.5), 0.79);
+        compare(floorOf(false, 0, 1, 4.5), 0.81);
         compare(floorOf(true, 0, 1, 4.5), 0.82);
     }
 
@@ -47,9 +48,9 @@ TestCase {
     function test_floorIsKeptPerInput() {
         const first = floorOf(true, 0.6, 0.9, 4.7);
         compare(floorOf(true, 0.6, 0.9, 4.7), first);
-        compare(floorOf(false, 0, 1, 4.5), 0.79);
+        compare(floorOf(false, 0, 1, 4.5), 0.81);
         compare(floorOf(true, 0, 1, 4.5), 0.82);
-        compare(floorOf(false, 0, 1, 4.5), 0.79);
+        compare(floorOf(false, 0, 1, 4.5), 0.81);
         verify(floorOf(true, 0.01, 0.05, 4.7) < first);
         verify(floorOf(true, 0.6, 0.9, 3) < first);
         compare(floorOf(true, 0.6, 0.9, 4.7), first);
@@ -159,7 +160,8 @@ TestCase {
         compare(Appearance.glassBand("menu", 0.49, bright, false).alpha, lightGlass);
     }
 
-    // The owner's strip: dark glass, below the 0.79 of the appearance's light glass and the legacy 0.82; the open capsule holds.
+    // The owner's strip: dark glass, below the appearance's light glass (0.81; still below its former 0.79) and the legacy 0.82;
+    // the open capsule holds.
     function test_ownerStripBand() {
         Appearance.dark = false;
         const b = bandOf(strips.owner, 0.49);
@@ -231,7 +233,7 @@ TestCase {
 
     function test_unknownBackdropTakesTheWorstCase() {
         Appearance.dark = false;
-        compare(Appearance.glassAlpha("menu", Tokens.materialDefaultTransparency, "nowhere"), 0.79);
+        compare(Appearance.glassAlpha("menu", Tokens.materialDefaultTransparency, "nowhere"), 0.81);
         Appearance.dark = true;
         compare(Appearance.glassAlpha("menu", Tokens.materialDefaultTransparency, "nowhere"), 0.82);
         compare(Appearance.glassAlpha("menu", 0, "nowhere"), 1);

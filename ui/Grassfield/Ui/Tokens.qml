@@ -9,10 +9,10 @@ QtObject {
     readonly property var colorDark: ({
         text: "#F8F5F0",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F5F5F7 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
         textSecondary: "#DFDDD7",  // A2: was #B8B8C0; 4.5:1 or more on every material backdrop up to transparency 0.6 over a white wallpaper (tint alpha floor 0.82), tested in tests/visual/test_contrast_tokens.py; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #DCDCE4 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
-        accent: "#4FB36B",  // own Grassfield green, not copied [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        accent: "#52AE71",  // R-5.2, palette v2 (owner, 2026-12-01): Vert lumière v2, the dark accent [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         indicator: "#FFFFFF",  // Dock fidelity fix: running dot, pure white in dark mode like macOS; the per-appearance shelf tint (dock.tintAlphaDark) keeps it at 3:1 or more over any backdrop [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         hover: "#FFFFFF",  // estimate; drawn at hoverOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        materialTint: "#211F1B",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1D1F24 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
+        materialTint: "#17221C",  // R-5.2, palette v2 (owner, 2026-12-01): Brume tint of the dark appearance (mist.tintDark) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         materialHighlight: "#FFFFFF",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
         materialBorder: "#FFFFFF",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
         shadow: "#000000",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
@@ -23,83 +23,87 @@ QtObject {
         barText: "#FFFFFF",  // menu bar text and glyphs on the bare wallpaper: pure white (dark palette, used over dark wallpapers) or pure black (light palette, over light ones); the adaptive tone picks the palette, not the appearance (docs/specs/menubar.md)
         separator: "#FFFFFF",  // estimate; separator/fill are drawn at separatorOpacity/fillOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         fill: "#FFFFFF",  // estimate; separator/fill are drawn at separatorOpacity/fillOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        danger: "#FFD3CF",  // A2: was #FF6B63 (2.9:1 as text on material over a white wallpaper); 4.5:1 or more on every material backdrop up to transparency 0.6, tested [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        destructive: "#D13438",  // own value: solid fill of error and refusal banners in opaque app windows; 3.3:1 against materialTint, destructiveText on it 4.9:1 (WCAG AA, computed) [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        danger: "#FFE0DC",  // R-5.2, palette v2 (owner, 2026-12-01): danger text, 4.5:1 on the dark Mist [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        destructive: "#CB403F",  // gate D1a: was #D13438, 4.2 from the macOS colour #DB3339; moved to 10.8 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         destructiveText: "#FFFFFF",  // text and icons on the destructive fill (4.9:1, computed) [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        windowBackground: "#2B2925",  // opaque app window, dark appearance: macOS 27 System Settings 39-42 grey, neutral (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.2 Dark appearance: the first references; ADR-0024); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #292929 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
-        groupFill: "#33312D",  // inset group of an app window, dark appearance: macOS 27 System Settings groups #313030 (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.2 Dark appearance: the first references; ADR-0024); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #313131 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
-        statusOn: "#45C565",  // own green of a status dot, dark appearance: 5.8:1 on the dark group fill [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-        statusWarn: "#E0B000",  // own yellow of a status dot, dark appearance: 6.4:1 on the dark group fill [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-        statusOff: "#FF6B63",  // own red of a status dot, dark appearance: 4.7:1 on the dark group fill [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-        sidebarFill: "#25231F",  // estimate: the floating sidebar panel, dark appearance, 6 levels under the window (#2B2925), the same step as the light appearance's 6 (no dark macOS 26 or 27 sidebar captured, so this is a proportional estimate and unchanged by the 2026-11-03 floating-sidebar amendment); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #232323 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.2 Dark appearance: the first references; ADR-0024]
-        windowTextSecondary: "#A4A19C",  // Secondary text drawn directly on the opaque app window, on its group fill or on its sidebar, dark appearance (Appearance.windowSecondary): the owner's answer to ADR-0039 Q3 (2026-10-29), #A1A1A6, close to macOS's secondary label, warm as the owner's warm neutrals of 2026-10-30 make every neutral (ADR-0040: OKLCH hue 85, chroma 0.0075, its lightness kept); 5.6:1 on the window, 5.0:1 on a group, 6.1:1 on the sidebar, tested (tests/visual/test_contrast_tokens.py WindowSurfacePairs); was #DFDDD7, the material's textSecondary, which read like the titles (10.7:1 against the text's 13.4:1); fields, tabs and chips keep textSecondary on their own fills [ref: docs/decisions/ADR-0039-design-polish.md § Questions for the owner]
+        windowBackground: "#1F2722",  // R-5.2, palette v2 (owner, 2026-12-01): window paper of the dark appearance, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        groupFill: "#28322C",  // R-5.2, palette v2 (owner, 2026-12-01): grouped rows, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusOn: "#35C96F",  // gate D1a: was #45C565, 7.9 from the macOS colour #35C759; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusWarn: "#E0B21D",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 9.9 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusOff: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        sidebarFill: "#1A221E",  // R-5.2, palette v2 (owner, 2026-12-01): sidebar, a step of Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        windowTextSecondary: "#A3B0A7",  // R-5.2, palette v2 (owner, 2026-12-01): secondary window text [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         fieldPlaceholder: "#C2BFBA",  // the placeholder of a text field in an app window, dark appearance (TextField, SearchField): lighter than the typed text, which it read almost like (#DFDDD7, the material's textSecondary, against the text's #F8F5F0), and 4.5:1 or more on every field fill of an app window (the field at material.fillOpacity over the window, a group or the sidebar; the search field's and the toolbar capsule's fills), tested (tests/visual/test_contrast_tokens.py WindowSurfacePairs); windowTextSecondary itself is 3.6:1 on the field; warm as the owner's warm neutrals (ADR-0040) (UI audit 2026-11-05 U4)
         chipFill: "#FFFFFF",  // Dark appearance: unchanged, drawn at material.fillOpacity like every dark fill; audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, priority 6: light controls on light glass) [ref: docs/testing/f1-reference-gaps.md; docs/specs/ui.md]
-        activityGraphSystem: "#FF6B63",  // own value: the CPU Load graph's System share (AM29), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphUser: "#5AA2FF",  // own value: the CPU Load graph's User share and the Energy Impact graph (AM29, AM39), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphRead: "#5AA2FF",  // own value: the Disk graph's reads (AM42), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphWrite: "#FF6B63",  // own value: the Disk graph's writes (AM42), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphIn: "#5AA2FF",  // own value: the Network graph's received packets or data (AM44), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphOut: "#FF6B63",  // own value: the Network graph's sent packets or data (AM44), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphBattery: "#45C565",  // own value: the Battery (Last 12 hours) graph (AM39), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityPressureGreen: "#45C565",  // own value: a Memory Pressure bar at a normal level (AM33), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityPressureYellow: "#E0B000",  // own value: a Memory Pressure bar at the warning level (AM33), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityPressureRed: "#FF6B63"  // own value: a Memory Pressure bar at the critical level (AM33), dark appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+        activityGraphSystem: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphUser: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphRead: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphWrite: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphIn: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphOut: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphBattery: "#35C96F",  // gate D1a: was #45C565, 7.9 from the macOS colour #35C759; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureGreen: "#35C96F",  // gate D1a: was #45C565, 7.9 from the macOS colour #35C759; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureYellow: "#E0B21D",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 9.9 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureRed: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        accentLine: "#8FCB9B",  // R-4.1.8: active-window horizon line and focus ring on dark surfaces [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        inactiveSelection: "#3A4640"  // R-4.1.8: selection of an inactive window, grey [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
 
     // color roles, light appearance
     readonly property var colorLight: ({
         text: "#1D1B18",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
         textSecondary: "#3D3B37",  // A2: was #55555D; 4.5:1 or more on every material backdrop up to transparency 0.6 over a black wallpaper (tint alpha floor 0.82), tested in tests/visual/test_contrast_tokens.py; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #3A3A42 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
-        accent: "#195E3F",  // own Grassfield green, not copied: the brand green of the light appearance, deeper and calmer since the owner's choice of 2026-10-30 (the light appearance only, after a comparison board; it was #26763F): white text 7.7:1 [ref: docs/decisions/ADR-0040-identity.md step 1c; docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        accent: "#27723F",  // R-5.2, palette v2 (owner, 2026-12-01): Vert Grassfield v2, the light accent: white text 5.9:1; replaces #195E3F [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         indicator: "#000000",  // Dock fidelity fix: running dot, pure black in light mode like macOS; the per-appearance shelf tint (dock.tintAlphaLight) keeps it at 3:1 or more over any backdrop [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         hover: "#000000",  // estimate; drawn at hoverOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        materialTint: "#F6F4EF",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F3F4F6 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
+        materialTint: "#E8F1E6",  // R-5.2, palette v2 (owner, 2026-12-01): Brume tint of the light appearance (mist.tintLight) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         materialHighlight: "#FFFFFF",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
         materialBorder: "#000000",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
         shadow: "#000000",  // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Neutral colours)
-        accentText: "#FFFFFF",  // white on the darker light-mode green: contrast above 4.5:1 (gate A2, tested) [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        accentText: "#FFFFFF",  // R-5.2, palette v2 (owner, 2026-12-01): white on the accent [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         knob: "#FFFFFF",  // estimate; slider and toggle knobs [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        fieldFill: "#F8F5F0",  // A2 (finding M4): light fill of the inline rename field, same in both appearances (drawn at desktopIcon.renameFillOpacity), as a file manager rename field; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F5F5F7 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        fieldText: "#1D1B18",  // A2 (finding M4): dark text on fieldFill, same in both appearances; 4.5:1 or more over any wallpaper, tested in tests/visual/test_contrast_tokens.py; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
+        fieldFill: "#F5F8F4",  // R-5.2, palette v2 (owner, 2026-12-01): field fill, vegetal paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        fieldText: "#0C1A15",  // R-5.2, palette v2 (owner, 2026-12-01): Encre v2 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         barText: "#000000",  // menu bar text and glyphs on the bare wallpaper: pure white (dark palette, used over dark wallpapers) or pure black (light palette, over light ones); the adaptive tone picks the palette, not the appearance (docs/specs/menubar.md)
         separator: "#000000",  // estimate; separator/fill are drawn at separatorOpacity/fillOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         fill: "#000000",  // estimate; separator/fill are drawn at separatorOpacity/fillOpacity [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        danger: "#7A1812",  // A2: was #D93025 (2.6:1 as text on material over a black wallpaper); 4.5:1 or more on every material backdrop up to transparency 0.6, tested [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        destructive: "#C42B1C",  // own value: solid fill of error and refusal banners in opaque app windows; 5.1:1 against materialTint, destructiveText on it 5.7:1 (WCAG AA, computed) [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        danger: "#6E150F",  // R-5.2, palette v2 (owner, 2026-12-01): danger text, 4.5:1 on the light Mist [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        destructive: "#BC2C18",  // R-5.2, palette v2 (owner, 2026-12-01): destructive fill, white 6.0:1 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         destructiveText: "#FFFFFF",  // text and icons on the destructive fill (5.7:1, computed) [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
-        windowBackground: "#FDFCF9",  // opaque app window, light appearance: macOS 27 System Settings content 255 (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): the white of #FFFFFF, warmed
-        groupFill: "#F9F7F2",  // inset group of an app window, light appearance: macOS 27 System Settings groups 247 on 255, no border (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F7F7F7 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
-        statusOn: "#2E9E48",  // own green of a status dot (Wi-Fi Connected, a service that is up): 3.2:1 on the light group fill (a graphic: 3:1), the text beside it says the same [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
+        windowBackground: "#FBFCFA",  // R-5.2, palette v2 (owner, 2026-12-01): window paper, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        groupFill: "#F3F6F2",  // R-5.2, palette v2 (owner, 2026-12-01): grouped rows, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusOn: "#249D51",  // gate D1a: was #2E9E48, 8.1 from the macOS colour #008932; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         statusWarn: "#B78300",  // own yellow of a status dot (a service that is up without an address): 3.1:1 on the light group fill [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-        statusOff: "#D7372F",  // own red of a status dot (a service that is not connected): 4.4:1 on the light group fill [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-        sidebarFill: "#F7F6F3",  // the floating sidebar panel, light appearance: 6 levels under the window (#FDFCF9), the owner's calm-sidebar request of 2026-11-02 (was 15 under: #EEECE7); macOS 26 System Settings measures the panel at 249 against a 252 content ground, a white rim lighting it (system-settings ss-004-005 at 2 px/pt, measured 2026-11-03); the window's own warmth kept (R-G 1, G-B 3) [ref: ADR-0024 amendment 2026-11-03; docs/audits/refinement-2026-11-02.md § 08-settings-sidebar]
-        windowTextSecondary: "#716E6A",  // Secondary text drawn directly on the opaque white app window or on its 3 % group fill (Appearance.windowSecondary), 4.7:1 or more on both, tested; fields, tabs and chips keep textSecondary, which holds 4.5:1 on their own fills; visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/visual/test_contrast_tokens.py WindowSurfacePairs); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #6E6E73 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
-        fieldPlaceholder: "#65625E",  // the placeholder of a text field in an app window, light appearance (TextField, SearchField): lighter than the typed text, which it read almost like (#3D3B37, the material's textSecondary, against the text's #1D1B18), and 4.5:1 or more on every field fill of an app window (the white field, the sidebar search field's grey: windowTextSecondary #716E6A is 3.9:1 there; the toolbar capsule), tested (tests/visual/test_contrast_tokens.py WindowSurfacePairs); warm as the owner's warm neutrals (ADR-0040) (UI audit 2026-11-05 U4)
-        chipFill: "#FDFCF9",  // Chip and field fill on light glass: white, as macOS chips (255 on 239); audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, priority 6: light controls on light glass); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): the white of #FFFFFF, warmed [ref: docs/testing/f1-reference-gaps.md; docs/specs/ui.md]
-        activityGraphSystem: "#D7372F",  // own value: the CPU Load graph's System share (AM29), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+        statusOff: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        sidebarFill: "#EEF3ED",  // R-5.2, palette v2 (owner, 2026-12-01): sidebar, a step of Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        windowTextSecondary: "#55645B",  // R-5.2, palette v2 (owner, 2026-12-01): secondary window text, 4.5:1 on paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        fieldPlaceholder: "#55645B",  // R-5.2, palette v2 (owner, 2026-12-01): placeholder, 4.5:1 on the field fill [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        chipFill: "#FBFCFA",  // R-5.2, palette v2 (owner, 2026-12-01): chips, window paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphSystem: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityGraphUser: "#1F6FD8",  // own value: the CPU Load graph's User share and the Energy Impact graph (AM29, AM39), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
         activityGraphRead: "#1F6FD8",  // own value: the Disk graph's reads (AM42), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphWrite: "#D7372F",  // own value: the Disk graph's writes (AM42), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+        activityGraphWrite: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityGraphIn: "#1F6FD8",  // own value: the Network graph's received packets or data (AM44), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphOut: "#D7372F",  // own value: the Network graph's sent packets or data (AM44), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphBattery: "#2E9E48",  // own value: the Battery (Last 12 hours) graph (AM39), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityPressureGreen: "#2E9E48",  // own value: a Memory Pressure bar at a normal level (AM33), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+        activityGraphOut: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphBattery: "#249D51",  // gate D1a: was #2E9E48, 8.1 from the macOS colour #008932; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureGreen: "#249D51",  // gate D1a: was #2E9E48, 8.1 from the macOS colour #008932; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityPressureYellow: "#B78300",  // own value: a Memory Pressure bar at the warning level (AM33), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityPressureRed: "#D7372F"  // own value: a Memory Pressure bar at the critical level (AM33), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+        activityPressureRed: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        accentLine: "#27723F",  // R-4.1.8: active-window horizon line and focus ring, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        inactiveSelection: "#D9E0DA"  // R-4.1.8: selection of an inactive window, grey [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
 
     // color roles, accentDark appearance
     readonly property var colorAccentDark: ({
-        blue: "#5AA2FF",  // own dark-appearance value of the blue accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        blue: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         blueText: "#06182E",  // text and icons on the blue accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         purple: "#B48CF2",  // own dark-appearance value of the purple accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         purpleText: "#1E0A3A",  // text and icons on the purple accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        pink: "#F07AB0",  // own dark-appearance value of the pink accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        pink: "#F479A7",  // gate D1a: was #F07AB0, 6.2 from the macOS colour #FF8AC4; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         pinkText: "#3A0820",  // text and icons on the pink accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         red: "#F2766E",  // own dark-appearance value of the red accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         redText: "#3A0804",  // text and icons on the red accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        orange: "#F5A04A",  // own dark-appearance value of the orange accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        orange: "#FEA242",  // gate D1a: was #F5A04A, 6.1 from the macOS colour #FDAB5D; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         orangeText: "#331800",  // text and icons on the orange accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         yellow: "#F2D14B",  // own dark-appearance value of the yellow accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         yellowText: "#2B2300",  // text and icons on the yellow accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
@@ -121,9 +125,9 @@ QtObject {
         redText: "#FFFFFF",  // text and icons on the red accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         orange: "#964D08",  // own light-appearance value of the orange accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         orangeText: "#FFFFFF",  // text and icons on the orange accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        yellow: "#E0B000",  // own light-appearance value of the yellow accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
+        yellow: "#DCAE16",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 10.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         yellowText: "#241C00",  // text and icons on the yellow accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        green: "#6DB53C",  // own light-appearance value of the green accent (appearance.accent), not copied; fills, selections and focus rings. A light green, as macOS's Green, clearly apart from the brand green color.light.accent (OKLab distance 0.29 from the brand green #195E3F, 0.21 from #26763F; #3A7512 was 0.04): the owner's choice B of 2026-10-30 (IQ-B3 A) [ref: docs/decisions/ADR-0040-identity.md step 1c; docs/specs/ui.md]
+        green: "#77B335",  // gate D1a: was #6DB53C, 5.6 from the macOS colour #5DB541; moved to 10.3 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         greenText: "#10240A",  // text and icons on the light green accent: dark, 6.5:1 (white would be 2.5:1; as yellowText) (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0040-identity.md step 1c]
         graphite: "#5C616B",  // own light-appearance value of the graphite accent (appearance.accent), not copied; fills, selections and focus rings [ref: docs/testing/f1-reference-gaps.md § Neutral colours; docs/specs/ui.md]
         graphiteText: "#FFFFFF"  // text and icons on the graphite accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
@@ -138,8 +142,8 @@ QtObject {
     // color roles, tile appearance
     readonly property var colorTile: ({
         blue: "#007CCE",  // bottom of the vertical gradient of the blue Settings icon tile: hue 4 degrees toward cyan from #0088FF, the bottom darkened until the top holds 3.05:1 under the white glyph. Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
-        blueTop: "#0097FC",  // top (lightest point) of the blue Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
-        green: "#22843B",  // bottom of the vertical gradient of the green Settings icon tile: darkened so the lightest point holds 3.08:1 under the white glyph (macOS #6CDB81 to #34C859 is 1.74 to 2.20:1). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
+        blueTop: "#4992EE",  // gate D1a: was #0097FC, 6.4 from the macOS colour #0091FF; moved to 9.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        green: "#19843E",  // gate D1a: was #22843B, 8.8 from the macOS colour #008932; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         greenTop: "#2CA84B",  // top (lightest point) of the green Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
         red: "#FF3B0F",  // bottom of the vertical gradient of the red Settings icon tile: vermilion: hue 11 degrees toward orange from #FF383C, lightest point 3.06:1 under the white glyph. Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
         redTop: "#FF5D38",  // top (lightest point) of the red Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
@@ -147,9 +151,9 @@ QtObject {
         pinkTop: "#FF538B",  // top (lightest point) of the pink Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
         purple: "#6142F4",  // bottom of the vertical gradient of the purple Settings icon tile: hue 6 degrees and lightness -4 from #6155F5, lightest point 3.89:1 under the white glyph. Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
         purpleTop: "#8568FF",  // top (lightest point) of the purple Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
-        cyan: "#027B9B",  // bottom of the vertical gradient of the cyan Settings icon tile: hue 2 degrees from #03BFE7, darkened so the lightest point holds 3.08:1 under the white glyph. Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
+        cyan: "#297797",  // gate D1a: was #027B9B, 6.6 from the macOS colour #008198; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         cyanTop: "#039FC9",  // top (lightest point) of the cyan Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
-        orange: "#C85402",  // bottom of the vertical gradient of the orange Settings icon tile: hue 4 degrees toward red from #FD8D26, darkened so the lightest point holds 3.06:1 under the white glyph. Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
+        orange: "#D1480D",  // gate D1a: was #C85402, 1.0 from the macOS colour #C55300; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         orangeTop: "#F66702",  // top (lightest point) of the orange Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
         graphite: "#7A7873",  // bottom of the vertical gradient of the graphite Settings icon tile: a warm grey (ADR-0040) with a real step, top 3.32:1 and bottom 4.41:1 under the white glyph. Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
         graphiteTop: "#8F8D88",  // top (lightest point) of the graphite Settings icon tile; the white glyph holds 3:1 here (settings.sidebarTileGlyph; tests/visual/test_contrast_tokens.py). Own value, not copied: the macOS system colour measured on the captures (ss-004-005, ss-010-037) is shifted in hue and lightness until CIE76 dE is 9 or more from each of the 62 known macOS colours of the test list (tests/visual/test_contrast_tokens.py, test_no_token_copies_a_macos_system_colour; the 9 is the floor the owner validated on 2026-11-03 (docs/legal/visual-review.md E18, E34)) [ref: docs/audits/refinement-2026-11-02.md § 08-settings-sidebar; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md amendment 2026-11-03 (colour life); docs/decisions/ADR-0003-visual-identity.md; docs/legal/visual-review.md § E34. Colours]
@@ -181,16 +185,32 @@ QtObject {
         purpleText: "#FFFFFF",  // text on the dark-appearance purple selection fill (A2: tests/visual/test_contrast_tokens.py)
         pink: "#CD3375",  // dark-appearance selection fill, pink: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
         pinkText: "#FFFFFF",  // text on the dark-appearance pink selection fill (A2: tests/visual/test_contrast_tokens.py)
-        red: "#D23730",  // dark-appearance selection fill, red: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
+        red: "#CA3C2D",  // gate D1a: was #D23730, 5.5 from the macOS colour #DB3339; moved to 9.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         redText: "#FFFFFF",  // text on the dark-appearance red selection fill (A2: tests/visual/test_contrast_tokens.py)
         orange: "#B05A09",  // dark-appearance selection fill, orange: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
         orangeText: "#FFFFFF",  // text on the dark-appearance orange selection fill (A2: tests/visual/test_contrast_tokens.py)
-        yellow: "#E0B000",  // dark-appearance selection fill, yellow: yellow keeps its light pair (dark text): a lighter shade would only lower the contrast [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
+        yellow: "#DCAE16",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 10.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         yellowText: "#241C00",  // text on the dark-appearance yellow selection fill (A2: tests/visual/test_contrast_tokens.py)
-        green: "#6DB53C",  // dark-appearance selection fill, green: the light accent itself, as yellow's: it holds dark text, and a selection is never darker than the light accent (the owner's choice B of 2026-10-30, ADR-0040 step 1c) [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
+        green: "#77B335",  // gate D1a: was #6DB53C, 5.6 from the macOS colour #5DB541; moved to 10.3 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         greenText: "#10240A",  // text on the dark-appearance green selection fill: dark, 6.5:1, as on the light accent (A2: tests/visual/test_contrast_tokens.py)
         graphite: "#6C717D",  // dark-appearance selection fill, graphite: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
         graphiteText: "#FFFFFF"  // text on the dark-appearance graphite selection fill (A2: tests/visual/test_contrast_tokens.py)
+    })
+
+    // color roles, brand appearance
+    readonly property var colorBrand: ({
+        green: "#27723F",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        light: "#52AE71",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        ink: "#0C1A15",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        forest: "#173C2B",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        surface: "#F4F7F2",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        terre: "#9B4A35",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        gold: "#E7C87A",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        ochre: "#836431",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        sage: "#6E967C",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        lichen: "#A9BDB1",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        slate: "#3E5A73",  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        lake: "#2F5878"  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
 
     // generic family: code and plain text views (Preview) [ref: docs/testing/f1-reference-gaps.md § Menu bar and Menus and popovers; docs/specs/ui.md]
@@ -227,15 +247,41 @@ QtObject {
     readonly property real typographyTrackingB: 0.185
     // Inter dynamic metrics, text family: see trackingA [ref: docs/testing/f1-reference-gaps.md § Menu bar and Menus and popovers; docs/specs/ui.md]
     readonly property real typographyTrackingC: -0.1745
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string typographyHeadingFamily: "Fraunces"
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyHeadingWeight: 500
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyHeadingSoft: 50
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyHeadingWonk: 0
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyClockWeight: 400
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyHeadingLarge: 44
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyHeading: 34
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyHeadingSmall: 26
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyClockSize: 96
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyHeadlineSize: 13
+    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int typographyCalloutSize: 12
 
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Menu bar (the rows that size bar gaps and insets in spacing steps); docs/specs/ui.md]
-    readonly property int spacingXs: 4
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Menu bar (the rows that size bar gaps and insets in spacing steps); docs/specs/ui.md]
-    readonly property int spacingSm: 8
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Menu bar (the rows that size bar gaps and insets in spacing steps); docs/specs/ui.md]
-    readonly property int spacingMd: 12
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Menu bar (the rows that size bar gaps and insets in spacing steps); docs/specs/ui.md]
-    readonly property int spacingLg: 16
+    // R-5.1.3, R-5.4: a primitive of the spacing scale (4, 8, 12, 16, 24, 32), scaled by density [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int spacingXs: Math.round(4 * Appearance.densityScale)
+    // R-5.1.3, R-5.4: a primitive of the spacing scale (4, 8, 12, 16, 24, 32), scaled by density [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int spacingSm: Math.round(8 * Appearance.densityScale)
+    // R-5.1.3, R-5.4: a primitive of the spacing scale (4, 8, 12, 16, 24, 32), scaled by density [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int spacingMd: Math.round(12 * Appearance.densityScale)
+    // R-5.1.3, R-5.4: a primitive of the spacing scale (4, 8, 12, 16, 24, 32), scaled by density [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int spacingLg: Math.round(16 * Appearance.densityScale)
+    // R-5.1.3, R-5.4: a primitive of the spacing scale, scaled by density like the others [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int spacingXl: Math.round(24 * Appearance.densityScale)
+    // R-5.1.3, R-5.4: a primitive of the spacing scale, scaled by density like the others [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int spacingXxl: Math.round(32 * Appearance.densityScale)
 
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers)
     readonly property int radiusControl: 6
@@ -291,6 +337,24 @@ QtObject {
     readonly property var motionCurveEnter: [0.32, 0.72, 0.0, 1.0, 1.0, 1.0]
     // estimate: an element leaving (accelerating), one curve for the role: the compositor's windows and layers close on it (looknfeel.lua gfAccelerate) (ADR-0039 step 20) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]
     readonly property var motionCurveExit: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0]
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int motionSproutDuration: 350
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real motionSproutOvershoot: 0.03
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int motionSproutStiffness: 260
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real motionSproutDamping: 0.82
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int motionFoldDuration: 220
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int motionFoldTravel: 330
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int motionRestoreDuration: 450
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int motionOverviewStagger: 70
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int motionOverviewOpen: 300
 
     // master-prompt § 5.5 default, owner validates on screenshots
     readonly property real materialDefaultTransparency: 0.25
@@ -412,8 +476,8 @@ QtObject {
     readonly property int dockBottomMargin: 6
     // running dot about 4 across [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
     readonly property int dockIndicatorSize: 4
-    // task spec default; user value in grassfield.json dock.magnification [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockMagnificationMax: 1.6
+    // R-4.2.1: no magnification, not even as an option; retired with lot 3 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockMagnificationMax: 1.0
     // dock.magnification is clamped to 2.5 (SettingsStore, Settings contract): a tile icon is decoded at the largest size it is ever drawn, so magnification never upscales it [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property real dockIconOversample: 2.5
     // task spec: falloff (quintic smootherstep) over about 3 icons each side [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -590,6 +654,36 @@ QtObject {
     readonly property int dockTileGraphGap: 1
     // own value: a CPU Usage gauge segment that is not lit, white on the graph's dark plate [ref: docs/specs/activity.md; docs/specs/dock.md]
     readonly property real dockTileGraphUnlitOpacity: 0.18
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string dockForm: "horizon"
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int dockLineThickness: 2
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockLineOpacity: 0.88
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockIndicatorOne: 0.25
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockIndicatorTwo: 0.5
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockIndicatorMany: 0.7
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int dockIndicatorThickness: 4
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockLaunchingOpacity: 0.4
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int dockLaunchingPulseMs: 1200
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockMinimizedOpacity: 0.45
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int dockVeilInset: 14
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int dockVeilRadius: 24
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real dockVeilOpacity: 0.6
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int dockShelfLift: 3
+    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int dockAttentionPulses: 3
 
     // task spec: pointer dwell before a hot corner fires [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
     readonly property int hotCornerDwellMs: 150
@@ -689,8 +783,8 @@ QtObject {
     readonly property real controlSegmentDividerOpacity: 0.23
     // the selected pill sits this far inside the track, on whole pixels, with a concentric radius; unchanged value, was a literal in SegmentedControl.qml (ADR-0039 step 3, the literals guard)
     readonly property int controlSegmentPillInset: 2
-    // F1 gap 13: push button 24 tall (sheets, Force Quit footer) [ref: docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets; docs/specs/ui.md]
-    readonly property int controlButtonHeight: 24
+    // R-5.4.3: a push button is a hit target, never under density.minHit at any density (buttons 24, the design system's section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int controlButtonHeight: Math.max(densityMinHit, Math.round(24 * Appearance.densityScale))
     // macOS 27 push button (24 tall capsule): the label 12 from each end, no minimum width (Wi-Fi's Details… 76 x 24; macOS 15 Date & Time's Set… 49 x 22) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi; docs/audits/settings-parity-2026-10-26.md § Controls]
     readonly property int controlPushPadding: 12
     // macOS 27 sheet button (Button.sheet): a 24-tall rounded rectangle, not a capsule, its corner's 45-degree point that of a 6.8-pt circle (+-0.9; Print, TextEdit's Open, Finder's Connect to Server), its label pushPadding from each end [ref: docs/audits/design-polish-2026-10-29.md § 3.8 macOS 27 sheets and alerts]
@@ -2637,12 +2731,12 @@ QtObject {
     readonly property int filesTagDotsMax: 3
     // own value: a tag dot's edge is its colour darkened by this factor (Qt.darker); Orange, Yellow and Green are under 3:1 against the light window (2.3, 1.6, 2.9), the edge is 3:1 or more on every tag colour in the light appearance (computed, WCAG 1.4.11, tests/visual/test_contrast_tokens.py)
     readonly property real filesTagDotOutlineDarker: 1.6
-    // own value: colour tag Red (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
-    readonly property string filesTagRed: "#E5484D"
-    // own value: colour tag Orange (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
-    readonly property string filesTagOrange: "#F08A24"
-    // own value: colour tag Yellow (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
-    readonly property string filesTagYellow: "#E8C02A"
+    // gate D1a: was #E5484D, 6.5 from the macOS colour #E0383E; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string filesTagRed: "#DF4851"
+    // gate D1a: was #F08A24, 4.4 from the macOS colour #FF9230; moved to 9.8 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string filesTagOrange: "#E38B22"
+    // gate D1a: was #E8C02A, 8.8 from the macOS colour #FAC31C; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string filesTagYellow: "#E3BC25"
     // own value: colour tag Green (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
     readonly property string filesTagGreen: "#3DA35D"
     // own value: colour tag Blue (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
@@ -3167,8 +3261,8 @@ QtObject {
     readonly property real iconModeTintedPlateScale: 0.3
     // ADR-0014 Tinted, light appearance: the plate is the tint colour mixed this far to white (a light tinted plate)
     readonly property real iconModeTintedPlateMixLight: 0.88
-    // ADR-0014 Tinted, dark appearance: the artwork's darkest tone is the tint at this fraction of its brightness (was 0.55; raised with tintedRampHighDark so that a glyph whose lightest tone is a mid one still stands 3:1 out of a dark material: R7-REQ-13, A2 rule E, docs/specs/ui.md)
-    readonly property real iconModeTintedRampLowDark: 0.62
+    // R-5.5.3, A2 (ADR-0068 lot 1): 0.65 keeps the blue and pink tints 3:1 out of the dark Mist tint #17221C of palette v2 (cahier R-5.5.1) with the blue moved for gate D1a (#5077EC: 3.02:1 at worst over a white wallpaper; at 0.62 it fell to 2.98:1, tests/unit/tst_iconmodes.qml); before: ADR-0014 Tinted, dark appearance: the artwork's darkest tone is the tint at this fraction of its brightness (was 0.55; raised with tintedRampHighDark so that a glyph whose lightest tone is a mid one still stands 3:1 out of a dark material: R7-REQ-13, A2 rule E, docs/specs/ui.md)
+    readonly property real iconModeTintedRampLowDark: 0.65
     // ADR-0014 Tinted, dark appearance: the artwork's lightest tone is the tint mixed this far to white (was 0.8; R7-REQ-13: the glyphs of kdenlive, obs and the terminal stood 2.5-2.8:1 out of a dark material at 24 px, A2 rule E)
     readonly property real iconModeTintedRampHighDark: 1.0
     // ADR-0014 Tinted, light appearance: the artwork's darkest tone is the tint at this fraction of its brightness (dark on the light plate)
@@ -3217,8 +3311,8 @@ QtObject {
     readonly property real iconModeTileLiftExponentClear: 2.0
     // ADR-0014 tile tone, Tinted: exponent q of the lift above tileLiftPivot (same measure as Clear)
     readonly property real iconModeTileLiftExponentTinted: 2.0
-    // ADR-0014 own-tile rule, tile tone, light appearance (R7-REQ-13, A2 rule E): relative luminance (linear light) below which the pixels of a tile icon are darkened, and above which nothing moves: about the darkest solid material of the light appearance (the material tint over a black wallpaper: 0.63 at the default transparency, 0.57 at the end of the clamp, material.tintClampUntil)
-    readonly property real iconModeTileDarkenPivot: 0.62
+    // R-5.5.3, A2 (ADR-0068 lot 1): 0.59, re-derived for the light Mist tint #E8F1E6 of palette v2 (cahier R-5.5.1): the darkest solid light materials are now 0.548 to 0.595 (were 0.579 to 0.627), and the pivot keeps its place between them (tests/unit/tst_iconmodes.qml); before: ADR-0014 own-tile rule, tile tone, light appearance (R7-REQ-13, A2 rule E): relative luminance (linear light) below which the pixels of a tile icon are darkened, and above which nothing moves: about the darkest solid material of the light appearance (the material tint over a black wallpaper: 0.63 at the default transparency, 0.57 at the end of the clamp, material.tintClampUntil)
+    readonly property real iconModeTileDarkenPivot: 0.59
     // ADR-0014 own-tile rule, tile tone, light appearance: exponent e of the darkening v' = P (v / P)^e below tileDarkenPivot (e > 1; 1.75 takes basecamp's edge from 2.0-2.9:1 to 2.9-4.1:1 over the light material, floor 2.17-2.9, modelled on the shader and the A2 fixture, docs/specs/ui.md)
     readonly property real iconModeTileDarkenExponent: 1.75
     // ADR-0014 Dark over a DARK accent fill of a selected row (the selection of the light appearance, #195E3F: relative luminance 0.09): lightness of the plate, black, so that the plate keeps 2.5:1 against the fill (graphite 0.13 measured 2.08:1 on the GPU run of 2026-11-09; black is 2.8:1); over a bright accent the graphite plate is unchanged
@@ -3237,10 +3331,10 @@ QtObject {
     readonly property int iconModePreviewGap: 12
     // estimate: Settings icon mode picker, gap between a tile and its keyboard focus ring (the selection ring is the tile border, so the two stay distinct) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
     readonly property int iconModePreviewFocusGap: 2
-    // own pick: the blue of the Theme folder colour swatch (Settings and Files Customize Folder); the same blue as the top of the sample icon plate [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
-    readonly property string iconModeSampleTop: "#4DA3FF"
-    // own picks, not copied: swatches of the Tinted icon colour (blue, purple, pink, red, orange, yellow, green, graphite); the accent is the first swatch [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
-    readonly property var iconModeTintColors: ["#3E7BFA", "#8E5BEA", "#E25AA1", "#E5484D", "#F5883B", "#E6B422", "#3FAE5A", "#8A8F98"]
+    // gate D1a: was #4DA3FF, 3.7 from the macOS colour #45A7FF; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string iconModeSampleTop: "#5A9CFE"
+    // own picks: the swatches of the Tinted icon colour, the folder colours and the plain wallpapers (blue, purple, pink, red, orange, yellow, green, graphite); the accent is the first swatch. Gate D1a (ADR-0068 lot 1, cahier R-5.5.3): blue, red, orange and yellow moved by the nudge method of the design system, its section 2.4 (was #3E7BFA, #E5484D, #F5883B, #E6B422 at dE 4.7, 6.5, 8.9 and 7.9 from the reference list; now 9.5 or more, luminance within 6 %, hue kept; scripts/dev/d1a-scan) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/settings.md]
+    readonly property var iconModeTintColors: ["#5077EC", "#8E5BEA", "#E25AA1", "#DE484F", "#F3873B", "#E1B21E", "#3FAE5A", "#8A8F98"]
 
     // folder colours: MultiEffect saturation (0: the colorization alone sets the hue; MultiEffect desaturates after colorizing) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
     readonly property real folderIconSaturation: 0.0
@@ -3260,8 +3354,8 @@ QtObject {
     readonly property real folderIconGlyphContrastMargin: 0.3
     // estimate, only used when the plate cannot be measured (FolderPlate): plate over the folder colour (measured on the fallback theme, tests/visual/folder_glyph_contrast.py), icon mode default and clear [ref: docs/testing/f1-reference-gaps.md § Files]
     readonly property real folderIconPlateDefault: 0.96
-    // estimate, only used when the plate cannot be measured (FolderPlate): plate of the base icon theme folder (Breeze, flat #3daee9 under the symbol) in default mode; the symbol shade otherwise follows the measured plate, any theme [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
-    readonly property string folderIconThemePlate: "#3daee9"
+    // gate D1a: was #3daee9, 1.9 from the macOS colour #32ADE6; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string folderIconThemePlate: "#6CAEE5"
     // A2 design rule: in the Tinted icon mode the symbol is engraved lighter when the mode's own folder plate (the theme's folder through the mode) has a relative luminance below this (a lighter shade reaches 3.3:1 on plates up to about 0.268), darker otherwise; Default, Dark and Clear darker (a Dark folder keeps its colour on the dark system plate) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
     readonly property real folderIconGlyphLighterBelow: 0.25
     // estimate: samples per axis of the grid read under the symbol from the raw icon (the plate of every colour, mode and appearance is computed from them) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
@@ -3403,8 +3497,8 @@ QtObject {
     readonly property var artworkGrassfieldDayLightSunAt: [0.68, 0.4, 0.22]
     // ADR-0040 section 2 (IQ-W1 C, ID-1): the Grassfield hills at Day in the light set, as docs/audits/identity-2026-10-29/mockups.py draws them (PAL day); the four hills, far to near
     readonly property var artworkGrassfieldDayLightHills: ["#8CC497", "#62A672", "#428554", "#2D6A41"]
-    // estimate: the light set's Evening, a warm dusk between Day and Night drawn for ADR-0040 step 2 (section 2); its menu bar tone holds 4.5:1 at both ends of each change (tests/visual/test_contrast_tokens.py); the sky gradient at 0, 0.55 and 0.78 of the height
-    readonly property var artworkGrassfieldEveningLightSky: ["#2C4466", "#B8806A", "#F2C07E"]
+    // gate D1a (ADR-0068 lot 1, cahier R-5.5.3): the middle stop moved by the nudge method of the design system, its section 2.4 (was #B8806A at dE 7.3 from the reference list, now 9.6, luminance and hue kept; scripts/dev/d1a-scan) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]; before: estimate: the light set's Evening, a warm dusk between Day and Night drawn for ADR-0040 step 2 (section 2); its menu bar tone holds 4.5:1 at both ends of each change (tests/visual/test_contrast_tokens.py); the sky gradient at 0, 0.55 and 0.78 of the height
+    readonly property var artworkGrassfieldEveningLightSky: ["#2C4466", "#BD816E", "#F2C07E"]
     // estimate: the light set's Evening, a warm dusk between Day and Night drawn for ADR-0040 step 2 (section 2); its menu bar tone holds 4.5:1 at both ends of each change (tests/visual/test_contrast_tokens.py); the sun (the moon at Night) and its glow
     readonly property string artworkGrassfieldEveningLightSun: "#FFE3B0"
     // estimate: the light set's Evening, a warm dusk between Day and Night drawn for ADR-0040 step 2 (section 2); its menu bar tone holds 4.5:1 at both ends of each change (tests/visual/test_contrast_tokens.py); the sun's centre (x, y as fractions of the width and height) and radius (a fraction of the height)
@@ -3419,8 +3513,8 @@ QtObject {
     readonly property var artworkGrassfieldNightLightSunAt: [0.22, 0.24, 0.05]
     // ADR-0040 section 2 (IQ-W1 C, ID-1): the Grassfield hills at Night in the light set, as docs/audits/identity-2026-10-29/mockups.py draws them (PAL night); the four hills, far to near
     readonly property var artworkGrassfieldNightLightHills: ["#1A2E25", "#13241B", "#0D1A13", "#08120D"]
-    // ADR-0040 section 2: the light Dawn darkened in OKLCH (lightness x0.62 for the sky, 0.66 for the hills, chroma x0.85 for the sky, x0.72 for the hills), so the dark desktop never shows a bright sky; every dark phase keeps light menu bar text (tests/visual/test_contrast_tokens.py); the sky gradient at 0, 0.55 and 0.78 of the height
-    readonly property var artworkGrassfieldDawnDarkSky: ["#162445", "#604C60", "#886646"]
+    // gate D1a (ADR-0068 lot 1, cahier R-5.5.3): the last stop moved by the nudge method of the design system, its section 2.4 (was #886646 at dE 4.7 from the reference list, now 9.5, luminance within 6 %, hue kept; scripts/dev/d1a-scan) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]; before: ADR-0040 section 2: the light Dawn darkened in OKLCH (lightness x0.62 for the sky, 0.66 for the hills, chroma x0.85 for the sky, x0.72 for the hills), so the dark desktop never shows a bright sky; every dark phase keeps light menu bar text (tests/visual/test_contrast_tokens.py); the sky gradient at 0, 0.55 and 0.78 of the height
+    readonly property var artworkGrassfieldDawnDarkSky: ["#162445", "#604C60", "#7E6641"]
     // ADR-0040 section 2: the light Dawn darkened in OKLCH (lightness x0.62 for the sky, 0.66 for the hills, chroma x0.85 for the sky, x0.72 for the hills), so the dark desktop never shows a bright sky; every dark phase keeps light menu bar text (tests/visual/test_contrast_tokens.py); the sun (the moon at Night) and its glow
     readonly property string artworkGrassfieldDawnDarkSun: "#DEC9AA"
     // ADR-0040 section 2: the light Dawn darkened in OKLCH (lightness x0.62 for the sky, 0.66 for the hills, chroma x0.85 for the sky, x0.72 for the hills), so the dark desktop never shows a bright sky; every dark phase keeps light menu bar text (tests/visual/test_contrast_tokens.py); the sun's centre (x, y as fractions of the width and height) and radius (a fraction of the height)
@@ -3583,6 +3677,50 @@ QtObject {
     readonly property real windowUnemphasizedSelectionOpacityLight: 0.137
     // estimate: the same, dark appearance (macOS #464646 on its dark content, white at about 0.14 over the window background) (UI audit 2026-11-05 U16) [ref: docs/audits/ui-audit-2026-11-05.md]
     readonly property real windowUnemphasizedSelectionOpacityDark: 0.14
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleHeight: 26
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleButtonSize: 22
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsulePadding: 2
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleGap: 1
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleRadius: 13
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleGlyphSize: 12
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsuleGlyphStroke: 1.6
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsuleFillOpacityLight: 0.06
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsuleFillOpacityDark: 0.1
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsuleOutlineOpacity: 0.1
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsuleHoverTintOpacity: 0.14
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsuleHoverOutlineOpacity: 0.35
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsuleInactiveGlyphOpacity: 0.38
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowCapsulePressedOpacity: 0.28
+    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowCapsuleMenuDelayMs: 450
+    // R-4.1.8: horizon line on the top edge of the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowActiveLineHeight: 2
+    // R-4.1.8: active window shadow [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowShadowActiveBlur: 60
+    // R-4.1.8: active window shadow [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowShadowActiveOffsetY: 24
+    // R-4.1.8: active window shadow, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowShadowActiveOpacity: 0.28
+    // R-4.1.8: inactive window shadow, reduced [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowShadowInactiveBlur: 28
+    // R-4.1.8: inactive window shadow, reduced [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int windowShadowInactiveOffsetY: 10
+    // R-4.1.8: inactive window shadow, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real windowShadowInactiveOpacity: 0.16
 
     // estimate: tile box the plugin fits a stage's windows into (macOS model: small live thumbnails in a left-edge strip)
     readonly property int stagesTileWidth: 160
@@ -3630,10 +3768,10 @@ QtObject {
     // estimate: after the window got the keyboard back, the action waits this long more so that the application has read its keyboard enter before the action arrives over D-Bus [ref: docs/specs/menu-bridge.md MB12]
     readonly property int focusReturnMenuActionSettleMs: 30
 
-    // the compositor-drawn titlebar of server-side-decorated (third-party) windows, dark appearance: the window's own colour (color.dark.windowBackground), the owner's answer to ADR-0039 Q8 (a) of 2026-10-29, where it was a band of its own (#2A2824, the warm #28282C); a hairline under it (titlebar.rule*) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarBackgroundDark: "#2B2925"
-    // the same, light appearance: the window's own colour (color.light.windowBackground, the warm white), ADR-0039 Q8 (a), where it was a grey band (#EFECE7, the warm #ECECEE: 236 on a white window) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarBackgroundLight: "#FDFCF9"
+    // R-5.2, palette v2 (owner, 2026-12-01): plugin titlebar on window paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string titlebarBackgroundDark: "#1F2722"
+    // R-5.2, palette v2 (owner, 2026-12-01): plugin titlebar on window paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string titlebarBackgroundLight: "#FBFCFA"
     // window title on the dark titlebar, drawn at titleOpacity; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #ECECEE at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
     readonly property string titlebarTitleDark: "#EFECE7"
     // window title on the light titlebar, drawn at titleOpacity; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #28282C at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
@@ -3644,10 +3782,10 @@ QtObject {
     readonly property string titlebarInactiveButtonDark: "#5C5A56"
     // the same, light appearance: the light-appearance reference samples about #D4D4D4 on a white bar; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #D1D1D3 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
     readonly property string titlebarInactiveButtonLight: "#D4D1CC"
-    // window-tiling preview (titlebar drag to an edge), dark appearance: the material tint (color.dark.materialTint) over Hyprland's blur of what is behind it (owner decision D-8: blurred material, as macOS); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1D1F24 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
-    readonly property string titlebarPreviewTintDark: "#211F1B"
-    // the same, light appearance (color.light.materialTint); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F3F4F6 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
-    readonly property string titlebarPreviewTintLight: "#F6F4EF"
+    // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string titlebarPreviewTintDark: "#17221C"
+    // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string titlebarPreviewTintLight: "#E8F1E6"
     // estimate: opacity of the preview's tint over the blur: frosted, the windows behind it stay recognisable (pending F1 review) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
     readonly property real titlebarPreviewTintAlpha: 0.45
     // the preview's edge, dark appearance (color.dark.materialBorder) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
@@ -4386,4 +4524,94 @@ QtObject {
     readonly property real memosAlertFillOpacity: 0.94
     // estimate: the in-memo Delete alert's Cancel button, the memo ink at this opacity on the paper (the paper is light in both appearances, so the system's button fill and label, white in the dark appearance, would be unreadable on it) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property real memosAlertButtonFillOpacity: 0.12
+
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string mistTintLight: "#E8F1E6"
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string mistTintDark: "#17221C"
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string mistGrainLight: "#17261F"
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property string mistGrainDark: "#D9EBDE"
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistGrainTile: 140
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistGrainFrequency: 0.9
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistGrainOctaves: 2
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistGrainStrength: 0.02
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistGrainStrengthLight: 0.02
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistGrainStrengthDark: 0.018
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistRimOpacityLight: 0.65
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistRimOpacityDark: 0.07
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistRimWidth: 1
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistEdgeOpacityLight: 0.14
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistEdgeOpacityDark: 0.1
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistSaturation: 1.15
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistBlurMist: 28
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistBlurLight: 18
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistBlurPassesFull: 3
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistBlurPassesBalanced: 2
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistLevelOpaque: 0.97
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistLevelMistScale: 1.0
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistLevelLightScale: 0.78
+    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistContrastBoost: 0.12
+    // R-5.2: tint alpha of the bar class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassBarLight: 0.66
+    // R-5.2: tint alpha of the bar class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassBarDark: 0.62
+    // R-5.2: tint alpha of the dock class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassDockLight: 0.6
+    // R-5.2: tint alpha of the dock class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassDockDark: 0.58
+    // R-5.2: tint alpha of the panel class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassPanelLight: 0.8
+    // R-5.2: tint alpha of the panel class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassPanelDark: 0.8
+    // R-5.2: tint alpha of the menu class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassMenuLight: 0.86
+    // R-5.2: tint alpha of the menu class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassMenuDark: 0.86
+    // R-5.2: tint alpha of the notification class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassNotificationLight: 0.84
+    // R-5.2: tint alpha of the notification class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassNotificationDark: 0.84
+    // R-5.2: tint alpha of the overlay class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassOverlayLight: 0.55
+    // R-5.2: tint alpha of the overlay class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassOverlayDark: 0.6
+    // R-5.2: tint alpha of the lock class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassLockLight: 0.38
+    // R-5.2: tint alpha of the lock class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassLockDark: 0.42
+    // R-5.2: tint alpha of the sidebar class at the Mist level, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassSidebarLight: 0.72
+    // R-5.2: tint alpha of the sidebar class at the Mist level, dark [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real mistClassSidebarDark: 0.74
+
+    // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real densityComfort: 1.0
+    // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real densityCompact: 0.875
+    // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real densityDense: 0.75
+    // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int densityMinHit: 24
 }

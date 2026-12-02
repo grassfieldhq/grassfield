@@ -56,6 +56,11 @@ QtObject {
         },
         Binding {
             target: Appearance
+            property: "density"
+            value: root.config.value("density")
+        },
+        Binding {
+            target: Appearance
             property: "accentSetting"
             value: root.config.value("accent.color")
         },

@@ -84,11 +84,24 @@ def generate(data):
             v = leaf["value"]
             expr = qml_literal(v)
             typ = qml_type(v)
-            # Optional leaf keys make a token follow an Appearance setting (Settings > Accessibility > Display):
+            # Optional leaf keys make a token follow an Appearance setting (Settings > Accessibility > Display, Appearance):
             #   "textScale": true        the size is scaled by Appearance.textScale and rounded (Text Size)
+            #   "density": true          the size is scaled by Appearance.densityScale and rounded (Density, cahier R-5.4.2)
+            #   "density": "hit"         the same, never under density.minHit: a hit target (R-5.4.3)
             #   "increaseContrast": V    the value is V while Appearance.increaseContrast is on (Increase Contrast)
+            if leaf.get("textScale") and leaf.get("density"):
+                raise SystemExit(f"tokens.json: {group}.{name}: text follows textScale, never density (docs/design-system.md § 3)")
             if leaf.get("textScale"):
                 expr = f"Math.round({expr} * Appearance.textScale)"
+                typ = "int"
+            if leaf.get("density") not in (None, True, "hit"):
+                raise SystemExit(f"tokens.json: {group}.{name}: \"density\" is true or \"hit\"")
+            if leaf.get("density"):
+                if not isinstance(v, int) or isinstance(v, bool):
+                    raise SystemExit(f"tokens.json: {group}.{name}: a density token is a whole number of pixels")
+                expr = f"Math.round({expr} * Appearance.densityScale)"
+                if leaf["density"] == "hit":
+                    expr = f"Math.max(densityMinHit, {expr})"
                 typ = "int"
             if "increaseContrast" in leaf:
                 expr = f"Appearance.increaseContrast ? {qml_literal(leaf['increaseContrast'])} : {expr}"

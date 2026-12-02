@@ -435,12 +435,15 @@ TEST(Theme, ColorsAreGrassfieldValues) {
     EXPECT_FLOAT_EQ(kCloseColor.b, 0x52 / 255.F);
     EXPECT_FLOAT_EQ(kMinimizeColor.r, 0xE6 / 255.F);
     EXPECT_FLOAT_EQ(kZoomColor.g, 0xC4 / 255.F);
-    // The window's own colours (ADR-0039 Q8, step 21), warm (ADR-0040): #2B2925 and #FDFCF9 (red above blue), where the bar
-    // was a band of its own (#2A2824, #EFECE7).
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.r, 43 / 255.F);
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.b, 37 / 255.F);
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.r, 253 / 255.F);
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.b, 249 / 255.F);
+    // The window's own colours (ADR-0039 Q8, step 21), vegetal since palette v2 (cahier R-5.5.2, docs/design-system.md § 2.2):
+    // #1F2722 and #FBFCFA (green above red and blue); before, the warm #2B2925 and #FDFCF9 (ADR-0040), and a band of its own
+    // (#2A2824, #EFECE7).
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.r, 31 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.g, 39 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.b, 34 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.r, 251 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.g, 252 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.b, 250 / 255.F);
     EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.a, 1.F);
 }
 

@@ -57,9 +57,11 @@ TestCase {
     function test_lightControlFills() {
         const dark = Appearance.dark;
         Appearance.dark = false;
-        // White chips: the warm white #FDFCF9 since the owner's warm neutrals of 2026-10-30 (ADR-0040).
+        // Near-white chips on the window paper: the vegetal #FBFCFA since palette v2 (cahier R-5.5.2, docs/design-system.md § 2.2;
+        // the warm white #FDFCF9 of 2026-10-30 before).
         compare(Appearance.chipFill.r, Qt.color(Tokens.colorLight.chipFill).r);
-        fuzzyCompare(Appearance.chipFill.r, 1, 0.01);
+        for (const channel of [Appearance.chipFill.r, Appearance.chipFill.g, Appearance.chipFill.b])
+            verify(channel > 0.97, "a near-white chip: " + channel);
         fuzzyCompare(Appearance.chipFill.a, Tokens.materialChipFillOpacityLight, 0.01);
         fuzzyCompare(Appearance.buttonFill.a, Tokens.materialFillOpacityLight, 0.01);
         verify(Appearance.buttonFill.r < 0.1);
@@ -203,8 +205,9 @@ TestCase {
     // Priority 4: opaque windows. White window, an app-only lighter secondary text that still holds 4.5:1 on it (A2 for
     // windows; the material's textSecondary stays for the shell surfaces).
     function test_windowSurfaceColours() {
-        // The warm white (the owner's warm neutrals of 2026-10-30, ADR-0040; #FFFFFF before).
-        compare(Tokens.colorLight.windowBackground, "#FDFCF9");
+        // The vegetal paper of palette v2 (cahier R-5.5.2, docs/design-system.md § 2.2); the warm white #FDFCF9 of 2026-10-30 and
+        // #FFFFFF before it.
+        compare(Tokens.colorLight.windowBackground, "#FBFCFA");
         for (const palette of [Tokens.colorLight, Tokens.colorDark]) {
             verify(ratio(palette.windowTextSecondary, palette.windowBackground) >= 4.5, palette.windowTextSecondary);
             verify(ratio(palette.text, palette.windowBackground) >= 7);
@@ -213,14 +216,13 @@ TestCase {
         verify(lum(Tokens.colorLight.windowTextSecondary) > lum(Tokens.colorLight.textSecondary));
     }
 
-    // Dark appearance: the window secondary text is the owner's answer to ADR-0039 Q3 (#A1A1A6, warm as every neutral since
-    // ADR-0040: #A4A19C), a step below the material's textSecondary, which read like the titles on the window; the window
-    // itself is the neutral grey of ADR-0024 lot 1.
+    // Dark appearance: the window secondary text stays a step below the material's textSecondary, which read like the titles on
+    // the window (ADR-0039 Q3). Its value and the window's are palette v2's vegetal ones (cahier R-5.5.2, docs/design-system.md
+    // § 2.2): #A3B0A7 (6.8:1) on #1F2722; before, the warm #A4A19C on #2B2925 (ADR-0040).
     function test_darkWindowValues() {
-        compare(Tokens.colorDark.windowTextSecondary, "#A4A19C");
+        compare(Tokens.colorDark.windowTextSecondary, "#A3B0A7");
         verify(lum(Tokens.colorDark.windowTextSecondary) < lum(Tokens.colorDark.textSecondary), "a step below the material's");
-        // #292929 warmed (the owner's warm neutrals of 2026-10-30, ADR-0040; the same lightness).
-        compare(Tokens.colorDark.windowBackground, "#2B2925");
+        compare(Tokens.colorDark.windowBackground, "#1F2722");
     }
 
     // Search rows follow Accessibility > Text Size like every other text.

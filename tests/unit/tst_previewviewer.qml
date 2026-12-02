@@ -436,9 +436,18 @@ TestCase {
         verify(Tokens.windowSidebarPanelShadowOpacity > 0.05 && Tokens.windowSidebarPanelShadowOpacity < 0.12, "light shadow strength");
         verify(Tokens.windowSidebarPanelShadowOpacityDark > Tokens.windowSidebarPanelShadowOpacity, "stronger in the dark");
         const light = Tokens.colorLight, dark = Tokens.colorDark;
-        function level(hex) { return parseInt(hex.substring(1, 3), 16); }
-        compare(level(light.windowBackground) - level(light.sidebarFill), 6, "light panel: 6 levels under the window");
-        compare(level(dark.windowBackground) - level(dark.sidebarFill), 6, "dark panel: 6 levels under the window");
+        // The panel is a step of Mist under the window paper in both appearances (palette v2: cahier R-5.5.2,
+        // docs/design-system.md § 2.2; before, 6 levels of a warm grey).
+        compare(light.windowBackground, "#FBFCFA");
+        compare(light.sidebarFill, "#EEF3ED");
+        compare(dark.windowBackground, "#1F2722");
+        compare(dark.sidebarFill, "#1A221E");
+        function luminance(hex) {
+            const c = [1, 3, 5].map(i => parseInt(hex.substring(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        }
+        verify(luminance(light.sidebarFill) < luminance(light.windowBackground), "light panel: under the window");
+        verify(luminance(dark.sidebarFill) < luminance(dark.windowBackground), "dark panel: under the window");
     }
 
     function test_theToolbarGroupsAreTheSharedCapsules() {

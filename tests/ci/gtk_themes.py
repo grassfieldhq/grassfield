@@ -127,14 +127,16 @@ check(gen.value(tokens["control"]["focusOutlineOpacity"]) == 1.0 and all(r.endsw
 yellow = gen.palette(tokens, "yellow", False)
 check(gen.contrast(yellow["accent"], yellow["window"]) < 3.0 and yellow["focus"] == yellow["text"],
       "the light yellow accent: thin marks under 3:1 (the shell's own yellow), its focus ring the text colour (Accent.js focusRing)")
-check(round(worst["Grassfield-yellow"], 2) == 1.86 and round(worst["Grassfield-yellow-hc"], 2) == 1.97,
-      f"the light yellow thin marks: 1.86:1 at worst on GTK's window, 1.97:1 under high contrast (pinned) "
+# The two pins below moved with the accents nudged for gate D1a (ADR-0068 lot 1, docs/design-system.md § 2.3: light yellow
+# #E0B000 -> #DCAE16, light green #6DB53C -> #77B335; were 1.86 / 1.97 and 2.32 / 2.46).
+check(round(worst["Grassfield-yellow"], 2) == 1.91 and round(worst["Grassfield-yellow-hc"], 2) == 2.02,
+      f"the light yellow thin marks: 1.91:1 at worst on GTK's window, 2.02:1 under high contrast (pinned) "
       f"[{worst['Grassfield-yellow']:.2f}, {worst['Grassfield-yellow-hc']:.2f}]")
 green = gen.palette(tokens, "green", False)
 check(gen.contrast(green["accent"], green["window"]) < 3.0 and green["focus"] == green["text"],
       "the light green accent (ADR-0040 step 1c): thin marks under 3:1 (the shell's own green), its focus ring the text colour")
-check(round(worst["Grassfield-green"], 2) == 2.32 and round(worst["Grassfield-green-hc"], 2) == 2.46,
-      f"the light green thin marks: 2.32:1 at worst on GTK's window, 2.46:1 under high contrast (pinned) "
+check(round(worst["Grassfield-green"], 2) == 2.33 and round(worst["Grassfield-green-hc"], 2) == 2.46,
+      f"the light green thin marks: 2.33:1 at worst on GTK's window, 2.46:1 under high contrast (pinned) "
       f"[{worst['Grassfield-green']:.2f}, {worst['Grassfield-green-hc']:.2f}]")
 
 # Traffic lights (ADR-0015 amendment 2026-11-04): every theme, -hc and dark included, styles the title buttons of GTK 3's header

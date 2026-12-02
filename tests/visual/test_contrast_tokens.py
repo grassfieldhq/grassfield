@@ -758,12 +758,13 @@ class ContrastTokens(unittest.TestCase):
                     for ap in APPEARANCES for t in TRANSPARENCIES for wp in WALLPAPER_COLORS)
         self.assertLess(worst, 3.0)
 
-    # The 18 colours, pinned (tests/unit/tst_accent.qml pins the same literals, so the two implementations cannot drift apart:
+    # The 18 colours, pinned; re-derived in lot 1 of ADR-0068 from palette v2 and the accents moved for gate D1a
+    # (docs/design-system.md § 14; dark multicolor, blue, pink and orange, light multicolor). tests/unit/tst_accent.qml pins the same literals, so the two implementations cannot drift apart:
     # this side does the arithmetic of Accent.glassInk step for step, the QML side runs the function).
     GLASS_PINNED = {
-        "dark": {"multicolor": "#cfe5d0", "blue": "#d2e1f4", "purple": "#e8dcf0", "pink": "#f6d7e1", "red": "#f7d7d1",
-                 "orange": "#f7e1c8", "yellow": "#f7ecc8", "green": "#deedc9", "graphite": "#e3e2e0"},
-        "light": {"multicolor": "#1b3728", "blue": "#1e3864", "purple": "#442a60", "pink": "#62243d", "red": "#612420",
+        "dark": {"multicolor": "#d0e4d2", "blue": "#d7e0f3", "purple": "#e8dcf0", "pink": "#f7d7de", "red": "#f7d7d1",
+                 "orange": "#f9e1c6", "yellow": "#f7ecc8", "green": "#deedc9", "graphite": "#e3e2e0"},
+        "light": {"multicolor": "#214028", "blue": "#1e3864", "purple": "#442a60", "pink": "#62243d", "red": "#612420",
                   "orange": "#503011", "yellow": "#473a0e", "green": "#2e401e", "graphite": "#37383b"},
     }
 
@@ -897,19 +898,19 @@ class ContrastTokens(unittest.TestCase):
         # Negative control: the lights' inactive grey is under it.
         self.assertLess(wcag(glyph, hex_rgb(self.tok.path("window.inactiveLightLight"))), 3.0)
 
-    # Known macOS system colours (several releases, light and dark, the lights, and values measured on the reference captures:
-    # tile ramps, swatches): Grassfield chooses its own exact colours (ADR-0003; docs/legal/visual-review.md E18, E34), so no
-    # tile, swatch or light token may equal or nearly equal one. The floor, CIE76 dE 9 from each colour of this list (62, not
-    # every macOS colour), was validated by the owner on 2026-11-03 (docs/legal/visual-review.md E18, E34; no legal conclusion).
-    # A neutral grey (saturation under 8 %) is exempt: a grey is not a distinctive colour, and ours are the warm
-    # neutrals of ADR-0040.
-    MACOS_SYSTEM_COLOURS = (
-        "#FF5F57 #FEBC2E #28C840 #FF5C60 #FAC800 #35C759 #FF3B30 #FF453A #FF383C #FF9500 #FF9F0A #FF8D28 #FFCC00 #FFD60A "
-        "#34C759 #30D158 #00C7BE #63E6E2 #30B0C7 #00C8B3 #32ADE6 #00C0E8 #007AFF #0A84FF #0088FF #5856D6 #5E5CE6 #6155F5 "
-        "#AF52DE #BF5AF2 #CB30E0 #FF2D55 #FF375F #FF2C55 #A2845E #AC8E68 #45A7FF #6CDB81 #FF6667 #FF5F7D #887CFF #73DDF9 "
-        "#017AFF #0176FB #027AFF #903891 #953D96 #F24A9A #F74F9E #DB3339 #E0383E #F27E11 #F7821B #FAC31C #FFC726 #5DB541 "
-        "#62BA46 #FDAB5D #FD8D26 #44D1F3 #03C0E9 #34C859").split()
+    # Gate D1a (cahier des charges § 11, ADR-0068 D-8; was "own colours", validated by the owner on 2026-11-03,
+    # docs/legal/visual-review.md E18, E34). The reference list is tests/visual/d1a-reference.json: the 62 macOS colours this
+    # test used since then (several releases, light and dark, the lights, values measured on the old reference captures) and
+    # the 48 system colours of Apple's HIG (twelve colours in light, dark and both increased-contrast variants). Every
+    # chromatic colour token (a leaf or an item of a list, #RRGGBB or #AARRGGBB) stays at CIE76 dE 9 or more from each, the
+    # identity colours (the default accents, Terre, the capsule's colours) at 20 or more. A neutral (HLS saturation under
+    # 0.08) is exempt: a grey is not a distinctive colour. scripts/dev/d1a-scan lists the same and finds a moved value by the
+    # nudge method of docs/design-system.md § 2.4; this test measures with its own dE and checks the two agree.
+    D1A_REFERENCE = json.load(open(os.path.join(HERE, "d1a-reference.json"), encoding="utf-8"))
+    MACOS_SYSTEM_COLOURS = tuple(D1A_REFERENCE["macos"]["colours"])
+    HIG_SYSTEM_COLOURS = tuple(c for values in D1A_REFERENCE["hig"]["colours"].values() for c in values)
     OWN_COLOUR_MIN_DE = 9.0
+    IDENTITY_MIN_DE = 20.0
 
     @staticmethod
     def lab(rgb):
@@ -956,21 +957,51 @@ class ContrastTokens(unittest.TestCase):
             # The strip is a darker step of its paper, not another colour.
             self.assertLess(lum(strip), lum(paper), name)
 
+    @staticmethod
+    def d1a_scan():
+        from importlib.machinery import SourceFileLoader
+        loader = SourceFileLoader("d1a_scan", os.path.join(ROOT, "scripts", "dev", "d1a-scan"))
+        module = importlib.util.module_from_spec(importlib.util.spec_from_loader("d1a_scan", loader))
+        loader.exec_module(module)
+        return module
+
     def test_no_token_copies_a_macos_system_colour(self):
         import colorsys
-        known = [hex_rgb(h) for h in self.MACOS_SYSTEM_COLOURS]
-        tokens = self.own_colour_tokens()
-        self.assertGreater(len(tokens), 30)
+        scan = self.d1a_scan()
+        self.assertEqual(len(self.MACOS_SYSTEM_COLOURS), 62)
+        self.assertEqual(len(self.HIG_SYSTEM_COLOURS), 48)
+        known = [hex_rgb(h) for h in self.MACOS_SYSTEM_COLOURS + self.HIG_SYSTEM_COLOURS]
+        self.assertEqual(sorted(known), sorted(scan.reference()), "the script reads the same reference list")
+        tokens = scan.colour_tokens(self.tok.data)
+        self.assertGreater(len(tokens), 300, "every colour token, lists included")
+        for key in self.own_colour_tokens():
+            self.assertIn(key, tokens, "the former scope is inside the new one")
+        checked = identity = 0
         for key, value in sorted(tokens.items()):
-            rgb = hex_rgb(value)
+            rgb = scan.rgb(value)
             if colorsys.rgb_to_hls(*(v / 255 for v in rgb))[2] < 0.08:
                 continue  # a neutral grey or near-black: see the note above
             nearest = min(known, key=lambda k: self.delta_e(rgb, k))
             de = self.delta_e(rgb, nearest)
-            self.assertGreaterEqual(de, self.OWN_COLOUR_MIN_DE, "%s %s is dE %.1f from the macOS colour #%02X%02X%02X" % (key, value, de, *nearest))
-        # Negative control: the exact macOS values the first version used are caught.
-        for copy in ("#FF5C60", "#FAC800", "#35C759", "#0088FF", "#FF383C", "#FF2C55", "#6155F5", "#017AFF"):
+            self.assertAlmostEqual(de, scan.nearest(rgb, known)[0], 6, "the script and this test measure the same")
+            if key in scan.PENDING:
+                lot, kept = scan.PENDING[key]
+                self.assertEqual(value.upper(), kept.upper(), "%s waits for lot %d with its former value; it changed, so it "
+                                 "leaves PENDING in scripts/dev/d1a-scan" % (key, lot))
+                continue
+            checked += 1
+            floor = self.IDENTITY_MIN_DE if key in scan.IDENTITY else self.OWN_COLOUR_MIN_DE
+            identity += key in scan.IDENTITY
+            self.assertGreaterEqual(de, floor, "%s %s is dE %.1f from the reference colour #%02X%02X%02X (floor %.0f)"
+                                    % (key, value, de, *nearest, floor))
+        self.assertGreater(checked, 250)
+        self.assertGreaterEqual(identity, 5, "the default accents and Terre are judged as identity colours")
+        # Negative controls: the exact macOS values the first version used are caught, the HIG ones too, and an identity
+        # colour at 10 (enough for an ordinary token) is not enough.
+        for copy in ("#FF5C60", "#FAC800", "#35C759", "#0088FF", "#FF383C", "#FF2C55", "#6155F5", "#017AFF",
+                     "#E9152D", "#008932", "#AC7F5E", "#5CB8FF"):
             self.assertLess(min(self.delta_e(hex_rgb(copy), k) for k in known), 1.0, copy)
+        self.assertLess(self.delta_e(hex_rgb("#E5484D"), hex_rgb("#E0383E")), 9.0, "a former tint, caught by the list")
 
     # Settings icon tiles are vivid gradients (ADR-0024 amendment 2026-11-03, colour life): no text sits on a tile, so A2's
     # darkening does not apply, but the white glyph is a graphic and holds 3:1 on the gradient's lightest point, which is
@@ -1103,8 +1134,9 @@ class ContrastTokens(unittest.TestCase):
     def test_glass_worst_case_matches_the_qml_test(self):
         # tests/unit/tst_glasstint.qml asserts the same two numbers for GlassTint.js.
         d = self.tok.path("material.defaultTransparency")
-        # light 0.79 since the warm neutrals of 2026-10-30 (ADR-0040; 0.78 with the cool ones)
-        self.assertEqual(glass_alpha(self.tok, "light", self.tok.path("glass.menu"), d, None), 0.79)
+        # light 0.81 since the Mist tint of palette v2 (ADR-0068 lot 1, docs/design-system.md § 14; 0.79 with the warm neutrals of
+        # 2026-10-30, 0.78 with the cool ones before them)
+        self.assertEqual(glass_alpha(self.tok, "light", self.tok.path("glass.menu"), d, None), 0.81)
         self.assertEqual(glass_alpha(self.tok, "dark", self.tok.path("glass.menu"), d, None), 0.82)
 
     def test_search_selection_is_inside_the_material_fill_overlay(self):

@@ -160,10 +160,11 @@ TestCase {
 
     // Accent text on glass reads `accentGlass`: the ink mixed toward the text colour by the glass token. The 18 colours are pinned as
     // literals, computed independently by tests/visual/test_contrast_tokens.py (which pins the same ones and checks the 4.5:1 they
-    // buy over the shell's real glass), so a change of either side, of a palette or of a mix token fails here.
+    // buy over the shell's real glass), so a change of either side, of a palette or of a mix token fails here. Re-derived in lot 1 of
+    // ADR-0068 (palette v2 and the accents moved for gate D1a; docs/design-system.md § 14).
     readonly property var glassPinned: ({
-        dark: {multicolor: "#cfe5d0", blue: "#d2e1f4", purple: "#e8dcf0", pink: "#f6d7e1", red: "#f7d7d1", orange: "#f7e1c8", yellow: "#f7ecc8", green: "#deedc9", graphite: "#e3e2e0"},
-        light: {multicolor: "#1b3728", blue: "#1e3864", purple: "#442a60", pink: "#62243d", red: "#612420", orange: "#503011", yellow: "#473a0e", green: "#2e401e", graphite: "#37383b"}
+        dark: {multicolor: "#d0e4d2", blue: "#d7e0f3", purple: "#e8dcf0", pink: "#f7d7de", red: "#f7d7d1", orange: "#f9e1c6", yellow: "#f7ecc8", green: "#deedc9", graphite: "#e3e2e0"},
+        light: {multicolor: "#214028", blue: "#1e3864", purple: "#442a60", pink: "#62243d", red: "#612420", orange: "#503011", yellow: "#473a0e", green: "#2e401e", graphite: "#37383b"}
     })
 
     function test_accentGlassIsTheInkMixedTowardTheText() {

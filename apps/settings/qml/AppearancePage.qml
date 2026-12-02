@@ -262,6 +262,20 @@ SettingsPage {
                 onPicked: id => root.store.set("material.profile", id)
             }
         }
+
+        // Density (cahier R-5.4, R-8.1): spacing, rows, bars and icons; text keeps its size (Text Size is in Accessibility).
+        SettingsRow {
+            title: qsTr("Density")
+            subtitle: qsTr("Compact and Dense fit more on the screen. Text keeps its size.")
+
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Density")
+                model: [{id: "comfort", text: qsTr("Comfort")}, {id: "compact", text: qsTr("Compact")}, {id: "dense", text: qsTr("Dense")}]
+                value: root.store.value("density")
+                onPicked: id => root.store.set("density", id)
+            }
+        }
     }
 
     // ADR-0045 OC-11: the rows, switch and pop-ups of every other Settings group (OC-0.7: nothing of Omarchy's own UI). The theme

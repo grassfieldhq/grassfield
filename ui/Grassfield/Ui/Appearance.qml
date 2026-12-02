@@ -17,6 +17,11 @@ QtObject {
     property bool increaseContrast: false
     // Text size multiplier (1 to 1.3, Settings > Accessibility > Display): the tokens marked `textScale` follow it.
     property real textScale: 1
+    // Density (Settings > Appearance; cahier R-5.4): comfort | compact | dense. The tokens marked `density` (spacing, row and
+    // bar heights, icon sizes) follow densityScale; a hit target never goes under Tokens.densityMinHit. Text follows
+    // textScale, never density.
+    property string density: "comfort"
+    readonly property real densityScale: density === "dense" ? Tokens.densityDense : density === "compact" ? Tokens.densityCompact : Tokens.densityComfort
     // An opaque app window (Settings, Files): the window's own background and a lighter secondary text replace the
     // material's tint and the A2-darkened secondary text (those are for text over a blurred wallpaper). The shell never sets it.
     property bool windowSurface: false

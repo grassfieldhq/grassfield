@@ -441,12 +441,37 @@ Window, Help, Favourites, Tags) stay.
 | Generated files | `python3 ui/tools/gen-tokens.py --check` | up to date after generation |
 
 Tests to update with their lot:
-- `test_accent_glass_colours_are_pinned`: new derived pins (lot 1).
+- `test_accent_glass_colours_are_pinned` and `tests/unit/tst_accent.qml`: new derived pins (lot 1).
 - `test_glass_worst_case_matches_the_qml_test` and `tests/unit/tst_glasstint.qml`: the shared worst case moves from 0.79 to
   0.81 (lot 1).
 - `test_vivid_lights_keep_their_glyph_legible` and `tests/ci/gtk_themes.py`'s "glyph holds 3:1 on each light": replaced by
   the capsule's test, white glyph on Terre 6.1:1 (lot 2).
 - `test_no_token_copies_a_macos_system_colour`: extended to every colour token and to the HIG list, identity ≥ 20 (lot 1).
+
+Found when lot 1 merged the tokens (2026-12-02), updated in lot 1 with them:
+- Value pins of the vegetal grounds: `tests/unit/tst_visualaudit.qml` (window paper, chips, dark window text),
+  `tests/unit/tst_previewviewer.qml` (the sidebar panel under the window), `compositor/tests/TitlebarLayoutTest.cpp` (the
+  plugin titlebar on the window paper), `tests/integration/portal_settings.sh` (the published dark accent).
+- `tests/ci/gtk_themes.py`: the pinned thin-mark contrast of the light yellow and green accents (1.91 / 2.02, 2.33 / 2.46).
+- Two icon-mode tokens re-derived by their own rule for the new Mist tints (A2, `tests/unit/tst_iconmodes.qml`):
+  `iconMode.tintedRampLowDark` 0.62 → 0.63 (the blue tint at 2.99:1 over the dark Mist) and `iconMode.tileDarkenPivot`
+  0.62 → 0.59 (between the darkest solid light materials, now 0.548 to 0.595).
+
+- Gate D1a over every colour token (`scripts/dev/d1a-scan`): 282 chromatic colours once the items of list tokens and the
+  `#AARRGGBB` values are counted, where the scan of 2026-12-01 counted the 181 `#RRGGBB` leaves. Six list items sat under
+  dE 9 and were moved by the nudge method of section 2.4: the Tinted icon, folder and plain-wallpaper swatches
+  `iconMode.tintColors` blue `#3E7BFA` → `#5077EC`, red `#E5484D` → `#DE484F`, orange `#F5883B` → `#F3873B`, yellow
+  `#E6B422` → `#E1B21E`, and two artwork sky stops (`artwork.grassfieldDawnDarkSky` `#886646` → `#7E6641`,
+  `artwork.grassfieldEveningLightSky` `#B8806A` → `#BD816E`). With the blue moved, `iconMode.tintedRampLowDark` takes 0.65
+  (not 0.63) to keep it 3:1 out of the dark Mist. A swatch someone picked before keeps its stored value; the pickers show it as
+  a custom colour.
+- Token provenance (`tests/visual/test_token_provenance.py`): 1219 tokens still cite macOS after lot 1 (1261 before), none of
+  them a token of the direction; the count only goes down.
+
+**Deferred to lot 2**: `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
+capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
+2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
+window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these three with the capsule and the tests above.
 
 ---
 

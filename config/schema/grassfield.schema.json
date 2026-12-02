@@ -28,6 +28,16 @@
       ],
       "default": "dark"
     },
+    "density": {
+      "type": "string",
+      "description": "Spacing, row and bar heights and icon sizes: comfort (1), compact (0.875) or dense (0.75); text keeps its size (cahier des charges R-5.4).",
+      "enum": [
+        "comfort",
+        "compact",
+        "dense"
+      ],
+      "default": "comfort"
+    },
     "material": {
       "type": "object",
       "additionalProperties": false,
