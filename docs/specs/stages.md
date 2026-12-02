@@ -1,11 +1,16 @@
-# Stages spec (stage manager equivalent) · compositor-engineer (plugin) + shell-engineer (strip) · M5
+# Plateaus spec (formerly Stages) · compositor-engineer (plugin) + shell-engineer (Plateaus) · M5
+
+UI naming (lot 5 of ADR-0068, 2026-12-02): the feature is shown as **Plateaus** (fr « Plateaux »; cahier des charges
+R-4.8.2, docs/design-system.md section 13), a window group as a "plateau". The plugin's side of this spec keeps the word
+"stage" for its model, and the gfc/1 wire keeps every "stages" name ("Shell side" lists them); the shell's form is the
+cahier's section 6.5 and docs/design-system.md 12.14 ("Shell side"), not the macOS reference below, which is history.
 
 UI naming (renamed 2026-10-18, owner decision): "Space" in older notes is shown to the user as "Desktop" (fr « Bureau »).
 
 Status: spike positive; plugin prototype behind a feature flag (plugin 0.7.1-stages, 2026-10-19: fix pass 4 after the R13
 counter-review #4 of 0.6.3-stages, tested as 0.6.4-stages and again after the merge with cursor-refresh 0.7.0-cursor;
-nested only); shell strip implemented ("Shell side" below; shell code not yet verified in a nested session). Decision: `docs/decisions/ADR-0013-stages.md`. UI name **Stages** (§14);
-the Apple name is never used in the UI. Code: `compositor/src/core/Stages.*` (model, validation, geometry, events; unit
+nested only); shell side implemented, as Plateaus since lot 5 ("Shell side" below; shell code not yet verified in a nested session). Decision: `docs/decisions/ADR-0013-stages.md`, superseded in part by ADR-0068. UI name **Plateaus**
+(cahier des charges R-4.8.2); neither the Apple name nor "Stages" is used in the UI. Code: `compositor/src/core/Stages.*` (model, validation, geometry, events; unit
 tests `compositor/tests/StagesTest.cpp`), `compositor/src/Stages.*` (Hyprland glue), `compositor/src/WindowTransform.*`
 (drawing shared with the overview), verb in `compositor/src/Ipc.cpp`. Nested scenario: `tests/compositor/stages.sh`
 (`check`, `perf`) with the strip stand-in `tests/compositor/stages-fixture`.
@@ -583,45 +588,112 @@ when the overview opens: prototype limit); desktop focus is unaffected (a press 
   until it sends `op:on` again; a plugin reload starts with the flag off.
 - Multiple outputs, fractional scales and rotated outputs are not verified; the strip of a monitor whose workspace shows
   a full-screen window is hidden.
-- The shell strip, Quick Settings toggle and Settings entry are implemented ("Shell side"); F1 visual fidelity not assessed.
+- Plateaus (the shell side), the Quick Settings toggle and the Settings entry are implemented ("Shell side"); none of it is
+  verified on a compositor yet (no nested session in lot 5's container).
 
-## Shell side (1.0 scope; macOS Stage Manager model; decided 2026-10-23, GF-AUDIT-001 C-STG-1 / C-X-13)
+## Shell side: Plateaus (lot 5 of ADR-0068; cahier des charges section 6.5, R-4.8.2, R-4.8.3; docs/design-system.md 12.14)
 
-Files: `shell/platform/StagesLink.qml` (capability, setting, events, verb; the only compositor access), `shell/platform/StagesState.js`
-(event parser), `shell/platform/Minimized.js` (`stages` verb, `stagesCall` and `Compositor.stages(request)` from the compositor enable path),
-`shell/stages/Stages.qml` (strip surface per output), `shell/stages/Layout.js` (geometry, requests), `shell/overlay/controlcenter/StagesToggle.qml`,
-`apps/settings/qml/DesktopPage.qml` (Settings > Desktop & Dock > Stages). Tokens: `stages.*`. Tests: `tests/unit/tst_stages.qml`,
-`tests/visual/scenarios/stages.sh`.
+First built 2026-10-23 as a strip of thumbnails on the left (GF-AUDIT-001 C-STG-1 / C-X-13); restaged and renamed in lot 5 of
+ADR-0068 with the protocol unchanged: only the tile rects the shell sends and what it draws around them changed.
 
-- **Name.** UI name "Stages" (fr "Stages"); the Apple name appears in no string (`check-i18n`, grep of `shell/ apps/ translations/`).
+Files: `shell/platform/StagesLink.qml` (capability, setting, events, verb, the `stages` IPC target; the only compositor
+access), `shell/platform/StagesState.js` (event parser), `shell/platform/Minimized.js` (`stages` verb, `stagesCall` and
+`Compositor.stages(request)` from the compositor enable path), `shell/plateaus/Plateaus.qml` (one surface per output, the
+keyboard mode), `shell/plateaus/Tier.qml` (a tier: its plate, rings, keys and pointer; loads without Quickshell),
+`shell/plateaus/Tiers.js` (geometry, requests, names, keys), `shell/overlay/controlcenter/StagesToggle.qml`,
+`apps/settings/qml/DesktopPage.qml` (Settings > Desktop & Dock > Desktop & Plateaus). Tokens: `plateaus.*` (`stages.*`
+until lot 5). Tests: `tests/unit/tst_plateaus.qml` (the tiers, requests, keys, a tier offscreen, the words, the module's
+identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests/shell/reduce_motion_wiring.sh`,
+`tests/visual/scenarios/plateaus.sh` (captures `plateaus`, `plateaus-quicksettings`).
+
+- **Name (R-4.8.2; docs/design-system.md section 13).** "Plateaus" (fr « Plateaux »): the Quick Settings tile, the Settings
+  row and group ("Desktop & Plateaus", fr « Bureau et Plateaux »), the shortcuts ("Bring Plateau 1 forward", "Move the window
+  to a plateau of its own", "Focus the plateaus"), the accessible names and Search's keywords for Settings > Desktop & Dock
+  ("plateaus", "window groups"). Neither "Stages" nor the Apple name is in a visible string (`tst_plateaus`
+  `test_theVisibleWordIsPlateausNeverStages`; `tests/ci/ui_names.py` bans the Apple name).
+- **Identifiers (R-4.8.3).** The reworked module is renamed: `shell/stages` → `shell/plateaus` (`qs.plateaus`), `Stages.qml`
+  → `Plateaus.qml`, `Layout.js` → `Tiers.js`, its own names (tiers, groups, plates; `tst_plateaus`
+  `test_theModulesOwnIdentifiersUseNoOldName`), the tokens `stages.*` → `plateaus.*`, the visual scenario. These keep the old
+  name, because they are the wire or belong to modules not reworked here: the gfc/1 features `stages` and `stages-available`,
+  the verb `hl.plugin.grassfield.stages` with its ops and fields (`strips`, `tiles`, `slot`, `stage`), the event type
+  `stages`, `hyprctl grassfield-stages`, the layer namespace `grassfield-stages` (the plugin checks it, ST17; the layer rule
+  `gf-shell-blur` lists it), the plugin's config key `stagesEnabled`, the setting `windows.stages` (`Settings.windowsStages`,
+  `setStagesEnabled`), the IPC target `stages`, the platform files `StagesLink.qml`, `StagesState.js` and `StagesFront.js`
+  (the link to the wire, shared with Compositor, the menu bar and AppEnergy), `StagesToggle.qml` (Quick Settings, reworked in
+  lot 6), `compositor/src/**/Stages.*` and this file's name. Renaming the wire needs an ADR (ADR-0007's table,
+  `just check-contracts`).
 - **Setting.** `windows.stages` in grassfield.json (schema, defaults `false`, Settings app Store rules). Off by default (C-X-13).
-  The Quick Settings tile (2x1 beside Airplane Mode; on its own row while Now Playing takes that slot) and the Settings row exist
-  only for the tile: the tile is hidden unless `Capabilities.has("stages-available")`; the Settings app cannot see capabilities, so its
-  row is always listed with a footnote that the compositor extension is needed.
-- **Flag push.** `Compositor.pushStagesFlag` (compositor enable path, contract 1) sends `config("stagesEnabled", ...)` when the setting changes and when `stages-available` appears, not on every capabilities event. Without `stages-available` nothing is sent (REQ-COMP-DEG-d10); flag off makes the plugin answer `disabled`. The strip sends its operations through `Compositor.stages(request)` (only while `stages` is advertised).
-- **Strip.** One surface per output, namespace `grassfield-stages` (layer rule `gf-shell-blur` lists it), Top layer, anchored top-left with
-  explicit margins (`ExclusionMode.Ignore`), keyboard `None`, transparent over the plugin's thumbnails. Tiles 160x120, gap 24, centred
-  vertically below the menu bar (macOS centres the strip), left of nothing but the Dock when the Dock is on the left (inset =
-  `Settings.dockFootprintFor(screen).left`). Tile count = strip stages, capped by what fits (1..8). Drawn by the shell: an app icon badge of Mist (the panel class, ADR-0068 lot 4) at
-  the tile's bottom-left (material blurred by the layer rule) and a hover / drop-target outline; never a fake blur.
-- **op:on.** One request for all outputs, sent debounced (`stages.resendDebounceMs`) only when tiles, `hidden` or timing change
-  (`signature`), after `StagesLink.resumed` (capabilities event with `stages`: contract 7) and again after `no-strip` or `interrupted`
-  (at most `stages.retryMax` times, `stages.retryMs` apart). Duration `motion.slow`, curve `motion.curveStandard`; Reduce Motion: 0 ms.
-- **Clicks.** Click on a tile: `activate`; Shift-click: `merge`. Drag a tile (threshold `stages.dragThreshold`): the pointer stays with
-  the strip surface, so the drop is resolved from surface coordinates: right of the surface = the stage area (`move` of the tile's front
-  window into the active stage), on another tile = that tile's stage, anywhere else nothing. The thumbnail cannot follow the pointer
-  (the plugin draws it in the window layer): a badge ghost follows it and the target tile gets the outline.
-- **Overlap and reveal.** `overlap` true: `hidden:true`, input region shrinks to the thin edge zone (`stages.revealZone`); the pointer
-  resting there for `stages.revealDwell` reveals the strip (`hidden:false`); leaving it for `stages.hideGrace` hides it again. With no
-  strip stage (only the active one) the strip is hidden (macOS shows no strip then). The input region is never empty while Stages is on.
-- **Keyboard and assistive tech.** The strip takes no keyboard (contract). Access without the pointer: the app switcher (SUPER+TAB),
-  the Dock and Search focus an app's window, which brings its stage forward (ST10); `qs ipc call stages activate <n>` (n-th strip stage
-  of the focused output, for key bindings and scripts) and `qs ipc call stages newStage` (focused window becomes its own stage);
-  the Quick Settings tile is a normal keyboard-reachable switch. Tiles expose `Accessible.Button` with the app name and window count
-  and a press action. Bindings (`config/hypr/grassfield/bindings.lua`): SUPER+ALT+1..4 = `stages activate n`, SUPER+ALT+S = `stages newStage`; `stages status` and `enable` are dev hooks (IPC inventory, `docs/specs/security.md`).
-- **Final contract (plugin 0.13.0-audit).** Tiles are always on the monitor (a hidden strip is checked for surface, layer and tiles on the monitor, not input region); a reveal grows the input region over the tiles at once and sends `op:on` (`hidden:false`) after the debounce, so the plugin never sees a shown strip without its region. A window dragged by its titlebar onto the visible strip becomes its own stage in the plugin; the shell has nothing to do for it. The hidden strip has no drop zone: the edge zone only reveals.
-- **Overview (REQ-STG-SC-d8).** The overview lists strip windows like any window (nothing in `shell/overview` excludes them); clicking one
-  focuses it, which brings its stage forward (ST10). Not verified nested (ST16).
+  The Quick Settings tile "Plateaus" (1x1 beside Airplane Mode; on its own row while Now Playing takes that slot) exists only
+  with `Capabilities.has("stages-available")`; the Settings app cannot see capabilities, so its row "Plateaus" ("Keep the
+  windows of one app in front and stage the other recent apps on plates behind them, each with its name.") is always listed
+  with a footnote that the compositor extension is needed.
+- **Flag push.** `Compositor.pushStagesFlag` (compositor enable path, contract 1) sends `config("stagesEnabled", ...)` when the
+  setting changes and when `stages-available` appears, not on every capabilities event. Without `stages-available` nothing is
+  sent (REQ-COMP-DEG-d10); flag off makes the plugin answer `disabled`. Plateaus sends its operations through
+  `Compositor.stages(request)` (only while `stages` is advertised).
+- **Form (docs/design-system.md 12.14: window groups staged on tiers in depth, the current group in front, the others behind
+  on lower tiers, each with its name).** Per output, the groups other than the current one stand on tiers at the left of the
+  free height (below the menu bar, right of a Dock on the left, above a Dock at the bottom). Tier 0, the front tier, holds the
+  most recent group and is the lowest and the largest: a tile of `plateaus.tileWidth` x `plateaus.tileHeight` (192 x 128).
+  Each tier behind it stands above it (a gap of `spacing.lg`) at `plateaus.tierScale` (0.84) of its size, never under
+  `plateaus.minTierScale` (0.5) of the front tier's; every tier is centred on the front plate's axis, so the tiers narrow as
+  they rise. A tier is a tile, where the plugin draws the group's live windows (ST5: its own transform, stacked 8 px apart),
+  and its plate `spacing.xs` under it: a band of Highland Mist of the panel class (docs/design-system.md section 4.3;
+  `plateaus.plateHeight` 24, taller when Text size makes the name taller; `radius.control`; `spacing.sm` wider than the tile
+  on each side) with the group's app icon (`plateaus.iconSize`) and its name in Inter at the callout size, centred. A group's
+  name: its front app's name; "Files and Terminal" with two apps; "Files and 2 more" beyond (fr « %1 et %2 »,
+  « %1 et %n autres »); "Plateau" when no app is known. A name cut short ends with an ellipsis and shows whole in a tooltip
+  beside its plate, for the pointer and the keyboard (R-8.5; the surface keeps `plateaus.labelRoom` for it). Tier count: one
+  per group, capped by what fits (1 to 8, the contract's limit): 4 at 1366 x 768 with the Dock at the bottom, 7 at
+  1920 x 1080. The current group is in front of them all: its windows at their real places (ST4). Why the left side: the
+  plugin slides hidden thumbnails out to the left of the monitor (core `hiddenShift`) and takes a window dropped by its
+  titlebar left of the tiles' right edge (core `inDropZone`, contract 5); tiers elsewhere (above or behind the current group)
+  would need the protocol to carry a hiding direction and a drop zone: an ADR, not this lot.
+- **Surface.** One per output, namespace `grassfield-stages` (the layer rule `gf-shell-blur` blurs the plates), Top layer,
+  anchored top-left with explicit margins (`ExclusionMode.Ignore`), transparent over the tiles; it is as wide as the front
+  plate, its margins and the label room. Its input region is the tiers' box while they are shown, else the edge zone.
+- **op:on.** One request for all outputs, sent debounced (`plateaus.resendDebounceMs`) only when tiles, `hidden` or timing
+  change (`signature`), after `StagesLink.resumed` (capabilities event with `stages`: contract 7) and again after `no-strip`
+  or `interrupted` (at most `plateaus.retryMax` times, `plateaus.retryMs` apart). Duration `motion.slow`, curve
+  `motion.curveStandard`; Reduce Motion: 0 ms.
+- **Motion (docs/design-system.md section 8; R-7.3).** The plugin moves the thumbnails (a group coming forward, the tiers
+  re-staged, hiding and revealing) over the request's `durationMs` and `curve`. The plates keep their tiers: the group
+  arriving on a tier fades its icon and name in over the same `motion.slow`. Hiding, the tiers slide out to the left with the
+  thumbnails (`motion.slow`, standard curve) and fade; revealing, the reverse. A tier with no group left fades out
+  (`motion.normal`), the hover ring in `motion.fast`. Reduce Motion: the thumbnails snap (`durationMs` 0), the tiers never
+  slide, and every fade is at most `motion.reducedMax` (`Appearance.duration`). Nothing moves under the pointer during a
+  click: the plates stay where they are and the click acts on release.
+- **Clicks.** Click on a tier (its tile or its plate): `activate`; Shift-click: `merge`. Drag a tier (threshold
+  `plateaus.dragThreshold`): the pointer stays with the surface, so the drop is resolved from surface coordinates: right of the
+  tiers' box = in front (`move` of the tier's front window into the current group), on another tier = that tier's group,
+  anywhere else nothing; a press that became a drag is never a click. The thumbnail cannot follow the pointer (the plugin
+  draws it in the window layer): a ghost with the group's icon follows it and the target tier gets the ring in the accent
+  (during a drag only the target has a ring: not colour alone). The plate's name never dims (A2 holds throughout).
+- **Overlap and reveal.** `overlap` true: `hidden:true`, input region shrinks to the thin edge zone (`plateaus.revealZone`); the
+  pointer resting there for `plateaus.revealDwell` reveals the tiers (`hidden:false`); leaving them for `plateaus.hideGrace`
+  hides them again. The keyboard mode reveals them too, until it ends. With no group but the current one the tiers are hidden.
+  The input region is never empty while Plateaus is on.
+- **Keyboard and assistive tech (R-8.3; docs/design-system.md section 11).** SUPER+ALT+P (`qs ipc call stages keyboard`, an
+  action of the IPC inventory, `docs/specs/security.md`) gives the plateaus of the focused output the keyboard (Exclusive,
+  revealed if hidden): the front tier takes the focus ring (3 px outside, keyboard only); Up and Tab go to the tier behind,
+  Down and Shift+Tab to the tier in front, Home and End to the ends; Return or Space brings the group forward, Shift+Return
+  merges it into the current group; Escape gives the keyboard back. The plugin applies the swap at once and gives the group's
+  front window the keyboard when the layer lets go (ST23). Refused over the lock (GF-116); the mode ends at the lock, a click,
+  Plateaus turning off or no group left. SUPER+ALT+1..4 (`stages activate n`: the group of the n-th tier, 1 = the front
+  tier) and SUPER+ALT+S (`stages newStage`: the focused window becomes a group of its own) stay; the app switcher, the Dock
+  and Search focus an app's window, which brings its group forward (ST10). Each tier is an `Accessible.Button` named by its
+  group's name, described "2 windows, plateau 1 of 3" (fr « 2 fenêtres, plateau 1 sur 3 »), with a press action; the surface
+  is a group named "Plateaus". `stages status` and `enable` are dev hooks.
+- **Final contract (plugin 0.13.0-audit).** Tiles are always on the monitor (a hidden strip is checked for surface, layer and
+  tiles on the monitor, not input region); a reveal grows the input region over the tiers at once and sends `op:on`
+  (`hidden:false`) after the debounce, so the plugin never sees a shown strip without its region. A window dragged by its
+  titlebar onto the visible tiers (left of their right edge) becomes a group of its own in the plugin; the shell has nothing to
+  do for it. Hidden tiers have no drop zone: the edge zone only reveals.
+- **Overview (REQ-STG-SC-d8).** The overview lists the windows of every group like any window (nothing in `shell/overview`
+  excludes them); clicking one focuses it, which brings its group forward (ST10). Not verified nested (ST16).
+- **Not verified.** Everything above that needs a compositor: the tiers drawn by the plugin in the new tiles, the plates'
+  blur, the keyboard mode's Exclusive hand-over and the deferred focus after it, the slide with the thumbnails, captures at
+  1x and 1.25 in light and dark. Verified offscreen: `tst_plateaus` (geometry, requests, keys, the tier component, the words).
 
 ## Plugin answers to the shell's work items (2026-10-23, plugin 0.13.0-audit)
 

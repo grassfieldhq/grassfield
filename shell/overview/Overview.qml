@@ -9,6 +9,7 @@ import qs.platform
 import qs.platform.shortcuts
 import qs.services
 import "V2.js" as V2
+import "DesktopRow.js" as DesktopRow
 
 // Overview controller (spec docs/specs/overview.md): owns the open state, the IPC target and, with the compositor
 // capability `overview` (v2), the conversation with grassfield-compositor; OverviewWindow renders it (one chrome
@@ -26,8 +27,8 @@ Scope {
     property string stage: "closed"
     readonly property bool open: stage !== "closed"
     // The window that had the keyboard when the overview opened ({address, workspaceId}, null for none, or when the
-    // desktop had it): a close without a chosen window returns to it (macOS: leaving Mission Control without choosing
-    // brings back the window and the Desktop you were on).
+    // desktop had it): a close without a chosen window returns to it and its desktop (docs/specs/overview.md "Close focus":
+    // leaving without a choice changes nothing).
     property var previous: null
     readonly property string previousAddress: previous && previous.address ? previous.address : ""
     // A Desktop created with "+" while open (the shell switched to it): closing without a choice stays there.
@@ -48,7 +49,9 @@ Scope {
     // The shell itself switched Space while open ("+"): the plugin ends the overview then, the chrome stays.
     property bool switchingSpace: false
     property int retries: 0
-    readonly property int durationMs: Appearance.reduceMotion ? 0 : Tokens.motionSlow
+    // The real windows glide over the Overview's opening time on the enter curve, as the chrome's row (cahier des charges R-7.7;
+    // docs/design-system.md section 8); the plugin moves them all together (one duration per request: no stagger in v2).
+    readonly property int durationMs: Appearance.reduceMotion ? 0 : Tokens.motionOverviewOpen
     // Settings material.profile: full | balanced | reduced.
     readonly property string profile: Settings.materialProfile
     // full: live capture. balanced: ScreencopyView has no rate control, so single frames are
@@ -73,6 +76,9 @@ Scope {
     property string selected: ""
     property int spaceFocus: -1
     property string spaceScreen: ""
+    // In the desktops row, the keyboard is on a desktop's miniature ("thumb": Return goes there) or on its name ("name": Return
+    // renames it; cahier des charges § 6.4, R-8.3).
+    property string spaceRow: "thumb"
     // Keyboard in the minimized strip of the output `minScreen`: the tile index (-1 while the windows have it).
     property int minFocus: -1
     property string minScreen: ""
@@ -92,6 +98,7 @@ Scope {
         selected = "";
         spaceFocus = -1;
         spaceScreen = "";
+        spaceRow = "thumb";
         minFocus = -1;
         minScreen = "";
         restoreAfter = null;
@@ -133,7 +140,7 @@ Scope {
     // ---- v2: the conversation with grassfield-compositor ----
 
     function curve(): var {
-        return Tokens.motionCurveStandard.slice(0, 4);
+        return Tokens.motionCurveEnter.slice(0, 4);
     }
 
     // Layout rectangles (layout coordinates) of every output's windows, from the shell's own layout.
@@ -228,7 +235,7 @@ Scope {
             releaseTimer.restart();
         }
     }
-    // The three-finger swipe follows the fingers (CIO-01 R2, macOS): while a swipe drives the Overview, OverviewWindow and
+    // The three-finger swipe follows the fingers (CIO-01 R2; cahier des charges § 6.4): while a swipe drives the Overview, OverviewWindow and
     // OverviewBackdrop draw `gesture.progress` instead of their own animation. A swipe up opens the chrome and the thumbnails
     // with the fingers; with the plugin's live windows (v2) the layout is sent once the swipe completes (`layoutHeld`: the
     // plugin animates the real windows over its own duration and has no request for a given progress). Gone back, or a
@@ -444,12 +451,14 @@ Scope {
 
     function hoverSelect(address: string): void {
         spaceFocus = -1;
+        spaceRow = "thumb";
         minFocus = -1;
         selected = address;
     }
 
-    // Arrow keys. Nothing selected: the window that was active at open (macOS), wherever it is. Otherwise the neighbour
-    // on that output, else the window entered on the output lying that way; up with nothing above enters the Desktops bar.
+    // Arrow keys (cahier des charges R-8.3). Nothing selected: the window that was active at open, wherever it is. Otherwise the
+    // neighbour on that output, else the window entered on the output lying that way; up with nothing above enters the row of
+    // desktops.
     function arrow(dir: string): void {
         const all = windows.instances;
         if (minFocus >= 0) {
@@ -463,16 +472,19 @@ Scope {
             return;
         }
         if (spaceFocus >= 0) {
+            // The row of desktops: Down from a miniature goes to its name, then back to the windows; Up from a name to its
+            // miniature; Left and Right along the row (DesktopRow.step).
             const owner = all.find(w => w.screenName === spaceScreen);
-            if (dir === "down") {
-                spaceFocus = -1;
-            } else if ((dir === "left" || dir === "right") && owner) {
-                spaceFocus = Math.max(0, Math.min(spaceFocus + (dir === "left" ? -1 : 1), owner.tiles.length - 1));
-            }
+            let at = spaceFocus;
+            if ((dir === "left" || dir === "right") && owner)
+                at = Math.max(0, Math.min(spaceFocus + (dir === "left" ? -1 : 1), owner.tiles.length - 1));
+            const next = DesktopRow.step(spaceRow, dir, !!owner && owner.canRenameAt(at));
+            spaceRow = next.row;
+            spaceFocus = next.leave ? -1 : at;
             return;
         }
         // Nothing selected: with a window active at open the ring is on it, so the first arrow starts from it and
-        // moves to its neighbour (macOS); selecting that same window would change nothing visible. With no active
+        // moves to its neighbour; selecting that same window would change nothing visible. With no active
         // window (the desktop held the keyboard) there is no ring: the first arrow selects the first window in
         // reading order and stays on it.
         if (selected === "") {
@@ -496,7 +508,7 @@ Scope {
             selected = next;
             return;
         }
-        // Down from the last row: the minimized strip of that output (macOS: the windows below the divider).
+        // Down from the last row: the minimized strip of that output (O7: the windows below the divider).
         if (dir === "down" && owner.minimizedItems.length > 0) {
             minScreen = owner.screenName;
             minFocus = 0;
@@ -505,6 +517,7 @@ Scope {
         if (dir === "up") {
             if (owner.tiles.length > 0) {
                 spaceScreen = owner.screenName;
+                spaceRow = "thumb";
                 spaceFocus = owner.activeTileIndex();
             }
             return;
@@ -525,6 +538,7 @@ Scope {
     // Tab order: windows (-1), then each Desktop tile of the output holding the selection, then back to the windows.
     function cycle(step: int): void {
         minFocus = -1;
+        spaceRow = "thumb";
         const owner = spaceFocus >= 0 ? windows.instances.find(w => w.screenName === spaceScreen) : (windowOf(selected) ?? windows.instances[0]);
         if (!owner)
             return;
@@ -546,7 +560,11 @@ Scope {
         if (spaceFocus >= 0) {
             const owner = windows.instances.find(w => w.screenName === spaceScreen);
             if (owner) {
-                owner.activateTile(spaceFocus);
+                // On a desktop's name, Return renames it in place (cahier des charges § 6.4); on its miniature, goes there.
+                if (spaceRow === "name" && owner.canRenameAt(spaceFocus))
+                    owner.startRename(spaceFocus);
+                else
+                    owner.activateTile(spaceFocus);
                 return;
             }
         } else {
@@ -559,8 +577,8 @@ Scope {
             }
         }
         // Nothing the ring could show (no window was active at open, or it is gone, or the Desktops bar owner is gone):
-        // Return closes, as Esc does (macOS: Return with nothing chosen leaves Mission Control). Before this it did
-        // nothing, and the next Return was the one that closed.
+        // Return closes, as Esc does (nothing chosen, nothing to do). Before this it did nothing, and the next Return was the one
+        // that closed.
         closeAnd(null);
     }
 

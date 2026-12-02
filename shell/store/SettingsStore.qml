@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
 import "CaptureLocation.js" as CaptureLocation
+import "../lib/DesktopNames.js" as DesktopNames
 
 // grassfield.json (contract version 1): schema, defaults, persistence. Not a singleton so that
 // tests can create independent instances; the shell uses it through the Settings singleton.
@@ -110,6 +111,7 @@ Scope {
         property int energy: 0
         property int hotCorners: 0
         property int desktop: 0
+        property int desktops: 0
         property int displays: 0
         property int menubar: 0
         property int accent: 0
@@ -129,7 +131,7 @@ Scope {
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
-        "lock", "energy", "hotCorners", "desktop", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
+        "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
         "pointer", "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
@@ -351,6 +353,8 @@ Scope {
     readonly property bool dockClickMinimizes: read("dock.clickMinimizes")
     readonly property bool dockAnimateOpening: read("dock.animateOpening")
     readonly property bool dockShowIndicators: read("dock.showIndicators")
+    // The Dock's lines count the windows of the current desktop only (cahier des charges R-4.2.5): off by default.
+    readonly property bool dockCurrentDesktopOnly: read("dock.currentDesktopOnly")
     // End Task in the Dock menus of running apps (ADR-0038 AQ5, AM63): off by default, as Windows' own.
     readonly property bool dockEndTask: read("dock.endTask")
     // The clipboard history in Search (ADR-0034): off until allowed; retention of unpinned items; the opt-in history store; the
@@ -407,6 +411,10 @@ Scope {
     readonly property string notificationsHistory: read("notifications.history")
     readonly property string notificationsPreviews: read("notifications.previews")
     readonly property bool desktopShowIcons: read("desktop.showIcons")
+    // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}, from the stored list [{id, name}] cleaned on read
+    // (DesktopNames.fromStored: desktop ids only, one line of plain text of at most overview.desktopNameMax characters, at most 64
+    // names). The shell owns the key.
+    readonly property var desktopNames: stable("desktopNames", DesktopNames.fromStored(rawValue("desktops.names"), Tokens.overviewDesktopNameMax))
     // The remembered choices of the main display, one per set of connected displays (DisplayRole.js, ADR-0044).
     readonly property var displaysMain: stable("displaysMain", read("displays.main"))
     readonly property bool menubarShowBackground: read("menubar.showBackground")
@@ -646,6 +654,12 @@ Scope {
     // `fan` of an older file are the Dock's to read past, R-4.2.3).
     function setDockStackOptions(options: var): void {
         change("dock.stackOptions", options && typeof options === "object" ? options : ({}));
+    }
+
+    // The names of the desktops ({workspace id: name}, as DesktopNames.renamed or forgotten made it), stored as the list
+    // [{id, name}] in id order, cleaned again.
+    function setDesktopNames(names: var): void {
+        change("desktops.names", DesktopNames.toStored(names, Tokens.overviewDesktopNameMax));
     }
 
     // corner: topLeft | topRight | bottomLeft | bottomRight.

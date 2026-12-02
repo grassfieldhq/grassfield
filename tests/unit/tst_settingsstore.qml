@@ -77,6 +77,8 @@ TestCase {
         delete leaves["version"];
         delete leaves["dock.pinned"];
         delete leaves["dock.recent"];
+        // The named desktops belong to the shell (ADR-0070).
+        delete leaves["desktops.names"];
         compare(Object.keys(Store.RULES).sort(), Object.keys(leaves).sort());
         compare(Object.keys(Store.DEFAULTS).sort(), Object.keys(leaves).sort());
         for (const path in leaves) {
@@ -262,6 +264,20 @@ TestCase {
         compare(Store.read({dock: {form: "glass"}}, "dock.form"), "horizon");
         compare(Store.read({}, "dock.form"), "horizon");
         verify(!Store.setValue('{"version":1}', "dock.form", "glass").ok);
+    }
+
+    // R-4.2.5: the Dock's lines count the current desktop's windows only when on; off by default. Named desktops (ADR-0070) belong
+    // to the shell: kept as they are in the file, never a setting of this app.
+    function test_dockCurrentDesktopOnlyAndDesktopNames() {
+        compare(Store.DEFAULTS["dock.currentDesktopOnly"], false);
+        compare(Store.validate("dock.currentDesktopOnly", true), "");
+        verify(Store.validate("dock.currentDesktopOnly", "yes") !== "");
+        const r = Store.setValue('{"version":1,"desktops":{"names":[{"id":3,"name":"Mail"}]}}', "dock.currentDesktopOnly", true);
+        verify(r.ok, r.error);
+        compare(JSON.parse(r.text).desktops, {names: [{id: 3, name: "Mail"}]}, "the names are kept as they are");
+        compare(JSON.parse(r.text).dock.currentDesktopOnly, true);
+        verify(Store.DEFAULTS["desktops.names"] === undefined && Store.RULES["desktops.names"] === undefined, "not a setting of the app");
+        verify(!Store.setValue('{"version":1}', "desktops.names", [{id: 1, name: "Code"}]).ok);
     }
 
     function test_setValueCreatesNestedObjects() {

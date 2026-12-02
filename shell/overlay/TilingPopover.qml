@@ -42,7 +42,7 @@ FocusScope {
         canSplitRows: Compositor.canSplitRows,
         splitPair: root.toplevel ? Compositor.splitPair(root.toplevel) : false,
         outputs: Compositor.otherOutputs(root.toplevel),
-        spaces: Compositor.spacesOn(Popups.screenName, Compositor.topologyRevision).filter(s => !s.split).map(s => ({id: s.id})),
+        spaces: Compositor.desktopsOn(Popups.screenName, Compositor.topologyRevision).filter(s => !s.split).map(s => ({id: s.id, label: Desktops.labelOf(s)})),
         windowSpaceId: root.toplevel ? Compositor.spaceOf(root.toplevel) : 0,
         newSpaceId: Compositor.nextSpaceId()
     })

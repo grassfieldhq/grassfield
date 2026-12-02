@@ -55,6 +55,10 @@ ShellRoot {
         ["dock.clickMinimizes", false, () => Settings.dockClickMinimizes === false],
         ["dock.animateOpening", false, () => Settings.dockAnimateOpening === false],
         ["dock.showIndicators", false, () => Settings.dockShowIndicators === false],
+        // R-4.2.5: the Dock's lines tell the current desktop's windows only.
+        ["dock.currentDesktopOnly", true, () => Settings.dockCurrentDesktopOnly === true],
+        // Named desktops (ADR-0070): the shell's own key, read cleaned.
+        ["desktops.names", [{id: 2, name: " Mail "}, {id: "x", name: "no"}], () => JSON.stringify(Settings.desktopNames) === '{"2":"Mail"}'],
         ["dock.endTask", true, () => Settings.dockEndTask === true],
         ["dock.minimizeEffect", "shrink", () => Settings.dockMinimizeEffect === "shrink"],
         ["desktop.showIcons", false, () => Settings.desktopShowIcons === false],

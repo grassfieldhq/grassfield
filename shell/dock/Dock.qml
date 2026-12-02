@@ -1901,9 +1901,13 @@ Scope {
                                 // root.dragInterruptions when the button went down (a drag of this press is refused when it changed).
                                 property int dragMark: 0
                                 // The line under an app (R-4.2.4, Indicators.js): its windows (minimized ones included), how many are minimized,
-                                // and whether a launch from the Dock waits for its first window.
-                                readonly property int windowCount: isApp ? modelData.windows.length : 0
-                                readonly property int minimizedCount: isApp ? modelData.windows.filter(w => Compositor.isMinimized(w)).length : 0
+                                // and whether a launch from the Dock waits for its first window. With dock.currentDesktopOnly (R-4.2.5) only the
+                                // windows of the desktop the focused display shows count (and the minimized ones, which come back there): an app
+                                // with none there has no line; its tile stays, its menu lists every window by desktop.
+                                readonly property var counted: !isApp ? ({windows: 0, minimized: 0}) : Indicators.counted(Settings.dockCurrentDesktopOnly
+                                    ? modelData.windows.map(w => Compositor.windowInfo(w)) : modelData.windows.map(w => ({minimized: Compositor.isMinimized(w), here: true})), Settings.dockCurrentDesktopOnly)
+                                readonly property int windowCount: counted.windows
+                                readonly property int minimizedCount: counted.minimized
                                 readonly property bool launchingNow: isApp && !running && typeof root.launching[modelData.key] === "number"
                                 readonly property string lineState: isApp ? Indicators.state(windowCount, minimizedCount, launchingNow) : "none"
                                 // An app asking for attention: the veil behind its icon pulses Tokens.dockAttentionPulses times, then stays as a

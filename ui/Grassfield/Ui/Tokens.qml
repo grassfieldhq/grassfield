@@ -371,9 +371,9 @@ QtObject {
     readonly property int motionFoldTravel: 330
     // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int motionRestoreDuration: 450
-    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-7.7: the Overview opens in about 300 ms, its windows sliding in one after another 70 ms apart (motion spec, section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int motionOverviewStagger: 70
-    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-7.7: the Overview opens in about 300 ms (motion spec, section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int motionOverviewOpen: 300
 
     // master-prompt § 5.5 default, owner validates on screenshots
@@ -481,6 +481,8 @@ QtObject {
     readonly property real menubarVolumeIconScale: 1.25
     // Between the clock's date and time: an en space and a space, about 10 pt against 5 before (macOS 9.5); visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/unit/tst_visualaudit.qml)
     readonly property string menubarClockGap: "\u2002 "
+    // cahier des charges section 6.4 (the desktop's name in the menu bar) and R-8.5; docs/design-system.md section 12.5 (on the right, the named desktop in Inter 13 with a small desktop glyph): the name is elided past this width, the full name in its tooltip (px) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int menubarDesktopMaxWidth: 160
 
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Dock)
     readonly property int dockIconSize: 48
@@ -1127,7 +1129,7 @@ QtObject {
     // estimate: Increase Contrast frosts the glass (ADR-0024 G-8; macOS turns transparency down with Increase Contrast), with the stronger rims and borders of its tokens [ref: ADR-0024]
     readonly property real glassContrastFrost: 0.9
 
-    // the results panel under the capsule, 520 wide (macOS 26: one 639-wide panel) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
+    // cahier des charges section 6.6: the Search panel is 520 wide, Mist overlay class (docs/design-system.md section 12.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int searchWidth: 520
     // chip row 19-20 from the results panel's sides [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
     readonly property int searchFieldInset: 20
@@ -1163,7 +1165,7 @@ QtObject {
     readonly property int searchMaxFiles: 20
     // estimate: recent documents shown for an empty query [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
     readonly property int searchRecentCount: 5
-    // the search capsule of Search and Apps, 520 wide, fully round [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
+    // cahier des charges section 6.6: Search's field is as wide as its panel, 520 (docs/design-system.md section 12.8), with the search field's corner radius.search (R-4.5.1) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int searchCapsuleWidth: 520
     // the search capsule 85.5 tall [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
     readonly property int searchCapsuleHeight: 85
@@ -1219,6 +1221,8 @@ QtObject {
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsMinWidth: 220
+    // cahier des charges section 6.6: each group of results under a header in Inter 13/600 (typography.headlineSize, typography.titleWeight; docs/design-system.md sections 5 and 12.8), the header row 32 tall, the spacing scale's step (spacing.xxl, R-5.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int searchGroupHeaderHeight: 32
 
     // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): nine glyphs to a row [ref: docs/specs/clipboard.md § Emoji & Symbols]
     readonly property int emojiColumns: 9
@@ -1419,6 +1423,12 @@ QtObject {
     readonly property int overviewMiniWindowRadius: 2
     // App icon of a miniature window that has no captured frame yet, as a share of its smaller side; audit 2026-10-25 priority 12 (Overview; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
     readonly property real overviewMiniIconScale: 0.5
+    // cahier des charges section 6.4 (desktops nameable and renamable in place) and R-8.5; docs/design-system.md section 12.13: the longest name a desktop takes, in characters (the rename field stops there, a longer stored name is cut on read); a label too long for its place elides with the full name in its tooltip; ADR-0070 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int overviewDesktopNameMax: 40
+    // cahier des charges R-7.7; docs/design-system.md section 8 (New desktop): the desktop made with + grows from 60 % of its size to its size, motion.normal on the panel curve, its name field open; it simply appears under Reduce Motion [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real overviewNewDesktopScale: 0.6
+    // cahier des charges R-7.7 (no motion longer than 650 ms; the Overview opens in about motion.overviewOpen, the windows one after another motion.overviewStagger apart); docs/design-system.md section 8: the staggered open ends within this, the windows past the one that would end later start with it (ms) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int overviewOpenCeiling: 650
 
     // estimate: hairline border; shared by the Files, Settings and Ui components (the Apps launcher itself uses the launcher.* tokens) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/apps.md]
     readonly property int appsBorderWidth: 1
@@ -3060,14 +3070,12 @@ QtObject {
 
     // F1 reference (docs/testing/f1-reference-gaps.md, Apps launcher): panel 844 +-1 pt wide (2x capture)
     readonly property int launcherPanelWidth: 844
-    // panel radius about 34 (macOS 26: 27-28) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
-    readonly property int launcherPanelRadius: 34
     // estimate: smallest gap between the panel and the screen sides on narrow outputs [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property int launcherEdgeMargin: 24
-    // the search capsule's top at 0.157 of the output (138.5 of 881); the panel starts 11 under the capsule (0.267) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
+    // cahier des charges section 6.9: the search field is inside the Apps panel (docs/design-system.md section 12.15), so the panel starts where the separate field above it started, 0.157 of the output, and keeps its place on the screen [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real launcherTopFraction: 0.157
-    // panel height 0.59 of the output [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
-    readonly property real launcherHeightFraction: 0.59
+    // cahier des charges section 6.9: the panel holds its heading and its search field (docs/design-system.md section 12.15) in the room the separate field and the panel took together before lot 5 (0.68 of the output), so the grid keeps its rows; never into the Dock's room (launcher.bottomClearance) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real launcherHeightFraction: 0.68
     // estimate: smallest panel height (search field, chips and two rows) [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property int launcherMinHeight: 320
     // estimate: space kept free at the bottom of the output for the Dock [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
@@ -3092,8 +3100,6 @@ QtObject {
     readonly property real launcherLabelLineHeight: 1.2
     // estimate: icon to label [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property int launcherLabelGap: 6
-    // the panel starts with its chips, 20 below its top and 19.5 from its sides [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
-    readonly property int launcherChipsTop: 20
     // chips to the first icon row 34 (the grid's own focus-ring room adds the rest) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
     readonly property int launcherGridGap: 30
     // category chips 26 tall with about 15-pt labels, in Apps and in Search (macOS 26: 23-24) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
@@ -3104,8 +3110,6 @@ QtObject {
     readonly property int launcherChipPadding: 12
     // chip labels about 15 pt (cap 11) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
     readonly property int launcherChipTextSize: Math.round(15 * Appearance.textScale)
-    // estimate: keyboard focus ring (same as control.focusRing + 1, F1 reference ring about 3.5) [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
-    readonly property int launcherSelectionWidth: 3
     // estimate: hover and focus ring corner radius relative to the icon [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property real launcherHighlightRadiusScale: 0.22
     // estimate: overlay scroll indicator [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
@@ -3128,8 +3132,10 @@ QtObject {
     readonly property int launcherScrollbarMinLengthFactor: 4
     // estimate: "No results" label, distance from the grid top as a fraction of the grid height [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property real launcherEmptyOffsetFraction: 0.33
-    // estimate: panel scale at the start of the open animation (Reduce Motion: fade only) [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
-    readonly property real launcherOpenScale: 0.96
+    // cahier des charges section 6.9: the search field inside the Apps panel, at the end of the heading's row (docs/design-system.md sections 12.8 and 12.15): room for a long French query (+30 %, R-8.5) at the body size; narrower only when the row is [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int launcherFieldWidth: 280
+    // R-7.1, R-7.3, R-7.7: the Apps panel rises this far into place as it clears, over motion.normal on the enter curve (docs/design-system.md section 8); Reduce Motion: a fade in place of at most motion.reducedMax, no rise [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int launcherOpenRise: 16
 
     // ADR-0014 (integrator decision 2026-10-22, the macOS model: small icons stay legible): icon edge in logical pixels below which the icon appearance modes do not apply and the Default artwork is drawn in every mode (list rows, menus, the sidebar: a plate and a recolour made json, cpp, txt, sh and csv the same tile at 16 px)
     readonly property int iconModeMinSize: 24
@@ -3650,44 +3656,50 @@ QtObject {
     // R-4.1.8, R-4.5.2: the 1 px edge of an inactive window (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real windowShadowInactiveEdgeOpacity: 0.1
 
-    // estimate: tile box the plugin fits a stage's windows into (macOS model: small live thumbnails in a left-edge strip)
-    readonly property int stagesTileWidth: 160
-    // estimate: tile box height (4:3), the plugin never enlarges a window past it
-    readonly property int stagesTileHeight: 120
-    // estimate: space between two tiles (room for the stacked windows' 8 px steps)
-    readonly property int stagesTileGap: 24
-    // estimate: strip surface margin around the tiles, and gap below the menu bar
-    readonly property int stagesEdgeMargin: 12
-    // docs/specs/stages.md contract item 3: at most 8 tiles per strip
-    readonly property int stagesMaxTiles: 8
-    // estimate: width of the left-edge strip that reveals a hidden strip (menubar.revealZone model)
-    readonly property int stagesRevealZone: 6
-    // estimate: pointer rests at the edge this long (ms) before the strip comes back
-    readonly property int stagesRevealDwell: 150
-    // estimate: pointer outside the revealed strip this long (ms) before it hides again
-    readonly property int stagesHideGrace: 400
+    // cahier des charges section 6.5 and R-4.8.2, docs/design-system.md 12.14 (the current group in front, the others behind on tiers, each a little smaller): the live-thumbnail box of the front tier, the largest, where the plugin fits the most recent group's windows (docs/specs/stages.md contract 3: sides 16 to 800) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausTileWidth: 192
+    // the front tier's thumbnail box height, 3:2: close to a window with its titlebar band, so the plugin's uniform fit leaves little empty band (cahier des charges section 6.5, docs/design-system.md 12.14) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausTileHeight: 128
+    // docs/design-system.md 12.14, the others behind on lower tiers, each a little smaller: each tier is this much of the tier in front of it, and raised above it (cahier des charges section 6.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real plateausTierScale: 0.84
+    // the backmost tiers keep half the front tier's box (96 x 64): small enough to stage plateaus.maxTiers groups, large enough to tell a group's windows apart (cahier des charges section 6.5, docs/design-system.md 12.14) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property real plateausMinTierScale: 0.5
+    // the plate under a tier's thumbnail, which carries the group's icon and name (cahier des charges section 6.5: each with its name): a row of the base metrics, buttons and menu rows 24 (docs/design-system.md section 3); taller when Text size makes the name taller [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausPlateHeight: 24
+    // the tread of a plateau, the flat top a tier's thumbnail stands on, seen from the front as a trapezoid from the plate's width to the tile's: this deep on the front tier, shallower on each tier behind by plateaus.tierScale, so the tiers read as plateaus staged in depth (docs/design-system.md 12.14; cahier des charges section 6.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausTreadDepth: 10
+    // the group's app icon on its plate: the smallest optical size of the symbol grid (docs/design-system.md section 10), beside the name in the callout size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausIconSize: 16
+    // room right of the tiers on the surface for the full name of a plate cut short, in a tooltip (cahier des charges R-8.5: an ellipsis, the full text in a tooltip): about 35 characters of the callout size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausLabelRoom: 240
+    // docs/specs/stages.md contract item 3: at most 8 tiles per strip (the gfc/1 limit the plugin checks), one per tier
+    readonly property int plateausMaxTiers: 8
+    // estimate: width of the left-edge zone that reveals hidden plateaus (menubar.revealZone model)
+    readonly property int plateausRevealZone: 6
+    // estimate: pointer rests at the edge this long (ms) before the plateaus come back
+    readonly property int plateausRevealDwell: 150
+    // estimate: pointer outside the revealed plateaus this long (ms) before they hide again
+    readonly property int plateausHideGrace: 400
     // estimate: geometry changes are sent to the plugin once after this quiet time; also lets the surface's input region reach the compositor before op:on
-    readonly property int stagesResendDebounceMs: 80
+    readonly property int plateausResendDebounceMs: 80
     // estimate: op:on refused with no-strip (the surface was not mapped yet) is sent again after this long
-    readonly property int stagesRetryMs: 250
-    // estimate: no-strip retries before the strip waits for the next change
-    readonly property int stagesRetryMax: 6
-    // estimate: frosted app icon badge at the bottom-left corner of a tile
-    readonly property int stagesBadgeSize: 32
-    // estimate: app icon inside the badge
-    readonly property int stagesBadgeIconSize: 22
-    // estimate: badge distance from the tile corner
-    readonly property int stagesBadgeInset: 6
-    // estimate: hover and drop-target outline of a tile
-    readonly property int stagesRingWidth: 3
-    // estimate: outline radius, close to the window corner radius
-    readonly property int stagesRingRadius: 12
-    // UI audit 2026-11-05 (LOW): the hover and drop-target ring sits outside the tile, this far clear of it, as the Overview's selection rings (overview.ringGap): one ring model for the Overview's windows and Desktops and for Stages [ref: docs/audits/ui-audit-2026-11-05.md]
-    readonly property int stagesRingGap: 1
-    // estimate: pointer travel (px) before a press on a tile becomes a drag
-    readonly property int stagesDragThreshold: 6
-    // estimate: opacity of the badge ghost following a dragged tile
-    readonly property real stagesDragOpacity: 0.5
+    readonly property int plateausRetryMs: 250
+    // estimate: no-strip retries before the plateaus wait for the next change
+    readonly property int plateausRetryMax: 6
+    // the hover and drop-target ring round a tier, as wide as the keyboard focus ring (control.focusOutline 3, docs/design-system.md section 11) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausRingWidth: 3
+    // the corner of the ring round a tier: the group radius (radius.group 12, docs/design-system.md section 6, owner decision Q-11) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int plateausRingRadius: 12
+    // UI audit 2026-11-05 (LOW): the hover and drop-target ring sits outside the tier, this far clear of it, as the Overview's selection rings (overview.ringGap): one ring model for the Overview's windows and Desktops and for Plateaus [ref: docs/audits/ui-audit-2026-11-05.md]
+    readonly property int plateausRingGap: 1
+    // estimate: pointer travel (px) before a press on a tier becomes a drag
+    readonly property int plateausDragThreshold: 6
+    // estimate: opacity of the ghost that follows the pointer while a tier is dragged (an icon, no text)
+    readonly property real plateausDragOpacity: 0.5
+    // estimate: the ghost that follows the pointer while a tier is dragged, a small plate with the group's icon
+    readonly property int plateausGhostSize: 32
+    // estimate: the app icon on the drag ghost
+    readonly property int plateausGhostIconSize: 22
 
     // estimate (motion.fast): an Exclusive surface drops its keyboard first and stays mapped this long before it unmaps, so Hyprland sees the release while the surface still exists (a layer destroyed while Exclusive leaves no keyboard focus at all); the fade of Search and Apps runs in it [ref: docs/decisions/ADR-0012-desktop-focus-model.md; docs/specs/desktop.md]
     readonly property int focusReturnReleaseHoldMs: 120

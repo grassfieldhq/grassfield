@@ -222,6 +222,25 @@ TestCase {
         compare(ids.slice(0, 3), ["set.dnd", "set.dnd.hour", "set.dnd.tomorrow"]);
     }
 
+    // Lot 5 (R-4.8.5: Ne pas déranger -> Silence / Quiet): the toggles carry the lexicon's name, the toggle still ranks before the
+    // timed ones for its name, and the former name still finds them (a keyword in every language and an English alias).
+    function test_quietIsTheToggleAndDoNotDisturbStillFindsIt() {
+        const en = words({dndTurnOn: "Turn Quiet On", dndTurnOff: "Turn Quiet Off", dndHour: "Quiet for 1 Hour",
+            dndTomorrow: "Quiet Until Tomorrow", dndName: "quiet", dndWords: ["do not disturb", "focus", "silence", "notifications"]});
+        const r = reg(Builtin.toggleCommands(en, togState(), togAct(), refuses));
+        compare(Commands.find(r, "set.dnd").title, "Turn Quiet On");
+        compare(Commands.match(r, "quiet").map(h => h.cmd.id).slice(0, 3), ["set.dnd", "set.dnd.hour", "set.dnd.tomorrow"]);
+        compare(Commands.match(r, "do not disturb")[0].cmd.id, "set.dnd");
+        const fr = words({dndTurnOn: "Activer Silence", dndTurnOff: "Désactiver Silence", dndHour: "Silence pendant 1 heure",
+            dndTomorrow: "Silence jusqu’à demain", dndName: "silence", dndWords: ["ne pas déranger", "concentration", "silence", "notifications"]});
+        const rf = reg(Builtin.toggleCommands(fr, togState(), togAct(), refuses));
+        compare(Commands.match(rf, "silence").map(h => h.cmd.id).slice(0, 3), ["set.dnd", "set.dnd.hour", "set.dnd.tomorrow"]);
+        compare(Commands.match(rf, "ne pas déranger")[0].cmd.id, "set.dnd");
+        // The English aliases work in every language: the former name and the new one.
+        verify(Commands.match(rf, "do not disturb").some(h => h.cmd.id === "set.dnd"));
+        verify(Commands.match(rf, "quiet").some(h => h.cmd.id === "set.dnd"));
+    }
+
     // The query and the title are compared without punctuation, and a no-break space is a space.
     function test_windowCommandsMatchWithoutPunctuationAndNbsp() {
         const r = reg(Builtin.windowCommands(words(), ctx(), winAct(), refuses));

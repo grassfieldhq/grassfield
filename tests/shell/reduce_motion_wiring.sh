@@ -2,7 +2,8 @@
 # Reduce Motion replaces motion with fades on the shell's free surfaces (ADR-0039 step 5, G10; macOS: slides become fades),
 # checked statically: these surfaces need Quickshell and a compositor (the controls, Settings' spinner and Preview's animated
 # images are tests/unit/tst_reducemotion.qml; the look is the nested pass). Fails when one of these is reverted:
-#  * in the banners, the Notification Center, the Overview, Search, the stack popup, the OSD and the saver, every Behavior that
+#  * in the banners, the Notification Center, the Overview, Search, the stack popup, the OSD, the saver and Plateaus (cahier
+#    des charges R-7.3: the tiers slide with the plugin's thumbnails, they only fade under Reduce Motion), every Behavior that
 #    moves or resizes (any property but opacity, colour and the fades below) is off under Reduce Motion
 #    (`enabled: ... !Appearance.reduceMotion`); the Overview's `progress` is exempt (under Reduce Motion it is the crossfade:
 #    zoom 1, tiles at their opacity);
@@ -19,7 +20,7 @@ check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi;
 surfaces=(shell/notifications/Banner.qml shell/notifications/Banners.qml shell/notifications/BannerStack.qml shell/notifications/NotificationCenter.qml
   shell/notifications/NotificationList.qml
   shell/overview/OverviewWindow.qml shell/search/SearchPanel.qml shell/overlay/StackPopup.qml shell/osd/OsdWindow.qml
-  shell/saver/SaverView.qml)
+  shell/saver/SaverView.qml shell/plateaus/Plateaus.qml shell/plateaus/Tier.qml)
 
 # Prints "file:line property" for each moving Behavior whose first lines carry no Reduce Motion gate.
 ungated() {

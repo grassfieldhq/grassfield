@@ -23,12 +23,12 @@ import qs.notifications
 import qs.osd
 import qs.overview
 import qs.overlay
+import qs.plateaus
 import qs.platform
 import qs.platform.shortcuts
 import qs.saver
 import qs.search
 import qs.services
-import qs.stages
 import qs.switcher
 import "platform/ExtensionStatus.js" as ExtensionStatus
 
@@ -597,7 +597,7 @@ ShellRoot {
         }
     }
     Overlay {}
-    Stages {}
+    Plateaus {}
     Banners {}
     NotificationCenter {}
     // The surfaces below that are only used on demand (the OSD, the app switcher's window, Search, Overview, Apps) are built on

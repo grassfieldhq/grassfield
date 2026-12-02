@@ -1,8 +1,8 @@
 .pragma library
 .import "Ranking.js" as Ranking
 
-// Search provider for the pages of Grassfield Settings (REQ-SRCH-PRV-d1; macOS: Spotlight lists System Settings panes,
-// a click opens that pane). Pure: Search.qml passes the translated pages and opens the page with
+// Search provider for the pages of Grassfield Settings (REQ-SRCH-PRV-d1; cahier des charges section 6.6: Search finds the
+// Settings pages, a click opens that page). Pure: Search.qml passes the translated pages and opens the page with
 // `SettingsApp.openSection(id)` (grassfield-settings --section=<id>).
 
 // Page ids are the section ids of apps/settings/qml/Main.qml; `icon` is a glyph of branding/icons/symbolic.

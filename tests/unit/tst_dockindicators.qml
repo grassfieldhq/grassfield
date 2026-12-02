@@ -149,6 +149,25 @@ TestCase {
         compare(Indicators.label("Files", 3, "1 window", "%1 windows"), "Files · 3 windows");
     }
 
+    // R-4.2.5: the Dock knows each window's desktop. With dock.currentDesktopOnly the line and the count tell the windows of the
+    // current desktop (and the minimized ones, which come back there); off, every window.
+    function test_countedByDesktop() {
+        const w = (here, minimized) => ({here: here, minimized: minimized});
+        const mixed = [w(true, false), w(false, false), w(false, false), w(true, true)];
+        compare(Indicators.counted(mixed, false), {windows: 4, minimized: 1});
+        compare(Indicators.counted(mixed, true), {windows: 2, minimized: 1});
+        const elsewhere = [w(false, false), w(false, false)];
+        compare(Indicators.counted(elsewhere, true), {windows: 0, minimized: 0});
+        compare(Indicators.state(Indicators.counted(elsewhere, true).windows, 0, false), "none", "no window here: no line");
+        compare(Indicators.state(Indicators.counted(elsewhere, false).windows, 0, false), "open");
+        compare(Indicators.counted([w(true, true)], true), {windows: 1, minimized: 1}, "a minimized window: the pale line here");
+        compare(Indicators.counted([{minimized: false}], true), {windows: 1, minimized: 0}, "a window not known elsewhere counts");
+        compare(Indicators.counted(null, true), {windows: 0, minimized: 0});
+        const src = dockSource();
+        verify(src.indexOf("Indicators.counted(Settings.dockCurrentDesktopOnly") >= 0, "the Dock counts through it");
+        verify(src.indexOf("Compositor.windowInfo(w)") >= 0, "a window's desktop from the platform (windowInfo.here)");
+    }
+
     // What the direction change retired from the Dock must not come back (R-4.2.1 to R-4.2.4; CLAUDE.md "Never").
     function test_noDotNoPuffNoBounce() {
         const src = dockSource();

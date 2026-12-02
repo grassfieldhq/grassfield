@@ -10,6 +10,8 @@ import qs.services
 import "ClientChrome.js" as ClientChrome
 import "Layout.js" as Layout
 import "V2.js" as V2
+import "Motion.js" as Motion
+import "DesktopRow.js" as DesktopRow
 import "../dock/Geometry.js" as DockGeometry
 import "../platform/WindowTiling.js" as WindowTiling
 
@@ -48,9 +50,29 @@ Variants {
         readonly property bool holdsKeyboard: root.controller.keyboardPlan[screenName] === "exclusive"
 
         // 0 = windows at their real place, 1 = fully laid out. While a swipe drives the Overview, the fingers' progress
-        // (Overview.gesture, CIO-01).
+        // (Overview.gesture, CIO-01). Linear in time: each element eases on its own (Motion.elementProgress).
         property real progress: shown && root.controller.gesture.progress >= 0 ? root.controller.gesture.progress : (shown ? 1 : 0)
-        readonly property real zoom: Appearance.reduceMotion ? 1 : progress
+        // The opening (cahier des charges R-7.7; docs/design-system.md section 8): the desktops row comes down, the windows glide
+        // to their places one after another (motion.overviewStagger apart, in reading order), the minimized strip rises; each over
+        // motion.overviewOpen on the enter curve, the whole within overview.openCeiling. While the stage is "open" (an open, or a
+        // swipe that holds it) the staggered timeline applies; a close plays every element together over motion.overviewOpen.
+        // Reduce Motion: nothing moves, the surface fades in and out within motion.reducedMax.
+        readonly property bool staggered: root.controller.stage === "open"
+        readonly property var motionSpec: ({
+                stagger: Tokens.motionOverviewStagger,
+                duration: Tokens.motionOverviewOpen,
+                ceiling: Tokens.overviewOpenCeiling,
+                curve: Tokens.motionCurveEnter
+            })
+        readonly property int windowCount: winKeys.length
+        // How long the opening of this output's windows lasts, in ms.
+        readonly property real openTimeline: Motion.timeline(windowCount, Tokens.motionOverviewStagger, Tokens.motionOverviewOpen, Tokens.overviewOpenCeiling)
+        // The windows' places in reading order (the stagger's order).
+        readonly property var staggerRanks: Motion.ranks(V2.readingOrder(placement.rects))
+        // The desktops row and the minimized strip move with the first window.
+        readonly property real rowProgress: Appearance.reduceMotion ? 1 : Motion.elementProgress(progress, staggered, 0, windowCount, motionSpec)
+        // The strip rises from as far below as it is tall.
+        readonly property real stripShift: (1 - rowProgress) * stripReserve
 
         // Windows of the current workspace and the Spaces of this output, kept while the
         // closing animation runs. Reactive on Hyprland data and on window/workspace events.
@@ -66,7 +88,7 @@ Variants {
         // reaches whichever chrome Hyprland picked, so the keys cannot depend on the output they arrive on).
         readonly property string selected: byKey[root.controller.selected] ? root.controller.selected : ""
         // The window the ring and the name belong to: the selected one (hover, keys) or, until the user has chosen, the window
-        // that was active when the overview opened (macOS: the frontmost window is the one the eye lands on).
+        // that was active when the overview opened (the frontmost window is the one the eye lands on).
         readonly property string marked: selected !== "" ? selected : (byKey[root.controller.previousAddress] ? root.controller.previousAddress : "")
         readonly property int spaceFocus: root.controller.spaceScreen === screenName ? root.controller.spaceFocus : -1
         readonly property int minFocus: root.controller.minScreen === screenName ? root.controller.minFocus : -1
@@ -77,7 +99,7 @@ Variants {
 
         readonly property real barBottom: Tokens.overviewBarHeight
 
-        // Minimized windows (macOS: a separate row below a divider, smaller than the open windows): the ones the shell
+        // Minimized windows (O7; cahier des charges § 6.4: a separate row below a divider, smaller than the open windows): the ones the shell
         // minimized, on the output that has the Dock (the tiles of the Dock are there). Kept while the close animation runs.
         readonly property bool hasMinimized: Compositor.dockScreenName === "" || Compositor.dockScreenName === screenName
         readonly property var liveMinimized: shown ? (hasMinimized ? Compositor.minimized : []) : null
@@ -192,8 +214,27 @@ Variants {
                 id: 0
             }
         ])
-        // The Desktop thumbnails shrink to fit the band (macOS): the centred row keeps a gap clear of the "+" at the right edge
-        // (the same room on the left keeps it centred), width, height and gap scaled together (UI audit 2026-11-05 U14).
+        // The tiles by their key (the workspace id as text, "plus" for the add button): the row's delegates find their desktop here.
+        readonly property var tileByKey: {
+            const m = {};
+            for (const t of tiles)
+                m[t.plus ? "plus" : String(t.id)] = t;
+            return m;
+        }
+        // The keyboard is on a desktop's name rather than its miniature (Overview.spaceRow).
+        readonly property bool nameRow: root.controller.spaceRow === "name"
+        // The selection ring (the keyboard's place, a drop target, the chosen window) in the horizon line's colour where it holds
+        // 3.5:1 on the Mist, else the text colour (docs/design-system.md sections 11 and 12.13; DesktopRow.ringColor).
+        readonly property color ringColor: DesktopRow.ringColor(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
+        // Renaming in place (cahier des charges § 6.4): the desktop whose name field is open (its workspace id, 0 for none) and the
+        // text it holds, kept here so that a refresh of the row never loses it.
+        property int renamingId: 0
+        property string renameText: ""
+        // The desktop made with + grows into place and opens its name field once it shows (docs/design-system.md section 8).
+        property int grownId: 0
+        property int pendingRenameId: 0
+        // The miniatures shrink to fit the band: the centred row keeps a gap clear of the "+" at the right edge (the same room on
+        // the left keeps it centred), width, height and gap scaled together (UI audit 2026-11-05 U14).
         readonly property real tileRoom: (modelData ? modelData.width : 0) - 2 * (Tokens.overviewAddSize + Tokens.overviewAddEdgeInset + Tokens.overviewTileGap)
         readonly property real tileFullRow: (tiles.length - 1) * Tokens.overviewTileWidth + Math.max(0, tiles.length - 2) * Tokens.overviewTileGap
         readonly property real tileScale: tileFullRow > tileRoom && tileFullRow > 0 ? Math.max(0, tileRoom) / tileFullRow : 1
@@ -258,11 +299,14 @@ Variants {
         }
 
         Behavior on progress {
+            id: progressBehavior
+
             NumberAnimation {
-                // Each step of a swipe is drawn as it comes; the rest of the way animates from there.
-                duration: root.controller.gesture.active ? 0 : Appearance.duration(Tokens.motionSlow)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
+                // Each step of a swipe is drawn as it comes; the rest of the way animates from there: the opening's timeline
+                // towards 1, motion.overviewOpen back to 0 (Reduce Motion: at most motion.reducedMax). Linear: every element eases
+                // on its own.
+                duration: root.controller.gesture.active ? 0 : Appearance.duration(progressBehavior.targetValue >= 1 ? win.openTimeline : Tokens.motionOverviewOpen)
+                easing.type: Easing.Linear
             }
         }
 
@@ -289,14 +333,24 @@ Variants {
         }
 
         onLiveSpacesChanged: {
-            if (liveSpaces)
-                spaces = liveSpaces;
+            if (!liveSpaces)
+                return;
+            spaces = liveSpaces;
+            // The desktop whose name field is open went: the field goes with it and the keyboard comes back to the Overview.
+            if (renamingId > 0 && !spaces.some(d => d.id === renamingId))
+                cancelRename();
         }
 
         onShownChanged: {
             if (shown) {
                 dragKey = "";
+                renamingId = 0;
+                pendingRenameId = 0;
+                grownId = 0;
                 keys.forceActiveFocus();
+            } else if (renamingId > 0) {
+                // The Overview closes with a name field open: the name it holds is kept.
+                commitRename(renameText);
             }
         }
 
@@ -328,8 +382,10 @@ Variants {
                 root.controller.closeAnd(null);
         }
 
-        // Esc / backdrop: closes without a choice; the controller returns to the window that was active at open.
+        // Esc / backdrop: closes without a choice; the controller returns to the window that was active at open. An open name
+        // field keeps its name first.
         function closeKeepingSpace(): void {
+            commitOpenRename();
             root.controller.closeAnd(null);
         }
 
@@ -345,15 +401,73 @@ Variants {
             root.controller.switchingSpace = true;
             const id = Compositor.nextSpaceId();
             root.controller.stayOnSpace = id;
+            // The new desktop grows into place and its name field opens (docs/design-system.md section 8, New desktop).
+            commitOpenRename();
+            grownId = id;
+            pendingRenameId = id;
             Compositor.focusSpace(id);
         }
 
-        // A Split View Desktop's name (tiling.md TL33): its apps, as macOS names a full-screen space ("Notes and Mail").
-        function splitLabel(appIds: var): string {
-            const names = (appIds || []).map(id => Apps.nameFor(id));
-            if (names.length >= 2)
-                return qsTr("%1 and %2").arg(names[0]).arg(names[1]);
-            return names.length === 1 ? names[0] : qsTr("Full Screen");
+        // ---- Renaming in place (cahier des charges § 6.4; Desktops.rename) ----
+
+        // The desktop of a tile, null for "+" or no tile.
+        function desktopAt(index: int): var {
+            const t = tiles[index];
+            return t && !t.plus ? t : null;
+        }
+
+        function desktopById(id: int): var {
+            return spaces.find(s => s.id === id) ?? null;
+        }
+
+        // Whether the tile at `index` has a name to edit (a desktop that is not a Split View desktop).
+        function canRenameAt(index: int): bool {
+            return Desktops.renamable(desktopAt(index));
+        }
+
+        function startRename(index: int): void {
+            const d = desktopAt(index);
+            if (d)
+                startRenameId(d.id);
+        }
+
+        // Opens the name field of desktop `id`, holding its current name selected (typing replaces it).
+        function startRenameId(id: int): void {
+            pendingRenameId = 0;
+            const d = desktopById(id);
+            if (!Desktops.renamable(d) || !root.controller.open || root.controller.stage !== "open")
+                return;
+            if (renamingId > 0 && renamingId !== id)
+                commitRename(renameText);
+            renameText = Desktops.labelOf(d);
+            renamingId = id;
+        }
+
+        // Keeps `text` as the desktop's name (nothing or its default label gives the default back) and gives the keyboard back to
+        // the Overview.
+        function commitRename(text: string): void {
+            const id = renamingId;
+            if (id <= 0)
+                return;
+            renamingId = 0;
+            const d = desktopById(id);
+            if (d)
+                Desktops.rename(d, text);
+            if (shown)
+                keys.forceActiveFocus();
+        }
+
+        // Esc: the name stays as it was.
+        function cancelRename(): void {
+            renamingId = 0;
+            if (shown)
+                keys.forceActiveFocus();
+        }
+
+        // A click elsewhere in the Overview keeps an open field's name first.
+        function commitOpenRename(): void {
+            if (renamingId > 0)
+                commitRename(renameText);
         }
 
         function activateTile(index: int): void {
@@ -506,9 +620,13 @@ Variants {
                                 h: placedMap[w.address].h
                             } : null
                         })),
+                spaceRow: root.controller.spaceRow,
+                renaming: renamingId,
                 spaces: spaces.map(s => ({
                             id: s.id,
                             name: s.name,
+                            label: Desktops.labelOf(s),
+                            named: Desktops.named(s),
                             active: s.active,
                             windowCount: s.windowCount
                         }))
@@ -601,19 +719,23 @@ Variants {
                 }
             }
 
-            // Desktops bar: a full-width band (macOS: tinted strip across the top, a hairline under it), the Desktop
-            // thumbnails centred with their names under them, the round add button 18 from the right edge.
+            // The row of named desktops (cahier des charges § 6.4; docs/design-system.md section 12.13): a full-width band of Mist
+            // across the top with a hairline under it, the desktops' miniatures centred with their names under them, the round
+            // add button at the right edge. The current desktop wears the horizon line along its top edge (R-4.1.8's line, as the
+            // active window does); the keyboard's place and a drop target take the selection ring. A name is renamed in place:
+            // double click on it, or Return on it from the keyboard (the name stop under each miniature).
             Item {
                 id: bar
                 width: win.width
                 height: Tokens.overviewBarHeight
-                y: Appearance.reduceMotion ? 0 : -(1 - win.progress) * height
-                opacity: win.progress
+                // It comes down from above the screen's edge as the Overview opens (R-7.7); under Reduce Motion it fades.
+                y: -(1 - win.rowProgress) * height
+                opacity: Appearance.reduceMotion ? win.progress : win.rowProgress
                 Accessible.role: Accessible.List
-                Accessible.name: qsTr("Desktops")
+                Accessible.name: qsTr("Named Desktops")
 
-                // The Desktops band: the Overview's Mist, the overlay class (docs/design-system.md sections 4.3 and 12.13). No dew rim
-                // along the screen's top edge; the hairline under it is its edge.
+                // The band: the Overview's Mist, the overlay class (docs/design-system.md sections 4.3 and 12.13). No dew rim along
+                // the screen's top edge; the hairline under it is its edge.
                 Material {
                     id: band
                     mistClass: "overlay"
@@ -634,12 +756,20 @@ Variants {
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.AllButtons
+                        onPressed: win.commitOpenRename()
                     }
                 }
 
+                // Keyed by desktop (its workspace id; "plus" for the add button): a desktop that comes or goes adds or removes its
+                // own tile, the others keep theirs (and an open rename field) and glide to their new places.
                 Repeater {
                     id: tileRepeater
-                    model: win.tiles
+                    model: ScriptModel {
+                        values: win.tiles.map(t => ({
+                                    key: t.plus ? "plus" : String(t.id)
+                                }))
+                        objectProp: "key"
+                    }
 
                     delegate: Item {
                         id: tile
@@ -647,23 +777,72 @@ Variants {
                         required property var modelData
                         required property int index
 
-                        readonly property bool isPlus: modelData.plus === true
+                        readonly property string key: modelData.key
+                        readonly property var desk: win.tileByKey[key] ?? ({plus: key === "plus", id: 0, windows: []})
+                        readonly property bool isPlus: key === "plus"
                         readonly property bool dropTarget: win.dragKey !== "" && win.dropIndex === index && win.dropAllowed(win.dragKey, index)
-                        readonly property bool focused: win.spaceFocus === index
+                        // The keyboard on the miniature, or on the name under it (Overview.spaceRow).
+                        readonly property bool focused: win.spaceFocus === index && !win.nameRow
+                        readonly property bool nameFocused: win.spaceFocus === index && win.nameRow
+                        readonly property bool renaming: !isPlus && desk.id === win.renamingId && win.renamingId > 0
                         readonly property int count: win.tiles.length - 1
                         readonly property real rowWidth: count * win.tileW + Math.max(0, count - 1) * win.tileGap
 
-                        // Thumbnails centred on the band (shrunk to fit it, win.tileScale); the add button is a round 32 button at
-                        // the right edge.
+                        // Miniatures centred on the band (shrunk to fit it, win.tileScale); the add button is a round 32 button at the
+                        // right edge.
                         width: isPlus ? Tokens.overviewAddSize : win.tileW
                         height: isPlus ? Tokens.overviewAddSize : win.tileH + Tokens.overviewTileLabelGap + Tokens.overviewTileLabelHeight
                         x: isPlus ? win.width - Tokens.overviewAddSize - Tokens.overviewAddEdgeInset : (win.width - rowWidth) / 2 + index * (win.tileW + win.tileGap)
                         y: isPlus ? Tokens.overviewBarTopMargin + (win.tileH - Tokens.overviewAddSize) / 2 : Tokens.overviewBarTopMargin
+                        // A desktop added or removed while the Overview is open: the others move aside (docs/design-system.md
+                        // section 8, New desktop: motion.normal on the panel curve); never during the opening, never under Reduce Motion.
+                        Behavior on x {
+                            enabled: win.progress >= 1 && !Appearance.reduceMotion
+                            NumberAnimation {
+                                duration: Appearance.duration(Tokens.motionNormal)
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Appearance.curvePanel
+                            }
+                        }
+                        // The desktop made with + grows from overview.newDesktopScale to its size (section 8); under Reduce Motion it
+                        // appears.
+                        property real grow: 1
+                        transform: Scale {
+                            origin.x: tile.width / 2
+                            origin.y: win.tileH / 2
+                            xScale: tile.grow
+                            yScale: tile.grow
+                        }
+                        NumberAnimation {
+                            id: growAnim
+                            target: tile
+                            property: "grow"
+                            to: 1
+                            duration: Appearance.duration(Tokens.motionNormal)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curvePanel
+                        }
+                        // The desktop's id from the key (the tile map may not have it yet in the turn that creates the tile).
+                        readonly property int deskId: isPlus ? 0 : Number(key)
+                        Component.onCompleted: {
+                            if (tile.deskId > 0 && tile.deskId === win.grownId) {
+                                win.grownId = 0;
+                                if (!Appearance.reduceMotion) {
+                                    tile.grow = Tokens.overviewNewDesktopScale;
+                                    growAnim.start();
+                                }
+                            }
+                            if (tile.deskId > 0 && tile.deskId === win.pendingRenameId) {
+                                const id = tile.deskId;
+                                Qt.callLater(() => win.startRenameId(id));
+                            }
+                        }
+
+                        // What the desktop is called: its own name, "Desktop N" by its position, or its pair's apps (Desktops.labelOf).
+                        readonly property string tileLabel: isPlus ? "" : Desktops.labelOf(desk)
                         Accessible.role: Accessible.Button
-                        // Desktops are numbered by position (macOS), never by the compositor's workspace id; a Split View Desktop
-                        // takes no number and is named after its apps (Compositor.spacesOn, tiling.md TL33).
-                        readonly property string tileLabel: isPlus ? "" : modelData.split ? win.splitLabel(modelData.appIds) : qsTr("Desktop %1").arg(modelData.number)
                         Accessible.name: isPlus ? qsTr("Add Desktop") : tileLabel
+                        Accessible.description: !isPlus && desk.active ? qsTr("Current desktop") : ""
                         Accessible.onPressAction: win.activateTile(index)
 
                         Rectangle {
@@ -671,9 +850,9 @@ Variants {
                             height: tile.isPlus ? Tokens.overviewAddSize : win.tileH
                             width: tile.isPlus ? Tokens.overviewAddSize : win.tileW
                             radius: tile.isPlus ? height / 2 : Tokens.overviewThumbRadius
-                            // The add button is a bare plus at rest (macOS 27), a light glass circle under the pointer; a thumbnail
-                            // the material's fill at rest, the neutral selection of an item on glass under the pointer or as a drop
-                            // target (which also takes the ring; one role each, ADR-0039 step 12, G6).
+                            // The add button is a bare plus at rest, a light circle under the pointer or the keyboard; a miniature the
+                            // material's fill at rest, the neutral selection of an item on Mist under the pointer or as a drop target
+                            // (which also takes the ring; one role each, ADR-0039 step 12, G6).
                             readonly property bool plusLit: tile.isPlus && (tileMouse.containsMouse || tile.focused)
                             color: tile.isPlus ? (face.plusLit ? Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.overviewAddFillOpacityDark : Tokens.overviewAddFillOpacity) : "transparent")
                                 : tile.dropTarget || tileMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
@@ -681,29 +860,47 @@ Variants {
                             border.width: tile.isPlus && !face.plusLit ? 0 : win.hairline
                             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
-                            // Selection ring outside the thumbnail (macOS), so the picture keeps its size.
+                            // The selection ring outside the miniature, so the picture keeps its size: the keyboard's place or a drop
+                            // target, in the horizon line's colour (win.ringColor).
                             Rectangle {
+                                objectName: "desktopRing"
                                 anchors.fill: parent
                                 anchors.margins: -Tokens.overviewSelectionWidth - Tokens.overviewRingGap
                                 radius: parent.radius + Tokens.overviewSelectionWidth + Tokens.overviewRingGap
                                 color: "transparent"
-                                visible: tile.modelData.active || tile.focused || tile.dropTarget
+                                visible: tile.focused || tile.dropTarget
                                 border.width: Tokens.overviewSelectionWidth
-                                // The focus ring colour, as every ring (ADR-0039 step 7).
-                                border.color: Appearance.focusRingColor
+                                border.color: win.ringColor
                             }
 
-                            // A real miniature of the desktop: its windows at their place, captured (macOS), not a grey tile with icons.
+                            // A real miniature of the desktop: its windows at their place, captured, not a grey tile with icons.
                             MiniDesktop {
                                 visible: !tile.isPlus
                                 anchors.fill: parent
                                 anchors.margins: face.border.width
-                                windows: tile.isPlus ? [] : tile.modelData.windows
-                                screenW: tile.isPlus ? 0 : tile.modelData.screenW
-                                screenH: tile.isPlus ? 0 : tile.modelData.screenH
-                                capture: !tile.modelData.active
+                                windows: tile.isPlus ? [] : (tile.desk.windows ?? [])
+                                screenW: tile.isPlus ? 0 : (tile.desk.screenW ?? 0)
+                                screenH: tile.isPlus ? 0 : (tile.desk.screenH ?? 0)
+                                capture: !tile.desk.active
                                 wallpaper: win.wallpaper
                                 radius: face.radius - face.border.width
+                            }
+
+                            // The current desktop's horizon line: window.activeLineHeight of colors.accentLine along the top edge, clipped
+                            // by the corners (R-4.1.8, docs/design-system.md section 12.2). It never animates.
+                            Item {
+                                objectName: "desktopHorizon"
+                                visible: !tile.isPlus && tile.desk.active === true
+                                width: face.width
+                                height: Tokens.windowActiveLineHeight
+                                clip: true
+
+                                Rectangle {
+                                    width: face.width
+                                    height: face.height
+                                    radius: face.radius
+                                    color: Appearance.colors.accentLine
+                                }
                             }
 
                             Icon {
@@ -715,29 +912,168 @@ Variants {
                             }
                         }
 
-                        Text {
+                        MouseArea {
+                            id: tileMouse
+                            width: face.width
+                            height: face.height
+                            hoverEnabled: true
+                            onClicked: {
+                                win.commitOpenRename();
+                                win.activateTile(tile.index);
+                            }
+                        }
+
+                        // The name under the miniature (Inter 13; the current desktop's in the title weight, a second cue besides the
+                        // line). Elided when too long, the full name in a tooltip (R-8.5).
+                        Item {
+                            id: nameBox
                             visible: !tile.isPlus
                             anchors.top: face.bottom
                             anchors.topMargin: Tokens.overviewTileLabelGap
-                            anchors.horizontalCenter: parent.horizontalCenter
                             width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: tile.tileLabel
-                            textFormat: Text.PlainText
-                            color: Appearance.colors.text
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            font.weight: tile.modelData.active ? Tokens.typographyMenuWeight : Tokens.typographySmallWeight
+                            height: Tokens.overviewTileLabelHeight
+
+                            Text {
+                                id: nameText
+                                objectName: "desktopName"
+                                visible: !tile.renaming
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, parent.width)
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                text: tile.tileLabel
+                                textFormat: Text.PlainText
+                                color: Appearance.colors.text
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyBodySize
+                                font.weight: tile.desk.active === true ? Tokens.typographyTitleWeight : Tokens.typographySmallWeight
+                            }
+
+                            // The keyboard on the name (Down from the miniature): the ring around it; Return renames.
+                            Rectangle {
+                                objectName: "desktopNameRing"
+                                visible: tile.nameFocused && !tile.renaming
+                                anchors.centerIn: nameText
+                                width: nameText.width + 2 * Tokens.spacingXs + 2 * (Tokens.overviewSelectionWidth + Tokens.overviewRingGap)
+                                height: parent.height + 2 * (Tokens.overviewSelectionWidth + Tokens.overviewRingGap)
+                                radius: Tokens.radiusControl + Tokens.overviewSelectionWidth + Tokens.overviewRingGap
+                                color: "transparent"
+                                border.width: Tokens.overviewSelectionWidth
+                                border.color: win.ringColor
+                            }
+
+                            // Double click renames; a single click goes to the desktop, as a click on its miniature does, once the
+                            // double click's time has passed.
+                            MouseArea {
+                                id: nameMouse
+                                anchors.fill: parent
+                                enabled: !tile.renaming
+                                hoverEnabled: true
+                                onClicked: {
+                                    win.commitOpenRename();
+                                    nameClick.restart();
+                                }
+                                onDoubleClicked: {
+                                    nameClick.stop();
+                                    win.startRename(tile.index);
+                                }
+                            }
+
+                            Timer {
+                                id: nameClick
+                                interval: Application.styleHints.mouseDoubleClickInterval
+                                onTriggered: win.activateTile(tile.index)
+                            }
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Rename %1").arg(tile.tileLabel)
+                            Accessible.ignored: tile.isPlus || !Desktops.renamable(tile.desk)
+                            Accessible.onPressAction: win.startRename(tile.index)
+
+                            Tooltip {
+                                objectName: "desktopNameTip"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: parent.height + Tokens.spacingXs
+                                z: 10
+                                text: tile.tileLabel
+                                shown: nameMouse.containsMouse && nameText.truncated && !tile.renaming
+                            }
+
+                            // The rename field (cahier des charges § 6.4: renamable in place): Return or leaving the field keeps the
+                            // name, Esc keeps the old one, nothing gives the default back (Desktops.rename).
+                            Rectangle {
+                                id: fieldBox
+                                visible: tile.renaming
+                                anchors.centerIn: parent
+                                width: parent.width
+                                height: parent.height + 2 * Tokens.spacingXs
+                                radius: Tokens.radiusControl
+                                color: Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity)
+                                border.width: Tokens.controlFocusOutline
+                                border.color: win.ringColor
+
+                                TextInput {
+                                    id: nameField
+                                    objectName: "desktopNameField"
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Tokens.spacingXs + Tokens.controlFocusOutline
+                                    anchors.rightMargin: Tokens.spacingXs + Tokens.controlFocusOutline
+                                    enabled: tile.renaming
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    horizontalAlignment: TextInput.AlignHCenter
+                                    clip: true
+                                    selectByMouse: true
+                                    maximumLength: Tokens.overviewDesktopNameMax
+                                    color: Appearance.colors.fieldText
+                                    selectionColor: Appearance.highlight
+                                    selectedTextColor: Appearance.highlightText
+                                    font.family: Appearance.fontFamily
+                                    font.pixelSize: Tokens.typographyBodySize
+                                    Accessible.role: Accessible.EditableText
+                                    Accessible.name: qsTr("Desktop name")
+                                    TextCursor {}
+                                    onTextEdited: win.renameText = text
+                                    Keys.onReturnPressed: event => {
+                                        event.accepted = true;
+                                        win.commitRename(text);
+                                    }
+                                    Keys.onEnterPressed: event => {
+                                        event.accepted = true;
+                                        win.commitRename(text);
+                                    }
+                                    Keys.onEscapePressed: event => {
+                                        event.accepted = true;
+                                        win.cancelRename();
+                                    }
+                                    Keys.onTabPressed: event => {
+                                        event.accepted = true;
+                                        win.commitRename(text);
+                                    }
+                                    Keys.onBacktabPressed: event => {
+                                        event.accepted = true;
+                                        win.commitRename(text);
+                                    }
+                                    // Leaving the field another way (a click elsewhere, the Overview closing) keeps what it holds.
+                                    onActiveFocusChanged: {
+                                        if (!activeFocus && tile.renaming)
+                                            win.commitRename(text);
+                                    }
+                                }
+                            }
                         }
 
-                        MouseArea {
-                            id: tileMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: {
-                                win.activateTile(tile.index);
-                            }
+                        onRenamingChanged: {
+                            if (renaming)
+                                Qt.callLater(tile.focusField);
+                        }
+
+                        function focusField(): void {
+                            if (!tile.renaming)
+                                return;
+                            nameField.text = win.renameText;
+                            nameField.selectAll();
+                            nameField.forceActiveFocus();
                         }
                     }
                 }
@@ -781,12 +1117,15 @@ Variants {
                     readonly property real realH: info ? info.h : 1
 
                     readonly property bool v2: win.v2
+                    // Where this window is between its real place (0) and its place in the layout (1): it starts its glide after the
+                    // ones before it in reading order (Motion.elementProgress); under Reduce Motion it does not move.
+                    readonly property real zoom: Appearance.reduceMotion ? 1 : Motion.elementProgress(win.progress, win.staggered, win.staggerRanks[key] ?? 0, win.windowCount, win.motionSpec)
                     visible: valid
                     // v2: the compositor animates the real window; the item sits at its final rectangle.
-                    x: v2 ? tx + ox : realX + (tx - realX) * win.zoom + ox
-                    y: v2 ? ty + oy : realY + (ty - realY) * win.zoom + oy
-                    width: v2 ? Math.max(1, tw) : Math.max(1, realW + (tw - realW) * win.zoom)
-                    height: v2 ? Math.max(1, th) : Math.max(1, realH + (th - realH) * win.zoom)
+                    x: v2 ? tx + ox : realX + (tx - realX) * zoom + ox
+                    y: v2 ? ty + oy : realY + (ty - realY) * zoom + oy
+                    width: v2 ? Math.max(1, tw) : Math.max(1, realW + (tw - realW) * zoom)
+                    height: v2 ? Math.max(1, th) : Math.max(1, realH + (th - realH) * zoom)
                     z: dragging ? 100 : (isSelected ? 2 : 1)
                     opacity: (dragging ? Tokens.overviewDragOpacity : 1) * (Appearance.reduceMotion ? win.progress : 1) * appear
                     // A window that opens while Overview is open fades in at its place while the others make room.
@@ -937,15 +1276,15 @@ Variants {
                         visible: thumb.v2 && thumb.dragging
                     }
 
-                    // Selection / hover outline: one ring outside the window, the Desktop tiles' gap clear of it (UI audit
-                    // 2026-11-05, LOW: one ring model for the windows, the Desktops and Stages).
+                    // Selection / hover outline: one ring outside the window, the desktops' gap clear of it (UI audit 2026-11-05, LOW:
+                    // one ring model for the windows and the desktops), in the horizon line's colour (win.ringColor).
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: -Tokens.overviewSelectionWidth - Tokens.overviewRingGap
                         radius: Tokens.overviewThumbRadius + Tokens.overviewSelectionWidth + Tokens.overviewRingGap
                         color: "transparent"
                         border.width: Tokens.overviewSelectionWidth
-                        border.color: Appearance.focusRingColor
+                        border.color: win.ringColor
                         visible: thumb.isSelected
                     }
 
@@ -1006,15 +1345,16 @@ Variants {
                 }
             }
 
-            // Minimized windows: a hairline divider and a row of smaller tiles below the open windows (macOS Mission Control).
-            // Clicking one (or Return on it) closes the overview and restores that window.
+            // Minimized windows (O7; cahier des charges § 6.4): a hairline divider and a row of smaller tiles below the open windows.
+            // Clicking one (or Return on it) closes the overview and restores that window. The strip rises into place as the
+            // Overview opens (R-7.7); under Reduce Motion it fades.
             Rectangle {
                 visible: win.minimizedItems.length > 0
                 x: win.strip.rects.length > 0 ? win.strip.rects[0].x : 0
-                y: win.strip.dividerY
+                y: win.strip.dividerY + win.stripShift
                 width: win.strip.rects.length > 0 ? win.strip.rects[win.strip.rects.length - 1].x + win.strip.rects[win.strip.rects.length - 1].w - x : 0
                 height: win.hairline
-                opacity: win.progress
+                opacity: Appearance.reduceMotion ? win.progress : win.rowProgress
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 Accessible.ignored: true
             }
@@ -1041,10 +1381,10 @@ Variants {
                     }
 
                     x: box.x
-                    y: box.y
+                    y: box.y + win.stripShift
                     width: box.w
                     height: box.h + Tokens.overviewMinimizedLabelHeight
-                    opacity: win.progress
+                    opacity: Appearance.reduceMotion ? win.progress : win.rowProgress
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1, minimized").arg(name)
                     Accessible.onPressAction: win.activateMinimized(index)
@@ -1059,7 +1399,7 @@ Variants {
                         color: mini.focused || miniMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
                             : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                         border.width: mini.focused || miniMouse.containsMouse ? Tokens.overviewSelectionWidth : win.hairline
-                        border.color: mini.focused || miniMouse.containsMouse ? Appearance.focusRingColor : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+                        border.color: mini.focused || miniMouse.containsMouse ? win.ringColor : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
                         ScreencopyView {
                             // Fit inside the plate keeping the aspect ratio; live only in the full profile (a still icon otherwise).
@@ -1122,8 +1462,8 @@ Variants {
                 }
             }
 
-            // App icon and window title under the selected (hovered) window, the app's name for a window without a title (macOS
-            // Mission Control names the hovered window; UI audit 2026-11-05, LOW). Shown only for that window, as macOS.
+            // App icon and window title under the selected (hovered) window, the app's name for a window without a title (cahier des
+            // charges § 6.4: the windows with their app's name; UI audit 2026-11-05, LOW). Shown only for that window.
             // The window's name on a plate: a small text plate under the pointer, as a tooltip is, in the menu class
             // (docs/design-system.md section 4.3: the densest class that carries text).
             Material {

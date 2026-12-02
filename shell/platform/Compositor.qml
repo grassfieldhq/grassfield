@@ -17,6 +17,7 @@ import "SpaceGeometry.js" as SpaceGeometry
 import "showdesktop"
 import "StagesFront.js" as StagesFront
 import "WindowTiling.js" as WindowTiling
+import "../lib/DesktopNames.js" as DesktopNames
 
 // Compositor state and actions for the shell (master-prompt 5.2: the only place, together
 // with Capabilities, that talks to the compositor). Event-driven; never polls hyprctl.
@@ -1457,6 +1458,11 @@ Singleton {
     // windows only carry geometry after a refresh). Overview sets it while open.
     property bool refreshOnEvents: false
 
+    // A desktop (a workspace of id > 0) was made or removed by Hyprland (`createworkspacev2`, `destroyworkspacev2`): the named
+    // desktops follow (services/Desktops.qml drops the name of that id; ADR-0070).
+    signal desktopAdded(int id)
+    signal desktopRemoved(int id)
+
     Timer {
         id: refreshTimer
         interval: 60
@@ -1525,6 +1531,15 @@ Singleton {
                 root.lastWorkspace.delete(closed);
                 if (closed !== "")
                     root.windowClosed(closed);
+            }
+            if (event.name === "createworkspacev2" || event.name === "destroyworkspacev2") {
+                const desktop = DesktopNames.eventId(event.data);
+                if (desktop > 0) {
+                    if (event.name === "createworkspacev2")
+                        root.desktopAdded(desktop);
+                    else
+                        root.desktopRemoved(desktop);
+                }
             }
             switch (event.name) {
             case "openwindow":
@@ -1604,6 +1619,51 @@ Singleton {
         out.sort((a, b) => a.id - b.id);
         // A Split View Desktop after the one it came from (D41), unnumbered: the Desktops keep their numbers (#48 MINOR 7).
         return WindowTiling.numberDesktops(WindowTiling.desktopOrder(out, TilingLink.splits), TilingLink.splits);
+    }
+
+    // The desktops of an output as the menus and the menu bar name them, without window records (ADR-0070): the same order and
+    // numbers as spacesOn ([{id, active, split, number, appIds}]); `appIds` only for a Split View desktop (named after its apps).
+    // Reactive on `revision` (topologyRevision) and on TilingLink.splits.
+    function desktopsOn(screenName: string, revision: int): var {
+        const out = [];
+        const mon = monitorByName(screenName);
+        const all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
+        for (let i = 0; i < all.length; i++) {
+            const ws = all[i];
+            if (ws.id <= 0 || !ws.monitor || ws.monitor.name !== screenName)
+                continue;
+            out.push({
+                id: ws.id,
+                active: mon && mon.activeWorkspace ? mon.activeWorkspace.id === ws.id : false,
+                workspace: ws
+            });
+        }
+        out.sort((a, b) => a.id - b.id);
+        return WindowTiling.numberDesktops(WindowTiling.desktopOrder(out, TilingLink.splits), TilingLink.splits).map(d => ({
+                    id: d.id,
+                    active: d.active,
+                    split: d.split,
+                    number: d.number,
+                    appIds: d.split ? root.appIdsOf(d.workspace) : []
+                }));
+    }
+
+    // The app ids of a workspace's windows, each once, in Hyprland's order.
+    function appIdsOf(ws: var): var {
+        const tops = ws && ws.toplevels ? ws.toplevels.values : [];
+        const out = [];
+        for (let i = 0; i < tops.length; i++) {
+            const data = tops[i].lastIpcObject;
+            const id = tops[i].wayland ? tops[i].wayland.appId : (data && data["class"] ? data["class"] : "");
+            if (id !== "" && out.indexOf(id) < 0)
+                out.push(id);
+        }
+        return out;
+    }
+
+    // The desktop the output shows ({id, active, split, number, appIds}), null when it shows none (no regular workspace).
+    function shownDesktopOn(screenName: string, revision: int): var {
+        return desktopsOn(screenName, revision).find(d => d.active) ?? null;
     }
 
     // Mapped windows of an output on any regular workspace, monitor-relative geometry:

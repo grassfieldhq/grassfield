@@ -5,7 +5,7 @@ import Grassfield.Ui
 import qs.services
 
 // One cell of the Apps grid: the application icon, its name under it (one or two lines, elided), a hover
-// highlight and the keyboard focus ring. A click activates.
+// highlight and, on the selected cell, a plate with the shared focus ring outside it (R-8.3). A click activates.
 Item {
     id: root
 
@@ -63,7 +63,8 @@ Item {
     }
 
     Rectangle {
-        // Keyboard focus ring.
+        // The selection: the hover plate, and the shared ring 3 px outside it (FocusRing: the accent, or the text colour where
+        // the accent does not hold 3:1; R-8.3, ADR-0039 step 7). It shows while the keyboard or a query owns the selection.
         visible: root.selected
         x: (root.cellW - width) / 2
         y: root.iconTop - Tokens.spacingXs
@@ -71,9 +72,10 @@ Item {
         height: root.highlightSize
         radius: root.highlightRadius
         color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-        border.width: Tokens.launcherSelectionWidth
-        // The focus ring colour: the accent, or the text colour where the accent does not hold (ADR-0039 step 7).
-        border.color: Appearance.focusRingColor
+
+        FocusRing {
+            shapeRadius: root.highlightRadius
+        }
     }
 
     TintedIcon {
@@ -147,7 +149,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        // While the icons jiggle a click launches nothing (macOS); a press held on an icon, or the right button, starts it.
+        // While the icons jiggle a click launches nothing (ADR-0046); a press held on an icon, or the right button, starts it.
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)
                 root.holdStarted();

@@ -9,8 +9,9 @@ import qs.services
 import "Model.js" as Model
 
 // Apps overlay: ONE transparent full-screen layer-shell window (a click outside the panel closes it), on the controller's screen,
-// holding the search capsule and, under it, the floating panel (macOS 27): category chips and the scrolling grid. Keyboard
-// exclusive while open. The panel is a frosted Material; the compositor blurs the region of `frame` (never faked).
+// holding the Apps panel (cahier des charges section 6.9; docs/design-system.md section 12.15): one Mist overlay (R-5.2.1) with,
+// inside it, the heading "Apps" in Fraunces and the search field on one row, the category chips and the scrolling grid. Keyboard
+// exclusive while open; typing goes to the field at once. The compositor blurs the region of `frame` (never faked).
 //
 // One window for every display (it was one per display, each with its own grid, its own warmed cell pool and its own copy of
 // every change of the list at each keystroke): the window moves to the display Apps opens on. It is unmapped whenever Apps is
@@ -30,8 +31,9 @@ Scope {
         readonly property ShellScreen modelData: Screens.list.find(s => s.name === root.controller.screenName) ?? (Screens.list.length > 0 ? Screens.list[0] : null)
 
         readonly property bool shown: root.controller.open && root.controller.screenName === (modelData ? modelData.name : "")
-        // 0 = hidden, 1 = fully shown (fade and slight scale; Reduce Motion: fade only). While a pinch drives Apps, the
-        // fingers' progress (AppsController.gesture, CIO-01).
+        // 0 = hidden, 1 = fully shown: the panel clears as it rises launcher.openRise into place (R-7.1, R-7.7); Reduce Motion: it
+        // only fades, in at most motion.reducedMax (R-7.3). While a pinch drives Apps, the fingers' progress
+        // (AppsController.gesture, CIO-01).
         property real progress: shown && root.controller.gesture.progress >= 0 ? root.controller.gesture.progress : (shown ? 1 : 0)
 
         screen: modelData
@@ -59,12 +61,7 @@ Scope {
         Region {
             id: blur
             item: frame
-            radius: Tokens.launcherPanelRadius
-
-            Region {
-                item: capsuleFrame
-                radius: Tokens.searchCapsuleHeight / 2
-            }
+            radius: Tokens.radiusPanel
         }
 
         Region {
@@ -87,10 +84,11 @@ Scope {
 
         Behavior on progress {
             NumberAnimation {
-                // Each step of a pinch is drawn as it comes; the rest of the way animates from there.
+                // Each step of a pinch is drawn as it comes; the rest of the way animates from there, on the curve of an element
+                // arriving (docs/design-system.md section 8).
                 duration: root.controller.gesture.active ? 0 : Appearance.duration(Tokens.motionNormal)
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
+                easing.bezierCurve: Appearance.curveEnter
             }
         }
 
@@ -115,6 +113,9 @@ Scope {
                 field.text = "";
                 grid.toBeginning();
                 host.focusZone("search");
+                // The field takes the focus as Apps opens, for typing at once: the caret marks it, and its ring waits for a key
+                // that moves the focus (R-8.3; ADR-0039 step 8: a surface that gives an item the focus when it opens).
+                fieldFocus.pointer = true;
                 host.updateView();
                 firstFrame.done = false;
             }
@@ -223,13 +224,14 @@ Scope {
                 const pageRows = Model.visibleRows(grid.height, c.grid.cellH);
                 switch (event.key) {
                 case Qt.Key_Alt:
-                    // Option makes the icons jiggle (macOS Launchpad); again, or Esc, ends it.
+                    // Alt starts the delete mode, as a press held on an icon does (ADR-0046); again, or Esc, ends it.
                     if (c.editing)
                         c.stopEditing();
                     else
                         c.startEditing();
                     return;
                 case Qt.Key_Escape:
+                    // In the field, SearchField clears a query first (its own Esc): this one ends the delete mode, then closes.
                     if (c.editing) {
                         c.stopEditing();
                         return;
@@ -330,104 +332,7 @@ Scope {
                 Keys.onPressed: event => host.handleKey(event, false)
             }
 
-            // The search capsule above the panel (macOS 27): its own glass, its footprint unscaled like the panel's.
-            Item {
-                id: capsuleFrame
-
-                x: host.c.panel.x + (host.c.panel.w - width) / 2
-                y: host.c.panel.y - Tokens.searchCapsuleGap - height
-                width: Math.min(Tokens.searchCapsuleWidth, host.c.panel.w)
-                height: Tokens.searchCapsuleHeight
-
-                Item {
-                    id: capsule
-
-                    anchors.fill: parent
-                    opacity: win.progress
-                    scale: Appearance.reduceMotion ? 1 : Tokens.launcherOpenScale + (1 - Tokens.launcherOpenScale) * win.progress
-
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.AllButtons
-                        onPressed: field.forceActiveFocus()
-                    }
-
-                    // The Apps panel is a Mist overlay (docs/design-system.md sections 4.3 and 12.15): its field and its panel.
-                    Material {
-                        mistClass: "overlay"
-                        anchors.fill: parent
-                        radius: height / 2
-                    }
-
-                    // The query, or its grey placeholder, after the glyph at display size; no ring at rest (the caret shows
-                    // where typing goes), the ring only in keyboard navigation.
-                    Rectangle {
-                        id: searchBox
-
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: "transparent"
-                        Accessible.role: Accessible.Pane
-                        Accessible.name: qsTr("Search")
-
-                        // The shared ring outside the capsule (ADR-0039 step 7).
-                        FocusRing {
-                            shapeRadius: height / 2
-                            visible: field.activeFocus && root.controller.keyNav
-                        }
-
-                        Icon {
-                            id: glass
-                            x: Tokens.searchCapsuleGlyphInset
-                            y: (parent.height - height) / 2
-                            size: Tokens.searchCapsuleGlyph
-                            name: "apps"
-                            color: Appearance.colors.textSecondary
-                        }
-
-                        TextInput {
-                            id: field
-                            x: Tokens.searchCapsuleTextInset
-                            width: parent.width - x - Tokens.searchCapsuleGlyphInset
-                            height: parent.height
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Appearance.colors.text
-                            selectionColor: Appearance.highlight
-                            selectedTextColor: Appearance.highlightText
-                            font.family: Appearance.fontFamilyFor(Tokens.searchCapsuleTextSize)
-                            font.pixelSize: Tokens.searchCapsuleTextSize
-                            clip: true
-                            focus: true
-                            // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.
-                            cursorVisible: activeFocus && !VisualFixtures.active
-                            Accessible.role: Accessible.EditableText
-                            Accessible.name: qsTr("Search")
-                            Accessible.description: qsTr("Type to filter applications")
-
-                            TextCursor {}
-
-                            onTextChanged: {
-                                if (win.shown)
-                                    root.controller.setQuery(text);
-                            }
-                            Keys.onPressed: event => host.handleKey(event, true)
-
-                            Text {
-                                anchors.fill: parent
-                                verticalAlignment: Text.AlignVCenter
-                                visible: field.text === "" && field.preeditText === ""
-                                text: qsTr("Apps")
-                                textFormat: Text.PlainText
-                                color: Appearance.colors.textSecondary
-                                font: field.font
-                            }
-                        }
-                    }
-
-                }
-            }
-
-            // The panel's footprint: unscaled, so that the blur region does not follow the open animation.
+            // The panel's footprint: it does not move, so that the blur region does not follow the open animation.
             Item {
                 id: frame
 
@@ -441,9 +346,22 @@ Scope {
                 Item {
                     id: panel
 
+                    // The heading's row: "Apps" at the start, the search field at the end (Model.headerLayout).
+                    readonly property var header: Model.headerLayout(width, ({
+                            padding: Tokens.launcherPadding,
+                            headingWidth: heading.implicitWidth,
+                            headingHeight: heading.implicitHeight,
+                            fieldWidth: Tokens.launcherFieldWidth,
+                            fieldHeight: field.implicitHeight,
+                            gap: Tokens.spacingMd
+                        }))
+
                     anchors.fill: parent
                     opacity: win.progress
-                    scale: Appearance.reduceMotion ? 1 : Tokens.launcherOpenScale + (1 - Tokens.launcherOpenScale) * win.progress
+                    // It rises into place as it clears; Reduce Motion: no rise, the fade alone (R-7.3).
+                    transform: Translate {
+                        y: Appearance.reduceMotion ? 0 : Tokens.launcherOpenRise * (1 - win.progress)
+                    }
 
                     // Swallows clicks on the panel itself.
                     MouseArea {
@@ -452,10 +370,51 @@ Scope {
                         onPressed: keys.forceActiveFocus()
                     }
 
+                    // The Apps panel is a Mist overlay (docs/design-system.md sections 4.3 and 12.15), a panel's corner (R-4.5.1).
                     Material {
                         mistClass: "overlay"
                         anchors.fill: parent
-                        radius: Tokens.launcherPanelRadius
+                        radius: Tokens.radiusPanel
+                    }
+
+                    // The panel's title, in Fraunces (cahier des charges section 6.9, R-5.3.2): the page role, the title of a whole
+                    // surface as a Settings pane's is (R-5.3.5, docs/design-system.md section 5), not the large role of a hero.
+                    Heading {
+                        id: heading
+                        role: "page"
+                        x: panel.header.headingX
+                        y: panel.header.headingY
+                        width: panel.header.headingWidth
+                        text: qsTr("Apps")
+                    }
+
+                    // The search field inside the panel (cahier des charges section 6.9; docs/design-system.md section 12.8): the shared
+                    // SearchField (fieldFill, the search field's round corner, its Esc that clears first). The field has the focus while
+                    // Apps is open unless a key took it to the chips or the grid; its ring shows for a key's focus only (R-8.3).
+                    SearchField {
+                        id: field
+                        x: panel.header.fieldX
+                        y: panel.header.fieldY
+                        width: panel.header.fieldWidth
+                        focus: true
+                        focusRing: fieldFocus.active
+                        accessibleName: qsTr("Search")
+                        Accessible.description: qsTr("Type to filter applications")
+
+                        KeyFocus {
+                            id: fieldFocus
+                        }
+
+                        onTextChanged: {
+                            if (win.shown)
+                                root.controller.setQuery(text);
+                        }
+                        // A click in the field brings the keyboard zone with it.
+                        onActiveFocusChanged: {
+                            if (activeFocus && root.controller.zone !== "search")
+                                root.controller.setZone("search");
+                        }
+                        Keys.onPressed: event => host.handleKey(event, true)
                     }
 
                     // Category chips (scroll sideways when the panel is narrower than the row). The view reaches the focus
@@ -467,7 +426,7 @@ Scope {
                         readonly property real ringRoom: Tokens.controlFocusOutline
 
                         x: Tokens.launcherPadding - ringRoom
-                        y: Tokens.launcherChipsTop - ringRoom
+                        y: panel.header.chipsY - ringRoom
                         width: panel.width - 2 * Tokens.launcherPadding + 2 * ringRoom
                         height: Tokens.launcherChipHeight + 2 * ringRoom
                         contentWidth: chipRow.width + 2 * ringRoom
@@ -512,7 +471,7 @@ Scope {
                         id: grid
 
                         x: Tokens.launcherPadding
-                        y: Tokens.launcherChipsTop + Tokens.launcherChipHeight
+                        y: panel.header.chipsY + Tokens.launcherChipHeight
                         width: panel.width - 2 * Tokens.launcherPadding
                         // Down to the panel's edge (inside its border): rows scroll out under it, the last one clears it.
                         height: panel.height - y - Tokens.appsBorderWidth

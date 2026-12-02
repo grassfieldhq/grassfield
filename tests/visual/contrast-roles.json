@@ -39,7 +39,6 @@
    {"file": "shell/desktop/AttributionCard.qml", "class": "secondary", "count": 2},
    {"file": "shell/capture/CaptureToolbar.qml", "class": "secondary", "count": 1},
    {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "secondary", "count": 1},
-   {"file": "shell/launchpad/AppsWindow.qml", "class": "secondary", "count": 2},
    {"file": "shell/notifications/NotificationCenter.qml", "class": "secondary", "count": 1},
    {"file": "shell/notifications/NotificationContent.qml", "class": "secondary", "count": 1},
    {"file": "shell/notifications/NotificationList.qml", "class": "secondary", "count": 2},
@@ -51,7 +50,7 @@
    {"file": "shell/overlay/controlcenter/Caption.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/RadioRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
-   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 7},
+   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 8},
    {"file": "shell/security/PasswordField.qml", "class": "secondary", "count": 1},
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "secondary", "count": 4},
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "secondary", "count": 1},
@@ -117,13 +116,15 @@
     {"file": "shell/notifications/NotificationList.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/osd/OsdWindow.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/overlay/StackPopup.qml", "class": "opacity-dynamic", "count": 4},
-    {"file": "shell/overview/OverviewWindow.qml", "class": "opacity-dynamic", "count": 3},
+    {"file": "shell/overview/OverviewWindow.qml", "class": "opacity-dynamic", "count": 5},
     {"file": "shell/saver/Saver.qml", "class": "opacity-dynamic", "count": 1},
-    {"file": "shell/search/SearchPanel.qml", "class": "opacity-dynamic", "count": 14},
+    {"file": "shell/search/SearchPanel.qml", "class": "opacity-dynamic", "count": 15},
     {"file": "shell/desktop/DesktopIcon.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/dock/Dock.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/Tooltip.qml", "class": "opacity-dynamic", "count": 1},
-    {"file": "shell/notifications/NotificationCenter.qml", "class": "opacity-dynamic", "count": 3}
+    {"file": "shell/notifications/NotificationCenter.qml", "class": "opacity-dynamic", "count": 3},
+    {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 1},
+    {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}
   ]},
   {"id": "lock text on the scrim (date, clock, the user's message, name, error and notice lines; the scrim's text bands at lock.dimOpacity, the clear band between them holds no text, ADR-0040 step 4a; the idle dim carried under them while they fade in, step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 6},
@@ -155,7 +156,7 @@
    "exempt": "the idle dim fades the session to the shadow colour for the last seconds before the lock and draws no text of its own",
    "sites": [{"file": "shell/security/idle/IdleDim.qml", "class": "backdrop", "count": 1}]},
   {"id": "menu bar of an output that is not the active one, light foreground (dimmed, macOS)", "fg": "darkColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-light-tone", "kind": "icon", "sites": [
-   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 10}
+   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 11}
   ]},
   {"id": "menu bar of an output that is not the active one, dark foreground (dimmed, macOS)", "fg": "lightColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-dark-tone", "kind": "icon", "sites": []},
   {"id": "disabled text", "fg": "colors.textSecondary", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",

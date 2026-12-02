@@ -699,4 +699,23 @@ TestCase {
         verify(!DockModel.opensDocuments({id: "e", execString: "app 100%%"}));
         verify(!DockModel.opensDocuments(null));
     }
+
+    // R-4.2.5 and the cahier des charges § 6.4: an app's windows in its Dock menu, grouped under their desktops' names when they
+    // are on several (or always with dock.currentDesktopOnly), in the Overview's order; a window on no desktop (minimized,
+    // hidden) with the current desktop, where it comes back.
+    function test_windowsByDesktop() {
+        const desktops = [{id: 1, label: "Desktop 1"}, {id: 4, label: "Mail"}, {id: 6, label: "Desktop 3"}];
+        const r = (title, desktop) => ({title: title, desktop: desktop});
+        const text = list => list.map(i => i.header ? "[" + i.text + "]" : i.title).join(",");
+        compare(text(DockModel.windowsByDesktop([r("a", 4), r("b", 1), r("c", 4)], desktops, 1, false)), "[Desktop 1],b,[Mail],a,c");
+        compare(text(DockModel.windowsByDesktop([r("a", 4), r("b", 4)], desktops, 1, false)), "a,b", "one desktop: no header");
+        compare(text(DockModel.windowsByDesktop([r("a", 4), r("b", 4)], desktops, 1, true)), "[Mail],a,b", "always while the Dock filters");
+        compare(text(DockModel.windowsByDesktop([r("min", 0), r("a", 4)], desktops, 6, false)), "[Mail],a,[Desktop 3],min", "a minimized window with the current desktop");
+        compare(text(DockModel.windowsByDesktop([r("min", 0), r("a", 4)], desktops, 4, false)), "min,a", "both on the current desktop: one group");
+        compare(text(DockModel.windowsByDesktop([r("x", 9), r("a", 4)], desktops, 1, false)), "[Mail],a,x", "a desktop not listed: last, under no header");
+        compare(DockModel.windowsByDesktop([], desktops, 1, true), []);
+        compare(DockModel.windowsByDesktop(null, desktops, 1, true), []);
+        const header = DockModel.windowsByDesktop([r("a", 4), r("b", 1)], desktops, 1, false)[0];
+        compare(header, {header: true, text: "Desktop 1", desktop: 1});
+    }
 }

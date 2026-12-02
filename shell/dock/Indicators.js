@@ -127,3 +127,11 @@ function label(name, windows, one, many) {
         return name;
     return name + " · " + (windows === 1 ? one : many.replace("%1", String(windows)));
 }
+
+// What an app's line and window count tell (R-4.2.4, R-4.2.5): {windows, minimized} of `infos` ([{minimized, here}], one per
+// window: `here` whether it is on the desktop the focused display shows, or on none, as a minimized or hidden window that comes
+// back there). With `currentOnly` (dock.currentDesktopOnly) only the windows here count; otherwise every window does.
+function counted(infos, currentOnly) {
+    const list = (Array.isArray(infos) ? infos : []).filter(w => w && (!currentOnly || w.here !== false));
+    return {windows: list.length, minimized: list.filter(w => w.minimized === true).length};
+}

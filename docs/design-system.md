@@ -536,7 +536,7 @@ Lot 3 (2026-12-02):
   `stack_watch_cost.sh` now measure `StackHelper` alone. The nested and visual scripts (`dock-launch`, `dock-attention`,
   `dock-feel`, `dock-hit`, `presented-frames`, `scripts/gates/frame-pacing.sh`) read the launching line, the veil and the
   hover sweep: **not verified** (no nested session in the integrator's container).
-- Not in this lot: R-4.2.5 (the Dock's windows by desktop) waits for the named desktops of lot 5; the early D1b needs a
+- Not in this lot: R-4.2.5 (the Dock's windows by desktop) came with the named desktops of lot 5 (below); the early D1b needs a
   panel of people and the captures of a live session (`docs/testing/d1-protocol.md`).
 
 Lot 4 (2026-12-02):
@@ -570,6 +570,40 @@ Lot 4 (2026-12-02):
   12 px box) and three toolbar strokes are off the symbol scale; Preview and Screenshot keep their own drawings of a few
   symbols. Not verified: anything on a compositor (blur, grain, P3), the nested scenarios.
 
+Lot 5 (2026-12-02):
+- Named desktops (cahier § 6.4, ADR-0070): `desktops.names`, a list of {id, name} owned by the shell and cleaned by
+  `shell/lib/DesktopNames.js` (one line, at most `overview.desktopNameMax` 40); one label everywhere
+  (`services/Desktops.qml`: the name, else "Desktop N"); a name follows its workspace id and goes with the desktop. The
+  Overview's row (12.13) on the overlay Mist: rename in place (double click, or Return on the name; Esc cancels; empty gives
+  the default back), + grows the new desktop from `overview.newDesktopScale` and opens its field, the current desktop wears
+  the horizon line, the selection ring is `accentLine` where it holds 3.5:1 on the Mist. Opening (section 8, R-7.7): the row
+  comes down, the windows glide in `motion.overviewStagger` apart over `motion.overviewOpen` on the enter curve, the strip
+  rises, all within `overview.openCeiling` 650; Reduce Motion: a fade within `reducedMax`. The menu bar (12.5) names the
+  desktop its display shows, with the new `desktop` symbol (`menubar.desktopMaxWidth`). The Window and layout menus name
+  desktops. The Dock (12.4, R-4.2.5): `dock.currentDesktopOnly`, and its menu groups an app's windows by desktop.
+- Plateaus replace the left strip (cahier § 6.5, R-4.8.2, R-4.8.3; 12.14): `shell/stages` → `shell/plateaus`
+  (`Plateaus.qml`, `Tier.qml`, `Tiers.js`). Groups stand on tiers at the left of each output: front tier 192 × 128, the
+  lowest; each tier behind raised and 0.84 of the one in front, down to 0.5; each on a plateau (a tread lit by the Mist's
+  dew, a panel-class plate with icon and name). No protocol change: the wire keeps its `stages` names (an ADR would rename
+  it). SUPER+ALT+P gives the tiers the keyboard. `stages.*` (19) became `plateaus.*` (22).
+- The Apps panel (§ 6.9, 12.15): one Mist overlay holding the heading "Apps" (`Heading`, page role) and the shared
+  `SearchField` on one row (`Model.headerLayout`), then the chips and the grid; the capsule above the panel is gone; corner
+  `radius.panel`; opening: a 16 px rise (`launcher.openRise`) on the enter curve, Reduce Motion a fade of at most 100 ms.
+  Search (§ 6.6, 12.8): the field's corner `radius.search` 26, group headers in Inter 13/600 (`search.groupHeaderHeight`),
+  the lexicon's words (Best Result, Recents, Quiet, Calm, Updates); ADR-0067's appearance clause amended. Retired:
+  `launcher.panelRadius`, `chipsTop`, `selectionWidth`, `openScale`.
+- New tests: `tst_desktopnames`, `tst_overviewmotion`, `tests/shell/overview_desktops.sh`, `menubar_desktop.sh`,
+  `tst_plateaus`, `tst_appsheader`, `tst_searchlexicon`. Updated with what they pinned: `tst_appmenumodel`,
+  `tst_dockindicators`, `tst_dockmodel`, `tst_settingsdesktop`, `tst_settingsstore`, `tst_visualaudit`, `tst_stages` (the wire
+  only; its strip-layout tests replaced by `tst_plateaus`), `tst_glassclasses`, `tst_appspanel`, `tst_searchrows`,
+  `tst_searchbuiltin`, `tst_searchfilters`, `tests/security/theme_icon_files.sh` (a pinned path), the wiring scripts,
+  `contrast-roles.json`, the settings vectors, apply and round trip; the provenance ratchet (1164). `Heading` reads its
+  role size for the optical axis (a binding loop on `font.variableAxes` otherwise).
+- **Open**: the Settings app still titles its pages "Focus" and "Software Update" (lot 6, with the lexicon); the Apps
+  panel's delete mode keeps its rocking icons; empty named desktops are not kept by Hyprland (ADR-0070 follow-up); the
+  Plateaus' wire names. Not verified: anything on a compositor (workspace events, the plugin drawing the tiers, the
+  staggered open's frames and P3, blur), the nested scenarios, `just shot`.
+
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
@@ -586,5 +620,6 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
 | `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
 | `glass.*`, specular rims, `material.highlightOpacity*` | 4 (done but for the security process: lot 6) |
+| `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |

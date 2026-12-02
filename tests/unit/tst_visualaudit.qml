@@ -31,6 +31,12 @@ TestCase {
         verify(Tokens.searchRowTextInset - iconEnd >= Tokens.spacingMd);
         // The query starts after the glyph of the capsule.
         verify(Tokens.searchCapsuleTextInset >= Tokens.searchCapsuleGlyphInset + Tokens.searchCapsuleGlyph);
+        // Search's field: 520 x 85, 11 above its panel (lot 5: the field keeps its size, its corner is the search field's 26,
+        // R-4.5.1; tests/unit/tst_searchlexicon.qml); the field was shared with Apps until lot 5 moved Apps' field into its panel.
+        compare(Tokens.searchCapsuleWidth, 520);
+        compare(Tokens.searchCapsuleHeight, 85);
+        compare(Tokens.searchCapsuleGap, 11);
+        verify(Tokens.radiusSearch < Tokens.searchCapsuleHeight / 2, "a rounded field, not a capsule");
     }
 
     // Priority 3: notifications. Cards 6 apart, banners start at the column's top, equal 22-pt capsules.
@@ -81,14 +87,14 @@ TestCase {
         verify(Tokens.quicksettingsCell > 0);
     }
 
-    // Priority 9: Apps; since the owner's decision of 2026-10-26 the macOS 27 layout (docs/audits/ui-finesse-2026-10-25/
-    // f1-macos27.md § Apps): a 520 x 85 search capsule 11 above the panel, the panel starts with 26-pt chips 20 below its top,
-    // the first icon row about 34 under the chips.
+    // Priority 9: Apps; since lot 5 (cahier des charges section 6.9, docs/design-system.md section 12.15, ADR-0068) the search
+    // field is inside the panel: the heading's row (Fraunces "Apps" and the 280-wide field) at the panel's padding, the 26-pt chips
+    // a spacing.md under it (Model.headerLayout, tests/unit/tst_appsheader.qml; launcher.chipsTop, 20 below the top, is retired
+    // with the capsule above the panel), the first icon row about 34 under the chips.
     function test_appsHeaderMetrics() {
-        compare(Tokens.searchCapsuleWidth, 520);
-        compare(Tokens.searchCapsuleHeight, 85);
-        compare(Tokens.searchCapsuleGap, 11);
-        compare(Tokens.launcherChipsTop, 20);
+        compare(Tokens.launcherFieldWidth, 280);
+        const inner = Tokens.launcherPanelWidth - 2 * Tokens.launcherPadding;
+        verify(inner - Tokens.launcherFieldWidth - Tokens.spacingMd >= inner / 2, "the field leaves the heading at least half the row");
         compare(Tokens.launcherChipHeight, 26);
         // The gap to the grid and the grid's own top margin (spacing.sm): about 34 to the first icon.
         const toIcons = Tokens.launcherGridGap + Tokens.spacingSm;
@@ -146,7 +152,7 @@ TestCase {
 
     function test_barGlyphsAreTheSameDrawingsWithAHeavierStroke() {
         const names = ["grassfield-logo", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "network-wired", "volume-1", "volume-2", "volume-3", "volume-mute",
-            "battery", "battery-charging", "search", "now-playing", "moon", "control-center", "record-stop", "capture-selection"];
+            "battery", "battery-charging", "search", "now-playing", "moon", "control-center", "record-stop", "capture-selection", "desktop"];
         for (const n of names) {
             const base = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons/" + n + ".svg"));
             const bar = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/" + n + ".svg"));

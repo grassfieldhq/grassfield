@@ -67,6 +67,8 @@ ShellRoot {
             root.check("reduceMotion", reader.document().accessibility.reduceMotion === true);
             root.check("autohide", reader.document().dock.autohide === true);
             root.check("dock form", reader.document().dock.form === "shelf" && reader.dockForm === "shelf");
+            // Named desktops (ADR-0070): the names as written, cleaned; a bad entry was never written.
+            root.check("desktop names", JSON.stringify(reader.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(reader.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
             // The magnification is retired (R-4.2.1): a file the store creates has none.
             root.check("no magnification written", !("magnification" in reader.document().dock) && !("magnificationEnabled" in reader.document().dock));
             root.check("dock size", reader.document().dock.size === 72 && reader.dockSize === 72);
@@ -328,6 +330,11 @@ ShellRoot {
         check("default transparency", Math.abs(writer.document().material.transparency - 0.25) < 1e-9);
         check("default pinned", writer.document().dock.pinned.length === 4); // sanaga, grassfield-notes, foot, Settings (ADR-0055)
         check("default dock form", writer.document().dock.form === "horizon" && writer.dockForm === "horizon");
+        // R-4.2.5: every window counts by default; named desktops (cahier des charges § 6.4): none by default.
+        check("default current desktop only", writer.dockCurrentDesktopOnly === false && writer.document().dock.currentDesktopOnly === false);
+        check("default desktop names", JSON.stringify(writer.desktopNames) === "{}" && JSON.stringify(writer.document().desktops.names) === "[]");
+        writer.setDesktopNames({"3": " Mail\n", "x": "no", "0": "no", "2": "Code", "4": "  "});
+        check("desktop names cleaned", JSON.stringify(writer.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(writer.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
         check("no default magnification", !("magnification" in writer.document().dock) && !("magnificationEnabled" in writer.document().dock));
         check("default dock size", writer.document().dock.size === 48 && writer.dockSize === 48);
         check("default dock position", writer.document().dock.position === "bottom" && writer.dockPosition === "bottom");

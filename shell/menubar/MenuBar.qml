@@ -19,8 +19,9 @@ import "../platform/Ongoing.js" as OngoingLogic
 
 // Top bar, one per screen. Left: Grassfield menu (the Grassfield mark), the focused app name with its
 // application menu, then the app's own menus when it exports them (T1/T2 through MenuBridge) or the
-// T0 File menu, then Window. Right (real backends only): network, volume, battery (when present),
-// Control Center, clock. Popups are rendered by qs.overlay through Popups.
+// T0 File menu, then Window. Right (real backends only): the named desktop the display shows (cahier des charges § 6.4,
+// docs/design-system.md section 12.5), network, volume, battery (when present), Control Center, clock. Popups are rendered
+// by qs.overlay through Popups.
 Scope {
     id: root
 
@@ -389,6 +390,10 @@ Scope {
                 const text = win.ongoingText(item);
                 return statusIconWidth + (text !== "" ? Tokens.spacingXs + ongoingDigits.advanceWidth * text.length : 0);
             }
+            // The desktop this display shows, by its name (cahier des charges § 6.4; docs/design-system.md section 12.5): its own
+            // name, "Desktop N" by its position, or a full-screen pair's apps (Desktops.labelOf); "" when the display shows none.
+            // It follows the display's desktop as it changes (Hyprland's active workspace of the output).
+            readonly property string desktopLabel: Desktops.shownLabelOn(win.outputName, Compositor.topologyRevision)
             // The Input menu (macOS: shown as soon as there are two input sources, Settings > Keyboard > Input Sources can hide
             // it): the source in use, FR or US.
             readonly property bool showInput: InputSource.available && Settings.keyboardShowInputMenu
@@ -441,6 +446,9 @@ Scope {
             readonly property var statusItems: statusList(clockDateShown ? clockFullWidth : clockShortWidth)
             function statusList(clockWidth: real): var {
                 const list = [];
+                // The named desktop, leftmost: it gives way first when the bar is crowded (the app's menus keep their room).
+                if (win.desktopLabel !== "")
+                    list.push({key: "desktop", width: desktopButton.implicitWidth, optional: true});
                 const trays = Settings.menubarShowTrayItems ? TrayHost.items : [];
                 for (let i = 0; i < trays.length; i++)
                     list.push({key: "tray" + i, width: statusIconWidth, optional: true});
@@ -1269,6 +1277,40 @@ Scope {
                         }
                         spacing: 0
 
+                        // The named desktop this display shows (cahier des charges § 6.4; docs/design-system.md section 12.5): a small
+                        // desktop glyph and the name in Inter 13, elided past menubar.desktopMaxWidth with the full name in a tooltip
+                        // (R-8.5). Not a menu: a click opens the Overview, where desktops are named and chosen.
+                        BarButton {
+                            id: desktopButton
+                            objectName: "menubar-desktop"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.desktopLabel !== "" && !win.hiddenStatus.desktop
+                            accessibleName: qsTr("Desktop: %1. Open the Overview").arg(win.desktopLabel)
+                            onActivated: Shortcuts.deliver({target: "overview", fn: "toggle", args: []})
+
+                            Icon {
+                                size: Tokens.menubarIconSize
+                                heavy: true
+                                color: win.barText
+                                name: "desktop"
+                            }
+
+                            Text {
+                                id: desktopText
+                                textFormat: Text.PlainText
+                                text: win.desktopLabel
+                                elide: Text.ElideRight
+                                width: Math.min(implicitWidth, Tokens.menubarDesktopMaxWidth)
+                                color: win.barText
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
+                            }
+                        }
+
                         // Third-party status items (StatusNotifierItem), leftmost: macOS keeps them left of the system's.
                         Repeater {
                             model: Settings.menubarShowTrayItems ? TrayHost.items : []
@@ -1659,6 +1701,52 @@ Scope {
                             }
                         }
                     }
+            }
+
+            // The desktop's full name under its item while the pointer rests on it and the name is elided (R-8.5): a popup of the
+            // bar's surface (the bar is one row high), without a grab, after the tooltip's delay; gone with the pointer.
+            readonly property bool desktopTipWanted: desktopButton.visible && desktopButton.hovered && desktopText.truncated && !Popups.active && win.entered
+            onDesktopTipWantedChanged: {
+                if (desktopTipWanted) {
+                    desktopTipDelay.restart();
+                } else {
+                    desktopTipDelay.stop();
+                    desktopTip.visible = false;
+                }
+            }
+            Timer {
+                id: desktopTipDelay
+                interval: Tokens.controlTooltipDelay
+                onTriggered: {
+                    const at = desktopButton.mapToItem(null, 0, 0);
+                    desktopTip.anchorRect = Qt.rect(at.x, at.y, desktopButton.width, desktopButton.height);
+                    desktopTip.visible = win.desktopTipWanted;
+                }
+            }
+            // qmllint disable uncreatable-type
+            PopupWindow {
+                // qmllint enable uncreatable-type
+                id: desktopTip
+                property rect anchorRect: Qt.rect(0, 0, 1, 1)
+                // qmllint disable missing-type incompatible-type
+                anchor.window: win
+                anchor.rect: desktopTip.anchorRect
+                anchor.edges: Edges.Bottom
+                anchor.gravity: Edges.Bottom
+                anchor.adjustment: PopupAdjustment.All
+                // qmllint enable missing-type incompatible-type
+                implicitWidth: Math.max(1, desktopTipLabel.width)
+                implicitHeight: Math.max(1, desktopTipLabel.height)
+                color: "transparent"
+                visible: false
+
+                Tooltip {
+                    id: desktopTipLabel
+                    objectName: "menubar-desktop-tip"
+                    text: win.desktopLabel
+                    shown: desktopTip.visible
+                    delay: 0
+                }
             }
 
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on

@@ -7,11 +7,11 @@ TestCase {
 
     readonly property var groups: [
         {id: "calc", title: "Calculator", items: [{kind: "calc", key: "calc"}]},
-        {id: "top", title: "Top Hit", items: [{kind: "app", key: "app:a"}]},
+        {id: "top", title: "Best Result", items: [{kind: "app", key: "app:a"}]},
         {id: "apps", title: "Applications", items: [{kind: "app", key: "app:b"}, {kind: "app", key: "app:c"}]},
         {id: "commands", title: "Commands", items: [{kind: "command", key: "cmd:sleep"}]},
         {id: "files", title: "Documents", items: [{kind: "file", key: "file:/x"}]},
-        {id: "recent", title: "Recent", items: [{kind: "recent", key: "recent:/y"}]}
+        {id: "recent", title: "Recents", items: [{kind: "recent", key: "recent:/y"}]}
     ]
 
     function test_chipsFollowTheResults() {

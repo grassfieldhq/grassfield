@@ -20,7 +20,8 @@ Text {
     font.family: HeadingFont.family
     font.pixelSize: root.roleSize
     font.weight: Tokens.typographyHeadingWeight
-    font.variableAxes: HeadingFont.axes(root.font.pixelSize, Tokens.typographyHeadingWeight)
+    // From the role size, not font.pixelSize: reading the font it sets made a binding loop on font.variableAxes.
+    font.variableAxes: HeadingFont.axes(root.roleSize, Tokens.typographyHeadingWeight)
 
     Accessible.role: Accessible.Heading
     Accessible.name: root.text

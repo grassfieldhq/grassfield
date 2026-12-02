@@ -35,7 +35,8 @@ Scope {
     id: root
 
     property bool open: false
-    // Key focus returns to the window that was active when this opened (FocusReturn), as on macOS.
+    // Key focus returns to the window that was active when this opened (FocusReturn): the keyboard belongs to the visible
+    // top surface, then to the window it came from (docs/specs/search.md S1).
     onOpenChanged: {
         if (open)
             FocusReturn.opened("search");
@@ -44,24 +45,31 @@ Scope {
     }
     property string query: ""
     property string screenName: ""
-    // Groups [{id, title, items}], the flat rows for the list ({item, itemIndex, groupId}: no header rows, as macOS 27 Spotlight;
-    // the groups still order the list and Tab moves between them)
-    // and the flat items (actionable entries). `selected` indexes `items`.
+    // Groups [{id, title, items}], the flat rows for the list ({item, itemIndex, groupId}: one row per result, the first row of a
+    // group carrying its header, cahier des charges section 6.6; the groups order the list and Page Down / Page Up move between
+    // them) and the flat items (actionable entries). `selected` indexes `items`.
     property var groups: []
     property var rows: []
     property var items: []
-    // The list's model (KeyedRows.js, audit B-05): one row {key, itemIndex} per result, updated in place by key, so a result
-    // that stays keeps its delegate from one keystroke to the next. The row shows items[itemIndex].
+    // The header each row draws above itself: its group's title on the group's first row, "" on the others and in the Clipboard
+    // view (whose field already says "Clipboard"). Group headers are Inter 13/600 (docs/design-system.md sections 5 and 12.8).
+    property var rowHeaders: []
+    // The list's model (KeyedRows.js, audit B-05): one row {key, itemIndex, header} per result, updated in place by key, so a
+    // result that stays keeps its delegate from one keystroke to the next. The row shows items[itemIndex].
     readonly property ListModel rowModel: rowStore
 
     ListModel {
         id: rowStore
     }
 
-    // Sets the results: the items, the keyed rows of the list (in place), then the flat rows.
+    // Sets the results (after `groups`): the items, the headers, the keyed rows of the list (in place), then the flat rows.
     function setResults(flat: var, rowList: var): void {
         items = flat;
-        KeyedRows.sync(rowStore, flat.map(it => it.key));
+        const titles = {};
+        for (const g of groups)
+            titles[g.id] = g.title;
+        rowHeaders = clipboardView ? flat.map(() => "") : KeyedRows.headers(flat.map(it => it.groupId), id => titles[id]);
+        KeyedRows.sync(rowStore, flat.map(it => it.key), rowHeaders);
         rows = rowList;
     }
     property int selected: -1
@@ -84,7 +92,7 @@ Scope {
     // The view: "" for the results, "clipboard" for the clipboard history (⌘4, the Clipboard button, Super+Ctrl+V).
     property string view: ""
     readonly property bool clipboardView: view === "clipboard"
-    // The history is off: the view asks first (CB-6, macOS 27's prompt) instead of showing rows.
+    // The history is off: the view asks first (CB-6, docs/specs/clipboard.md) instead of showing rows.
     readonly property bool clipPrompt: clipboardView && !Clipboard.enabled
     // The ids the helper's search returned for the query (null: every item, as for an empty query) and the request they answer.
     property var clipMatch: null
@@ -123,11 +131,12 @@ Scope {
         {id: "appearance", title: qsTr("Appearance"), keywords: [qsTr("dark"), qsTr("light"), qsTr("auto"), qsTr("theme"), qsTr("accent"), qsTr("transparency"), qsTr("icons")]},
         {id: "wallpaper", title: qsTr("Wallpaper"), keywords: [qsTr("background"), qsTr("picture"), qsTr("shuffle")]},
         {id: "accessibility", title: qsTr("Accessibility"), keywords: [qsTr("pointer"), qsTr("cursor"), qsTr("contrast"), qsTr("reduce motion"), qsTr("text size")]},
-        {id: "desktop", title: qsTr("Desktop & Dock"), keywords: [qsTr("dock"), qsTr("dock form"), qsTr("horizon line"), qsTr("mist shelf"), qsTr("screen corners"), qsTr("tile"), qsTr("tiling"), qsTr("layouts")]},
+        {id: "desktop", title: qsTr("Desktop & Dock"), keywords: [qsTr("dock"), qsTr("dock form"), qsTr("horizon line"), qsTr("mist shelf"), qsTr("screen corners"), qsTr("tile"), qsTr("tiling"), qsTr("layouts"), qsTr("plateaus"), qsTr("window groups")]},
         {id: "menubar", title: qsTr("Menu Bar"), keywords: [qsTr("clock"), qsTr("menu bar background"), qsTr("status items"), qsTr("hide menu bar"), qsTr("battery percentage")]},
         {id: "search", title: qsTr("Search"), keywords: [qsTr("search results"), qsTr("search history")]},
-        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
-        {id: "focus", title: qsTr("Focus"), keywords: [qsTr("do not disturb"), qsTr("silence")]},
+        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
+        // The lexicon's name (R-4.8.5: Concentration -> Calme / Calm); the former names stay keywords, so a habit still finds it.
+        {id: "focus", title: qsTr("Calm"), keywords: [qsTr("focus"), qsTr("quiet"), qsTr("do not disturb"), qsTr("silence")]},
         {id: "lock", title: qsTr("Lock Screen", "Settings page"), keywords: [qsTr("idle"), qsTr("password")]},
         {id: "privacy", title: qsTr("Privacy & Security"), keywords: [qsTr("permissions"), qsTr("location"), qsTr("camera"), qsTr("screen sharing"), qsTr("disk encryption"), qsTr("disk password")]},
         {id: "fingerprint", title: qsTr("Fingerprint & Key"), keywords: [qsTr("fingerprint"), qsTr("security key"), qsTr("unlock"), qsTr("sign in")]},
@@ -137,7 +146,8 @@ Scope {
         {id: "printers", title: qsTr("Printers"), keywords: [qsTr("printer"), qsTr("paper size"), qsTr("print")]},
         {id: "keyboard", title: qsTr("Keyboard"), keywords: [qsTr("shortcuts"), qsTr("keys"), qsTr("dictation")]},
         {id: "about", title: qsTr("About"), keywords: [qsTr("version"), qsTr("system"), qsTr("hardware")]},
-        {id: "software-update", title: qsTr("Software Update"), keywords: [qsTr("update"), qsTr("upgrade"), qsTr("new version"), qsTr("beta")]}
+        // The lexicon's name (R-4.8.5: Mises à jour / Updates); the former name stays a keyword.
+        {id: "software-update", title: qsTr("Updates"), keywords: [qsTr("software update"), qsTr("update"), qsTr("upgrade"), qsTr("new version"), qsTr("beta")]}
     ].map(p => Object.assign({icon: SettingsPages.PAGES.find(d => d.id === p.id).icon}, p))
 
     // Latency log (P4): timestamps taken at the IPC call and at the keystroke.
@@ -377,7 +387,8 @@ Scope {
             seen[p] = true;
             docs.push(mkPath("file", p));
         }
-        // macOS: an empty field shows no results; documents (recent included) appear from the first keystroke.
+        // An empty field shows no results (docs/specs/search.md, Implementation notes); documents (recent included) appear from
+        // the first keystroke.
         let recents = [];
         for (const r of q === "" || !showRecents ? [] : recentList) {
             if (recents.length >= Tokens.searchRecentCount)
@@ -390,7 +401,7 @@ Scope {
         if (lq !== "")
             recents = recents.filter(r => docs.every(d => d.path !== r.path));
 
-        // Top Hit: best app or command, else a document. Never when an inline answer exists.
+        // Best Result: best app or command, else a document. Never when an inline answer exists.
         let top = null;
         if (q !== "" && !calc && !unit) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
@@ -420,7 +431,8 @@ Scope {
         if (unit)
             g.push({id: "units", title: qsTr("Conversion"), items: [{kind: "calc", key: "unit", title: unit.text, subtitle: q + " " + qsTr("(Return copies the result)"), badge: "↔", text: unit.text}]});
         if (top)
-            g.push({id: "top", title: qsTr("Top Hit"), items: [top]});
+            // The best answer of every kind, first (its own word, not a borrowed one: cahier des charges section 6.6, R-4.8.5).
+            g.push({id: "top", title: qsTr("Best Result"), items: [top]});
         if (apps.length > 0)
             g.push({id: "apps", title: qsTr("Applications"), items: apps.map(r => mkApp(r))});
         if (cmds.length > 0)
@@ -430,7 +442,8 @@ Scope {
         if (docs.length > 0)
             g.push({id: "files", title: qsTr("Documents"), items: docs});
         if (recents.length > 0)
-            g.push({id: "recent", title: qsTr("Recent"), items: recents});
+            // The lexicon's word for recent items (R-4.8.5: Récents / Recents).
+            g.push({id: "recent", title: qsTr("Recents"), items: recents});
 
         // Chips come from the unfiltered results; a chip that no longer has results is dropped with its filter.
         chips = Filters.chipsOf(g);
@@ -827,7 +840,7 @@ Scope {
     }
 
     // The copy button, Ctrl+C, the menu's Copy: copies only; Search stays open and the row says "Copied" once the helper owns
-    // the item (Apple's flow, CB-8), or the view says it could not be copied.
+    // the item (CB-8, docs/specs/clipboard.md), or the view says it could not be copied.
     function clipCopy(item: var): void {
         if (!item || !item.clip)
             return;

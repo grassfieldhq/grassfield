@@ -238,6 +238,22 @@ TestCase {
         compare(send.submenu[3].id, "moveToNew");
     }
 
+    // Cahier des charges § 6.4: the desktops by their names (services/Desktops.qml gives each its label: its own name, or "Desktop
+    // N" by position), in the Overview's order; a desktop given without a label is "Desktop N" by its place in the list.
+    function test_desktopsAreNamed() {
+        const spaces = [{id: 3, label: "Mail"}, {id: 5, label: "Desktop 2"}, {id: 8, label: "Projets d’été"}, {id: 9}];
+        const p = model.tilingPopover({alt: false, tileable: true, canArrange: true, fullscreen: false, outputs: [], spaces: spaces, windowSpaceId: 5, newSpaceId: 10});
+        const send = p.rows.find(r => r.id === "sendToDesktop");
+        compare(send.submenu.map(i => i.text).join("|"), "Mail|Desktop 2|Projets d’été|Desktop 4|New Desktop");
+        compare(send.submenu.map(i => i.space).join(","), "3,5,8,9,10");
+        const move = model.windowMenu(ctx({spaces: spaces, windowSpaceId: 3})).find(i => i.id === "moveMenu");
+        const sub = move.submenu.filter(i => !i.separator);
+        compare(sub.map(i => i.text).join("|"), "Mail|Desktop 2|Projets d’été|Desktop 4|New Desktop");
+        verify(sub[0].checked && !sub[0].enabled, "the window's own desktop, by its name");
+        compare(model.desktopText({id: 2, label: ""}, 1), "Desktop 2");
+        compare(model.desktopText(null, 0), "Desktop 1");
+    }
+
     function test_tilingPopoverGreysWhatTheWindowCannotDo() {
         const outputs = [{name: "DP-1", model: "", builtIn: false}];
         const no = model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: outputs});

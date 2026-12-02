@@ -12,7 +12,8 @@ import "StagesState.js" as StagesState
 // The shell's side of the compositor plugin's Stages (docs/specs/stages.md "Shell contract"): capability, the user's
 // setting, the plugin's change notices, the state they announce (`grassfield-stages`, asked on Hyprland's request socket in
 // process: HyprQuery, what `hyprctl grassfield-stages` asks without a process per notice) and the `stages` verb. Only
-// this file (with Compositor and Capabilities) talks to the compositor; the strip surfaces (shell/stages) read it, and
+// this file (with Compositor and Capabilities) talks to the compositor; the Plateaus surfaces (shell/plateaus, the UI name of
+// Stages since lot 5 of ADR-0068: cahier des charges R-4.8.2; the wire keeps "stages") read it, and
 // Compositor gets each state for the menu bar (applyStagesState). Event-driven; without the plugin or without
 // `stages-available` nothing here is ever active, fetched or sent.
 Singleton {
@@ -46,6 +47,8 @@ Singleton {
     signal resendNeeded(string reason)
     // The capabilities say Stages is on (also after each reload of the plugin): send `op:on` again.
     signal resumed
+    // A key binding asks for the plateaus of the focused output to take the keyboard (`keyboard` below; shell/plateaus).
+    signal keyboardRequested
 
     function monitorState(name: string): var {
         return state && state.monitors[name] ? state.monitors[name] : null;
@@ -236,18 +239,27 @@ Singleton {
             return "ready " + names.map(n => n + "=" + StagesState.stripStages(root.state.monitors[n]).length).join(",");
         }
 
-        // Keyboard and scripting access (the strip itself takes no keyboard): the n-th strip stage (1 = most recent) of the
-        // focused output comes forward, as a click on its tile.
+        // Keyboard and scripting access: the group on the n-th tier (1 = the front tier, the most recent group) of the focused
+        // output comes forward, as a click on its plate.
         function activate(position: int): string {
             const mon = root.monitorState(Compositor.focusedScreenName);
             const stage = mon ? StagesState.stripStages(mon)[position - 1] : undefined;
             return stage && root.send({op: "activate", stage: stage.id}) ? "ok" : "refused";
         }
 
-        // The focused window becomes a stage of its own (macOS: drag it to the strip).
+        // The focused window becomes a group of its own (as a window dragged by its titlebar onto the plateaus).
         function newStage(): string {
             const w = Compositor.activeWindow();
             return w && root.send({op: "move", address: "0x" + Minimized.normalizeAddress(w.address), stage: "new"}) ? "ok" : "refused";
+        }
+
+        // Keyboard access to the plateaus (cahier des charges R-8.3; SUPER+ALT+P): those of the focused output take the
+        // keyboard, Up and Down move between the tiers, Return brings a group forward, Escape gives the keyboard back.
+        function keyboard(): string {
+            if (!root.active)
+                return "refused";
+            root.keyboardRequested();
+            return "ok";
         }
 
         function enable(on: bool): string {

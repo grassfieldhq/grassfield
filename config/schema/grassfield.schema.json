@@ -305,6 +305,11 @@
           "default": true,
           "description": "Show indicators for open applications: the line under an open app's icon, whose length tells its windows (one: 25 % of the icon's width, two: 50 %, three or more: 70 %), pale while only minimized windows are left, pulsing while the app opens (cahier des charges R-4.2.4; never a dot). Off: no app has a line, the tiles do not move; the Dock's form stays as chosen (`dock.form`)."
         },
+        "currentDesktopOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show only the windows of the current desktop (cahier des charges R-4.2.5; Settings > Desktop & Dock): on, an app's line and its window count tell the windows it has on the desktop the focused display shows, minimized windows included (they come back to the current desktop); an app with no window there has no line, its tile stays where it is, and its Dock menu still lists every window, grouped by desktop name. Off (the default): every window counts."
+        },
         "minimizeEffect": {
           "type": "string",
           "enum": [
@@ -678,6 +683,38 @@
         "showIcons": {
           "type": "boolean",
           "default": true
+        }
+      }
+    },
+    "desktops": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "names": {
+          "type": "array",
+          "description": "Named desktops (cahier des charges § 6.4, R-4.8.5; ADR-0070): the name the person gave a desktop in the Overview, by its workspace id, one entry per named desktop in id order (an array: an object keyed by the id would hold numeric keys, which the settings file refuses, JsonSafety.js). A name is one line of plain text, at most `overview.desktopNameMax` characters; a desktop without an entry reads \"Desktop N\" by its position. Written by the shell only (renamed in place in the Overview); a desktop's entry goes with the desktop (Hyprland removes it, or makes a new one of that id). The shell keeps at most 64 entries, the lowest ids, and reads a bad entry, or a second one of an id, as absent.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "default": [],
+          "x-grassfield": {
+            "settable": false
+          }
         }
       }
     },

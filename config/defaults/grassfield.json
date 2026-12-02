@@ -37,6 +37,7 @@
     "clickMinimizes": true,
     "animateOpening": true,
     "showIndicators": true,
+    "currentDesktopOnly": false,
     "minimizeEffect": "fold",
     "endTask": false
   },
@@ -82,6 +83,9 @@
   },
   "desktop": {
     "showIcons": true
+  },
+  "desktops": {
+    "names": []
   },
   "displays": {
     "main": []

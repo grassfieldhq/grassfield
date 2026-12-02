@@ -200,6 +200,18 @@ SettingsPage {
             }
         }
 
+        // The Dock knows each window's desktop (cahier des charges R-4.2.5): on, the lines and window counts tell the current
+        // desktop's windows only; the Dock menus list every window under its desktop's name. Off by default.
+        SettingsRow {
+            title: qsTr("Show only the windows of the current desktop")
+            subtitle: qsTr("An app with no window on this desktop has no line. Its menu lists its windows by desktop.")
+            Toggle {
+                accessibleName: qsTr("Show only the windows of the current desktop")
+                checked: root.store.value("dock.currentDesktopOnly")
+                onToggled: c => root.store.set("dock.currentDesktopOnly", c)
+            }
+        }
+
         // Whether apps stay in the Dock after they quit (the owner's question, 2026-11-07): the macOS switch, which says so under
         // its title. Off, an app that is not kept in the Dock leaves it when it quits; the Dock follows the switch at once.
         SettingsRow {
@@ -282,7 +294,7 @@ SettingsPage {
     }
 
     SettingsGroup {
-        caption: qsTr("Desktop & Stages")
+        caption: qsTr("Desktop & Plateaus")
 
         SettingsRow {
             title: qsTr("Show items")
@@ -296,13 +308,14 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: qsTr("Needs the Grassfield compositor extension. The Stages switch is also in Quick Settings.")
+        footnote: qsTr("Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.")
 
         SettingsRow {
-            title: qsTr("Stages")
-            subtitle: qsTr("Keep the windows of one app in the centre and the other recent apps as thumbnails on the left edge.")
+            // cahier des charges section 6.5 and R-4.8.2: the window groups staged on plates in tiers, each with its name.
+            title: qsTr("Plateaus")
+            subtitle: qsTr("Keep the windows of one app in front and stage the other recent apps on plates behind them, each with its name.")
             Toggle {
-                accessibleName: qsTr("Stages")
+                accessibleName: qsTr("Plateaus")
                 checked: root.store.value("windows.stages")
                 onToggled: c => root.store.set("windows.stages", c)
             }

@@ -93,10 +93,10 @@ function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
 }
 
-// Panel size for an output. o: {width, widthMax, edgeMargin, heightFraction, minHeight, topFraction, topOffset,
-// bottomClearance}. The panel starts topOffset (the search capsule above it and the gap, macOS 27) below the
-// topFraction of the output. The height is a share of the output, at least minHeight, and never reaches into the
-// bottom clearance (Dock); a very short output wins over minHeight.
+// Panel size for an output. o: {width, edgeMargin, heightFraction, minHeight, topFraction, topOffset, bottomClearance}.
+// The panel starts at the topFraction of the output, plus topOffset when something sits above it (nothing since lot 5: the
+// search field is inside the panel, cahier des charges section 6.9). The height is a share of the output, at least minHeight,
+// and never reaches into the bottom clearance (Dock); a very short output wins over minHeight.
 function panelRect(screenW, screenH, o) {
     const w = Math.min(o.width, Math.max(0, screenW - 2 * o.edgeMargin));
     const top = Math.round(screenH * o.topFraction) + (o.topOffset || 0);
@@ -109,6 +109,31 @@ function panelRect(screenW, screenH, o) {
 function grid(innerWidth, o) {
     const cols = clamp(Math.floor(innerWidth / o.minCellWidth), o.minColumns, o.columns);
     return {cols: cols, cellW: innerWidth / cols, cellH: o.cellHeight};
+}
+
+// The heading's row at the top of the panel (cahier des charges section 6.9; docs/design-system.md section 12.15): the heading
+// "Apps" at the start, the search field at the end, both centred on the row; the chips start `gap` under it. panelW: the
+// panel's width. o: {padding (the panel's inset), headingWidth and headingHeight (the heading's own size), fieldWidth (the
+// field's width when the row has room), fieldHeight, gap (between the heading and the field, and under the row)}. The heading
+// keeps its own width up to half the row, the field takes the rest up to fieldWidth, and the heading has the room left (one
+// longer than half the row ends with an ellipsis, R-8.5). Returns {rowY, rowHeight, headingX, headingY, headingWidth, fieldX,
+// fieldY, fieldWidth, chipsY}, whole pixels.
+function headerLayout(panelW, o) {
+    const inner = Math.max(0, panelW - 2 * o.padding);
+    const rowHeight = Math.ceil(Math.max(o.headingHeight, o.fieldHeight));
+    const fieldWidth = Math.floor(Math.max(0, Math.min(o.fieldWidth, inner - o.gap - Math.min(o.headingWidth, inner / 2))));
+    const headingWidth = Math.max(0, Math.floor(inner - fieldWidth - o.gap));
+    return {
+        rowY: o.padding,
+        rowHeight: rowHeight,
+        headingX: o.padding,
+        headingY: o.padding + Math.round((rowHeight - o.headingHeight) / 2),
+        headingWidth: headingWidth,
+        fieldX: o.padding + inner - fieldWidth,
+        fieldY: o.padding + Math.round((rowHeight - o.fieldHeight) / 2),
+        fieldWidth: fieldWidth,
+        chipsY: o.padding + rowHeight + o.gap
+    };
 }
 
 // Rows fully or partly shown in a view `height` tall.
@@ -194,9 +219,9 @@ function vendorOf(id) {
     return known ?? (v.charAt(0).toUpperCase() + v.slice(1));
 }
 
-// Two installed apps can carry one Name (Grassfield Files and GNOME Files are both "Files"; macOS has one Finder, UX-11):
-// no app is hidden, the names are told apart. Grassfield's own app (id org.grassfield.*) keeps the plain name, as the Finder
-// would; every other app of a colliding name gets its vendor ("Files (GNOME)"), else its generic name when that differs,
+// Two installed apps can carry one Name (Grassfield Files and GNOME Files are both "Files", UX-11): no app is hidden, the names
+// are told apart. Grassfield's own app (id org.grassfield.*) keeps the plain name: it is the one the system itself opens; every
+// other app of a colliding name gets its vendor ("Files (GNOME)"), else its generic name when that differs,
 // else its id. Two of them still equal after that get their ids. Records are {id, name, genericName}; a new array of
 // copies, `name` replaced where it collided (`baseName` keeps the entry's own).
 function disambiguate(records) {

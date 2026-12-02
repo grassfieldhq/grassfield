@@ -17,7 +17,7 @@ TestCase {
 
     // ---- categories -------------------------------------------------------------------------
 
-    // UX-11: Grassfield Files and GNOME Files are both "Files": one keeps the plain name (the native app, as the Finder), the
+    // UX-11: Grassfield Files and GNOME Files are both "Files": one keeps the plain name (Grassfield's own app), the
     // other is told apart, nothing is hidden and an app with a name of its own is untouched.
     function test_sameNameIsToldApart() {
         const recs = [
@@ -116,8 +116,9 @@ TestCase {
         verify(p.y + p.h <= 1080 - opts.bottomClearance);
     }
 
-    // macOS 27: the search capsule and its gap sit above the panel, which starts that much lower.
-    function test_panelUnderTheCapsule() {
+    // Something above the panel (topOffset) moves it that much lower. Since lot 5 nothing is (the search field is inside the
+    // panel, cahier des charges section 6.9: AppsController passes 0); the option stays for a surface that needs it.
+    function test_panelTopOffset() {
         const p = Model.panelRect(1920, 1080, Object.assign({}, opts, {topOffset: 96}));
         compare(p.y, 194 + 96);
         verify(p.y + p.h <= 1080 - opts.bottomClearance);

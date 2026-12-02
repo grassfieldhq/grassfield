@@ -11,7 +11,7 @@ import "../platform/Minimized.js" as Minimized
 
 // The built-in commands of Search beyond its five system ones (ADR-0067; docs/specs/command-palette.md slices S1, S3, S6):
 // Toggle Appearance, Trash, Show Desktop, volume and media; window commands for the window that was active when Search opened;
-// the Wi-Fi, Bluetooth, Airplane Mode, Do Not Disturb and Night Light toggles. This file owns the qsTr calls and the services;
+// the Wi-Fi, Bluetooth, Airplane Mode, Quiet and Night Light toggles. This file owns the qsTr calls and the services;
 // BuiltinCommands.js decides (titles that follow the state, availability, the guard under the lock). Every command calls the
 // function Control Center, the menu bar, the Window menu or the keys already call: no new privilege, no compositor request of
 // its own. `entries` is a provider for Commands.build; it is rebuilt when a state it reads changes.
@@ -84,9 +84,11 @@ Scope {
             wifiTurnOn: qsTr("Turn Wi-Fi On"), wifiTurnOff: qsTr("Turn Wi-Fi Off"), wifiWords: [qsTr("wifi"), qsTr("wireless"), qsTr("network")],
             bluetoothTurnOn: qsTr("Turn Bluetooth On"), bluetoothTurnOff: qsTr("Turn Bluetooth Off"), bluetoothWords: [qsTr("bluetooth")],
             airplaneTurnOn: qsTr("Turn Airplane Mode On"), airplaneTurnOff: qsTr("Turn Airplane Mode Off"), airplaneWords: [qsTr("flight mode"), qsTr("radios")],
-            dndTurnOn: qsTr("Turn Do Not Disturb On"), dndTurnOff: qsTr("Turn Do Not Disturb Off"),
-            dndHour: qsTr("Do Not Disturb for 1 Hour"), dndTomorrow: qsTr("Do Not Disturb Until Tomorrow"),
-            dndName: qsTr("do not disturb"), dndWords: [qsTr("focus"), qsTr("silence"), qsTr("notifications")],
+            // The lexicon's name (R-4.8.5: Ne pas déranger -> Silence / Quiet); "do not disturb" stays a keyword, so a habit still
+            // finds the toggle.
+            dndTurnOn: qsTr("Turn Quiet On"), dndTurnOff: qsTr("Turn Quiet Off"),
+            dndHour: qsTr("Quiet for 1 Hour"), dndTomorrow: qsTr("Quiet Until Tomorrow"),
+            dndName: qsTr("quiet"), dndWords: [qsTr("do not disturb"), qsTr("focus"), qsTr("silence"), qsTr("notifications")],
             nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off"), nightLightWords: [qsTr("warm colors"), qsTr("blue light")]
         };
         const refuses = () => SessionState.refuses("search");
@@ -138,7 +140,7 @@ Scope {
             wifi: on => Connectivity.toggleWifi(on),
             bluetooth: on => BluetoothState.setEnabled(on),
             airplane: on => Connectivity.setAirplane(on),
-            // Notifications keeps the deadline (saved, so a restart keeps it) and ends Do Not Disturb on time.
+            // Notifications keeps the deadline (saved, so a restart keeps it) and ends Quiet on time.
             dnd: on => Notifications.setDnd(on),
             dndFor: kind => Notifications.setDndFor(kind),
             nightLight: on => NightShift.setOn(on)

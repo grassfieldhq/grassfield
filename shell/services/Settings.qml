@@ -102,6 +102,8 @@ Singleton {
     readonly property bool dockClickMinimizes: store.dockClickMinimizes
     readonly property bool dockAnimateOpening: store.dockAnimateOpening
     readonly property bool dockShowIndicators: store.dockShowIndicators
+    // The Dock's lines and window counts tell the windows of the current desktop only (cahier des charges R-4.2.5).
+    readonly property bool dockCurrentDesktopOnly: store.dockCurrentDesktopOnly
     readonly property bool dockEndTask: store.dockEndTask
     readonly property string dockMinimizeEffect: store.dockMinimizeEffect
 
@@ -200,6 +202,8 @@ Singleton {
     readonly property int captureFps: store.captureFps
 
     readonly property bool desktopShowIcons: store.desktopShowIcons
+    // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
+    readonly property var desktopNames: store.desktopNames
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
     readonly property var displaysMain: store.displaysMain
     readonly property bool menubarShowBackground: store.menubarShowBackground
@@ -335,6 +339,10 @@ Singleton {
 
     function setDockFolders(list: var): void {
         store.setDockFolders(list);
+    }
+
+    function setDesktopNames(names: var): void {
+        store.setDesktopNames(names);
     }
 
     function setDockStackOptions(options: var): void {

@@ -669,7 +669,8 @@ def main():
     unfinished = 0
     for message in messages:
         translation = message.find("translation")
-        if translation is None or translation.get("type") == "unfinished" or message.find("numerus") is None and not (translation.text or "").strip():
+        # numerus is an attribute of <message> (lupdate writes <message numerus="yes">), not a child element.
+        if translation is None or translation.get("type") == "unfinished" or message.get("numerus") != "yes" and not (translation.text or "").strip():
             unfinished += 1
             print(f"i18n: unfinished: {message.findtext('source')!r}")
         elif message.get("numerus") == "yes" and not all((f.text or "").strip() for f in translation.findall("numerusform")):

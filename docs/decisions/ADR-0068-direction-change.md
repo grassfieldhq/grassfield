@@ -171,7 +171,7 @@ performance gates changes.
 | Proportions | Radii, shadows, menus, sidebars measured on macOS | Radii stay macOS 27's (Q-14): windows and sheets 16.7 pt (Hyprland `rounding = 17`, power 2.6), menus and groups 12 with a 7 highlight, controls 6, popovers, panels and banners 18, Dock 24, alerts and search 26; their `source` now cites Q-14. Shadows, spacing, bars and sidebars follow the Grassfield scale | `looknfeel.lua`, `windows.lua`, `radius.*`, `shadow.*`, `menu.*` tokens |
 | Display type | Inter Display | Fraunces (Q-5, D-5) | `typography.*` tokens, brand kit |
 | Workspaces | "Desktop N" | Nameable and persistent | `shell/overview/`, `shell/platform/Compositor.qml` |
-| Stages | Strip of thumbnails on the left | Renamed Plateaux / Plateaus (Q-7); window groups staged on tiers | `shell/stages/`, `compositor/src/Stages.*` |
+| Stages | Strip of thumbnails on the left | Renamed Plateaux / Plateaus (Q-7); window groups staged on tiers | `shell/plateaus/` (was `shell/stages/`), `compositor/src/Stages.*` |
 | Search, Apps | macOS 27 capsule and panel | Grassfield layout on Mist; display face for group headers | `shell/search/`, `shell/launchpad/` |
 
 ### D-4. Highland Mist
@@ -281,6 +281,12 @@ candidates continue on the beta channel meanwhile (rc10 onward).
    blur strengths, the 1 px window edge and dark shadows, Omarchy's own aliases (owner), the `radius.*` sources still
    citing measurements. Not verified: anything on a compositor.
 5. Nameable workspaces and Overview; Stages renamed Plateaux / Plateaus and restaged; Search and the Apps panel.
+   **Built** (2026-12-02): named desktops stored by the shell and renamable in place (ADR-0070), shown in the menu bar, the
+   Window and layout menus and the Dock's menu, the Dock's current-desktop filter (R-4.2.5), the Overview's staggered
+   opening, horizon-line ring and + flow; Plateaus staged on tiers at the left, named plates of Mist, keyboard SUPER+ALT+P,
+   the wire unchanged; the Apps panel's field inside the panel under a Fraunces heading; Search's corner, Inter group
+   headers and the lexicon's words, ADR-0067's appearance clause amended. Not verified: anything on a compositor, the
+   nested scenarios, Orca.
 6. The "pousse" and fold motions, sounds, Quick Settings, Le Fil, the lexicon in the translation files, Quoi de neuf, the
    lock screen (security review, R12).
 7. D1a, D1b and D1c; legal review; rc10, then 1.0.

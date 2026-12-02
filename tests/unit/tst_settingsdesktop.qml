@@ -190,13 +190,24 @@ TestCase {
         compare(last(t.store), {"windows.controlsSide": "right"});
         named(t.page.contentItem, "Window title bar double-click action").picked("minimize");
         compare(last(t.store), {"windows.titlebarDoubleClick": "minimize"});
-        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
+        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
         for (const [name, key] of toggles) {
             const toggle = named(t.page.contentItem, name);
             verify(toggle, name);
             toggle.toggled(!toggle.checked);
             compare(last(t.store)[key], t.store.value(key), name);
         }
+    }
+
+    // R-4.2.5: the Dock can show the current desktop's windows only; off by default, its row says what it does under its title.
+    function test_currentDesktopOnly() {
+        const t = make();
+        const toggle = named(t.page.contentItem, "Show only the windows of the current desktop");
+        verify(toggle);
+        compare(toggle.checked, false, "off by default");
+        compare(SettingsContract.DEFAULTS["dock.currentDesktopOnly"], false);
+        toggle.toggled(true);
+        compare(last(t.store), {"dock.currentDesktopOnly": true});
     }
 
     function threeDisplays() {

@@ -39,6 +39,39 @@ function merge(pinned, running, lookup) {
     return list;
 }
 
+// An app's windows in its Dock menu, grouped by desktop (cahier des charges R-4.2.5, § 6.4). `rows` are the menu's window rows in
+// their order ([{desktop, ...}]: `desktop` the workspace id of the window, 0 for none, a minimized or hidden window), `desktops`
+// [{id, label}] in the Overview's order, `current` the desktop the focused display shows (a window on none comes back there, so
+// it is listed with it). When the windows are on more than one desktop, or `always` (dock.currentDesktopOnly), each desktop that
+// holds one gets a header (its label) with its windows under it in their order; otherwise the rows as they are. A desktop that is
+// not in `desktops` keeps its windows last, under no header. Returns [{header: true, text, desktop} | row].
+function windowsByDesktop(rows, desktops, current, always) {
+    const list = Array.isArray(rows) ? rows : [];
+    const order = (Array.isArray(desktops) ? desktops : []).filter(d => d && d.id > 0);
+    const placeOf = r => r && r.desktop > 0 ? r.desktop : (current > 0 ? current : 0);
+    const groups = new Map();
+    for (const r of list) {
+        const at = placeOf(r);
+        if (!groups.has(at))
+            groups.set(at, []);
+        groups.get(at).push(r);
+    }
+    if (groups.size === 0 || (groups.size < 2 && always !== true))
+        return list.slice();
+    const out = [];
+    for (const d of order) {
+        const held = groups.get(d.id);
+        if (!held)
+            continue;
+        out.push({header: true, text: String(d.label), desktop: d.id});
+        held.forEach(r => out.push(r));
+        groups.delete(d.id);
+    }
+    for (const held of groups.values())
+        held.forEach(r => out.push(r));
+    return out;
+}
+
 // Minimized windows as tiles: {kind: "minimized", key, name, icon, appId, toplevel}.
 // records: [{toplevel, address, appId, title}] (platform/Minimized.js); lookup resolves desktop entries.
 function minimizedItems(records, lookup) {

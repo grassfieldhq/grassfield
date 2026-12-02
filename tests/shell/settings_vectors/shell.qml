@@ -45,6 +45,7 @@ ShellRoot {
             "dock.clickMinimizes": "dockClickMinimizes",
             "dock.animateOpening": "dockAnimateOpening",
             "dock.showIndicators": "dockShowIndicators",
+            "dock.currentDesktopOnly": "dockCurrentDesktopOnly",
             "dock.endTask": "dockEndTask",
             "dock.minimizeEffect": "dockMinimizeEffect",
             "desktop.showIcons": "desktopShowIcons",

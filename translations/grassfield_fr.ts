@@ -2539,26 +2539,6 @@
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <source>Bring Stage 1 forward</source>
-        <translation>Mettre le Stage 1 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Stage 2 forward</source>
-        <translation>Mettre le Stage 2 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Stage 3 forward</source>
-        <translation>Mettre le Stage 3 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Stage 4 forward</source>
-        <translation>Mettre le Stage 4 au premier plan</translation>
-    </message>
-    <message>
-        <source>Move the window to a stage of its own</source>
-        <translation>Placer la fenêtre dans un Stage à part</translation>
-    </message>
-    <message>
         <source>Calculator</source>
         <translation>Calculatrice</translation>
     </message>
@@ -2721,6 +2701,30 @@
     <message>
         <source>Focus the Dock</source>
         <translation>Activer le Dock</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 1 forward</source>
+        <translation>Mettre le plateau 1 au premier plan</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 2 forward</source>
+        <translation>Mettre le plateau 2 au premier plan</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 3 forward</source>
+        <translation>Mettre le plateau 3 au premier plan</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 4 forward</source>
+        <translation>Mettre le plateau 4 au premier plan</translation>
+    </message>
+    <message>
+        <source>Move the window to a plateau of its own</source>
+        <translation>Placer la fenêtre sur un plateau à part</translation>
+    </message>
+    <message>
+        <source>Focus the plateaus</source>
+        <translation>Activer les plateaux</translation>
     </message>
     <message>
         <source>Mute</source>
@@ -3878,20 +3882,20 @@
         <translation>radios</translation>
     </message>
     <message>
-        <source>Turn Do Not Disturb On</source>
-        <translation>Activer Ne pas déranger</translation>
+        <source>Turn Quiet On</source>
+        <translation>Activer Silence</translation>
     </message>
     <message>
-        <source>Turn Do Not Disturb Off</source>
-        <translation>Désactiver Ne pas déranger</translation>
+        <source>Turn Quiet Off</source>
+        <translation>Désactiver Silence</translation>
     </message>
     <message>
-        <source>Do Not Disturb for 1 Hour</source>
-        <translation>Ne pas déranger pendant 1&#xa0;heure</translation>
+        <source>Quiet for 1 Hour</source>
+        <translation>Silence pendant 1&#xa0;heure</translation>
     </message>
     <message>
-        <source>Do Not Disturb Until Tomorrow</source>
-        <translation>Ne pas déranger jusqu’à demain</translation>
+        <source>Quiet Until Tomorrow</source>
+        <translation>Silence jusqu’à demain</translation>
     </message>
     <message>
         <source>focus</source>
@@ -3904,6 +3908,10 @@
     <message>
         <source>do not disturb</source>
         <translation>ne pas déranger</translation>
+    </message>
+    <message>
+        <source>quiet</source>
+        <translation>silence</translation>
     </message>
     <message>
         <source>Turn Night Light On</source>
@@ -4838,12 +4846,36 @@
         <translation>Afficher les indicateurs des applications ouvertes</translation>
     </message>
     <message>
+        <source>Show only the windows of the current desktop</source>
+        <translation>Afficher seulement les fenêtres du bureau actuel</translation>
+    </message>
+    <message>
+        <source>An app with no window on this desktop has no line. Its menu lists its windows by desktop.</source>
+        <translation>Une app sans fenêtre sur ce bureau n’a pas de trait. Son menu range ses fenêtres par bureau.</translation>
+    </message>
+    <message>
         <source>Apps you quit that are not kept in the Dock stay in their own section until newer ones replace them.</source>
         <translation>Les apps que vous quittez et qui ne sont pas gardées dans le Dock restent dans leur propre section jusqu’à ce que de plus récentes les remplacent.</translation>
     </message>
     <message>
         <source>Show End Task in Dock menus</source>
         <translation>Afficher Fin de tâche dans les menus du Dock</translation>
+    </message>
+    <message>
+        <source>Desktop &amp; Plateaus</source>
+        <translation>Bureau et Plateaux</translation>
+    </message>
+    <message>
+        <source>Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.</source>
+        <translation>Nécessite l’extension de compositeur Grassfield. L’interrupteur Plateaux est aussi dans les Réglages rapides.</translation>
+    </message>
+    <message>
+        <source>Plateaus</source>
+        <translation>Plateaux</translation>
+    </message>
+    <message>
+        <source>Keep the windows of one app in front and stage the other recent apps on plates behind them, each with its name.</source>
+        <translation>Garder au premier plan les fenêtres d’une app et poser les autres apps récentes sur des plateaux étagés derrière, chacun avec son nom.</translation>
     </message>
     <message>
         <source>Choose the app for “%1”.</source>
@@ -4938,10 +4970,6 @@
         <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
     </message>
     <message>
-        <source>Stages</source>
-        <translation>Stages</translation>
-    </message>
-    <message>
         <source>Dock position on screen</source>
         <translation>Position du Dock à l’écran</translation>
     </message>
@@ -4994,24 +5022,12 @@
         <translation>Afficher les apps récentes dans le Dock</translation>
     </message>
     <message>
-        <source>Desktop &amp; Stages</source>
-        <translation>Bureau et Stages</translation>
-    </message>
-    <message>
         <source>Show items</source>
         <translation>Afficher les éléments</translation>
     </message>
     <message>
         <source>On Desktop</source>
         <translation>Sur le bureau</translation>
-    </message>
-    <message>
-        <source>Needs the Grassfield compositor extension. The Stages switch is also in Quick Settings.</source>
-        <translation>Nécessite l’extension de compositeur Grassfield. L’interrupteur Stages est aussi dans les Réglages rapides.</translation>
-    </message>
-    <message>
-        <source>Keep the windows of one app in the centre and the other recent apps as thumbnails on the left edge.</source>
-        <translation>Garde les fenêtres d’une app au centre et les autres apps récentes en miniatures sur le bord gauche.</translation>
     </message>
     <message>
         <source>Documents</source>
@@ -5120,6 +5136,21 @@
     <message>
         <source>Screen Corners…</source>
         <translation>Coins de l’écran…</translation>
+    </message>
+</context>
+<context>
+    <name>Desktops</name>
+    <message>
+        <source>Desktop %1</source>
+        <translation>Bureau %1</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 et %2</translation>
+    </message>
+    <message>
+        <source>Full Screen</source>
+        <translation>Plein écran</translation>
     </message>
 </context>
 <context>
@@ -9845,10 +9876,6 @@
         <translation>Bureau et Dock</translation>
     </message>
     <message>
-        <source>dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins</source>
-        <translation>dock forme ligne d’horizon étagère brume masquage bureau icônes éléments coins de l’écran barre de titre fenêtre mosaïque disposer dispositions suggestions marges</translation>
-    </message>
-    <message>
         <source>monitor screen resolution refresh scale arrangement brightness external display ddc</source>
         <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité écran externe ddc</translation>
     </message>
@@ -9935,6 +9962,10 @@
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
+    </message>
+    <message>
+        <source>dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins plateaus window groups</source>
+        <translation>dock forme ligne d’horizon étagère brume masquage bureau icônes éléments coins de l’écran barre de titre fenêtre mosaïque disposer dispositions suggestions marges plateaux groupes de fenêtres</translation>
     </message>
     <message>
         <source>volume output input speakers microphone mute audio alert sound effects beep feedback</source>
@@ -10560,6 +10591,10 @@
     <message>
         <source>Window</source>
         <translation>Fenêtre</translation>
+    </message>
+    <message>
+        <source>Desktop: %1. Open the Overview</source>
+        <translation>Bureau&#xa0;: %1. Ouvrir la Vue d’ensemble</translation>
     </message>
     <message>
         <source>Stop Screen Recording, %1</source>
@@ -11635,24 +11670,24 @@
         <translation>Vue d’ensemble</translation>
     </message>
     <message>
-        <source>Desktops</source>
-        <translation>Bureaux</translation>
+        <source>Named Desktops</source>
+        <translation>Bureaux nommés</translation>
+    </message>
+    <message>
+        <source>Current desktop</source>
+        <translation>Bureau actuel</translation>
+    </message>
+    <message>
+        <source>Rename %1</source>
+        <translation>Renommer %1</translation>
+    </message>
+    <message>
+        <source>Desktop name</source>
+        <translation>Nom du bureau</translation>
     </message>
     <message>
         <source>Add Desktop</source>
         <translation>Ajouter un bureau</translation>
-    </message>
-    <message>
-        <source>Desktop %1</source>
-        <translation>Bureau %1</translation>
-    </message>
-    <message>
-        <source>%1 and %2</source>
-        <translation>%1 et %2</translation>
-    </message>
-    <message>
-        <source>Full Screen</source>
-        <translation>Plein écran</translation>
     </message>
     <message>
         <source>%1, minimized</source>
@@ -11823,6 +11858,40 @@
     <message>
         <source>%1 Volume</source>
         <translation>Volume de %1</translation>
+    </message>
+</context>
+<context>
+    <name>Plateaus</name>
+    <message>
+        <source>Plateau</source>
+        <translation>Plateau</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 et %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %n more</source>
+        <translation>
+            <numerusform>%1 et %n autre</numerusform>
+            <numerusform>%1 et %n autres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Plateaus</source>
+        <translation>Plateaux</translation>
+    </message>
+    <message>
+        <source>%1, plateau %2 of %3</source>
+        <translation>%1, plateau %2 sur %3</translation>
+    </message>
+    <message>
+        <source>1 window</source>
+        <translation>1 fenêtre</translation>
+    </message>
+    <message>
+        <source>%1 windows</source>
+        <translation>%1 fenêtres</translation>
     </message>
 </context>
 <context>
@@ -13448,12 +13517,24 @@
         <translation>Souris</translation>
     </message>
     <message>
+        <source>quiet</source>
+        <translation>silence</translation>
+    </message>
+    <message>
         <source>Trackpad</source>
         <translation>Trackpad</translation>
     </message>
     <message>
         <source>gestures</source>
         <translation>gestes</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Mises à jour</translation>
+    </message>
+    <message>
+        <source>software update</source>
+        <translation>mise à jour de logiciels</translation>
     </message>
     <message>
         <source>lock</source>
@@ -13518,10 +13599,6 @@
     <message>
         <source>Conversion</source>
         <translation>Conversion</translation>
-    </message>
-    <message>
-        <source>Top Hit</source>
-        <translation>Meilleur résultat</translation>
     </message>
     <message>
         <source>Applications</source>
@@ -13732,6 +13809,14 @@
         <translation>étagère en brume</translation>
     </message>
     <message>
+        <source>plateaus</source>
+        <translation>plateaux</translation>
+    </message>
+    <message>
+        <source>window groups</source>
+        <translation>groupes de fenêtres</translation>
+    </message>
+    <message>
         <source>Menu Bar</source>
         <translation>Barre des menus</translation>
     </message>
@@ -13784,12 +13869,16 @@
         <translation>bannières</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Concentration</translation>
-    </message>
-    <message>
         <source>silence</source>
         <translation>silence</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Calme</translation>
+    </message>
+    <message>
+        <source>focus</source>
+        <translation>concentration</translation>
     </message>
     <message>
         <source>idle</source>
@@ -13929,10 +14018,6 @@
         <translation>matériel</translation>
     </message>
     <message>
-        <source>Software Update</source>
-        <translation>Mise à jour de logiciels</translation>
-    </message>
-    <message>
         <source>update</source>
         <translation>mise à jour</translation>
     </message>
@@ -13949,10 +14034,6 @@
         <translation>bêta</translation>
     </message>
     <message>
-        <source>Recent</source>
-        <translation>Récents</translation>
-    </message>
-    <message>
         <source>Are you sure you want to restart your computer now?</source>
         <translation>Voulez-vous vraiment redémarrer votre ordinateur maintenant&#xa0;?</translation>
     </message>
@@ -13963,6 +14044,14 @@
     <message>
         <source>Are you sure you want to quit all applications and log out %1?</source>
         <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Best Result</source>
+        <translation>Meilleur résultat</translation>
+    </message>
+    <message>
+        <source>Recents</source>
+        <translation>Récents</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
@@ -16025,25 +16114,10 @@
     </message>
 </context>
 <context>
-    <name>Stages</name>
-    <message>
-        <source>Stage</source>
-        <translation>Stage</translation>
-    </message>
-    <message>
-        <source>1 window</source>
-        <translation>1 fenêtre</translation>
-    </message>
-    <message>
-        <source>%1 windows</source>
-        <translation>%1 fenêtres</translation>
-    </message>
-</context>
-<context>
     <name>StagesToggle</name>
     <message>
-        <source>Stages</source>
-        <translation>Stages</translation>
+        <source>Plateaus</source>
+        <translation>Plateaux</translation>
     </message>
     <message>
         <source>On</source>
