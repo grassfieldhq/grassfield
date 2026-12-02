@@ -86,7 +86,7 @@ add TimeOfDay
 add SoundEffects
 add Glide
 add DisplayScope
-add HeadingFont
+add HeadingFont singleton
 add Heading
 ```
 
