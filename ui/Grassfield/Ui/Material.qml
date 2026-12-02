@@ -218,13 +218,13 @@ Item {
     }
 
     ShaderEffect {
-        id: grain
+        id: grainEffect
         objectName: "mistGrain"
         visible: root.grainShown && root.width > 0 && root.height > 0
         anchors.fill: parent
         readonly property color grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
         readonly property real strength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
-        readonly property size itemSize: Qt.size(grain.width, grain.height)
+        readonly property size itemSize: Qt.size(grainEffect.width, grainEffect.height)
         readonly property point origin: root.windowOrigin
         readonly property real tile: Tokens.mistGrainTile
         readonly property real radius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
