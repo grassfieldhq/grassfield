@@ -21,6 +21,7 @@ ShellRoot {
     // The contract key -> the SettingsStore property that reads it (a dotted name goes into the wallpaper object).
     readonly property var readers: ({
             "appearance": "appearance",
+            "density": "density",
             "material.transparency": "transparency",
             "material.profile": "materialProfile",
             "accessibility.reduceTransparency": "reduceTransparency",
