@@ -451,7 +451,8 @@ Tests to update with their lot:
 Found when lot 1 merged the tokens (2026-12-02), updated in lot 1 with them:
 - Value pins of the vegetal grounds: `tests/unit/tst_visualaudit.qml` (window paper, chips, dark window text),
   `tests/unit/tst_previewviewer.qml` (the sidebar panel under the window), `compositor/tests/TitlebarLayoutTest.cpp` (the
-  plugin titlebar on the window paper), `tests/integration/portal_settings.sh` (the published dark accent).
+  plugin titlebar on the window paper), `tests/integration/portal_settings.sh` (the published dark accent),
+  `tests/unit/portal-settings/tst_portalvalues.cpp` (the published green of each appearance and the dark blue moved by D1a).
 - `tests/ci/gtk_themes.py`: the pinned thin-mark contrast of the light yellow and green accents (1.91 / 2.02, 2.33 / 2.46).
 - Two icon-mode tokens re-derived by their own rule for the new Mist tints (A2, `tests/unit/tst_iconmodes.qml`):
   `iconMode.tintedRampLowDark` 0.62 → 0.63 (the blue tint at 2.99:1 over the dark Mist) and `iconMode.tileDarkenPivot`
