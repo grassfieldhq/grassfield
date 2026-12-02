@@ -13,6 +13,7 @@ Text {
 
     readonly property int roleSize: role === "large" ? Tokens.typographyHeadingLarge : role === "small" ? Tokens.typographyHeadingSmall : Tokens.typographyHeading
 
+    textFormat: Text.PlainText
     color: Appearance.colors.text
     elide: Text.ElideRight
     maximumLineCount: 1
