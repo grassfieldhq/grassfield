@@ -6,7 +6,9 @@ docs/decisions/ADR-0067-command-palette.md. Today's Search is specified in docs/
 docs/specs/clipboard.md (ADR-0034). This file does not change them; it adds the next layers on top, and names each place where
 a slice must amend them.
 
-Model (owner, 2026-11-23): **macOS 27 Spotlight in structure and look, with Raycast's depth**, and further than Raycast where
+Re-scoped by ADR-0068 (2026-12-02; ADR-0067 "Re-scope under ADR-0068"): the structure is free and the look is Grassfield's (Mist overlay class, Inter headers, the lexicon of `docs/design-system.md` § 13); the scope, privacy and confinement below are unchanged. The model sentence that follows is kept as history.
+
+Model (owner, 2026-11-23, superseded in its look by ADR-0068): **macOS 27 Spotlight in structure and look, with Raycast's depth**, and further than Raycast where
 Grassfield owns the system (the focused app's menus through the global menu bridge, windows, Spaces, displays, Grassfield
 settings, system state). macOS 26 and 27 Spotlight already took several Raycast ideas: actions on results, quick keys, the
 clipboard history [A1][A2][A3]. The palette is **Search itself**, grown (ADR-0067 D-1), not a second launcher.

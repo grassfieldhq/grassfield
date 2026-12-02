@@ -1,5 +1,10 @@
 # Visual regression and contrast (gates F1, A2; master-prompt §11 item 3)
 
+> **Gate F1 is retired (ADR-0068, 2026-12-02).** Gate D1 replaces it: Grassfield is checked for its difference from macOS,
+> not its likeness (`docs/cahier-des-charges.md` § 11, `docs/testing/d1-protocol.md`). The regression runs, the baselines
+> and gate A2 below stay. The macOS reference captures and the F1 side-by-side are history: no new value is measured from
+> them, and `design/reference/` stays out of the tree.
+
 Scope: `tests/visual/`. Reference machine only, nested dev session only, never part of `just check`
 (it needs a GPU, the nested Hyprland and the installed fonts/apps of the reference machine).
 
@@ -113,6 +118,8 @@ failure, never a pass.
 
 ## Reference screenshots (F1, owner-provided)
 
+Historical since ADR-0068: kept to describe the captures the existing token sources were measured on.
+
 The owner captures macOS 27 on a real Mac and drops the files in `design/reference/` (git-ignored: never committed,
 never packaged, never used as an asset; measurement data only). Default appearance settings (accent, text size,
 "Reduce transparency" off), a plain wallpaper, no third-party menu bar items. Name files
@@ -165,7 +172,8 @@ not values.
 Baselines are owner-approved and agents never commit them.
 
 1. `just visual --update` on the reference machine.
-2. Owner reviews `.dev/visual/candidates/*.png` against `design/reference/` (side-by-side, F1).
+2. Owner reviews `.dev/visual/candidates/*.png` against the cahier des charges and `docs/design-system.md` (since
+   ADR-0068; before, side by side with `design/reference/` for F1).
 3. Owner copies the accepted files to `tests/visual/baselines/` and commits them.
 4. `just visual` must then pass; a legitimate design change repeats 1-3.
 

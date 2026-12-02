@@ -1,6 +1,8 @@
 # ADR-0003: Visual identity, fonts and reference-measurement method
 Status: Accepted (owner delegation D-5, 2026-10-23; status before acceptance: Proposed (applied provisionally)) · Date: 2026-10-17 · Decider: owner · Needs legal review before any public release (§14)
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): D5 parity, the reference-measurement method and gate F1, the traffic-light section, the font rationale "close to SF Pro", the Apple-name fontconfig aliases and the icon stroke justified by macOS symbols. Inter for text, Grassfield's own icons, no Apple asset and the wallpaper provenance stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 ## Context
 D5: near-identical macOS 27 layout, proportions, typography scale, spacing and motion, with a frosted,
 low-transparency material and a transparency slider; all assets Grassfield's own; no Apple assets ever.

@@ -1,5 +1,9 @@
 # F1 reference gaps: macOS 26 captures vs Grassfield tokens
 
+> **Historical (ADR-0068, 2026-12-02).** Gate F1 is retired and replaced by gate D1 (cahier des charges § 11). This file is
+> no longer a rule and no new value may be measured from it: token sources still point at its headings until each token
+> moves to a Grassfield source (cahier R-5.1.2), and its headings stay so those pointers keep resolving.
+
 Status: analysis only (2026-10-18). Nothing in Grassfield was changed. The numbers below are our own
 measurements, proportions and behaviour notes, taken from two privately held macOS 26 ("Tahoe") training guides. This file
 contains no image, crop or text from those guides. The guides, their extracted images and the per-image index

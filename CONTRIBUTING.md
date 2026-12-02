@@ -81,22 +81,23 @@ rewrite the history of a branch someone has already reviewed.
 
 ## Design rules
 
-These come from the specs (`docs/specs/ui.md`, ADR-0002, ADR-0003, ADR-0024, ADR-0039) and are partly enforced by `just check`.
+**Design rules.** They come from the cahier des charges (`docs/cahier-des-charges.md`), ADR-0068 and the design system
+(`docs/design-system.md`), and are partly enforced by `just check`. The working rules for people and agents are in
+[`CLAUDE.md`](CLAUDE.md).
+- **Familiar in habits, distinct in form.** Keep the macOS habits; make every form Grassfield's own. "As macOS does" is not
+  a reason. When a screen has no precedent here, follow the cahier and the design system.
+- **Tokens only**, each with a source that cites a Grassfield decision. `just check-literals` fails on a literal.
+- **Highland Mist** is the only translucent material. Blur is real (the compositor's effect or layer rules).
+- **No Apple assets, no Apple names** (`tests/ci/ui_names.py`, ADR-0003).
+- **Every visible string is translatable**; English is the source, French the first translation.
+- **Accessibility and motion**: Reduce Motion, Increase Contrast and Reduce Transparency honoured; contrast roles tested
+  (`just check-contrast`); colour gates D1a and A2.
+- **No new service, dependency, language or directory** without a need in the current work and, if it crosses modules,
+  an ADR.
 
-- **macOS coherence.** Layout, proportions, radii, states and motion follow macOS 27; the glass material follows the macOS 26
-  approach (per-surface translucency, adaptive tint, device-pixel rims). When a screen has no precedent here, ask how macOS does
-  it and copy that model. A pull request that invents a new interaction needs a reason the macOS model does not cover.
-- **Tokens only.** Radii, font sizes, opacities, scales, geometry, durations and colours come from `ui/tokens/tokens.json` through
-  `Grassfield.Ui`, never as literals in QML. `just check-literals` fails on a literal. Every token names its source.
-- **Blur is real.** Use the compositor's background effect or layer rules. Do not fake blur with a screenshot or an image.
-- **No Apple assets, no Apple names.** No Apple icon, font, wallpaper, sound or artwork, traced or copied, and no Apple trademark
-  in a user-visible string. `tests/ci/ui_names.py` checks the strings; ADR-0003 explains the line. Our own
-  icons are drawn for the project (`branding/LICENSES.md` lists the provenance of every asset).
-- **Every visible string is translatable** (`qsTr()` in QML, `tr()` in C++); English is the source, French the first translation.
-  After changing strings run `just i18n-update` and complete the French catalog.
-- **Accessibility and motion.** Honour Reduce Motion and Increase Contrast; contrast roles are tested (`just check-contrast`).
-- **No new service, dependency, language or directory** without a need in the current work and, if it crosses modules, an ADR. A
-  new dependency needs a maintainer's agreement before it enters the packaging.
+A pull request that touches the look cites the cahier's rules it applies ("R-4.2, R-5.4") and attaches its `just shot`
+captures in light and dark, at 1x and 1.25 (cahier R-0.3). No new macOS-parity work is accepted since ADR-0068: the work
+follows the lots of the cahier's § 12, one pull request per lot or per focused change.
 
 Some comments, specs and ADRs cite the maintainers' private working notes (a "master prompt", audits, a project log). They are
 history, not rules you must read: the decisions they led to are written in the ADRs and specs.

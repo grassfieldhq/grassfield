@@ -1,7 +1,27 @@
 # ADR-0067: The command palette (Search with actions, commands, scripts, links, text replacements and a local model)
-Status: Proposed · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
+Status: Proposed; re-scoped by ADR-0068 (lot 0, 2026-12-02: see "Re-scope under ADR-0068" before the Context) · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
 integrator (design, delegated answers below, merge after review) · Number: 0067 (the next free number on every ref on
 2026-11-23: `git log --all` names ADRs up to 0066 and none mentions 0067; `docs/decisions/` ends at ADR-0066)
+
+## Re-scope under ADR-0068 (lot 0, 2026-12-02)
+ADR-0068 abolishes the delegation rule "closest to macOS 27" and the design rule "macOS first" that this ADR applied. The
+cahier des charges (`docs/cahier-des-charges.md` § 6.6) takes this ADR up again:
+
+- **Superseded**: the model "Spotlight of macOS 27 in structure and look"; D-11's "macOS 27 first"; every reason below of the
+  form "as macOS 27" or "further from macOS 27" (DA-1, DA-2, alternative 1, the D-1 reasons); DA-7 (French wording from
+  Apple's French guides).
+- **Stays unchanged**: the feature scope (D-ext, D-net, Q-1, Q-2), the privacy and confinement rules (D-3 to D-8, DA-3 to
+  DA-11), the failure modes and the tests.
+- **The structure is free, the look is Grassfield's**: the Mist overlay class, group headers in Inter 13/600 (Fraunces is
+  never used in Search: it is a list), the search field radius 26, the Grassfield lexicon (`docs/design-system.md` § 12.8,
+  § 13; cahier R-4.8.5). The visual work is lot 5 (Search and the Apps panel).
+- **Decisions kept, with their new reasons**:
+  - D-1 / DA-1, one surface: one focus, lock and blur path, and one place to search (cahier P-1, coherence first), not the
+    macOS model.
+  - DA-2, Tab opens Actions: a keyboard habit worth keeping (cahier § 1, "recherche au clavier"); ⌘K stays the second key.
+  - D-11's UI names: Actions, Links, Scripts, Ask Local Model and Favorites stay. "Quick Keys" and "Text Replacements" are
+    checked against the lexicon in lot 5, and renamed there if they read as Apple's words; French follows the lexicon, not
+    Apple's French guides.
 
 ## Context
 The owner asked on 2026-11-23 for a command palette "as Raycast does, with all its features and further if possible", with the

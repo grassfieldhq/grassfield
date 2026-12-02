@@ -1,6 +1,8 @@
 # ADR-0015: Unified toolbar for Grassfield apps: the shared UI framework draws the window controls, the plugin steps aside per window
 Status: Accepted 2026-10-22 after the nested spike, with integrator decisions on Q4, step 3 and Q5 (see the end) · Date: 2026-10-20 · Decider: owner
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the look of the window controls (now the capsule, cahier R-4.1, lot 2). The architecture stays: the shared framework draws the controls, the plugin draws third-party titlebars. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 ## Context
 
 ### Need (F1 gap 9)

@@ -99,9 +99,10 @@ Every gate run can leave a dated report: `scripts/dev/gate-run.sh` and `just gat
 ## Contributing
 
 Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to build and try a change in the nested
-session, the checks to run (`just check`, `just test`), Conventional Commits, the design rules (macOS coherence, tokens only,
-no Apple assets or names), the extra review of the security modules, and the licensing of contributions. Please read the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+session, the checks to run (`just check`, `just test`), Conventional Commits, the design rules (the cahier des charges,
+[`docs/cahier-des-charges.md`](docs/cahier-des-charges.md): familiar in habits, distinct in form; tokens only; no Apple assets
+or names), the extra review of the security modules, and the licensing of contributions. The working rules for people and
+agents are in [`CLAUDE.md`](CLAUDE.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Security
 
