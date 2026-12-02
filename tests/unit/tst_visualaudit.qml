@@ -151,8 +151,8 @@ TestCase {
             const base = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons/" + n + ".svg"));
             const bar = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/" + n + ".svg"));
             verify(base.length > 0, n);
-            // The symbol set is drawn at stroke 2 (ADR-0003 as amended by ADR-0024 lot 3d), the bar copies at 2.4.
-            compare(bar, base.replace(/stroke-width="2"/g, 'stroke-width="2.4"'), n);
+            // The symbol set is drawn at the regular weight 1.75, the bar copies at the bold weight 2.25 (R-4.9.2, lot 4).
+            compare(bar, base.replace(/stroke-width="1\.75"/g, 'stroke-width="2.25"'), n);
         }
     }
 

@@ -275,8 +275,12 @@ volume-change. Gestures (sprout, fold, Overview) are silent. Sounds are optional
   two layers of Mist over a ground colour from section 2, a glyph drawn on Grassfield's grid. No glass refraction, no
   Apple artwork or symbol. The system apps first (`branding/icons/apps/`).
 - **Symbols**: a 24-unit grid, 1.75 stroke at 24 px (two weights: 1.75 regular, 2.25 bold), round caps and joins, optical
-  sizes 16 / 20 / 24. One drawing per symbol, reused everywhere (menu bar status, Dock, sidebars). `tests/ci/icon_strokes.py`
-  is re-derived on this scale in lot 4 (it pins weights from macOS today).
+  sizes 16 / 20 / 24. One drawing per symbol, reused everywhere (menu bar status, Dock, sidebars). Regular is the default:
+  the shared set `branding/icons/symbolic` (`Icon`), the icon theme's device symbols and the apps' toolbar symbols. Bold is
+  for the menu bar's status items only (`ui/Grassfield/Ui/icons-bar/`, `Icon.heavy`): each file is its regular twin with
+  only the weight changed. A weight is read in grid units (stroke width × 24 ÷ the side of the square viewBox): 1.75 is
+  1.17 px at 16 px and 1.46 px at 20 px; 2.25 is 1.5 px at 16 px. `tests/ci/icon_strokes.py` checks every set and fails on
+  a width off the scale or of the other weight, a stroked shape without a width, or caps or joins that are not round.
 - **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
 
 ---
