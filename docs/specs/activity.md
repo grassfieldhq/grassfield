@@ -1,8 +1,11 @@
 # Activity Monitor spec · apps-engineer (app), shell-engineer (projection, IPC, Dock tile) · owner brief 2026-10-28
 Decision record: `docs/decisions/ADR-0038-activity-monitor.md` (owner questions AQ1 to AQ7, decisions AD1 to AD31). Parity
 row by row: `docs/audits/activity-2026-10-28/parity.md`. Evidence of the kernel facts: `docs/audits/activity-2026-10-28/`
-(probes A0 to A10). The app is "Activity Monitor" / « Moniteur d'activité » (owner, AQ1; needs legal review); this spec says
-"the app". Internal names: `apps/activity`, `grassfield-activity`, `org.grassfield.Activity`.
+(probes A0 to A10). The app is "Activity" / « Activité » (the Grassfield lexicon, cahier des charges R-4.8.5 and
+`docs/design-system.md` section 13, lot 6 of ADR-0068; "Activity Monitor" / « Moniteur d'activité » before, owner AQ1); this
+spec says "the app". Its quit sheet's Force Quit button is **Stop** (« Arrêter »), and "This app can't stop itself."; the
+Keyboard page shows the bindings file's "Activity Monitor" as "Activity". Internal names, kept (R-4.8.3): `apps/activity`,
+`grassfield-activity`, `org.grassfield.Activity`, `forceQuit()` and the sheet's `force` button id.
 
 Status: step 0 (docs). Requirements are numbered AM1 to AM79, gates AM-P1 to AM-P4; each names the step that builds it
 (ADR-0038 "Delivery order", owner AQ7: macOS first). The owner's answers of 2026-10-28 are built in: AQ2 TCP only and
@@ -281,7 +284,7 @@ items (Settings does it); a background collector; any network access.
   or the Kernel row in the selection they are disabled, the tooltip saying "You can only quit your own processes." (no
   administrator path, AQ4). Otherwise the Stop button, View > Quit Process (Ctrl+Alt+Q) and the row's context menu open the
   sheet "Are you sure you want
-  to quit this process?" (several rows: "Are you sure you want to quit these %n processes?"), buttons Cancel, Force Quit,
+  to quit this process?" (several rows: "Are you sure you want to quit these %n processes?"), buttons Cancel, Stop (Force Quit before lot 6),
   Quit; Quit is the default (Return), Esc cancels. Step 2c: the Stop button and the action menu share one glass capsule
   of the toolbar (macOS 27); the action menu and the context menu hold Quit Process, Inspect Process (step 2d, AM57),
   Send Signal to Process… and Copy (Efficiency Mode at step 4); a right click selects the row under the pointer first; the

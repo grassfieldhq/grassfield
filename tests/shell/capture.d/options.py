@@ -277,7 +277,7 @@ r, _ = capture(["selection", "--save", "documents"], FAKE_SLURP="10,20 300x200")
 note = calls("notify-send")
 check(r.returncode == 0 and len(files(documents)) == 1 and name.fullmatch(files(documents)[0]) and len(files(desktop)) == count
       and calls("wl-copy") and note and note[0]["argv"][-2:] == ["Screenshot", "Saved to Documents and copied."]
-      and "default=Open in Preview" in note[0]["argv"],
+      and "default=Open in Viewer" in note[0]["argv"],
       "Save to Documents: xdg-user-dir's Documents, copied, the notice says so [%r]" % files(documents))
 r, _ = capture(["selection", "--save", "documents"], FAKE_SLURP="10,20 300x200", FAKE_DOCUMENTS=home)
 check(len(files(os.path.join(home, "Documents"))) == 1 and not any(f.endswith(".png") for f in os.listdir(home)),

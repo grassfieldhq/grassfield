@@ -226,7 +226,7 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         Platform.MenuItem {
-            text: qsTr("Get Info")
+            text: qsTr("Show Card")
             shortcut: "Ctrl+I"
             enabled: bar.selectionKeysHere && bar.tab !== null
             onTriggered: bar.tab.getInfo()
@@ -259,7 +259,7 @@ Platform.MenuBar {
             onTriggered: bar.tab.duplicateSelection()
         }
         Platform.MenuItem {
-            text: qsTr("Make Alias")
+            text: qsTr("Make Link")
             shortcut: "Ctrl+Meta+A"
             enabled: bar.selectionKeysHere && bar.count > 0 && bar.writable && !bar.inTrash && String(bar.folder.url).startsWith("file:")
             onTriggered: bar.app.makeAlias(bar.tab.selection(), bar.folder)

@@ -388,7 +388,7 @@ QVariantMap ProcessActions::forceQuit()
         return done();
     for (const Pending &p : m_pending) {
         if (p.self)
-            return failed(tr("This app can't force quit itself."));
+            return failed(tr("This app can't stop itself."));
     }
     if (const QString refused = devRefusal("force quit"); !refused.isEmpty())
         return failed(refused);

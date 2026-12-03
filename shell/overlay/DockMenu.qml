@@ -173,7 +173,7 @@ PopupMenu {
             else if (id === "endtask")
                 items.push({id: id, text: qsTr("End Task")});
             else
-                items.push({id: id, text: qsTr("Force Quit")});
+                items.push({id: id, text: qsTr("Stop")});
         }
         return items;
     }
@@ -327,7 +327,7 @@ PopupMenu {
                 Popups.close();
                 return;
             }
-            Popups.confirm(qsTranslate("DockMenu", "Force quit “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this application will be lost."), qsTranslate("DockMenu", "Force Quit"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
+            Popups.confirm(qsTranslate("DockMenu", "Stop “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this application will be lost."), qsTranslate("DockMenu", "Stop"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
             return;
         }
         Popups.close();

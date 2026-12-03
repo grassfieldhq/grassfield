@@ -61,7 +61,7 @@ PopupMenu {
             separator: true
         }, {
             id: "getInfo",
-            text: qsTr("Get Info"),
+            text: qsTr("Show Card"),
             shortcut: showKeyHints ? "Ctrl+I" : ""
         }, {
             id: "rename",
@@ -79,7 +79,7 @@ PopupMenu {
             shortcut: showKeyHints ? "Ctrl+D" : ""
         }, {
             id: "alias",
-            text: qsTr("Make Alias")
+            text: qsTr("Make Link")
         }, {
             id: "quickLook",
             text: several ? qsTr("Glance at %1 Items").arg(count) : qsTr("Glance at “%1”"),
@@ -117,7 +117,7 @@ PopupMenu {
         }
         items.push({
             id: "getInfo",
-            text: qsTr("Get Info"),
+            text: qsTr("Show Card"),
             shortcut: showKeyHints ? "Ctrl+I" : ""
         }, {
             id: "wallpaper",
@@ -139,10 +139,10 @@ PopupMenu {
             separator: true
         }, {
             id: "cleanUp",
-            text: qsTr("Clean Up")
+            text: qsTr("Align")
         }, {
             id: "cleanUpByMenu",
-            text: qsTr("Clean Up By"),
+            text: qsTr("Align By"),
             submenu: [
                 {
                     id: "cleanUpBy:name",

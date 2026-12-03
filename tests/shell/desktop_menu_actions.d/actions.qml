@@ -4,9 +4,9 @@ import Quickshell
 import Quickshell.Io
 import qs.desktop
 
-// The desktop menu's file actions on a real DesktopFiles (macOS names): Duplicate ("Notes copy.txt"), Make Alias
-// ("Notes.txt alias", a link to the item), Compress (one item: "Notes.txt.zip"; several: "Archive.zip" holding them),
-// the metadata Clean Up By orders with (stat), and Paste Item: a cut file is moved onto the desktop, then the cut is
+// The desktop menu's file actions on a real DesktopFiles: Duplicate ("Notes copy.txt"), Make Link ("Notes.txt link", a
+// symbolic link to the item; the lexicon's word, cahier R-4.8.5), Compress (one item: "Notes.txt.zip"; several:
+// "Archive.zip" holding them), the metadata Align By orders with (stat), and Paste Item: a cut file is moved onto the desktop, then the cut is
 // forgotten and the clipboard emptied (wl-copy --clear, recorded by a stand-in) only while it still holds that cut's
 // list (stand-in wl-paste: "SAME"; the two earlier cuts expect another list and clear nothing); a copied one is copied; a cut never
 // replaces a hidden file of the same name; two cuts of one name in a row both land; "p/q/.." and "p/q/../q" are refused. Printed:
@@ -28,7 +28,7 @@ ShellRoot {
     Process {
         id: check
         // One line per fact the actions must have produced, read back from the file system.
-        command: ["sh", "-c", 'cd "$1" || exit 1; cat "Notes copy.txt"; readlink "Notes.txt alias"; [ -d "Docs copy" ] && echo dir-copied; bsdtar -tf "Notes.txt.zip"; bsdtar -tf "Archive.zip" | sort; cat Moved.txt; [ -e "$2/Moved.txt" ] || echo source-gone; cat Kept.txt; [ -e "$2/Kept.txt" ] && echo source-kept; printf "secret=%s\\n" "$(cat .secret)"; [ -e "$2/.secret" ] && echo secret-source-kept; printf "dups=%s\\n" "$(cat Dup*.txt | sort | tr "\\n" ,)"; [ -d "$2/p/q" ] && [ ! -e p ] && [ ! -e q ] && echo dotdot-refused; [ "$(grep -cx -- --clear "$3")" = 1 ] && echo clipboard-cleared-once', "sh", root.dir, root.outside, root.wlCopyLog]
+        command: ["sh", "-c", 'cd "$1" || exit 1; cat "Notes copy.txt"; readlink "Notes.txt link"; [ -d "Docs copy" ] && echo dir-copied; bsdtar -tf "Notes.txt.zip"; bsdtar -tf "Archive.zip" | sort; cat Moved.txt; [ -e "$2/Moved.txt" ] || echo source-gone; cat Kept.txt; [ -e "$2/Kept.txt" ] && echo source-kept; printf "secret=%s\\n" "$(cat .secret)"; [ -e "$2/.secret" ] && echo secret-source-kept; printf "dups=%s\\n" "$(cat Dup*.txt | sort | tr "\\n" ,)"; [ -d "$2/p/q" ] && [ ! -e p ] && [ ! -e q ] && echo dotdot-refused; [ "$(grep -cx -- --clear "$3")" = 1 ] && echo clipboard-cleared-once', "sh", root.dir, root.outside, root.wlCopyLog]
         stdout: StdioCollector {
             onStreamFinished: root.verify(text)
         }

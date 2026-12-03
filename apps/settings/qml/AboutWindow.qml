@@ -43,7 +43,7 @@ Window {
         console.info("grassfield-settings: About This Computer shown (" + how + ")");
     }
 
-    title: qsTr("About This Computer")
+    title: qsTr("About Grassfield")
     width: Tokens.settingsAboutWindowWidth
     height: root.fixedHeight
     minimumWidth: Tokens.settingsAboutWindowWidth

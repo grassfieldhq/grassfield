@@ -166,8 +166,8 @@ ScrollPage {
 
         Button {
             push: true
-            text: root.systemAction === "update" ? qsTr("Update All…") : qsTr("Software Update…")
-            Accessible.description: qsTr("Opens Software Update in Settings, which updates the whole system.")
+            text: root.systemAction === "update" ? qsTr("Update All…") : qsTr("Updates…")
+            Accessible.description: qsTr("Opens Updates in Settings, which updates the whole system.")
             onClicked: root.softwareUpdateRequested()
         }
     }
@@ -175,7 +175,7 @@ ScrollPage {
     Text {
         width: Math.min(root.contentWidth, Tokens.storeTextMaxWidth)
         textFormat: Text.PlainText
-        text: qsTr("Apps from the repositories update with the whole system, in Software Update (Settings > General).")
+        text: qsTr("Apps from the repositories update with the whole system, in Settings > General > Updates.")
         wrapMode: Text.Wrap
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily

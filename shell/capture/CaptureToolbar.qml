@@ -239,7 +239,7 @@ Variants {
             desktop: qsTr("Desktop"),
             documents: qsTr("Documents"),
             clipboard: qsTr("Clipboard"),
-            preview: qsTr("Preview"),
+            preview: qsTr("Viewer"),
             timer: qsTr("Timer"),
             none: qsTr("None"),
             three: qsTr("3 Seconds"),
@@ -254,7 +254,7 @@ Variants {
             rememberSelection: qsTr("Remember Last Selection"),
             showPointer: qsTr("Show Mouse Pointer"),
             hideDesktopIcons: qsTr("Hide Desktop Icons"),
-            doNotDisturb: qsTr("Do Not Disturb"),
+            doNotDisturb: qsTr("Quiet"),
             previousArea: qsTr("Capture Previous Area")
         }) : []
         readonly property var modeNames: ({

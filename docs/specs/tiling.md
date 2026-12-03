@@ -497,8 +497,8 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 - **TL32** Desktop & Dock > Windows, in this order: "Drag windows to left or right edge of screen to tile"
   (`windows.tilingEdges`, on), "Drag windows to menu bar to fill screen" (`windows.tilingMenuBar`, on), "Hold Alt key
   while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Tiled windows have margins" (`windows.tilingMargins`,
-  on), then the switches of the features taken with the T3 names: "Show layouts when hovering over the green button"
-  (`windows.tilingLayouts`, on), "Suggest windows to fill the rest of a layout" (`windows.tilingSuggestions`, on), "Bring
+  on), then the switches of the features taken with the T3 names: "Show layouts when hovering over the zoom button" (the
+  capsule's zoom; "the green button" before lot 6) (`windows.tilingLayouts`, on), "Suggest windows to fill the rest of a layout" (`windows.tilingSuggestions`, on), "Bring
   tile groups forward together" (`windows.tilingGroups`, on). "Window title bar double-click action" gains Fill (the default
   since ADR-0036 D78, TL35)
   (`windows.titlebarDoubleClick` = `fill`). Each key is pushed with `config(...)` once the plugin advertises its feature;

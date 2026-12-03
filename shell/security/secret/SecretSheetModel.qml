@@ -80,7 +80,7 @@ QtObject {
     readonly property bool asksName: server && nameMode !== "none"
     readonly property bool nameReadOnly: nameMode === "fixed"
     property string loginName: ""
-    readonly property string keyringNotice: server && request.login.remember !== "none" && request.login.keyring === "unprotected" ? qsTr("Your keyring has no password: a password remembered here is stored unencrypted on this computer.") : ""
+    readonly property string keyringNotice: server && request.login.remember !== "none" && request.login.keyring === "unprotected" ? qsTr("Your vault has no password: a password remembered here is stored unencrypted on this computer.") : ""
 
     // The network of an nm request: its SSID (plain, a field of the title's sentence), its security, and for WPA2 Enterprise
     // the connection's username, shown read-only: NetworkManager keeps only secrets from an agent's reply, so a name typed
@@ -217,7 +217,7 @@ QtObject {
             return n !== "" ? n : qsTr("Unidentified program");
         }
         if (role === "keyring")
-            return qsTr("Keyring");
+            return qsTr("Vault");
         if (role === "gnupg")
             return qsTr("GnuPG");
         if (role === "ssh")

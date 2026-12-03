@@ -245,7 +245,7 @@ TEST(ProcessActions, TheAppItself)
     t.actions.setSelection({own(getpid(), "Activity Monitor")});
     QVariantMap sheet = t.actions.prepare(QStringLiteral("quit"));
     EXPECT_TRUE(sheet.value(QStringLiteral("self")).toBool());
-    EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(), "This app can't force quit itself.");
+    EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(), "This app can't stop itself.");
     EXPECT_EQ(close.count(), 0);
     EXPECT_TRUE(t.actions.quit().value(QStringLiteral("done")).toBool());
     EXPECT_EQ(close.count(), 1);

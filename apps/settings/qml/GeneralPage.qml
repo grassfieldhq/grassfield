@@ -28,7 +28,7 @@ SettingsPage {
             onClicked: root.open("about")
         }
         NavigationRow {
-            text: qsTr("Software Update")
+            text: qsTr("Updates")
             glyph: "gear"
             badge: root.updateCount
             onClicked: root.open("software-update")

@@ -42,7 +42,7 @@ Window {
     }
     readonly property string customizeReason: root.info.isDir ? root.app.folderStyleUnavailable([root.info.url]) : "x"
 
-    title: qsTr("%1 Info").arg(DisplayName.text(root.info.name))
+    title: qsTr("%1 Card").arg(DisplayName.text(root.info.name))
     width: Tokens.filesInfoWindowWidth
     height: Tokens.filesInfoWindowHeight
     minimumWidth: Tokens.filesInfoWindowWidth

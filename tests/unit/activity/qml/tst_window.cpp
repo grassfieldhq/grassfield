@@ -610,7 +610,7 @@ TEST(ActivityActions, QuitAndForceQuitAWindowlessChild)
     select(w, b);
     QTest::keyClick(w.win, Qt::Key_Q, Qt::ControlModifier | Qt::AltModifier);
     ASSERT_TRUE(becomes([&] { return sheet->isVisible(); }, true));
-    QQuickItem *force = button(sheet, QStringLiteral("Force Quit"));
+    QQuickItem *force = button(sheet, QStringLiteral("Stop"));
     ASSERT_NE(force, nullptr);
     settledClick(w.win, [&] { return centre(force); });
     EXPECT_EQ(ending(b), SIGKILL);
@@ -632,7 +632,7 @@ TEST(ActivityActions, AProcessThatEndsMeanwhileIsSilent)
     ASSERT_TRUE(becomes([&] { return sheet->isVisible(); }, true));
     kill(c, SIGKILL);
     ASSERT_EQ(ending(c), SIGKILL);
-    QQuickItem *force = button(sheet, QStringLiteral("Force Quit"));
+    QQuickItem *force = button(sheet, QStringLiteral("Stop"));
     ASSERT_NE(force, nullptr);
     settledClick(w.win, [&] { return centre(force); });
     EXPECT_FALSE(sheet->isVisible());

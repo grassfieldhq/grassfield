@@ -636,6 +636,18 @@ Lot 6 (2026-12-02):
   `tst_radiusroles`, `tests/security/lock_palette.py` (new allowed members and rules, 14 new mutants),
   `test_contrast_tokens.py` (the lock as Mist, a "scrim" backdrop for the saver and the greeter), the wiring scripts,
   `contrast-roles.json`, `contrast-regions.json` (computed, not measured), the provenance ratchet.
+- The lexicon (2026-12-03; R-4.8.1, R-4.8.5; section 13) in the strings and the French catalog: Show Card / Afficher la
+  fiche ("%1 Card" / « Fiche de %1 »), Make Link / Créer un lien, Stop an App… and Stop / Arrêter une app…, Arrêter,
+  About Grassfield, Recents, Quiet / Silence, Calm / Calme, The Feed / Le Fil, Vault / Coffre (the secret sheets: R12
+  review pending), Activity / Activité, Viewer / Visionneuse, Align / Aligner, Updates / Mises à jour, Mist effects /
+  Effets de Brume, « Regard » for Glance, « Mettre à la corbeille », "the zoom button". Former names stay lower-case
+  keywords. `tests/ci/ui_names.py` gains the lexicon's Apple words (English and French, case-sensitive names);
+  `docs/specs/i18n.md` holds the table. Updated with what they pinned: `tst_settingsnotifications`, `tst_settingsmain`,
+  `tst_settingssoftwareupdate`, `tst_settingsappearance`, `tst_settingsmenubar`, `tst_settingslanguage`,
+  `tst_settingsdesktop`, `tst_settingsstore`, `tst_activitymain`, `tst_printsheet`, `tst_storetext`, `tst_storemain`,
+  `tst_storeoperations`, `tst_desktopicons`, `tst_capturemodel`, `desktop_menu_actions`, `entry_names`, `capture.d`,
+  `secret_sheets.d`, `tst_secretsheetmodel`, the gtests `tst_fileops`, `tst_actions`, `tst_window`, `mark_places`,
+  `capture-suite.sh`, `contrast-regions.json`.
 - The glass retired (2026-12-03): `Material.glassClass`, the class-less glass (its one tint frosted by Increase Contrast,
   the specular rims, the dark edge), `Appearance.glassAlpha()` and `frosted()`, `GlassTint.targetAlpha()` and `alpha()`;
   tokens `glass.menu`, `glass.contrastFrost`, `material.highlightOpacity`, `material.highlightOpacityLight`,
@@ -647,7 +659,10 @@ Lot 6 (2026-12-02):
   would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
   the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (never built:
   needs the greeter's D-Bus and an ADR); the SDDM greeter and the screen saver keep the old scrim and Inter clock; the
-  lexicon pass over the rest of the tree. Not verified: anything on a
+  words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity
+  Monitor" (shown through `Bindings.uiName`; Omarchy's keybinding list shows the file's words), the install script and
+  `grassfield-store-run` say "Software Update" (R12 review), past release notes keep their words, and some specs'
+  requirement text still names the old terms under a lexicon note. Not verified: anything on a
   compositor or hardware, the nested scenarios, P3, Orca, `just shot`.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the

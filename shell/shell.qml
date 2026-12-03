@@ -473,13 +473,13 @@ ShellRoot {
             const open = () => SettingsApp.openSection("software-update");
             const name = SoftwareUpdate.releaseName(version, installed);
             if (kind === "blocking")
-                Notifications.postInternalAction(qsTr("Updates are stopped"), qsTr("Grassfield's update repository cannot be used, and this stops every system update. Open Software Update to turn Grassfield updates off."), open);
+                Notifications.postInternalAction(qsTr("Updates are stopped"), qsTr("Grassfield's update repository cannot be used, and this stops every system update. Open Updates to turn Grassfield updates off."), open);
             else if (kind === "grassfield")
-                Notifications.postInternalAction(qsTr("Grassfield %1 is available").arg(name), qsTr("See what's new in Software Update."), open);
+                Notifications.postInternalAction(qsTr("Grassfield %1 is available").arg(name), qsTr("See what's new in Updates."), open);
             else if (kind === "security")   // ADR-0050: a Grassfield release its descriptor marks as a security release
-                Notifications.postInternalAction(qsTr("Important security update"), qsTr("Grassfield %1 includes important security fixes. Install it in Software Update.").arg(name), open);
+                Notifications.postInternalAction(qsTr("Important security update"), qsTr("Grassfield %1 includes important security fixes. Install it in Updates.").arg(name), open);
             else if (kind === "omarchy")
-                Notifications.postInternalAction(qsTr("Omarchy %1 is available").arg(name), qsTr("Update Now in Software Update installs it."), open);
+                Notifications.postInternalAction(qsTr("Omarchy %1 is available").arg(name), qsTr("Update Now in Updates installs it."), open);
             else if (kind === "toolkit")   // ADR-0041 step 2b (U31): no package name in the sentence (the service logs them)
                 Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Some updates finish when you log out. Log out and back in to use them."), open);
         }
@@ -499,16 +499,16 @@ ShellRoot {
             const notices = {
                 "restart": [qsTr("Restart to finish updating"), qsTr("The updates are installed. Restart when you're ready.")],
                 "logout": [qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Log out and back in to use the new version.")],
-                "migrations": [qsTr("Some of Omarchy's last steps need its terminal"), qsTr("The updates are installed. Open Software Update to finish them.")],
-                "aur": [qsTr("Updates installed"), qsTr("Apps from the AUR are updated in Omarchy's terminal. Open Software Update to update them.")],
+                "migrations": [qsTr("Some of Omarchy's last steps need its terminal"), qsTr("The updates are installed. Open Updates to finish them.")],
+                "aur": [qsTr("Updates installed"), qsTr("Apps from the AUR are updated in Omarchy's terminal. Open Updates to update them.")],
                 "installed": [qsTr("Updates installed"), qsTr("This computer is up to date.")],
-                "bootimage": [qsTr("Don't restart this computer yet"), qsTr("The update could not prepare the computer's startup files. Open Software Update for details.")],
+                "bootimage": [qsTr("Don't restart this computer yet"), qsTr("The update could not prepare the computer's startup files. Open Updates for details.")],
                 "incompatible": [qsTr("This update needs a newer version of Grassfield"), SoftwareUpdate.holdWaitOver()
-                    ? qsTr("It's taking longer than expected. Open Software Update to allow system updates Grassfield hasn't tested.")
-                    : qsTr("A compatible Grassfield update is expected soon. Software Update tells you when it's ready.")],
-                "terminal": [qsTr("This update needs Omarchy's terminal"), qsTr("Open Software Update to continue it in Omarchy's terminal.")],
-                "stopped": [qsTr("The update stopped before it finished"), qsTr("Open Software Update to try again.")],
-                "failed": [qsTr("The update could not be installed"), qsTr("Open Software Update to see why.")]
+                    ? qsTr("It's taking longer than expected. Open Updates to allow system updates Grassfield hasn't tested.")
+                    : qsTr("A compatible Grassfield update is expected soon. You'll be told when it's ready.")],
+                "terminal": [qsTr("This update needs Omarchy's terminal"), qsTr("Open Updates to continue it in Omarchy's terminal.")],
+                "stopped": [qsTr("The update stopped before it finished"), qsTr("Open Updates to try again.")],
+                "failed": [qsTr("The update could not be installed"), qsTr("Open Updates to see why.")]
             };
             const notice = notices[kind];
             if (notice && !(finishing && settings))

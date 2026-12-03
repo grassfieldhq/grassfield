@@ -62,7 +62,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),
-banners, history (ADR-0004), Notifications panel, DND. Non-goals: notification sounds beyond one
+banners, history (ADR-0004), the Feed, Quiet (DND). Non-goals: notification sounds beyond one
 Grassfield sound (later), cross-device sync.
 
 ## Functional requirements
@@ -268,7 +268,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   O_NOFOLLOW|O_NONBLOCK; a child process gets the environment unchanged; 24 lookups next to a 99k-file user theme in
   about 0.2 s). Every Image with a dynamic source loads asynchronously: the Dock (applications, minimized windows, folder,
   trash and Apps tiles), Launchpad cells, the Apps prewarm list, desktop icons and thumbnails, folder stacks (type icons
-  and previews) and their popup, Search rows, the Switcher, the Overview, Stages, Force Quit, About and the polkit sheet.
+  and previews) and their popup, Search rows, the Switcher, the Overview, Plateaus, Stop an App, About and the polkit sheet.
   Anything else shows the generic notification icon (macOS: a notification shows its app's icon, never a file the sender
   names). Tests: `tst_notifhistory` (`test_safeIconName`, `test_keptAppIconAndHistoryLoad`), `tst_notifprefs`
   (`test_safeIconNameIsTheHiddenPreviewRule`), `notif_image_files` (traversal names to a FIFO and to a regular file, the

@@ -618,7 +618,7 @@ function groupTitle(group) {
 // Software Update's last check says. `u`: StoreBackend::updates.
 function updatesStatus(u) {
     if (!u)
-        return qsTr("Software Update has not checked for updates yet.");
+        return qsTr("Grassfield has not checked for updates yet.");
     if (u.running)
         return qsTr("Update in progress");
     if (u.checking)
@@ -638,12 +638,12 @@ function updatesStatus(u) {
     case "failed":
         return u.error === "offline" ? qsTr("Updates could not be checked: you're offline.") : qsTr("Updates could not be checked.");
     case "blocking":
-        return qsTr("System updates are blocked. Software Update in Settings says why.");
+        return qsTr("System updates are blocked. Open Updates in Settings to see why.");
     case "not-set-up":
     case "repair":
-        return qsTr("Software Update is not set up. Settings can set it up.");
+        return qsTr("Grassfield updates are not set up. Open Updates in Settings to set them up.");
     }
-    return u.askFailed ? qsTr("Software Update couldn't check for updates. Open it to check.") : qsTr("Software Update has not checked for updates yet.");
+    return u.askFailed ? qsTr("Grassfield couldn't check for updates. Open Updates in Settings to check.") : qsTr("Grassfield has not checked for updates yet.");
 }
 
 // What the system part of Updates offers (SR24, SD32): "update" (Update All… opens Software Update, which updates the whole

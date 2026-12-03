@@ -36,7 +36,7 @@ Window {
         return room < Math.min(titleText.implicitWidth, Tokens.activityToolbarTitleMinWidth);
     }
 
-    title: qsTr("Activity Monitor")
+    title: qsTr("Activity")
     width: root.backend.savedWidth > 0 ? root.backend.savedWidth : Tokens.activityWindowWidth
     height: root.backend.savedHeight > 0 ? root.backend.savedHeight : Tokens.activityWindowHeight
     minimumWidth: Tokens.activityWindowMinWidth

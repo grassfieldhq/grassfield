@@ -30,7 +30,7 @@ Sheet {
     readonly property var actions: [
         {id: "none", text: qsTr("None")},
         {id: "overview", text: qsTr("Overview")},
-        {id: "notifications", text: qsTr("Notifications")},
+        {id: "notifications", text: qsTr("The Feed")},
         {id: "apps", text: qsTr("Apps")},
         {id: "lock", text: qsTr("Lock Screen")}
     ]

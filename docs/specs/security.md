@@ -435,8 +435,8 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   and does not start the fail-safe.
 - Sleep inhibitor and `PrepareForSleep` watcher (`SleepInhibitor.qml`): never given up. An exit within 2 s of the start
   counts as a failure; after 5 in a row the module is "degraded": the user gets a notice in Notifications ("The screen
-  may not lock before sleep", with the lock shortcut; Do Not Disturb silences its banner, the entry stays in the
-  Notification Center), the journal says why, and the child is retried every 60 s instead of every 5 s. A run of 2 s
+  may not lock before sleep", with the lock shortcut; Quiet silences its banner, the entry stays in the
+  Feed), the journal says why, and the child is retried every 60 s instead of every 5 s. A run of 2 s
   resets the count and withdraws the notice. Whether a run lasted 2 s is timed by a Timer (`inhibitorHealthy`,
   `watcherHealthy`: a monotonic clock), never by `Date.now()` (review of 2dfd992: a wall-clock step forward made an early
   exit look long and hid the failure); a child that never started counts as a failure. A run counts only with progress

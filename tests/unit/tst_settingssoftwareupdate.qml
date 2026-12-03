@@ -218,10 +218,10 @@ TestCase {
         verify(t.backend.watched.indexOf(testCase.stateFile) >= 0, "the file is watched");
         verify(t.backend.watched.indexOf("/etc/pacman.d/grassfield.conf") >= 0, "and the channel's file");
         const general = createTemporaryObject(generalComp, testCase, {updateCount: t.updates.count});
-        const nav = shown(general, i => i.text === "Software Update" && i.badge !== undefined);
+        const nav = shown(general, i => i.text === "Updates" && i.badge !== undefined);
         verify(nav);
         compare(nav.badge, 2);
-        compare(nav.Accessible.name, "Software Update, 2 updates");
+        compare(nav.Accessible.name, "Updates, 2 updates");
         const badge = shown(nav, i => i.count === 2 && i.spoken !== undefined);
         verify(badge, "the red count is drawn");
         // The shell writes a new answer: the badge follows.
@@ -286,7 +286,7 @@ TestCase {
         t.backend.finished("update.run", false, "");
         compare([t.page.view.kind, t.page.view.message], ["failed", "the checker could not run"]);
         compare(t.updates.count, 2, "what was found stays");
-        verify(row(t.page, "Software Update could not check for updates"));
+        verify(row(t.page, "Grassfield could not check for updates"));
     }
 
     // U21: the releases, the notes, Omarchy's, the other updates and Update Now with its exact command (U11).
@@ -793,14 +793,14 @@ restart kernel
         for (const age of [0, 3 * day, 7 * day - 60000]) {
             const soon = make(Object.assign(available(), {holdRefusedAt: Date.now() - age}), {runner: true, hold: "held", files: files});
             compare(row(soon.page, "This update needs a newer version of Grassfield, which isn't available yet.").subtitle,
-                "A compatible Grassfield update is expected soon. Software Update tells you when it's ready.");
+                "A compatible Grassfield update is expected soon. You'll be told when it's ready.");
             const only = [];
             find(soon.page, i => { if (i.visible && i.text === "Allow…" && i.push === true && only.indexOf(i) < 0) only.push(i); return false; });
             compare(only.length, 1, "within 7 days only the hold row offers Allow…");
         }
         // No record at all: not over either.
         compare(row(make(available(), {runner: true, hold: "held", files: files}).page, "This update needs a newer version of Grassfield, which isn't available yet.").subtitle,
-            "A compatible Grassfield update is expected soon. Software Update tells you when it's ready.");
+            "A compatible Grassfield update is expected soon. You'll be told when it's ready.");
         // From the 7th day on: Allow… comes forward.
         const held = make(Object.assign(available(), {holdRefusedAt: Date.now() - 7 * day - 60000}), {runner: true, hold: "held", files: files});
         const r = row(held.page, "This update needs a newer version of Grassfield, which isn't available yet.");
@@ -814,7 +814,7 @@ restart kernel
         // Not held (allowed, no hold installed): the sentence alone.
         for (const h of ["allowed", "none", "allowed-moved"]) {
             const t = make(Object.assign(available(), {holdRefusedAt: Date.now() - 30 * day}), {runner: true, hold: h, files: files});
-            compare(row(t.page, "This update needs a newer version of Grassfield, which isn't available yet.").subtitle, "Software Update checks again later and tells you when it's ready.");
+            compare(row(t.page, "This update needs a newer version of Grassfield, which isn't available yet.").subtitle, "Grassfield checks again later and tells you when it's ready.");
         }
     }
 
@@ -828,7 +828,7 @@ restart kernel
             ["space", "This computer needs 10 GB of free space to update.", ""],
             ["power", "Connect this computer to power to update.", ""],
             ["busy", "Another update is running.", ""],
-            ["denied", "Software Update was not allowed to update this computer.", ""]
+            ["denied", "Updating this computer was not allowed.", ""]
         ];
         for (const c of cases) {
             const files = {};

@@ -361,11 +361,12 @@ function copyName(name, existing, isDir) {
     return candidate;
 }
 
-// Name of an alias (macOS: "Report.pdf alias", then "Report.pdf alias 2").
+// Name of a link Make Link makes (the lexicon's Lien / Link, cahier R-4.8.5): "Report.pdf link", then "Report.pdf link 2".
+// The function keeps its name (R-4.8.3).
 function aliasName(name, existing) {
-    let candidate = name + " alias";
+    let candidate = name + " link";
     for (let i = 2; existing.indexOf(candidate) >= 0 && i < 10000; i++)
-        candidate = name + " alias " + i;
+        candidate = name + " link " + i;
     return candidate;
 }
 

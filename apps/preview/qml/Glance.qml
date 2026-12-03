@@ -311,7 +311,7 @@ Window {
             height: Tokens.previewGlanceOpenButtonHeight
             capsule: true
             visible: win.fileCount > 0
-            text: qsTr("Open with Preview")
+            text: qsTr("Open with Viewer")
             // Space closes the Glance, never presses this button.
             activeFocusOnTab: false
             onClicked: win.openInPreview()

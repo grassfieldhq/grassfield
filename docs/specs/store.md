@@ -1,4 +1,10 @@
 # Store spec · apps-engineer (app), platform-engineer (sources, install path) · owner brief 2026-10-27
+Words (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/design-system.md` section 13): Settings' Software Update is
+**Updates** (« Mises à jour »; Settings > General > Updates). The Store's sentences name it so ("Open Updates", "Updates…",
+"Open Updates in Settings to see why.", "…in Settings > General > Updates, then try again."), and the checker is Grassfield
+("Grassfield has not checked for updates yet."). The quoted English below gives the sentences as they read before lot 6 where
+it still says Software Update; `apps/store/qml/` and the catalog hold the current text. Kept identifiers (R-4.8.3):
+`openSoftwareUpdate`, `softwareUpdateRequested`, `software-update.json`, the Settings section id `software-update`.
 Status: step 0 (this spec, ADR-0037 and the parity matrix), revised after the first opus review (FAIL, 3 MAJOR). Step 1
 (the read-only backend) is merged; step 2 (the UI, read only: SR1 to SR13 shown, buttons disabled, Installed, the Updates
 list, the settings window without its switches; ADR-0037 SD6 to SD10) is built and measured
@@ -158,8 +164,8 @@ Get, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
     database (S27); or a file of the plan the mirror no
     longer has, every file asked with a HEAD at once before anything downloads, AUR installs included), a
     plan that upgrades an installed package, or an unresolvable plan → "Update your system first" (« Mettez d'abord le
-    système à jour »): "Your system needs to be updated before you can install apps. Software Update brings it up to date;
-    then get the app again." with "Update Now…". An install pacman ended because the mirror answered 404, 410 or too
+    système à jour »): "Your system needs to be updated before you can install apps. Update it in Settings > General >
+    Updates, then get the app again." with "Update Now…". An install pacman ended because the mirror answered 404, 410 or too
     much for a package or its `.sig` ends the same way: "Your system needs to be updated before you can install apps."
     (« Votre système doit être mis à jour avant que vous puissiez installer des apps. ») with "Update Now…" in the notice
     and on the app's page, no "Try Again" and no "Details…". The mirror's and pacman's words go to the log only; the
@@ -256,16 +262,16 @@ Installed (step 2 read-only, step 3 actions)
 Updates (step 4; ADR-0037 d, owner ST8)
 - SR24. From ADR-0033's result (`software-update.json`, watched): the installed apps with an update, each marked "Updates
   with the system" (« Mise à jour avec le système »), then "N other system packages", the Grassfield and Omarchy releases as
-  Software Update names them, and "Update All…" (« Tout mettre à jour… »), which opens Software Update (Settings > General),
-  where Update Now updates the whole system with its password and its progress (SD32); "Software Update…" (« Mise à jour de
-  logiciels… ») instead when only it can act (updates blocked, not set up). "Check Now" (« Vérifier maintenant ») asks the
+  Software Update names them, and "Update All…" (« Tout mettre à jour… »), which opens Updates (Settings > General),
+  where Update Now updates the whole system with its password and its progress (SD32); "Updates…" (« Mises à jour… »)
+  instead when only it can act (updates blocked, not set up). "Check Now" (« Vérifier maintenant ») asks the
   shell to check (`qs ipc … update check user`, ADR-0033 d.7), reads `pacman -Qu` and checks Flathub; the page checks
   likewise when it opens, unless a check finished less than a minute ago, and follows Omarchy's update lock every 2 s while
   shown. States, first that applies: "Update in progress" (the lock held by another program, or the checker says so),
   "Checking for updates…", "The last system update did not finish." when `pacman -Qu` lists packages not "[ignored]" while no
   update runs (S12; with what it means and Update All…), then the checker's own (up to date with the last check time,
-  available, failed, blocking, not set up), or "Software Update couldn't check for updates. Open it to check." when the shell
-  did not answer.
+  available, failed, blocking, not set up), or "Grassfield couldn't check for updates. Open Updates in Settings to check." when
+  the shell did not answer.
   Flatpaks (Flathub on) form their own group, "Flatpak Apps" (« Apps Flatpak »): Flathub's updates of the user's
   installation (`flatpak remote-ls --user --updates`, S31; another remote's are the user's own), checked when the Store
   opens, on "Check Now", when the page opens (unless checked less than a minute ago) and after each Flatpak operation; each
@@ -300,8 +306,8 @@ Catalog and network (step 1)
   disabled; S17, S19, SD4; a failed check keeps nothing and says "Arch's app data could not be verified" « Les données
   d'apps d'Arch n'ont pas pu être vérifiées » in the settings window; a download that failed, the package's or its
   `.sig`'s, says "Arch's app data couldn't be downloaded. Check for updates, then try again." « Les données d'apps
-  d'Arch n'ont pas pu être téléchargées. Recherchez les mises à jour, puis réessayez. » with "Open Software Update"
-  « Ouvrir Mise à jour de logiciels », in the settings window and on a page left empty; anything else, unavailable),
+  d'Arch n'ont pas pu être téléchargées. Recherchez les mises à jour, puis réessayez. » with "Open Updates"
+  « Ouvrir Mises à jour », in the settings window and on a page left empty; anything else, unavailable),
   and keeps its XML
   and icons in its cache (64 MiB at most), replaced when pacman's database names another version. Used for
   display only: a package it names must exist in pacman's database.

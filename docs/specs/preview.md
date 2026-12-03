@@ -1,5 +1,12 @@
 # Preview + Glance spec · apps-engineer · M4
 
+Words (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/design-system.md` section 13, `docs/specs/i18n.md`): the app is
+**Viewer** (fr « Visionneuse »; its desktop entry's Name, its window title without a file, "Open with Viewer" in Glance,
+"Open in Viewer" in the print sheet and the capture notice, "Opens it in Viewer" on a recording's thumbnail); the quick panel
+is **Glance** (fr « Regard », « Regard sur « %1 » »). The desktop entry keeps "preview" and « aperçu » as keywords. Kept
+identifiers (R-4.8.3): the app id and desktop file `org.grassfield.Preview`, the binary `grassfield-preview`, `apps/preview/`,
+`PreviewApp`, and the menu ids `quickLook`.
+
 ## macOS reference behavior (described in words)
 - Preview is one window with a toolbar (sidebar toggle, zoom out/in, fit, rotate, page navigation, search), a
   sidebar (page thumbnails of a document, the list of files when several were opened) and the document. The title is
@@ -97,7 +104,7 @@ single instance.
    and audio their token sizes, capped the same way; the header comes on top; `PreviewApp.inspectFirst` gives the kind
    and a picture's size only, so no text is read and no Markdown rendered on the window's thread before it maps: the
    content is inspected on the worker), header with the file name, "n of N" and
-   "Open with Preview". Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
+   "Open with Viewer". Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
    for the screen it entered, requested as a fixed size (minimum = maximum, which Hyprland applies to floating windows,
    centred) and released after `motion.normal` (1200x800 PNG on 1920x1080: 1134x796).
    Space, Esc and Ctrl+W close it; Left/Right move through the files (wrapping, fitted into the same window);

@@ -372,14 +372,14 @@ if want toolbar; then
   fl_check "the toolbar opens on GF-REF in the remembered mode (selection)" test "$(tb_status | jq -r '.open and .mode == "selection" and .screen == "GF-REF"')" = true
   declare -A rows_have rows_not
   rows_have[selection]="Save to|Timer|3 Seconds|5 Seconds|10 Seconds|Show Floating Thumbnail|Remember Last Selection|Show Mouse Pointer|Hide Desktop Icons|Capture Previous Area"
-  rows_not[selection]="Microphone|Do Not Disturb"
+  rows_not[selection]="Microphone|Quiet"
   rows_have[window]="Save to|Timer|3 Seconds|Show Floating Thumbnail|Show Mouse Pointer|Hide Desktop Icons"
   rows_not[window]="Remember Last Selection|Capture Previous Area|Microphone"
   rows_have[screen]="Save to|Timer|3 Seconds|Show Floating Thumbnail|Show Mouse Pointer|Hide Desktop Icons"
   rows_not[screen]="Remember Last Selection|Capture Previous Area|Microphone"
   rows_have[text]="Options|Show Floating Thumbnail|Remember Last Selection|Hide Desktop Icons"
   rows_not[text]="Save to|Timer|Show Mouse Pointer|Microphone|Capture Previous Area"
-  rows_have[recordScreen]="Save to|Timer|Microphone|Show Floating Thumbnail|Show Mouse Pointer|Hide Desktop Icons|Do Not Disturb"
+  rows_have[recordScreen]="Save to|Timer|Microphone|Show Floating Thumbnail|Show Mouse Pointer|Hide Desktop Icons|Quiet"
   rows_not[recordScreen]="Remember Last Selection|Capture Previous Area"
   for m in selection window screen text recordScreen; do
     case $m in selection) b=$B_SELECTION ;; window) b=$B_WINDOW ;; screen) b=$B_SCREEN ;; text) b=$B_TEXT ;; recordScreen) b=$B_RECSCREEN ;; esac

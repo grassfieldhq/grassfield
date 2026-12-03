@@ -273,7 +273,7 @@ TestCase {
 
     function test_glassEffects() {
         const t = make();
-        const profile = named(t.page, "Glass effects");
+        const profile = named(t.page, "Mist effects");
         verify(profile);
         profile.picked("reduced");
         compare(last(t.store), ["material.profile", "reduced"]);

@@ -198,9 +198,9 @@ Sheet {
             }
             return root.removing ? qsTr("These packages will be removed. Your files and settings stay.") : qsTr("These packages will be installed:");
         case "unfinished":
-            return qsTr("The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Software Update, then try again.");
+            return qsTr("The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings > General > Updates, then try again.");
         case "outdated":
-            return qsTr("Your system needs to be updated before you can install apps. Software Update brings it up to date; then get the app again.");
+            return qsTr("Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
         case "busy":
             return qsTr("Try again when it has finished.");
         case "offline":

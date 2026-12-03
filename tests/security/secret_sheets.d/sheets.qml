@@ -136,8 +136,8 @@ Item {
             compare(rig.secret.heldByLock, false);
             compare(rig.secret.sheet.shown, true);
             compare(rig.secret.sheet.takesKeys, true);
-            compare(named("secretTitle").text, "Keyring asks for a password");
-            compare(named("secretCallerIntro").text, "Another program sent this message through Keyring. It is not verified:");
+            compare(named("secretTitle").text, "Vault asks for a password");
+            compare(named("secretCallerIntro").text, "Another program sent this message through Vault. It is not verified:");
             compare(named("secretCaller_title").text, "Authentication required", "the caller's title, in the caller's block");
             compare(named("secretCaller_message").text, "Unlock the login keyring");
             compare(named("secretGlyph").name, "key");
@@ -748,7 +748,7 @@ Item {
             shown("p1");
             compare(named("secretChoice").checked, true);
             compare(named("secretKeyringNotice").visible, true);
-            compare(named("secretKeyringNotice").text, "Your keyring has no password: a password remembered here is stored unencrypted on this computer.");
+            compare(named("secretKeyringNotice").text, "Your vault has no password: a password remembered here is stored unencrypted on this computer.");
             compare(named("secretName").text, "bob");
             clickPastGuard();
             tryVerify(() => named("secretField").activeFocus, 3000, "the name is there: the password field first");
@@ -895,7 +895,7 @@ Item {
             compare(named("secretCaller_title").textFormat, Text.PlainText);
             compare(named("secretCaller_message").textFormat, Text.PlainText);
             compare(named("secretCaller_warning").text, "Wrong!");
-            compare(named("secretTitle").text, "Keyring asks for a password");
+            compare(named("secretTitle").text, "Vault asks for a password");
         }
 
         // Step 10 (decision 10-7): a pairing confirmation is held; no key answers it, OK focused or not; after a click past

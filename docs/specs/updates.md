@@ -6,8 +6,13 @@ ADR-0033 "Step 2 as built") has the shell service (schedule, waiter, `software-u
 shim's forward), the pane, the badges, the menu count and the notification. Measured parity and the real flows (A12) are
 still open.
 Decisions and evidence: `docs/decisions/ADR-0033-software-update.md` (the contract with grassfieldhq/grassfield-packages,
-probes P0–P13, Q0–Q8 and R0–R5). UI names: "Software Update" (fr « Mise à jour de logiciels »), "Beta Updates" (fr « Mises à jour bêta »),
-"Update Now" (fr « Mettre à jour maintenant »).
+probes P0–P13, Q0–Q8 and R0–R5). UI names: "Updates" (fr « Mises à jour »; the Grassfield lexicon, cahier des charges
+R-4.8.5 and `docs/design-system.md` section 13, lot 6 of ADR-0068; "Software Update" / « Mise à jour de logiciels » before), "Beta
+Updates" (fr « Mises à jour bêta »), "Update Now" (fr « Mettre à jour maintenant »). The pane's and the notices' sentences that
+named the pane say Updates or Grassfield since lot 6 ("Open Updates to try again.", "Grassfield checks again later and tells you
+when it's ready.", "Updating this computer was not allowed.", "A compatible Grassfield update is expected soon. You'll be told when
+it's ready."); this spec's title and its requirement text keep "Software Update" as the module's name. Kept identifiers (R-4.8.3):
+the section id `software-update`, `SoftwareUpdatePage.qml`, `SoftwareUpdate` (the shell's service), `software-update.json`.
 
 ## macOS reference behavior (described in words; no Apple image committed)
 - System Settings > General > Software Update. A first group has two rows, each with its value text and an info button:
@@ -223,7 +228,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   update."); another run, or a `db.lck` a process holds ("Another update is running."); a `db.lck` no process holds, left by
   a pacman that stopped mid-way ("An earlier update stopped before it finished.", with Update in Terminal…, where pacman
   says how to clear it); Omarchy's signing key missing (U28, after the compatibility check of U27). A dismissed dialog says
-  nothing; a refused one says "Software Update was not allowed to update this computer.". Right before the keyring step and
+  nothing; a refused one says "Updating this computer was not allowed.". Right before the keyring step and
   again right before `pacman -Su`, the helper re-hashes the system's sync databases against the checked copies (sha256):
   another `pacman -Sy` that replaced them after the swap ends the run with exit 9, nothing installed (`synced`), and the pane
   says "Another update is running." (the runner's `busy`): the transaction never installs a plan that was not checked.
@@ -232,7 +237,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   changes grassfield-desktop or one of them, every one installed after the transaction must match the record of the
   grassfield-desktop installed after it (the plan's, so a matching Grassfield build joins the same transaction): Qt, Hyprland,
   aquamarine and KF6 by major.minor, Quickshell by its whole version. A missing record fails closed. Otherwise nothing changes
-  and the pane says "This update needs a newer version of Grassfield, which isn't available yet." and "Software Update checks
+  and the pane says "This update needs a newer version of Grassfield, which isn't available yet." and "Grassfield checks
   again later and tells you when it's ready.", with no technical step.
 - U28. What needs a person (ADR-0033 s3.6, the prompt table): a pending migration that names `pkexec`, `su`, `run0`, `doas`,
   `gum`, `/dev/tty` or a `sudo` by its path, or an Omarchy command that does; a pending migration that needs root (it names
@@ -280,9 +285,9 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   at the FIRST refused update of the current toolkit move (a run that ends in exit 6; a later refusal does not move it) and is cleared
   when an update goes through (a run that installs or finds nothing to do: the hold is satisfied again by the new build, or the user
   allowed and the next run installed). Within the 7 days the refused-update sentence, in the pane and in the shell's notice, says "A
-  compatible Grassfield update is expected soon. Software Update tells you when it's ready." with "Allow…" only in the hold's own
+  compatible Grassfield update is expected soon. You'll be told when it's ready." with "Allow…" only in the hold's own
   row; from the 7th day on (exactly 7 days counts) it says "It's taking longer than expected. You can allow system updates Grassfield
-  hasn't tested." and the pane's sentence carries "Allow…" itself (the notice's text sends the person to Software Update). No record, or
+  hasn't tested." and the pane's sentence carries "Allow…" itself (the notice's text sends the person to Updates). No record, or
   an unreadable one, is within the 7 days.
   A system update the hold refuses: the update helper reads pacman's refusal (an error that names
   `grassfield-hold` as the package requiring the broken dependency) and exits 6 (`incompatible grassfield-hold`, the U27 path)
@@ -589,7 +594,7 @@ owner decision O22). Omarchy's commands used:
   anyway. In an Omarchy session the dialog is Omarchy's agent, not Grassfield's sheet.
 - Nothing is published: until the owner enables hosting, the base is the `.invalid` placeholder and "Set Up…" is hidden
   (Refusals).
-- "Software Update" is a descriptive name, as on macOS; it is on the legal review list with the pane
+- "Updates" (lot 6; "Software Update" before) is a descriptive name; it is on the legal review list with the pane
   (`docs/legal/visual-review.md` E37, question 13).
 - Without a shell, Settings runs the checker itself without `--offline` (it does not know the connectivity): a failure while
   offline then counts towards `blocking` like one online.

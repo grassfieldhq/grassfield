@@ -516,10 +516,13 @@ TestCase {
             }
         }
         compare(Bindings.translateKeys("Super + Shift + Q", k => k === "Shift" ? "Maj" : k), "Super + Maj + Q");
-        // Internal feature names of the file are shown under their UI names (renamed 2026-10-18).
+        // Internal feature names of the file are shown under their UI names (renamed 2026-10-18), and the lexicon's words
+        // (cahier R-4.8.5, lot 6): The Feed, Stop an App, Activity.
         compare(Bindings.uiName("Next Space"), "Next Desktop");
         compare(Bindings.uiName("Previous Space"), "Previous Desktop");
-        compare(Bindings.uiName("Notification Center"), "Notifications");
+        compare(Bindings.uiName("Notification Center"), "The Feed");
+        compare(Bindings.uiName("Force Quit Applications"), "Stop an App");
+        compare(Bindings.uiName("Activity Monitor"), "Activity");
         compare(Bindings.uiName("Search"), "Search");
     }
 

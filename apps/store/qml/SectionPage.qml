@@ -135,7 +135,7 @@ ScrollPage {
             Button {
                 visible: root.online && root.appData.problem === "download"
                 push: true
-                text: qsTr("Open Software Update")
+                text: qsTr("Open Updates")
                 onClicked: root.softwareUpdateRequested()
             }
 

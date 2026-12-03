@@ -253,12 +253,12 @@ SettingsPage {
 
     SettingsGroup {
         SettingsRow {
-            title: qsTr("Glass effects")
+            title: qsTr("Mist effects")
             subtitle: qsTr("Full uses live previews, Balanced refreshes them less often, Reduced uses still images.")
 
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Glass effects")
+                accessibleName: qsTr("Mist effects")
                 model: [{id: "full", text: qsTr("Full")}, {id: "balanced", text: qsTr("Balanced")}, {id: "reduced", text: qsTr("Reduced")}]
                 value: root.store.value("material.profile")
                 onPicked: id => root.store.set("material.profile", id)

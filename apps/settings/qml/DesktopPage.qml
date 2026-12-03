@@ -596,7 +596,7 @@ SettingsPage {
     SettingsGroup {
         visible: root.allApps.length > 0
         caption: qsTr("Open Documents With")
-        footnote: qsTr("You can also choose the app for one kind of document in Files: Get Info > Open with > Change All…")
+        footnote: qsTr("You can also choose the app for one kind of document in Files: Show Card > Open with > Change All…")
 
         Repeater {
             model: root.kindRows
@@ -652,9 +652,9 @@ SettingsPage {
         }
 
         SettingsRow {
-            title: qsTr("Show layouts when hovering over the green button")
+            title: qsTr("Show layouts when hovering over the zoom button")
             Toggle {
-                accessibleName: qsTr("Show layouts when hovering over the green button")
+                accessibleName: qsTr("Show layouts when hovering over the zoom button")
                 checked: root.store.value("windows.tilingLayouts")
                 onToggled: c => root.store.set("windows.tilingLayouts", c)
             }

@@ -2172,7 +2172,7 @@ void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
     BatchOps::Steps made;
     for (const QUrl &url : urls) {
         if (!url.isLocalFile()) {
-            emit operationFailed(tr("Aliases can only be made of items on this computer."));
+            emit operationFailed(tr("Links can only be made to items on this computer."));
             continue;
         }
         const QFileInfo info(url.toLocalFile());
@@ -2180,20 +2180,20 @@ void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
         // The Finder's "report.txt alias", "report.txt alias 2"… The new file's own name (not a message: kept exactly as the
         // original's, never cleaned for display).
         const QString original = info.fileName();
-        const QString name = FileLogic::uniqueName(tr("%1 alias").arg(original), [&dir](const QString &n) {
+        const QString name = FileLogic::uniqueName(tr("%1 link").arg(original), [&dir](const QString &n) {
             return QFileInfo::exists(dir + QLatin1Char('/') + n) || QFileInfo(dir + QLatin1Char('/') + n).isSymLink();
         });
         const QString link = dir + QLatin1Char('/') + name;
         const BatchOps::Step step{BatchOps::Step::Kind::Link, info.absoluteFilePath(), link};
         if (!BatchOps::apply({step})) {
-            emit operationFailed(tr("The alias of “%1” couldn’t be made here.").arg(FileLogic::displayName(info.fileName())));
+            emit operationFailed(tr("The link to “%1” couldn’t be made here.").arg(FileLogic::displayName(info.fileName())));
             continue;
         }
         made.append(step);
         if (auto *f = asFolder(target))
             f->expect(QUrl::fromLocalFile(link), false);
     }
-    recordCustom(made.size() == 1 ? tr("Make Alias") : tr("Make Aliases"), made);
+    recordCustom(made.size() == 1 ? tr("Make Link") : tr("Make Links"), made);
 }
 
 QUrl FilesApp::linkTarget(const QUrl &url) const
@@ -2699,7 +2699,7 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
     const bool isDir = S_ISDIR(st.st_mode);
     QString reason;
     if (S_ISLNK(st.st_mode))
-        reason = tr("An alias (a symbolic link) keeps its own permissions: change the original item’s.");
+        reason = tr("A link keeps its own permissions: change the original item’s.");
     else if (systemPath(path))
         reason = tr("System items can’t be changed here.");
     else if (!isDir && !S_ISREG(st.st_mode))

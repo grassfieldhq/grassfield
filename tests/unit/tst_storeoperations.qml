@@ -152,7 +152,7 @@ TestCase {
         compare(s.title, "Update your system first");
         verify(!find(s, i => i.text !== undefined && String(i.text).indexOf("HTTP 404") >= 0 && i.visible), "the mirror's answer stays in the log");
         // The system older than the mirror (the integrator's note on PR #36): plain words and one action, Software Update.
-        compare(s.message, "Your system needs to be updated before you can install apps. Software Update brings it up to date; then get the app again.");
+        compare(s.message, "Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
         compare(s.confirmText, "Update Now…");
         s.cancel();
 

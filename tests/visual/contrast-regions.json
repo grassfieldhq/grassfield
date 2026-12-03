@@ -13,9 +13,9 @@
    {"name": "icon Notes document", "box": [1802, 156, 116, 70], "kind": "icon", "image": true}
   ],
   "systemmenu": [
-   {"name": "About This Computer", "box": [44, 34, 130, 14], "kind": "text"},
+   {"name": "About Grassfield", "box": [44, 34, 130, 14], "kind": "text"},
    {"name": "Settings", "box": [44, 69, 66, 17], "kind": "text"},
-   {"name": "Force Quit", "box": [44, 104, 80, 15], "kind": "text"},
+   {"name": "Stop an App…", "box": [44, 104, 80, 15], "kind": "text"},
    {"name": "Sleep", "box": [44, 139, 40, 17], "kind": "text"},
    {"name": "Restart", "box": [44, 163, 59, 14], "kind": "text"},
    {"name": "Shut Down", "box": [44, 187, 83, 14], "kind": "text"},

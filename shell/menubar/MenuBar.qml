@@ -1488,7 +1488,7 @@ Scope {
                             }
                         }
 
-                        // Do Not Disturb indicator; click turns it off.
+                        // The Quiet indicator (notifications.dnd; cahier R-4.8.5); click turns it off.
                         BarButton {
                             id: dndButton
                             tint: win.barTint
@@ -1496,7 +1496,7 @@ Scope {
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showFocus
-                            accessibleName: qsTr("Do Not Disturb is on")
+                            accessibleName: qsTr("Quiet is on")
                             onActivated: Notifications.setDnd(false)
 
                             Icon {
@@ -1659,7 +1659,7 @@ Scope {
                             shadowColor: win.barShadow
                             highlightOutset: Tokens.menubarHighlightOutset
                             leftPadding: Tokens.menubarStatusItemPadding
-                            accessibleName: qsTr("Date and time: %1. Open Notifications").arg(win.clockString(win.clockDateShown, false))
+                            accessibleName: qsTr("Date and time: %1. Open the Feed").arg(win.clockString(win.clockDateShown, false))
                             active: Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")
                             onActivated: Notifications.toggleCenter(win.screen.name)
 

@@ -298,7 +298,7 @@ Scope {
         return added;
     }
 
-    // Make Alias: "Report.pdf alias", a symbolic link to the item (the Linux counterpart of a Finder alias).
+    // Make Link: "Report.pdf link", a symbolic link to the item (cahier R-4.8.5: Alias -> Lien / Link).
     function makeAlias(itemNames: var): var {
         const taken = takenNames();
         const added = [];

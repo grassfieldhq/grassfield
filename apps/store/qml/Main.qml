@@ -634,7 +634,7 @@ Window {
                     root.backend.dismiss(app);
                 } else if (id === "lock") {
                     textSheet.show(qsTr("A package manager stopped mid-way"),
-                                   qsTr("pacman's lock file is still there, but no pacman is running. If nothing is installing or updating (Software Update included), remove the lock in a terminal, then try again:"),
+                                   qsTr("pacman's lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:"),
                                    "sudo rm /var/lib/pacman/db.lck");
                 }
             }

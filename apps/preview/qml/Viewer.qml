@@ -86,7 +86,7 @@ Window {
         return parts.join("  ·  ");
     }
 
-    title: content.info.name ? DisplayName.text(content.info.name) : qsTr("Preview")
+    title: content.info.name ? DisplayName.text(content.info.name) : qsTr("Viewer")
     width: Tokens.previewWindowWidth
     height: Tokens.previewWindowHeight
     minimumWidth: Math.max(Tokens.previewWindowMinWidth, Math.ceil(viewerWin.toolbarMin))

@@ -13,10 +13,10 @@ TestCase {
 
     readonly property var labels: ({
             saveTo: "Save to", screenshots: "Screenshots", videos: "Videos", desktop: "Desktop", documents: "Documents",
-            clipboard: "Clipboard", preview: "Preview", timer: "Timer", none: "None", three: "3 Seconds", five: "5 Seconds",
+            clipboard: "Clipboard", preview: "Viewer", timer: "Timer", none: "None", three: "3 Seconds", five: "5 Seconds",
             ten: "10 Seconds", microphone: "Microphone", micNone: "None", micDefault: "Built-in Microphone", options: "Options",
             showThumbnail: "Show Floating Thumbnail", rememberSelection: "Remember Last Selection", showPointer: "Show Mouse Pointer",
-            hideDesktopIcons: "Hide Desktop Icons", doNotDisturb: "Do Not Disturb", previousArea: "Capture Previous Area"
+            hideDesktopIcons: "Hide Desktop Icons", doNotDisturb: "Quiet", previousArea: "Capture Previous Area"
         })
 
     function test_modesInOrder() {
@@ -149,7 +149,7 @@ TestCase {
             "#Options", "showThumbnail:toggle*", "showPointer:toggle*", "hideDesktopIcons:toggle", "recordDnd:toggle"]);
         compare(rows[1].text, "Videos", "a recording's default folder by its name");
         compare(rows[14].text, "Built-in Microphone", "the default input by its name");
-        compare(rows[rows.length - 1].text, "Do Not Disturb");
+        compare(rows[rows.length - 1].text, "Quiet");
     }
 
     // The frame modes hold Remember Last Selection; a recording of a portion holds Do Not Disturb, never Capture Previous Area.

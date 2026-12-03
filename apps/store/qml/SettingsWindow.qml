@@ -203,7 +203,7 @@ Window {
                 Button {
                     visible: root.appData.problem === "download"
                     push: true
-                    text: qsTr("Open Software Update")
+                    text: qsTr("Open Updates")
                     onClicked: root.backend.openSoftwareUpdate()
                 }
 

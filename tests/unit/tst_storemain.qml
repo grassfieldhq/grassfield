@@ -708,7 +708,7 @@ TestCase {
         verify(!shown("Nothing on a metered connection unless you choose Refresh. What you search for stays on this computer."));
         // Arch's app data: each reason in its own words; a download that failed offers Software Update (the integrator's
         // note on PR #36: a 404 is not a signature that fails).
-        const softwareUpdate = () => find(sw.contentItem, i => i.text === "Open Software Update" && i.visible);
+        const softwareUpdate = () => find(sw.contentItem, i => i.text === "Open Updates" && i.visible);
         t.backend.appData = {origin: "none", problem: "download"};
         verify(shown("Arch's app data couldn't be downloaded. Check for updates, then try again."));
         verify(!shown("Arch's app data could not be verified."));
@@ -791,7 +791,7 @@ TestCase {
         t.backend.appData = {origin: "none", problem: "download"};
         tryVerify(() => reason.text === "This version of Grassfield has no catalog host yet. Arch's app data couldn't be downloaded. "
                   + "Check for updates, then try again.", 2000, reason.text);
-        const update = find(t.win.page, i => i.text === "Open Software Update" && i.visible);
+        const update = find(t.win.page, i => i.text === "Open Updates" && i.visible);
         verify(update);
         // The row places its buttons on its next layout pass: Try Again moves aside first.
         tryVerify(() => update.mapToItem(t.win.contentItem, 0, 0).x + update.width <= again.mapToItem(t.win.contentItem, 0, 0).x);
@@ -800,7 +800,7 @@ TestCase {
         compare(t.backend.calls.filter(c => c === "openSoftwareUpdate").length, asked + 1);
         t.backend.appData = {origin: "none", problem: "unverified"};
         tryVerify(() => reason.text.indexOf("Arch's app data could not be verified.") >= 0);
-        verify(!find(t.win.page, i => i.text === "Open Software Update" && i.visible));
+        verify(!find(t.win.page, i => i.text === "Open Updates" && i.visible));
         // Offline: the reason says so.
         t.backend.online = false;
         tryVerify(() => reason.text.indexOf("You're offline") === 0);

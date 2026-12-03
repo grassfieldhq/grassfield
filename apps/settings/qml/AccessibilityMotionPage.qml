@@ -14,7 +14,7 @@ SettingsPage {
     SettingsGroup {
         SettingsRow {
             title: qsTr("Reduce motion")
-            subtitle: qsTr("Animations are shortened to quick crossfades, windows and Spaces included.")
+            subtitle: qsTr("Animations are shortened to quick crossfades, windows and desktops included.")
             Toggle {
                 accessibleName: qsTr("Reduce motion")
                 checked: root.store.value("accessibility.reduceMotion")

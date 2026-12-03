@@ -365,9 +365,9 @@ TestCase {
         const appearance = findDeep(win.contentItem, i => i.modelData !== undefined && i.modelData.id === "appearance");
         compare(appearance.Accessible.name, "Appearance", "on General only");
         showPage(win, "general");
-        tryVerify(() => findDeep(win.contentItem, i => i.text === "Software Update" && i.badge === 2));
+        tryVerify(() => findDeep(win.contentItem, i => i.text === "Updates" && i.badge === 2));
         showPage(win, "software-update");
-        compare(win.sectionTitle, "Software Update");
+        compare(win.sectionTitle, "Updates");
         const pane = find(win.contentItem, i => i.infoRequested !== undefined && i.endSessionRequested !== undefined);
         verify(pane);
         for (const topic of ["automatic", "beta", "notes", "others"]) {

@@ -175,7 +175,7 @@ Platform.MenuBar {
         // The Window menu is the shell's (T0): the app's own window items close the View menu, as Files' (F-10).
         Platform.MenuSeparator {}
         Platform.MenuItem {
-            text: qsTr("Activity Monitor")
+            text: qsTr("Activity")
             shortcut: "Ctrl+1"
             onTriggered: bar.win.showMain()
         }

@@ -138,8 +138,8 @@
 <context>
     <name>AboutWindow</name>
     <message>
-        <source>About This Computer</source>
-        <translation>À propos de cet ordinateur</translation>
+        <source>About Grassfield</source>
+        <translation>À propos de Grassfield</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -482,7 +482,7 @@
         <translation>Réduire les animations</translation>
     </message>
     <message>
-        <source>Animations are shortened to quick crossfades, windows and Spaces included.</source>
+        <source>Animations are shortened to quick crossfades, windows and desktops included.</source>
         <translation>Les animations sont remplacées par de courts fondus enchaînés, fenêtres et bureaux compris.</translation>
     </message>
 </context>
@@ -575,8 +575,8 @@
         <translation>«&#xa0;%1&#xa0;» (PID %2)</translation>
     </message>
     <message>
-        <source>Force Quit</source>
-        <translation>Forcer à quitter</translation>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
     </message>
     <message>
         <source>Quit</source>
@@ -1517,10 +1517,6 @@
         <translation>Thème d’icônes</translation>
     </message>
     <message>
-        <source>Glass effects</source>
-        <translation>Effets de verre</translation>
-    </message>
-    <message>
         <source>Density</source>
         <translation>Densité</translation>
     </message>
@@ -1587,6 +1583,10 @@
     <message>
         <source>Transparency</source>
         <translation>Transparence</translation>
+    </message>
+    <message>
+        <source>Mist effects</source>
+        <translation>Effets de Brume</translation>
     </message>
     <message>
         <source>Full uses live previews, Balanced refreshes them less often, Reduced uses still images.</source>
@@ -2563,8 +2563,16 @@
         <translation>Musique</translation>
     </message>
     <message>
-        <source>Activity Monitor</source>
-        <translation>Moniteur d’activité</translation>
+        <source>The Feed</source>
+        <translation>Le Fil</translation>
+    </message>
+    <message>
+        <source>Stop an App</source>
+        <translation>Arrêter une app</translation>
+    </message>
+    <message>
+        <source>Activity</source>
+        <translation>Activité</translation>
     </message>
     <message>
         <source>Keyboard brightness up</source>
@@ -2675,10 +2683,6 @@
         <translation>Bureau précédent</translation>
     </message>
     <message>
-        <source>Notifications</source>
-        <translation>Notifications</translation>
-    </message>
-    <message>
         <source>Overview</source>
         <translation>Vue d’ensemble</translation>
     </message>
@@ -2689,10 +2693,6 @@
     <message>
         <source>Lock screen</source>
         <translation>Verrouiller l’écran</translation>
-    </message>
-    <message>
-        <source>Force Quit Applications</source>
-        <translation>Forcer à quitter des applications</translation>
     </message>
     <message>
         <source>Focus the menu bar</source>
@@ -2976,10 +2976,6 @@
         <translation>Supprimer immédiatement…</translation>
     </message>
     <message>
-        <source>Get Info</source>
-        <translation>Obtenir des informations</translation>
-    </message>
-    <message>
         <source>Ctrl+I</source>
         <translation>Ctrl+I</translation>
     </message>
@@ -3009,7 +3005,7 @@
     </message>
     <message>
         <source>Move to Trash</source>
-        <translation>Placer dans la corbeille</translation>
+        <translation>Mettre à la corbeille</translation>
     </message>
     <message>
         <source>Customize Folder…</source>
@@ -3018,6 +3014,10 @@
     <message>
         <source>Rename</source>
         <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Show Card</source>
+        <translation>Afficher la fiche</translation>
     </message>
     <message>
         <source>F2</source>
@@ -3048,12 +3048,16 @@
         <translation>Ctrl+D</translation>
     </message>
     <message>
+        <source>Make Link</source>
+        <translation>Créer un lien</translation>
+    </message>
+    <message>
         <source>Glance at “%1”</source>
-        <translation>Survoler «&#xa0;%1&#xa0;»</translation>
+        <translation>Regard sur «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Glance at %1 Items</source>
-        <translation>Survoler %1 éléments</translation>
+        <translation>Regard sur %1 éléments</translation>
     </message>
     <message>
         <source>Space</source>
@@ -3166,10 +3170,6 @@
     <message>
         <source>Compress %1 Items</source>
         <translation>Compresser %1 éléments</translation>
-    </message>
-    <message>
-        <source>Make Alias</source>
-        <translation>Créer un alias</translation>
     </message>
     <message>
         <source>Ctrl+Super+A</source>
@@ -3968,12 +3968,12 @@
         <translation>Code QR copié dans le presse-papiers</translation>
     </message>
     <message>
-        <source>Opens it in Preview</source>
-        <translation>L’ouvre dans la Visionneuse</translation>
-    </message>
-    <message>
         <source>Opens it for editing</source>
         <translation>L’ouvre pour le modifier</translation>
+    </message>
+    <message>
+        <source>Opens it in Viewer</source>
+        <translation>L’ouvre dans la Visionneuse</translation>
     </message>
     <message>
         <source>Close</source>
@@ -3989,7 +3989,7 @@
     </message>
     <message>
         <source>Move to Trash</source>
-        <translation>Placer dans la corbeille</translation>
+        <translation>Mettre à la corbeille</translation>
     </message>
 </context>
 <context>
@@ -4019,7 +4019,7 @@
         <translation>Presse-papiers</translation>
     </message>
     <message>
-        <source>Preview</source>
+        <source>Viewer</source>
         <translation>Visionneuse</translation>
     </message>
     <message>
@@ -4071,8 +4071,8 @@
         <translation>Masquer les icônes du bureau</translation>
     </message>
     <message>
-        <source>Do Not Disturb</source>
-        <translation>Ne pas déranger</translation>
+        <source>Quiet</source>
+        <translation>Silence</translation>
     </message>
     <message>
         <source>Capture Previous Area</source>
@@ -4827,6 +4827,10 @@
         <translation>Afficher les éléments sur le bureau</translation>
     </message>
     <message>
+        <source>You can also choose the app for one kind of document in Files: Show Card &gt; Open with &gt; Change All…</source>
+        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers&#xa0;: Afficher la fiche &gt; Ouvrir avec &gt; Tout modifier…</translation>
+    </message>
+    <message>
         <source>Windows</source>
         <translation>Fenêtres</translation>
     </message>
@@ -4845,6 +4849,10 @@
     <message>
         <source>Tiled windows have margins</source>
         <translation>Ajouter des marges aux fenêtres en mosaïque</translation>
+    </message>
+    <message>
+        <source>Show layouts when hovering over the zoom button</source>
+        <translation>Afficher les dispositions au survol du bouton de zoom</translation>
     </message>
     <message>
         <source>Rebuild the compositor extension after Hyprland updates</source>
@@ -4987,10 +4995,6 @@
         <translation>Ouvrir les documents avec</translation>
     </message>
     <message>
-        <source>You can also choose the app for one kind of document in Files: Get Info &gt; Open with &gt; Change All…</source>
-        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers : Obtenir des informations &gt; Ouvrir avec &gt; Tout modifier…</translation>
-    </message>
-    <message>
         <source>Needs the Grassfield compositor extension.</source>
         <translation>Nécessite l’extension de compositeur Grassfield.</translation>
     </message>
@@ -5005,10 +5009,6 @@
     <message>
         <source>Hold ⌥ key while dragging windows to tile</source>
         <translation>Maintenir la touche ⌥ enfoncée en faisant glisser les fenêtres pour les disposer en mosaïque</translation>
-    </message>
-    <message>
-        <source>Show layouts when hovering over the green button</source>
-        <translation>Afficher les dispositions au survol du bouton vert</translation>
     </message>
     <message>
         <source>Suggest windows to fill the rest of a layout</source>
@@ -5255,12 +5255,12 @@
 <context>
     <name>DoNotDisturbPage</name>
     <message>
-        <source>Do Not Disturb</source>
-        <translation>Ne pas déranger</translation>
+        <source>Quiet</source>
+        <translation>Silence</translation>
     </message>
     <message>
-        <source>Silences banners except critical ones; notifications still collect in the Notifications panel.</source>
-        <translation>Désactive les bannières sauf les critiques ; les notifications continuent de s’accumuler dans le panneau Notifications.</translation>
+        <source>Silences banners except critical ones; notifications still collect in the Feed.</source>
+        <translation>Désactive les bannières sauf les critiques&#xa0;; les notifications continuent de s’accumuler dans le Fil.</translation>
     </message>
 </context>
 <context>
@@ -5365,10 +5365,6 @@
         <translation>Masquer les autres</translation>
     </message>
     <message>
-        <source>Force Quit</source>
-        <translation>Forcer à quitter</translation>
-    </message>
-    <message>
         <source>Remove from Dock</source>
         <translation>Retirer du Dock</translation>
     </message>
@@ -5437,6 +5433,10 @@
         <translation>Fin de tâche</translation>
     </message>
     <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
         <source>Are you sure you want to permanently erase the items in the Trash?</source>
         <translation>Voulez-vous vraiment effacer définitivement les éléments de la corbeille&#xa0;?</translation>
     </message>
@@ -5449,12 +5449,12 @@
         <translation>Vider la corbeille</translation>
     </message>
     <message>
-        <source>Force quit “%1”?</source>
-        <translation>Forcer «&#xa0;%1&#xa0;» à quitter&#xa0;?</translation>
-    </message>
-    <message>
         <source>Unsaved changes in this application will be lost.</source>
         <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
+    </message>
+    <message>
+        <source>Stop “%1”?</source>
+        <translation>Arrêter «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>The document can’t be opened</source>
@@ -6247,7 +6247,7 @@
     </message>
     <message>
         <source>Glance could not be started: grassfield-preview was not found.</source>
-        <translation>Impossible de lancer le Survol&#xa0;: grassfield-preview est introuvable.</translation>
+        <translation>Impossible de lancer Regard&#xa0;: grassfield-preview est introuvable.</translation>
     </message>
     <message>
         <source>The operation can’t be completed because you don’t have permission to access some of the items.</source>
@@ -6271,11 +6271,11 @@
     </message>
     <message>
         <source>Moving 1 item to the Trash…</source>
-        <translation>Placement de 1 élément dans la corbeille…</translation>
+        <translation>Mise à la corbeille de 1 élément…</translation>
     </message>
     <message>
         <source>Moving %1 items to the Trash…</source>
-        <translation>Placement de %1 éléments dans la corbeille…</translation>
+        <translation>Mise à la corbeille de %1 éléments…</translation>
     </message>
     <message>
         <source>Putting back 1 item…</source>
@@ -6300,18 +6300,6 @@
     <message>
         <source>untitled folder</source>
         <translation>dossier sans titre</translation>
-    </message>
-    <message>
-        <source>Aliases can only be made of items on this computer.</source>
-        <translation>Les alias ne peuvent être créés que pour des éléments de cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>%1 alias</source>
-        <translation>%1 alias</translation>
-    </message>
-    <message>
-        <source>The alias of “%1” couldn’t be made here.</source>
-        <translation>L’alias de « %1 » n’a pas pu être créé ici.</translation>
     </message>
     <message>
         <source>New Folder with Selection needs items of the shown folder.</source>
@@ -6380,10 +6368,6 @@
     <message>
         <source>Expanding “%1”…</source>
         <translation>Décompression de « %1 »…</translation>
-    </message>
-    <message>
-        <source>An alias (a symbolic link) keeps its own permissions: change the original item’s.</source>
-        <translation>Un alias (un lien symbolique) garde ses propres autorisations : modifiez celles de l’élément original.</translation>
     </message>
     <message>
         <source>System items can’t be changed here.</source>
@@ -6550,14 +6534,6 @@
         <translation>«&#xa0;%1&#xa0;» ne peut pas être utilisé tant que Fichiers le décompresse ou le compresse.</translation>
     </message>
     <message>
-        <source>Make Alias</source>
-        <translation>Créer un alias</translation>
-    </message>
-    <message>
-        <source>Make Aliases</source>
-        <translation>Créer des alias</translation>
-    </message>
-    <message>
         <source>New Folder with Selection</source>
         <translation>Nouveau dossier avec la sélection</translation>
     </message>
@@ -6612,6 +6588,30 @@
     <message>
         <source>“%1” can’t be moved or copied into itself.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être déplacé ou copié dans lui-même.</translation>
+    </message>
+    <message>
+        <source>Links can only be made to items on this computer.</source>
+        <translation>Les liens ne peuvent être créés que vers des éléments de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>%1 link</source>
+        <translation>%1 (lien)</translation>
+    </message>
+    <message>
+        <source>The link to “%1” couldn’t be made here.</source>
+        <translation>Le lien vers «&#xa0;%1&#xa0;» n’a pas pu être créé ici.</translation>
+    </message>
+    <message>
+        <source>Make Link</source>
+        <translation>Créer un lien</translation>
+    </message>
+    <message>
+        <source>Make Links</source>
+        <translation>Créer des liens</translation>
+    </message>
+    <message>
+        <source>A link keeps its own permissions: change the original item’s.</source>
+        <translation>Un lien garde ses propres autorisations&#xa0;: modifiez celles de l’élément original.</translation>
     </message>
     <message>
         <source>Only files and folders can be tagged.</source>
@@ -6835,7 +6835,7 @@
     </message>
     <message>
         <source>The saved search couldn’t be moved to the Trash.</source>
-        <translation>La recherche enregistrée n’a pas pu être placée dans la corbeille.</translation>
+        <translation>La recherche enregistrée n’a pas pu être mise à la corbeille.</translation>
     </message>
     <message>
         <source>The saved search couldn’t be changed.</source>
@@ -7166,16 +7166,16 @@
 <context>
     <name>FocusPage</name>
     <message>
-        <source>Focus</source>
-        <translation>Concentration</translation>
+        <source>Calm</source>
+        <translation>Calme</translation>
     </message>
     <message>
-        <source>Do Not Disturb is also in Quick Settings and, while it is on, in the menu bar.</source>
-        <translation>Ne pas déranger se trouve aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
+        <source>Quiet is also in Quick Settings and, while it is on, in the menu bar.</source>
+        <translation>Silence se trouve aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
     </message>
     <message>
-        <source>Do Not Disturb</source>
-        <translation>Ne pas déranger</translation>
+        <source>Quiet</source>
+        <translation>Silence</translation>
     </message>
     <message>
         <source>On</source>
@@ -7286,24 +7286,24 @@
 <context>
     <name>ForceQuitPanel</name>
     <message>
-        <source>Force Quit Applications</source>
-        <translation>Forcer les applications à quitter</translation>
-    </message>
-    <message>
-        <source>If an app is not responding, select it and choose Force Quit.</source>
-        <translation>Si une app ne répond plus, sélectionnez-la et choisissez Forcer à quitter.</translation>
-    </message>
-    <message>
-        <source>Force quit “%1”?</source>
-        <translation>Forcer «&#xa0;%1&#xa0;» à quitter&#xa0;?</translation>
-    </message>
-    <message>
         <source>Unsaved changes in this application will be lost.</source>
         <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
     </message>
     <message>
-        <source>Force Quit</source>
-        <translation>Forcer à quitter</translation>
+        <source>Stop an App</source>
+        <translation>Arrêter une app</translation>
+    </message>
+    <message>
+        <source>If an app is not responding, select it and choose Stop.</source>
+        <translation>Si une app ne répond plus, sélectionnez-la et choisissez Arrêter.</translation>
+    </message>
+    <message>
+        <source>Stop “%1”?</source>
+        <translation>Arrêter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
     </message>
     <message>
         <source>Open applications</source>
@@ -7378,8 +7378,8 @@
         <translation>Informations</translation>
     </message>
     <message>
-        <source>Software Update</source>
-        <translation>Mise à jour de logiciels</translation>
+        <source>Updates</source>
+        <translation>Mises à jour</translation>
     </message>
     <message>
         <source>Storage</source>
@@ -7413,7 +7413,7 @@
     <name>Glance</name>
     <message>
         <source>Glance</source>
-        <translation>Survol</translation>
+        <translation>Regard</translation>
     </message>
     <message>
         <source>Close</source>
@@ -7432,7 +7432,7 @@
         <translation>Suivant</translation>
     </message>
     <message>
-        <source>Open with Preview</source>
+        <source>Open with Viewer</source>
         <translation>Ouvrir avec la Visionneuse</translation>
     </message>
 </context>
@@ -7498,10 +7498,6 @@
         <translation>Éjecter</translation>
     </message>
     <message>
-        <source>Get Info</source>
-        <translation>Obtenir des informations</translation>
-    </message>
-    <message>
         <source>Customize Folder…</source>
         <translation>Personnaliser le dossier…</translation>
     </message>
@@ -7514,16 +7510,20 @@
         <translation>Dupliquer</translation>
     </message>
     <message>
+        <source>Make Link</source>
+        <translation>Créer un lien</translation>
+    </message>
+    <message>
         <source>Glance at %1 Items</source>
-        <translation>Survoler %1 éléments</translation>
+        <translation>Regard sur %1 éléments</translation>
     </message>
     <message>
         <source>Glance at “%1”</source>
-        <translation>Survoler «&#xa0;%1&#xa0;»</translation>
+        <translation>Regard sur «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Glance</source>
-        <translation>Survol</translation>
+        <translation>Regard</translation>
     </message>
     <message>
         <source>Tags</source>
@@ -7535,7 +7535,7 @@
     </message>
     <message>
         <source>Move to Trash</source>
-        <translation>Placer dans la corbeille</translation>
+        <translation>Mettre à la corbeille</translation>
     </message>
     <message>
         <source>Delete Immediately…</source>
@@ -7594,8 +7594,8 @@
         <translation>Mode efficacité</translation>
     </message>
     <message>
-        <source>Activity Monitor</source>
-        <translation>Moniteur d’activité</translation>
+        <source>Activity</source>
+        <translation>Activité</translation>
     </message>
     <message>
         <source>CPU Usage</source>
@@ -7734,6 +7734,10 @@
         <translation>Autre…</translation>
     </message>
     <message>
+        <source>Show Card</source>
+        <translation>Afficher la fiche</translation>
+    </message>
+    <message>
         <source>Tags…</source>
         <translation>Tags…</translation>
     </message>
@@ -7752,10 +7756,6 @@
     <message>
         <source>Compress</source>
         <translation>Compresser</translation>
-    </message>
-    <message>
-        <source>Make Alias</source>
-        <translation>Créer un alias</translation>
     </message>
     <message>
         <source>Show Original</source>
@@ -8243,7 +8243,7 @@
     <name>GrassfieldUndoUi</name>
     <message>
         <source>The copy “%1” was changed after it was made, so Undo stopped and kept it. Move it to the Trash if you no longer need it.</source>
-        <translation>La copie «&#xa0;%1&#xa0;» a été modifiée après sa création&#xa0;: l’annulation s’est arrêtée et l’a conservée. Placez-la dans la corbeille si vous n’en avez plus besoin.</translation>
+        <translation>La copie «&#xa0;%1&#xa0;» a été modifiée après sa création&#xa0;: l’annulation s’est arrêtée et l’a conservée. Mettez-la à la corbeille si vous n’en avez plus besoin.</translation>
     </message>
 </context>
 <context>
@@ -8318,10 +8318,6 @@
         <translation>%1 (par défaut)</translation>
     </message>
     <message>
-        <source>Get Info</source>
-        <translation>Obtenir des informations</translation>
-    </message>
-    <message>
         <source>Rename</source>
         <translation>Renommer</translation>
     </message>
@@ -8336,10 +8332,6 @@
     <message>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
-    </message>
-    <message>
-        <source>Make Alias</source>
-        <translation>Créer un alias</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -8366,14 +8358,6 @@
         <translation>Modifier les widgets…</translation>
     </message>
     <message>
-        <source>Clean Up</source>
-        <translation>Ranger</translation>
-    </message>
-    <message>
-        <source>Clean Up By</source>
-        <translation>Ranger par</translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
@@ -8395,15 +8379,23 @@
     </message>
     <message>
         <source>Move to Trash</source>
-        <translation>Placer dans la corbeille</translation>
+        <translation>Mettre à la corbeille</translation>
+    </message>
+    <message>
+        <source>Show Card</source>
+        <translation>Afficher la fiche</translation>
+    </message>
+    <message>
+        <source>Make Link</source>
+        <translation>Créer un lien</translation>
     </message>
     <message>
         <source>Glance at %1 Items</source>
-        <translation>Survoler %1 éléments</translation>
+        <translation>Regard sur %1 éléments</translation>
     </message>
     <message>
         <source>Glance at “%1”</source>
-        <translation>Survoler «&#xa0;%1&#xa0;»</translation>
+        <translation>Regard sur «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>New Folder</source>
@@ -8412,6 +8404,14 @@
     <message>
         <source>About This Wallpaper</source>
         <translation>À propos de ce fond d’écran</translation>
+    </message>
+    <message>
+        <source>Align</source>
+        <translation>Aligner</translation>
+    </message>
+    <message>
+        <source>Align By</source>
+        <translation>Aligner par</translation>
     </message>
 </context>
 <context>
@@ -8544,10 +8544,6 @@
 </context>
 <context>
     <name>InfoWindow</name>
-    <message>
-        <source>%1 Info</source>
-        <translation>Informations sur %1</translation>
-    </message>
     <message>
         <source>1 item</source>
         <translation>1 élément</translation>
@@ -8715,6 +8711,10 @@
     <message>
         <source>Read only</source>
         <translation>Lecture seule</translation>
+    </message>
+    <message>
+        <source>%1 Card</source>
+        <translation>Fiche de %1</translation>
     </message>
     <message>
         <source>No Access</source>
@@ -9138,23 +9138,23 @@
     </message>
     <message>
         <source>Do you want to move “%1” to the Trash?</source>
-        <translation>Voulez-vous placer «&#xa0;%1&#xa0;» dans la corbeille&#xa0;?</translation>
+        <translation>Voulez-vous mettre «&#xa0;%1&#xa0;» à la corbeille&#xa0;?</translation>
     </message>
     <message>
         <source>Do you want to move these %1 items to the Trash?</source>
-        <translation>Voulez-vous placer ces %1 éléments dans la corbeille&#xa0;?</translation>
+        <translation>Voulez-vous mettre ces %1 éléments à la corbeille&#xa0;?</translation>
     </message>
     <message>
         <source>Move to Trash</source>
-        <translation>Placer dans la corbeille</translation>
+        <translation>Mettre à la corbeille</translation>
     </message>
     <message>
         <source>“%1” can’t be moved to the Trash because the Trash is full.</source>
-        <translation>«&#xa0;%1&#xa0;» ne peut pas être placé dans la corbeille, car elle est pleine.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être mis à la corbeille, car elle est pleine.</translation>
     </message>
     <message>
         <source>These %1 items can’t be moved to the Trash because the Trash is full.</source>
-        <translation>Ces %1 éléments ne peuvent pas être placés dans la corbeille, car elle est pleine.</translation>
+        <translation>Ces %1 éléments ne peuvent pas être mis à la corbeille, car elle est pleine.</translation>
     </message>
     <message>
         <source>Do you want to delete it immediately? You can’t undo this action.</source>
@@ -9166,11 +9166,11 @@
     </message>
     <message>
         <source>“%1” can’t be moved to the Trash.</source>
-        <translation>«&#xa0;%1&#xa0;» ne peut pas être placé dans la corbeille.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être mis à la corbeille.</translation>
     </message>
     <message>
         <source>These %1 items can’t be moved to the Trash.</source>
-        <translation>Ces %1 éléments ne peuvent pas être placés dans la corbeille.</translation>
+        <translation>Ces %1 éléments ne peuvent pas être mis à la corbeille.</translation>
     </message>
     <message>
         <source>Are you sure you want to delete “%1”?</source>
@@ -9420,8 +9420,8 @@
         <translation>Sélectionner le texte des images</translation>
     </message>
     <message>
-        <source>Preview and Glance recognise the text and QR codes in images, so you can copy the text or open the link.</source>
-        <translation>Visionneuse et Survol reconnaissent le texte et les codes QR des images, pour que vous puissiez copier le texte ou ouvrir le lien.</translation>
+        <source>Viewer and Glance recognise the text and QR codes in images, so you can copy the text or open the link.</source>
+        <translation>La Visionneuse et Regard reconnaissent le texte et les codes QR des images, pour que vous puissiez copier le texte ou ouvrir le lien.</translation>
     </message>
 </context>
 <context>
@@ -9787,6 +9787,10 @@
         <translation>Général</translation>
     </message>
     <message>
+        <source>about updates software update storage date time language region login items startup</source>
+        <translation>informations mises à jour mise à jour logiciels stockage date heure langue région ouverture éléments démarrage</translation>
+    </message>
+    <message>
         <source>Desktop &amp; Dock</source>
         <translation>Bureau et Dock</translation>
     </message>
@@ -9799,20 +9803,12 @@
         <translation>Barre des menus</translation>
     </message>
     <message>
-        <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound focus now playing background transparent</source>
-        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son concentration en cours de lecture arrière-plan transparent</translation>
-    </message>
-    <message>
         <source>search results history calculator conversions documents commands clipboard copy paste</source>
         <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller</translation>
     </message>
     <message>
         <source>Notifications</source>
         <translation>Notifications</translation>
-    </message>
-    <message>
-        <source>do not disturb previews banners</source>
-        <translation>ne pas déranger aperçus bannières</translation>
     </message>
     <message>
         <source>Lock Screen</source>
@@ -9867,10 +9863,6 @@
         <translation>Énergie</translation>
     </message>
     <message>
-        <source>about software update storage date time language region login items startup</source>
-        <translation>informations mise à jour logiciels stockage date heure langue région ouverture éléments démarrage</translation>
-    </message>
-    <message>
         <source>vision physical motor zoom display motion keyboard</source>
         <translation>vue physique motricité zoom affichage mouvement clavier</translation>
     </message>
@@ -9885,14 +9877,6 @@
     <message>
         <source>volume output input speakers microphone mute audio alert sound effects beep feedback</source>
         <translation>volume sortie entrée haut-parleurs microphone muet audio son d’alerte effets sonores bip retour</translation>
-    </message>
-    <message>
-        <source>Focus</source>
-        <translation>Concentration</translation>
-    </message>
-    <message>
-        <source>do not disturb silence quiet banners</source>
-        <translation>ne pas déranger silence calme bannières concentration</translation>
     </message>
     <message>
         <source>Privacy &amp; Security</source>
@@ -9929,10 +9913,6 @@
     <message>
         <source>About</source>
         <translation>Informations</translation>
-    </message>
-    <message>
-        <source>Software Update</source>
-        <translation>Mise à jour de logiciels</translation>
     </message>
     <message>
         <source>software update upgrade new version release notes beta omarchy packages automatic</source>
@@ -9973,14 +9953,6 @@
     <message>
         <source>sharing remote login ssh server</source>
         <translation>partage session à distance ssh serveur</translation>
-    </message>
-    <message>
-        <source>Do Not Disturb</source>
-        <translation>Ne pas déranger</translation>
-    </message>
-    <message>
-        <source>focus silence quiet banners notifications</source>
-        <translation>concentration silence calme bannières notifications</translation>
     </message>
     <message>
         <source>Zoom</source>
@@ -10131,8 +10103,32 @@
         <translation>Supprimer</translation>
     </message>
     <message>
+        <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm quiet focus now playing background transparent</source>
+        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme silence concentration en cours de lecture arrière-plan transparent</translation>
+    </message>
+    <message>
+        <source>the feed quiet do not disturb previews banners</source>
+        <translation>le fil silence ne pas déranger aperçus bannières</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Calme</translation>
+    </message>
+    <message>
+        <source>calm quiet focus do not disturb silence banners</source>
+        <translation>calme silence concentration ne pas déranger bannières</translation>
+    </message>
+    <message>
         <source>language region formats locale date number first day of week calendar text in images text recognition qr code</source>
         <translation>langue région formats paramètres régionaux date nombre premier jour de la semaine calendrier texte dans les images reconnaissance de texte code qr</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Silence</translation>
+    </message>
+    <message>
+        <source>quiet do not disturb calm focus silence banners notifications</source>
+        <translation>silence ne pas déranger calme concentration bannières notifications</translation>
     </message>
     <message>
         <source>Clear your clipboard history?</source>
@@ -10255,16 +10251,16 @@
         <translation>Détails…</translation>
     </message>
     <message>
+        <source>pacman&apos;s lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:</source>
+        <translation>Le fichier de verrou de pacman est toujours là, mais aucun pacman ne tourne. Si rien n’est en cours d’installation ni de mise à jour (Mises à jour, dans les Réglages, comprises), supprimez le verrou dans un terminal, puis réessayez&#xa0;:</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
         <source>A package manager stopped mid-way</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route</translation>
-    </message>
-    <message>
-        <source>pacman&apos;s lock file is still there, but no pacman is running. If nothing is installing or updating (Software Update included), remove the lock in a terminal, then try again:</source>
-        <translation>Le fichier de verrou de pacman est toujours là, mais aucun pacman ne tourne. Si rien n’est en cours d’installation ni de mise à jour (Mise à jour de logiciels comprise), supprimez le verrou dans un terminal, puis réessayez&#xa0;:</translation>
     </message>
     <message>
         <source>You&apos;re offline. The catalog is from %1.</source>
@@ -10315,8 +10311,8 @@
         <translation>Installations</translation>
     </message>
     <message>
-        <source>Activity Monitor</source>
-        <translation>Moniteur d’activité</translation>
+        <source>Activity</source>
+        <translation>Activité</translation>
     </message>
     <message>
         <source>Quit Process</source>
@@ -10532,8 +10528,8 @@
         <translation>En cours de lecture</translation>
     </message>
     <message>
-        <source>Do Not Disturb is on</source>
-        <translation>Ne pas déranger est activé</translation>
+        <source>Date and time: %1. Open the Feed</source>
+        <translation>Date et heure&#xa0;: %1. Ouvrir le Fil</translation>
     </message>
     <message>
         <source>Input source: %1</source>
@@ -10556,16 +10552,16 @@
         <translation>%1&#xa0;%</translation>
     </message>
     <message>
+        <source>Quiet is on</source>
+        <translation>Silence est activé</translation>
+    </message>
+    <message>
         <source>Search</source>
         <translation>Recherche</translation>
     </message>
     <message>
         <source>Quick Settings</source>
         <translation>Réglages rapides</translation>
-    </message>
-    <message>
-        <source>Date and time: %1. Open Notifications</source>
-        <translation>Date et heure&#xa0;: %1. Ouvrir les notifications</translation>
     </message>
     <message>
         <source>ddd MMM d</source>
@@ -10655,16 +10651,16 @@
         <translation>Batterie</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Concentration</translation>
-    </message>
-    <message>
         <source>Now Playing</source>
         <translation>En cours de lecture</translation>
     </message>
     <message>
         <source>Search</source>
         <translation>Recherche</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Calme</translation>
     </message>
     <message>
         <source>Screen Capture</source>
@@ -10997,8 +10993,8 @@
 <context>
     <name>NotificationAppPage</name>
     <message>
-        <source>Banners go away by themselves, Alerts stay until you dismiss them, None shows no banner: the notifications still collect in the Notifications panel. Default follows Show previews in Notifications.</source>
-        <translation>Les bannières disparaissent d’elles-mêmes, les alertes restent jusqu’à ce que vous les fermiez, Aucune n’affiche pas de bannière : les notifications s’accumulent quand même dans le panneau Notifications. Par défaut suit « Afficher les aperçus » dans Notifications.</translation>
+        <source>Banners go away by themselves, Alerts stay until you dismiss them, None shows no banner: the notifications still collect in the Feed. Default follows Show previews in Notifications.</source>
+        <translation>Les bannières disparaissent d’elles-mêmes, les alertes restent jusqu’à ce que vous les fermiez, Aucune n’affiche pas de bannière&#xa0;: les notifications s’accumulent quand même dans le Fil. Par défaut suit «&#xa0;Afficher les aperçus&#xa0;» dans Notifications.</translation>
     </message>
     <message>
         <source>Alert style</source>
@@ -11137,12 +11133,12 @@
         <translation>Choisissez comment les notifications apparaissent, combien de temps elles sont conservées et comment s’affichent celles de chaque app.</translation>
     </message>
     <message>
-        <source>Notifications Panel</source>
-        <translation>Panneau Notifications</translation>
+        <source>The Feed</source>
+        <translation>Le Fil</translation>
     </message>
     <message>
-        <source>The Notifications panel shows your notifications on the right of the screen. Click the clock in the menu bar to show or hide it.</source>
-        <translation>Le panneau Notifications affiche vos notifications à droite de l’écran. Cliquez sur l’horloge dans la barre des menus pour l’afficher ou le masquer.</translation>
+        <source>The Feed shows your notifications on the right of the screen. Click the clock in the menu bar to show or hide it.</source>
+        <translation>Le Fil affiche vos notifications à droite de l’écran. Cliquez sur l’horloge dans la barre des menus pour l’afficher ou le masquer.</translation>
     </message>
     <message>
         <source>Keep history</source>
@@ -11304,10 +11300,6 @@
         <translation>Ces paquets seront supprimés. Vos fichiers et vos réglages restent.</translation>
     </message>
     <message>
-        <source>Your system needs to be updated before you can install apps. Software Update brings it up to date; then get the app again.</source>
-        <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Mise à jour de logiciels, puis obtenez de nouveau l’app.</translation>
-    </message>
-    <message>
         <source>These packages will be installed:</source>
         <translation>Ces paquets seront installés&#xa0;:</translation>
     </message>
@@ -11428,10 +11420,6 @@
         <translation>Une partie de ce que l&apos;AUR indique pour lui n&apos;a pas pu être lue : la construction peut installer davantage.</translation>
     </message>
     <message>
-        <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Software Update, then try again.</source>
-        <translation>La dernière mise à jour du système n’est pas terminée&#xa0;: des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Mise à jour de logiciels, puis réessayez.</translation>
-    </message>
-    <message>
         <source>Try again when it has finished.</source>
         <translation>Réessayez quand elle sera terminée.</translation>
     </message>
@@ -11482,6 +11470,14 @@
     <message>
         <source>Take care:</source>
         <translation>Attention&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings &gt; General &gt; Updates, then try again.</source>
+        <translation>La dernière mise à jour du système n’est pas terminée&#xa0;: des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Réglages &gt; Général &gt; Mises à jour, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Your system needs to be updated before you can install apps. Update it in Settings &gt; General &gt; Updates, then get the app again.</source>
+        <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages &gt; Général &gt; Mises à jour, puis obtenez de nouveau l’app.</translation>
     </message>
     <message>
         <source>Update</source>
@@ -11882,8 +11878,8 @@
         <translation>Session de développement&#xa0;: l’extinction est désactivée ici pour ne pas éteindre votre vrai ordinateur.</translation>
     </message>
     <message>
-        <source>Force Quit</source>
-        <translation>Forcer à quitter</translation>
+        <source>Stop an App</source>
+        <translation>Arrêter une app</translation>
     </message>
     <message>
         <source>The application had already quit.</source>
@@ -12354,7 +12350,7 @@
         <translation>Enregistrer au format PDF…</translation>
     </message>
     <message>
-        <source>Open in Preview</source>
+        <source>Open in Viewer</source>
         <translation>Ouvrir dans la Visionneuse</translation>
     </message>
     <message>
@@ -12894,8 +12890,8 @@
         <translation>Dossiers ou URL à ouvrir, une fenêtre chacun.</translation>
     </message>
     <message>
-        <source>Show the Get Info window of each location.</source>
-        <translation>Afficher la fenêtre Obtenir des informations de chaque emplacement.</translation>
+        <source>Show the card of each location.</source>
+        <translation>Afficher la fiche de chaque emplacement.</translation>
     </message>
     <message>
         <source>View images, PDF documents, text, audio and video (read only)</source>
@@ -12903,7 +12899,7 @@
     </message>
     <message>
         <source>Show a quick, floating look at the files (Space or Esc closes it).</source>
-        <translation>Affiche un Survol flottant des fichiers (Espace ou Échap le ferme).</translation>
+        <translation>Ouvre Regard, flottant, sur les fichiers (Espace ou Échap le ferme).</translation>
     </message>
     <message>
         <source>Show file number &lt;n&gt; of the given files first (0 is the first).</source>
@@ -13344,10 +13340,6 @@
         <translation>Vue d’ensemble</translation>
     </message>
     <message>
-        <source>Notifications</source>
-        <translation>Notifications</translation>
-    </message>
-    <message>
         <source>Apps</source>
         <translation>Apps</translation>
     </message>
@@ -13374,6 +13366,10 @@
     <message>
         <source>Screen Corners for</source>
         <translation>Coins de l’écran pour</translation>
+    </message>
+    <message>
+        <source>The Feed</source>
+        <translation>Le Fil</translation>
     </message>
     <message>
         <source>The corners apply to %1 only.</source>
@@ -14557,10 +14553,6 @@
         <translation>Appareil Bluetooth %1</translation>
     </message>
     <message>
-        <source>Your keyring has no password: a password remembered here is stored unencrypted on this computer.</source>
-        <translation>Votre trousseau n’a pas de mot de passe&#xa0;: un mot de passe mémorisé ici est enregistré sans chiffrement sur cet ordinateur.</translation>
-    </message>
-    <message>
         <source>Digits typed on the device: %1 of %2</source>
         <translation>Chiffres tapés sur l’appareil&#xa0;: %1 sur %2</translation>
     </message>
@@ -14625,8 +14617,12 @@
         <translation>Programme non identifié</translation>
     </message>
     <message>
-        <source>Keyring</source>
-        <translation>Trousseau</translation>
+        <source>Your vault has no password: a password remembered here is stored unencrypted on this computer.</source>
+        <translation>Votre coffre n’a pas de mot de passe&#xa0;: un mot de passe mémorisé ici est enregistré sans chiffrement sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Vault</source>
+        <translation>Coffre</translation>
     </message>
     <message>
         <source>GnuPG</source>
@@ -14863,8 +14859,8 @@
         <translation>Le Store n’est pas disponible pour le moment</translation>
     </message>
     <message>
-        <source>Open Software Update</source>
-        <translation>Ouvrir Mise à jour de logiciels</translation>
+        <source>Open Updates</source>
+        <translation>Ouvrir Mises à jour</translation>
     </message>
     <message>
         <source>Try Again</source>
@@ -14985,6 +14981,10 @@
         <translation>Des apps de Flathub, installées dans votre propre dossier, sans droits d’administrateur.</translation>
     </message>
     <message>
+        <source>Open Updates</source>
+        <translation>Ouvrir Mises à jour</translation>
+    </message>
+    <message>
         <source>dev: not applied</source>
         <translation>dév.&#xa0;: non appliqué</translation>
     </message>
@@ -15039,10 +15039,6 @@
     <message>
         <source>Stable</source>
         <translation>Stable</translation>
-    </message>
-    <message>
-        <source>Open Software Update</source>
-        <translation>Ouvrir Mise à jour de logiciels</translation>
     </message>
     <message>
         <source>Refreshing…</source>
@@ -15287,7 +15283,7 @@
     </message>
     <message>
         <source>Move to Trash</source>
-        <translation>Placer dans la corbeille</translation>
+        <translation>Mettre à la corbeille</translation>
     </message>
     <message>
         <source>Eject</source>
@@ -15350,10 +15346,6 @@
 <context>
     <name>SoftwareUpdatePage</name>
     <message>
-        <source>Software Update</source>
-        <translation>Mise à jour de logiciels</translation>
-    </message>
-    <message>
         <source>Today, %1</source>
         <translation>Aujourd’hui, %1</translation>
     </message>
@@ -15392,10 +15384,6 @@
     <message>
         <source>This update needs a newer version of Grassfield, which isn&apos;t available yet.</source>
         <translation>Cette mise à jour nécessite une version plus récente de Grassfield, qui n’est pas encore disponible.</translation>
-    </message>
-    <message>
-        <source>Software Update checks again later and tells you when it&apos;s ready.</source>
-        <translation>Mise à jour de logiciels vérifiera de nouveau plus tard et vous préviendra quand elle sera prête.</translation>
     </message>
     <message>
         <source>This update asks questions that need Omarchy&apos;s terminal.</source>
@@ -15466,10 +15454,6 @@
         <translation>Réessayez quand elle sera terminée.</translation>
     </message>
     <message>
-        <source>Software Update was not allowed to update this computer.</source>
-        <translation>Mise à jour de logiciels n’a pas été autorisée à mettre à jour cet ordinateur.</translation>
-    </message>
-    <message>
         <source>Some of Omarchy&apos;s last steps need its terminal.</source>
         <translation>Certaines des dernières étapes d’Omarchy nécessitent son terminal.</translation>
     </message>
@@ -15502,16 +15486,8 @@
         <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n&apos;a pas testées.</translation>
     </message>
     <message>
-        <source>A compatible Grassfield update is expected soon. Software Update tells you when it&apos;s ready.</source>
-        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Mise à jour de logiciels vous préviendra quand elle sera prête.</translation>
-    </message>
-    <message>
         <source>Updates are available</source>
         <translation>Des mises à jour sont disponibles</translation>
-    </message>
-    <message>
-        <source>Software Update could not check for updates</source>
-        <translation>Mise à jour de logiciels n’a pas pu rechercher de mises à jour</translation>
     </message>
     <message>
         <source>Grassfield&apos;s package repository cannot be used</source>
@@ -15524,14 +15500,6 @@
     <message>
         <source>Grassfield updates are not set up</source>
         <translation>Les mises à jour de Grassfield ne sont pas configurées</translation>
-    </message>
-    <message>
-        <source>Software Update has not checked for updates yet</source>
-        <translation>Mise à jour de logiciels n’a pas encore recherché de mises à jour</translation>
-    </message>
-    <message>
-        <source>Software Update checks again when it has finished.</source>
-        <translation>Mise à jour de logiciels vérifiera de nouveau une fois la mise à jour terminée.</translation>
     </message>
     <message>
         <source>Grassfield %1, Omarchy %2</source>
@@ -15660,6 +15628,34 @@
     <message>
         <source>Waiting for permission…</source>
         <translation>En attente de l’autorisation…</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Mises à jour</translation>
+    </message>
+    <message>
+        <source>Grassfield checks again later and tells you when it&apos;s ready.</source>
+        <translation>Grassfield vérifiera de nouveau plus tard et vous préviendra quand elle sera prête.</translation>
+    </message>
+    <message>
+        <source>A compatible Grassfield update is expected soon. You&apos;ll be told when it&apos;s ready.</source>
+        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
+    </message>
+    <message>
+        <source>Updating this computer was not allowed.</source>
+        <translation>La mise à jour de cet ordinateur n’a pas été autorisée.</translation>
+    </message>
+    <message>
+        <source>Grassfield could not check for updates</source>
+        <translation>Grassfield n’a pas pu rechercher de mises à jour</translation>
+    </message>
+    <message>
+        <source>Grassfield has not checked for updates yet</source>
+        <translation>Grassfield n’a pas encore recherché de mises à jour</translation>
+    </message>
+    <message>
+        <source>Grassfield checks again when it has finished.</source>
+        <translation>Grassfield vérifiera de nouveau une fois la mise à jour terminée.</translation>
     </message>
     <message>
         <source>Grassfield Beta</source>
@@ -16673,18 +16669,6 @@
         <translation>Les mises à jour n’ont pas pu être vérifiées.</translation>
     </message>
     <message>
-        <source>System updates are blocked. Software Update in Settings says why.</source>
-        <translation>Les mises à jour du système sont bloquées. Mise à jour de logiciels, dans les Réglages, dit pourquoi.</translation>
-    </message>
-    <message>
-        <source>Software Update is not set up. Settings can set it up.</source>
-        <translation>Mise à jour de logiciels n’est pas configurée. Les Réglages peuvent la configurer.</translation>
-    </message>
-    <message>
-        <source>Software Update has not checked for updates yet.</source>
-        <translation>Mise à jour de logiciels n’a pas encore recherché de mises à jour.</translation>
-    </message>
-    <message>
         <source>Files and Folders</source>
         <translation>Fichiers et dossiers</translation>
     </message>
@@ -16981,6 +16965,18 @@
         <translation>lecture seule</translation>
     </message>
     <message>
+        <source>System updates are blocked. Open Updates in Settings to see why.</source>
+        <translation>Les mises à jour du système sont bloquées. Ouvrez Mises à jour dans les Réglages pour en connaître la raison.</translation>
+    </message>
+    <message>
+        <source>Grassfield updates are not set up. Open Updates in Settings to set them up.</source>
+        <translation>Les mises à jour de Grassfield ne sont pas configurées. Ouvrez Mises à jour dans les Réglages pour les configurer.</translation>
+    </message>
+    <message>
+        <source>Grassfield couldn&apos;t check for updates. Open Updates in Settings to check.</source>
+        <translation>Grassfield n’a pas pu rechercher de mises à jour. Ouvrez Mises à jour dans les Réglages pour lancer la recherche.</translation>
+    </message>
+    <message>
         <source>owned it</source>
         <translation>en était propriétaire</translation>
     </message>
@@ -17009,16 +17005,16 @@
         <translation>Demande davantage&#xa0;: %1</translation>
     </message>
     <message>
+        <source>Grassfield has not checked for updates yet.</source>
+        <translation>Grassfield n’a pas encore recherché de mises à jour.</translation>
+    </message>
+    <message>
         <source>Checking for updates…</source>
         <translation>Recherche de mises à jour…</translation>
     </message>
     <message>
         <source>The last system update did not finish.</source>
         <translation>La dernière mise à jour du système n’est pas terminée.</translation>
-    </message>
-    <message>
-        <source>Software Update couldn&apos;t check for updates. Open it to check.</source>
-        <translation>Mise à jour de logiciels n’a pas pu rechercher de mises à jour. Ouvrez-la pour lancer la recherche.</translation>
     </message>
     <message>
         <source>Checking what the update changes…</source>
@@ -17568,20 +17564,20 @@
         <translation>Menu Grassfield</translation>
     </message>
     <message>
-        <source>About This Computer</source>
-        <translation>À propos de cet ordinateur</translation>
-    </message>
-    <message>
         <source>Settings…</source>
         <translation>Réglages…</translation>
     </message>
     <message>
-        <source>Recent Items</source>
-        <translation>Éléments récents</translation>
+        <source>About Grassfield</source>
+        <translation>À propos de Grassfield</translation>
     </message>
     <message>
-        <source>Force Quit…</source>
-        <translation>Forcer à quitter…</translation>
+        <source>Recents</source>
+        <translation>Récents</translation>
+    </message>
+    <message>
+        <source>Stop an App…</source>
+        <translation>Arrêter une app…</translation>
     </message>
     <message>
         <source>Sleep</source>
@@ -18064,16 +18060,16 @@
         <translation>Tout mettre à jour…</translation>
     </message>
     <message>
-        <source>Software Update…</source>
-        <translation>Mise à jour de logiciels…</translation>
+        <source>Updates…</source>
+        <translation>Mises à jour…</translation>
     </message>
     <message>
-        <source>Opens Software Update in Settings, which updates the whole system.</source>
-        <translation>Ouvre Mise à jour de logiciels dans Réglages, qui met à jour tout le système.</translation>
+        <source>Opens Updates in Settings, which updates the whole system.</source>
+        <translation>Ouvre Mises à jour dans les Réglages, qui met à jour tout le système.</translation>
     </message>
     <message>
-        <source>Apps from the repositories update with the whole system, in Software Update (Settings &gt; General).</source>
-        <translation>Les apps des dépôts se mettent à jour avec tout le système, dans Mise à jour de logiciels (Réglages &gt; Général).</translation>
+        <source>Apps from the repositories update with the whole system, in Settings &gt; General &gt; Updates.</source>
+        <translation>Les apps des dépôts se mettent à jour avec tout le système, dans Réglages &gt; Général &gt; Mises à jour.</translation>
     </message>
     <message>
         <source>Flatpak Apps</source>
@@ -18114,10 +18110,6 @@
 <context>
     <name>Viewer</name>
     <message>
-        <source>Preview</source>
-        <translation>Visionneuse</translation>
-    </message>
-    <message>
         <source>Zoom Out</source>
         <translation>Zoom arrière</translation>
     </message>
@@ -18136,6 +18128,10 @@
     <message>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Viewer</source>
+        <translation>Visionneuse</translation>
     </message>
     <message>
         <source>Thumbnails</source>
@@ -18957,12 +18953,12 @@
         <translation>Ajouter</translation>
     </message>
     <message>
-        <source>Add %1 to Notifications</source>
-        <translation>Ajouter %1 aux notifications</translation>
+        <source>Add %1 to the Feed</source>
+        <translation>Ajouter %1 au Fil</translation>
     </message>
     <message>
-        <source>%1 added to Notifications.</source>
-        <translation>%1 ajouté aux notifications.</translation>
+        <source>%1 added to the Feed.</source>
+        <translation>%1 ajouté au Fil.</translation>
     </message>
     <message>
         <source>Add to Desktop</source>
@@ -19769,8 +19765,8 @@
         <translation>Ces processus n’ont pas tous pu être quittés sans risque.</translation>
     </message>
     <message>
-        <source>This app can&apos;t force quit itself.</source>
-        <translation>Cette app ne peut pas forcer sa propre fermeture.</translation>
+        <source>This app can&apos;t stop itself.</source>
+        <translation>Cette app ne peut pas s’arrêter elle-même.</translation>
     </message>
     <message>
         <source>This app can&apos;t send a signal to itself.</source>
@@ -20034,6 +20030,22 @@
         <translation>La compilation a échoué. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
     </message>
     <message>
+        <source>Grassfield&apos;s update repository cannot be used, and this stops every system update. Open Updates to turn Grassfield updates off.</source>
+        <translation>Le dépôt de mises à jour de Grassfield est inutilisable, ce qui bloque toutes les mises à jour du système. Ouvrez Mises à jour pour désactiver les mises à jour de Grassfield.</translation>
+    </message>
+    <message>
+        <source>See what&apos;s new in Updates.</source>
+        <translation>Découvrez les nouveautés dans Mises à jour.</translation>
+    </message>
+    <message>
+        <source>Grassfield %1 includes important security fixes. Install it in Updates.</source>
+        <translation>Grassfield %1 contient des correctifs de sécurité importants. Installez-la dans Mises à jour.</translation>
+    </message>
+    <message>
+        <source>Update Now in Updates installs it.</source>
+        <translation>Mettre à jour maintenant, dans Mises à jour, l’installe.</translation>
+    </message>
+    <message>
         <source>Log out to finish updating</source>
         <translation>Fermez la session pour terminer la mise à jour</translation>
     </message>
@@ -20054,32 +20066,16 @@
         <translation>Les mises à jour sont bloquées</translation>
     </message>
     <message>
-        <source>Grassfield&apos;s update repository cannot be used, and this stops every system update. Open Software Update to turn Grassfield updates off.</source>
-        <translation>Le dépôt de mises à jour de Grassfield est inutilisable, ce qui bloque toutes les mises à jour du système. Ouvrez Mise à jour de logiciels pour désactiver les mises à jour de Grassfield.</translation>
-    </message>
-    <message>
         <source>Grassfield %1 is available</source>
         <translation>Grassfield %1 est disponible</translation>
-    </message>
-    <message>
-        <source>See what&apos;s new in Software Update.</source>
-        <translation>Découvrez les nouveautés dans Mise à jour de logiciels.</translation>
     </message>
     <message>
         <source>Important security update</source>
         <translation>Mise à jour de sécurité importante</translation>
     </message>
     <message>
-        <source>Grassfield %1 includes important security fixes. Install it in Software Update.</source>
-        <translation>Grassfield %1 contient des correctifs de sécurité importants. Installez-la dans Mise à jour de logiciels.</translation>
-    </message>
-    <message>
         <source>Omarchy %1 is available</source>
         <translation>Omarchy %1 est disponible</translation>
-    </message>
-    <message>
-        <source>Update Now in Software Update installs it.</source>
-        <translation>Mettre à jour maintenant, dans Mise à jour de logiciels, l’installe.</translation>
     </message>
     <message>
         <source>Restart to finish updating</source>
@@ -20094,16 +20090,8 @@
         <translation>Certaines des dernières étapes d’Omarchy nécessitent son terminal</translation>
     </message>
     <message>
-        <source>The updates are installed. Open Software Update to finish them.</source>
-        <translation>Les mises à jour sont installées. Ouvrez Mise à jour de logiciels pour les terminer.</translation>
-    </message>
-    <message>
         <source>Updates installed</source>
         <translation>Mises à jour installées</translation>
-    </message>
-    <message>
-        <source>Apps from the AUR are updated in Omarchy&apos;s terminal. Open Software Update to update them.</source>
-        <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy. Ouvrez Mise à jour de logiciels pour les mettre à jour.</translation>
     </message>
     <message>
         <source>This computer is up to date.</source>
@@ -20114,48 +20102,56 @@
         <translation>Ne redémarrez pas encore cet ordinateur</translation>
     </message>
     <message>
-        <source>The update could not prepare the computer&apos;s startup files. Open Software Update for details.</source>
-        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mise à jour de logiciels pour en savoir plus.</translation>
-    </message>
-    <message>
         <source>This update needs a newer version of Grassfield</source>
         <translation>Cette mise à jour nécessite une version plus récente de Grassfield</translation>
-    </message>
-    <message>
-        <source>It&apos;s taking longer than expected. Open Software Update to allow system updates Grassfield hasn&apos;t tested.</source>
-        <translation>Cela prend plus de temps que prévu. Ouvrez Mise à jour de logiciels pour autoriser les mises à jour du système que Grassfield n&apos;a pas testées.</translation>
-    </message>
-    <message>
-        <source>A compatible Grassfield update is expected soon. Software Update tells you when it&apos;s ready.</source>
-        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Mise à jour de logiciels vous préviendra quand elle sera prête.</translation>
     </message>
     <message>
         <source>This update needs Omarchy&apos;s terminal</source>
         <translation>Cette mise à jour nécessite le terminal d’Omarchy</translation>
     </message>
     <message>
-        <source>Open Software Update to continue it in Omarchy&apos;s terminal.</source>
-        <translation>Ouvrez Mise à jour de logiciels pour la poursuivre dans le terminal d’Omarchy.</translation>
-    </message>
-    <message>
         <source>The update stopped before it finished</source>
         <translation>La mise à jour s’est arrêtée avant la fin</translation>
-    </message>
-    <message>
-        <source>Open Software Update to try again.</source>
-        <translation>Ouvrez Mise à jour de logiciels pour réessayer.</translation>
     </message>
     <message>
         <source>The update could not be installed</source>
         <translation>La mise à jour n’a pas pu être installée</translation>
     </message>
     <message>
-        <source>Open Software Update to see why.</source>
-        <translation>Ouvrez Mise à jour de logiciels pour en connaître la raison.</translation>
-    </message>
-    <message>
         <source>Some updates finish when you log out. Log out and back in to use them.</source>
         <translation>Certaines mises à jour se terminent à la fermeture de session. Fermez la session, puis rouvrez-la pour les utiliser.</translation>
+    </message>
+    <message>
+        <source>The updates are installed. Open Updates to finish them.</source>
+        <translation>Les mises à jour sont installées. Ouvrez Mises à jour pour les terminer.</translation>
+    </message>
+    <message>
+        <source>Apps from the AUR are updated in Omarchy&apos;s terminal. Open Updates to update them.</source>
+        <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy. Ouvrez Mises à jour pour les mettre à jour.</translation>
+    </message>
+    <message>
+        <source>The update could not prepare the computer&apos;s startup files. Open Updates for details.</source>
+        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
+    </message>
+    <message>
+        <source>It&apos;s taking longer than expected. Open Updates to allow system updates Grassfield hasn&apos;t tested.</source>
+        <translation>Cela prend plus de temps que prévu. Ouvrez Mises à jour pour autoriser les mises à jour du système que Grassfield n’a pas testées.</translation>
+    </message>
+    <message>
+        <source>A compatible Grassfield update is expected soon. You&apos;ll be told when it&apos;s ready.</source>
+        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
+    </message>
+    <message>
+        <source>Open Updates to continue it in Omarchy&apos;s terminal.</source>
+        <translation>Ouvrez Mises à jour pour la poursuivre dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>Open Updates to try again.</source>
+        <translation>Ouvrez Mises à jour pour réessayer.</translation>
+    </message>
+    <message>
+        <source>Open Updates to see why.</source>
+        <translation>Ouvrez Mises à jour pour en connaître la raison.</translation>
     </message>
     <message>
         <source>New display arrangement</source>
@@ -20187,7 +20183,7 @@
     </message>
     <message>
         <source>Glance is not available</source>
-        <translation>Le Survol n’est pas disponible</translation>
+        <translation>Regard n’est pas disponible</translation>
     </message>
     <message>
         <source>Install the grassfield-desktop package to preview files with Space.</source>
