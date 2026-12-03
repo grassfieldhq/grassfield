@@ -1,0 +1,9 @@
+Grassfield a son propre style : la Brume remplace le verre sur toutes les surfaces, avec une teinte végétale et un grain qui reste immobile.
+Les commandes de fenêtre tiennent dans une capsule, à gauche ou à droite ; restez sur zoom pour choisir une disposition, et la fenêtre active porte une fine ligne d’horizon.
+Le Dock repose sur une ligne d’horizon, ou sur une étagère en Brume dans Réglages, et ses traits disent combien de fenêtres chaque app a ouvertes.
+Réduire une fenêtre la replie dans le Dock et les fenêtres poussent à l’ouverture ; avec Réduire les animations, les deux deviennent un court fondu.
+Les bureaux se nomment et se renomment sur place, et les Plateaux rangent vos groupes de fenêtres par niveaux.
+Les Réglages rapides, Le Fil et le panneau Apps sont redessinés dans la Brume, et la Recherche regroupe ses résultats plus clairement.
+Les titres utilisent Fraunces et le texte Inter, avec la palette, les symboles et les mots de Grassfield.
+L’écran de verrouillage et les feuilles de mot de passe passent aussi à la Brume, et une demande du coffre nomme le programme qui la fait.
+Après une mise à jour, Quoi de neuf montre ce qui a changé, une fois.

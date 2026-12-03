@@ -41,5 +41,7 @@ conclusion: the review does.
   (`REFERENCE_CITING_MAX` in `tests/visual/test_token_provenance.py`); the remaining ones are listed by that test.
 
 ## Status
-The release notes draft for rc10 is `docs/release/1.0.0-rc10-notes.md`.
-Not started: it needs a reviewer, the D1b reports and a release candidate. Prepared on 2026-12-02 with lots 1 to 6.
+The release candidate is 1.0.0-rc10 (lots 0 to 7 merged in PR #56, with the independent R12 security review). Its notes
+are the `1.0.0-rc10` section of `CHANGELOG.md`. Publishing it needs this review: `docs/release/1.0.0-rc10-notes.md` lists
+the steps. Not started: it needs a reviewer and the D1b reports. Prepared on 2026-12-02 with lots 1 to 6 and brought up to
+date on 2026-12-03.
