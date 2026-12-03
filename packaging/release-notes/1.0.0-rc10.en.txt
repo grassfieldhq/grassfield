@@ -1,0 +1,9 @@
+Grassfield has its own look: the Mist replaces the glass on every surface, with a vegetal tint and a grain that stays still.
+Window controls are one capsule, on the left or the right; rest on zoom to pick a layout, and the active window wears a thin horizon line.
+The Dock rests on a horizon line, or on a Mist shelf in Settings, and its lines tell how many windows each app has.
+Minimizing folds a window into the Dock and windows sprout as they open; with Reduce Motion both become a short fade.
+Desktops can be named and renamed in place, and Plateaus keep your window groups on tiers.
+Quick Settings, The Feed and the Apps panel are redrawn in the Mist, and Search groups its results more clearly.
+Headings use Fraunces and text uses Inter, with Grassfield’s own palette, symbols and words.
+The lock screen and the password sheets use the Mist too, and a vault prompt names the program that asks.
+After an update, What’s New shows what changed, once.
