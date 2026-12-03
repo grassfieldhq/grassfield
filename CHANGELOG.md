@@ -4,6 +4,47 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc10 (release candidate, 2026-12-03)
+
+The direction change (ADR-0068, lots 0 to 7 of the cahier des charges, PR #56): Grassfield keeps the habits people know
+(a global menu bar, a floating Dock at the bottom, window controls at the top left, Super as the command key, keyboard
+search, floating-first windows) and gives every form its own shape (`docs/cahier-des-charges.md`,
+`docs/design-system.md`).
+
+Material: Highland Mist replaces the glass on every surface, the lock screen included: a vegetal tint at a density per
+class, a grain fixed to the screen, a dew rim and a matt edge, at three levels (Opaque, Mist, Light Mist). Shadows come
+from the Grassfield scale, by elevation.
+
+Windows: the controls are one monochrome capsule (close, minimize, zoom), on the left by default or on the right; resting
+on zoom or pressing it opens the layout menu (halves, quarters, full screen, floating, send to a desktop). The active
+window carries a 2 px horizon line. Minimizing folds the window into a band that travels to the Dock; restoring plays it
+back. A window opens with the sprout.
+
+Dock: two forms, the Horizon line (the default) and the Mist shelf; line indicators whose length says how many windows an
+app has; a Mist veil behind the hovered icon; attention that pulses instead of hopping; folders in a Mist panel. No
+magnification, bounce, puff, fan or dot.
+
+Desktops: desktops can be named and renamed in place; the name shows in the menu bar, the menus and the Dock, which can
+show the current desktop's windows only. The Overview opens with a staggered motion. Stages is now Plateaus: window groups
+on tiers in depth, each with its name.
+
+Type, colour and words: Inter for text, Fraunces for headings (packaged with the UI module); palette v2 with vegetal
+grounds; symbols on a 24-unit grid; no font alias carries another platform's name; the Grassfield lexicon (Le Fil /
+The Feed, Silence / Quiet, Calme / Calm, Bureaux nommés / Named desktops, Plateaux / Plateaus, Regard / Glance...).
+
+Surfaces: Quick Settings is one Mist panel of tiles; Le Fil has its own head and collapsed groups; the Apps panel holds
+its search field under a Fraunces heading; Search has Inter group headers; What's New presents the signed notes of an
+update once it is installed.
+
+Security (R12): the lock screen, the polkit agent and the secret sheets moved to the Mist and the lexicon without a
+change to their flows; an independent review found no code defect there. Its fixes: What's New waits while a polkit or
+secret sheet may hold the keyboard, the notes it keeps are filtered again as the checker filters them, and the vault's
+sheet names the program that asks ("Requested by gnome-keyring"). No pinned file changed.
+
+Gates: D1a passes (`docs/testing/runs/20261203T005853Z-d1a.md`); D1b (people, blind) and D1c (legal review) are run
+before this candidate is published (`docs/testing/d1-protocol.md`, `docs/legal/d1c-review-packet.md`). CI's check and
+test jobs pass on the merged tree.
+
 ## 1.0.0-rc9 (release candidate, 2026-11-21)
 
 The system audit of 1.0.0-rc8, fluidity, Hyprland 0.57 and the owner's diagnostic report (PR #52, ADR-0058 to ADR-0065).
