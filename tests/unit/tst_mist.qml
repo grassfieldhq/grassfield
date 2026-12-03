@@ -141,15 +141,20 @@ TestCase {
         compare(specular, 0);
     }
 
-    // The grain is fixed to the screen: laid in window coordinates, it follows the surface's position in its window.
+    // The grain is fixed to the screen: the shader lays it by the fragment's own position in the window (gl_FragCoord), so a
+    // surface that moves, measured or not, never carries its grain along (R-7.7).
     function test_theGrainIsLaidInWindowCoordinates() {
         const m = make("panel");
         tryCompare(m, "windowOrigin", Qt.point(30, 40));
         const g = named(m, "mistGrain");
-        compare(g.origin, Qt.point(30, 40));
+        compare(g.origin, undefined, "no origin to measure");
+        verify(g.dpr > 0);
         compare(g.tile, Tokens.mistGrainTile);
-        m.x = 80;
-        tryCompare(g, "origin", Qt.point(80, 40));
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../ui/Grassfield/Ui/shaders/grain.frag"), false);
+        xhr.send();
+        verify(xhr.responseText.indexOf("texture(grain, fract(gl_FragCoord.xy / (max(dpr, 1.0) * tile)))") >= 0, "laid by gl_FragCoord");
+        verify(xhr.responseText.indexOf("origin") < 0, "no origin uniform");
         // The tile is the generated one (ui/tools/gen-mist-grain.py) and loads.
         tryCompare(g.grain, "status", Image.Ready);
         compare(g.grain.sourceSize.width, Tokens.mistGrainTile);

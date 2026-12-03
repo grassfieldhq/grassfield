@@ -59,8 +59,8 @@ Item {
         : elevation === "notification" ? Tokens.shadowNotificationOpacity : Tokens.shadowOpacity * (0.35 + 0.65 * root.tintAlpha)
     // The grain shows at the Mist and Light Mist levels; Opaque (Reduce Transparency) and Increase Contrast take it away.
     readonly property bool grainShown: transparency > 0 && !Appearance.increaseContrast
-    // Where the surface's top-left corner lies in its window: the grain is laid in window coordinates, so it stays where it is on
-    // the screen while the content under it changes. Measured with the backdrop area (measureRect).
+    // Where the surface's top-left corner lies in its window, measured with the backdrop area (measureRect), for hosts that place
+    // things against the window. The grain does not need it: its shader lays it by the fragment's own window position.
     property point windowOrigin: Qt.point(0, 0)
     // The tint colour: the material tint, which is the Mist tint (mist.tintLight, mist.tintDark). A host that adapts its tone to
     // the backdrop sets it (the menu bar's band: the tint of its tone, Appearance.mistBand).
@@ -166,7 +166,6 @@ Item {
         anchors.fill: parent
         grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
         strength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
-        origin: root.windowOrigin
         radius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
     }
 

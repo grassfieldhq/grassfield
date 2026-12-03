@@ -223,6 +223,8 @@ function keyStep(index, step, count) {
         return 0;
     case "last":
         return count - 1;
+    case "stay":
+        return at;
     }
     return at;
 }

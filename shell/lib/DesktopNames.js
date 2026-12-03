@@ -24,7 +24,8 @@ function clean(text, max) {
     if (typeof text !== "string")
         return "";
     const line = text.replace(UNWANTED, "").replace(SPACES, " ").trim();
-    const points = Array.from(line);
+    // The string iterator gives code points; Qt's Array.from(string) gives UTF-16 units, and would cut a pair.
+    const points = [...line];
     const limit = max > 0 ? Math.floor(max) : points.length;
     return points.length > limit ? points.slice(0, limit).join("").trim() : line;
 }

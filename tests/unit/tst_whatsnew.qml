@@ -136,6 +136,27 @@ TestCase {
         compare(Logic.parse(JSON.stringify(tooLong)).pending, null);
     }
 
+    // Characters are counted as the checker counts them, in code points: notes of MAX_TEXT code points written with astral
+    // characters (two UTF-16 units each) are kept, one code point more is not; and the state file that holds two such texts,
+    // escaped by JSON, reads back whole.
+    function test_textsAreCountedInCodePoints() {
+        const leaf = "\u{1F33F}";
+        const full = new Array(Logic.MAX_TEXT + 1).join(leaf);
+        compare(Logic.codePoints(leaf), 1, "an astral character is one");
+        compare(Logic.codePoints(full), Logic.MAX_TEXT);
+        verify(full.length > Logic.MAX_TEXT, "more UTF-16 units than the limit");
+        const kept = Logic.release({version: "1.0.2-1", date: "2026-12-01", notes: {en: full, fr: full}});
+        verify(kept !== null, "MAX_TEXT code points are kept");
+        compare(kept.notes.fr, full);
+        compare(Logic.release({version: "1.0.2-1", date: "2026-12-01", notes: {en: full + leaf}}), null);
+        const quoted = new Array(Logic.MAX_TEXT + 1).join("\u0001");
+        const state = {version: 1, seen: "1.0.1", pending: {version: "1.0.2-1", date: "2026-12-01", notes: {en: quoted, fr: quoted}}};
+        const text = JSON.stringify(state);
+        verify(text.length > 4 * Logic.MAX_TEXT, "escaped beyond the old cap");
+        compare(Logic.parse(text).seen, "1.0.1", "the state survives");
+        compare(Logic.parse(text).pending.notes.en, quoted);
+    }
+
     // ---- the panel ----
 
     Component {

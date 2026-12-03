@@ -354,7 +354,9 @@ Scope {
 
             // A change of the tier count can take the dragged tier's group away: the drag ends here (else its ghost stays and
             // no other drag can start).
-            readonly property int tierCount: geo.tiles.length
+            // 0 while the tiers are hidden: a drag in progress ends with them (its release must not move a window into a group
+            // the person no longer sees).
+            readonly property int tierCount: shown ? geo.tiles.length : 0
             onTierCountChanged: dragSlot = -1
 
             FocusScope {

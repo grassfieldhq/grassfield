@@ -137,11 +137,6 @@ namespace gf::titlebar {
     CapsuleLook capsuleLook(const CapsuleState& state, const theme::Rgba& background, const theme::Rgba& ink, const AccentColors& accent,
                             theme::Appearance appearance);
 
-    // ---- The horizon line of the active window (R-4.1.8) ----
-    // A line `lineHeight` high along the top of a window whose corners are `rounding` in radius is clipped by them: it starts
-    // and ends where the corner's arc is at the line's bottom edge. 0 when there is no rounding.
-    double horizonLineInset(double rounding, double lineHeight);
-
     // ---- Content corners under the bar ----
     // Hyprland 0.56.2 rounds all four corners of a window's surface with one radius, so a rounded window shows a curve
     // where its content meets the bar; macOS joins them square. The two squares below the bar's ends, `rounding` wide,

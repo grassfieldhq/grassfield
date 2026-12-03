@@ -1024,7 +1024,6 @@ Variants {
                                     horizontalAlignment: TextInput.AlignHCenter
                                     clip: true
                                     selectByMouse: true
-                                    maximumLength: Tokens.overviewDesktopNameMax
                                     color: Appearance.colors.fieldText
                                     selectionColor: Appearance.highlight
                                     selectedTextColor: Appearance.highlightText
@@ -1033,7 +1032,17 @@ Variants {
                                     Accessible.role: Accessible.EditableText
                                     Accessible.name: qsTr("Desktop name")
                                     TextCursor {}
-                                    onTextEdited: win.renameText = text
+                                    // At most overview.desktopNameMax characters counted as DesktopNames.clean counts them, in code points
+                                    // (maximumLength counts UTF-16 units: a name of emoji stopped at half the limit).
+                                    onTextEdited: {
+                                        const points = [...text];
+                                        if (points.length > Tokens.overviewDesktopNameMax) {
+                                            const at = cursorPosition;
+                                            text = points.slice(0, Tokens.overviewDesktopNameMax).join("");
+                                            cursorPosition = Math.min(at, text.length);
+                                        }
+                                        win.renameText = text;
+                                    }
                                     Keys.onReturnPressed: event => {
                                         event.accepted = true;
                                         win.commitRename(text);

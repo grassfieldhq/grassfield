@@ -154,6 +154,11 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `tst_materialshadow.qml`, `tst_tokens.qml`, `tst_pixelgrid.qml`, `tst_glassrects.qml`, `tst_sheetbuttons.qml`,
   `tests/visual/test_token_provenance.py`.
 
+- 2026-12-03 `MistGrain`: removed `origin`, added `dpr` (read-only, the screen's device pixel ratio): the grain is laid in
+  window coordinates from the fragment's position (`gl_FragCoord`), so a surface that moves no longer drags its grain a
+  frame behind (ADR-0068 lot 4 review; docs/specs/ui.md "Highland Mist"). `Material.windowOrigin` stays (the blur region
+  reads it). Only user: `Material`. Test: `tests/unit/tst_mist.qml` `test_theGrainIsLaidInWindowCoordinates`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

@@ -160,8 +160,8 @@ FocusScope {
         pointer: Popups.openedByPointer
     }
 
-    // The panel's grain is fixed to the screen: laid in window coordinates (Material.windowOrigin). The host places the popup from
-    // its size and the tile, so the panel is measured again whenever the host moves it.
+    // The area under the panel (the legibility floor, Material.measureRect) is judged where the panel is. The host places the
+    // popup from its size and the tile, so the panel is measured again whenever the host moves it.
     Connections {
         target: root.parent
 

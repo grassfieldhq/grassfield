@@ -81,10 +81,30 @@ def build():
     return png(size, values)
 
 
+def pixels(data):
+    """A PNG's header and its decompressed image data: what it shows, whatever zlib build compressed it (zlib and zlib-ng
+    write different deflate streams for the same rows)."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    at, header, idat = 8, b"", b""
+    while at + 8 <= len(data):
+        length = struct.unpack(">I", data[at:at + 4])[0]
+        kind, body = data[at + 4:at + 8], data[at + 8:at + 8 + length]
+        if kind == b"IHDR":
+            header = body
+        elif kind == b"IDAT":
+            idat += body
+        at += 12 + length
+    try:
+        return header, zlib.decompress(idat)
+    except zlib.error:
+        return None
+
+
 def main(argv):
     data = build()
     if argv[:1] == ["--check"]:
-        if not OUT.exists() or OUT.read_bytes() != data:
+        if not OUT.exists() or pixels(OUT.read_bytes()) != pixels(data):
             print("gen-mist-grain: %s is stale (run python3 ui/tools/gen-mist-grain.py)" % OUT.relative_to(ROOT))
             return 1
         print("gen-mist-grain: up to date")

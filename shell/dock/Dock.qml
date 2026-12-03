@@ -2007,12 +2007,13 @@ Scope {
                                 width: win.vertical ? win.tileCross : (isSeparator ? win.separatorWidth : win.iconSize)
                                 height: win.vertical ? (isSeparator ? win.separatorWidth : win.iconSize) : win.tileCross
                                 z: dragging ? 100 : 0
-                                // The shelf closes a gap around its centre: the dragged tile compensates to stay under the pointer. A hovered
-                                // icon rises away from the screen edge by hoverLift.
+                                // The shelf closes a gap around its centre: the dragged tile compensates to stay under the pointer. (A hovered
+                                // icon's rise, hoverLift, moves the icon box only: the tile and its hit box stay, so the hover does not leave
+                                // from under a pointer resting at the icon's edge.)
                                 readonly property real collapseShift: -win.dragCollapse * win.pitch / 2
                                 transform: Translate {
-                                    x: (win.vertical ? 0 : tile.magShift) + (tile.dragging ? win.dragDx + (win.vertical ? 0 : tile.collapseShift) : tile.glide + (win.vertical ? 0 : tile.shiftAnim) + win.outDir.x * tile.hoverLift)
-                                    y: (win.vertical ? tile.magShift : 0) + (tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0) + win.outDir.y * tile.hoverLift)
+                                    x: (win.vertical ? 0 : tile.magShift) + (tile.dragging ? win.dragDx + (win.vertical ? 0 : tile.collapseShift) : tile.glide + (win.vertical ? 0 : tile.shiftAnim))
+                                    y: (win.vertical ? tile.magShift : 0) + (tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0))
                                 }
                                 activeFocusOnTab: !isSeparator
                                 Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button
@@ -2116,6 +2117,10 @@ Scope {
                                 // dock.veilInset / 2 in it, dock.veilRadius round, at dock.veilOpacity; it fades in and out on motion.fast
                                 // (Reduce Motion: at most motion.reducedMax). Created only while it shows; the Dock blurs under it (win.veilItem).
                                 readonly property bool veilWanted: win.form === "horizon" && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
+                                onVeilWantedChanged: {
+                                    if (veilWanted && veilLoader.item)
+                                        win.veilItem = veilLoader.item;
+                                }
                                 property real veilAmount: veilWanted ? 1 : 0
                                 Behavior on veilAmount {
                                     NumberAnimation {
@@ -2132,7 +2137,12 @@ Scope {
                                     y: r.y
                                     width: r.w
                                     height: r.h
-                                    onLoaded: win.veilItem = item
+                                    // The veil the Dock blurs under is the hovered tile's: set when it loads while hovered, and again when the
+                                    // pointer comes back to a tile whose veil was still fading (no reload then).
+                                    onLoaded: {
+                                        if (tile.veilWanted)
+                                            win.veilItem = item;
+                                    }
                                     sourceComponent: Material {
                                         objectName: "dockVeil"
                                         mistClass: "dock"
@@ -2154,12 +2164,19 @@ Scope {
                                     y: at.y
                                     width: win.iconSize
                                     height: win.iconSize
-                                    transform: Scale {
-                                        origin.x: iconBox.pivot.x
-                                        origin.y: iconBox.pivot.y
-                                        xScale: tile.tileScale
-                                        yScale: tile.tileScale
-                                    }
+                                    transform: [
+                                        Scale {
+                                            origin.x: iconBox.pivot.x
+                                            origin.y: iconBox.pivot.y
+                                            xScale: tile.tileScale
+                                            yScale: tile.tileScale
+                                        },
+                                        // The Mist shelf's hover rise (R-4.2.1): the icon and what it carries, never the tile's hit box.
+                                        Translate {
+                                            x: win.outDir.x * tile.hoverLift
+                                            y: win.outDir.y * tile.hoverLift
+                                        }
+                                    ]
 
                                     Loader {
                                         anchors.fill: parent
@@ -2501,10 +2518,6 @@ Scope {
                                     // Fixtures only: the launching line against the click (tests/visual/dock-launch.sh).
                                     onOpacityChanged: if (VisualFixtures.active && root.launchClickedAt > 0 && tile.lineState === "launching")
                                         console.info("dock-launch: line", Date.now() - root.launchClickedAt, Math.round(opacity * 100) / 100)
-                                    transform: Translate {
-                                        x: -win.outDir.x * tile.hoverLift
-                                        y: -win.outDir.y * tile.hoverLift
-                                    }
 
                                     SequentialAnimation on opacity {
                                         running: lineIndicator.pulsing && lineIndicator.visible

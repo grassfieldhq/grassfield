@@ -1142,7 +1142,8 @@ class ContrastTokens(unittest.TestCase):
     # The capsule (cahier des charges R-4.1.3, Q-10; ADR-0068 lot 2, replacing the traffic lights' glyph test): the close button
     # under the pointer is Terre with a white symbol at 6.1:1; minimize and zoom take the default accent with its text colour
     # (4.5:1, as every accent pair); at rest and on a window that is not key, the symbol in the text colour holds 3:1 (a glyph)
-    # on the window paper, dimmed to window.capsuleInactiveGlyphOpacity it is a disabled state's (exempt, as macOS's own).
+    # on the window paper, dimmed to window.capsuleInactiveGlyphOpacity it marks an inactive window, exempt as a disabled state
+    # (WCAG 1.4.11's inactive components; docs/design-system.md 12.3: inactive window, outline only, glyphs at 38 %).
     def test_the_capsules_symbols_hold(self):
         terre = hex_rgb(self.tok.path("window.closeColor"))
         self.assertEqual(self.tok.path("window.closeColor"), self.tok.path("color.brand.terre"))

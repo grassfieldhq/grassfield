@@ -1123,10 +1123,13 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     // line colour along the top, clipped by the window's corners, the same as the apps' toolbar draws; none on the others. It
     // never animates.
     if (active) {
+        // The window's own corners shape it: the background's rounded rect (the same corner px and rounding power), clipped to
+        // the line's band, so its ends follow the corner's curve exactly (a superellipse, not a circle).
         const double lineH = theme::tokens::kWindowActiveLineHeight;
-        const double inset = tb::horizonLineInset(rounding, lineH);
-        CBox         line{bar.x + inset, bar.y, std::max(0.0, bar.w - (2.0 * inset)), lineH};
-        addRect(line.scale(scale).round(), toColor(gf::state().accent.accentLine, alpha), 0, power);
+        CBox         shape = bar;
+        shape.h += 2.0 * rounding;
+        CBox band{bar.x, bar.y, bar.w, lineH};
+        addRect(shape.scale(scale).round(), toColor(gf::state().accent.accentLine, alpha), roundPx, power, band.scale(scale).round());
     }
 
     // The capsule (cahier des charges R-4.1.1 to R-4.1.3, R-4.1.7; ui/Grassfield/Ui/WindowControls.qml draws the same): one

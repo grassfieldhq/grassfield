@@ -317,14 +317,6 @@ TEST(AccentColors, OnlyThreeLowerCaseHexColours) {
         EXPECT_FALSE(parseAccentColors(bad).has_value()) << bad;
 }
 
-TEST(HorizonLine, ClippedByTheWindowsCorners) {
-    // R-4.1.8: 2 px along the top, its ends where a 17 px corner meets the line's bottom edge.
-    EXPECT_NEAR(horizonLineInset(17, 2), 17 - std::sqrt((17.0 * 17.0) - (15.0 * 15.0)), 1e-9);
-    EXPECT_DOUBLE_EQ(horizonLineInset(0, 2), 0.0) << "square corners: the whole width";
-    EXPECT_GT(horizonLineInset(17, 2), 0.0);
-    EXPECT_LT(horizonLineInset(17, 2), 17.0);
-}
-
 // ---- content corners under the bar ----
 
 TEST(ContentCornerPatch, SquaresUnderBothEndsOfTheBar) {

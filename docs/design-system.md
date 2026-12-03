@@ -665,6 +665,24 @@ Lot 6 (2026-12-02):
   requirement text still names the old terms under a lexicon note. Not verified: anything on a
   compositor or hardware, the nested scenarios, P3, Orca, `just shot`.
 
+Review of lots 2 to 7 (2026-12-03), fixed with them:
+- The Dock's veil: back on an icon whose veil was still fading, the Dock blurs under that veil again (it lost its region
+  when the other icon's veil went); `tests/shell/dock_forms.sh` hovers away and back.
+- The Mist shelf's lift raises the icon only: the tile and its hit box stay under the pointer (the lift took the hover
+  away from under it and the icon shook); the line indicators stay on the shelf.
+- Quoi de neuf counts the notes' characters in code points, as the checker does (an emoji is one; a text of 8000
+  emoji was refused), and reads back a state file holding two such texts escaped by JSON; the panel keeps the release it
+  showed while it fades out. The desktop names and the Overview's rename field count code points the same way (Qt's
+  `Array.from(string)` gives UTF-16 units: the string iterator is used).
+- Plateaux: a drag ends when the tiers hide; the focused tier's group going leaves the focus at its place (`"stay"`),
+  not one tier further in front.
+- `ui/tools/gen-mist-grain.py --check` compares the PNG's pixels, not its compressed bytes (another zlib passes).
+- The plugin's horizon line on the active window runs the titlebar's whole width, its ends following the window's
+  corners (it was inset by the corner radius); `horizonLineInset` went with its test.
+- The Mist's grain is laid in window coordinates from the fragment's position (`MistGrain.dpr`; the `origin` property
+  went, it lagged a frame behind a moving surface and its grain swam).
+- The A2 suite's justification for the 3:1 glyph floor cites WCAG 1.4.11 and section 12.3, not another system.
+
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except

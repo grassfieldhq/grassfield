@@ -18,6 +18,13 @@ PanelWindow {
     // WhatsNew.qml: `shown`, `view` ({version, items}) and continued().
     required property var controller
     readonly property bool shown: win.controller.shown
+    // The last view the controller gave: Continue drops the notes at once, and the panel keeps its words while it fades out.
+    property var lastView: null
+    readonly property var currentView: win.controller.view
+    onCurrentViewChanged: {
+        if (win.currentView)
+            win.lastView = win.currentView;
+    }
 
     // The panel has faded out and the keyboard is given back: the loader may go.
     readonly property bool gone: !win.shown && !release.mapped && panel.opacity === 0
@@ -67,6 +74,8 @@ PanelWindow {
     }
 
     Component.onCompleted: {
+        if (win.currentView)
+            win.lastView = win.currentView;
         if (win.shown) {
             FocusReturn.opened("whatsnew");
             panel.forceActiveFocus();
@@ -91,10 +100,11 @@ PanelWindow {
     WhatsNewPanel {
         id: panel
         anchors.centerIn: parent
-        version: win.controller.view ? win.controller.view.version : ""
-        items: win.controller.view ? win.controller.view.items : []
+        // The last view shown: Continue drops the notes at once, and the panel keeps its words while it fades out.
+        version: win.lastView ? win.lastView.version : ""
+        items: win.lastView ? win.lastView.items : []
         onContinued: win.controller.continued()
-        // The grain lies in window coordinates: measured again once the sprout has settled.
+        // The area under the panel (the legibility floor, Material.measureRect) is measured again once the sprout has settled.
         onSettledChanged: {
             if (panel.settled)
                 panel.surface.measureRect();

@@ -272,14 +272,6 @@ namespace gf::titlebar {
         return look;
     }
 
-    double horizonLineInset(double rounding, double lineHeight) {
-        if (!(rounding > 0) || !(lineHeight > 0))
-            return 0.0;
-        const double h = std::min(lineHeight, rounding);
-        // The corner's circle (centre at `rounding` from both edges) crosses the line's bottom edge at this distance from the side.
-        return rounding - std::sqrt((rounding * rounding) - ((rounding - h) * (rounding - h)));
-    }
-
     CornerPatch contentCornerPatch(const Rect& bar, double rounding, const Rect& texture) {
         constexpr double TOL = 0.5; // half a logical pixel: surface sizes and positions are whole in practice
         if (!(rounding > 0) || !(bar.w >= 2 * rounding) || !(texture.w > 0) || !(texture.h > 0))

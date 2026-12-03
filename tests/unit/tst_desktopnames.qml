@@ -37,7 +37,8 @@ TestCase {
         compare(DesktopNames.clean("x".repeat(60), max).length, max);
         // A character outside the basic plane is one character, never half of one.
         const emoji = "\u{1F33F}".repeat(max + 5);
-        compare(Array.from(DesktopNames.clean(emoji, max)).length, max);
+        compare([...DesktopNames.clean(emoji, max)].length, max);
+        compare(DesktopNames.clean(emoji, max).length, 2 * max, "max characters of two UTF-16 units each");
         compare(DesktopNames.clean("Musique ", 7), "Musique");
     }
 

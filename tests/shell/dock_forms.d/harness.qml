@@ -188,6 +188,34 @@ ShellRoot {
             }
             root.check("the Dock blurs under the veil", w.veilItem !== null);
             root.check("the horizon line keeps the icon still", root.hoverTile.hoverLift === 0);
+            // Over another icon, then back before the first veil has faded: the Dock still blurs under the hovered icon's veil
+            // once the other one has gone.
+            root.otherTile = root.tiles().find(c => c !== root.hoverTile && c.modelData.kind !== "separator");
+            root.hoverTile.hoverHeld = false;
+            root.otherTile.hoverHeld = true;
+            backToFirst.start();
+        }
+    }
+
+    property var otherTile: null
+    Timer {
+        id: backToFirst
+        interval: 40
+        onTriggered: {
+            root.otherTile.hoverHeld = false;
+            root.hoverTile.hoverHeld = true;
+            veilBack.start();
+        }
+    }
+
+    Timer {
+        id: veilBack
+        interval: 600
+        onTriggered: {
+            const w = root.win;
+            const veil = root.find(root.hoverTile, c => c.objectName === "dockVeil", [])[0];
+            root.check("the other icon's veil went", root.find(root.otherTile, c => c.objectName === "dockVeil", []).length === 0);
+            root.check("back on an icon whose veil was still fading, the Dock blurs under it", veil !== undefined && w.veilItem === veil);
             root.hoverTile.hoverHeld = false;
             Settings.setDockForm("shelf");
             shelfSettle.start();
@@ -195,6 +223,11 @@ ShellRoot {
     }
 
     // ---- the Mist shelf ----
+    property point restTile
+    property point restIcon
+    function iconBoxOf(t: Item): Item {
+        return root.find(t, c => c.pivot !== undefined, [])[0];
+    }
     Timer {
         id: shelfSettle
         interval: 300
@@ -206,6 +239,8 @@ ShellRoot {
             root.check("as Highland Mist", shelf && shelf.mist && shelf.mistClass === "dock");
             const line = root.named("dockHorizon")[0];
             root.check("the long line goes", line && !line.visible);
+            root.restTile = root.hoverTile.mapToItem(null, 0, 0);
+            root.restIcon = root.iconBoxOf(root.hoverTile).mapToItem(null, 0, 0);
             root.hoverTile.hoverHeld = true;
             liftSettle.start();
         }
@@ -216,6 +251,10 @@ ShellRoot {
         interval: 400
         onTriggered: {
             root.check("a hovered icon rises dock.shelfLift (" + root.hoverTile.hoverLift + ")", root.hoverTile.hoverLift === Tokens.dockShelfLift);
+            const tileNow = root.hoverTile.mapToItem(null, 0, 0);
+            const iconNow = root.iconBoxOf(root.hoverTile).mapToItem(null, 0, 0);
+            root.check("the tile and its hit box stay put (the hover never leaves from under the pointer)", tileNow.x === root.restTile.x && tileNow.y === root.restTile.y);
+            root.check("the icon itself rises (" + (root.restIcon.y - iconNow.y) + ")", Math.abs(root.restIcon.y - iconNow.y - Tokens.dockShelfLift) < 0.01);
             root.check("no veil on the shelf", root.find(root.hoverTile, c => c.objectName === "dockVeil", []).length === 0);
             root.hoverTile.hoverHeld = false;
             // One kind per tile: no tile holds more than one themed icon, and only a minimized tile holds a capture.

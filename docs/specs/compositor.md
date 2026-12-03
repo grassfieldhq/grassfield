@@ -176,8 +176,9 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   damaged.
 - **FR4c** Inactive windows: the capsule of every window but Hyprland's focused one keeps its outline only, its symbols at
   `window.capsuleInactiveGlyphOpacity`; under the pointer it takes the accent as FR4b. The focused window's bar wears the
-  horizon line (R-4.1.8): `window.activeLineHeight` (2 px) of the pushed accent line colour along its top, its ends where
-  the window's corner meets the line's bottom edge (`horizonLineInset`), never animated. A focus change damages the
+  horizon line (R-4.1.8): `window.activeLineHeight` (2 px) of the pushed accent line colour along its top, drawn as the
+  bar's own rounded background (the window's corner px and rounding power) clipped to the line's band, so its ends follow
+  the corner's superellipse exactly; never animated. A focus change damages the
   titlebars of the window that lost the focus and of the one that got it.
 - **FR5** The title is centered on the bar and kept at least 8 px clear of the buttons (symmetric margins);
   it is limited to the remaining width.

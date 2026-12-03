@@ -266,6 +266,11 @@ TestCase {
         compare(Tiers.keyStep(1, "first", 3), 0);
         compare(Tiers.keyStep(0, "last", 3), 2);
         compare(Tiers.keyStep(7, "front", 3), 1, "from a tier that went");
+        // The focused tier's group went: the focus stays at its place, clamped (the last tier going leaves it on the one just in
+        // front, never two tiers away).
+        compare(Tiers.keyStep(2, "stay", 2), 1);
+        compare(Tiers.keyStep(1, "stay", 3), 1);
+        compare(Tiers.keyStep(0, "stay", 0), -1);
         compare(Tiers.keyStep(0, "back", 0), -1, "no tier");
     }
 
@@ -367,11 +372,11 @@ TestCase {
         tier.keyboard = true;
         verify(ring.visible, "the ring with it");
         compare(tier.activeFocusOnTab, true, "Tab reaches the tier");
-        // Its group goes: the focus moves to a tier in front, and the empty tier fades out of the Tab chain.
+        // Its group goes: the focus stays at this place (on the tier that takes it), and the empty tier fades out of the Tab chain.
         const steps = createTemporaryObject(spyComponent, testCase, {target: tier, signalName: "stepRequested"});
         tier.present = false;
         compare(steps.count, 1);
-        compare(steps.signalArguments[0][0], "front");
+        compare(steps.signalArguments[0][0], "stay");
         tryVerify(() => !tier.visible, 1000, "an empty tier is invisible, so Tab skips it");
     }
 

@@ -16,8 +16,18 @@
 // brings nothing new to present.
 
 var MAX_ITEMS = 3;
-// ADR-0033 g: at most 8000 characters a text (the checker refuses longer ones); a longer stored text is not ours.
+// ADR-0033 g: at most 8000 characters a text (the checker refuses longer ones); a longer stored text is not ours. Characters
+// are counted as the checker counts them, in code points (Python's len()), not in UTF-16 units (an emoji is one).
 var MAX_TEXT = 8000;
+// The longest whats-new.json this module writes: two texts of MAX_TEXT code points, each escaped by JSON.stringify to at most
+// 12 characters ("\ud83c\udf3f" for one astral code point), plus the fields round them. A longer file is not ours.
+var MAX_FILE = 2 * 12 * MAX_TEXT + 4096;
+
+// The number of code points of a string (an astral character is one, as in the checker). The string iterator counts them;
+// Qt's Array.from(string) does not (it gives UTF-16 units).
+function codePoints(s) {
+    return [...s].length;
+}
 // One new thing: a line of the notes. A longer one is cut at a word and ends with an ellipsis (the window shows it whole as
 // its accessible text up to this length).
 var MAX_ITEM = 400;
@@ -41,17 +51,17 @@ function empty() {
 function release(r) {
     if (!isObject(r) || typeof r.version !== "string" || !VERSION.test(r.version) || typeof r.date !== "string" || !DATE.test(r.date))
         return null;
-    if (!isObject(r.notes) || typeof r.notes.en !== "string" || r.notes.en === "" || r.notes.en.length > MAX_TEXT)
+    if (!isObject(r.notes) || typeof r.notes.en !== "string" || r.notes.en === "" || codePoints(r.notes.en) > MAX_TEXT)
         return null;
     const notes = {en: r.notes.en};
-    if (typeof r.notes.fr === "string" && r.notes.fr !== "" && r.notes.fr.length <= MAX_TEXT)
+    if (typeof r.notes.fr === "string" && r.notes.fr !== "" && codePoints(r.notes.fr) <= MAX_TEXT)
         notes.fr = r.notes.fr;
     return {version: r.version, date: r.date, notes: notes};
 }
 
 // whats-new.json read back (its text): a valid state, or the empty one.
 function parse(text) {
-    if (typeof text !== "string" || text === "" || text.length > 4 * MAX_TEXT)
+    if (typeof text !== "string" || text === "" || text.length > MAX_FILE)
         return empty();
     let o;
     try {

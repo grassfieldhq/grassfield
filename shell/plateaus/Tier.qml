@@ -89,10 +89,11 @@ Item {
         }
     }
 
-    // The focused tier's group went (it came forward another way, its windows closed): the focus goes to a tier in front.
+    // The focused tier's group went (it came forward another way, its windows closed): the focus stays at this place, clamped to
+    // the tiers left (the last tier going leaves it on the one just in front, never further).
     onPresentChanged: {
         if (!root.present && root.activeFocus)
-            root.stepRequested("front");
+            root.stepRequested("stay");
     }
 
     onGroupIdChanged: {
