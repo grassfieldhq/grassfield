@@ -169,7 +169,7 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
   profiles; the budget is < 1 ms per frame at 2560 × 1600.
 - **Qt Quick surfaces**: `Material.qml` gains the grain as a `ShaderEffect` over the tint, the rim as a 1 px item.
 - **Profiles**: Full (3 blur passes) · Balanced (2) · Reduced (no blur, tint and grain kept).
-- **Retired** once every surface moved (lot 4): `glass.*`, the specular rims, `material.highlightOpacity*`.
+- **Retired** once every surface moved (lots 4 and 6, done): `glass.*`, the specular rims, `material.highlightOpacity*`, `material.edgeOpacityDark`.
 - **Mockup recipe** (for boards and web previews): `background: rgba(232,241,230,α)`, `backdrop-filter: blur(28px)
   saturate(1.15)`, an SVG `feTurbulence` tile as `background-image`, `box-shadow: inset 0 1px 0 rgba(255,255,255,.65),
   inset 0 0 0 1px rgba(23,60,43,.14)`.
@@ -636,11 +636,18 @@ Lot 6 (2026-12-02):
   `tst_radiusroles`, `tests/security/lock_palette.py` (new allowed members and rules, 14 new mutants),
   `test_contrast_tokens.py` (the lock as Mist, a "scrim" backdrop for the saver and the greeter), the wiring scripts,
   `contrast-roles.json`, `contrast-regions.json` (computed, not measured), the provenance ratchet.
+- The glass retired (2026-12-03): `Material.glassClass`, the class-less glass (its one tint frosted by Increase Contrast,
+  the specular rims, the dark edge), `Appearance.glassAlpha()` and `frosted()`, `GlassTint.targetAlpha()` and `alpha()`;
+  tokens `glass.menu`, `glass.contrastFrost`, `material.highlightOpacity`, `material.highlightOpacityLight`,
+  `material.edgeOpacityDark` (`material.borderOpacity` stays: the controls read it). A Material that names no class is
+  the panel class (R-4.4.1); no surface changes. Updated with what they pinned: `tst_glassclasses`, `tst_mist`,
+  `tst_glasstint`, `tst_materialshadow`, `tst_tokens`, `tst_pixelgrid`, `tst_glassrects`, `tst_sheetbuttons`,
+  `contrast-roles.json`, the provenance ratchet (1130).
 - **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
   would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
   the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (never built:
   needs the greeter's D-Bus and an ADR); the SDDM greeter and the screen saver keep the old scrim and Inter clock; the
-  glass code and tokens are unused and can go; the lexicon pass over the rest of the tree. Not verified: anything on a
+  lexicon pass over the rest of the tree. Not verified: anything on a
   compositor or hardware, the nested scenarios, P3, Orca, `just shot`.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
@@ -658,7 +665,7 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
 | `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
 | `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
-| `glass.*`, specular rims, `material.highlightOpacity*` | 4 and 6: no surface draws them since lot 6; the code and tokens are ready to go |
+| `glass.*` (`glass.menu`, `glass.contrastFrost`), specular rims, `material.highlightOpacity*`, `material.edgeOpacityDark`; `Material.glassClass` and the class-less glass, `Appearance.glassAlpha()` and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` | 4 and 6 (done): a Material that names no class is the panel class |
 | `notification.stack*`, `notification.title*` (but `titleCloseSize`), the slider-module and detail `quicksettings.*` tokens | 6 (done) |
 | `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |

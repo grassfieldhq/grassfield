@@ -66,13 +66,15 @@ TestCase {
         compare(floorOf(true, 0.6, 0.9, 4.7), first);
     }
 
-    // Lot 6 (R12): the glass of shell/security still reads targetAlpha (the safe mode card's "menu" glass); tested until it goes.
-    function test_targetAlpha() {
-        const d = Tokens.materialDefaultTransparency;
-        compare(GlassTint.targetAlpha(0.65, 0, d), 1);
-        fuzzyCompare(GlassTint.targetAlpha(0.65, d, d), 0.65, 1e-9);
-        fuzzyCompare(GlassTint.targetAlpha(0.65, 1, d), 0, 1e-9);
-        verify(GlassTint.targetAlpha(0.65, d / 2, d) > 0.65 && GlassTint.targetAlpha(0.65, d / 2, d) < 1);
+    // The former glass's tint is retired with it (lot 6 moved its last user, the safe mode card's "menu" glass, to Mist, R12):
+    // GlassTint's targetAlpha and alpha, Appearance's glassAlpha and frosted (tst_glassclasses.qml holds the tokens). Read by
+    // name: the members are gone, so the linter cannot look them up.
+    function test_theGlassTintIsRetired() {
+        for (const name of ["targetAlpha", "alpha"])
+            verify(GlassTint[name] === undefined, "GlassTint." + name + " is retired");
+        for (const name of ["glassAlpha", "frosted"])
+            verify(Appearance[name] === undefined, "Appearance." + name + " is retired");
+        verify(typeof GlassTint.legibleFloor === "function" && typeof GlassTint.bandAlpha === "function", "the Mist's rule stays");
     }
 
     // Independent check of a band (not GlassTint.bandAlpha's own loop): the text's contrast over the tint, at rest, under the
@@ -271,9 +273,10 @@ TestCase {
         compare(Appearance.mistAlpha("overlay", d, "nowhere", none), 0.82);
         compare(Appearance.mistAlpha("menu", 0, "nowhere", none), Tokens.mistLevelOpaque);
         compare(Appearance.mistAlpha("menu", 1, "nowhere", none), 0.82);
-        // Lot 6 (R12): the safe mode card's "menu" glass keeps its worst case until its review.
-        compare(Appearance.glassAlpha("menu", d, "nowhere", none), 0.82);
-        compare(Appearance.glassAlpha("menu", 0, "nowhere", none), 1);
+        // The safe mode card's "menu" glass is Mist since lot 6 (R12): the panel class with the alert elevation keeps the same
+        // worst case (its glass alpha went with the glass: test_theGlassTintIsRetired).
+        compare(Appearance.mistAlpha("panel", d, "nowhere", none), 0.82);
+        compare(Appearance.mistAlpha("panel", 0, "nowhere", none), Tokens.mistLevelOpaque);
     }
 
     // A dark wallpaper behind the dark Mist: light text holds on its own, the class density applies.

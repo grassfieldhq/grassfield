@@ -8,11 +8,12 @@ import Grassfield.Ui
 // margin box (RectangularShadow, a black cut-out) combined by a MultiEffect inverted mask, two FBOs and a pass per surface,
 // reallocated on every frame of a size animation (the Search panel's height). It is one ShaderEffect now (shaders/shadow.frag).
 // - no item under a Material enables a layer, and no MultiEffect or ShaderEffectSource is left (any scene graph);
-// - the shader's pixels match the old composition outside the shape, and nothing is drawn under the glass (GPU scene graph
+// - the shader's pixels match the old composition outside the shape, and no shadow is drawn under the surface (GPU scene graph
 //   only: the software renderer of the offscreen platform does not run ShaderEffect; under Xvfb with Mesa it runs);
 // - a Mist surface casts the elevation of docs/design-system.md section 7 (ADR-0068 lot 4): menus and popovers 0 18 44 at 24 %,
 //   alerts and sheets 0 30 80 at 32 %, banners 0 12 32 at 20 %; every other surface the shadow.* of before. The surface under
-//   test above is the lot 6 glass (no Mist class), which keeps that shadow.
+//   test above is of the panel class, which keeps that shadow (it was the former glass until the glass was retired after lot 6;
+//   its grain, tst_mist.qml, is set aside while the board is read, so that the comparison reads the shadow alone).
 TestCase {
     id: tc
 
@@ -36,6 +37,7 @@ TestCase {
             width: tc.w
             height: tc.h
             radius: tc.r
+            mistClass: "panel"
             transparency: tc.clear ? 1 : 0
             tintAlphaOverride: tc.clear ? 0 : -1
             highlightEnabled: false
@@ -118,6 +120,18 @@ TestCase {
         return out;
     }
 
+    function grainOf(m) {
+        for (const c of m.children) {
+            if (c.objectName === "mistGrain")
+                return c;
+        }
+        return null;
+    }
+
+    function cleanup() {
+        grainOf(glass).opacity = 1;
+    }
+
     function test_noLayers() {
         const all = walk(glass, []);
         let effects = 0;
@@ -125,9 +139,11 @@ TestCase {
             verify(!it.layer.enabled, "no layer under a Material: " + it);
             const t = String(it);
             verify(t.indexOf("MultiEffect") < 0 && t.indexOf("ShaderEffectSource") < 0, "no MultiEffect or ShaderEffectSource: " + t);
-            // The Mist grain (lot 1, cahier des charges § 5.2) is a second shader, hidden on glass: it draws nothing here.
-            if (t.indexOf("ShaderEffect") >= 0 && String(it.fragmentShader).indexOf("shaders/grain.frag.qsb") >= 0) {
-                verify(!it.visible, "the grain is hidden on glass");
+            // The Mist grain (lot 1, cahier des charges § 5.2; a MistGrain since lot 6) is a second shader of its own, shown as the
+            // Mist has it (not at Opaque): it is not the shadow.
+            if (it.objectName === "mistGrain") {
+                verify(String(it.fragmentShader).indexOf("shaders/grain.frag.qsb") >= 0, "the grain shader");
+                compare(it.visible, glass.grainShown, "the grain shows as the Mist has it");
                 continue;
             }
             if (t.indexOf("ShaderEffect") >= 0) {
@@ -162,8 +178,8 @@ TestCase {
 
     function test_matchesTheOldComposition_data() {
         return [
-            {tag: "clear glass", w: 160, h: 120, r: 20, clear: true},
-            {tag: "opaque glass (darkest shadow)", w: 160, h: 120, r: 20, clear: false},
+            {tag: "clear surface", w: 160, h: 120, r: 20, clear: true},
+            {tag: "opaque surface (darkest shadow)", w: 160, h: 120, r: 20, clear: false},
             {tag: "radius above half the side", w: 30, h: 44, r: 20, clear: false},
             {tag: "square corners", w: 120, h: 60, r: 0, clear: true}
         ];
@@ -176,6 +192,8 @@ TestCase {
         tc.h = row.h;
         tc.r = row.r;
         tc.clear = row.clear;
+        // The grain lies over the shape (tst_mist.qml): set aside so that the board reads the shadow alone (restored in cleanup).
+        grainOf(glass).opacity = 0;
         waitForRendering(board);
         wait(50);
         const img = grabImage(board);
@@ -190,9 +208,9 @@ TestCase {
                 const d = boxDistance(x + 0.5 - 40 - row.w / 2, y + 0.5 - 40 - row.h / 2, row.w / 2, row.h / 2, rr);
                 const a = luma(img, x, y);
                 if (d < -1.5) {
-                    // Under clear glass: nothing (the fill is transparent here, the board is white).
+                    // Under a clear surface: nothing (the fill is transparent here, the board is white).
                     if (row.clear)
-                        verify(a > 0.995, "no shadow under the glass at " + x + "," + y + ": " + a);
+                        verify(a > 0.995, "no shadow under the surface at " + x + "," + y + ": " + a);
                     continue;
                 }
                 if (d < 1.5)

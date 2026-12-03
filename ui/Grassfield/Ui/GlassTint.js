@@ -6,9 +6,7 @@
 // range the shell measured when it knows what lies behind the surface, else over any backdrop (black to white). The menu bar's
 // band does the same for each of its states (bandAlpha). The luminance grid of an output, the range under one surface and the
 // ink for text straight on the wallpaper live here too. Pure functions, no I/O; tests/visual/test_contrast_tokens.py holds the
-// same calculation for gate A2.
-// `targetAlpha` and `alpha` remain only for the former glass (Appearance.glassAlpha), which no surface draws since lot 6 moved
-// shell/security to Mist (R12); they go with it.
+// same calculation for gate A2. The file keeps its name: tests/security/lock_palette_render.sh mutates it by that name.
 
 // Channels (0..1) of "#rrggbb"/"#aarrggbb" or of a QML color ({r, g, b}).
 function channels(c) {
@@ -115,19 +113,10 @@ function floorSearch(t, f, ink, fillAlpha, lumMin, lumMax, need) {
     return 1;
 }
 
-// The former glass only: the glass class tint at slider value t (0 = opaque, as Reduce Transparency; `defaultT` = the
-// class target; 1 = clear): linear from 1 to the target up to the default, then from the target to 0.
-function targetAlpha(target, t, defaultT) {
-    const x = Math.max(0, Math.min(1, t));
-    if (x <= defaultT)
-        return 1 - (1 - target) * x / defaultT;
-    return target * (1 - (x - defaultT) / (1 - defaultT));
-}
-
 // The luminance range of the backdrop under one surface (G-3 per surface): the cells of the output's luminance grid that
 // `rect` (output px: x, y, width, height) touches, grown by `pad` px for the blur's reach. `grid` = {width, height, cols, rows,
 // min, max}: the output's size in px it was sampled for and, row-major, each cell's lowest and highest luminance of what the
-// output shows, sampled small (the glass blurs its backdrop far more than a cell). null when the grid or the rect cannot
+// output shows, sampled small (the Mist blurs its backdrop far more than a cell). null when the grid or the rect cannot
 // answer (the caller keeps the whole output's range).
 function gridRange(grid, rect, pad) {
     if (!grid || !(grid.cols > 0) || !(grid.rows > 0) || !(grid.width > 0) || !(grid.height > 0) || !grid.min || !grid.max)
@@ -184,8 +173,8 @@ function gridOf(data, w, h, cols, rows, outW, outH) {
     return {width: outW, height: outH, cols: cols, rows: rows, min: min, max: max};
 }
 
-// Text straight on the wallpaper (no glass): the first of `inks` ("#rrggbb") that keeps `need` against every backdrop of the
-// luminance range (its bounding colours, backdropsOf), or "" when none does or the range is unknown (the caller puts glass
+// Text straight on the wallpaper (no Mist): the first of `inks` ("#rrggbb") that keeps `need` against every backdrop of the
+// luminance range (its bounding colours, backdropsOf), or "" when none does or the range is unknown (the caller puts Mist
 // behind the text then).
 function inkOn(range, inks, need) {
     if (!range || typeof range.lumMin !== "number" || typeof range.lumMax !== "number")
@@ -207,14 +196,6 @@ function legibleFloor(backdrop, tint, texts, fill, fillAlpha, margin) {
     const known = backdrop !== null && backdrop !== undefined && typeof backdrop.lumMin === "number" && typeof backdrop.lumMax === "number";
     return known ? floorAlpha(tint, texts, fill, fillAlpha, backdrop.lumMin, backdrop.lumMax, 4.5 + margin)
                  : floorAlpha(tint, texts, fill, fillAlpha, 0, 1, 4.5);
-}
-
-// The former glass only: the tint of a glass class, its target at the slider raised to the legibility floor;
-// opaque at slider 0.
-function alpha(target, t, defaultT, backdrop, tint, texts, fill, fillAlpha, margin) {
-    if (t <= 0)
-        return 1;
-    return Math.max(legibleFloor(backdrop, tint, texts, fill, fillAlpha, margin), targetAlpha(target, t, defaultT));
 }
 
 // The tint of the menu bar's band over a strip whose luminance range is known (cahier des charges § 6.1: the band adapts to the

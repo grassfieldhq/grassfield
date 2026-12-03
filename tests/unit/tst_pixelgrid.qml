@@ -81,6 +81,7 @@ TestCase {
             width: 260
             height: 180
             radius: 26
+            mistClass: "panel"
         }
     }
 

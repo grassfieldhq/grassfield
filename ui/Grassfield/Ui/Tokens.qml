@@ -401,8 +401,6 @@ QtObject {
     // GF-125: ms the shell waits for the request socket's answer to a blur push before it judges it unanswered (the same wait as the pointer request, settings.pointerAnswerMs) [ref: docs/specs/ui.md § Material blur follows transparency]
     readonly property int materialBlurAnswerMs: 1000
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome and Neutral colours)
-    readonly property real materialHighlightOpacity: 0.22
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome and Neutral colours)
     readonly property real materialBorderOpacity: Appearance.increaseContrast ? 0.5 : 0.14
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome and Neutral colours)
     readonly property real materialHoverOpacity: 0.12
@@ -416,10 +414,6 @@ QtObject {
     readonly property real materialDisabledOpacity: 0.38
     // estimate: hover opacity multiplier for an active menu bar item [ref: docs/testing/f1-reference-gaps.md § Window chrome and Neutral colours; docs/specs/ui.md]
     readonly property real materialHoverActiveFactor: 1.5
-    // estimate: the inner specular rim of the material in the light appearance (one device pixel, stronger along the top edge); the dark appearance keeps material.highlightOpacity (macOS 27 dark menu: the inner rim about 0.2 white over the panel) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.2 Dark appearance: the first references; ADR-0024]
-    readonly property real materialHighlightOpacityLight: 0.45
-    // the material's outer edge in the dark appearance: one device pixel of near black outside the light inner rim (macOS 27 dark menu: outer pixel 4 against a 62 panel); Increase Contrast raises it as much as it raises the light appearance's edge (material.borderOpacity 0.14 to 0.5, 0.36 more: 0.96), ADR-0039 step 22 [ref: docs/audits/ui-finesse-2026-10-25.md § 7.2 Dark appearance: the first references; ADR-0024; docs/audits/design-polish-2026-10-29.md § 3.7.2 Increase Contrast]
-    readonly property real materialEdgeOpacityDark: Appearance.increaseContrast ? 0.96 : 0.6
     // control fill (push button, field, segmented track, unchecked box) in the light appearance: macOS 26/27 light controls about 6 percent black, not a dark well (docs/audits/visual-tahoe-2026-10-25.md section 2; macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024); the A2 worst case keeps material.fillOpacity
     readonly property real materialFillOpacityLight: 0.06
     // F1 gap 18: light separators about 8 percent black (reference 234 grey); non-text, outside the A2 text-contrast scope [ref: docs/testing/f1-reference-gaps.md § Window chrome and Neutral colours; docs/specs/ui.md]
@@ -1109,11 +1103,6 @@ QtObject {
     readonly property int osdGap: 8
     // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
     readonly property int osdHideDelay: 1600
-
-    // ADR-0024 section 2 point 1: the Grassfield default of the class at the default slider value (macOS 26 measured menus and Search 0.56-0.76); raised by GlassTint.js to what keeps its text at 4.5:1 over the backdrop (A2: tests/visual/test_contrast_tokens.py)
-    readonly property real glassMenu: 0.65
-    // estimate: Increase Contrast frosts the glass (ADR-0024 G-8; macOS turns transparency down with Increase Contrast), with the stronger rims and borders of its tokens [ref: ADR-0024]
-    readonly property real glassContrastFrost: 0.9
 
     // cahier des charges section 6.6: the Search panel is 520 wide, Mist overlay class (docs/design-system.md section 12.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int searchWidth: 520

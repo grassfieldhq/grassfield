@@ -11,10 +11,11 @@ import QtQuick
 //     BackgroundEffect.blurRegion: Region { item: material; radius: material.radius }
 // and only while material.blurActive is true.
 //
-// Every surface names its class (`mistClass`), shell/security's too since lot 6 (R12). A Material with no class is the former
-// glass (the one material tint, or `glassClass` "menu"; specular rims and a dark edge): no surface draws it any more
-// (tests/unit/tst_glassclasses.qml), and it goes with glass.menu, glass.contrastFrost and material.highlightOpacity*
-// (docs/design-system.md section 15).
+// Every Material is Mist (R-4.4.1: Grassfield's material is the Mist). Every surface names its class (`mistClass`),
+// shell/security's too since lot 6 (R12; tests/unit/tst_glassclasses.qml); a Material that names none is the panel class
+// (section 4.3's row of panels, sheets and popovers, and the class Appearance.mistDensity gives a name it does not know). The
+// former glass (its class-less tint, `glassClass`, the specular rims and the dark edge) is retired with glass.*,
+// material.highlightOpacity* and material.edgeOpacityDark (docs/design-system.md section 15; ADR-0068 lot 6).
 Item {
     id: root
 
@@ -22,9 +23,9 @@ Item {
     property real transparency: Appearance.effectiveTransparency
     property real radius: Tokens.radiusDock
     property bool shadowEnabled: true
-    // The rim along the top: Mist's dew rim (the lot 6 glass: its specular rims).
+    // The rim along the top: Mist's dew rim.
     property bool highlightEnabled: true
-    // The one-pixel edge round the shape: Mist's matt edge (the lot 6 glass: its dark edge).
+    // The one-pixel edge round the shape: Mist's matt edge.
     property bool borderEnabled: true
 
     // false: the surface draws nothing of its own (no shadow, fill, rims, edge or grain) and only holds its content: the Dock's
@@ -40,10 +41,11 @@ Item {
     // "panel" (panels, sheets, alerts, popovers, Quick Settings, the OSD, desktop widgets), "menu" (menus, tooltips, small text
     // plates), "notification" (banners, Le Fil), "overlay" (the Overview, the Apps panel, Search) or "lock". Its tint: the class
     // density at the level (Appearance.mistAlpha), never under the alpha that keeps its text legible over the backdrop.
-    property string mistClass: ""
-    readonly property bool mist: mistClass !== ""
-    // The former glass's class (Appearance.glassAlpha), used by no surface since lot 6: it goes with the glass.
-    property string glassClass: ""
+    // "panel" when the host names none; a name the class table does not know draws as the panel class too
+    // (Appearance.mistDensity), so no Material falls back to another material.
+    property string mistClass: "panel"
+    // Always true: every Material is Mist (tests/shell/dock_forms.d reads it on the Dock's shelf and veil).
+    readonly property bool mist: true
     // The shadow (docs/design-system.md section 7): "menu" (menus and popovers: 0 18 44 at 24 %), "alert" (alerts and sheets:
     // 0 30 80 at 32 %), "notification" (banners: 0 12 32 at 20 %), or "" (every other surface: shadow.blur, shadow.offsetY and
     // shadow.opacity, lighter on a clearer surface). A menu and a notification take theirs by class; a popover or an alert of
@@ -56,7 +58,7 @@ Item {
     readonly property real shadowOpacity: elevation === "menu" ? Tokens.shadowMenuOpacity : elevation === "alert" ? Tokens.shadowAlertOpacity
         : elevation === "notification" ? Tokens.shadowNotificationOpacity : Tokens.shadowOpacity * (0.35 + 0.65 * root.tintAlpha)
     // The grain shows at the Mist and Light Mist levels; Opaque (Reduce Transparency) and Increase Contrast take it away.
-    readonly property bool grainShown: mist && transparency > 0 && !Appearance.increaseContrast
+    readonly property bool grainShown: transparency > 0 && !Appearance.increaseContrast
     // Where the surface's top-left corner lies in its window: the grain is laid in window coordinates, so it stays where it is on
     // the screen while the content under it changes. Measured with the backdrop area (measureRect).
     property point windowOrigin: Qt.point(0, 0)
@@ -76,7 +78,7 @@ Item {
     // Not while the host gives the area (backdropRect): a surface whose size animates (the Search panel) then costs nothing per
     // frame here. A host that moves a Material by moving an ancestor calls this when the motion ends, or gives backdropRect.
     function measureRect(): void {
-        if (root.mist && root.Window.window)
+        if (root.Window.window)
             root.windowOrigin = root.mapToItem(null, 0, 0);
         if (root.backdropRect.width > 0)
             return;
@@ -102,28 +104,15 @@ Item {
     readonly property real mistRimOpacity: Appearance.dark ? Tokens.mistRimOpacityDark : Tokens.mistRimOpacityLight
     // One device pixel at every scale: the rim and the edge.
     readonly property real hairline: 1 / Math.max(1, Screen.devicePixelRatio)
-    // The tint alpha: the class's (Appearance.mistAlpha), or the host's own raised as Mist is; the lot 6 glass: its own, frosted
-    // by Increase Contrast.
-    readonly property real tintAlpha: root.mist
-        ? (root.tintAlphaOverride >= 0 && root.blurActive ? Appearance.mistRaised(root.tintAlphaOverride, root.transparency) : Appearance.mistAlpha(root.mistClass, root.transparency, root.screenName, root.glassRect))
-        : Appearance.frosted(root.tintAlphaOverride >= 0 && root.blurActive ? root.tintAlphaOverride : Appearance.glassAlpha(root.glassClass, root.transparency, root.screenName, root.glassRect))
+    // The tint alpha: the class's (Appearance.mistAlpha), or the host's own raised as Mist is.
+    readonly property real tintAlpha: root.tintAlphaOverride >= 0 && root.blurActive ? Appearance.mistRaised(root.tintAlphaOverride, root.transparency)
+        : Appearance.mistAlpha(root.mistClass, root.transparency, root.screenName, root.glassRect)
     // The tint as drawn: what a piece of the same Mist outside the shape (a menu's or a tooltip's tail) fills with.
     readonly property color fillColor: Appearance.withAlpha(root.tintColor, root.tintAlpha)
     // The host window needs this much room around the shape for the shadow.
     readonly property int shadowMargin: root.shadowBlur + root.shadowOffsetY
 
     default property alias content: contentItem.data
-
-    // The edge and the rims of the former glass (a Material with no Mist class), drawn by no surface since lot 6: its dark edge
-    // (material.edgeOpacityDark, material.borderOpacity; Increase Contrast raises both) and its inner specular rim
-    // (material.highlightOpacity, material.highlightOpacityLight) go with it.
-    QtObject {
-        id: glassOfLot6
-        readonly property real rimOpacity: Appearance.dark ? Tokens.materialHighlightOpacity : Tokens.materialHighlightOpacityLight
-        readonly property real edgeOpacity: Appearance.dark ? Math.max(Tokens.materialEdgeOpacityDark, Tokens.materialBorderOpacity) : Tokens.materialBorderOpacity
-        readonly property color edgeColor: Appearance.dark ? Appearance.colors.shadow : Appearance.colors.materialBorder
-        readonly property bool rimShown: root.surfaceVisible && root.highlightEnabled && !root.mist
-    }
 
     // Diffused shadow outside the shape, never under the surface: one ShaderEffect over the margin box (shaders/shadow.frag:
     // RectangularShadow's falloff with the shape cut out). No layer: two FBOs and a MultiEffect pass per surface did this
@@ -157,78 +146,7 @@ Item {
         color: root.fillColor
     }
 
-    // Lot 6, the glass's inner specular rim: one device pixel inside the edge, half strength all round and stronger toward the
-    // top left. Never on Mist (R-4.4.1: no specular reflection).
-    Rectangle {
-        id: rim
-        visible: glassOfLot6.rimShown
-        anchors.fill: parent
-        anchors.margins: root.hairline
-        radius: Math.max(0, root.radius - root.hairline)
-        color: "transparent"
-        border.width: root.hairline
-        border.color: Appearance.withAlpha(Appearance.colors.materialHighlight, glassOfLot6.rimOpacity / 2)
-    }
-
-    Item {
-        id: lightCorner
-        visible: glassOfLot6.rimShown
-        width: Math.min(root.radius, root.width / 2)
-        height: Math.min(root.radius, root.height / 2)
-        clip: true
-
-        Rectangle {
-            x: rim.x
-            y: rim.y
-            width: rim.width
-            height: rim.height
-            radius: rim.radius
-            color: "transparent"
-            border.width: root.hairline
-            border.color: Appearance.withAlpha(Appearance.colors.materialHighlight, glassOfLot6.rimOpacity)
-        }
-    }
-
-    Rectangle {
-        id: topLight
-        visible: glassOfLot6.rimShown
-        x: lightCorner.width
-        y: root.hairline
-        width: Math.max(0, root.width - 2 * lightCorner.width)
-        height: root.hairline
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop {
-                position: 0
-                color: Appearance.withAlpha(Appearance.colors.materialHighlight, glassOfLot6.rimOpacity)
-            }
-            GradientStop {
-                position: 1
-                color: Appearance.withAlpha(Appearance.colors.materialHighlight, 0)
-            }
-        }
-    }
-
-    Rectangle {
-        id: leftLight
-        visible: glassOfLot6.rimShown
-        x: root.hairline
-        y: lightCorner.height
-        width: root.hairline
-        height: Math.max(0, root.height - 2 * lightCorner.height)
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Appearance.withAlpha(Appearance.colors.materialHighlight, glassOfLot6.rimOpacity)
-            }
-            GradientStop {
-                position: 1
-                color: Appearance.withAlpha(Appearance.colors.materialHighlight, 0)
-            }
-        }
-    }
-
-    // The edge: one device pixel, Mist's matt edge (the lot 6 glass: its dark edge).
+    // The edge: one device pixel, Mist's matt edge.
     Rectangle {
         objectName: "materialEdge"
         visible: root.surfaceVisible && root.borderEnabled
@@ -236,7 +154,7 @@ Item {
         radius: root.radius
         color: "transparent"
         border.width: root.hairline
-        border.color: root.mist ? Appearance.withAlpha(root.mistEdgeColor, root.mistEdgeOpacity) : Appearance.withAlpha(glassOfLot6.edgeColor, glassOfLot6.edgeOpacity)
+        border.color: Appearance.withAlpha(root.mistEdgeColor, root.mistEdgeOpacity)
     }
 
     // Mist's grain (MistGrain: one sample of the tile per pixel, in window coordinates; the lock screen draws the same). It never
@@ -256,7 +174,7 @@ Item {
     Item {
         id: dewRim
         objectName: "mistRim"
-        visible: root.surfaceVisible && root.mist && root.highlightEnabled
+        visible: root.surfaceVisible && root.highlightEnabled
         width: root.width
         height: Math.max(root.radius, 2 * root.hairline)
         clip: true

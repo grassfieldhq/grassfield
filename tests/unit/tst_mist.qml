@@ -6,7 +6,8 @@ import Grassfield.Ui
 // Material with a Mist class takes the class density at the Mist level, Light Mist's x0.78, Opaque's 0.97 at transparency 0,
 // Increase Contrast's +0.12 without grain and with the edge doubled; it never goes under the alpha that keeps its text legible
 // (the legibility floor, Appearance.mistFloor); it draws the dew rim and the matt edge, never the specular rims; its grain is laid
-// in window coordinates. Quick Settings was the surface it was prototyped on; every surface is Mist since lot 4.
+// in window coordinates. Quick Settings was the surface it was prototyped on; every surface is Mist since lot 4, and every
+// Material since the glass was retired after lot 6: one that names no class is the panel class.
 TestCase {
     id: testCase
     name: "Mist"
@@ -97,11 +98,24 @@ TestCase {
         fuzzyCompare(m.mistEdgeOpacity, 2 * edge, 1e-9, "and doubles the edge");
     }
 
+    // A Material that names no class is the panel class (Material.mistClass's default), and a name the class table does not
+    // know, an empty one included, draws as the panel class: no Material falls back to the former glass.
+    function test_aMaterialWithNoClassIsThePanelMist() {
+        const plain = createTemporaryObject(materialComponent, testCase);
+        verify(plain);
+        compare(plain.mistClass, "panel");
+        verify(plain.mist);
+        const panel = make("panel");
+        for (const m of [plain, make(""), make("unknown")]) {
+            verify(m.mist, "Mist: " + m.mistClass);
+            fuzzyCompare(m.tintAlpha, panel.tintAlpha, 1e-9, "the panel's tint: \"" + m.mistClass + "\"");
+            compare(m.elevation, "", "the panel's shadow: \"" + m.mistClass + "\"");
+            verify(m.grainShown && named(m, "mistGrain").visible, "the grain: \"" + m.mistClass + "\"");
+            verify(named(m, "mistRim").visible, "the dew rim: \"" + m.mistClass + "\"");
+        }
+    }
+
     function test_mistDrawsItsRimAndEdgeNeverTheSpecularRims() {
-        const glass = make("");
-        verify(!glass.mist);
-        const grainOfGlass = named(glass, "mistGrain");
-        verify(grainOfGlass && !grainOfGlass.visible);
         const m = make("panel");
         verify(m.mist);
         verify(Qt.colorEqual(m.tintColor, Appearance.colors.materialTint), "the material tint: " + m.tintColor);

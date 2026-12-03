@@ -67,12 +67,12 @@ TestCase {
         return found[0];
     }
 
-    // The Material under `item` (the panel's glass).
+    // The Material under `item` (the panel's Mist).
     function materialIn(item) {
         const stack = [item];
         while (stack.length > 0) {
             const it = stack.shift();
-            if (it.glassClass !== undefined && it.radius !== undefined)
+            if (it.mistClass !== undefined && it.radius !== undefined)
                 return it;
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);

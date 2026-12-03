@@ -5,10 +5,11 @@ import Grassfield.Ui
 // Highland Mist on every surface, the glass retired (cahier des charges R-4.4.1, R-5.2.1, § 5.2; docs/design-system.md sections
 // 4.3, 7 and 12; ADR-0068 lots 4 and 6): every Material names its Mist class (shell/security's too since lot 6, R12), popovers
 // and alerts their elevation; a class with text is never under the legibility floor; a tail fills with its body's Mist; a close
-// capsule with no blur under it follows Reduce Transparency and Increase Contrast. The former glass (a Material with no class)
-// is drawn by no surface since lot 6; until its code and tokens go (glass.menu, glass.contrastFrost, material.highlightOpacity*)
-// it keeps its look: its inner rim stronger toward the top left, its dark edge raised by Increase Contrast. (Named for the glass
-// classes it replaced: lot 4 rewrote it for the Mist.)
+// capsule with no blur under it follows Reduce Transparency and Increase Contrast. The former glass is retired (its class-less
+// tint, `glassClass`, the specular rims and the dark edge, with glass.*, material.highlightOpacity* and material.edgeOpacityDark;
+// docs/design-system.md section 15): a Material that names no class is the panel class, its dew rim even along the top (no
+// light from the top left, R-4.4.1) and its matt edge doubled by Increase Contrast. (Named for the glass classes it replaced:
+// lot 4 rewrote it for the Mist.)
 TestCase {
     id: tc
 
@@ -24,9 +25,9 @@ TestCase {
         height: 200
         color: Appearance.colors.windowBackground
 
-        // The former glass (no Mist class): no surface draws it since lot 6; its two tests below go with it.
+        // A Material that names no class: the panel class (Material.mistClass's default).
         Material {
-            id: glass
+            id: plain
             x: 40
             y: 40
             width: 200
@@ -56,7 +57,7 @@ TestCase {
         Appearance.transparency = Tokens.materialDefaultTransparency;
         Appearance.backdrops = {};
         Appearance.mistLevel = "mist";
-        glass.borderEnabled = false;
+        plain.borderEnabled = false;
     }
 
     function source(path) {
@@ -261,32 +262,37 @@ TestCase {
         }
     }
 
-    // The former glass's inner rim at the start and the end of a straight edge (one device pixel inside the shape at 1x): no surface
-    // draws it since lot 6; it goes with material.highlightOpacity*.
-    function test_theRimIsStrongerTowardTheTopLeft() {
+    // A Material that names no class draws the panel class's Mist: the dew rim along the top, one device pixel, as strong at the
+    // left of the edge as at its right and round the top-left corner as round the top-right one; no rim down the sides. The
+    // former glass's specular rim, stronger toward the top left, is gone (R-4.4.1: no specular reflection).
+    function test_theRimIsEvenAlongTheTop() {
+        compare(plain.mistClass, "panel");
         Appearance.reduceTransparency = true; // an opaque tint: the rim is read against a flat colour
         Appearance.dark = true;
         wait(50);
         const img = grabImage(scene);
         const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-        const at = (x, y) => lum(img.pixel(glass.x + x, glass.y + y));
-        const r = glass.radius;
-        const top0 = at(r + 2, 1), top1 = at(glass.width - r - 2, 1);
-        const left0 = at(1, r + 2), left1 = at(1, glass.height - r - 2);
-        const bottom = at(glass.width / 2, glass.height - 2), right = at(glass.width - 2, glass.height / 2);
-        verify(top0 > top1, "the top edge fades from the left: " + top0 + " " + top1);
-        verify(left0 > left1, "the left edge fades from the top: " + left0 + " " + left1);
-        verify(Math.abs(top1 - bottom) < 0.02 && Math.abs(left1 - right) < 0.02, "its far ends are the half rim of the bottom and right");
-        // Round the corners: the brightest pixel where the rim crosses the diagonal, top left against bottom right.
-        const d = Math.round(r - (r - 1.5) / Math.SQRT2);
-        let tl = 0, br = 0;
+        const at = (x, y) => lum(img.pixel(plain.x + x, plain.y + y));
+        const r = plain.radius;
+        const w = plain.width, h = plain.height;
+        const top0 = at(r + 2, 0), top1 = at(w - r - 2, 0);
+        const inside = at(w / 2, h / 2);
+        verify(top0 > inside + 0.02, "the dew rim along the top: " + top0 + " over " + inside);
+        verify(Math.abs(top0 - top1) < 0.02, "even from left to right: " + top0 + " " + top1);
+        verify(Math.abs(at(r + 2, 1) - at(w - r - 2, 1)) < 0.02, "no rim fading from the left inside the edge either");
+        const left0 = at(1, r + 2), left1 = at(1, h - r - 2), right = at(w - 2, h / 2), bottom = at(w / 2, h - 2);
+        verify(Math.abs(left0 - left1) < 0.02 && Math.abs(left0 - right) < 0.02, "no rim down the sides: " + [left0, left1, right].join(" "));
+        verify(Math.abs(bottom - inside) < 0.02, "none along the bottom: " + bottom);
+        // Round the top corners: the brightest pixel where the rim crosses the diagonal, top left against top right.
+        const d = Math.round(r - (r - 0.5) / Math.SQRT2);
+        let tl = 0, tr = 0;
         for (let i = -1; i <= 1; i++) {
             for (let j = -1; j <= 1; j++) {
                 tl = Math.max(tl, at(d + i, d + j));
-                br = Math.max(br, at(glass.width - 1 - d + i, glass.height - 1 - d + j));
+                tr = Math.max(tr, at(w - 1 - d + i, d + j));
             }
         }
-        verify(tl > br, "the top-left corner stronger than the bottom-right one: " + tl + " " + br);
+        verify(Math.abs(tl - tr) < 0.02, "the top-left corner no stronger than the top-right one: " + tl + " " + tr);
     }
 
     function edgeOf(m) {
@@ -297,19 +303,38 @@ TestCase {
         return null;
     }
 
-    // The former glass: Increase Contrast raises its dark edge (material.edgeOpacityDark, material.borderOpacity); it goes with it.
-    function test_increaseContrastRaisesTheDarkEdge() {
-        glass.borderEnabled = true;
-        const edge = edgeOf(glass);
+    // A Material that names no class draws Mist's matt edge: white at mist.edgeOpacityDark in the dark appearance, Forêt at
+    // mist.edgeOpacityLight in the light one, doubled by Increase Contrast. The former glass's dark edge (material.edgeOpacityDark,
+    // material.borderOpacity) is gone.
+    function test_increaseContrastDoublesTheMattEdge() {
+        plain.borderEnabled = true;
+        const edge = edgeOf(plain);
         verify(edge !== null && edge.visible);
         Appearance.dark = true;
-        fuzzyCompare(Qt.color(edge.border.color).a, Tokens.materialEdgeOpacityDark, 0.005);
-        const rest = Qt.color(edge.border.color).a;
+        const c = Qt.color(edge.border.color);
+        fuzzyCompare(c.a, Tokens.mistEdgeOpacityDark, 0.005);
+        verify(c.hslLightness > 0.9, "a light edge in the dark appearance, not the glass's near black: " + c);
         Appearance.increaseContrast = true;
-        compare(Tokens.materialEdgeOpacityDark, 0.96);
-        verify(Qt.color(edge.border.color).a > rest, "raised: " + rest + " to " + Qt.color(edge.border.color).a);
+        fuzzyCompare(Qt.color(edge.border.color).a, 2 * Tokens.mistEdgeOpacityDark, 0.005);
         Appearance.dark = false;
-        fuzzyCompare(Qt.color(edge.border.color).a, Tokens.materialBorderOpacity, 0.005);
-        compare(Tokens.materialBorderOpacity, 0.5);
+        fuzzyCompare(Qt.color(edge.border.color).a, 2 * Tokens.mistEdgeOpacityLight, 0.005);
+        Appearance.increaseContrast = false;
+        const light = Qt.color(edge.border.color);
+        fuzzyCompare(light.a, Tokens.mistEdgeOpacityLight, 0.005);
+        verify(Qt.colorEqual(Qt.rgba(light.r, light.g, light.b, 1), Tokens.colorBrand.forest), "Forêt in the light appearance: " + light);
+    }
+
+    // The glass is retired (ADR-0068 lot 6; docs/design-system.md section 15): its tokens, its helpers in Appearance and Material's
+    // glass class (GlassTint's in tst_glasstint.qml). material.borderOpacity stays: the controls read it. (Read by name: the
+    // members are gone, so the linter cannot look them up.)
+    function test_theGlassIsRetired() {
+        for (const name of ["glassMenu", "glassContrastFrost", "materialHighlightOpacity", "materialHighlightOpacityLight", "materialEdgeOpacityDark"])
+            verify(Tokens[name] === undefined, "Tokens." + name + " is retired");
+        verify(Tokens["materialBorderOpacity"] !== undefined, "material.borderOpacity stays");
+        for (const name of ["glassAlpha", "frosted"])
+            verify(Appearance[name] === undefined, "Appearance." + name + " is retired");
+        const gone = "glassClass";
+        verify(plain[gone] === undefined, "Material.glassClass is retired");
+        verify(plain.mist, "every Material is Mist");
     }
 }

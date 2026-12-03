@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Where a glass surface's backdrop is judged (Material.glassRect, ADR-0024 G-3 per surface), for surfaces whose own geometry
+// Where a Mist surface's backdrop is judged (Material.glassRect, ADR-0024 G-3 per surface), for surfaces whose own geometry
 // does not say where they are (audit B-02, B-03, B-13, B-15):
 // - a host that gives backdropRect is not measured at all (no work per frame of a size animation, no stale measure);
 // - a Material moved by an ancestor keeps its first measure (why hosts give the rect or measure again; this is the case
@@ -30,6 +30,7 @@ TestCase {
             id: carried
             width: 100
             height: 50
+            mistClass: "panel"
             shadowEnabled: false
         }
 
@@ -38,6 +39,7 @@ TestCase {
             y: 60
             width: 100
             height: 50
+            mistClass: "panel"
             shadowEnabled: false
             backdropRect: Qt.rect(500, 40, 300, 400)
         }

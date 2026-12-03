@@ -142,6 +142,18 @@ Properties added to a public type (not machine-checked: the block above tracks t
   the glass tokens. Tests: `tests/unit/tst_clocktext.qml`, `tst_mist.qml`, `tst_glassclasses.qml`, `tests/security/tst_lockmist.qml`,
   `tests/security/lock_palette.py`.
 
+- 2026-12-03 The glass retired (ADR-0068, after lot 6 moved its last users to Mist; cahier des charges R-4.4.1, R-5.2.1;
+  docs/specs/ui.md items 3 and 3b). `Material`: removed `glassClass`; `mistClass` defaults to `"panel"` (was `""`, the glass),
+  and a name the class table does not know, an empty one included, draws as the panel class; `mist` is always `true`; the
+  specular rim items and the glass's dark edge are gone (the edge is Mist's matt edge, the dew rim follows `highlightEnabled`
+  alone). `Appearance`: removed `glassAlpha()` and `frosted()` (`tintAlpha()` stays: the slider's curve under `mistDensity()`).
+  `GlassTint`: removed `targetAlpha()` and `alpha()` (the file keeps its name: `tests/security/lock_palette_render.sh` mutates it
+  by name). Tokens retired: `glass.menu`, `glass.contrastFrost`, `material.highlightOpacity`, `material.highlightOpacityLight`,
+  `material.edgeOpacityDark` (`material.borderOpacity` stays: the controls read it). No user changes: every Material of shell/,
+  apps/ and ui/ names its class. Tests: `tests/unit/tst_glassclasses.qml`, `tst_mist.qml`, `tst_glasstint.qml`,
+  `tst_materialshadow.qml`, `tst_tokens.qml`, `tst_pixelgrid.qml`, `tst_glassrects.qml`, `tst_sheetbuttons.qml`,
+  `tests/visual/test_token_provenance.py`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

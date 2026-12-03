@@ -159,16 +159,19 @@ TestCase {
         Material {
             width: 100
             height: 40
+            mistClass: "panel"
         }
     }
 
+    // The host asks for a blur region while the surface is not opaque; its tint is its Mist class's (the former glass's one tint,
+    // Appearance.tintAlpha(0.25), and its opaque 1 went with the glass: Reduce Transparency is the Mist's Opaque level).
     function test_materialBlurContract() {
         const m = createTemporaryObject(materialComponent, testCase);
         verify(m !== null);
         verify(m.blurActive);
-        fuzzyCompare(m.tintAlpha, Appearance.tintAlpha(0.25), 1e-9);
+        fuzzyCompare(m.tintAlpha, Appearance.mistAlpha("panel", Tokens.materialDefaultTransparency, m.screenName, m.glassRect), 1e-9);
         Appearance.reduceTransparency = true;
         verify(!m.blurActive);
-        compare(m.tintAlpha, 1.0);
+        compare(m.tintAlpha, Tokens.mistLevelOpaque);
     }
 }

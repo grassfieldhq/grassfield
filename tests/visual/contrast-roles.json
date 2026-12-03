@@ -35,7 +35,7 @@
    {"file": "shell/security/secret/SecretAgent.qml", "class": "primary", "count": 1}
   ]},
   {"id": "secondary on material", "fg": "colors.textSecondary", "backdrop": "material", "kind": "text", "sites": [
-        {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 2},
+        {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 1},
    {"file": "shell/desktop/AttributionCard.qml", "class": "secondary", "count": 2},
    {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "secondary", "count": 1},
    {"file": "shell/capture/CaptureToolbar.qml", "class": "secondary", "count": 1},

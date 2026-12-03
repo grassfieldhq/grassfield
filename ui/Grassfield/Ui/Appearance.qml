@@ -183,9 +183,10 @@ QtObject {
         return Math.max(0, Math.min(1, v));
     }
 
-    // Tint opacity of the material: 1 at transparency 0, tintAlphaMin at transparency 1, linear in between, except that the
-    // A2 clamp keeps it at or above tintAlphaClamp up to transparency tintClampUntil (the default 0.25 is above it, so the
-    // frosted default is unclamped). Past tintClampUntil it falls linearly from the clamp value to tintAlphaMin.
+    // The transparency slider's curve, which moves every Mist class's density (mistDensity): 1 at transparency 0, tintAlphaMin
+    // at transparency 1, linear in between, except that the A2 clamp keeps it at or above tintAlphaClamp up to transparency
+    // tintClampUntil (the default 0.25 is above it, so the default is unclamped). Past tintClampUntil it falls linearly from the
+    // clamp value to tintAlphaMin.
     function tintAlpha(t: real): real {
         const x = clamp01(t);
         const linear = 1 - x * (1 - Tokens.materialTintAlphaMin);
@@ -232,7 +233,8 @@ QtObject {
 
     // The density of `mistClass` at the level, moved by the transparency slider (the default transparency gives the class value;
     // more transparency, a lighter tint). `darkTint`: the class value of the dark tint (the appearance's, or the tone of a host
-    // that adapts it: the menu bar's band).
+    // that adapts it: the menu bar's band). A class the table does not know, an empty name included, is the panel class
+    // (Material.mistClass's default).
     function mistDensity(mistClass: string, t: real, darkTint: bool): real {
         const entry = mistClasses[mistClass] ?? mistClasses.panel;
         const scale = mistLevel === "light" ? Tokens.mistLevelLightScale : Tokens.mistLevelMistScale;
@@ -332,20 +334,6 @@ QtObject {
         return mistBand(effectiveTransparency, range, darkTone);
     }
 
-    // The former glass (a Material with no Mist class), drawn by no surface since lot 6 moved shell/security to Mist (R12):
-    // nothing may use it (tests/unit/tst_glassclasses.qml). Its tint: the one material tint (tintAlpha), or for the "menu"
-    // class glass.menu raised to the legibility floor (GlassTint.alpha). It goes with glass.menu and glass.contrastFrost.
-    function glassAlpha(glassClass: string, t: real, screenName: string, rect: var): real {
-        if (glassClass !== "menu")
-            return tintAlpha(t);
-        return GlassTint.alpha(Tokens.glassMenu, t, Tokens.materialDefaultTransparency, backdropUnder(screenName, rect), colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.mistContrastMargin);
-    }
-
-    // The same former glass: Increase Contrast frosts it, a tint alpha raised to glass.contrastFrost.
-    function frosted(a: real): real {
-        return increaseContrast ? Math.max(Tokens.glassContrastFrost, a) : a;
-    }
-
     // Compositor blur follows the transparency (GF-125, docs/specs/ui.md "Material blur"): Hyprland carries one blur size and
     // pass count for every surface (ext-background-effect and layer rules take no per-surface strength), so the shell asks
     // for the value of the current transparency. Linear from blurSizeMin (0+) to blurSizeMax (1), 18 at the default 0.25.
@@ -368,7 +356,7 @@ QtObject {
 
     // Accent controls in a window that is not key (UI audit 2026-11-05 U17, macOS 27): inside an app window (windowSurface) an on
     // switch, a checked box or radio button, the default button, a slider's fill and a prominent selected segment draw the accent
-    // only while their window looks key; otherwise they turn neutral (inactiveFill, or their plain look). The shell's glass
+    // only while their window looks key; otherwise they turn neutral (inactiveFill, or their plain look). The shell's Mist
     // surfaces keep the accent. Read with accentShown(item.Window.window, item.Window.active).
     function accentShown(window: var, active: bool): bool {
         return !windowSurface || looksKey(window, active);
