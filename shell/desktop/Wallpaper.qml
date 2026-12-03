@@ -329,8 +329,8 @@ Scope {
             Canvas {
                 id: gridProbe
                 z: -1
-                width: Tokens.glassGridColumns * Tokens.glassGridSample
-                height: Tokens.glassGridRows * Tokens.glassGridSample
+                width: Tokens.mistGridColumns * Tokens.mistGridSample
+                height: Tokens.mistGridRows * Tokens.mistGridSample
                 renderTarget: Canvas.Image
                 renderStrategy: Canvas.Immediate
                 onImageLoaded: requestPaint()
@@ -343,7 +343,7 @@ Scope {
                     ctx.drawImage(grab.url, 0, 0, width, height);
                     // width x height as is, not at the window's ratio: the grab is tagged at the window's ratio, and drawImage to
                     // width x height fills only its top-left 1/ratio of a canvas that has that ratio (tests/unit/tst_wallpapergrab.qml).
-                    const grid = GlassTint.gridOf(ctx.getImageData(0, 0, width, height).data, width, height, Tokens.glassGridColumns, Tokens.glassGridRows, win.width, win.height);
+                    const grid = GlassTint.gridOf(ctx.getImageData(0, 0, width, height).data, width, height, Tokens.mistGridColumns, Tokens.mistGridRows, win.width, win.height);
                     unloadImage(grab.url);
                     win.gridGrab = null;
                     // Not inside the paint: the glass bindings must change outside the render sync.

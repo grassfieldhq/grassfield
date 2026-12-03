@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# ADR-0003: the Grassfield session fontconfig (packaging/fontconfig/fonts.conf), resolved with fc-match under
-# FONTCONFIG_FILE. Hermetic: HOME, XDG_CONFIG_HOME and XDG_CACHE_HOME point at a scratch directory, so the owner's
-# ~/.config/fontconfig, ~/.local/share/fonts and ~/.cache are never read or written. Every case runs twice: with no
-# user config, and with an Omarchy-like one (omarchy-font-set's ~/.config/fontconfig/fonts.conf plus the package default
-# 50-omarchy.conf in the user's conf.d). The conf under test can be overridden with GRASSFIELD_FONTCONF (regression proof).
+# ADR-0003, ADR-0068: the Grassfield session fontconfig (packaging/fontconfig/fonts.conf), resolved with fc-match under
+# FONTCONFIG_FILE. Cahier des charges R-4.6.2: no alias with the name of another platform's system font (the file names
+# none, and the session resolves each such name exactly as the system does); a list that goes on to system-ui or sans-serif
+# ends on Inter, through the generic rules. Hermetic: HOME, XDG_CONFIG_HOME and XDG_CACHE_HOME point at a scratch directory,
+# so the owner's ~/.config/fontconfig, ~/.local/share/fonts and ~/.cache are never read or written. Every case runs twice:
+# with no user config, and with an Omarchy-like one (omarchy-font-set's ~/.config/fontconfig/fonts.conf plus the package
+# default 50-omarchy.conf in the user's conf.d). The conf under test can be overridden with GRASSFIELD_FONTCONF (regression
+# proof).
 # Family names go through fc-match's name parser, where "-" starts a size: it is escaped as \- (apps pass the family
 # string directly, so the escape only exists in this test).
 set -euo pipefail
@@ -41,6 +44,9 @@ fl() { FCENV=(); fcx fc-list "$@"; }
 sys() { FCENV=(); fc "$1" family | head -1; }
 ses_fc() { FCENV=(FONTCONFIG_FILE="$conf"); fc "$@"; }
 ses() { ses_fc "$1" family | head -1; }
+fams() { # pattern: the family list after the configuration's substitution (fc-pattern -c), each value with its binding
+  fcx fc-pattern -c "$1" | sed -n 's/^[[:space:]]*family: //p'
+}
 is() { # pattern expected-family
   local got; got=$(ses "$1")
   if [[ $got == "$2" ]]; then echo "PASS: [$mode] $1 -> $got"; else echo "FAIL: [$mode] $1 -> $got (want $2)"; fail=1; fi
@@ -62,40 +68,61 @@ same() { # pattern: unchanged against the system configuration
   local a b; a=$(sys "$1"); b=$(ses "$1")
   if [[ $a == "$b" ]]; then echo "PASS: [$mode] $1 unchanged -> $b"; else echo "FAIL: [$mode] $1 -> $b, system gives $a"; fail=1; fi
 }
+notalias() { # pattern: the session binds nothing to the name: the system's substituted family list and the system's font
+  local a b x y
+  FCENV=(); a=$(fams "$1"); x=$(sys "$1")
+  FCENV=(FONTCONFIG_FILE="$conf"); b=$(fams "$1"); y=$(ses "$1")
+  if [[ -n $a && $a == "$b" && $x == "$y" ]]; then echo "PASS: [$mode] $1 not aliased by the session -> $y, as the system"
+  else echo "FAIL: [$mode] $1 -> $y (system $x); the session's families: ${b:0:160} (system's: ${a:0:160})"; fail=1; fi
+  # For the record: a system configuration may put a family of its own first for the name (Omarchy's 50-omarchy.conf does for
+  # two of them); the session leaves that system rule as it is, as the Omarchy session has it.
+  local first=${a%%(*} name=${1//\\/}
+  first=${first//\"/}
+  [[ $first != "$name" ]] && echo "NOTE: [$mode] $name: the system's own configuration puts $first first"
+  return 0
+}
 if [[ -z $(fl Inter family) ]]; then echo "SKIP: fontconfig session (Inter font missing)"; exit 0; fi
+# R-4.6.2: names of another platform's system font (its web names, its UI, text, display, rounded, compact, mono and serif
+# families, its former UI and code faces), escaped for fc-match's name parser.
+platform_names=('\-apple\-system' BlinkMacSystemFont '.AppleSystemUIFont' 'SF Pro' 'SF Pro Text' 'SF Pro Display' 'SF Pro Rounded'
+  'SF Compact' 'SF Mono' 'New York' 'San Francisco' 'Lucida Grande' Menlo Monaco)
 for mode in none omarchy; do
-  # Inter
+  # Inter for the generic names
   is 'sans\-serif' Inter
   is 'Sans Serif' Inter
   is Sans Inter
   is 'system\-ui' Inter
-  is '\-apple\-system' Inter
-  is BlinkMacSystemFont Inter
-  is 'SF Pro' Inter
-  is 'SF Pro Text' Inter
-  is '.AppleSystemUIFont' Inter
-  is 'SF Pro Display' 'Inter Display'
   is 'sans\-serif:pixelsize=13' Inter
   is 'sans\-serif:pixelsize=24' 'Inter Display'
   is 'system\-ui:pixelsize=24' 'Inter Display'
-  # web font stacks: the first name that is an alias, or a missing family, ends on Inter; an installed one wins
+  # R-4.6.2: no name of another platform's system font is aliased: the session resolves each one as the system does
+  for name in "${platform_names[@]}"; do notalias "$name"; done
+  # ... and a list that names them and goes on to a generic name ends on Inter (GTK passes a CSS list as one pattern; a
+  # browser takes a page's list one family at a time, and system-ui and sans-serif are Inter on their own, above)
+  is '\-apple\-system,BlinkMacSystemFont,system\-ui' Inter
+  is '\-apple\-system,BlinkMacSystemFont,sans\-serif' Inter
+  is '.AppleSystemUIFont,system\-ui' Inter
+  is 'SF Pro Text,SF Pro,sans\-serif' Inter
+  is 'SF Pro Display,system\-ui' Inter
+  # web font stacks: a generic name ends on Inter; an installed family, or the metric twin of one, earlier in the list wins
   is 'system\-ui,Arial' Inter
   is 'system\-ui,Helvetica' Inter
   is 'system\-ui,\-apple\-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans\-serif' Inter
-  is '\-apple\-system,BlinkMacSystemFont,Segoe UI,Noto Sans,Helvetica,Arial,sans\-serif' Inter
+  same '\-apple\-system,BlinkMacSystemFont,Segoe UI,Noto Sans,Helvetica,Arial,sans\-serif'
+  is '\-apple\-system,BlinkMacSystemFont,Segoe UI,Noto Sans,Helvetica,Arial,sans\-serif' 'Noto Sans'
   # families that are not installed fall back to Inter
   is 'Segoe UI' Inter
   is 'Cantarell' Inter
   is 'Segoe UI,sans\-serif' Inter
   is 'Cantarell,sans\-serif' Inter
-  # a real family that comes first in a list is never overtaken by an alias behind it (GTK passes CSS lists as one pattern)
+  # a real family that comes first in a list is never overtaken by a generic name behind it (GTK passes CSS lists as one
+  # pattern)
   same 'monospace,system\-ui'
   same 'Noto Serif,system\-ui'
-  same 'Noto Sans,\-apple\-system'
-  same 'JetBrainsMono Nerd Font,SF Pro'
-  same 'Noto Sans,BlinkMacSystemFont'
+  same 'Noto Sans,sans\-serif'
+  same 'JetBrainsMono Nerd Font,system\-ui'
   is 'Noto Serif,system\-ui' 'Noto Serif'
-  is 'Noto Sans,\-apple\-system' 'Noto Sans'
+  is 'Noto Sans,sans\-serif' 'Noto Sans'
   # Documented limitation (ADR-0003): a family that is not installed and not one of the system-ui "UI" names gets
   # sans-serif from 49-sansserif, which Omarchy rewrites to Liberation Sans. It keeps what the system gives it.
   same Roboto
@@ -141,6 +168,9 @@ mode=omarchy
 if [[ $(sys 'sans\-serif') != Inter ]]; then echo "PASS: without FONTCONFIG_FILE sans-serif is still $(sys sans-serif)"; else
   echo "NOTE: the system configuration already resolves sans-serif to Inter"; fi
 if grep -q '<include ignore_missing="yes">/etc/fonts/fonts.conf</include>' "$conf"; then echo "PASS: includes the system fonts.conf"; else echo "FAIL: no system include"; fail=1; fi
+if grep -qiE 'apple|blinkmac|\bSF (Pro|Compact|Mono)|San Francisco|New York|Lucida Grande|Menlo|Monaco' "$conf"; then
+  echo "FAIL: the session file names a family of another platform's system font (R-4.6.2)"; fail=1
+else echo "PASS: the session file names no family of another platform's system font (R-4.6.2), rules and comments"; fi
 if grep -v '^\s*<!--' "$conf" | grep -qiE '<string>(monospace|Helvetica|Arial)</string>.*</edit>'; then echo "FAIL: rules edit monospace, Helvetica or Arial"; fail=1; else echo "PASS: no rule edits monospace, Helvetica or Arial"; fi
 env_ok=$(grep -c 'FONTCONFIG_FILE=/usr/share/grassfield/fontconfig/fonts.conf' "$root/packaging/uwsm/env-grassfield" || true)
 if [[ $env_ok == 1 ]] && grep -q '^if \[ -r /usr/share/grassfield/fontconfig/fonts.conf \]; then' "$root/packaging/uwsm/env-grassfield"; then

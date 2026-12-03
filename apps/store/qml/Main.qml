@@ -405,6 +405,19 @@ Window {
         value: root.backend.textScale
     }
 
+    // Density (cahier des charges R-5.4): spacing, rows, bars and icons; text keeps its size.
+    Binding {
+        target: Appearance
+        property: "density"
+        value: root.backend.density || "comfort"
+    }
+    // The side of the capsule (windows.controlsSide; cahier des charges R-4.1.5).
+    Binding {
+        target: Appearance
+        property: "controlsSide"
+        value: root.backend.controlsSide || "left"
+    }
+
     Binding {
         target: Appearance
         property: "accentSetting"
@@ -621,7 +634,7 @@ Window {
                     root.backend.dismiss(app);
                 } else if (id === "lock") {
                     textSheet.show(qsTr("A package manager stopped mid-way"),
-                                   qsTr("pacman's lock file is still there, but no pacman is running. If nothing is installing or updating (Software Update included), remove the lock in a terminal, then try again:"),
+                                   qsTr("pacman's lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:"),
                                    "sudo rm /var/lib/pacman/db.lck");
                 }
             }
@@ -651,7 +664,7 @@ Window {
             id: toolbar
             width: parent.width
             window: root
-            showControls: false
+            edges: "right"
             showTitle: false
             canMinimize: root.backend.canMinimize
             doubleClickAction: root.backend.titlebarDoubleClick

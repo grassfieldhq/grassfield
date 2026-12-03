@@ -9,11 +9,14 @@ import qs.platform
 import qs.services
 import "Actions.js" as ActionsJs
 import "ClipboardView.js" as ClipView
+import "KeyedRows.js" as KeyedRows
 
 // Search window, one per screen, mapped only on the controller's screen while open. Full-screen
-// transparent layer-shell overlay (a click outside closes), keyboard exclusive while open. macOS 27: the query sits in a
-// glass capsule; the chips and results come in a panel of the same width under it, shown once there is something to show.
-// The Clipboard view (ADR-0034) uses the same capsule and panel: the clipboard symbol and "Clipboard" in the field, the More
+// transparent layer-shell overlay (a click outside closes), keyboard exclusive while open. Search is Grassfield's (cahier des
+// charges section 6.6, ADR-0068; docs/design-system.md section 12.8): the query sits in a field of Highland Mist with the search
+// field's corner (radius.search, R-4.5.1); the chips and results come in a Mist panel of the same width under it, shown once
+// there is something to show, each group of results under its header in Inter 13/600 (never Fraunces: it is a list, R-5.3.2).
+// The Clipboard view (ADR-0034) uses the same field and panel: the clipboard symbol and "Clipboard" in the field, the More
 // button at its right end, the history's rows (a thumbnail with the source app's badge, the title, the kind and time, the pin
 // and copy buttons), the first-use prompt, the row menu and the More menu inside this window, and a preview panel beside it.
 Variants {
@@ -75,7 +78,7 @@ Variants {
 
             Region {
                 item: capsule
-                radius: Tokens.searchCapsuleHeight / 2
+                radius: Tokens.radiusSearch
             }
 
             Region {
@@ -332,8 +335,10 @@ Variants {
         // The row's right side, level with its top (the Actions list hangs there, spec §3.3).
         function placeActions(): void {
             const rowItem = list.itemAtIndex(root.controller.selected);
-            // Anchored to the results panel's edge (the row is inset inside it), level with the row's top.
-            const top = rowItem ? rowItem.mapToItem(win.contentItem, 0, 0).y : panel.y;
+            // Anchored to the results panel's edge (the row is inset inside it), level with the row's top (under its group's
+            // header when the row opens a group).
+            const header = (root.controller.rowHeaders[root.controller.selected] ?? "") !== "" ? Tokens.searchGroupHeaderHeight : 0;
+            const top = rowItem ? rowItem.mapToItem(win.contentItem, 0, header).y : panel.y;
             win.actionsAt = Qt.point(panel.mapToItem(win.contentItem, panel.width, 0).x + Tokens.searchActionsGap, top);
             win.actionsPlaced = true;
         }
@@ -443,7 +448,7 @@ Variants {
             onPressed: root.controller.hide()
         }
 
-        // The query capsule (macOS 27): its own glass, above the results panel.
+        // The query's field above the results panel: its own Mist and blur region, the search field's corner (R-4.5.1).
         Item {
             id: capsule
 
@@ -467,10 +472,11 @@ Variants {
                 acceptedButtons: Qt.AllButtons
             }
 
+            // Search is a Mist overlay (docs/design-system.md sections 4.3 and 12.8): its field, its panel and its preview.
             Material {
-                glassClass: "menu"
+                mistClass: "overlay"
                 anchors.fill: parent
-                radius: height / 2
+                radius: Tokens.radiusSearch
             }
 
             Icon {
@@ -630,14 +636,10 @@ Variants {
                     color: buttonMouse.containsMouse ? Appearance.colors.text : Appearance.colors.textSecondary
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: -Tokens.controlFocusOutline
-                    radius: width / 2
+                // The shared ring 3 px outside the button (R-8.3): the "more" zone is reached by Tab only, so it is keyboard focus.
+                FocusRing {
+                    shapeRadius: capsuleButton.width / 2
                     visible: capsuleButton.focused
-                    color: "transparent"
-                    border.width: Tokens.controlFocusOutline
-                    border.color: Appearance.focusRingColor
                 }
 
                 MouseArea {
@@ -704,7 +706,7 @@ Variants {
             }
 
             Material {
-                glassClass: "menu"
+                mistClass: "overlay"
                 anchors.fill: parent
                 radius: Tokens.radiusSearch
                 // The window covers the output, so the panel's own coordinates are the output's.
@@ -782,7 +784,7 @@ Variants {
                 Accessible.name: text
             }
 
-            // The first visit while the history is off (CB-6, macOS 27's prompt): "Not Now" leaves it off, "Allow" turns it on.
+            // The first visit while the history is off (CB-6, docs/specs/clipboard.md): "Not Now" leaves it off, "Allow" turns it on.
             Column {
                 id: promptBlock
                 visible: panel.prompt
@@ -854,26 +856,31 @@ Variants {
                         return;
                     const jump = root.controller.groupJump;
                     root.controller.groupJump = false;
-                    if ((currentIndex + 1) * Tokens.searchRowHeight <= height)
-                        // The row is in the first screenful (Top Hit and the first group included): show the top, so a move
-                        // between groups never scrolls the Top Hit row out of view.
+                    const bottom = KeyedRows.rowBottom(root.controller.rowHeaders, currentIndex, Tokens.searchRowHeight, Tokens.searchGroupHeaderHeight);
+                    if (bottom >= 0 && bottom <= height)
+                        // The row is in the first screenful (the Best Result and the first group included): show the top, so a
+                        // move between groups never scrolls the Best Result row out of view.
                         positionViewAtBeginning();
                     else if (jump)
-                        // Page Down / Page Up: the group's first row goes to the top, the group is seen from its start.
+                        // Page Down / Page Up: the group's first row, its header with it, goes to the top: the group is seen
+                        // from its start.
                         positionViewAtIndex(currentIndex, ListView.Beginning);
                     else
                         positionViewAtIndex(currentIndex, ListView.Contain);
                 }
 
-                // macOS 27: no group headers, 17 / 15 type, text 72 from the panel edge, and a neutral selected row (a light
-                // fill, not the accent) concentric with the panel.
+                // One row per result; the first row of a group draws the group's header above itself (Inter 13/600 in the secondary
+                // colour, docs/design-system.md sections 5 and 12.8). The selected row is a neutral fill under the ordinary text
+                // colours (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py), concentric with the panel.
                 delegate: Item {
                     id: row
 
                     required property string key
                     required property int itemIndex
                     required property int index
+                    required property string header
 
+                    readonly property real headerSpace: header !== "" ? Tokens.searchGroupHeaderHeight : 0
                     readonly property bool selected: itemIndex === root.controller.selected
                     // The result this row shows; a placeholder in the moment the results and the rows are not yet in step.
                     readonly property var info: root.controller.items[itemIndex] ?? win.noResult
@@ -881,224 +888,256 @@ Variants {
                     // The pin and copy buttons show on the selected or hovered row; a pinned row always shows its filled pin.
                     readonly property bool buttons: entry !== null && (selected || rowMouse.containsMouse)
                     readonly property string subtitle: entry !== null ? win.clipSubtitle(info) : info.subtitle
+                    // The group the row belongs to, said with the row (a screen reader reads the header once, the group on each row).
+                    readonly property string groupTitle: entry !== null ? "" : (root.controller.groups.find(g => g.id === info.groupId)?.title ?? "")
 
                     width: list.width
-                    height: Tokens.searchRowHeight
+                    height: headerSpace + Tokens.searchRowHeight
                     Accessible.role: Accessible.ListItem
                     Accessible.name: info.title + ", " + row.subtitle + (entry !== null && entry.pinned ? ", " + qsTr("Pinned") : "")
+                    Accessible.description: row.groupTitle
                     Accessible.selected: selected
                     Accessible.onPressAction: root.controller.activate(info, false)
 
-                    Rectangle {
-                        visible: row.selected
-                        anchors.fill: parent
-                        radius: Tokens.searchRowRadius
-                        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
-                    }
-
-                    Item {
-                        id: iconBox
+                    // The group's header (cahier des charges section 6.6): Inter, never Fraunces (R-5.3.2), level with the icons.
+                    Text {
+                        visible: row.header !== ""
                         x: Tokens.searchRowIconInset - Tokens.searchRowInset
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Tokens.searchRowIconSize
-                        height: Tokens.searchRowIconSize
+                        width: row.width - x - Tokens.spacingMd
+                        height: row.headerSpace
+                        bottomPadding: Tokens.spacingXs
+                        verticalAlignment: Text.AlignBottom
+                        text: row.header
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        color: Appearance.colors.textSecondary
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyHeadlineSize
+                        font.weight: Tokens.typographyTitleWeight
+                        font.letterSpacing: Appearance.tracking(Tokens.typographyHeadlineSize)
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
+                    }
 
-                        TintedIcon {
-                            anchors.fill: parent
-                            size: Tokens.searchRowIconSize
-                            oversample: Tokens.searchIconOversample
-                            visible: row.info.iconSource !== undefined
-                            source: row.info.iconSource === undefined ? "" : (row.info.appIcon !== undefined ? ThemeIcons.appIcon(row.info.appIcon, "application-x-executable") : row.info.iconSource)
-                            asynchronous: true
-                        }
-
-                        Icon {
-                            anchors.centerIn: parent
-                            visible: row.info.glyph !== undefined
-                            size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
-                            name: row.info.glyph !== undefined ? row.info.glyph : ""
-                            color: Appearance.colors.text
-                        }
+                    // The row itself, under its header.
+                    Item {
+                        id: body
+                        y: row.headerSpace
+                        width: row.width
+                        height: Tokens.searchRowHeight
 
                         Rectangle {
+                            visible: row.selected
                             anchors.fill: parent
-                            visible: row.info.badge !== undefined
-                            radius: Tokens.radiusControl
-                            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: row.info.badge !== undefined ? row.info.badge : ""
-                                textFormat: Text.PlainText
-                                color: Appearance.colors.text
-                                font.family: Appearance.fontFamily
-                                font.pixelSize: Tokens.typographyTitleSize
-                            }
+                            radius: Tokens.searchRowRadius
+                            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
                         }
 
-                        // A clipboard item's thumbnail (M-4): a page with the text, the picture (made by the helper's worker), or
-                        // the files' glyph.
-                        Rectangle {
-                            id: page
-                            anchors.centerIn: parent
-                            width: Tokens.searchClipPageWidth
+                        Item {
+                            id: iconBox
+                            x: Tokens.searchRowIconInset - Tokens.searchRowInset
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Tokens.searchRowIconSize
                             height: Tokens.searchRowIconSize
-                            visible: row.entry !== null && row.entry.kind === "text"
-                            radius: Tokens.radiusControl / 2
-                            color: Appearance.colors.windowBackground
-                            border.width: Tokens.searchClipPageBorder
-                            border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialFillOpacity)
-                            clip: true
 
-                            Text {
+                            TintedIcon {
                                 anchors.fill: parent
-                                anchors.margins: Tokens.searchClipPageInset
-                                text: row.entry !== null ? row.entry.excerpt : ""
-                                textFormat: Text.PlainText
-                                wrapMode: Text.WrapAnywhere
-                                elide: Text.ElideRight
-                                color: Appearance.colors.textSecondary
-                                font.family: Appearance.fontFamily
-                                font.pixelSize: Tokens.searchClipPageTextSize
+                                size: Tokens.searchRowIconSize
+                                oversample: Tokens.searchIconOversample
+                                visible: row.info.iconSource !== undefined
+                                source: row.info.iconSource === undefined ? "" : (row.info.appIcon !== undefined ? ThemeIcons.appIcon(row.info.appIcon, "application-x-executable") : row.info.iconSource)
+                                asynchronous: true
                             }
-                        }
 
-                        Image {
-                            anchors.fill: parent
-                            visible: row.entry !== null && row.entry.kind === "image" && row.entry.thumbnail !== ""
-                            source: visible ? "file://" + row.entry.thumbnail : ""
-                            sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                            sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            cache: false
-                        }
-
-                        Icon {
-                            anchors.centerIn: parent
-                            visible: row.entry !== null && (row.entry.kind === "files" || (row.entry.kind === "image" && row.entry.thumbnail === ""))
-                            size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
-                            name: row.entry !== null && row.entry.kind === "files" ? "folder" : "document"
-                            color: Appearance.colors.text
-                        }
-
-                        // The source app's icon as a badge at the thumbnail's bottom right (M-4; Wayland names no copier: the app
-                        // that was frontmost, ADR-0034 §3).
-                        TintedIcon {
-                            x: parent.width - width + Tokens.searchClipBadgeOverhang
-                            y: parent.height - height + Tokens.searchClipBadgeOverhang
-                            width: Tokens.searchClipBadgeSize
-                            height: Tokens.searchClipBadgeSize
-                            size: Tokens.searchClipBadgeSize
-                            oversample: Tokens.searchIconOversample
-                            visible: row.entry !== null && row.entry.app !== ""
-                            source: visible ? win.clipAppIcon(row.entry.app) : ""
-                            asynchronous: true
-                        }
-                    }
-
-                    Column {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Tokens.searchRowTextInset - Tokens.searchRowInset
-                            right: parent.right
-                            rightMargin: row.entry !== null ? clipButtons.width + Tokens.searchClipButtonInset + Tokens.spacingSm : Tokens.spacingMd
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            width: parent.width
-                            text: row.info.title
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                            color: Appearance.colors.text
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.searchTitleSize
-                            font.letterSpacing: Appearance.tracking(Tokens.searchTitleSize)
-                            font.weight: Tokens.typographyMenuWeight
-                        }
-
-                        Text {
-                            width: parent.width
-                            text: row.subtitle
-                            textFormat: Text.PlainText
-                            elide: Text.ElideMiddle
-                            color: Appearance.colors.textSecondary
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.searchSubtitleSize
-                            font.letterSpacing: Appearance.tracking(Tokens.searchSubtitleSize)
-                        }
-                    }
-
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        // A secondary click opens a clipboard row's menu; Search's other rows take the primary button only.
-                        acceptedButtons: row.entry !== null ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
-                        onPositionChanged: root.controller.selected = row.itemIndex
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.RightButton) {
-                                root.controller.selected = row.itemIndex;
-                                const at = row.mapToItem(win.contentItem, mouse.x, mouse.y);
-                                win.openRowMenu(row.info, at.x, at.y);
-                                return;
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: row.info.glyph !== undefined
+                                size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
+                                name: row.info.glyph !== undefined ? row.info.glyph : ""
+                                color: Appearance.colors.text
                             }
-                            root.controller.activate(row.info, false);
-                        }
-                    }
-
-                    // The pin button (Grassfield: Windows' pin) and the round copy button at the row's right (M-4, M-5).
-                    Row {
-                        id: clipButtons
-                        visible: row.entry !== null
-                        anchors.right: parent.right
-                        anchors.rightMargin: Tokens.searchClipButtonInset
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: Tokens.searchClipButtonGap
-
-                        Repeater {
-                            model: ["pin", "copy"]
 
                             Rectangle {
-                                id: clipButton
+                                anchors.fill: parent
+                                visible: row.info.badge !== undefined
+                                radius: Tokens.radiusControl
+                                color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
-                                required property string modelData
-
-                                readonly property bool pin: modelData === "pin"
-                                readonly property bool pinned: row.entry !== null && row.entry.pinned === true
-
-                                width: Tokens.searchClipButtonSize
-                                height: Tokens.searchClipButtonSize
-                                radius: width / 2
-                                // A pinned row shows its pin even when neither selected nor hovered.
-                                opacity: row.buttons || (pin && pinned) ? 1 : 0
-                                color: row.buttons ? Appearance.buttonFill : "transparent"
-                                Accessible.role: Accessible.Button
-                                Accessible.name: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
-                                Accessible.onPressAction: if (clipButton.opacity > 0)
-                                    clipButton.press()
-
-                                function press(): void {
-                                    if (pin)
-                                        root.controller.clipTogglePin(row.info);
-                                    else
-                                        root.controller.clipCopy(row.info);
-                                }
-
-                                Icon {
+                                Text {
                                     anchors.centerIn: parent
-                                    size: Tokens.searchClipButtonGlyph
-                                    name: clipButton.pin ? (clipButton.pinned ? "pin-fill" : "pin") : "copy"
+                                    text: row.info.badge !== undefined ? row.info.badge : ""
+                                    textFormat: Text.PlainText
                                     color: Appearance.colors.text
+                                    font.family: Appearance.fontFamily
+                                    font.pixelSize: Tokens.typographyTitleSize
                                 }
+                            }
 
-                                MouseArea {
+                            // A clipboard item's thumbnail (M-4): a page with the text, the picture (made by the helper's worker), or
+                            // the files' glyph.
+                            Rectangle {
+                                id: page
+                                anchors.centerIn: parent
+                                width: Tokens.searchClipPageWidth
+                                height: Tokens.searchRowIconSize
+                                visible: row.entry !== null && row.entry.kind === "text"
+                                radius: Tokens.radiusControl / 2
+                                color: Appearance.colors.windowBackground
+                                border.width: Tokens.searchClipPageBorder
+                                border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialFillOpacity)
+                                clip: true
+
+                                Text {
                                     anchors.fill: parent
-                                    enabled: clipButton.opacity > 0
-                                    acceptedButtons: Qt.LeftButton
-                                    onClicked: clipButton.press()
+                                    anchors.margins: Tokens.searchClipPageInset
+                                    text: row.entry !== null ? row.entry.excerpt : ""
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.WrapAnywhere
+                                    elide: Text.ElideRight
+                                    color: Appearance.colors.textSecondary
+                                    font.family: Appearance.fontFamily
+                                    font.pixelSize: Tokens.searchClipPageTextSize
+                                }
+                            }
+
+                            Image {
+                                anchors.fill: parent
+                                visible: row.entry !== null && row.entry.kind === "image" && row.entry.thumbnail !== ""
+                                source: visible ? "file://" + row.entry.thumbnail : ""
+                                sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                cache: false
+                            }
+
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: row.entry !== null && (row.entry.kind === "files" || (row.entry.kind === "image" && row.entry.thumbnail === ""))
+                                size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
+                                name: row.entry !== null && row.entry.kind === "files" ? "folder" : "document"
+                                color: Appearance.colors.text
+                            }
+
+                            // The source app's icon as a badge at the thumbnail's bottom right (M-4; Wayland names no copier: the app
+                            // that was frontmost, ADR-0034 §3).
+                            TintedIcon {
+                                x: parent.width - width + Tokens.searchClipBadgeOverhang
+                                y: parent.height - height + Tokens.searchClipBadgeOverhang
+                                width: Tokens.searchClipBadgeSize
+                                height: Tokens.searchClipBadgeSize
+                                size: Tokens.searchClipBadgeSize
+                                oversample: Tokens.searchIconOversample
+                                visible: row.entry !== null && row.entry.app !== ""
+                                source: visible ? win.clipAppIcon(row.entry.app) : ""
+                                asynchronous: true
+                            }
+                        }
+
+                        Column {
+                            anchors {
+                                left: parent.left
+                                leftMargin: Tokens.searchRowTextInset - Tokens.searchRowInset
+                                right: parent.right
+                                rightMargin: row.entry !== null ? clipButtons.width + Tokens.searchClipButtonInset + Tokens.spacingSm : Tokens.spacingMd
+                                verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: row.info.title
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                color: Appearance.colors.text
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.searchTitleSize
+                                font.letterSpacing: Appearance.tracking(Tokens.searchTitleSize)
+                                font.weight: Tokens.typographyMenuWeight
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: row.subtitle
+                                textFormat: Text.PlainText
+                                elide: Text.ElideMiddle
+                                color: Appearance.colors.textSecondary
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.searchSubtitleSize
+                                font.letterSpacing: Appearance.tracking(Tokens.searchSubtitleSize)
+                            }
+                        }
+
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            // A secondary click opens a clipboard row's menu; Search's other rows take the primary button only.
+                            acceptedButtons: row.entry !== null ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+                            onPositionChanged: root.controller.selected = row.itemIndex
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton) {
+                                    root.controller.selected = row.itemIndex;
+                                    const at = rowMouse.mapToItem(win.contentItem, mouse.x, mouse.y);
+                                    win.openRowMenu(row.info, at.x, at.y);
+                                    return;
+                                }
+                                root.controller.activate(row.info, false);
+                            }
+                        }
+
+                        // The pin button (Grassfield: Windows' pin) and the round copy button at the row's right (M-4, M-5).
+                        Row {
+                            id: clipButtons
+                            visible: row.entry !== null
+                            anchors.right: parent.right
+                            anchors.rightMargin: Tokens.searchClipButtonInset
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Tokens.searchClipButtonGap
+
+                            Repeater {
+                                model: ["pin", "copy"]
+
+                                Rectangle {
+                                    id: clipButton
+
+                                    required property string modelData
+
+                                    readonly property bool pin: modelData === "pin"
+                                    readonly property bool pinned: row.entry !== null && row.entry.pinned === true
+
+                                    width: Tokens.searchClipButtonSize
+                                    height: Tokens.searchClipButtonSize
+                                    radius: width / 2
+                                    // A pinned row shows its pin even when neither selected nor hovered.
+                                    opacity: row.buttons || (pin && pinned) ? 1 : 0
+                                    color: row.buttons ? Appearance.buttonFill : "transparent"
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
+                                    Accessible.onPressAction: if (clipButton.opacity > 0)
+                                        clipButton.press()
+
+                                    function press(): void {
+                                        if (pin)
+                                            root.controller.clipTogglePin(row.info);
+                                        else
+                                            root.controller.clipCopy(row.info);
+                                    }
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        size: Tokens.searchClipButtonGlyph
+                                        name: clipButton.pin ? (clipButton.pinned ? "pin-fill" : "pin") : "copy"
+                                        color: Appearance.colors.text
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: clipButton.opacity > 0
+                                        acceptedButtons: Qt.LeftButton
+                                        onClicked: clipButton.press()
+                                    }
                                 }
                             }
                         }
@@ -1189,7 +1228,7 @@ Variants {
             }
 
             Material {
-                glassClass: "menu"
+                mistClass: "overlay"
                 anchors.fill: parent
                 radius: Tokens.radiusSearch
             }

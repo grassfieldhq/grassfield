@@ -38,9 +38,10 @@ FocusScope {
             Qt.callLater(Popups.close);
     }
 
+    // A status menu of the menu bar (Left and Right step between them): the menu class (docs/design-system.md sections 4.3 and 12.6).
     Material {
         anchors.fill: parent
-        glassClass: "menu"
+        mistClass: "menu"
         radius: Tokens.radiusMenu
     }
 

@@ -260,14 +260,14 @@ TestCase {
         compare(Store.updatesStatus({state: "up-to-date", checkedAt: "9:12"}), "Your apps are up to date. Last checked 9:12.");
         compare(Store.updatesStatus({state: "failed", error: "offline"}), "Updates could not be checked: you're offline.");
         compare(Store.updatesStatus({state: "busy"}), "Update in progress");
-        compare(Store.updatesStatus({state: "unknown"}), "Software Update has not checked for updates yet.");
-        compare(Store.updatesStatus(null), "Software Update has not checked for updates yet.");
+        compare(Store.updatesStatus({state: "unknown"}), "Grassfield has not checked for updates yet.");
+        compare(Store.updatesStatus(null), "Grassfield has not checked for updates yet.");
         // Step 4: what runs or is asked comes first.
         compare(Store.updatesStatus({state: "available", running: true}), "Update in progress");
         compare(Store.updatesStatus({state: "available", checking: true}), "Checking for updates…");
         compare(Store.updatesStatus({state: "up-to-date", unfinished: 3}), "The last system update did not finish.");
         compare(Store.updatesStatus({state: "up-to-date", checkedAt: "9:12", count: 1}), "Last checked 9:12.");
-        compare(Store.updatesStatus({state: "unknown", askFailed: true}), "Software Update couldn't check for updates. Open it to check.");
+        compare(Store.updatesStatus({state: "unknown", askFailed: true}), "Grassfield couldn't check for updates. Open Updates in Settings to check.");
     }
 
     // The system's button on Updates (SD32): Update All… opens Software Update; Software Update… when only it can act.

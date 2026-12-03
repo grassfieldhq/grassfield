@@ -84,8 +84,8 @@ SettingsPage {
     }
 
     SettingsGroup {
-        caption: qsTr("Notifications Panel")
-        captionDetail: qsTr("The Notifications panel shows your notifications on the right of the screen. Click the clock in the menu bar to show or hide it.")
+        caption: qsTr("The Feed")
+        captionDetail: qsTr("The Feed shows your notifications on the right of the screen. Click the clock in the menu bar to show or hide it.")
 
         SettingsRow {
             title: qsTr("Show previews")

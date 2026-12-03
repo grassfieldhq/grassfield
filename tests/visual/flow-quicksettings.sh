@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GF-009 functional flow: Quick Settings (internal name Control Center), used the way a user does. Nested session only.
+# GF-009 functional flow: Quick Settings (popup kind and IPC target `controlcenter`), used the way a user does. Nested session only.
 #
 # Proves, with the shell's own state (`controlcenter state`, a dev read-only hook), grassfield.json and the log:
 #   1. Quick Settings opens from the menu bar (IPC `menubar open controlcenter`, the same call as the status item) and
@@ -8,8 +8,8 @@
 #      dark from 19:00 to 07:00) and written to grassfield.json (`appearance`);
 #   3. Transparency 1.0 (the tint alpha is clamped up to 0.6, so a smaller step is invisible): applied (`transparency`), persisted (`material.transparency`) and visible (the open panel looks
 #      different from the one at 0.25); Reduce Transparency on and off is applied;
-#   4. Do Not Disturb: toggled from the open panel with the keyboard (Tab to the tile, Return; the position of the tile in
-#      the Tab order is found, not assumed), on and off again, and the shell's DND state follows;
+#   4. Quiet (the lexicon's Do Not Disturb, R-4.8.5): toggled from the open panel with the keyboard (Tab to the tile, Return;
+#      the position of the tile in the Tab order is found, not assumed), on and off again, and the shell's DND state follows;
 #   5. the device toggles (Wi-Fi, Bluetooth, Airplane Mode) pressed that way only reach the dev guard: nothing is applied to
 #      the machine, a "dev guard" line is logged (no device is touched in the nested session; UI state only);
 #   6. Night Shift is shown if and only if the helper and hyprsunset are installed (`nightShift` is `hidden` otherwise).
@@ -75,7 +75,7 @@ fl_shot reduce-transparency >/dev/null
 vs_ipc controlcenter reduceTransparency false >/dev/null
 fl_check_wait "Reduce Transparency off is applied" 5 cc_is .reduceTransparency false
 
-# 4 and 5. Do Not Disturb from the panel with the keyboard; the device rows pressed on the way hit the dev guard.
+# 4 and 5. Quiet from the panel with the keyboard; the device tiles pressed on the way hit the dev guard.
 guard_before=$(dev_guard_lines)
 found=""
 for k in 0 1 2 3 4 5 6 7 8; do
@@ -86,12 +86,12 @@ for k in 0 1 2 3 4 5 6 7 8; do
   vs_sleep 0.5
   if [[ $(fl_cc .dnd) == true ]]; then found=$k; break; fi
 done
-fl_check "Do Not Disturb is toggled on from the panel (Tab x${found:-?} then Return)" test -n "$found"
+fl_check "Quiet is toggled on from the panel (Tab x${found:-?} then Return)" test -n "$found"
 fl_check "the shell's DND state is on (notifications status dnd=$(fl_notif dnd))" test "$(fl_notif dnd)" = true
 fl_shot dnd-on >/dev/null
 if [[ -n $found ]]; then
   fl_tap Return
-  fl_check_wait "Return again turns Do Not Disturb off" 5 cc_is .dnd false
+  fl_check_wait "Return again turns Quiet off" 5 cc_is .dnd false
 fi
 vs_ipc notifications dnd false >/dev/null
 guard_after=$(dev_guard_lines)

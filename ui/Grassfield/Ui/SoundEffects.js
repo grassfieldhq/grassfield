@@ -17,8 +17,8 @@ var ALERTS = ["meadow", "dewdrop", "reed", "lantern", "ember", "thistle"];
 var DEFAULT_ALERT = "meadow";
 // The installed theme's files (packaging/arch/PKGBUILD installs branding/sounds/grassfield there).
 var THEME_DIR = "/usr/share/sounds/grassfield/stereo";
-// Volume feedback plays once the volume keys have rested this long (macOS plays it when the key is released; Grassfield's
-// keys repeat after 250 ms, config/hypr/grassfield/omarchy.lua, so a held key plays once at its end).
+// Volume feedback plays once the volume keys have rested this long (one sound for a whole change, never a tick per step:
+// Grassfield's keys repeat after 250 ms, config/hypr/grassfield/omarchy.lua, so a held key plays once at its end).
 var FEEDBACK_QUIET_MS = 350;
 // The same sound is not started again within this (a burst of bells from a terminal).
 var REPEAT_GAP_MS = 120;
@@ -110,7 +110,8 @@ function previewArgv(alert, level, output) {
 
 // org.gnome.desktop.sound event-sounds: such applications play theme sounds (their error bell included) only while it is on,
 // so it is on only while Grassfield plays its own: interface sounds on and an alert volume above 0. GNOME has one switch for
-// both; the stricter reading wins. input-feedback-sounds (clicks on buttons and keys) stays off: macOS plays none.
+// both; the stricter reading wins. input-feedback-sounds (clicks on buttons and keys) stays off: Grassfield's palette has no
+// such sound (cahier des charges R-4.7.1).
 function gnomeEventSounds(settings) {
     return !!settings && settings.uiEffects === true && clamp01(settings.alertVolume) > 0;
 }

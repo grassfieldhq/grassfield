@@ -1,6 +1,6 @@
 .pragma library
 
-// What the window lights and the toolbar do to their window (ADR-0015). Pure functions over a QtQuick Window (or a
+// What the window controls (the capsule) and the toolbar do to their window (ADR-0015; cahier des charges R-4.1). Pure functions over a QtQuick Window (or a
 // stand-in with the same methods), unit-tested in tests/unit/tst_windowcontrols.qml. Every action is a plain xdg-toplevel
 // request made by Qt (close, set_minimized, set_maximized / unset_maximized, set_fullscreen / unset_fullscreen,
 // move): no compositor plugin is needed to send them, the plugin only completes minimize (ADR-0015, Q4).
@@ -63,38 +63,44 @@ function doubleClick(win, action, canMinimize) {
     return what;
 }
 
-// The plugin's rule for a light's colour: coloured while the window is active or the pointer is over the lights,
-// grey otherwise; a disabled light is always grey.
-function lightIsGrey(active, groupHovered, enabled) {
-    return !enabled || (!active && !groupHovered);
-}
-
-// Whether a light draws its glyph: all three show theirs while the pointer is over the group.
-function glyphVisible(groupHovered, enabled) {
-    return groupHovered && enabled;
-}
-
-// Which glyph the zoom light shows: "plus" normally, "arrows" while Option/Alt is held (the click then asks for true
-// full screen; the lights are hidden once the window is in full screen).
+// Which glyph the zoom button shows: "zoom" (the square) normally, "arrows" while Option/Alt is held (the click then asks for
+// true full screen; the capsule is hidden once the window is in full screen).
 function zoomGlyph(altHeld) {
-    return altHeld ? "arrows" : "plus";
+    return altHeld ? "arrows" : "zoom";
 }
 
-// Geometry of the three lights from the window's top-left corner, from the style's token values.
-// style "unified": first centre at `unifiedCentre` on both axes; style "titlebar": first edge at `titlebarInset`, centred in
-// `titlebarHeight`. Returns {x0, y0, pitch, width} where x0/y0 is the top-left of the first light.
-function lightGeometry(style, tokens) {
-    const d = tokens.diameter;
-    const pitch = d + tokens.gap;
-    const width = 3 * d + 2 * tokens.gap;
-    if (style === "titlebar")
-        return {x0: tokens.titlebarInset, y0: (tokens.titlebarHeight - d) / 2, pitch: pitch, width: width};
-    return {x0: tokens.unifiedCentre - d / 2, y0: tokens.unifiedCentre - d / 2, pitch: pitch, width: width};
+// Geometry of the capsule (cahier des charges R-4.1.3, R-4.1.5; docs/design-system.md, the Capsule component), from the
+// tokens: `tokens` = {height, button, padding, gap, insetUnified, insetTitlebar, unifiedHeight, titlebarHeight}. The capsule is
+// centred in its row (style "unified": 52 px, "titlebar": 32 px), `inset` from the window's side; `side` "right" puts it at the
+// right end of an item as wide as the capsule plus its inset (the host places that item at the window's right edge).
+// Returns {x0, y0, width, height, button, pitch, padding, inset, extent}: x0/y0 the capsule's top-left in the item, pitch from
+// one button to the next, extent the item's width (capsule and inset).
+function capsuleGeometry(style, side, tokens) {
+    const row = style === "titlebar" ? tokens.titlebarHeight : tokens.unifiedHeight;
+    const inset = style === "titlebar" ? tokens.insetTitlebar : tokens.insetUnified;
+    const width = 2 * tokens.padding + 3 * tokens.button + 2 * tokens.gap;
+    return {
+        x0: side === "right" ? 0 : inset,
+        y0: (row - tokens.height) / 2,
+        width: width,
+        height: tokens.height,
+        button: tokens.button,
+        pitch: tokens.button + tokens.gap,
+        padding: tokens.padding,
+        inset: inset,
+        extent: width + inset
+    };
 }
 
 // The row height of a style.
 function rowHeight(style, tokens) {
     return style === "titlebar" ? tokens.titlebarHeight : tokens.unifiedHeight;
+}
+
+// A press on the zoom button longer than the layout menu's delay (`window.capsuleMenuDelayMs`) is a long press: it opens the
+// layout menu (the compositor plugin, which sees the pointer rest over the button, R-4.1.3) and never zooms.
+function zoomOnRelease(heldMs, delayMs) {
+    return heldMs < delayMs;
 }
 
 // ADR-0015 Q4(b): minimize needs the compositor plugin (Hyprland does nothing on set_minimized), so an app greys its

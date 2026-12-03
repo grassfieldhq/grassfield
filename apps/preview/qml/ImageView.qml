@@ -290,7 +290,7 @@ Item {
         }
     }
 
-    // Play and pause an animated image while Reduce Motion holds it (a glass capsule as the toolbar's).
+    // Play and pause an animated image while Reduce Motion holds it (a capsule of Mist over the picture, the panel class).
     Item {
         id: playControl
         objectName: "animatedPlayControl"
@@ -302,6 +302,7 @@ Item {
         height: Tokens.toolbarCapsule
 
         Material {
+            mistClass: "panel"
             anchors.fill: parent
             radius: height / 2
         }

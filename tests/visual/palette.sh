@@ -299,12 +299,12 @@ if want actions; then
   shot pagedown >/dev/null
   if [[ $s1 != "$s0" ]]; then echo "PASS: Page Down moves to the next group ($s0 -> $s1)"; else echo "FAIL: Page Down did not move the selection"; fl_fail=1; fi
   [[ $s3 != "$s2" ]] && echo "PASS: Page Up moves back ($s2 -> $s3)" || { echo "FAIL: Page Up did not move the selection"; fl_fail=1; }
-  # Back to the first group (the Top Hit): the view shows the top again, exactly as at the start (defect 7, fixed 2026-11-24)
+  # Back to the first group (the Best Result): the view shows the top again, exactly as at the start (defect 7, fixed 2026-11-24)
   guard=0
   while [[ $(sel_json) != "$s0" ]] && ((guard++ < 6)); do fl_tap Prior; vs_sleep 0.5; done
   g4=$(shot groups-back)
   fl_check "Page Up back to the first group selects the first row ($s0)" is .selected "$s0"
-  fl_check "Page Up back to the first group shows the Top Hit row again (view equals the start: $(vs_px_diff "$g0" "$g4") px)" test "$(vs_px_diff "$g0" "$g4")" = 0
+  fl_check "Page Up back to the first group shows the Best Result row and its header again (view equals the start: $(vs_px_diff "$g0" "$g4") px)" test "$(vs_px_diff "$g0" "$g4")" = 0
   # Shift+Tab to the last chip
   fl_chord Shift_L Tab
   vs_sleep 0.5

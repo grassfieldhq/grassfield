@@ -1,0 +1,121 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+
+// Le Fil / The Feed in Grassfield's form (lot 6 of ADR-0068; cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4;
+// docs/design-system.md sections 4.3, 8 and 12.11): the title line and the groups modelled on another system are redrawn.
+//  - the head: one Mist plate of the notification class with the Feed's name (Fraunces, the small heading), Calm's switch
+//    (Quiet, notifications.dnd) and Clear All; no title drawn on the wallpaper in an ink chosen from it;
+//  - a group that is not opened: its newest card and, on it, the line "N more" that opens it; no cards drawn behind it;
+//  - an opened group's header: the app's name, its Counter, Show Less and a worded Clear All (no x that grows into a pill);
+//  - the entrance from the right edge on motion.panel and the panel curve, a fade under Reduce Motion;
+//  - the lexicon's words, never Notification Center, Do Not Disturb or Focus.
+// The Feed's window and list need Quickshell (tests/shell/notif_center_list runs the list): read here as source.
+TestCase {
+    name: "FeedForm"
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText;
+    }
+
+    function code(path) {
+        return source(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    }
+
+    // The text between `from` and the next line that closes a block at the indentation `from` opens at.
+    function block(text, from) {
+        const at = text.indexOf(from);
+        verify(at >= 0, from);
+        const indent = text.slice(text.lastIndexOf("\n", at) + 1, at).match(/^ */)[0];
+        const end = text.indexOf("\n" + indent + "}", at);
+        return text.slice(at, end);
+    }
+
+    // The head's behaviour runs on the real component in tests/shell/quick_feed (its directory's singleton needs Quickshell): here,
+    // its form as source.
+    function test_theHeadIsAMistPlate() {
+        const head = code("shell/notifications/FeedHead.qml");
+        verify(/Material \{[^}]*?mistClass: "notification"/.test(head), "the head is Mist of the notification class");
+        verify(/Material \{[^}]*?radius: Tokens\.radiusBanner/.test(head), "with the cards' corner");
+        verify(/Heading \{[^}]*?role: "small"[^}]*?text: qsTr\("The Feed"\)/.test(head), "named The Feed, in Fraunces' small heading");
+        verify(/Toggle \{[^}]*?checked: root\.quiet[^}]*?accessibleName: qsTr\("Quiet"\)[^}]*?onToggled: value => root\.quietToggled\(value\)/.test(head),
+               "Calm's switch: Quiet, asking the host");
+        verify(head.indexOf("text: qsTr(\"Quiet\")") > 0, "the switch's name is written beside it");
+        verify(/id: clearAll\n[\s\S]*?visible: root\.clearShown/.test(head), "Clear All while there is something to clear");
+        verify(head.indexOf("implicitHeight: Math.max(Tokens.notificationHeadHeight, headTitle.implicitHeight + 2 * Tokens.spacingSm)") > 0,
+               "it grows with Text Size");
+        verify(Tokens.notificationHeadHeight >= Tokens.densityMinHit);
+        verify(head.indexOf("GlassTint") < 0 && head.indexOf("Notifications.") < 0, "no ink read from the backdrop; the host owns the state");
+    }
+
+    function test_theFeedWiresItsHead() {
+        const feed = code("shell/notifications/Feed.qml");
+        const head = block(feed, "FeedHead {");
+        verify(head.indexOf("quiet: Notifications.dnd") > 0 && head.indexOf("onQuietToggled: on => Notifications.setDnd(on)") > 0, "Quiet is notifications.dnd");
+        verify(head.indexOf("clearShown: list.count > 0") > 0 && head.indexOf("onClearAllRequested: Notifications.clearAll()") > 0);
+        verify(head.indexOf("hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)") > 0, "its plate is blurred");
+        verify(feed.indexOf("headTarget: head.quietSwitch") > 0 && feed.indexOf("clearTarget: head.clearAllButton") > 0, "the head's Tab stops");
+        verify(feed.indexOf("Accessible.name: qsTr(\"The Feed\")") > 0, "the window's accessible name");
+        // No more title on the wallpaper in an ink read from it, nor a plate that comes and goes.
+        for (const gone of ["titleRow", "GlassTint.inkOn", "notificationTitleSize", "notificationTitlePlatePadding", "qsTr(\"Notifications\")"])
+            verify(feed.indexOf(gone) < 0, gone + " is gone");
+    }
+
+    function test_aGroupNotOpenedSaysHowManyInWords() {
+        const list = code("shell/notifications/NotificationList.qml");
+        for (const gone of ["notificationStack", "stackLayers", "stackSurface", "stacked"])
+            verify(list.indexOf(gone) < 0, gone + " is gone: no cards drawn behind the front one");
+        verify(list.indexOf("readonly property bool collapsed: toggleCount > 0 && !expanded") > 0);
+        verify(list.indexOf("readonly property int moreCount: collapsed ? Math.max(0, toggleCount - Notifications.groupCollapsed) : 0") > 0);
+        const line = block(list, "Item {\n                            id: toggle");
+        verify(line.indexOf("objectName: \"moreLine\"") > 0);
+        verify(line.indexOf("visible: item.collapsed") > 0);
+        verify(line.indexOf("height: visible ? Tokens.notificationMoreHeight : 0") > 0, "a line on the card, a hit target");
+        verify(line.indexOf("text: item.moreCount === 1 ? qsTr(\"1 more\") : qsTr(\"%1 more\").arg(item.moreCount)") > 0, "in words");
+        verify(line.indexOf("Accessible.name: qsTr(\"Show All (%1)\").arg(item.toggleCount)") > 0, "named for assistive technology");
+        verify(line.indexOf("activeFocusOnTab: true") > 0 && line.indexOf("FocusRing {") > 0, "reached and ringed by the keyboard");
+        verify(Tokens.notificationMoreHeight >= Tokens.densityMinHit);
+        compare(Tokens.notificationCenterGroupCollapsed, 1, "a group not opened shows its newest card");
+        // The line is part of its card: the card's Mist covers it, nothing hangs under the card.
+        verify(list.indexOf("implicitHeight: cardHeight\n") > 0);
+    }
+
+    function test_anOpenedGroupsHeaderHasItsCounterAndWords() {
+        const list = code("shell/notifications/NotificationList.qml");
+        verify(list.indexOf("objectName: \"groupCounter\"") > 0, "the Counter (R-4.8.5: Pastille -> Compteur)");
+        verify(list.indexOf("Accessible.name: qsTr(\"%1 notifications\").arg(item.headCount)") > 0);
+        const clear = block(list, "component GroupClear: Item {");
+        verify(clear.indexOf("width: gcLabel.implicitWidth + 2 * Tokens.spacingSm") > 0, "Clear All is a worded capsule");
+        verify(clear.indexOf("close-glyph") < 0 && clear.indexOf("Behavior on width") < 0, "no x that grows into a pill");
+    }
+
+    function test_theFeedComesInFromItsEdge() {
+        const feed = code("shell/notifications/Feed.qml");
+        const slide = block(feed, "Behavior on slideOffset {");
+        verify(slide.indexOf("enabled: !Appearance.reduceMotion") > 0);
+        verify(slide.indexOf("duration: Appearance.duration(Tokens.motionPanel)") > 0);
+        verify(slide.indexOf("easing.bezierCurve: Appearance.curvePanel") > 0);
+        verify(feed.indexOf("property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : width + Tokens.notificationCenterInset") > 0,
+               "from the screen's right edge");
+        const fade = block(feed, "Behavior on opacity {\n                    enabled: Appearance.reduceMotion");
+        verify(fade.indexOf("duration: Appearance.duration(Tokens.motionNormal)") > 0);
+        Appearance.reduceMotion = true;
+        verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax, "a fade within motion.reducedMax");
+        Appearance.reduceMotion = false;
+    }
+
+    function test_theWordsAreTheLexicons() {
+        const visible = /qsTr\(\s*"([^"]*)"/g;
+        for (const f of ["Feed.qml", "FeedHead.qml", "NotificationList.qml", "NotificationContent.qml", "Banner.qml", "BannerStack.qml", "Banners.qml", "Notifications.qml"]) {
+            const text = code("shell/notifications/" + f);
+            let m;
+            while ((m = visible.exec(text)) !== null)
+                verify(!/Do Not Disturb|Notification Cent(er|re)|Control Cent(er|re)|\bFocus\b/.test(m[1]), f + ": " + m[1]);
+        }
+        verify(code("shell/shell.qml").indexOf("    Feed {}") > 0, "the reworked view lost its old name (R-4.8.3)");
+    }
+}

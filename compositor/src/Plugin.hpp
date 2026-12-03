@@ -7,6 +7,7 @@
 #include "core/Protocol.hpp"
 #include "core/Quiet.hpp"
 #include "core/Theme.hpp"
+#include "core/TitlebarLayout.hpp"
 #include "core/Tiling.hpp"
 
 #include <hyprland/src/debug/log/Logger.hpp>
@@ -86,6 +87,10 @@ namespace gf {
         // The appearance the chrome follows (config "appearance", audit UX-06); dark until the shell says otherwise, and
         // whether the shell has pushed it since this load (the dark rim waits for it, WindowRim.hpp). Reset by teardown().
         theme::PushedAppearance appearance;
+        // The capsule (config "controlsSide", "accentColors"; feature "capsule"): the side of the titlebar it sits on, and the
+        // accent of the appearance shown for its hover tint, its discs and the horizon line. Reset by teardown().
+        bool                       controlsRight = false;
+        gf::titlebar::AccentColors accent;
 
         // Live titlebars. Owned by their windows; each removes itself in its destructor.
         std::vector<CGrassfieldTitlebar*> titlebars;

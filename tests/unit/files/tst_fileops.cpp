@@ -123,7 +123,7 @@ TEST_F(FileOps, SetAccessChangesOnlyTheUsersOwnPlainItemsThroughThePinnedItem)
     app.setAccess(url(d("f.txt")), 0, 9);
     EXPECT_EQ(modeOf(d("f.txt")), 0660u);
 
-    // An alias keeps its own permissions and the original's are not touched through it (O_NOFOLLOW).
+    // A link keeps its own permissions and the original's are not touched through it (O_NOFOLLOW).
     ASSERT_TRUE(QFile::link(d("f.txt"), d("link")));
     const QVariantMap l = app.permissionsOf(url(d("link")));
     EXPECT_FALSE(l.value(QStringLiteral("editable")).toBool());
@@ -254,30 +254,31 @@ TEST_F(FileOps, DeleteImmediatelyDeletesAnyItemAndNeverAnApplication)
 
 TEST_F(FileOps, MakeAliasIsOneUndoStepAndNeverReplacesAName)
 {
+    // Make Link (cahier R-4.8.5: Alias -> Lien / Link; makeAlias keeps its name, R-4.8.3): "report.txt link", then "link 2".
     FilesApp app(QList<QUrl>{});
     Told told(app);
     write(d("report.txt"), "r");
     write(d("notes.txt"), "n");
-    write(d("report.txt alias"), "the user's own file");
+    write(d("report.txt link"), "the user's own file");
     app.makeAlias({url(d("report.txt")), url(d("notes.txt"))}, nullptr);
     EXPECT_TRUE(told.messages.isEmpty());
-    EXPECT_EQ(read(d("report.txt alias")), QByteArray("the user's own file")) << "a name that exists is never replaced";
-    EXPECT_EQ(QFileInfo(d("report.txt alias 2")).symLinkTarget(), d("report.txt"));
-    EXPECT_EQ(QFileInfo(d("notes.txt alias")).symLinkTarget(), d("notes.txt"));
+    EXPECT_EQ(read(d("report.txt link")), QByteArray("the user's own file")) << "a name that exists is never replaced";
+    EXPECT_EQ(QFileInfo(d("report.txt link 2")).symLinkTarget(), d("report.txt"));
+    EXPECT_EQ(QFileInfo(d("notes.txt link")).symLinkTarget(), d("notes.txt"));
     EXPECT_TRUE(app.canUndo());
-    // One Undo removes both aliases (the Finder's one step per command); the originals stay.
+    // One Undo removes both links (the Finder's one step per command); the originals stay.
     app.undo();
-    EXPECT_FALSE(present(d("report.txt alias 2")));
-    EXPECT_FALSE(present(d("notes.txt alias")));
+    EXPECT_FALSE(present(d("report.txt link 2")));
+    EXPECT_FALSE(present(d("notes.txt link")));
     EXPECT_EQ(read(d("report.txt")), QByteArray("r"));
-    EXPECT_EQ(read(d("report.txt alias")), QByteArray("the user's own file"));
+    EXPECT_EQ(read(d("report.txt link")), QByteArray("the user's own file"));
     EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "the command was ONE step";
     EXPECT_TRUE(app.canRedo());
     app.redo();
-    EXPECT_TRUE(QFileInfo(d("report.txt alias 2")).isSymLink());
-    EXPECT_TRUE(QFileInfo(d("notes.txt alias")).isSymLink());
+    EXPECT_TRUE(QFileInfo(d("report.txt link 2")).isSymLink());
+    EXPECT_TRUE(QFileInfo(d("notes.txt link")).isSymLink());
     EXPECT_FALSE(app.canRedo());
-    // An item on a server has no alias here.
+    // An item on a server has no link here.
     app.makeAlias({QUrl(QStringLiteral("sftp://host/file"))}, nullptr);
     ASSERT_EQ(told.messages.size(), 1);
     EXPECT_TRUE(told.messages.first().contains(QStringLiteral("on this computer")));
@@ -371,7 +372,7 @@ TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
     write(d("one.txt"), "1");
     write(d("a.txt"), "a");
     write(d("b.txt"), "b");
-    // A single rename (a KIO job, recorded by KIO), then a batch (Files' own command), then an alias.
+    // A single rename (a KIO job, recorded by KIO), then a batch (Files' own command), then a link (Make Link).
     app.rename(url(d("one.txt")), QStringLiteral("uno.txt"), nullptr);
     ASSERT_TRUE(waitFor([&] { return present(d("uno.txt")); }));
     ASSERT_TRUE(waitFor([&] { return KIO::FileUndoManager::self()->isUndoAvailable(); }));
@@ -380,10 +381,10 @@ TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
     add.insert(QStringLiteral("addText"), QStringLiteral("-x"));
     ASSERT_EQ(app.renameItems({url(d("a.txt")), url(d("b.txt"))}, add, nullptr), QString());
     app.makeAlias({url(d("uno.txt"))}, nullptr);
-    ASSERT_TRUE(present(d("uno.txt alias")));
-    // Undo, newest first: the alias, the batch, then the single rename (KIO's).
+    ASSERT_TRUE(present(d("uno.txt link")));
+    // Undo, newest first: the link, the batch, then the single rename (KIO's).
     app.undo();
-    EXPECT_FALSE(present(d("uno.txt alias")));
+    EXPECT_FALSE(present(d("uno.txt link")));
     EXPECT_TRUE(present(d("a-x.txt")));
     app.undo();
     EXPECT_TRUE(present(d("a.txt")));
@@ -401,7 +402,7 @@ TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
     app.redo();
     EXPECT_TRUE(present(d("a-x.txt")));
     app.redo();
-    EXPECT_TRUE(QFileInfo(d("uno.txt alias")).isSymLink());
+    EXPECT_TRUE(QFileInfo(d("uno.txt link")).isSymLink());
     EXPECT_FALSE(app.canRedo());
     // A new command ends the redo history.
     app.undo();
@@ -471,28 +472,28 @@ TEST_F(FileOps, AFailedUndoKeepsTheCommandAndAKioCommandEndsTheRedoHistory)
     Told told(app);
     write(d("report.txt"), "r");
     app.makeAlias({url(d("report.txt"))}, nullptr);
-    ASSERT_TRUE(QFileInfo(d("report.txt alias")).isSymLink());
-    // The user replaced the alias by a file of their own: the undo is refused, nothing is removed, the command stays.
-    ASSERT_TRUE(QFile::remove(d("report.txt alias")));
-    write(d("report.txt alias"), "mine");
+    ASSERT_TRUE(QFileInfo(d("report.txt link")).isSymLink());
+    // The user replaced the link by a file of their own: the undo is refused, nothing is removed, the command stays.
+    ASSERT_TRUE(QFile::remove(d("report.txt link")));
+    write(d("report.txt link"), "mine");
     app.undo();
     ASSERT_EQ(told.messages.size(), 1);
     EXPECT_TRUE(told.messages.first().contains(QStringLiteral("can’t be undone")));
-    EXPECT_EQ(read(d("report.txt alias")), QByteArray("mine"));
+    EXPECT_EQ(read(d("report.txt link")), QByteArray("mine"));
     EXPECT_TRUE(app.canUndo());
     EXPECT_FALSE(app.canRedo()) << "nothing was undone";
-    // Put the alias back: the same command undoes now.
-    ASSERT_TRUE(QFile::remove(d("report.txt alias")));
-    ASSERT_TRUE(QFile::link(d("report.txt"), d("report.txt alias")));
+    // Put the link back: the same command undoes now.
+    ASSERT_TRUE(QFile::remove(d("report.txt link")));
+    ASSERT_TRUE(QFile::link(d("report.txt"), d("report.txt link")));
     app.undo();
-    EXPECT_FALSE(present(d("report.txt alias")));
+    EXPECT_FALSE(present(d("report.txt link")));
     ASSERT_TRUE(app.canRedo());
     // A command of KIO's (a single rename) ends the redo history at once.
     app.rename(url(d("report.txt")), QStringLiteral("rapport.txt"), nullptr);
     EXPECT_FALSE(app.canRedo());
     ASSERT_TRUE(waitFor([&] { return present(d("rapport.txt")); }));
     app.redo();
-    EXPECT_FALSE(present(d("report.txt alias"))) << "the old redo is gone";
+    EXPECT_FALSE(present(d("report.txt link"))) << "the old redo is gone";
 }
 
 TEST_F(FileOps, AFailedNewFolderWithSelectionRecordsNothing)

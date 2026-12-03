@@ -35,15 +35,11 @@ Item {
         color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
     }
 
-    Rectangle {
-        // Keyboard focus ring: outside the capsule, accent and translucent (as macOS).
-        anchors.fill: parent
-        anchors.margins: -Tokens.controlFocusOutline
-        radius: height / 2
+    // The shared keyboard focus ring, 3 px outside the chip (R-8.3, ADR-0039 step 7): the chips are reached by keys only (Tab,
+    // Shift+Tab, Up from the grid), so `focused` is keyboard focus.
+    FocusRing {
+        shapeRadius: root.height / 2
         visible: root.focused
-        color: "transparent"
-        border.width: Tokens.controlFocusOutline
-        border.color: Appearance.focusRingColor
     }
 
     Text {

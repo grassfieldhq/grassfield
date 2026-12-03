@@ -356,13 +356,13 @@ TestCase {
         compare(Logic.desktopDir("", "relative", "/home/u"), "/home/u/Desktop");
     }
 
-    // Desktop menu (macOS names): Duplicate, Make Alias, Compress.
+    // Desktop menu: Duplicate, Make Link (the lexicon's Link, R-4.8.5), Compress.
     function test_copyAliasAndArchiveNames() {
         compare(Logic.copyName("Report.pdf", ["Report.pdf"], false), "Report copy.pdf");
         compare(Logic.copyName("Report.pdf", ["Report.pdf", "Report copy.pdf"], false), "Report copy 2.pdf");
         compare(Logic.copyName("Projects.v2", ["Projects.v2"], true), "Projects.v2 copy");
-        compare(Logic.aliasName("Report.pdf", []), "Report.pdf alias");
-        compare(Logic.aliasName("Report.pdf", ["Report.pdf alias"]), "Report.pdf alias 2");
+        compare(Logic.aliasName("Report.pdf", []), "Report.pdf link");
+        compare(Logic.aliasName("Report.pdf", ["Report.pdf link"]), "Report.pdf link 2");
         compare(Logic.archiveName(["Report.pdf"], []), "Report.pdf.zip");
         compare(Logic.archiveName(["a", "b"], []), "Archive.zip");
         compare(Logic.archiveName(["a", "b"], ["Archive.zip"]), "Archive 2.zip");

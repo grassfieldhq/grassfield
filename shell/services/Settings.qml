@@ -27,30 +27,30 @@ Singleton {
     readonly property bool reduceMotion: store.reduceMotion
     readonly property bool increaseContrast: store.increaseContrast
     readonly property real textSize: store.textSize
+    readonly property string density: store.density
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
-    readonly property real dockMagnification: store.dockMagnification
-    readonly property bool dockMagnificationEnabled: store.dockMagnificationEnabled
+    // The Dock's form (cahier des charges R-4.2.6): "horizon" (the Horizon line, the default) or "shelf" (the Mist shelf), applied
+    // live; one form for every display (not in dockFor). There is no magnification (R-4.2.1).
+    readonly property string dockForm: store.dockForm
     readonly property bool dockAutohide: store.dockAutohide
     readonly property bool dockAllDisplays: store.dockAllDisplays
-    // Per-display overrides of size, position, magnification and auto-hide (DisplayScope; Settings > Desktop & Dock). The keys
-    // above are the "All Displays" values; a display with an entry here reads its own fields over them.
+    // Per-display overrides of size, position and auto-hide (DisplayScope; Settings > Desktop & Dock). The keys above are the
+    // "All Displays" values; a display with an entry here reads its own fields over them.
     readonly property var dockOutputs: store.dockOutputs
 
     // The identity of an output by its name ({name, model, serial}); only the name when the output is not known.
     function displayOf(screenName: string): var {
         return DisplayScope.identity(Screens.list.find(x => x.name === screenName) || {name: screenName});
     }
-    // The Dock settings that apply to `display` ({name, model, serial}): size, position, magnification, magnificationEnabled, autohide.
+    // The Dock settings that apply to `display` ({name, model, serial}): size, position, autohide.
     function dockFor(display: var): var {
         return DisplayScope.resolve(SettingsContract.DOCK_SCHEMA, {
             size: dockSize,
             position: dockPosition,
-            magnification: dockMagnification,
-            magnificationEnabled: dockMagnificationEnabled,
             autohide: dockAutohide
         }, dockOutputs, display);
     }
@@ -102,6 +102,8 @@ Singleton {
     readonly property bool dockClickMinimizes: store.dockClickMinimizes
     readonly property bool dockAnimateOpening: store.dockAnimateOpening
     readonly property bool dockShowIndicators: store.dockShowIndicators
+    // The Dock's lines and window counts tell the windows of the current desktop only (cahier des charges R-4.2.5).
+    readonly property bool dockCurrentDesktopOnly: store.dockCurrentDesktopOnly
     readonly property bool dockEndTask: store.dockEndTask
     readonly property string dockMinimizeEffect: store.dockMinimizeEffect
 
@@ -141,6 +143,7 @@ Singleton {
     readonly property var notificationsAppStyles: store.notificationsAppStyles
     readonly property string notificationsHistory: store.notificationsHistory
     readonly property string titlebarDoubleClick: store.titlebarDoubleClick
+    readonly property string controlsSide: store.controlsSide
     readonly property bool windowsTilingEdges: store.windowsTilingEdges
     readonly property bool windowsTilingMenuBar: store.windowsTilingMenuBar
     readonly property bool windowsTilingOptionDrag: store.windowsTilingOptionDrag
@@ -199,6 +202,8 @@ Singleton {
     readonly property int captureFps: store.captureFps
 
     readonly property bool desktopShowIcons: store.desktopShowIcons
+    // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
+    readonly property var desktopNames: store.desktopNames
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
     readonly property var displaysMain: store.displaysMain
     readonly property bool menubarShowBackground: store.menubarShowBackground
@@ -280,6 +285,10 @@ Singleton {
         store.setTextSize(value);
     }
 
+    function setDensity(value: string): void {
+        store.setDensity(value);
+    }
+
     function setDockAutohide(value: bool): void {
         store.setDockAutohide(value);
     }
@@ -292,13 +301,14 @@ Singleton {
         store.setDockPosition(value);
     }
 
-    function setDockMagnification(value: real, enabled: bool): void {
-        store.setDockMagnification(value, enabled);
+    // "horizon" or "shelf"; another value is the default form.
+    function setDockForm(value: string): void {
+        store.setDockForm(value);
     }
 
     // A Dock setting changed on the Dock of `screenName` (a size drag, the auto-hide shortcut): it is written where the display
     // reads that field from, its own override when it has one, else the All Displays value. `fields` is {size, position,
-    // magnification, magnificationEnabled, autohide}, any of them.
+    // autohide}, any of them; another field is ignored.
     function setDockOn(screenName: string, fields: var): void {
         const display = displayOf(screenName);
         const own = {};
@@ -317,8 +327,6 @@ Singleton {
             setDockPosition(shared.position);
         if ("autohide" in shared)
             setDockAutohide(shared.autohide);
-        if ("magnification" in shared || "magnificationEnabled" in shared)
-            setDockMagnification("magnification" in shared ? shared.magnification : dockMagnification, "magnificationEnabled" in shared ? shared.magnificationEnabled : dockMagnificationEnabled);
     }
 
     function setDockPinned(list: var): void {
@@ -331,6 +339,10 @@ Singleton {
 
     function setDockFolders(list: var): void {
         store.setDockFolders(list);
+    }
+
+    function setDesktopNames(names: var): void {
+        store.setDesktopNames(names);
     }
 
     function setDockStackOptions(options: var): void {

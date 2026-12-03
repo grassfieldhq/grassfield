@@ -12,7 +12,7 @@
 # Checks: Hyprland alive after the load; the plugin refuses itself (Hyprland's plugin list shows it "[inactive: Hyprland
 # version mismatch]", its log says "ABI mismatch"); no gfc/1 command or capability (the shell stays "ready degraded");
 # exactly the one degraded notice the shell posted before (no second one, notification history unchanged); menu bar and
-# Dock mapped; minimize falls back to the shell's (tests/compositor/genie.sh c2); the unload is clean (Hyprland alive,
+# Dock mapped; minimize falls back to the shell's (tests/compositor/minimize_fallback.sh); the unload is clean (Hyprland alive,
 # the plugin gone from the list).
 #
 # Usage (bare command; NESTED only): start the session without the extension, then run this:
@@ -126,14 +126,14 @@ layer_mapped grassfield-dock
 check "Dock mapped" $?
 
 # ---- minimize falls back (the shell's special:minimized), with the mismatched extension loaded ----
-say "minimize fallback: tests/compositor/genie.sh c2"
-"$root/tests/compositor/genie.sh" c2 >>"$log" 2>&1
+say "minimize fallback: tests/compositor/minimize_fallback.sh"
+"$root/tests/compositor/minimize_fallback.sh" >>"$log" 2>&1
 rc=$?
 if ((rc == 2)); then
-  say "NOT VERIFIED: minimize fallback (genie.sh c2 could not run, see $log)"
+  say "NOT VERIFIED: minimize fallback (minimize_fallback.sh could not run, see $log)"
   ((fail == 0)) && fail=2
 else
-  check "minimize falls back to the shell (genie.sh c2)" "$((rc != 0))"
+  check "minimize falls back to the shell (minimize_fallback.sh)" "$((rc != 0))"
 fi
 
 # ---- the unload ----

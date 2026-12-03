@@ -207,7 +207,7 @@ TEST(MinimizeSnapshot, Intersects) {
     EXPECT_FALSE(intersects({0, 0, 0, 10}, {0, 0, 10, 10}));
 }
 
-// ---- D-1 (owner decision 2026-10-23, macOS; audit GF-001): a restored window comes back on its own display ----
+// ---- D-1 (owner decision 2026-10-23; audit GF-001): a restored window comes back on its own display ----
 
 namespace {
     // GF-REF (1920x1080 at 0,0, a 32 px menu bar) and a second display to its left, as in the audit's failing run

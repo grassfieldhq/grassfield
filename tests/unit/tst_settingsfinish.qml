@@ -107,15 +107,18 @@ TestCase {
         verify(field.fieldRadius !== undefined && field.placeholderText !== undefined, "the hex field is the shared TextField");
         compare(field.accessibleName, "Colour (#rrggbb)");
         // The popover sits on a window-sized layer over the page (the window's content item).
-        verify(find(well.Window.contentItem, it => it.glassClass === "menu") !== null, "the popover is on the menus' glass (Material)");
+        verify(find(well.Window.contentItem, it => it.mistClass === "panel" && it.elevation === "menu") !== null, "the popover is Mist of the panel class with a popover's shadow (Material)");
     }
 
+    // The material row's picture shows the Mist of the panel class (ADR-0068 lot 4; it showed the glass controls' class before).
     function test_theGlassPreviewDrawsTheControlsClass() {
+        const none = Qt.rect(0, 0, 0, 0);
         Appearance.reduceTransparency = false;
-        compare(preview.tint, Appearance.glassAlphaOver("controls", preview.transparency, null), "the glass controls' class tint");
+        compare(preview.tint, Appearance.mistAlpha("panel", preview.transparency, "", none), "the panel class's Mist");
+        verify(find(preview, it => it.mistClass === "panel" && it.fillColor !== undefined) !== null, "drawn by a Material of the panel class");
         Appearance.reduceTransparency = true;
-        compare(preview.tint, Appearance.glassAlphaOver("controls", 0, null), "Reduce Transparency: the opaque glass");
-        verify(preview.tint >= Appearance.glassAlphaOver("controls", preview.transparency, null) - 1e-9, "never clearer");
+        compare(preview.tint, Tokens.mistLevelOpaque, "Reduce Transparency: the Opaque Mist");
+        verify(preview.tint >= Appearance.mistAlpha("panel", preview.transparency, "", none) - 1e-9, "never clearer");
     }
 
     // Software Update's three files on the same rules (ADR-0039 step 26): its sheet's lists are groups (radius.group), its page

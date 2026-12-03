@@ -5,9 +5,10 @@ import "../../apps/settings/qml" as SettingsQml
 import "../../apps/settings/qml/DefaultBrowser.js" as DefaultBrowserJs
 import "../../apps/settings/qml/DefaultApps.js" as DefaultAppsJs
 
-// Settings > Desktop & Dock as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Desktop & Dock): Size and
-// Magnification side by side at the measured places, Magnification as one slider from Off through Small to Large, the rows of
-// the capture writing their keys, Show items as a check box, and the Screen Corners sheet. The store is a fake.
+// Settings > Desktop & Dock (docs/audits/settings-parity-2026-10-26.md § Desktop & Dock): the Dock form first (cahier des charges
+// R-4.2.6: Horizon line or Mist shelf, one form for every display), the Size slider at its measured place and no magnification
+// (R-4.2.1), the rows of the capture writing their keys, Show items as a check box, and the Screen Corners sheet. The store is a
+// fake.
 TestCase {
     id: testCase
     name: "SettingsDesktop"
@@ -95,22 +96,54 @@ TestCase {
         return store.writes[store.writes.length - 1];
     }
 
-    function test_slidersSideBySide() {
+    // The Size slider at its place in its strip, and no magnification anywhere on the page (R-4.2.1: not even as an option).
+    function test_sizeSliderAndNoMagnification() {
         const t = make();
         waitForRendering(t.page);
         const size = named(t.page.contentItem, "Size");
-        const magnification = named(t.page.contentItem, "Magnification");
-        verify(size && magnification);
+        verify(size);
         const strip = size.parent.parent;
         compare(strip.height, Tokens.settingsDockSlidersHeight);
         compare(size.parent.x, Tokens.settingsRowInset);
         compare(size.width, Tokens.settingsDockSizeSliderWidth);
-        compare(magnification.parent.x, Tokens.settingsDockMagnificationX);
-        compare(magnification.width, 468 - Tokens.settingsDockMagnificationX - Tokens.settingsRowInset);
         compare(size.y + size.height / 2, Tokens.settingsDockSliderCenter);
-        // Ticks at the knob's two extremes for Size; at Small and Large for Magnification.
+        // Ticks at the knob's two extremes.
         compare(size.dots, [0, 1]);
-        compare(magnification.dots, [Tokens.settingsDockMagnificationSmallAt, 1]);
+        // The strip holds the Size slider alone.
+        compare(strip.children.length, 1);
+        verify(!named(t.page.contentItem, "Magnification"), "no Magnification slider");
+        verify(!find(t.page.contentItem, i => typeof i.text === "string" && i.text.indexOf("Magnification") >= 0), "no text names the magnification");
+        verify(!find(t.page.contentItem, i => typeof i.subtitle === "string" && i.subtitle.indexOf("Magnification") >= 0), "no row's sentence names it");
+    }
+
+    // The Dock form (cahier des charges R-4.2.6): a pop-up with the Horizon line (the default) and the Mist shelf, the first row
+    // of the Dock under its caption, in a group of its own above the per-display group: it writes dock.form, never dock.outputs,
+    // whatever display that group is set to.
+    function test_dockForm() {
+        const t = make();
+        waitForRendering(t.page);
+        const form = named(t.page.contentItem, "Dock form");
+        verify(form, "the Dock form pop-up");
+        verify(form.inline);
+        compare(form.model.map(m => m.id), ["horizon", "shelf"]);
+        compare(form.model.map(m => m.text), ["Horizon line", "Mist shelf"]);
+        compare(form.value, "horizon", "the Horizon line by default (the token dock.form)");
+        compare(form.value, SettingsContract.DEFAULTS["dock.form"]);
+        form.picked("shelf");
+        compare(last(t.store), {"dock.form": "shelf"});
+        compare(form.value, "shelf", "the pop-up shows the stored form");
+        // Above the Size slider, under the Dock caption, and not in the group whose rows follow the display chosen.
+        const size = named(t.page.contentItem, "Size");
+        verify(form.mapToItem(t.page.contentItem, 0, 0).y < size.mapToItem(t.page.contentItem, 0, 0).y, "the form comes first");
+        const group = find(t.page.contentItem, i => i.caption === "Dock" && i.footnote !== undefined);
+        verify(group, "the Dock group");
+        verify(find(group, i => i === form), "the form is in the captioned Dock group");
+        verify(!find(group, i => i === size), "the Size slider is in the next group");
+        t.page.displays = threeDisplays();
+        t.page.displayId = "s:U2723QE|A1";
+        form.picked("horizon");
+        compare(last(t.store), {"dock.form": "horizon"}, "one form for every display");
+        compare(t.store.value("dock.outputs"), []);
     }
 
     function test_sizeWritesWholePixels() {
@@ -121,25 +154,24 @@ TestCase {
         compare(last(t.store), {"dock.size": 61});
     }
 
-    function test_magnificationOffSmallLarge() {
+    // A file written before the magnification was retired (R-4.2.1) still holds dock.magnification and an entry of dock.outputs with
+    // magnification fields: the page reads the display's other fields as before, and its next write of that entry leaves the
+    // retired fields out (the top-level ones stay in the file, unread).
+    function test_retiredMagnificationOfAnOlderFile() {
         const t = make();
-        const m = named(t.page.contentItem, "Magnification");
-        // Off by default: the knob at the start.
-        compare(m.value, 0);
-        m.moved(1);
-        compare(last(t.store), {"dock.magnificationEnabled": true, "dock.magnification": 2.5});
-        compare(m.value, 1);
-        // Between Off and Small: the nearer of the two.
-        m.moved(Tokens.settingsDockMagnificationSmallAt * 0.6);
-        compare(last(t.store), {"dock.magnificationEnabled": true, "dock.magnification": Tokens.settingsDockMagnificationSmall});
-        compare(m.value, Tokens.settingsDockMagnificationSmallAt);
-        m.moved(Tokens.settingsDockMagnificationSmallAt * 0.4);
-        compare(last(t.store), {"dock.magnificationEnabled": false});
-        compare(m.value, 0);
-        // A stored magnification is shown on the Small-Large stretch (the default 1.6 included).
-        t.store.setMany({"dock.magnificationEnabled": true, "dock.magnification": 1.6});
-        const small = Tokens.settingsDockMagnificationSmall;
-        fuzzyCompare(m.value, Tokens.settingsDockMagnificationSmallAt + (1 - Tokens.settingsDockMagnificationSmallAt) * (1.6 - small) / (2.5 - small), 1e-9);
+        t.store.values = Object.assign({}, t.store.values, {
+            "dock.magnification": 2,
+            "dock.magnificationEnabled": true,
+            "dock.outputs": [{display: {name: "DP-1", model: "U2723QE", serial: "A1"}, size: 70, magnification: 2.2, magnificationEnabled: true}]
+        });
+        t.page.displays = threeDisplays();
+        t.page.displayId = "s:U2723QE|A1";
+        compare(t.page.scoped("size"), 70, "the display keeps its own size");
+        compare(named(t.page.contentItem, "Size").value, 70);
+        named(t.page.contentItem, "Automatically hide and show the Dock").toggled(true);
+        compare(last(t.store), {"dock.outputs": [{display: {name: "DP-1", model: "U2723QE", serial: "A1"}, size: 70, autohide: true}]});
+        t.page.displayId = "all";
+        compare(t.page.scoped("size"), 48);
     }
 
     function test_dockRows() {
@@ -150,15 +182,32 @@ TestCase {
         compare(last(t.store), {"dock.position": "left"});
         named(t.page.contentItem, "Minimized window animation").picked("shrink");
         compare(last(t.store), {"dock.minimizeEffect": "shrink"});
+        // The side of the capsule (cahier des charges R-4.1.5): left by default, right as a choice.
+        const side = named(t.page.contentItem, "Window controls");
+        verify(side);
+        compare(side.value, "left");
+        side.picked("right");
+        compare(last(t.store), {"windows.controlsSide": "right"});
         named(t.page.contentItem, "Window title bar double-click action").picked("minimize");
         compare(last(t.store), {"windows.titlebarDoubleClick": "minimize"});
-        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
+        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
         for (const [name, key] of toggles) {
             const toggle = named(t.page.contentItem, name);
             verify(toggle, name);
             toggle.toggled(!toggle.checked);
             compare(last(t.store)[key], t.store.value(key), name);
         }
+    }
+
+    // R-4.2.5: the Dock can show the current desktop's windows only; off by default, its row says what it does under its title.
+    function test_currentDesktopOnly() {
+        const t = make();
+        const toggle = named(t.page.contentItem, "Show only the windows of the current desktop");
+        verify(toggle);
+        compare(toggle.checked, false, "off by default");
+        compare(SettingsContract.DEFAULTS["dock.currentDesktopOnly"], false);
+        toggle.toggled(true);
+        compare(last(t.store), {"dock.currentDesktopOnly": true});
     }
 
     function threeDisplays() {
@@ -197,7 +246,7 @@ TestCase {
         compare(last(t.store)["dock.outputs"][0].position, "right");
         compare(last(t.store)["dock.outputs"][0].autohide, false);
         compare(t.page.scoped("position"), "right");
-        // Size and magnification go through the same entry.
+        // Size goes through the same entry.
         t.page.setScoped({"size": 80}, true);
         compare(t.page.scoped("size"), 80);
         compare(t.store.value("dock.size"), 48);
@@ -242,7 +291,7 @@ TestCase {
     // double-click action offers Fill first.
     function test_windowsRows() {
         const t = make();
-        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the green button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the compositor extension after Hyprland updates", "windows.rebuildExtension"]];
+        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the compositor extension after Hyprland updates", "windows.rebuildExtension"]];
         let above = -1;
         for (const [name, key] of rows) {
             const toggle = named(t.page.contentItem, name);
@@ -300,12 +349,14 @@ TestCase {
         const settingsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
         verify(settingsLine, "Main.qml: the desktop section");
         const words = /keywords: qsTr\("([^"]*)"\)/.exec(settingsLine)[1].split(" ");
-        for (const w of ["tile", "tiling", "layouts"])
+        for (const w of ["tile", "tiling", "layouts", "form", "horizon", "shelf"])
             verify(words.indexOf(w) >= 0, "Settings' search finds Desktop & Dock for " + w);
+        verify(words.indexOf("magnification") < 0, "no search word offers the retired magnification (R-4.2.1)");
         const searchLine = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
         verify(searchLine, "Search.qml: the desktop page");
-        for (const w of ["tile", "tiling", "layouts"])
+        for (const w of ["tile", "tiling", "layouts", "dock form", "horizon line", "mist shelf"])
             verify(searchLine.indexOf('qsTr("' + w + '")') >= 0, "the shell's Search finds Desktop & Dock for " + w);
+        verify(searchLine.indexOf("magnification") < 0, "the shell's Search offers no magnification");
     }
 
     function test_showItemsOnDesktop() {
@@ -355,56 +406,64 @@ TestCase {
         verify(sheet.scope.displayCount > 1);
     }
 
+    // The Size slider as the page has it (its place and width), with French labels; a test sets other labels or widths.
     Component {
         id: dockSliderComponent
         SettingsQml.DockSlider {
-            x: Tokens.settingsDockMagnificationX
-            width: 250
+            x: Tokens.settingsRowInset
+            width: Tokens.settingsDockSizeSliderWidth
             height: Tokens.settingsDockSlidersHeight
-            title: "Magnification"
-            // French-sized labels: "Désactivé" is wider than the room between its place and Small's.
-            labels: [{text: "Désactivé", at: 0}, {text: "Petit", at: Tokens.settingsDockMagnificationSmallAt}, {text: "Grand", at: 1}]
+            title: "Size"
+            labels: [{text: "Petit", at: 0}, {text: "Grand", at: 1}]
         }
     }
 
-    // The end labels never overlap, whatever the language: each starts after the one before it plus a gap, in a long
-    // language as in English.
+    // The end labels never overlap, whatever the language: each starts after the one before it plus a gap, in a long language as
+    // in English; the first starts at the track's start and the last ends at its end.
     function test_sliderLabelsNeverOverlap() {
-        const slider = createTemporaryObject(dockSliderComponent, testCase);
-        verify(slider);
-        waitForRendering(slider);
-        const texts = ["Désactivé", "Petit", "Grand"].map(w => find(slider, i => i.text === w && i.baselineOffset !== undefined));
-        for (const t of texts)
-            verify(t);
-        for (let i = 1; i < texts.length; i++)
-            verify(texts[i].x >= texts[i - 1].x + texts[i - 1].width + Tokens.settingsDockSliderLabelGap, "label " + i + " starts at " + texts[i].x + " after " + (texts[i - 1].x + texts[i - 1].width));
-        verify(texts[2].x + texts[2].width <= slider.width, "the last label stays inside the track's end");
+        for (const names of [["Petit", "Grand"], ["Small", "Large"]]) {
+            const slider = createTemporaryObject(dockSliderComponent, testCase);
+            verify(slider);
+            slider.labels = [{text: names[0], at: 0}, {text: names[1], at: 1}];
+            waitForRendering(slider);
+            wait(50);
+            const texts = names.map(w => find(slider, i => i.text === w && i.baselineOffset !== undefined));
+            for (const t of texts)
+                verify(t && t.visible, names[0]);
+            compare(texts[0].x, 0, names[0] + " starts at the track's start");
+            fuzzyCompare(texts[1].x + texts[1].width, slider.width, 1e-6, names[1] + " ends at the track's end");
+            verify(texts[1].x >= texts[0].x + texts[0].width + Tokens.settingsDockSliderLabelGap, names[1] + " starts at " + texts[1].x + " after " + (texts[0].x + texts[0].width));
+        }
     }
 
-    // Short labels keep their measured places (macOS: Small centred under its tick), at the real 220 as at 250, and after a
-    // resize (the slider's travel changes after this item's width).
+    // The labels keep their places after a resize (the slider's travel changes after this item's width), and a label between the
+    // ends (DockSlider's middle labels, none on the page today) is centred on its place along the knob's travel.
     function test_sliderLabelsKeepTheirPlaces() {
         const slider = createTemporaryObject(dockSliderComponent, testCase);
-        slider.labels = [{text: "Off", at: 0}, {text: "Small", at: Tokens.settingsDockMagnificationSmallAt}, {text: "Large", at: 1}];
-        for (const w of [250, 220, 300]) {
+        slider.labels = [{text: "Small", at: 0}, {text: "Mid", at: 0.5}, {text: "Large", at: 1}];
+        for (const w of [Tokens.settingsDockSizeSliderWidth, 160, 300]) {
             slider.width = w;
             waitForRendering(slider);
             wait(50);
             const small = find(slider, i => i.text === "Small" && i.baselineOffset !== undefined);
-            verify(small && small.visible);
-            const centre = slider.slider.knobWidth / 2 + Tokens.settingsDockMagnificationSmallAt * slider.slider.travel;
-            verify(Math.abs(small.x + small.width / 2 - centre) <= 1, "width " + w + ": English Small stays centred on its place (" + (small.x + small.width / 2) + " vs " + centre + ")");
+            const mid = find(slider, i => i.text === "Mid" && i.baselineOffset !== undefined);
+            const large = find(slider, i => i.text === "Large" && i.baselineOffset !== undefined);
+            verify(small && small.visible && mid && mid.visible && large && large.visible, "width " + w);
+            compare(small.x, 0, "width " + w + ": Small at the start");
+            fuzzyCompare(large.x + large.width, w, 1e-6, "width " + w + ": Large at the end");
+            const centre = slider.slider.knobWidth / 2 + 0.5 * slider.slider.travel;
+            verify(Math.abs(mid.x + mid.width / 2 - centre) <= 1, "width " + w + ": the middle label stays centred on its place (" + (mid.x + mid.width / 2) + " vs " + centre + ")");
         }
     }
 
     // At Settings' minimum window width the slider is only 40 wide: no label leaves the track and none overlaps another (a
-    // label that cannot fit whole is left out), in French and English; the real 220 shows them all.
+    // label that cannot fit whole is left out), in French and English; the page's width shows them both.
     function test_sliderLabelsInsideTheTrackAtTheMinimumWidth() {
-        const sets = [["Désactivé", "Petit", "Grand"], ["Off", "Small", "Large"]];
+        const sets = [["Petit", "Grand"], ["Small", "Large"]];
         for (const names of sets) {
             const slider = createTemporaryObject(dockSliderComponent, testCase);
-            slider.labels = [{text: names[0], at: 0}, {text: names[1], at: Tokens.settingsDockMagnificationSmallAt}, {text: names[2], at: 1}];
-            for (const w of [40, 220]) {
+            slider.labels = [{text: names[0], at: 0}, {text: names[1], at: 1}];
+            for (const w of [40, Tokens.settingsDockSizeSliderWidth]) {
                 slider.width = w;
                 waitForRendering(slider);
                 wait(50);
@@ -413,8 +472,8 @@ TestCase {
                     verify(t.x >= 0 && t.x + t.width <= w, names[0] + " at " + w + ": " + t.text + " " + t.x + " to " + (t.x + t.width) + " leaves the track");
                 for (let i = 1; i < shown.length; i++)
                     verify(shown[i].x >= shown[i - 1].x + shown[i - 1].width + Tokens.settingsDockSliderLabelGap, names[0] + " at " + w + ": " + shown[i].text + " overlaps " + shown[i - 1].text);
-                if (w === 220)
-                    compare(shown.length, 3);
+                if (w === Tokens.settingsDockSizeSliderWidth)
+                    compare(shown.length, 2);
             }
         }
     }

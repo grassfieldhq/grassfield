@@ -14,7 +14,7 @@ ShellRoot {
     readonly property var expected: ({
             "org.grassfield.Files": ["Fichiers", "Files"],
             "org.grassfield.Settings": ["Réglages Grassfield", "Grassfield Settings"],
-            "org.grassfield.Preview": ["Visionneuse", "Preview"]
+            "org.grassfield.Preview": ["Visionneuse", "Viewer"]
         })
     property string phase: "fr"
     property bool quickshellEnglish: false

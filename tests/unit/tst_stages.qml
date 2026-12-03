@@ -2,16 +2,13 @@ import QtQuick
 import QtTest
 import "../../shell/platform/Minimized.js" as Minimized
 import "../../shell/platform/StagesState.js" as StagesState
-import "../../shell/stages/Layout.js" as Layout
 
-// Stages shell side (docs/specs/stages.md "Shell side"): the verb and config builders, the event state, the strip layout and
-// what clicks and drops ask of the plugin. Test names state the user-visible rule.
+// The shell's link to the plugin's Stages feature (docs/specs/stages.md "Shell contract"; its UI name is Plateaus since lot 5
+// of ADR-0068, cahier des charges R-4.8.2, while the gfc/1 wire keeps "stages"): the verb and config builders, the event
+// state and its fetch. The tiers, and what clicks, drops and keys ask of the plugin, are tests/unit/tst_plateaus.qml. Test
+// names state the user-visible rule.
 TestCase {
     name: "Stages"
-
-    readonly property var t: ({tileWidth: 160, tileHeight: 120, tileGap: 24, edgeMargin: 12, maxTiles: 8, revealZone: 6})
-    readonly property var screen: ({x: 0, y: 0, width: 1920, height: 1080})
-    readonly property var insets: ({left: 0, top: 32, bottom: 0})
 
     function event(extra) {
         const base = {v: "gfc/1", type: "stages", on: true, monitors: [{monitor: "GF-REF", workspace: 2, active: 5, hidden: false, overlap: false,
@@ -43,16 +40,6 @@ TestCase {
         compare(Minimized.stagesCall({}), "");
         compare(Minimized.stagesCall(null), "");
         compare(Minimized.stagesCall([1]), "");
-    }
-
-    function test_whatTheStripBuildsIsWithinTheContractLimits() {
-        // The plugin validates strictly (docs/specs/stages.md contract 3); the shell's own requests stay inside the limits.
-        const g = Layout.geometry(screen, insets, 8, t);
-        const req = Layout.onRequest([{monitor: "GF-REF", hidden: false, tiles: g.tiles}], 350, [0.2, 0, 0, 1]);
-        verify(Minimized.stagesCall(req).length < 8192);
-        for (const r of g.tiles)
-            verify(r.w >= 16 && r.w <= 800 && r.h >= 16 && r.h <= 800);
-        compare(g.tiles.length, 8);
     }
 
     // ---- event state ----
@@ -443,92 +430,5 @@ TestCase {
         compare(StagesState.stageAtSlot(mon(), -1), null);
         compare(StagesState.stageOfWindow(mon(), "0xB2").id, 7);
         compare(StagesState.stripStages(null).length, 0);
-    }
-
-    // ---- layout ----
-
-    function test_tilesAreCentredVerticallyAndNeverMoreThanFit() {
-        const g = Layout.geometry(screen, insets, 3, t);
-        compare(g.tiles.length, 3);
-        const top = g.tiles[0].y;
-        const bottom = g.tiles[2].y + g.tiles[2].h;
-        // free height is [insets.top + edge, screen.height - edge]
-        fuzzyCompare((top - (32 + 12)) , (1080 - 12) - bottom, 1);
-        compare(g.tiles[1].y - g.tiles[0].y, 120 + 24);
-        compare(Layout.capacity(100, t), 1);
-        compare(Layout.capacity(100000, t), 8);
-        compare(Layout.tileCount(0, 1000, t), 1);
-        compare(Layout.tileCount(20, 1000, t), Layout.capacity(1000, t));
-    }
-
-    function test_theSurfaceCoversEveryTileAndTheInputBoxCoversTheTiles() {
-        const g = Layout.geometry(screen, insets, 4, t);
-        for (const r of g.tiles) {
-            verify(r.x >= g.surface.x && r.x + r.w <= g.surface.x + g.surface.w);
-            verify(r.y >= g.surface.y && r.y + r.h <= g.surface.y + g.surface.h);
-            // box is relative to the surface
-            verify(r.x - g.surface.x >= g.box.x && r.x - g.surface.x + r.w <= g.box.x + g.box.w);
-            verify(r.y - g.surface.y >= g.box.y && r.y - g.surface.y + r.h <= g.box.y + g.box.h);
-        }
-    }
-
-    function test_aDockOnTheLeftPushesTheStripRight() {
-        const g = Layout.geometry(screen, {left: 80, top: 32, bottom: 0}, 1, t);
-        compare(g.surface.x, 80);
-        compare(g.tiles[0].x, 80 + 12);
-    }
-
-    function test_theStripHidesWhileAWindowOverlapsUnlessRevealed() {
-        verify(Layout.shown(true, 2, false, false));
-        verify(!Layout.shown(true, 2, true, false));
-        verify(Layout.shown(true, 2, true, true));
-        verify(!Layout.shown(true, 0, false, false));
-        verify(!Layout.shown(false, 2, false, false));
-    }
-
-    function test_theInputRegionIsNeverEmptyWhileStagesIsOn() {
-        verify(Layout.edgeActive(true, false));
-        verify(!Layout.edgeActive(true, true));
-        verify(!Layout.edgeActive(false, false));
-    }
-
-    // ---- clicks and drops ----
-
-    function test_clickingATileActivatesItsStageAndShiftMergesIt() {
-        compare(JSON.stringify(Layout.clickRequest(mon(), 0, false)), JSON.stringify({op: "activate", stage: 7}));
-        compare(JSON.stringify(Layout.clickRequest(mon(), 1, true)), JSON.stringify({op: "merge", stage: 9}));
-        compare(Layout.clickRequest(mon(), 5, false), null);
-        compare(Layout.clickRequest(mon(), -1, false), null);
-        compare(Layout.clickRequest(null, 0, false), null);
-    }
-
-    function test_droppingOnTheStageMovesTheFrontWindowIntoTheActiveStage() {
-        const geo = Layout.geometry(screen, insets, 2, t);
-        const target = Layout.dropTarget(geo.surface.w + 40, 100, geo);
-        compare(target.kind, "stage");
-        const req = Layout.dropRequest(mon(), 0, target);
-        compare(req.op, "move");
-        compare(req.address, "0xb2");
-        compare(req.stage, 5);
-    }
-
-    function test_droppingOnAnotherTileMovesItIntoThatStage() {
-        const geo = Layout.geometry(screen, insets, 2, t);
-        const r = geo.tiles[1];
-        const target = Layout.dropTarget(r.x - geo.surface.x + 10, r.y - geo.surface.y + 10, geo);
-        compare(target.kind, "tile");
-        compare(target.slot, 1);
-        compare(Layout.dropRequest(mon(), 0, target).stage, 9);
-        // on its own tile or on nothing: nothing is asked
-        compare(Layout.dropRequest(mon(), 1, target), null);
-        compare(Layout.dropRequest(mon(), 0, {kind: "none"}), null);
-    }
-
-    function test_theBadgeShowsTheFrontWindowsAppFirst() {
-        const apps = {b1: "org.a", b2: "org.b", aa: "org.c"};
-        const ids = Layout.appIds(mon().stages[1], a => apps[a] || "");
-        compare(ids[0], "org.b");
-        compare(ids.length, 2);
-        compare(Layout.appIds(null, a => "x").length, 0);
     }
 }

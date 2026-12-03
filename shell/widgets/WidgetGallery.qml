@@ -21,10 +21,11 @@ FocusScope {
     Accessible.name: qsTr("Widget gallery")
     Keys.onEscapePressed: root.closed()
 
-    // Clear glass under the widgets' previews (ADR-0024 section 2: the gallery's class, 0.15; ADR-0039 step 22).
+    // The gallery that adds widgets is a panel over Le Fil: the panel class, as the widgets it shows (docs/design-system.md
+    // sections 4.3 and 12.18).
     Material {
         id: glass
-        glassClass: "gallery"
+        mistClass: "panel"
         anchors.fill: parent
         radius: Tokens.radiusPanel
     }
@@ -147,10 +148,10 @@ FocusScope {
 
                 Button {
                     text: qsTr("Add")
-                    Accessible.name: qsTr("Add %1 to Notifications").arg(Registry.title(row.modelData.id))
+                    Accessible.name: qsTr("Add %1 to the Feed").arg(Registry.title(row.modelData.id))
                     onClicked: {
                         Widgets.addCenter(row.modelData.id, row.pickedSize);
-                        root.note = qsTr("%1 added to Notifications.").arg(Registry.title(row.modelData.id));
+                        root.note = qsTr("%1 added to the Feed.").arg(Registry.title(row.modelData.id));
                     }
                 }
 

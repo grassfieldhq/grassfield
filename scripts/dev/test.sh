@@ -371,6 +371,14 @@ if want logic; then
   python3 -I tests/visual/test_contrast_tokens.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/visual/test_contrast_tokens.py "$rc" PASS
+  # Gate D1a (ADR-0068 D-7, D-8): token provenance (no new source cites macOS), the D1a scan's and the token merge's selftests.
+  rc=0
+  python3 -I tests/visual/test_token_provenance.py || rc=1
+  python3 -I scripts/dev/d1a-scan --selftest || rc=1
+  python3 -I scripts/dev/d1a-scan || rc=1
+  python3 -I scripts/dev/apply-design-tokens.py --selftest ui/tokens/tokens.json || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/visual/test_token_provenance.py "$rc" PASS
   # Gate Q2's filter on fixed samples.
   rc=0
   python3 -I tests/ci/qml_warnings.py --selftest || rc=1
@@ -411,7 +419,8 @@ if want logic; then
   python3 -I tests/ci/gtk_themes.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/gtk_themes.py "$rc" PASS
-  # Symbolic glyph stroke width (ADR-0003, audit GF-124): the scanner on samples, then every shipped glyph.
+  # Symbols on the Grassfield grid (R-4.9.2: 24 units, weights 1.75 and 2.25, round caps and joins): the scanner on samples,
+  # then every shipped symbol set.
   rc=0
   python3 -I tests/ci/icon_strokes.py --selftest || rc=1
   python3 -I tests/ci/icon_strokes.py || rc=1

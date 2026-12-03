@@ -29,7 +29,7 @@ PanelWindow {
     // qmllint enable uncreatable-type
     id: win
 
-    // The banners show on the main display (macOS: notifications appear on the display that holds the menu bar and Dock, ADR-0044).
+    // The banners show on the main display: the display that holds the menu bar and the Dock (ADR-0044).
     readonly property string targetName: MainDisplay.screenName !== "" ? MainDisplay.screenName : Compositor.activeScreenName
     readonly property var targetScreen: {
         for (const s of Screens.list) {

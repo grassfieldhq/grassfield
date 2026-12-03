@@ -3,98 +3,72 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <utility>
 
 using namespace gf::titlebar;
 
-TEST(TitlebarLayout, DefaultMetricsMatchTheSpec) {
-    // macOS 26 titlebar-only window (docs/testing/f1-reference-gaps.md, "Window chrome").
+// The capsule (cahier des charges R-4.1.3, R-4.1.6; docs/design-system.md, the Capsule component): the apps' WindowControls
+// and the plugin's titlebar draw the same one, from the window.* tokens.
+TEST(TitlebarLayout, DefaultMetricsAreTheCapsules) {
     const Metrics m;
     EXPECT_DOUBLE_EQ(m.height, 32.0);
-    EXPECT_DOUBLE_EQ(m.diameter, 14.0);
-    EXPECT_DOUBLE_EQ(m.spacing, 9.0);
-    EXPECT_DOUBLE_EQ(m.insetLeft, 9.0);
-    EXPECT_DOUBLE_EQ(m.hitSlop, 14.0 / 6.0);
+    EXPECT_DOUBLE_EQ(m.capsuleHeight, 26.0);
+    EXPECT_DOUBLE_EQ(m.button, 22.0);
+    EXPECT_DOUBLE_EQ(m.padding, 2.0);
+    EXPECT_DOUBLE_EQ(m.gap, 1.0);
+    EXPECT_DOUBLE_EQ(m.inset, 4.0);
+    EXPECT_FALSE(m.rightSide) << "left by default (R-4.1.5)";
 }
 
-TEST(TitlebarLayout, HitSlopScalesWithTheDiameter) {
-    // 2 px around the former 12-px lights: the same share of the new diameter.
-    EXPECT_DOUBLE_EQ(gf::theme::kButtonHitSlop / gf::theme::kButtonDiameter, 2.0 / 12.0);
+TEST(TitlebarLayout, TheCapsuleIsCentredAndInsetOnItsSide) {
+    const Rect c = capsuleRect(400);
+    EXPECT_EQ(c, (Rect{4, 3, 72, 26}));
+    EXPECT_DOUBLE_EQ(c.y + (c.h / 2.0), 16.0) << "centred in the 32 px bar";
+    const Rect r = capsuleRect(400, Metrics{.rightSide = true});
+    EXPECT_EQ(r, (Rect{400 - 4 - 72, 3, 72, 26})) << "as far from the right edge";
+    // Concentric with the window's 17 px corner: its end stays inside it.
+    EXPECT_LE(gf::theme::kCapsuleInset + gf::theme::kCapsuleRadius, 17.0);
 }
 
-TEST(TitlebarLayout, ButtonsAreLeftAlignedCloseMinimizeZoom) {
-    EXPECT_EQ(buttonRect(Button::Close), (Rect{9, 9, 14, 14}));
-    EXPECT_EQ(buttonRect(Button::Minimize), (Rect{32, 9, 14, 14}));
-    EXPECT_EQ(buttonRect(Button::Zoom), (Rect{55, 9, 14, 14}));
-    EXPECT_DOUBLE_EQ(buttonsRightEdge(), 69.0);
-}
-
-TEST(TitlebarLayout, ButtonsAreVerticallyCentered) {
-    const Rect r = buttonRect(Button::Close);
-    EXPECT_DOUBLE_EQ(r.y + (r.h / 2.0), 16.0);
-}
-
-TEST(TitlebarLayout, FirstLightAndPitchMatchTheReference) {
-    // Reference: first centre (15.6, 15.6) +-1 from the window's top-left corner, centres 23 apart.
-    const Rect close = buttonRect(Button::Close);
-    const Rect min   = buttonRect(Button::Minimize);
-    const Rect zoom  = buttonRect(Button::Zoom);
-    EXPECT_NEAR(close.x + (close.w / 2.0), 15.6, 1.0);
-    EXPECT_NEAR(close.y + (close.h / 2.0), 15.6, 1.0);
-    EXPECT_DOUBLE_EQ(min.x - close.x, 23.0);
-    EXPECT_DOUBLE_EQ(zoom.x - min.x, 23.0);
-}
-
-TEST(TitlebarLayout, CustomMetricsScaleTheLayout) {
-    Metrics m;
-    m.height    = 40;
-    m.diameter  = 16;
-    m.spacing   = 10;
-    m.insetLeft = 20;
-    EXPECT_EQ(buttonRect(Button::Zoom, m), (Rect{72, 12, 16, 16}));
-}
-
-TEST(TitlebarLayout, HitTestButtonCenters) {
-    EXPECT_EQ(hitTest(16, 16, 400), HitTarget::Close);
-    EXPECT_EQ(hitTest(39, 16, 400), HitTarget::Minimize);
-    EXPECT_EQ(hitTest(62, 16, 400), HitTarget::Zoom);
-}
-
-TEST(TitlebarLayout, HitTestUsesCircleWithSlop) {
-    // radius 7 + slop 2.33 = 9.33 around each centre: close (16, 16), minimize (39, 16), zoom (62, 16)
-    for (const auto& [cx, target] : {std::pair{16.0, HitTarget::Close}, std::pair{39.0, HitTarget::Minimize}, std::pair{62.0, HitTarget::Zoom}}) {
-        EXPECT_EQ(hitTest(cx + 9.3, 16, 400), target) << cx;
-        EXPECT_EQ(hitTest(cx - 9.3, 16, 400), target) << cx;
-        EXPECT_EQ(hitTest(cx, 16 - 9.3, 400), target) << cx;
-        EXPECT_EQ(hitTest(cx, 16 + 9.3, 400), target) << cx;
-        EXPECT_EQ(hitTest(cx + 6.5, 16 + 6.5, 400), target) << cx; // 9.19 from the centre: outside the drawn circle, inside the slop
-        // just past the slop
-        EXPECT_EQ(hitTest(cx, 16 - 9.4, 400), HitTarget::DragArea) << cx;
-        EXPECT_EQ(hitTest(cx, 16 + 9.4, 400), HitTarget::DragArea) << cx;
-        // corner of the bounding square grown by the slop is outside the circle
-        EXPECT_EQ(hitTest(cx + 7, 16 + 7, 400), HitTarget::DragArea) << cx;
+TEST(TitlebarLayout, ButtonsAreInsideTheCapsuleCloseMinimizeZoom) {
+    EXPECT_EQ(buttonRect(Button::Close, 400), (Rect{6, 5, 22, 22}));
+    EXPECT_EQ(buttonRect(Button::Minimize, 400), (Rect{29, 5, 22, 22}));
+    EXPECT_EQ(buttonRect(Button::Zoom, 400), (Rect{52, 5, 22, 22}));
+    const Rect c = capsuleRect(400);
+    for (const auto b : kButtonOrder) {
+        const Rect r = buttonRect(b, 400);
+        EXPECT_GE(r.x, c.x);
+        EXPECT_LE(r.x + r.w, c.x + c.w);
+        EXPECT_GE(r.y, c.y);
+        EXPECT_LE(r.y + r.h, c.y + c.h);
     }
-    EXPECT_EQ(hitTest(16 - 9.4, 16, 400), HitTarget::DragArea);
-    EXPECT_EQ(hitTest(62 + 9.4, 16, 400), HitTarget::DragArea);
+    // On the right side the order stays close, minimize, zoom from the capsule's left end.
+    const Metrics right{.rightSide = true};
+    EXPECT_LT(buttonRect(Button::Close, 400, right).x, buttonRect(Button::Zoom, 400, right).x);
+    EXPECT_DOUBLE_EQ(buttonRect(Button::Zoom, 400, right).x + 22 + 2, 400 - 4);
 }
 
-TEST(TitlebarLayout, HitTestGapBetweenButtonsIsDragArea) {
-    // Exactly between two centres: 11.5 px from each > 9.33.
-    EXPECT_EQ(hitTest(27.5, 16, 400), HitTarget::DragArea);
-    EXPECT_EQ(hitTest(50.5, 16, 400), HitTarget::DragArea);
-    // The slops of neighbours never meet: about 2.17 px of drag area on each side of the middle.
-    EXPECT_EQ(hitTest(16 + 9.4, 16, 400), HitTarget::DragArea);
-    EXPECT_EQ(hitTest(39 - 9.4, 16, 400), HitTarget::DragArea);
+TEST(TitlebarLayout, HitTestButtonSquares) {
+    EXPECT_EQ(hitTest(17, 16, 400), HitTarget::Close);
+    EXPECT_EQ(hitTest(40, 16, 400), HitTarget::Minimize);
+    EXPECT_EQ(hitTest(63, 16, 400), HitTarget::Zoom);
+    EXPECT_EQ(hitTest(6, 5, 400), HitTarget::Close) << "the square's corner";
+    EXPECT_EQ(hitTest(28.5, 16, 400), HitTarget::DragArea) << "the 1 px between two buttons";
+    EXPECT_EQ(hitTest(4.5, 16, 400), HitTarget::DragArea) << "the capsule's padding";
+    EXPECT_EQ(hitTest(383, 16, 400, Metrics{.rightSide = true}), HitTarget::Zoom);
+    EXPECT_EQ(hitTest(358, 16, 400, Metrics{.rightSide = true}), HitTarget::Minimize);
+    EXPECT_EQ(hitTest(17, 16, 400, Metrics{.rightSide = true}), HitTarget::DragArea);
 }
 
 TEST(TitlebarLayout, HitTestRestOfBarIsDragArea) {
     EXPECT_EQ(hitTest(200, 16, 400), HitTarget::DragArea);
     EXPECT_EQ(hitTest(399.5, 31.5, 400), HitTarget::DragArea);
     EXPECT_EQ(hitTest(0, 0, 400), HitTarget::DragArea);
-    EXPECT_EQ(hitTest(16, 0.5, 400), HitTarget::DragArea);  // above the close button's slop
-    EXPECT_EQ(hitTest(16, 31.5, 400), HitTarget::DragArea); // below it
+    EXPECT_EQ(hitTest(17, 2.5, 400), HitTarget::DragArea);  // above the capsule
+    EXPECT_EQ(hitTest(17, 30.5, 400), HitTarget::DragArea); // below it
 }
 
 TEST(TitlebarLayout, HitTestOutsideIsNone) {
@@ -117,36 +91,33 @@ TEST(TitlebarLayout, TitleIsCenteredOnTheWholeBar) {
     const auto p = placeTitle(800, 100);
     ASSERT_TRUE(p.visible);
     EXPECT_DOUBLE_EQ(p.x, 350.0);
-    EXPECT_DOUBLE_EQ(p.maxWidth, 800 - (2 * (69 + 8)));
+    EXPECT_DOUBLE_EQ(p.maxWidth, 800 - (2 * (76 + 8)));
+    const auto q = placeTitle(800, 100, Metrics{.rightSide = true});
+    EXPECT_DOUBLE_EQ(q.x, p.x) << "the same margin whichever side the capsule is on";
+    EXPECT_DOUBLE_EQ(q.maxWidth, p.maxWidth);
 }
 
-TEST(TitlebarLayout, LongTitleIsClampedClearOfTheButtons) {
+TEST(TitlebarLayout, LongTitleIsClampedClearOfTheCapsule) {
     const auto p = placeTitle(300, 1000);
     ASSERT_TRUE(p.visible);
-    EXPECT_DOUBLE_EQ(p.maxWidth, 300 - 154);
-    EXPECT_DOUBLE_EQ(p.x, 77.0); // buttons end at 69, plus 8 px padding
-    EXPECT_GE(p.x, buttonsRightEdge() + Metrics{}.titlePadding);
+    EXPECT_DOUBLE_EQ(p.maxWidth, 300 - 168);
+    EXPECT_DOUBLE_EQ(p.x, 84.0); // the capsule ends at 76, plus 8 px padding
 }
 
 TEST(TitlebarLayout, TitleHiddenWhenNoRoom) {
-    EXPECT_FALSE(placeTitle(154, 10).visible);
+    EXPECT_FALSE(placeTitle(168, 10).visible);
     EXPECT_FALSE(placeTitle(100, 10).visible);
     EXPECT_FALSE(placeTitle(800, 0).visible);
     EXPECT_DOUBLE_EQ(maxTitleWidth(100), 0.0);
 }
 
-// ---- hover glyphs ----
+// ---- the capsule as the pointer sees it ----
 
-TEST(ButtonGroup, CoversTheThreeHitCirclesAndTheirGaps) {
-    const Rect g = buttonGroupRect();
-    const double slop = gf::theme::kButtonHitSlop;
-    EXPECT_DOUBLE_EQ(g.x, 9 - slop);
-    EXPECT_DOUBLE_EQ(g.y, 9 - slop);
-    EXPECT_DOUBLE_EQ(g.x + g.w, 69 + slop);
-    EXPECT_DOUBLE_EQ(g.y + g.h, 23 + slop);
-    for (const double x : {16.0, 27.5, 39.0, 50.5, 62.0}) // centres and the gaps between the lights
+TEST(ButtonGroup, IsTheCapsule) {
+    EXPECT_EQ(buttonGroupRect(400), capsuleRect(400));
+    for (const double x : {17.0, 28.5, 40.0, 51.5, 63.0, 4.5, 75.5})
         EXPECT_TRUE(overButtonGroup(x, 16, 400)) << x;
-    // Every point that hits a button is over the group (half-pixel grid).
+    // Every point that hits a button is over the capsule (half-pixel grid).
     for (int ix = 0; ix < 160; ++ix) {
         for (int iy = 0; iy < 64; ++iy) {
             const double x = ix / 2.0;
@@ -158,10 +129,10 @@ TEST(ButtonGroup, CoversTheThreeHitCirclesAndTheirGaps) {
     }
 }
 
-TEST(ButtonGroup, ElsewhereOnTheBarIsNotOverTheGroup) {
-    EXPECT_FALSE(overButtonGroup(69 + 2.5, 16, 400)); // right of the zoom button's slop
-    EXPECT_FALSE(overButtonGroup(16, 3, 400));        // above the close button
-    EXPECT_FALSE(overButtonGroup(16, 29, 400));       // below it
+TEST(ButtonGroup, ElsewhereOnTheBarIsNotOverTheCapsule) {
+    EXPECT_FALSE(overButtonGroup(76.5, 16, 400)); // right of the capsule
+    EXPECT_FALSE(overButtonGroup(17, 2, 400));    // above it
+    EXPECT_FALSE(overButtonGroup(17, 30, 400));   // below it
     EXPECT_FALSE(overButtonGroup(200, 16, 400));
     EXPECT_FALSE(overButtonGroup(16, 16, 0)); // no bar
     EXPECT_FALSE(overButtonGroup(16, 16, 12)); // bar narrower than the pointer's x
@@ -216,18 +187,21 @@ TEST(GlyphMask, MinimizeIsOneHorizontalBar) {
         EXPECT_EQ(at(mask, n, 0, y), at(mask, n, n - 1, y)) << y;
 }
 
-TEST(GlyphMask, ZoomIsAPlus) {
-    const int  n    = 8;
-    const auto mask = glyphMask(Button::Zoom, n, 0.12 * 14);
+TEST(GlyphMask, ZoomIsASquare) {
+    // The square's outline (R-4.1.7: told apart by its symbol), never a plus: its sides are drawn, its middle is empty.
+    const int  n    = 12;
+    const auto mask = glyphMask(Button::Zoom, n, 1.6);
     ASSERT_EQ(mask.size(), static_cast<size_t>(n * n));
-    EXPECT_GT(at(mask, n, 3, 3), 200);
-    EXPECT_GT(at(mask, n, 3, 0), 100); // vertical arm reaches the top
-    EXPECT_GT(at(mask, n, 0, 4), 100); // horizontal arm reaches the left edge
-    EXPECT_EQ(at(mask, n, 0, 0), 0);   // corners empty
-    EXPECT_EQ(at(mask, n, n - 1, n - 1), 0);
+    EXPECT_EQ(at(mask, n, 6, 6), 0) << "an empty middle";
+    EXPECT_GT(at(mask, n, 6, 0), 200) << "the top side";
+    EXPECT_GT(at(mask, n, 0, 6), 200) << "the left side";
+    EXPECT_GT(at(mask, n, n - 1, 6), 200) << "the right side";
+    EXPECT_GT(at(mask, n, 6, n - 1), 200) << "the bottom side";
     for (int y = 0; y < n; ++y) {
-        for (int x = 0; x < n; ++x)
+        for (int x = 0; x < n; ++x) {
             EXPECT_EQ(at(mask, n, x, y), at(mask, n, y, x)) << x << "," << y;
+            EXPECT_EQ(at(mask, n, x, y), at(mask, n, n - 1 - x, y)) << x << "," << y;
+        }
     }
 }
 
@@ -242,10 +216,10 @@ TEST(GlyphMask, RefusesInvalidSizes) {
 
 TEST(GlyphMask, PremultipliedPixels) {
     const std::vector<uint8_t> mask{0, 255, 128};
-    const auto px = premultipliedBgra(mask, gf::theme::kGlyphColor);
+    const auto px = premultipliedBgra(mask, gf::theme::Rgba{.r = 0.F, .g = 0.F, .b = 0.F, .a = 0.62F});
     ASSERT_EQ(px.size(), 12U);
     EXPECT_EQ(px[3], 0);   // transparent where the mask is empty
-    EXPECT_EQ(px[7], 158); // 62 % opaque black under full coverage (kGlyphColor alpha 0.62: 3:1 on each light)
+    EXPECT_EQ(px[7], 158); // 62 % opaque black under full coverage
     EXPECT_EQ(px[4], 0);
     EXPECT_EQ(px[11], 79); // half coverage
     const auto red = premultipliedBgra({255}, gf::theme::Rgba{.r = 1.F, .g = 0.F, .b = 0.F, .a = 0.5F});
@@ -254,37 +228,93 @@ TEST(GlyphMask, PremultipliedPixels) {
     EXPECT_EQ(red[3], 128);
 }
 
-// ---- inactive lights ----
+// ---- the capsule's look (R-4.1.2, R-4.1.3, R-4.1.7) ----
 
 namespace {
     bool sameColor(const gf::theme::Rgba& a, const gf::theme::Rgba& b) {
         return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
     }
+    bool near(const gf::theme::Rgba& a, const gf::theme::Rgba& b) {
+        return std::abs(a.r - b.r) < 1e-4F && std::abs(a.g - b.g) < 1e-4F && std::abs(a.b - b.b) < 1e-4F && std::abs(a.a - b.a) < 1e-4F;
+    }
+    gf::theme::Rgba mix(const gf::theme::Rgba& c, double alpha, const gf::theme::Rgba& bg) {
+        const auto a = static_cast<float>(alpha);
+        return gf::theme::Rgba{.r = (c.r * a) + (bg.r * (1 - a)), .g = (c.g * a) + (bg.g * (1 - a)), .b = (c.b * a) + (bg.b * (1 - a)), .a = 1.F};
+    }
 } // namespace
 
-TEST(LightColor, ActiveWindowShowsTheColours) {
-    using gf::theme::Appearance;
-    EXPECT_TRUE(sameColor(lightColor(Button::Close, true, false, Appearance::Dark), gf::theme::kCloseColor));
-    EXPECT_TRUE(sameColor(lightColor(Button::Minimize, true, false, Appearance::Dark), gf::theme::kMinimizeColor));
-    EXPECT_TRUE(sameColor(lightColor(Button::Zoom, true, true, Appearance::Light), gf::theme::kZoomColor));
-}
-
-TEST(LightColor, InactiveWindowIsGreyUntilHovered) {
-    using gf::theme::Appearance;
-    for (const auto button : kButtonOrder) {
-        EXPECT_TRUE(sameColor(lightColor(button, false, false, Appearance::Dark), gf::theme::titlebarPalette(Appearance::Dark).inactiveLight));
-        EXPECT_TRUE(sameColor(lightColor(button, false, false, Appearance::Light), gf::theme::titlebarPalette(Appearance::Light).inactiveLight));
+TEST(CapsuleLook, MonochromeAtRest) {
+    using namespace gf::theme;
+    namespace t       = tokens;
+    const auto pal    = titlebarPalette(Appearance::Light);
+    const auto look   = capsuleLook(CapsuleState{}, pal.background, pal.ink, AccentColors{}, Appearance::Light);
+    EXPECT_TRUE(near(look.fill, mix(pal.ink, t::kWindowCapsuleFillOpacityLight, pal.background))) << "the ink, lightly";
+    EXPECT_TRUE(near(look.edge, mix(pal.ink, t::kWindowCapsuleOutlineOpacity, pal.background)));
+    for (size_t i = 0; i < 3; ++i) {
+        EXPECT_FALSE(look.disc[i]) << "no colour at rest";
+        EXPECT_TRUE(sameColor(look.glyph[i], pal.ink)) << "symbols always shown";
     }
-    EXPECT_TRUE(sameColor(lightColor(Button::Close, false, true, Appearance::Dark), gf::theme::kCloseColor)); // hover: colours back
+    const auto dark = capsuleLook(CapsuleState{}, titlebarPalette(Appearance::Dark).background, titlebarPalette(Appearance::Dark).ink, AccentColors{}, Appearance::Dark);
+    EXPECT_TRUE(near(dark.fill, mix(titlebarPalette(Appearance::Dark).ink, t::kWindowCapsuleFillOpacityDark, titlebarPalette(Appearance::Dark).background)));
 }
 
-TEST(LightColor, InactiveGreyIsOneStepAboveItsBar) {
-    using gf::theme::Appearance;
-    const auto dark  = gf::theme::titlebarPalette(Appearance::Dark);
-    const auto light = gf::theme::titlebarPalette(Appearance::Light);
-    EXPECT_GT(dark.inactiveLight.r, dark.background.r);   // lighter than the dark bar
-    EXPECT_LT(light.inactiveLight.r, light.background.r); // darker than the light bar
-    EXPECT_NEAR(light.inactiveLight.r, 0xD4 / 255.F, 4 / 255.F); // reference sample about #D4D4D4
+TEST(CapsuleLook, AnInactiveWindowKeepsTheOutlineAndDimsTheSymbols) {
+    using namespace gf::theme;
+    const auto pal  = titlebarPalette(Appearance::Dark);
+    const auto look = capsuleLook(CapsuleState{.windowActive = false}, pal.background, pal.ink, AccentColors{}, Appearance::Dark);
+    EXPECT_TRUE(near(look.fill, pal.background)) << "no fill";
+    for (size_t i = 0; i < 3; ++i)
+        EXPECT_FLOAT_EQ(look.glyph[i].a, static_cast<float>(tokens::kWindowCapsuleInactiveGlyphOpacity));
+}
+
+TEST(CapsuleLook, ThePointerBringsTheAccentAndFillsTheButtonUnderIt) {
+    using namespace gf::theme;
+    const auto         pal = titlebarPalette(Appearance::Light);
+    const AccentColors accent{.accent = fromHex(0x2A6CDF), .accentText = fromHex(0xFFFFFF), .accentLine = fromHex(0x2A6CDF)};
+    auto look = capsuleLook(CapsuleState{.hovered = true, .under = Button::Close}, pal.background, pal.ink, accent, Appearance::Light);
+    EXPECT_TRUE(near(look.fill, mix(accent.accent, tokens::kWindowCapsuleHoverTintOpacity, pal.background)));
+    EXPECT_TRUE(near(look.edge, mix(accent.accent, tokens::kWindowCapsuleHoverOutlineOpacity, pal.background)));
+    EXPECT_TRUE(look.disc[0]);
+    EXPECT_TRUE(sameColor(look.discColor[0], kCloseColor)) << "close is Terre";
+    EXPECT_TRUE(sameColor(look.glyph[0], kCloseGlyphColor)) << "with a white symbol";
+    EXPECT_FALSE(look.disc[1]);
+    look = capsuleLook(CapsuleState{.hovered = true, .under = Button::Zoom}, pal.background, pal.ink, accent, Appearance::Light);
+    EXPECT_TRUE(look.disc[2]);
+    EXPECT_TRUE(sameColor(look.discColor[2], accent.accent)) << "zoom takes the accent";
+    EXPECT_TRUE(sameColor(look.glyph[2], accent.accentText));
+    look = capsuleLook(CapsuleState{.hovered = true, .pressed = true}, pal.background, pal.ink, accent, Appearance::Light);
+    EXPECT_TRUE(near(look.fill, mix(accent.accent, tokens::kWindowCapsulePressedOpacity, pal.background)));
+}
+
+TEST(CapsuleLook, AnUnavailableButtonHasNoDiscAndADimmedSymbol) {
+    using namespace gf::theme;
+    const auto pal  = titlebarPalette(Appearance::Light);
+    const auto look = capsuleLook(CapsuleState{.hovered = true, .under = Button::Minimize, .available = {true, false, true}}, pal.background, pal.ink, AccentColors{},
+                                  Appearance::Light);
+    EXPECT_FALSE(look.disc[1]);
+    EXPECT_FLOAT_EQ(look.glyph[1].a, static_cast<float>(tokens::kWindowCapsuleInactiveGlyphOpacity));
+}
+
+TEST(CapsuleLook, TheWhiteSymbolHoldsOnTerre) {
+    using namespace gf::theme;
+    const auto lum = [](const Rgba& c) {
+        const auto f = [](float v) { return v <= 0.04045F ? v / 12.92F : std::pow((v + 0.055F) / 1.055F, 2.4F); };
+        return (0.2126F * f(c.r)) + (0.7152F * f(c.g)) + (0.0722F * f(c.b));
+    };
+    const float ratio = (lum(kCloseGlyphColor) + 0.05F) / (lum(kCloseColor) + 0.05F);
+    EXPECT_GE(ratio, 4.5F) << "R-4.1.3: 6.1:1";
+}
+
+TEST(AccentColors, OnlyThreeLowerCaseHexColours) {
+    using gf::theme::fromHex;
+    const auto c = parseAccentColors("#27723f,#ffffff,#8fcb9b");
+    ASSERT_TRUE(c.has_value());
+    const AccentColors v = c.value_or(AccentColors{});
+    EXPECT_TRUE(sameColor(v.accent, fromHex(0x27723F)));
+    EXPECT_TRUE(sameColor(v.accentText, fromHex(0xFFFFFF)));
+    EXPECT_TRUE(sameColor(v.accentLine, fromHex(0x8FCB9B)));
+    for (const auto* bad : {"", "#27723f,#ffffff", "#27723F,#ffffff,#8fcb9b", "#27723f;#ffffff;#8fcb9b", "#27723g,#ffffff,#8fcb9b", "#27723f,#ffffff,#8fcb9b,"})
+        EXPECT_FALSE(parseAccentColors(bad).has_value()) << bad;
 }
 
 // ---- content corners under the bar ----
@@ -430,17 +460,21 @@ TEST(UnzoomedDragBox, ClampsDegenerateInput) {
 
 TEST(Theme, ColorsAreGrassfieldValues) {
     using namespace gf::theme;
-    EXPECT_FLOAT_EQ(kCloseColor.r, 0xE8 / 255.F);
-    EXPECT_FLOAT_EQ(kCloseColor.g, 0x3A / 255.F);
-    EXPECT_FLOAT_EQ(kCloseColor.b, 0x52 / 255.F);
-    EXPECT_FLOAT_EQ(kMinimizeColor.r, 0xE6 / 255.F);
-    EXPECT_FLOAT_EQ(kZoomColor.g, 0xC4 / 255.F);
-    // The window's own colours (ADR-0039 Q8, step 21), warm (ADR-0040): #2B2925 and #FDFCF9 (red above blue), where the bar
-    // was a band of its own (#2A2824, #EFECE7).
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.r, 43 / 255.F);
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.b, 37 / 255.F);
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.r, 253 / 255.F);
-    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.b, 249 / 255.F);
+    // Close under the pointer is Terre #9B4A35 with a white symbol (R-4.1.3, Q-10); the default accent is Vert Grassfield v2.
+    EXPECT_FLOAT_EQ(kCloseColor.r, 0x9B / 255.F);
+    EXPECT_FLOAT_EQ(kCloseColor.g, 0x4A / 255.F);
+    EXPECT_FLOAT_EQ(kCloseColor.b, 0x35 / 255.F);
+    EXPECT_FLOAT_EQ(kCloseGlyphColor.r, 1.F);
+    EXPECT_FLOAT_EQ(kDefaultAccent.g, 0x72 / 255.F);
+    // The window's own colours (ADR-0039 Q8, step 21), vegetal since palette v2 (cahier R-5.5.2, docs/design-system.md § 2.2):
+    // #1F2722 and #FBFCFA (green above red and blue); before, the warm #2B2925 and #FDFCF9 (ADR-0040), and a band of its own
+    // (#2A2824, #EFECE7).
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.r, 31 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.g, 39 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Dark).background.b, 34 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.r, 251 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.g, 252 / 255.F);
+    EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.b, 250 / 255.F);
     EXPECT_FLOAT_EQ(titlebarPalette(Appearance::Light).background.a, 1.F);
 }
 
@@ -454,8 +488,8 @@ TEST(Theme, PaletteComesFromTheTokensForBothAppearances) {
     EXPECT_TRUE(same(light.background, fromHex(tokens::kTitlebarBackgroundLight)));
     EXPECT_TRUE(same(dark.title, fromHex(tokens::kTitlebarTitleDark, static_cast<float>(tokens::kTitlebarTitleOpacity))));
     EXPECT_TRUE(same(light.title, fromHex(tokens::kTitlebarTitleLight, static_cast<float>(tokens::kTitlebarTitleOpacity))));
-    EXPECT_TRUE(same(dark.inactiveLight, fromHex(tokens::kTitlebarInactiveButtonDark)));
-    EXPECT_TRUE(same(light.inactiveLight, fromHex(tokens::kTitlebarInactiveButtonLight)));
+    EXPECT_TRUE(same(dark.ink, fromHex(tokens::kTitlebarTitleDark))) << "the capsule's ink: the title colour at full strength";
+    EXPECT_TRUE(same(light.ink, fromHex(tokens::kTitlebarTitleLight)));
     EXPECT_TRUE(same(light.previewTint, fromHex(tokens::kTitlebarPreviewTintLight, static_cast<float>(tokens::kTitlebarPreviewTintAlpha))));
     EXPECT_TRUE(same(dark.previewRim, fromHex(tokens::kTitlebarPreviewRimDark, static_cast<float>(tokens::kTitlebarPreviewRimOpacity))));
     // The hairline under the bar: the apps' separator, black at 0.08 in the light appearance, white at 0.16 in the dark one
@@ -476,19 +510,17 @@ TEST(Theme, PaletteComesFromTheTokensForBothAppearances) {
     EXPECT_EQ(kDefaultAppearance, Appearance::Dark) << "Grassfield's default until the shell pushes its appearance";
 }
 
-TEST(TitlebarLayout, AGrassfieldAppsZoomLightSitsInItsRow) {
-    // The plugin's titlebar row: lights at x 9, 32, 55; the zoom light is the third.
-    const Rect titlebar = appZoomLight(true);
-    EXPECT_DOUBLE_EQ(titlebar.x, 55);
-    EXPECT_DOUBLE_EQ(titlebar.y, 9);
-    EXPECT_DOUBLE_EQ(titlebar.w, 14);
-    EXPECT_DOUBLE_EQ(titlebar.h, 14);
-    const Rect plugin = buttonRect(Button::Zoom);
-    EXPECT_DOUBLE_EQ(titlebar.x, plugin.x) << "the titlebar row is the plugin's own";
-    EXPECT_DOUBLE_EQ(titlebar.y, plugin.y);
-    // The unified toolbar row: the first light's centre at (26, 26), pitch 23: the zoom light's centre at (72, 26).
-    const Rect unified = appZoomLight(false);
-    EXPECT_DOUBLE_EQ(unified.x + unified.w / 2, 72);
+TEST(TitlebarLayout, AGrassfieldAppsZoomButtonSitsInItsRow) {
+    // The plugin's titlebar row ("info" role): the plugin's own capsule.
+    const Rect titlebar = appZoomButton(true, false, 400);
+    EXPECT_EQ(titlebar, buttonRect(Button::Zoom, 400)) << "the titlebar row is the plugin's own";
+    // The unified toolbar row: the capsule 13 px from the side, centred in 52 px (ui/Grassfield/Ui/WindowActions.js).
+    const Rect unified = appZoomButton(false, false, 400);
+    EXPECT_DOUBLE_EQ(unified.x, 13 + 2 + (2 * 23));
     EXPECT_DOUBLE_EQ(unified.y + unified.h / 2, 26);
-    EXPECT_DOUBLE_EQ(unified.w, 14);
+    EXPECT_DOUBLE_EQ(unified.w, 22);
+    // On the right side (R-4.1.5): from the surface's right edge.
+    const Rect right = appZoomButton(false, true, 400);
+    EXPECT_DOUBLE_EQ(right.x + right.w + 2 + 13, 400);
+    EXPECT_DOUBLE_EQ(appZoomButton(true, true, 400).x, buttonRect(Button::Zoom, 400, Metrics{.rightSide = true}).x);
 }

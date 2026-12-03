@@ -290,7 +290,7 @@ TestCase {
         test.ready(sheet);
         const pdf = test.control(sheet, "PDF");
         compare(pdf.displayText, "PDF", "macOS's pull-down: its label, whatever was picked");
-        compare(pdf.model.map(m => m.text), ["Save as PDF…", "Open in Preview"]);
+        compare(pdf.model.map(m => m.text), ["Save as PDF…", "Open in Viewer"]);
         pdf.picked("save");
         compare(fakeHost.saves.length, 1);
         compare(fakeHost.saves[0].name, "Quarterly Report");

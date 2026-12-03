@@ -5,7 +5,7 @@ import Quickshell.Io
 import Grassfield.Ui
 import qs.dock
 
-// Body of tests/shell/stack_watch_cost.sh: the real StackWatch on a big folder, served by the real grassfield-stack-helper
+// Body of tests/shell/stack_watch_cost.sh: the real StackHelper on a big folder, served by the real grassfield-stack-helper
 // (ADR-0025; GRASSFIELD_STACK_HELPER names it). GF_MODE says what happens after the first window:
 //   creates  this process creates 10 files, one every 300 ms, and reports 1.2 s after the last;
 //   wait     (idle, bursts, streams, refills) the test script does whatever it does from outside, and creates the file GF_DONE_FILE
@@ -13,10 +13,10 @@ import qs.dock
 //   popup    as wait, and a second helper (the open popup: 300 entries) is started on the same folder one second after the first
 //            window: "POPSTART <ms>", then "POP <ms> <count>" for each window it gives;
 //   mem      as wait, for the memory gate: the folder of GF_STACK_DIR is small (the warm baseline: the shell and its helper have
-//            run once), "BASE" is logged after a gc, then the folder of GF_BIG_DIR is shown (the pile and the popup, Kind order).
+//            run once), "BASE" is logged after a gc, then the folder of GF_BIG_DIR is shown (the watch and the popup, Kind order).
 // The script samples the CPU and the memory of this process and its helper around that. A 5 ms timer measures how long the GUI
-// thread was blocked (waits of more than 15 ms): "BLOCK max=<ms> total=<ms>". Every change of the pile is logged as
-// "TOP <epoch ms> <names>" (the latency gates read them).
+// thread was blocked (waits of more than 15 ms): "BLOCK max=<ms> total=<ms>". Every change of the top (the watch's first three
+// entries) is logged as "TOP <epoch ms> <names>" (the latency gates read them).
 ShellRoot {
     id: root
 
@@ -31,18 +31,26 @@ ShellRoot {
     property bool ready: false
     property string popFolder: ""
 
-    StackWatch {
+    // The watch: the helper at its small window, K 30 (3 entries and 27 of margin), a scan asked for below 6 entries; its first
+    // three entries, taken at each window, are the top.
+    property var newest: []
+
+    onNewestChanged: {
+        console.log("TOP " + Date.now() + " " + newest.map(e => e.path.replace(/^.*\//, "")).join(","));
+        if (newest.length > 0 && !root.ready) {
+            root.ready = true;
+            root.last = Date.now();
+            console.log("READY");
+        }
+    }
+
+    StackHelper {
         id: watch
         folder: root.dir
         sort: root.mode === "mem" ? "name" : root.order
-        onNewestChanged: {
-            console.log("TOP " + Date.now() + " " + newest.map(e => e.path.replace(/^.*\//, "")).join(","));
-            if (newest.length > 0 && !root.ready) {
-                root.ready = true;
-                root.last = Date.now();
-                console.log("READY");
-            }
-        }
+        limit: 30
+        low: 6
+        onArrived: root.newest = watch.entries.slice(0, 3).map(e => ({path: e.path, isDir: e.isDir}))
     }
 
     // the open popup's own helper (K = Tokens.dockStackItemMax)
@@ -139,7 +147,7 @@ ShellRoot {
         interval: root.mode === "creates" ? 1200 : 50
         onTriggered: {
             gc();
-            console.log("COST top=" + watch.newest.map(e => e.path.replace(/^.*\//, "")).join(","));
+            console.log("COST top=" + root.newest.map(e => e.path.replace(/^.*\//, "")).join(","));
             console.log("BLOCK max=" + Math.round(root.maxGap) + " total=" + Math.round(root.late));
             // stays alive a moment: the script samples the process and its helper now
             leave.start();
@@ -149,6 +157,6 @@ ShellRoot {
     Timer {
         id: leave
         interval: 1500
-        onTriggered: Qt.exit(watch.newest.length === 3 ? 0 : 1)
+        onTriggered: Qt.exit(root.newest.length === 3 ? 0 : 1)
     }
 }

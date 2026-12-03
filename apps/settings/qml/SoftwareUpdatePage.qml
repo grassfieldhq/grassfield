@@ -24,7 +24,7 @@ SettingsPage {
     // "logout" or "restart".
     signal endSessionRequested(string action)
 
-    title: qsTr("Software Update")
+    title: qsTr("Updates")
 
     readonly property var view: root.updates.view
     readonly property bool waiting: root.updates.waitingForPermission
@@ -80,9 +80,9 @@ SettingsPage {
         switch (r) {
         case "incompatible":
             return { title: qsTr("This update needs a newer version of Grassfield, which isn't available yet."),
-                subtitle: root.updates.hold !== "held" ? qsTr("Software Update checks again later and tells you when it's ready.")
+                subtitle: root.updates.hold !== "held" ? qsTr("Grassfield checks again later and tells you when it's ready.")
                     : root.holdWaitOver ? qsTr("It's taking longer than expected. You can allow system updates Grassfield hasn't tested.")
-                    : qsTr("A compatible Grassfield update is expected soon. Software Update tells you when it's ready."), action: root.holdWaitOver ? "allow" : "" };
+                    : qsTr("A compatible Grassfield update is expected soon. You'll be told when it's ready."), action: root.holdWaitOver ? "allow" : "" };
         case "terminal":
             return { title: qsTr("This update asks questions that need Omarchy's terminal."),
                 subtitle: root.run.synced ? qsTr("The updates were not installed. Omarchy's update asks them in its terminal and installs everything listed here.")
@@ -106,7 +106,7 @@ SettingsPage {
         case "busy":
             return { title: qsTr("Another update is running."), subtitle: qsTr("Try again when it has finished."), action: "" };
         case "denied":
-            return { title: qsTr("Software Update was not allowed to update this computer."), subtitle: qsTr("Nothing was changed."), action: "" };
+            return { title: qsTr("Updating this computer was not allowed."), subtitle: qsTr("Nothing was changed."), action: "" };
         case "done":
             if (deferred.indexOf("migrations") >= 0)
                 return { title: qsTr("Some of Omarchy's last steps need its terminal."),
@@ -137,7 +137,7 @@ SettingsPage {
         case "available":
             return root.hasReleases ? qsTr("Updates are available") : root.upToDateText;
         case "failed":
-            return qsTr("Software Update could not check for updates");
+            return qsTr("Grassfield could not check for updates");
         case "blocking":
             return qsTr("Grassfield's package repository cannot be used");
         case "repair":
@@ -148,7 +148,7 @@ SettingsPage {
                 return qsTr("Grassfield updates are not set up");
             return root.hasReleases ? qsTr("Updates are available") : root.upToDateText;
         }
-        return root.updates.channel === "custom" ? qsTr("Grassfield updates need to be repaired") : qsTr("Software Update has not checked for updates yet");
+        return root.updates.channel === "custom" ? qsTr("Grassfield updates need to be repaired") : qsTr("Grassfield has not checked for updates yet");
     }
 
     readonly property string detail: {
@@ -157,7 +157,7 @@ SettingsPage {
             return root.runDetail;
         switch (root.view.kind) {
         case "update-running":
-            return qsTr("Software Update checks again when it has finished.");
+            return qsTr("Grassfield checks again when it has finished.");
         case "up-to-date":
         case "available":
             if (root.hasReleases)

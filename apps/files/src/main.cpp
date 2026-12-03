@@ -115,7 +115,7 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     parser.addPositionalArgument(QStringLiteral("locations"), QObject::tr("Folders or URLs to open, one window each."), QStringLiteral("[locations...]"));
     // --info: the Get Info window of each location instead of a browser window (the desktop's Get Info, macOS model).
-    const QCommandLineOption infoOption(QStringLiteral("info"), QObject::tr("Show the Get Info window of each location."));
+    const QCommandLineOption infoOption(QStringLiteral("info"), QObject::tr("Show the card of each location."));
     parser.addOption(infoOption);
     parser.process(app);
     // --info shows its window only once the folder listing ended: KIO jobs hold quit locks, and the last one released with

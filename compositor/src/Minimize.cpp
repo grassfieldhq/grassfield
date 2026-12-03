@@ -2,11 +2,9 @@
 
 #include "CapturePrivacy.hpp"
 #include "ClientChrome.hpp"
-#include "GenieDraw.hpp"
 #include "Ipc.hpp"
 #include "Outputs.hpp"
 #include "Plugin.hpp"
-#include "core/Genie.hpp"
 #include "core/Protocol.hpp"
 #include "core/Theme.hpp"
 
@@ -48,16 +46,15 @@ namespace {
     // The hidden state. Same name as the shell's fallback (shell/platform/Compositor.qml minimizedWorkspace).
     constexpr std::string_view MINIMIZED_WORKSPACE = "special:minimized";
 
-    // Completes animations whose frames stopped (no monitor rendered): longer than any animation (Genie: 500 ms).
+    // Completes animations whose frames stopped (no monitor rendered): longer than any animation at normal speed (the
+    // longest is the fold's minimize, motion.foldDuration + motion.foldTravel).
     constexpr auto WATCHDOG_DELAY = std::chrono::milliseconds(600);
-
-    // A Genie element is a custom pass element: if Hyprland never draws one (not one draw after this many were added),
-    // Genie is disabled and the Scale effect takes over.
-    constexpr uint64_t GENIE_UNDRAWN_LIMIT = 10;
+    static_assert(mz::kFoldDurationMs + mz::kFoldTravelMs < static_cast<double>(WATCHDOG_DELAY.count()) &&
+                  mz::kFoldRestoreMs < static_cast<double>(WATCHDOG_DELAY.count()) && mz::kMinimizeDurationMs < static_cast<double>(WATCHDOG_DELAY.count()));
 
     // Frame timing of an animation on its snapshot's monitor (the plugin's own measure, logged at the end): interval
     // between two frames of that monitor (render.preChecks) and the CPU time of each frame (render.preChecks to the
-    // RENDER_POST stage), plus the longest Genie draw (CPU time of its GL calls).
+    // RENDER_POST stage).
     struct STiming {
         std::optional<Time::steady_tp> lastFrame;
         std::optional<Time::steady_tp> frameStart;
@@ -65,32 +62,25 @@ namespace {
         double                         sumInterval = 0, maxInterval = 0; // ms
         int                            rendered    = 0;
         double                         sumRender = 0, maxRender = 0; // ms
-        double                         maxDrawMicros = 0;
     };
 
     struct SAnimation {
-        mz::Kind                     kind   = mz::Kind::Minimize;
-        mz::Effect                   effect = mz::Effect::Scale; // what runs (Genie only when it can be drawn)
-        PHLWINDOWREF                 window;
-        uint64_t                     address = 0;
-        SP<Render::IFramebuffer>     snapshot;
-        mz::SSnapshotGeometry        geometry; // visible box (titlebar + border + surface) in the snapshot
-        mz::Box                      full;     // with every decoration extent (shadow): what gets damaged
-        mz::Box                      from;     // Scale: the box at the start and at the end
-        mz::Box                      to;
-        mz::Box                      tileFit; // where the window ends: its visible box fitted into the Dock tile
-        mz::Edge                     edge = mz::Edge::Bottom;
-        mz::Box                      region; // Genie: the full box inside the snapshot, what the mesh covers (layout)
-        Time::steady_tp              start;
-        double                       timeScale = 1.0; // kSlowMotionFactor when Shift was held at the start
-        mz::Frame                    frame;
-        double                       progress = 0; // Genie: 0 window .. 1 tile
-        std::vector<mz::SMeshVertex> mesh;         // Genie: this frame's mesh (layout)
-        mz::Box                      damaged;      // last damaged visual box (layout)
-        std::vector<mz::Box>         damagedBands; // funnel: the bands damaged last frame (layout), repainted next frame
-        uintptr_t                    monitorKey = 0; // the snapshot's monitor (timing only: compared, never dereferenced)
-        STiming                      timing;
-        bool                         noScreenShare = false; // hidden from captures when it started (SEC-01): its snapshot too
+        mz::Kind                 kind   = mz::Kind::Minimize;
+        mz::Effect               effect = mz::Effect::Fold;
+        PHLWINDOWREF             window;
+        uint64_t                 address = 0;
+        SP<Render::IFramebuffer> snapshot;
+        mz::SSnapshotGeometry    geometry; // visible box (titlebar + border + surface) in the snapshot
+        mz::Box                  full;     // with every decoration extent (shadow): what gets damaged
+        mz::Box                  from;     // Fold and Scale: the box at the start and at the end (the window, the Dock tile's)
+        mz::Box                  to;
+        Time::steady_tp          start;
+        double                   timeScale = 1.0; // kSlowMotionFactor when Shift was held at the start
+        mz::Frame                frame;
+        mz::Box                  damaged;        // last damaged visual box (layout)
+        uintptr_t                monitorKey = 0; // the snapshot's monitor (timing only: compared, never dereferenced)
+        STiming                  timing;
+        bool                     noScreenShare = false; // hidden from captures when it started (SEC-01): its snapshot too
     };
 
     // Where a window minimized by the plugin was (owner decision D-1): its display and frame, given back by restore().
@@ -105,9 +95,8 @@ namespace {
         std::vector<SAnimation>          animations;
         std::vector<CHyprSignalListener> listeners;
         SP<CEventLoopTimer>              watchdog;
-        // Settings dock.minimizeEffect (fade while Reduce Motion is on), pushed by the shell. Genie is macOS's default.
-        mz::Effect effect     = mz::Effect::Genie;
-        uint64_t   genieAdded = 0; // Genie elements handed to Hyprland since load
+        // Settings dock.minimizeEffect (fade while Reduce Motion is on), pushed by the shell. The fold is the default (R-4.3.1).
+        mz::Effect effect       = mz::Effect::Fold;
         uintptr_t  renderingKey = 0; // monitor of the latest render.preChecks (frame timing; compared, never dereferenced)
         // The Dock rectangle line of each minimize has a budget of its own (20 at once, then 2 per second; spec FR24):
         // tests read it, and the shared request budget is often spent by titlebar and Stages lines during a soak.
@@ -201,44 +190,25 @@ namespace {
 
     const char* effectName(mz::Effect effect) {
         switch (effect) {
-            case mz::Effect::Genie: return "funnel";
+            case mz::Effect::Fold: return "fold";
             case mz::Effect::Scale: return "shrink";
             case mz::Effect::Fade: return "fade";
         }
         return "?";
     }
 
-    // Where the animation is drawn this frame (layout): the mesh's box for Genie, the mapped full box otherwise.
+    // Where the animation is drawn this frame (layout): the full box mapped as the visible box is onto the frame's box.
     mz::Box visualBox(const SAnimation& a) {
-        if (a.effect == mz::Effect::Genie) {
-            const mz::Box b = mz::meshBounds(a.mesh);
-            return mz::Box{b.x - 2.0, b.y - 2.0, b.w + 4.0, b.h + 4.0};
-        }
         return mz::mapBox(a.full, a.geometry.visible, a.frame.box);
     }
 
     void damage(SAnimation& a) {
         if (!g_pHyprRenderer)
             return;
-        // The previous frame: the funnel's bands when it drew them, else the box it drew in.
-        if (!a.damagedBands.empty()) {
-            for (const auto& b : a.damagedBands)
-                g_pHyprRenderer->damageBox(toCBox(b));
-            a.damagedBands.clear();
-        } else if (a.damaged.w > 0 && a.damaged.h > 0)
+        if (a.damaged.w > 0 && a.damaged.h > 0) // the previous frame's box
             g_pHyprRenderer->damageBox(toCBox(a.damaged));
-        const mz::Box visual = visualBox(a);
-        a.damaged            = visual; // what complete() and cancelFor() repaint
-        if (a.effect == mz::Effect::Genie && !a.mesh.empty()) {
-            // Band by band (core meshBands): the empty sides of the funnel's neck, and the Dock beside the tile with its
-            // blurred material, are not repainted every frame.
-            for (const auto& b : mz::meshBands(a.mesh, mz::kGenieAcross, mz::kGenieAlong, mz::kGenieLinesPerDamageBand)) {
-                a.damagedBands.push_back(mz::Box{b.x - 2.0, b.y - 2.0, b.w + 4.0, b.h + 4.0});
-                g_pHyprRenderer->damageBox(toCBox(a.damagedBands.back()));
-            }
-            return;
-        }
-        g_pHyprRenderer->damageBox(toCBox(visual));
+        a.damaged = visualBox(a); // what complete() and cancelFor() repaint
+        g_pHyprRenderer->damageBox(toCBox(a.damaged));
     }
 
     // The window, transparent while its restore animation runs, becomes visible again.
@@ -261,10 +231,9 @@ namespace {
         // The speed is stated on every line (tests separate slow-motion animations from normal ones by it, never by their
         // duration: a normal animation that stalled lasts as long as a slow one).
         gf::log(Log::INFO,
-                "minimize {:x}: {} {} in {:.0f} ms, {} frames, frame interval avg {:.1f} max {:.1f} ms, frame cpu avg {:.2f} max {:.2f} ms, genie draw max {:.0f} us, "
-                "speed {}{}",
+                "minimize {:x}: {} {} in {:.0f} ms, {} frames, frame interval avg {:.1f} max {:.1f} ms, frame cpu avg {:.2f} max {:.2f} ms, speed {}{}",
                 a.address, effectName(a.effect), a.kind == mz::Kind::Minimize ? "minimize" : "restore", elapsedMs, t.frames,
-                t.frames > 1 ? t.sumInterval / (t.frames - 1) : 0.0, t.maxInterval, t.rendered > 0 ? t.sumRender / t.rendered : 0.0, t.maxRender, t.maxDrawMicros,
+                t.frames > 1 ? t.sumInterval / (t.frames - 1) : 0.0, t.maxInterval, t.rendered > 0 ? t.sumRender / t.rendered : 0.0, t.maxRender,
                 a.timeScale > 1.0 ? "slow" : "normal", *held > 0 ? std::format(" ({} similar line(s) held back)", *held) : std::string{});
     }
 
@@ -308,11 +277,11 @@ namespace {
     }
 
     // What an animation interrupted by the opposite one (WM-06) hands over: its state on screen, for the new animation to
-    // continue from (core continueFrom, fadeElapsedFor, genieElapsedFor) instead of starting over from the Dock tile or the
+    // continue from (core foldElapsedFor, continueFrom, fadeElapsedFor) instead of starting over from the Dock tile or the
     // window, transparent again, for a whole duration.
     struct STakeover {
         mz::Effect effect   = mz::Effect::Scale;
-        double     progress = 0; // Genie: its progress (0 window .. 1 tile); Scale: its eased progress toward its end
+        double     progress = 0; // Fold: its place on the minimize's timeline (0 window .. 1 tile); Scale: its eased progress toward its end
         mz::Box    box;          // Scale: the box on screen
         float      alpha = 1.F;  // Fade: the alpha on screen
     };
@@ -320,7 +289,7 @@ namespace {
     STakeover takeoverOf(const SAnimation& a) {
         const double elapsed = std::chrono::duration<double, std::milli>(Time::steadyNow() - a.start).count() / a.timeScale;
         return STakeover{.effect   = a.effect,
-                         .progress = a.effect == mz::Effect::Genie ? a.progress : mz::easedProgress(a.kind, elapsed),
+                         .progress = a.effect == mz::Effect::Fold ? mz::foldProgress(a.kind, elapsed) : mz::easedProgress(a.kind, elapsed),
                          .box      = a.frame.box,
                          .alpha    = a.frame.alpha};
     }
@@ -328,13 +297,15 @@ namespace {
     // The new animation `a` (the opposite kind) continues from `from`; returns where it starts in its own timing.
     double continueAfter(SAnimation& a, const STakeover& from) {
         switch (a.effect) {
-            case mz::Effect::Genie:
-                // From the shape on screen (a shrink one in flight: its share of the way, as toShrink does the other way).
-                // Genie progress runs window -> tile both ways; a shrink restore's eased progress runs tile -> window.
-                return mz::genieElapsedFor(a.kind, a.kind == mz::Kind::Minimize && from.effect != mz::Effect::Genie ? 1.0 - from.progress : from.progress);
+            case mz::Effect::Fold:
+                // The fold played back from its place on the timeline (R-4.3.1: the restore is the minimize backwards); a
+                // shrink in flight hands over its share of the way; a fade, nothing (a fresh start).
+                if (from.effect == mz::Effect::Fold)
+                    return mz::foldElapsedFor(a.kind, from.progress);
+                return from.effect == mz::Effect::Scale ? mz::foldElapsedAfterShrink(a.kind, from.progress) : 0.0;
             case mz::Effect::Scale: {
-                if (from.effect == mz::Effect::Genie) // the funnel's progress as a share of the shrink's way (toShrink)
-                    return mz::elapsedForEased(a.kind, a.kind == mz::Kind::Minimize ? from.progress : 1.0 - from.progress);
+                if (from.effect == mz::Effect::Fold) // the fold's place as a share of the shrink's way
+                    return mz::shrinkElapsedAfterFold(a.kind, from.progress);
                 if (from.effect == mz::Effect::Fade)
                     return 0.0;
                 // From the box on screen, the share of the way the interrupted one had not covered being behind it now.
@@ -347,50 +318,12 @@ namespace {
         return 0.0;
     }
 
-    // Genie mesh of this frame (layout coordinates).
-    void updateMesh(SAnimation& a) {
-        const mz::CGenie genie{a.geometry.visible, a.tileFit, a.edge};
-        mz::genieMesh(genie, a.geometry.visible, a.region, a.progress, mz::kGenieAcross, mz::kGenieAlong, a.mesh);
-    }
-
-    // The frame of `a` after elapsedMs, for its effect.
+    // The frame of `a` after elapsedMs, for its effect. The fold and the shrink give the box the snapshot is drawn into.
     void step(SAnimation& a, double elapsedMs) {
         switch (a.effect) {
-            case mz::Effect::Genie: {
-                const auto g = mz::genieFrameAt(a.kind, elapsedMs);
-                a.progress   = g.progress;
-                a.frame      = mz::Frame{.box = a.geometry.visible, .alpha = g.alpha, .done = g.done};
-                updateMesh(a);
-                return;
-            }
+            case mz::Effect::Fold: a.frame = mz::foldFrameAt(a.kind, a.from, a.to, elapsedMs); return;
             case mz::Effect::Fade: a.frame = mz::fadeFrameAt(a.kind, a.geometry.visible, elapsedMs); return;
             case mz::Effect::Scale: a.frame = mz::frameAt(a.kind, a.from, a.to, elapsedMs); return;
-        }
-    }
-
-    // A running funnel animation goes on as a shrink one from about where it is: the shrink's elapsed time is set to the
-    // same share of its own duration as the funnel's progress (minimize: progress, restore: 1 - progress).
-    void toShrink(SAnimation& a) {
-        const double share = a.kind == mz::Kind::Minimize ? a.progress : 1.0 - a.progress;
-        a.effect           = mz::Effect::Scale;
-        a.from             = a.kind == mz::Kind::Minimize ? a.geometry.visible : a.tileFit;
-        a.to               = a.kind == mz::Kind::Minimize ? a.tileFit : a.geometry.visible;
-        a.mesh.clear();
-        const double elapsedMs = std::clamp(share, 0.0, 1.0) * mz::durationMs(a.kind) * a.timeScale;
-        a.start                = Time::steadyNow() - std::chrono::duration_cast<Time::steady_dur>(std::chrono::duration<double, std::milli>(elapsedMs));
-    }
-
-    // FR46: the funnel cannot be drawn any more (shader compile or link failure, a GL error after a draw, Hyprland never
-    // drawing the custom elements): every running funnel animation continues as a shrink one, never as nothing.
-    void checkFunnelUsable() {
-        auto& s = st();
-        if (s.genieAdded >= GENIE_UNDRAWN_LIMIT && gf::genie::drawnCount() == 0)
-            gf::genie::disable("Hyprland did not draw the custom pass elements");
-        if (gf::genie::available())
-            return;
-        for (auto& a : s.animations) {
-            if (a.effect == mz::Effect::Genie)
-                toShrink(a);
         }
     }
 
@@ -414,15 +347,13 @@ namespace {
         }
     }
 
-    // RENDER_POST (the frame is rendered, Genie draws included, and submitted): the frame's CPU time since the
-    // render.preChecks of its monitor.
+    // RENDER_POST (the frame is rendered and submitted): the frame's CPU time since the render.preChecks of its monitor.
     void frameEnded() {
         auto& all = st().animations;
         if (all.empty())
             return;
-        const auto   key   = std::exchange(st().renderingKey, 0);
-        const auto   now   = Time::steadyNow();
-        const double drawn = gf::genie::takeMaxDrawMicros();
+        const auto key = std::exchange(st().renderingKey, 0);
+        const auto now = Time::steadyNow();
         for (auto& a : all) {
             auto& t = a.timing;
             if (a.monitorKey != key || !t.frameStart)
@@ -432,7 +363,6 @@ namespace {
             t.sumRender += ms;
             t.maxRender = std::max(t.maxRender, ms);
             ++t.rendered;
-            t.maxDrawMicros = std::max(t.maxDrawMicros, drawn);
         }
     }
 
@@ -458,7 +388,6 @@ namespace {
         auto& all = st().animations;
         if (all.empty())
             return;
-        checkFunnelUsable();
         const auto now = Time::steadyNow();
         for (auto it = all.begin(); it != all.end();) {
             if (!stepsOn(*it, mon)) {
@@ -505,52 +434,20 @@ namespace {
         s.watchdog->updateTimeout(WATCHDOG_DELAY);
     }
 
-    // Shift held on any keyboard (macOS: Shift-click plays the minimize in slow motion).
+    // Shift held on any keyboard: the minimize or restore plays in slow motion (kSlowMotionFactor).
     bool shiftHeld() {
         return (gf::compat::heldModifiers() & gf::compat::kModShift) != 0;
     }
 
-    // `elapsedMs`: where the animation starts, in animation time (an interrupted Genie continues from the shape on
-    // screen). Slow motion when Shift is held now.
+    // `elapsedMs`: where the animation starts, in animation time (an interrupted fold continues from its place on the
+    // timeline). Slow motion when Shift is held now.
     void startAnimation(SAnimation&& a, double elapsedMs = 0.0) {
         a.timeScale = shiftHeld() ? mz::kSlowMotionFactor : 1.0;
-        (void)gf::genie::takeMaxDrawMicros(); // a draw of an earlier animation is not this one's
         a.start     = Time::steadyNow() - std::chrono::duration_cast<Time::steady_dur>(std::chrono::duration<double, std::milli>(elapsedMs * a.timeScale));
         step(a, elapsedMs);
         damage(a);
         st().animations.push_back(std::move(a));
         armWatchdog();
-    }
-
-    // The Genie mesh of `a` on the monitor being rendered: positions in its pixels, texture coordinates in the snapshot.
-    // With Hyprland's box projection the snapshot texture is sampled top-down (t = 0 at the monitor's top edge;
-    // measured in nested: 1 - t drew the window upside down).
-    void drawGenie(const SAnimation& a, const SP<Render::ITexture>& tex, const PHLMONITOR& mon) {
-        if (a.mesh.empty())
-            return;
-        const auto&          g     = a.geometry;
-        const mz::Box&       v     = g.visible;
-        const double         scale = mon->m_scale;
-        gf::genie::SDrawData data;
-        data.tex    = tex;
-        data.across = mz::kGenieAcross;
-        data.along  = mz::kGenieAlong;
-        data.alpha  = a.frame.alpha;
-        data.vertices.reserve(a.mesh.size() * 4);
-        for (const auto& m : a.mesh) {
-            const double sx = v.x + (m.u * v.w), sy = v.y + (m.v * v.h); // the source point (layout)
-            data.vertices.push_back(static_cast<float>((m.x - mon->m_position.x) * scale));
-            data.vertices.push_back(static_cast<float>((m.y - mon->m_position.y) * scale));
-            data.vertices.push_back(static_cast<float>(g.texW > 0 ? ((sx - g.monitorX) * g.monitorScale) / g.texW : 0.0));
-            data.vertices.push_back(static_cast<float>(g.texH > 0 ? ((sy - g.monitorY) * g.monitorScale) / g.texH : 0.0));
-        }
-        const mz::Box b    = mz::meshBounds(a.mesh);
-        data.logicalBounds = CBox{b.x - mon->m_position.x, b.y - mon->m_position.y, b.w, b.h}.expand(1.0);
-        data.pixelBounds   = CBox{data.logicalBounds}.scale(scale).round();
-        if (data.pixelBounds.w < 1 || data.pixelBounds.h < 1)
-            return;
-        ++st().genieAdded;
-        gf::compat::addPassElement(makeUnique<gf::genie::CGenieElement>(std::move(data)));
     }
 
     // Draws every animation that touches the monitor being rendered. RENDER_POST_WINDOWS: after the windows,
@@ -578,10 +475,8 @@ namespace {
             const mz::Box visual = visualBox(a);
             if (!mz::intersects(visual, monBox))
                 continue;
-            if (a.effect == mz::Effect::Genie) {
-                drawGenie(a, tex, mon);
-                continue;
-            }
+            // The fold and the shrink alike: the whole snapshot drawn so that the window's visible box lands on the frame's
+            // box (the fold's band squeezes it vertically), clipped to the window's mapped box.
             const mz::Box texBox = mz::textureBox(a.geometry, a.frame.box, mon->m_position.x, mon->m_position.y, mon->m_scale);
 
             CTexPassElement::SRenderData data;
@@ -631,39 +526,9 @@ namespace {
                                      .texH         = mon->m_transformedSize.y};
     }
 
-    // The monitor box (layout) that holds the centre of `rect`.
-    std::optional<mz::Box> monitorBoxAt(const mz::Box& rect) {
-        const double cx = rect.x + (rect.w / 2.0), cy = rect.y + (rect.h / 2.0);
-        for (const auto& m : monitorBoxes()) {
-            if (cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h)
-                return m;
-        }
-        return std::nullopt;
-    }
-
-    mz::Box intersection(const mz::Box& a, const mz::Box& b) {
-        const double x0 = std::max(a.x, b.x), y0 = std::max(a.y, b.y);
-        const double x1 = std::min(a.x + a.w, b.x + b.w), y1 = std::min(a.y + a.h, b.y + b.h);
-        return x1 > x0 && y1 > y0 ? mz::Box{x0, y0, x1 - x0, y1 - y0} : mz::Box{};
-    }
-
-    // The effect an animation runs: the configured one, except that Genie needs the GL drawing on plain sRGB outputs (the
-    // funnel writes the snapshot's pixels untransformed: on an HDR or wide-gamut output the window would change colour,
-    // gf::genie::usableOn, CIO-14) for both the snapshot monitor (also untransformed) and the output under the Dock tile
-    // (where the funnel ends), and a Dock tile toward the Dock edge from the window (core isGenieGeometry); Scale otherwise.
-    mz::Effect effectFor(const mz::SSnapshotGeometry& geometry, const mz::Box& tile, const mz::Box& tileFit, const PHLMONITOR& mon, mz::Edge& edge) {
-        const auto wanted = st().effect;
-        if (wanted != mz::Effect::Genie)
-            return wanted;
-        if (!gf::genie::usableOn(mon) || mon->m_transform != WL_OUTPUT_TRANSFORM_NORMAL)
-            return mz::Effect::Scale;
-        const auto tileMonitor = monitorBoxAt(tile);
-        if (!tileMonitor)
-            return mz::Effect::Scale;
-        if (const auto tileOutput = gf::outputs::at(Vector2D{tile.x + (tile.w / 2.0), tile.y + (tile.h / 2.0)}); !tileOutput || !gf::genie::usableOn(tileOutput))
-            return mz::Effect::Scale;
-        edge = mz::dockEdge(tile, *tileMonitor);
-        return mz::isGenieGeometry(geometry.visible, tileFit, edge) ? mz::Effect::Genie : mz::Effect::Scale;
+    // The effect an animation runs: the configured one (the fold, the shrink and the fade draw on any output).
+    mz::Effect effectFor() {
+        return st().effect;
     }
 
     // ---- D-1: the display and frame a window is restored to ----
@@ -758,17 +623,14 @@ namespace {
         a.snapshot = std::move(snapshot);
         a.geometry = geometry;
         a.full     = full;
-        a.tileFit  = mz::fitInside(geometry.visible, tile);
-        a.effect   = effectFor(geometry, tile, a.tileFit, mon, a.edge);
-        a.from     = kind == mz::Kind::Minimize ? geometry.visible : a.tileFit;
-        a.to       = kind == mz::Kind::Minimize ? a.tileFit : geometry.visible;
-        // The mesh covers what the snapshot holds of the window (its shadow may leave the monitor).
-        const double scale = geometry.monitorScale > 0 ? geometry.monitorScale : 1.0;
-        a.region           = intersection(full, mz::Box{geometry.monitorX, geometry.monitorY, geometry.texW / scale, geometry.texH / scale});
-        if (a.effect == mz::Effect::Genie && (a.region.w <= 0 || a.region.h <= 0))
-            a.effect = mz::Effect::Scale;
-        a.monitorKey    = reinterpret_cast<uintptr_t>(mon.get());
-        a.noScreenShare = gf::capturePrivacy::protectedWindow(w);
+        a.effect   = effectFor();
+        // The fold runs between the window and the Dock tile (its band as tall as the tile, R-4.3.1), the shrink between the
+        // window and its miniature in the tile (fitInside: never distorted).
+        const mz::Box end = a.effect == mz::Effect::Fold ? tile : mz::fitInside(geometry.visible, tile);
+        a.from            = kind == mz::Kind::Minimize ? geometry.visible : end;
+        a.to              = kind == mz::Kind::Minimize ? end : geometry.visible;
+        a.monitorKey      = reinterpret_cast<uintptr_t>(mon.get());
+        a.noScreenShare   = gf::capturePrivacy::protectedWindow(w);
         return a;
     }
 } // namespace
@@ -811,9 +673,6 @@ namespace gf::minimizer {
         // Monitor changes: positions and scales captured with the snapshots are stale; finish at once.
         l.push_back(ev.monitor.removed.listen([](const PHLMONITOR& /*monitor*/) { gf::guarded("minimize monitor.removed", [] { completeAll(true); }); }));
         l.push_back(ev.monitor.layoutChanged.listen([] { gf::guarded("minimize monitor.layoutChanged", [] { completeAll(true); }); }));
-        // A library pinned at an earlier unload (FR23) keeps its statics: a load starts the funnel afresh.
-        gf::genie::reset();
-        st().genieAdded = 0;
         // Places recorded before an unload survive it when the library stayed mapped (FR23): they hold no code of this
         // library. A window that left special:minimized meanwhile (no listener while unloaded) drops its place.
         std::erase_if(st().places, [](const SWindowPlace& p) {
@@ -828,17 +687,12 @@ namespace gf::minimizer {
         auto& s = st();
         s.ready = false;
         s.listeners.clear();
-        // Funnel elements still queued in a render pass would be destroyed (and drawn) after dlclose with their vtable gone:
-        // remove them (CRenderPass::removeAllOfType compares IPassElement::passName). Unload never runs inside a frame, so
-        // the pass is normally empty; this covers a frame that queued them and did not render them.
-        gf::compat::removeQueuedPassElements(gf::genie::kPassName);
         completeAll(false); // the recorded places stay (plain data and Hyprland's weak references): see start()
         if (s.watchdog) {
             if (g_pEventLoopManager)
                 g_pEventLoopManager->removeTimer(s.watchdog);
             s.watchdog.reset();
         }
-        gf::genie::release(); // GL objects deleted with Hyprland's context current, before dlclose
     }
 
     bool ready() {
@@ -878,7 +732,8 @@ namespace gf::minimizer {
                         *held > 0 ? std::format(" ({} similar line(s) held back)", *held) : std::string{});
         }
 
-        // A restore still animating: the new animation continues from where that one is (its shape, box or alpha).
+        // A restore still animating: the new animation continues from where that one is (its place on the fold's timeline,
+        // its box or its alpha).
         std::optional<STakeover> takeover;
         if (auto running = takeAnimation(w)) {
             if (running->kind == mz::Kind::Restore)
@@ -930,9 +785,9 @@ namespace gf::minimizer {
             gf::logRequest(Log::WARN, "restore: no mapped window {:x}", address);
             return;
         }
-        // A minimize still animating: the restore continues from the state on screen (WM-06): a funnel plays backwards from
-        // its shape, a shrink from its box, already opaque past its fade, with the rest of its duration; a fade from its
-        // alpha. Never from the Dock tile, transparent again.
+        // A minimize still animating: the restore continues from the state on screen (WM-06): a fold plays backwards from
+        // its place on the timeline, a shrink from its box, already opaque past its fade, with the rest of its duration; a
+        // fade from its alpha. Never from the Dock tile, transparent again.
         std::optional<STakeover> takeover;
         if (auto running = takeAnimation(w)) {
             if (running->kind == mz::Kind::Minimize)
@@ -944,7 +799,7 @@ namespace gf::minimizer {
             return;
         }
 
-        // D-1 (macOS): back on the display it was minimized from, on the Desktop that display shows now, at its frame; never
+        // D-1: back on the display it was minimized from, on the Desktop that display shows now, at its frame; never
         // on the display of the Dock that was clicked (that click focused it).
         const auto saved = takePlace(w);
         const auto place = restoreTarget(saved, gf::chrome::bandOf(w));

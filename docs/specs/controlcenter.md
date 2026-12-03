@@ -1,60 +1,114 @@
-# Quick Settings spec · shell-engineer · M2
+# Quick Settings spec · shell-engineer · M2; Grassfield's form in lot 6 (ADR-0068)
 
-UI naming (renamed 2026-10-18, owner decision): internally `controlcenter` / `ControlCenter.qml`; the user sees "Quick Settings" (fr « Réglages rapides »). The Focus tile is "Do Not Disturb" (fr « Ne pas déranger »), subtitle On/Off. A long module title wraps to a second line inside its tile (two lines at most) at its own 13-pt bold size, as macOS does; a title never shrinks (ADR-0024 lot 4a; a single word wider than the capsule would end in an ellipsis, none of today's titles does, GF-097), the state line wraps to two lines too and only a device or network name longer than that ends in an ellipsis; the Airplane Mode state reads On/Off like macOS (tests/unit/tst_cclabels.qml); the accessible name stays "title, state".
+UI naming: the user sees "Quick Settings" (fr « Réglages rapides »). The words are the lexicon's (cahier des charges R-4.8.5,
+docs/design-system.md section 13): the do-not-disturb toggle is **Quiet** (fr « Silence »), the mode of the Calm family (fr
+« Calme ») Grassfield has; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long tile name wraps to a second line inside its
+tile (two lines at most) at its own size; a name never shrinks (a single word wider than the tile ends in an ellipsis, none of
+today's names does in English or French, GF-097); the state line wraps to two lines too and only a device or network name
+longer than that ends in an ellipsis (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
 
-## macOS reference behavior (described in words; measured in docs/testing/f1-reference-gaps.md, gap 6)
-- Opens from the Quick Settings icon (two toggles) at the right of the menu bar. There is no shared panel: every module
-  is its own glass shape on a 4-column grid (cells 63 pt, gaps 13, 291 pt wide), 14 pt from the right edge of the screen and
-  about 13 pt below the bar.
-- Modules: Wi-Fi / Bluetooth / AirDrop 2x1 capsules (139 x 63; we show Wi-Fi, Bluetooth, Airplane Mode), Do Not Disturb 2x1,
-  Now Playing 2x2 (138 x 139, radius ~30), Display and Sound slider modules (291 x 63, radius 20, bold title, 4 pt track).
-- Clicking a capsule's text opens that module as a detail panel (a list of networks or devices) in place of the grid; a back
-  button returns. The icon disk (36 pt, filled with the accent when on) toggles.
+Identifiers (R-4.8.3). Lot 6 reworked the module, so its own components lost the old name: `shell/overlay/QuickSettings.qml`
+(was `ControlCenter.qml`), `controlcenter/Tile.qml` (was `Module.qml`), `controlcenter/ToggleTile.qml` (new),
+`controlcenter/PlateausToggle.qml` (was `StagesToggle.qml`), the Overlay's component `quickSettings`. Kept, as wire names or
+names other modules share: the popup kind `controlcenter` (`Popups.open`, the menu bar's item, `PopupKinds`), the IPC target
+`controlcenter` (`volume`, `brightness`, `state`...), the directory and QML module `shell/overlay/controlcenter`
+(`qs.overlay.controlcenter`, named like that kind), the tokens `quicksettings.*`, `panel.cc*` and `panel.controlCenterWidth`,
+the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appearance`), the services' own names
+(`Notifications.dnd`, `setDnd`, `Settings.windowsStages`).
 
-## M1 subset (implemented, shell-engineer; the 320 px single panel was replaced by the modules below)
-Opened by the Quick Settings menu bar icon (`qs.overlay/ControlCenter.qml`): Appearance (Light/Dark), Transparency slider (`material.transparency` 0–1, live), Reduce Transparency toggle, Reduce Motion toggle, output volume slider. Everything persists to grassfield.json through `Settings` (see ui.md). Verified: screenshots at transparency 0, 0.25, 0.6 and in the light appearance; `grassfield.json` written in the dev config dir. 
+## Layout and motion (lot 6: cahier des charges § 6.7, R-7.3, R-7.7, R-8.4; docs/design-system.md sections 4.3, 8 and 12.12)
+`shell/overlay/QuickSettings.qml` + `shell/overlay/controlcenter/*` (pure logic in `Model.js`, tests `tests/unit/tst_ccmodel.qml`).
+- **One panel** (§ 6.7 keeps "un panneau unifié"): one Material of Highland Mist, the panel class, `radius.panel` (R-4.5.1),
+  the "menu" elevation (a popover's shadow, section 7), `quicksettings.panelPadding` (one gap) round its content. It is the
+  only surface: `QuickSettings.surfaces` is `[panel]` and the Overlay gives it one blur region on the panel itself. The tiles
+  are its near plane (cahier § 5.2, "Deux reliefs"), never surfaces of their own (no blur, grain or shadow: `Tile.qml`).
+  Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`).
+- **The grid** (12.12): 4 columns of `quicksettings.cell` 63, `quicksettings.gap` 13 (`panel.controlCenterWidth` 291). From the
+  top:
+  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Quiet and Appearance as 2x1 tiles, then
+     Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles. A toggle with nothing behind it (no Wi-Fi device or
+     NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
+     or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
+  2. The levels: one tile (corner `quicksettings.radiusSlider` 20) with a row each (`quicksettings.levelRowHeight` 32, at least
+     `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,
+     whose glyph is its mute button and whose chevron opens the sound devices. Each row: its glyph (`quicksettings.levelGlyph`
+     18), the knobless slider shared with the sound menu (`Slider.knobless`, `control.sliderTrackCompact`), named by its
+     accessible name. The tile is hidden when no level has a device.
+  3. Now Playing, a strip across the panel (a 4x1 tile, corner `quicksettings.radiusTile`): the artwork (`panel.ccArtSize`,
+     `radius.artwork`), the title and the artist on two lines, previous / play-pause / next; "Not playing" with its controls
+     disabled while nothing plays. The artwork and the title open the app that plays. The Now Playing status item's popover
+     shows the same tile on a panel of Mist of its own (`NowPlayingPopover.qml`, the tile's corner: `PopupKinds.blurCorner`).
+  4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (Inter 13/600) and where the
+     power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why
+     Airplane Mode used its fallback) for `panel.ccNoteTimeout`.
+- **A toggle tile** (`ToggleTile.qml`: a `Tile` holding a `RadioRow`). The disk (`quicksettings.iconDisk` 36) sits in the
+  tile's rounded end, concentric with it (13.5 from the edges). 2x1: the disk, the name (Inter 13/600, the headline role) and
+  the state (Inter 12/400, the callout role, secondary colour); a toggle with a detail (Wi-Fi, Bluetooth, Appearance) shows a
+  chevron right after its state whenever the state leaves it room on its line (it never takes room from a word: "Automatique"
+  fills a 2x1 line). 1x1: the disk alone, the name and the state in a tooltip (menu class) and in the accessible name.
+  At rest the tile takes the text colour at `quicksettings.tileFillOpacityLight` / `Dark` (6 % / 10 %) inside and
+  `tileOutlineOpacity` (10 %) round it; on, the accent's tint (`tileOnTintOpacity` 14 %) and outline (`tileOnOutlineOpacity`
+  35 %): the window capsule's language (12.3). Increase Contrast doubles the outline. The state is never in the colour alone
+  (R-8.4): on, the disk is filled with the selection colour (the controls' accent) and the glyph is the selection's text
+  colour; off, the glyph stands alone on the tile; the state line (2x1) and the accessible name say it in words. A2
+  (`tests/unit/tst_quicksettings.qml`): the glyph holds 3:1 on its disk and the name and the state 4.5:1 on a tile at rest
+  and on, over the panel's Mist at its floor on a black and a white wallpaper, in every accent and both appearances.
+- **Detail in place** (12.12): opening Wi-Fi, Bluetooth, Sound (output and input lists) or Appearance (Appearance + Material)
+  shows the detail in the same panel instead of the tiles: back button, title (Inter 15/600, the title role), power switch
+  (Wi-Fi, Bluetooth), then the list. Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
+  sound chevron) that opened it. Each section's list is made when it is opened and let go when it closes (a Loader per
+  section), and the whole panel is made once in the background four seconds after start and let go (`Overlay.qml`
+  `prewarm`): the first click only makes the instance, compiled types ready.
+- **Entrance** (R-7.7, design-system section 8): the panel comes in from the screen's right edge, the edge it stands against:
+  it starts `entranceTravel` (its width and `quicksettings.edgeMargin`) to the right of its place and slides there over
+  `motion.panel` (650 ms) on `motion.curvePanel`, whose control point 1.04 is the section's "slight overshoot". The panel
+  itself moves (its `x`), so its blur region and its grain follow it; its Mist is judged over its place at rest
+  (`Material.backdropRect` = `QuickSettings.restRect`). Under Reduce Motion (R-7.3) it does not move: it fades in where it
+  stands within `motion.reducedMax` (`Appearance.duration`). It leaves at once, as every popup (menus are instant, R-7.7).
+  Tests: `tests/shell/quick_feed` (the real panel: off its place by its travel at the start, on its way at a third, at its place
+  within motion.panel; under Reduce Motion in place, faded in within motion.reducedMax), `tests/shell/reduce_motion_wiring.sh`,
+  `tests/unit/tst_motionroles.qml`, `tst_quicksettings.qml`.
+- **Keyboard** (CC9): Tab follows the rows (the toggles are declared in row order). Up/Down move focus to the tile above or
+  below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the panel with Down never
+  changes a value. A focused level changes with Left/Right (Home/End: ends) only; its Up/Down move focus
+  (`Slider.verticalKeys: false`). Space toggles a tile; Return too, except on a tile with a detail (Wi-Fi, Bluetooth,
+  Appearance), where Return opens it, and so does Right on the last tile of a row. Left (or Esc) goes back in a detail, then Esc
+  closes; at the panel's edge Left/Right step to the menu bar's previous or next status menu. The focus ring (3 px outside,
+  keyboard only) follows each tile's corner.
+- Not built (no backend or out of scope): file sharing between devices, display mirroring, a screenshot tile, an edit mode.
 
-## Fidelity pass 2: floating modules (shell-engineer)
-`shell/overlay/ControlCenter.qml` + `shell/overlay/controlcenter/*` (pure logic in `Model.js`, tests `tests/unit/tst_ccmodel.qml`; `Module.qml` is the glass surface).
-- Grid (tokens `quicksettings.*`, `panel.controlCenterWidth` 291): cell 63, gap 13, 4 columns. Left: Wi-Fi and Bluetooth (2x1 capsules, 36-pt icon disk, title wraps to two lines, status line), then Airplane Mode and Stages (only with the plugin's `stages-available`) as 1x1 circles side by side (a hidden Airplane module leaves no empty slot). Right: Do Not Disturb (2x1) and Now Playing (2x2), shown while nothing plays too as macOS 27 does ("Not Playing", transport dimmed and inactive). Below: Display (hidden without a backlight and without a main display that answers DDC/CI), Keyboard Brightness (only with a `*kbd_backlight` LED) and Sound (mute, slider, device chevron) as 4x1 slider modules (radius 20, bold title); Appearance as a 4x1 capsule.
-- Capsule details (ADR-0024 lot 4a, C-17, measured in docs/audits/visual-tahoe-2026-10-25.md § Quick Settings — partly close, 5.5/10, and docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Quick Settings): an active disk is white (`colors.knob`, the 1x1 circles too) with its glyph in the accent (the selection colour when the accent is too light on white), an inactive one the material fill with the glyph in the text colour; glyph 20 pt (`quicksettings.diskGlyph`), text 6 pt after the disk (`diskTextGap`), the state line 12 pt in the title's colour (`statusSize`), not secondary.
-- Slider modules: knobless sliders (`Slider.knobless`, also the Sound menu and the Appearance detail) on a 4-pt track (`control.sliderTrackCompact`) whose filled part is white and ends round, centred 42 pt below the module top (`quicksettings.sliderTrackCentre`, macOS 27), the title at 16, 10 (`sliderTitleX`, `sliderTitleTop`); a small glyph before and a large one after the track (`endGlyphSmall`, `endGlyphLarge`). Keyboard focus draws the ring around the track (no knob to carry it).
-- Each module is its own `Module` (Material, no shadow). `ControlCenter.surfaces` lists the visible ones; `Overlay.qml` builds one blur region per surface (`Variants` of `Region`), so every module blurs on its own (never a fake blur); the hosting window stays one transparent layer-shell surface. Position: right edge at `quicksettings.edgeMargin` (14), top at the bar plus `quicksettings.topGap` (13), set in `Overlay.qml` (the menu bar item only opens the popup).
-- Detail module: opening Wi-Fi, Bluetooth, Sound (output and input lists) or Appearance (Appearance + Material) replaces the grid with ONE 4-column module: back button, title, power toggle (Wi-Fi, Bluetooth), then the list. Esc and the Left key go back first, then Esc closes; focus returns to the capsule that opened it. Each section's list is made when it is opened and let go when it closes (a Loader per section), and the whole panel is made once in the background four seconds after start and let go (`Overlay.qml` `prewarm`): the first click only makes the instance, compiled types ready (audit note: built on click with all four sections). The chevron of a capsule shows on hover, focus or while open (a 139-pt capsule has no room for it permanently).
-- Keyboard (macOS model): Tab follows the grid rows (modules are declared in row order). Up/Down move focus to the module above or below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the grid with Down never changes a value. A focused slider changes with Left/Right (Home/End: ends) only; its Up/Down move focus (`Slider.verticalKeys: false`; other sliders keep Up/Down as values). Space toggles a capsule; Return too, except on a capsule with a detail module (Wi-Fi, Bluetooth, Appearance), where Return opens it, and so does Right on the last capsule of a row. Left (or Esc) goes back in a detail module, then Esc closes.
-- Not built (measured in the reference, no backend or out of scope): AirDrop, Screen Mirroring, Stage Manager and Screenshot 1x1 modules, edit mode (minus badges, controls gallery, size menu).
 - Wi-Fi: Quickshell Networking; scan list (deduplicated, connected first, then strength), lock icon for secured, connect to known/open networks, new WPA/WPA2/WPA3-personal network: inline password field (`connectWithPsk`), 802.1X: `nm-connection-editor`. Scanning is enabled only while the list is open. SSIDs are PlainText and elided.
 - Bluetooth: paired devices, connect/disconnect, battery if exposed. Devices are not discovered or paired from here (no pairing flow).
-- Airplane Mode (CC3, conflict C-QS-1 resolved: the rfkill requirement is the stricter and is implemented): an rfkill soft block of Wi-Fi, Bluetooth and cellular radios (`rfkill block|unblock wlan bluetooth wwan`, `shell/services/Rfkill.qml`, pure parsing in `Rfkill.js`). No root: `/dev/rfkill` is opened through the session's uaccess ACL (logind). State is read from `rfkill --json list` and refreshed by `rfkill event` (event driven). NetworkManager and BlueZ follow the block. When rfkill is not usable (no `/dev/rfkill`, not readable and writable by the user, or no `rfkill` tool) the capsule falls back to the Wi-Fi radio (NetworkManager) and the Bluetooth adapter power (BlueZ) and says why in the note capsule ("Airplane Mode: <reason>; using the Wi-Fi and Bluetooth switches") and in the log. Airplane Mode is its own state, as on macOS: turning it on remembers which radios were on (`Airplane.js`, persisted in `$stateDir/airplane.json`) and blocks them all; turning it off restores exactly those and leaves the others as they were. Wi-Fi switched off alone is not Airplane Mode (the state is not derived from the radios), and a persisted on is erased (written, not just hidden) once every known radio is on again, checked at start and after each change (3 s grace after switching on, so a failed block leaves nothing behind). The state file is `airplane.json`, mode 0600 in a 0700 directory. The module subtitle is On or Off. The dev guard applies to both paths and changes no state.
-- Battery module (§5.2 duty, macOS Battery menu; hidden without a laptop battery): a 4x2 module "Battery" with the percentage, the power source (Power Adapter or Battery), time remaining or until full, and a Low Power Mode switch (the power-saver profile of power-profiles-daemon through `PowerProfiles`; off returns to Balanced). `shell/services/Battery.qml`, logic in `BatteryLogic.js`, test `tests/unit/tst_battery.qml`. The dev guard refuses the profile change. When the power source changes, the service runs `omarchy-powerprofiles-set autodetect`, so the profile Omarchy remembers for that source applies (Settings > Battery > Low Power Mode sets the two; Omarchy's own shell did the same); never in a dev session.
-- Night Shift: a switch in the Display module (macOS keeps it in Display settings), driving `packaging/bin/grassfield-nightshift on|off|status` (interface unchanged: `status` prints `on` or `off`; hyprsunset behind it). Hidden when the helper or hyprsunset is missing. The state is read each time Quick Settings opens and after each change (no event source). The dev guard refuses the change (hyprsunset is the owner's). `shell/services/NightShift.qml`.
+- Airplane Mode (CC3, conflict C-QS-1 resolved: the rfkill requirement is the stricter and is implemented): an rfkill soft block of Wi-Fi, Bluetooth and cellular radios (`rfkill block|unblock wlan bluetooth wwan`, `shell/services/Rfkill.qml`, pure parsing in `Rfkill.js`). No root: `/dev/rfkill` is opened through the session's uaccess ACL (logind). State is read from `rfkill --json list` and refreshed by `rfkill event` (event driven). NetworkManager and BlueZ follow the block. When rfkill is not usable (no `/dev/rfkill`, not readable and writable by the user, or no `rfkill` tool) the tile falls back to the Wi-Fi radio (NetworkManager) and the Bluetooth adapter power (BlueZ) and says why in the note line at the panel's foot ("Airplane Mode: <reason>; using the Wi-Fi and Bluetooth switches") and in the log. Airplane Mode is its own state: turning it on remembers which radios were on (`Airplane.js`, persisted in `$stateDir/airplane.json`) and blocks them all; turning it off restores exactly those and leaves the others as they were. Wi-Fi switched off alone is not Airplane Mode (the state is not derived from the radios), and a persisted on is erased (written, not just hidden) once every known radio is on again, checked at start and after each change (3 s grace after switching on, so a failed block leaves nothing behind). The state file is `airplane.json`, mode 0600 in a 0700 directory. The tile's state is On or Off. The dev guard applies to both paths and changes no state.
+- Battery (§5.2 duty; hidden without a laptop battery): the battery's line on the panel (lot 6; it was a 4x2 module) with the percentage, the power source (Power Adapter or Battery) and the time remaining or until full, and a 1x1 toggle tile, Low Power Mode (the power-saver profile of power-profiles-daemon through `PowerProfiles`; off returns to Balanced). `shell/services/Battery.qml`, logic in `BatteryLogic.js`, test `tests/unit/tst_battery.qml`. The dev guard refuses the profile change. When the power source changes, the service runs `omarchy-powerprofiles-set autodetect`, so the profile Omarchy remembers for that source applies (Settings > Battery > Low Power Mode sets the two; Omarchy's own shell did the same); never in a dev session.
+- Night Light: a 1x1 toggle tile (lot 6; it was a switch on the Display module's title line), driving `packaging/bin/grassfield-nightshift on|off|status` (interface unchanged: `status` prints `on` or `off`; hyprsunset behind it). Hidden when the helper or hyprsunset is missing. The state is read each time Quick Settings opens and after each change (no event source). The dev guard refuses the change (hyprsunset is the owner's). `shell/services/NightShift.qml`.
 - Slider IPC (acceptance CC5/6): `qs ipc call controlcenter volume <0..1>` and `brightness <0..1>` make the same calls as the sliders (the dev guard answers `refused: dev guard`); `volumeLevel` and `brightnessLevel` read what the sliders show. Volume scale: PipeWire stores a linear channel volume; `wpctl`, pavucontrol and the volume keys use the cubic one (`wpctl get-volume` 0.50 is linear 0.125), and Quickshell's `PwNodeAudio.volume` already speaks the cubic one (measured nested: raw 0.007994, `wpctl` 0.20, `PwNodeAudio.volume` 0.20). The shell reads and writes it as is everywhere (sliders, menu bar label, OSD, `volumeLevel`; `Audio.qml`), so the slider is perceptual and equals `wpctl`; `volumeLevel` reads the real sink even under visual fixtures (`Audio.deviceVolume`), not the fixed 0.50. Test hooks: refused (`refused`) outside a dev session (docs/specs/security.md "IPC surface", SEC-04). Test: `tests/shell/cc_sliders_ipc.sh` (nested). The write half of the acceptance is the owner's L2 check with the sliders themselves (drag, then `wpctl get-volume @DEFAULT_AUDIO_SINK@` / `brightnessctl -m get`).
 - State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, dnd, nightShift}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
 - Sound: output and input device lists (PipeWire), default checked.
-- Dev guard (`GRASSFIELD_DEV=1`): Wi-Fi/Bluetooth/airplane toggles, connects, device switches and mute are not executed (logged as `dev guard: ... suppressed`, a "dev: not applied" capsule appears under the modules); nothing ever changes the owner's audio (volume, mute, default output or input, volume keys), brightness, keyboard backlight or the Now Playing transport: every audio write goes through `Audio.backendWrite()`, which refuses before touching the backend (no exception path; `tests/shell/audio_dev_guard.sh`). A slider whose change is refused snaps back to the real value.
+- Dev guard (`GRASSFIELD_DEV=1`): Wi-Fi/Bluetooth/airplane toggles, connects, device switches and mute are not executed (logged as `dev guard: ... suppressed`, a "dev: not applied" line appears at the panel's foot); nothing ever changes the owner's audio (volume, mute, default output or input, volume keys), brightness, keyboard backlight or the Now Playing transport: every audio write goes through `Audio.backendWrite()`, which refuses before touching the backend (no exception path; `tests/shell/audio_dev_guard.sh`). A slider whose change is refused snaps back to the real value.
 - Known gaps: Bluetooth device lists are not exercised in the dev session guard keyboard backlight and Bluetooth device rows unverified on this hardware (no kbd LED, no paired devices).
 
-## Auto appearance (CC8, owner decision 2026-10-23: follow macOS)
-Appearance offers Light, Dark and Auto in Quick Settings (Appearance detail) and in Settings > Appearance; the same `appearance` key (`dark|light|auto`) in both. macOS Auto is light by day and dark at night, switching at sunset and sunrise. Grassfield has no location service, so it uses the macOS fallback: a fixed local schedule, dark from 19:00 to 07:00 (tokens `autoAppearance.darkFromHour` 19 and `darkToHour` 7, local clock). The rule is one pure function (`ui/Grassfield/Ui/AutoAppearance.js`; C++ copy `apps/autoappearance.h` for Files and Preview, kept equal to the tokens by `tests/shell/auto_appearance_tokens.sh`). The shell, Settings, Files and Preview re-evaluate it every `autoAppearance.recheckInterval` (60 s) only while the setting is "auto", so every surface switches within a minute of the boundary. The Quick Settings capsule subtitle shows Light, Dark or Auto; its glyph shows the appearance in effect. With Settings > Appearance > Terminal and Developer Apps > Match Appearance on, Omarchy's theme follows each of these switches too (`shell/services/TerminalTheme.qml`, after `autoAppearance.terminalSettleMs`; ADR-0045 OC-11, docs/specs/settings.md).
+## Auto appearance (CC8, owner decision 2026-10-23)
+Appearance offers Light, Dark and Auto in Quick Settings (Appearance detail) and in Settings > Appearance; the same `appearance` key (`dark|light|auto`) in both. Auto is light by day and dark at night. Grassfield has no location service, so it uses a fixed local schedule, dark from 19:00 to 07:00 (tokens `autoAppearance.darkFromHour` 19 and `darkToHour` 7, local clock). The rule is one pure function (`ui/Grassfield/Ui/AutoAppearance.js`; C++ copy `apps/autoappearance.h` for Files and Preview, kept equal to the tokens by `tests/shell/auto_appearance_tokens.sh`). The shell, Settings, Files and Preview re-evaluate it every `autoAppearance.recheckInterval` (60 s) only while the setting is "auto", so every surface switches within a minute of the boundary. The Quick Settings Appearance tile's state shows Light, Dark or Auto; its glyph shows the appearance in effect. With Settings > Appearance > Terminal and Developer Apps > Match Appearance on, Omarchy's theme follows each of these switches too (`shell/services/TerminalTheme.qml`, after `autoAppearance.terminalSettleMs`; ADR-0045 OC-11, docs/specs/settings.md).
 
 ## Purpose and non-goals
 Quick settings backed by real services only (§5.8): NetworkManager (Quickshell Networking), BlueZ (Quickshell
 Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brightnessctl` or logind
-`SetBrightness` (no root). Non-goals: AirDrop, Screen Mirroring (no backend), privileged commands from QML.
+`SetBrightness` (no root). Non-goals: file sharing between devices, display mirroring (no backend), privileged commands from QML.
 
 ## Functional requirements
 1. CC1 Wi-Fi tile: on/off, current SSID; expand → scan list, connect to known/open networks; secured new
    network → password field (NetworkManager agent via Quickshell if available, else open `nm-connection-editor`).
 2. CC2 Bluetooth tile: power on/off, expand → paired devices connect/disconnect.
 3. CC3 Airplane mode: rfkill soft block (no root); NetworkManager/BlueZ switches only as the stated fallback.
-4. CC4 Do Not Disturb tile ↔ notifications DND.
+4. CC4 Quiet tile (fr « Silence », the lexicon's Do Not Disturb) ↔ `notifications.dnd`, the same switch as Le Fil's head (docs/specs/notifications.md).
 5. CC5 Display brightness slider, keyboard brightness if present. The Display slider drives the built-in display's backlight; on a
    computer without one, the main display (ADR-0044, `MainDisplay.screenName`) when it answers DDC/CI, through Omarchy's
    `omarchy-brightness-display-ddc <output> N%` under `timeout -k 2 12` (ADR-0045 OC-4; one command at a time, the last value of a
    drag wins); else it is
-   hidden. Choice (`services/BrightnessLogic.js` `sliderTarget`): macOS Control Center's Display slider is the built-in display's,
-   and on a Mac without one the main display's; it does not follow the pointer (the brightness keys do, docs/specs/osd.md O10).
-   Same module, same slider (no other look, OC-0.7).
+   hidden. Choice (`services/BrightnessLogic.js` `sliderTarget`, ADR-0045 OC-4): the Display level is the built-in display's, and
+   on a computer without one the main display's; it does not follow the pointer (the brightness keys do, docs/specs/osd.md O10).
+   Same level row, same slider (no other look, OC-0.7).
 6. CC6 Sound: output volume slider + mute; expand → output device list (Pipewire sinks); input device list.
 7. CC7 Now Playing: MPRIS title/artist/art, play/pause/next/prev on the active player.
 8. CC8 Material: transparency slider (`material.transparency`, 0–1) and appearance (Light/Dark/Auto).
@@ -73,10 +127,16 @@ Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brigh
 Missing service → tile hidden with a note in the spec, never a fake toggle.
 
 ## Known limitations
+- Lot 6 (2026-12-02) was checked offscreen only (`tests/unit/tst_quicksettings.qml`, `tst_cclabels.qml`, `tst_ccmodel.qml`,
+  `tests/shell/quick_feed`, a dev render under Xvfb in light and dark, English and French): NOT on a compositor. Not verified: that
+  Quickshell's blur region follows the panel's own `x` frame by frame while it slides in (the region names the panel item), the
+  slide's frames and P3, the pointer on the tiles and their tooltips, `just shot`. The French strings of `QuickSettings`,
+  `ToggleTile`, `PlateausToggle` and the changed ones wait for the catalog update (`just i18n-update`): the component was renamed,
+  so its strings changed context.
 - Wi-Fi Enterprise (802.1X) setup delegates to nm-connection-editor.
 - Display on a desktop (CC5, ADR-0045 OC-4): only the main display's brightness, and only when it answers DDC/CI (DDC/CI on in its
   menu, the `i2c-dev` module, access to `/dev/i2c-*`); with a built-in panel the slider stays the panel's, whatever display the
   pointer is on. The slider shows the level the shell last knew: a change made with the display's buttons or in Settings shows after
   the next brightness key. The `controlcenter brightness` and `brightnessLevel` IPC hooks still speak of the backlight only (dev
   session test hooks, where no display is asked over DDC/CI).
-- No AirDrop / Screen Mirroring equivalents.
+- No file sharing between devices, no display mirroring.

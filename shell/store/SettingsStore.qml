@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
 import "CaptureLocation.js" as CaptureLocation
+import "../lib/DesktopNames.js" as DesktopNames
 
 // grassfield.json (contract version 1): schema, defaults, persistence. Not a singleton so that
 // tests can create independent instances; the shell uses it through the Settings singleton.
@@ -95,11 +96,12 @@ Scope {
     property var parsedText: null
 
     // One revision per top-level section of the schema (config/schema/grassfield.schema.json), and one for any other key.
-    // tests/unit/tst_settingsstore.qml checks that every section of the contract has its own.
+    // tests/shell/settings_churn checks that every section of the contract has its own.
     QtObject {
         id: revs
         property int version: 0
         property int appearance: 0
+        property int density: 0
         property int material: 0
         property int accessibility: 0
         property int dock: 0
@@ -109,6 +111,7 @@ Scope {
         property int energy: 0
         property int hotCorners: 0
         property int desktop: 0
+        property int desktops: 0
         property int displays: 0
         property int menubar: 0
         property int accent: 0
@@ -127,9 +130,9 @@ Scope {
         property int wallpaper: 0
         property int other: 0
     }
-    readonly property var sectionNames: ["version", "appearance", "material", "accessibility", "dock", "windows", "notifications", "lock",
-        "energy", "hotCorners", "desktop", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons", "pointer",
-        "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
+    readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
+        "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
+        "pointer", "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
     function sectionOf(path: string): string {
@@ -322,6 +325,7 @@ Scope {
     }
 
     readonly property string appearance: read("appearance")
+    readonly property string density: read("density")
     readonly property real transparency: read("material.transparency")
     readonly property string materialProfile: read("material.profile")
     readonly property bool reduceTransparency: read("accessibility.reduceTransparency")
@@ -335,8 +339,10 @@ Scope {
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
     readonly property string dockPosition: read("dock.position")
-    readonly property real dockMagnification: read("dock.magnification")
-    readonly property bool dockMagnificationEnabled: read("dock.magnificationEnabled")
+    // The Dock's form (cahier des charges R-4.2.6, Settings > Desktop & Dock > Dock form): "horizon" (the default) or "shelf";
+    // the same on every display. There is no magnification (R-4.2.1): a file that still holds dock.magnification or
+    // dock.magnificationEnabled keeps them, unread.
+    readonly property string dockForm: read("dock.form")
     readonly property bool dockAutohide: read("dock.autohide")
     readonly property bool dockAllDisplays: read("dock.allDisplays")
     readonly property var dockOutputs: read("dock.outputs")
@@ -347,6 +353,8 @@ Scope {
     readonly property bool dockClickMinimizes: read("dock.clickMinimizes")
     readonly property bool dockAnimateOpening: read("dock.animateOpening")
     readonly property bool dockShowIndicators: read("dock.showIndicators")
+    // The Dock's lines count the windows of the current desktop only (cahier des charges R-4.2.5): off by default.
+    readonly property bool dockCurrentDesktopOnly: read("dock.currentDesktopOnly")
     // End Task in the Dock menus of running apps (ADR-0038 AQ5, AM63): off by default, as Windows' own.
     readonly property bool dockEndTask: read("dock.endTask")
     // The clipboard history in Search (ADR-0034): off until allowed; retention of unpinned items; the opt-in history store; the
@@ -385,6 +393,8 @@ Scope {
         return stable("dockStackOptions", stored !== null && typeof stored === "object" && !Array.isArray(stored) ? stored : ({}));
     }
     readonly property string titlebarDoubleClick: read("windows.titlebarDoubleClick")
+    // The side of a window its capsule sits on (cahier des charges R-4.1.5): "left" (the default) or "right".
+    readonly property string controlsSide: read("windows.controlsSide")
     readonly property bool windowsTilingEdges: read("windows.tilingEdges")
     readonly property bool windowsTilingMenuBar: read("windows.tilingMenuBar")
     readonly property bool windowsTilingOptionDrag: read("windows.tilingOptionDrag")
@@ -401,6 +411,10 @@ Scope {
     readonly property string notificationsHistory: read("notifications.history")
     readonly property string notificationsPreviews: read("notifications.previews")
     readonly property bool desktopShowIcons: read("desktop.showIcons")
+    // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}, from the stored list [{id, name}] cleaned on read
+    // (DesktopNames.fromStored: desktop ids only, one line of plain text of at most overview.desktopNameMax characters, at most 64
+    // names). The shell owns the key.
+    readonly property var desktopNames: stable("desktopNames", DesktopNames.fromStored(rawValue("desktops.names"), Tokens.overviewDesktopNameMax))
     // The remembered choices of the main display, one per set of connected displays (DisplayRole.js, ADR-0044).
     readonly property var displaysMain: stable("displaysMain", read("displays.main"))
     readonly property bool menubarShowBackground: read("menubar.showBackground")
@@ -599,6 +613,10 @@ Scope {
         change("accessibility.textSize", clampNumber(value, 1, 1.3, 1));
     }
 
+    function setDensity(value: string): void {
+        change("density", value === "compact" || value === "dense" ? value : "comfort");
+    }
+
     function setDockAutohide(value: bool): void {
         change("dock.autohide", value);
     }
@@ -611,9 +629,9 @@ Scope {
         change("dock.position", dockEdge(value));
     }
 
-    function setDockMagnification(value: real, enabled: bool): void {
-        change("dock.magnification", Math.max(1, Math.min(2.5, value)));
-        change("dock.magnificationEnabled", enabled);
+    // A form the contract does not know is the default form.
+    function setDockForm(value: string): void {
+        change("dock.form", SettingsContract.validate("dock.form", value) === "" ? value : SettingsContract.DEFAULTS["dock.form"]);
     }
 
     function setDockOutputs(list: var): void {
@@ -632,9 +650,16 @@ Scope {
         change("dock.folders", stringList(list));
     }
 
-    // Options of the stacks as a whole ({path: {sort, view, display}}, already normalized by Stacks.withOption).
+    // Options of the stacks as a whole ({path: {sort, view}}, already normalized by Stacks.withOption; the retired `display` and
+    // `fan` of an older file are the Dock's to read past, R-4.2.3).
     function setDockStackOptions(options: var): void {
         change("dock.stackOptions", options && typeof options === "object" ? options : ({}));
+    }
+
+    // The names of the desktops ({workspace id: name}, as DesktopNames.renamed or forgotten made it), stored as the list
+    // [{id, name}] in id order, cleaned again.
+    function setDesktopNames(names: var): void {
+        change("desktops.names", DesktopNames.toStored(names, Tokens.overviewDesktopNameMax));
     }
 
     // corner: topLeft | topRight | bottomLeft | bottomRight.

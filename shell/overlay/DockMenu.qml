@@ -4,6 +4,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import qs.services
 import "../dock/DockModel.js" as DockModel
@@ -27,11 +28,23 @@ PopupMenu {
     accessibleName: qsTr("Dock item menu")
     currentIndex: -1
 
-    // The app's windows (only the windows of this tile: the same identity rules as the running dot), most recent first.
+    // The app's windows (only the windows of this tile: the same identity rules as its line), most recent first.
     readonly property var windowRows: Launch.menuWindows((info.windows ? info.windows : []).map(t => {
         const w = Compositor.windowInfo(t);
         return {ref: t, title: t.title, minimized: w.minimized, stamp: w.stamp};
     }), Tokens.menuWindowTitleMax, Apps.nameFor(appId()), appId())
+
+    // Every desktop by its name, display after display in the Overview's order (cahier des charges § 6.4).
+    readonly property var desktopLabels: {
+        const out = [];
+        for (const s of Screens.list)
+            Compositor.desktopsOn(s.name, Compositor.topologyRevision).forEach(d => out.push({id: d.id, label: Desktops.labelOf(d)}));
+        return out;
+    }
+    // The window rows grouped by desktop (R-4.2.5): a header per desktop when the app's windows are on more than one, or always
+    // while the Dock counts the current desktop's windows only (dock.currentDesktopOnly).
+    readonly property var windowGroups: DockModel.windowsByDesktop(windowRows.map(w => Object.assign({desktop: Compositor.spaceOf(w.ref)}, w)), desktopLabels,
+        Compositor.focusedWorkspace ? Compositor.focusedWorkspace.id : 0, Settings.dockCurrentDesktopOnly)
 
     // The app's tile groups (TL29): one Show Tile Group row per group that holds one of its windows, after Show All Windows.
     readonly property var tileGroupRows: Compositor.canGroups ? WindowTiling.tileGroupRows(windowRows.map(w => Compositor.addressOf(w.ref)), TilingLink.groups) : []
@@ -80,19 +93,12 @@ PopupMenu {
                 ])
             },
             {
-                id: "stackDisplay",
-                text: qsTr("Display as"),
-                submenu: choice("display", info.display, [
-                    {value: "stack", text: qsTr("Stack")},
-                    {value: "folder", text: qsTr("Folder")}
-                ])
-            },
-            {
+                // The stack opens in a Mist panel, as a Grid or a List (cahier des charges R-4.2.3: no fan, no pile on the tile).
+                // A stored "fan" reads as Automatic (Stacks.normalizeView).
                 id: "stackView",
                 text: qsTr("View content as"),
-                submenu: choice("view", info.view, [
+                submenu: choice("view", Stacks.normalizeView(info.view), [
                     {value: "automatic", text: qsTr("Automatic")},
-                    {value: "fan", text: qsTr("Fan")},
                     {value: "grid", text: qsTr("Grid")},
                     {value: "list", text: qsTr("List")}
                 ])
@@ -114,10 +120,15 @@ PopupMenu {
         // macOS: an app that does not respond says so first, greyed out.
         if (notResponding.length > 0)
             items.push({id: "notResponding", text: qsTr("Application Not Responding"), enabled: false}, {separator: true});
-        // macOS: the app's windows come first (a check on the front window, a mark on minimized ones), then a separator.
+        // The app's windows come first (a check on the front window, a mark on minimized ones), grouped under their desktops'
+        // names when they are on several (R-4.2.5), then a separator.
         if (windowRows.length > 0) {
-            for (const w of windowRows)
-                items.push({id: "window", ref: w.ref, text: w.minimized ? qsTr("%1 (minimized)").arg(w.title) : w.title, checked: w.checked});
+            for (const w of windowGroups) {
+                if (w.header === true)
+                    items.push({id: "desktopHeader", text: w.text, header: true});
+                else
+                    items.push({id: "window", ref: w.ref, text: w.minimized ? qsTr("%1 (minimized)").arg(w.title) : w.title, checked: w.checked});
+            }
             items.push({separator: true});
         }
         // macOS: the documents the app used come next, under their own header.
@@ -162,7 +173,7 @@ PopupMenu {
             else if (id === "endtask")
                 items.push({id: id, text: qsTr("End Task")});
             else
-                items.push({id: id, text: qsTr("Force Quit")});
+                items.push({id: id, text: qsTr("Stop")});
         }
         return items;
     }
@@ -316,7 +327,7 @@ PopupMenu {
                 Popups.close();
                 return;
             }
-            Popups.confirm(qsTranslate("DockMenu", "Force quit “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this application will be lost."), qsTranslate("DockMenu", "Force Quit"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
+            Popups.confirm(qsTranslate("DockMenu", "Stop “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this application will be lost."), qsTranslate("DockMenu", "Stop"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
             return;
         }
         Popups.close();

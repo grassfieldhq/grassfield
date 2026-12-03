@@ -45,7 +45,6 @@ extra() {
       dock-tooltip)
         # A real pointer on tile 1 (Apps): the IPC hover drives magnification only, and parking the pointer would hide
         # the tooltip again.
-        vs_ipc dock magnify 1.0 false
         read -r x y < <(vs_ipc dock centre 1 GF-REF)
         vs_pointer abs "${x%.*}" "${y%.*}"
         VS_NOPARK=1 VS_SETTLE=1.5 vs_capture dock-tooltip ;;

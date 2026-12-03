@@ -50,16 +50,16 @@ Dialog {
     // After the view took its new model (which resets its row).
     onWindowsChanged: Qt.callLater(sync)
 
-    title: qsTr("Force Quit Applications")
-    message: qsTr("If an app is not responding, select it and choose Force Quit.")
+    title: qsTr("Stop an App")
+    message: qsTr("If an app is not responding, select it and choose Stop.")
     sheet: true
     panelWidth: Tokens.panelForceQuitWidth
 
     function ask(): void {
         if (!selected || selectedPid <= 1)
             return;
-        Popups.confirm(qsTr("Force quit “%1”?").arg(Apps.nameFor(selected.appId)),
-            qsTr("Unsaved changes in this application will be lost."), qsTr("Force Quit"), "forcequit", {pid: selectedPid, cls: selectedClass}, true);
+        Popups.confirm(qsTr("Stop “%1”?").arg(Apps.nameFor(selected.appId)),
+            qsTr("Unsaved changes in this application will be lost."), qsTr("Stop"), "forcequit", {pid: selectedPid, cls: selectedClass}, true);
     }
 
     onRejected: Popups.close()
@@ -175,7 +175,7 @@ Dialog {
             onClicked: Popups.close()
         },
         Button {
-            text: qsTr("Force Quit")
+            text: qsTr("Stop")
             primary: true
             destructive: true
             enabled: root.selectedPid > 1

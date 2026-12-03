@@ -531,7 +531,8 @@ Dock menu shows "Application Not Responding" and Force Quit in place of Quit; Fo
   it knows shares class and live title with (ADR-0035 decision 3-1); otherwise it answers `refused` (the reason goes to the
   journal) and the stand-in runs the stock dialog. An untitled window ("(unknown)" / "(inconnu)" in Hyprland's text) is
   matched by its empty title and reported with it.
-- NR2 the shell marks that pid as not responding while one of its stand-ins lives: Force Quit lists the app with "(Not
+- NR2 the shell marks that pid as not responding while one of its stand-ins lives: Stop an App (Force Quit before lot 6;
+  cahier R-4.8.5: its button and the Dock's item say Stop, fr « Arrêter ») lists the app with "(Not
   Responding)" (destructive colour); the selection follows a window, not a row: the user's choice is kept, and before the
   user moves it the panel selects the first such app and never moves away from the app shown; the app's Dock menu starts with a disabled "Application Not Responding" item and offers "Force
   Quit" in place of "Quit", for the marked processes only (Option + Force Quit: all of the app's); the app menu keeps "Quit"
@@ -627,7 +628,10 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   "Authentication required"; a fixed top row with the requester's icon and name that only the bridge fills, from the pidfd of
   `GetConnectionCredentials` (`ProcessFD` → PID → `/proc/<pid>/exe`, the pidfd checked alive after the read; trusted only when
   the executable and its parent directories are root-owned and not writable by the user, mapped only to a root-owned desktop
-  entry; "Keyring" for gnome-keyring, "GnuPG" for gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
+  entry; "Vault" for gnome-keyring (fr « Coffre »; the Grassfield lexicon, cahier R-4.8.5, lot 6 of ADR-0068: "Keyring" /
+  « Trousseau » before; the role stays `keyring`, R-4.8.3; "Vault" being Grassfield's word, the line under the title names
+  the program the bridge resolved: "Requested by gnome-keyring", fr « Demandé par gnome-keyring », the name its own text uses
+  and one an app named "Vault" never gets), "GnuPG" for gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
   `/usr/lib/kf6/kioworker` (role `kio`, step 9e, only while every file it maps executable is trusted: security review of
   step 9e, MINOR-2), each only for a process in the bridge's own mount and user namespaces (as an app's row: the
   integrator's review of PR #95); "Disks" for udiskie's helper `grassfield-askpass` in any namespaces (udiskie's unit runs
@@ -641,9 +645,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   confirmation is always shown held, no key answering it before a click past the guard (decision 9-23); Return in New moves
   on to Verify, and an empty new password is sent only from OK (decision 9-24).
 - SC3b the row names the program whose process opened the bus connection, not proof of whose code is asking (opus review
-  of step 9a, MINOR-2; ADR-0035 9-4, 9-14): "Keyring", "GnuPG" and "SSH" can be made to ask by any program of the user,
+  of step 9a, MINOR-2; ADR-0035 9-4, 9-14): "Vault", "GnuPG" and "SSH" can be made to ask by any program of the user,
   with text of its own. Under such a row (`onBehalf`) the caller's text is shown as unverified text from another program
-  (the secondary style, introduced as such, for example "Another app sent this message:"), never as the Keyring's,
+  (the secondary style, introduced as such, for example "Another app sent this message:"), never as the Vault's,
   GnuPG's or SSH's own words, never in the title's place, and nothing in the sheet vouches for it.
 - SC4 (built in step 9b: `shell/security/secret/SecretAgent.qml`, decisions 9-19, 9-22) security rules of the polkit sheet: nothing over the lock (a request that arrives while locked waits and is shown after
   the unlock without the keyboard until a click 500 ms after it appears); the field is cleared after each answer and on close;
@@ -698,7 +702,7 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   unverified words, the name field (read-only or absent as the caller says; a field of its own, unlike a network's read-only
   username), the password field (no Show password), Remember this password (offered when the caller offers it; off at first,
   on when the keyring already holds one, 9-41), a line under it when the keyring that would keep it has no password ("Your
-  keyring has no password: a password remembered here is stored unencrypted on this computer.", known only for
+  vault has no password: a password remembered here is stored unencrypted on this computer.", lot 6; known only for
   gnome-keyring, 9-45), Cancel / Connect (a password, and a name when asked, 9-47); after a failed login "The name or
   password was not accepted. Try again." (the worker's own message never shown, 9-40); always held until a click past the
   guard (9-38). Remembered passwords go to the Secret Service through libsecret (schema `org.grassfield.NetworkPassword`,
@@ -769,7 +773,7 @@ Bridge to shell:
   "passwordNew":bool,"strength":bool}`:
   - `id`: `p` and a decimal number, never reused while the bridge runs;
   - `requester`: `role` (`app`, `keyring`, `gnupg`, `ssh`, `disk`, `kio` or `unidentified`), `name` (the desktop entry's
-    unlocalised `Name` for `app`, empty otherwise: the shell names `keyring` "Keyring", `gnupg` "GnuPG", `ssh` "SSH", `disk`
+    unlocalised `Name` for `app`, empty otherwise: the shell names `keyring` "Vault", `gnupg` "GnuPG", `ssh` "SSH", `disk`
     "Disks", `kio` "KIO" and `unidentified` "Unidentified program" in its own translated words), `desktopId` and `icon` (the
     entry's, for `app`), `path` (the caller's executable when known, shown in the secondary style for `unidentified`),
     `identified` (true for `app`, `keyring`, `gnupg`, `ssh`, `disk`, `kio`), `onBehalf` (true for `keyring`, `gnupg`, `ssh`,
@@ -1051,7 +1055,7 @@ kernel without `SO_PEERPIDFD` at all (before 6.5) the cgroup is read through the
 exits and whose PID the unit's new main process reuses in between would pass (later kernels refuse such a peer). An
 interpreter or a launcher that runs other code is shown as "Unidentified program" with its path even when the code it runs is an app (9-4). The requester row
 names the program whose process opened the bus connection, not proof of whose code is asking (opus review of step 9a,
-MINOR-2; ADR-0035 9-14): "GnuPG", "Keyring" and "SSH" can be driven by any program of the user (`gpg-connect-agent`'s
+MINOR-2; ADR-0035 9-14): "GnuPG", "Vault" and "SSH" can be driven by any program of the user (`gpg-connect-agent`'s
 `GET_PASSPHRASE` with its own description, `pinentry-gnome3` run directly, `ssh-add`, an app asking gnome-keyring to
 unlock), hence SC3b; a process can connect to the bus, then fork and exec a trusted program while its child speaks on the
 connection, or, as the ancestor of a trusted program, ptrace it, change its code and detach; an app's row is refused to a
@@ -1570,7 +1574,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   Overview, Apps, Search and the app switcher (ExclusiveSurfaces) and an open menu; the key focus returns to the window that
   had it when it closes. It never opens while the session is locked (`SessionState.refuses("capture")`) and closes when the
   session locks.
-- SC7 Layout (macOS 27): a floating bar of the macOS 26 glass (the menus' class, `capture.toolbarHeight` 48 with round ends,
+- SC7 Layout (macOS 27): a floating bar of Highland Mist (the panel class, ADR-0068 lot 4; `capture.toolbarHeight` 48 with round ends,
   `capture.toolbarPadding` 8 inside), centred `capture.toolbarBottomGap` above the Dock's band (or the display's bottom edge):
   Close (`xmark-circle-fill`: a grey filled disc, the secondary text colour, with the cross knocked out) | Capture Entire
   Screen, Capture Selected Window, Capture Selected Portion | Record Entire Screen, Record Selected Portion | Options and its
@@ -1645,7 +1649,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   defaults (a key twice in one object, an integer beyond 2^53, an integer-like key: `JsonSafety.js`) reads as the defaults in
   the helper too (`settings_group`), so the keys and the toolbar never disagree on Save to.
 - SC12 Timer: after the choice (the window clicked, the area dragged), the helper counts down; the shell shows the seconds
-  left on a glass plate (`capture.countdownSize`, the menus' class, `grassfield-capture-countdown`, no keyboard, clicks pass
+  left on a plate of Mist (`capture.countdownSize`, the panel class of the OSD, ADR-0068 lot 4, `grassfield-capture-countdown`, no keyboard, clicks pass
   through) centred on what will be captured, and drops it when the time is up; the picture or the recording waits half a
   second more, so the plate is in none (Hyprland draws the plate's layer without a fade, `windows.lua`). Ctrl-Super-Esc or
   the session locking cancels a countdown: nothing is captured.

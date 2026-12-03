@@ -36,15 +36,15 @@ FocusScope {
             root.picked(root.items[index].key);
     }
 
-    // Edge to edge and a step darker than the page, with no dividing line (macOS 27).
-    Rectangle {
+    // Edge to edge in Mist, a step under the page (cahier des charges § 6.3, docs/design-system.md section 12.9: SidebarPanel).
+    SidebarPanel {
         anchors.fill: parent
-        color: Appearance.colors.sidebarFill
     }
 
     UnifiedToolbar {
         id: toolbar
         width: parent.width
+        edges: "left"
         window: root.win
         showTitle: false
         canMinimize: root.win.backend.canMinimize

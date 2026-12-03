@@ -13,7 +13,7 @@ OngoingPopover 1.0 OngoingPopover.qml
 VolumeMenu 1.0 VolumeMenu.qml
 NetworkMenu 1.0 NetworkMenu.qml
 BatteryMenu 1.0 BatteryMenu.qml
-ControlCenter 1.0 ControlCenter.qml
+QuickSettings 1.0 QuickSettings.qml
 DockMenu 1.0 DockMenu.qml
 ExclusiveSurfaces 1.0 ExclusiveSurfaces.qml
 ExitCover 1.0 ExitCover.qml

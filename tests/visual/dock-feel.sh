@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dock feel on the nested output with the REAL pointer (Reduce Motion OFF): magnification falloff, return to rest, hover tooltip dwell and the
+# Dock feel on the nested output with the REAL pointer (Reduce Motion OFF): the hover veil along the Dock, hover tooltip dwell and the
 # auto-hide reveal from the 2 px edge strip. Captures (cropped to the Dock area) go to .dev/visual/dock-feel/ to be looked at; the script only
 # asserts the observable auto-hide states (hidden with the pointer away, shown after the pointer reaches the edge strip, shown while the pointer
 # is over the Dock, hidden again after it leaves).
@@ -30,23 +30,22 @@ crop() { # name: the Dock area of the nested output
 vs_session en
 vs_reset dark 0.25
 vs_ipc controlcenter reduceMotion false >/dev/null
-vs_ipc dock magnify 1.6 true >/dev/null
+vs_ipc dock form horizon >/dev/null
 vs_park
 vs_sleep 1.5
 crop rest
 for x in 900 960 1020 1080; do
   vs_pointer abs "$x" 1045 >/dev/null
   vs_sleep 0.7
-  crop "mag-$x"
+  crop "veil-$x"
 done
-# Leave upwards: the icons settle back.
+# Leave upwards: the veil fades.
 vs_pointer abs 960 600 >/dev/null
 vs_sleep 0.12
 crop leave-120ms
 vs_sleep 0.8
 crop leave-settled
-# Tooltip dwell (magnification off): a frame 100 ms after arriving shows no label, one 600 ms after shows it.
-vs_ipc dock magnify 1.6 false >/dev/null
+# Tooltip dwell: a frame 100 ms after arriving shows no label, one 600 ms after shows it.
 vs_pointer abs 960 600 >/dev/null
 vs_sleep 0.5
 vs_pointer abs 960 1045 >/dev/null

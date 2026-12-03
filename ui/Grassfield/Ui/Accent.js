@@ -31,9 +31,9 @@ function resolve(setting, dark, tokens) {
     return {accent: group[name], accentText: group[name + "Text"], accentInk: ink || group[name]};
 }
 
-// Accent text on glass (`accentGlass`): the accent ink mixed toward the palette's text colour by `mix` (sRGB, rounded to a channel
-// value), so that it holds 4.5:1 over the material's tint floor on every wallpaper (A2); macOS draws accent text on vibrancy with
-// a legibility-adjusted accent, never the raw one. "#rrggbb"; the ink itself when a colour cannot be read.
+// Accent text on the Mist (`accentGlass`): the accent ink mixed toward the palette's text colour by `mix` (sRGB, rounded to a
+// channel value), so that it holds 4.5:1 over the Mist's legibility floor on every wallpaper and level (A2; cahier des charges
+// § 5.2 "Contraste"). "#rrggbb"; the ink itself when a colour cannot be read.
 function glassInk(ink, text, mix) {
     const a = rgb(ink);
     const b = rgb(text);
@@ -47,7 +47,9 @@ function glassInk(ink, text, mix) {
 }
 
 // A copy of palette `base` with the accent applied (`accentInk` the palette's own accent for the default; `accentGlass` its
-// legibility-adjusted variant for text on glass). The highlight colour (text selection, Automatic) is the accent.
+// legibility-adjusted variant for text on the Mist; `accentLine` the horizon line of the key window and the focus ring on dark,
+// cahier des charges R-4.1.8: the palette's own `accentLine` for the default, the accent's ink for the others, which keeps a
+// light accent's line visible on a light window). The highlight colour (text selection, Automatic) is the accent.
 function apply(base, setting, dark, tokens) {
     const c = Object.assign({}, base);
     const a = resolve(setting, dark, tokens);
@@ -55,10 +57,11 @@ function apply(base, setting, dark, tokens) {
         c.accent = a.accent;
         c.accentText = a.accentText;
         c.accentInk = a.accentInk;
+        c.accentLine = a.accentInk;
     } else {
         c.accentInk = c.accent;
     }
-    c.accentGlass = glassInk(c.accentInk, c.text, dark ? tokens.glassAccentInkMixDark : tokens.glassAccentInkMixLight);
+    c.accentGlass = glassInk(c.accentInk, c.text, dark ? tokens.mistAccentInkMixDark : tokens.mistAccentInkMixLight);
     return c;
 }
 
@@ -83,7 +86,7 @@ function highlight(setting, dark, palette, tokens) {
 // The dark palette's accent is bright for glyphs, rings and indicators and holds 4.5:1 only with dark text, so a fill that
 // carries text or a mark has its own pair (ADR-0024 section 1): the light appearance's accent and text colour in the light
 // appearance; in the dark one a lighter shade of it that keeps white at 4.85:1 or more (`color.selectionDark`: the
-// Grassfield green #2E8049, the owner's pick of 2026-10-26, and one shade per accent; yellow and green, light accents with
+// Grassfield green #2F804B (the owner's #2E8049 of 2026-10-26 at gate D1a's identity floor), and one shade per accent; yellow and green, light accents with
 // dark text, keep their light pair). `light` is the light palette with the same accent applied.
 function selectionPair(setting, dark, light, tokens) {
     if (!dark)

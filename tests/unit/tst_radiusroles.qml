@@ -75,9 +75,10 @@ TestCase {
     function test_theShellsInnerShapes_data() {
         return [
             {tag: "Force Quit's row, concentric with its well", path: "shell/overlay/ForceQuitPanel.qml", line: "radius: Tokens.radiusControl - Tokens.spacingXs"},
-            {tag: "the stack's back row, concentric", path: "shell/overlay/StackPopup.qml", line: "radius: Tokens.radiusMenu - backRow.x"},
-            {tag: "the stack's Open row, concentric", path: "shell/overlay/StackPopup.qml", line: "radius: Tokens.radiusMenu - openRow.x"},
-            {tag: "Control Center's cover art", path: "shell/overlay/controlcenter/NowPlaying.qml", line: "radius: Tokens.radiusArtwork"},
+            // The stack opens in a Mist panel (cahier des charges R-4.2.3) with a panel's corner (R-4.5.1): its rows hug that corner.
+            {tag: "the stack's back row, concentric", path: "shell/overlay/StackPopup.qml", line: "radius: Tokens.radiusPanel - backRow.x"},
+            {tag: "the stack's Open row, concentric", path: "shell/overlay/StackPopup.qml", line: "radius: Tokens.radiusPanel - openRow.x"},
+            {tag: "Quick Settings' cover art", path: "shell/overlay/controlcenter/NowPlaying.qml", line: "radius: Tokens.radiusArtwork"},
             {tag: "the Now Playing widget's art", path: "shell/widgets/builtin/nowplaying/NowPlaying.qml", line: "radius: Tokens.radiusArtwork"},
             {tag: "a notification's icon tile", path: "shell/notifications/NotificationContent.qml", line: "radius: Tokens.notificationIconRadius"},
             {tag: "a tiling suggestion's thumbnail", path: "shell/overlay/TilingSuggestions.qml", line: "radius: Tokens.tilingSuggestThumbRadius"}

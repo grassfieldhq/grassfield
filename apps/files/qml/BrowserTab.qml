@@ -1039,7 +1039,7 @@ FocusScope {
                 {id: "putback", text: qsTr("Put Back"), shortcut: qsTr("Ctrl+Backspace")},
                 {id: "deleteNow", text: qsTr("Delete Immediately…"), destructive: true},
                 {separator: true},
-                {id: "info", text: qsTr("Get Info"), shortcut: qsTr("Ctrl+I")},
+                {id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")},
                 {id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C")}
             ];
         }
@@ -1050,7 +1050,7 @@ FocusScope {
                 {separator: true},
                 {id: "trash", text: qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: root.applicationRemovable()},
                 {separator: true},
-                {id: "info", text: qsTr("Get Info"), shortcut: qsTr("Ctrl+I")},
+                {id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")},
                 {id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C")},
                 {id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: false}
             ];
@@ -1096,7 +1096,7 @@ FocusScope {
         items.push({separator: true});
         items.push({id: "trash", text: qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
         items.push({separator: true});
-        items.push({id: "info", text: qsTr("Get Info"), shortcut: qsTr("Ctrl+I")});
+        items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
         if (rows.every(r => model.isDirAt(r)))
             items.push({id: "customize", text: qsTr("Customize Folder…"), enabled: root.app.folderStyleUnavailable(model.selectedUrls()) === ""});
         // Finder's order: Rename (Rename N Items… for several), Compress, Duplicate, Make Alias, Glance.
@@ -1107,7 +1107,7 @@ FocusScope {
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %1 Items").arg(count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
-        items.push({id: "alias", text: qsTr("Make Alias"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
+        items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
@@ -1150,7 +1150,7 @@ FocusScope {
             items.push({id: "terminalHere", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
             items.push({separator: true});
         }
-        items.push({id: "info", text: qsTr("Get Info"), shortcut: qsTr("Ctrl+I")});
+        items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
         items.push({separator: true});
         const n = root.app.clipboardCount;
         const pastable = root.app.canPaste && model.writable;

@@ -87,16 +87,30 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   arc at the join (radius 12 and 26, scale 1 and 2; the patch is drawn, the anti-aliased edge of the rounded surface
   still blends with what is behind it, cause not proven); a translucent window (foot at alpha 0.5) shows lighter
   corner squares and the curve (before F2a: dark squares).
-  Radius since ADR-0024 lot 2 (C-1): one radius for every window, 17 at rounding_power 2.6 since the note of 2026-11-04
-  (20 before; global `decoration.rounding` and the rules `gf-third-party-rounding` and `gf-client-chrome-info-rounding`),
-  replacing 26 for `org.grassfield.*` and 12 otherwise. Hyprland 0.56.2 draws `CWindow::rounding()` = rounding x
-  rounding_power / 2 (22.1 pt) times the scale, cut to whole device pixels (27 px at 1.25), at the power 2.6: measured
-  16.7 pt circle-equivalent at 45° on GF-REF at 1.25, macOS 27's 16.5–16.7. The bar's top corners, the tiling preview
-  and the rim (FR57) take that same int (core `windowCornerPx`): the bar rounded 32.5 px up to 33 before, a corner a
-  device pixel rounder than the window's edge; the window shadow is the macOS 27 fit (range 68, render_power 4, black 0.25,
-  offset 0 16), rendered as that model within 0.023 on GF-REF at 1.25; the window border is macOS 27's dark contact
-  pixel, pushed by the shell with the appearance (ADR-0024 note 2026-11-03; `tests/compositor/window_edge.sh`, with and
-  without the plugin: the edge and the shadow are not the plugin's). The dark appearance's light inner rim is the
+  Radius since ADR-0024 lot 2 (C-1), kept by the cahier des charges R-4.5.1 (owner decision Q-11): one radius for every
+  window, 17 at rounding_power 2.6 since the note of 2026-11-04 (20 before; global `decoration.rounding` and the rules
+  `gf-third-party-rounding` and `gf-client-chrome-info-rounding`), replacing 26 for `org.grassfield.*` and 12 otherwise.
+  Hyprland 0.56.2 draws `CWindow::rounding()` = rounding x rounding_power / 2 (22.1 pt) times the scale, cut to whole
+  device pixels (27 px at 1.25), at the power 2.6: measured 16.7 pt circle-equivalent at 45° on GF-REF at 1.25 (token
+  `radius.sheet`). The bar's top corners, the tiling preview and the rim (FR57) take that same int (core
+  `windowCornerPx`): the bar rounded 32.5 px up to 33 before, a corner a device pixel rounder than the window's edge.
+  The window shadow (lot 4 of ADR-0068; R-4.5.2, R-4.1.8; `docs/design-system.md` section 7, tokens `window.shadow*`) is
+  the active window's 0 24 60 at 28 %: `decoration.shadow` range 60 (`window.shadowActiveBlur`), offset 0 24
+  (`window.shadowActiveOffsetY`), black at alpha 71/255 (`window.shadowActiveOpacity`), render_power 4 (Hyprland's
+  falloff `(1 - d / range)^power` then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that
+  opacity: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
+  `color_inactive` at 41/255 (`window.shadowInactiveOpacity`). Before lot 4 it was a fit to measured captures (range 68,
+  render_power 4, black 0.25, offset 0 16). Known limits: Hyprland 0.56.2 holds one range and one offset for every
+  window (its only shadow window rule is `no_shadow`), so the inactive shadow keeps the active size and section 7's
+  inactive 0 10 28 is not drawn (a plugin-drawn shadow would be needed); the offset box draws an even band of the full
+  alpha for 24 pt under the window where section 7's Gaussian fades; and the config holds the light appearance's
+  opacities: nothing pushes the dark appearance's (`window.shadowActiveOpacityDark` 0.5,
+  `window.shadowInactiveOpacityDark` 0.35). `tst_windowshadow` holds the config to the tokens; nested,
+  `tests/compositor/window_edge.sh` checks the render against Hyprland's model at those values (within 0.03) and logs
+  the difference to section 7's box shadow. The look of the new shadow on a screen is not verified (no nested session in
+  lot 4's container). The window border is a dark contact pixel, pushed by the shell with the appearance (ADR-0024 note
+  2026-11-03; `tests/compositor/window_edge.sh`, with and without the plugin: the edge and the shadow are not the
+  plugin's). The dark appearance's light inner rim is the
   plugin's (FR57; Hyprland 0.56.2's inner glow cannot draw it: no window rule, no rim along the rounded corners).
   `tests/compositor/chrome.sh` expects the corner's first fill pixel on the diagonal within 1 px of the drawn corner's
   45-degree point (5 px at rounding 17, scale 1; 6 was measured at 20 on 2026-11-03 with the new edge).
@@ -144,19 +158,27 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   a window's pixels or its title asks `gf::capturePrivacy::mayDrawContent` in its own body; the functions and their uses
   are pinned (unit-checked). Not hidden: the edge of a blur over the window's surroundings (Hyprland's own blur samples
   the frame), and the window's title wherever the shell shows it (Dock, menu bar, switcher: the shell's own surfaces).
-- **FR4** Close, minimize, zoom buttons: 14 px circles, 9 px gaps (23 px pitch), first one 9 px from the left
-  edge (centres at x 16, 39, 62), vertically centered (y 16); each is hit inside its circle grown by 1/6 of the
-  diameter (2.33 px), and the gaps between the buttons stay drag area; colors from `compositor/src/core/Theme.hpp` (close `#E83A52`, minimize `#E6C619`,
-  zoom `#2DC47A` (own values as vivid as the macOS lights, shifted to dE 9 or more from every macOS system colour; ADR-0003, ADR-0024 amendment 2026-11-03); background dark `rgba(40,40,44,1)` / light `rgba(236,236,238,1)`, dark in S2).
-- **FR4b** Hover glyphs (macOS): while the pointer is over the group of lights (the box of the three hit circles,
-  gaps included) of the topmost window under it, all three lights show their glyph: × close, − minimize, + zoom (the
-  zoom action; macOS shows + for zoom and arrows for full screen). Glyph box 0.55 of the diameter (8 px at scale 1,
-  centred on whole pixels at every scale), strokes 0.12 of the diameter with round caps, black at 50 % over the
-  light; active and inactive windows alike. A window drawn by the overview or Stages, or whose input is blocked,
-  shows none. Only the titlebars whose hover state changes are damaged.
-- **FR4c** Inactive windows (macOS): the lights of every window but Hyprland's focused one are grey
-  (`titlebarPalette().inactiveLight`, own values: dark `#5A5A5E`, light `#D1D1D3`; the light reference samples about
-  `#D4D4D4`); with the pointer over the group (FR4b) they take their colours and glyphs. A focus change damages the
+- **FR4** The capsule (cahier des charges R-4.1.1 to R-4.1.7, ADR-0068 lot 2; `core/TitlebarLayout.*` capsuleRect, buttonRect,
+  capsuleLook; the apps' `WindowControls.qml` draws the same from the same `window.*` tokens): one capsule 26 px high, radius
+  13, centred in the 32 px bar, 4 px from the window's side (`window.capsuleInsetTitlebar`: concentric with the 17 px corner),
+  on the left by default or on the right (`config("controlsSide", "left" | "right")`, Settings `windows.controlsSide`,
+  feature `capsule`); three 22 px buttons inside it (2 px padding, 1 px apart): close, minimize, zoom from its left end, hit
+  inside their squares (the capsule's padding and the gaps are drag area). Never three coloured discs (R-4.1.1).
+- **FR4b** Look (R-4.1.2, R-4.1.3, R-4.1.7): monochrome at rest, the ink (the title colour at full strength) at
+  `window.capsuleFillOpacity*` inside and `window.capsuleOutlineOpacity` round it, drawn as two opaque rounded rects
+  composited over the bar's opaque background; the symbols × − and a square always shown (`glyphMask`, 12 px box, 1.6 px
+  strokes, round caps, cached per colour); with the pointer over the capsule of the topmost window under it, the accent at
+  `window.capsuleHoverTintOpacity` (outline `window.capsuleHoverOutlineOpacity`; `window.capsulePressedOpacity` while a
+  button is pressed) and the button under the pointer filled: Terre (`window.closeColor`) with a white symbol for close,
+  the accent with its text colour for minimize and zoom. The accent is the user's: the shell pushes
+  `config("accentColors", "#accent,#accentText,#accentLine")` (lower case; the tokens' default accent until then). An
+  unavailable button (`core/ClientChrome.hpp` lightAvailable) keeps a dimmed symbol and no disc. Only the titlebars whose hover state or button changes are
+  damaged.
+- **FR4c** Inactive windows: the capsule of every window but Hyprland's focused one keeps its outline only, its symbols at
+  `window.capsuleInactiveGlyphOpacity`; under the pointer it takes the accent as FR4b. The focused window's bar wears the
+  horizon line (R-4.1.8): `window.activeLineHeight` (2 px) of the pushed accent line colour along its top, drawn as the
+  bar's own rounded background (the window's corner px and rounding power) clipped to the line's band, so its ends follow
+  the corner's superellipse exactly; never animated. A focus change damages the
   titlebars of the window that lost the focus and of the one that got it.
 - **FR5** The title is centered on the bar and kept at least 8 px clear of the buttons (symmetric margins);
   it is limited to the remaining width.
@@ -610,52 +632,21 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   records, the refusal gate) and `DeferredFocus.*` (Hyprland's refusal checks, keyboard holder, cursor on an Exclusive layer,
   press context, reason mapping, coalesced event-loop attempt); Stages uses them unchanged (same conditions, order and doLater
   semantics; `gf::stages` keeps aliases).
-- **FR44** Funnel effect (setting value `funnel`, the default; internal name Genie: `core/Genie.*`, drawn by
-  `GenieDraw.*`; comparable to the macOS genie, with its own mesh, curves and name): the window's visible box goes into its
-  visible box fitted into the Dock tile (`fitInside`) in 500 ms. Model in the Dock frame (axis along = toward the Dock
-  edge, across = parallel to it): each window row (fraction v) lies between the far edge (window top) and the near edge
-  (window bottom); the near edge travels to the tile's far side over the first 50 % (ease-in-out cubic), the far edge
-  slides to the tile's near side from 25 % to the end (ease-in quad). A funnel gives each depth its span across: the
-  window's span above the window's far edge, the tile's from the tile's near side on, a smoothstep S-curve between;
-  spans blend from the window's own span into the funnel over the first 40 % (the sides pinch, then the body slides
-  down through the neck). Progress 0 is exactly the window, 1 exactly the target, every point moves monotonically
-  (along: toward the Dock; across: toward its end place), rows never cross and never invert. The Dock edge is the side
-  of the tile's monitor closest to the tile (bottom today; top, left and right use the same math). The snapshot is drawn
-  on a 32 x 96 quad mesh (96 along the curved sides) covering the window's full box (shadow included, clipped to the
-  snapshot) with a GLES 3 textured shader, opacity 1 until the last 15 % (minimize) / from the first 15 % (restore).
-  A restore is the minimize played backwards (progress 1 -> 0, same curves). The funnel is used only when it can be
-  drawn: GL renderer, the custom element drawn (FR46), the snapshot's monitor untransformed, the tile's far side beyond
-  the window's far edge (`isGenieGeometry`); otherwise that animation runs the shrink (Scale) effect.
-- **FR45** Effect setting (`dock.minimizeEffect`, Settings > Desktop & Dock > "Minimize animation": "Funnel" | "Shrink";
-  fr "Animation de réduction": "Entonnoir" | "Rétrécissement"; Grassfield's own wording, not the macOS strings):
-  `hl.plugin.grassfield.config("minimizeEffect", "funnel" | "shrink" | "fade")`, accepted only while `minimize` is
-  available; the feature `minimize-effect` tells the shell the key exists (older plugins reject it, so the shell sends it
-  only then). The shell sends `fade` while `accessibility.reduceMotion` is on (no funnel, no movement, as macOS does with
-  Reduce Motion): the snapshot fades out (minimize) or in (restore) at the window's own place in 100 ms
-  (`Tokens.motionReducedMax`), linearly. Default before any push: `funnel`. A change applies to the next animation (a
-  running one keeps its effect). Shift held on any keyboard (`getModsFromAllKBs() & HL_MODIFIER_SHIFT`) when an
-  animation starts plays it 10 times slower (as macOS Shift-click slow motion), for every effect. Dev fault injection:
-  `hl.plugin.grassfield.config("testFault", "funnel-shader")` is honoured only in a dev session by the run-mode rule
-  (ADR-0019, `core/RunMode.hpp`): Hyprland's environment has `GRASSFIELD_DEV=1` and not `GRASSFIELD_SESSION=1` (the
-  nested dev session; the installed session sets `GRASSFIELD_SESSION=1` with `hl.env`, which calls `setenv` in
-  Hyprland's own process, so a leaked `GRASSFIELD_DEV=1` opens nothing there; `tests/RunModeTest.cpp` over the shared
-  vectors), never advertised; the next funnel draw compiles a broken shader so that FR46's failure path runs
-  (`tests/compositor/genie.sh` step 6).
-- **FR46** Funnel drawing safety: the element (type `EK_CUSTOM`, pass name `CGrassfieldGenieElement`, `draw()` called by
-  Hyprland while it renders the pass, after the windows and before the top layers) scissors every draw to the frame's
-  damage (nothing is drawn outside it), saves and restores the GL program, vertex array, array buffer, active texture and
-  2D texture bindings around its draw, and goes through Hyprland's cache-aware blend and scissor calls. Its GL objects
-  (program, vertex array, vertex and index buffers) are created at the first draw and deleted at unload with Hyprland's EGL
-  context current. The funnel is disabled for the plugin's life (one error line) by a shader compile or link failure, a
-  GL error raised by a funnel draw (bounded `glGetError`: at most 8 calls drain the flags left by earlier GL work before
-  the draw, at most 8 check after it), or 10 funnel elements added without a single `draw()` call; at the next tick
-  every running funnel animation continues as a shrink one from the same share of its duration (never as nothing). A
-  plugin load forgets an earlier failure. `PLUGIN_EXIT` removes queued funnel elements from Hyprland's render pass
-  (`CRenderPass::removeAllOfType` by pass name, `m_renderPass` and the current pass) before anything else: unload never
-  runs inside a frame, so the pass is normally empty, and this covers a frame that queued elements without rendering
-  them. Each finished animation logs one timing line (own log budget, FR24): effect, duration, frames on the snapshot's
-  monitor, frame interval avg / max, CPU time per frame (render.preChecks -> RENDER_POST) avg / max, longest funnel draw
-  (CPU), and `speed normal` or `speed slow` (tests separate slow-motion animations by it, never by duration).
+- **FR44** The fold (setting value `fold`, the default; cahier des charges R-4.3.1, ADR-0068 lot 2, replacing the Genie
+  "funnel" and its GL mesh): the window folds into a band around its middle in `motion.foldDuration` (220 ms), keeping its
+  x and width, the band as tall as the Dock tile; then the band travels to the tile in `motion.foldTravel` (330 ms) and
+  fades out over the last fifth of the travel. A restore plays it backwards in `motion.restoreDuration` (450 ms) on the
+  enter curve (`motion.curveEnter`, exported to the plugin with `motion.curveExit`; docs/design-system.md section 8). Drawn as
+  the shrink is (the snapshot into the frame's box): no custom GL, no output restriction. An animation interrupted by the
+  opposite one continues from the state on screen (`core/Minimize.*`).
+- **FR45** Effect setting (`dock.minimizeEffect`, Settings > Desktop & Dock > "Minimized window animation": "Fold" | "Shrink";
+  fr « Repli » | « Rétrécissement »): `hl.plugin.grassfield.config("minimizeEffect", "fold" | "shrink" | "fade")`, accepted
+  only while `minimize` is available; the feature `minimize-effect` tells the shell the key exists. The retired `funnel`
+  is still taken as the fold from an older shell for one release; a stored `funnel` setting reads as the default, `fold`.
+  The shell sends `fade` while `accessibility.reduceMotion` is on: the snapshot fades out (minimize) or in (restore) at
+  the window's own place in 100 ms (`motion.reducedMax`), linearly. Default before any push: `fold`. A change applies to
+  the next animation. Shift held on any keyboard when an animation starts plays it 10 times slower, for every effect.
+- **FR46** Retired with the Genie (ADR-0068 lot 2): the fold needs no custom pass element.
 - **FR47** Window tiling by dragging (macOS 15+, owner request 2026-10-22): during a titlebar drag (the plugin's own
   move, FR6/FR8) the pointer within `kEdge` (4 px) of a FREE left or right edge of an output tiles the window into that
   half of the output's free area (`logicalBoxMinusReserved`: the menu bar and the Dock left out); also within
@@ -839,7 +830,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
 | FR1 | Code review of `PLUGIN_INIT`; scripted mismatch test (C2) | L0 / L1 | match path verified (log); mismatch path NOT VERIFIED |
 | FR2 | nested: open foot → screenshot | L1 | verified (floating); tiled/full-screen hiding NOT VERIFIED |
 | FR3 | unit `ContentCornerPatch.*`; nested `tests/compositor/chrome.sh` (junction count, 4x corner crops) | L0 / L1 | 2026-10-22, Hyprland 0.56.2: pixels of the cut top corners that differ from the content 0 / 0 for foot (radius 12) and Settings (radius 26); before the content-texture corners 21 and 98 per corner (`.dev/chrome/run-20261022-101750` vs `run-20261022-133902`) |
-| FR4 | unit `TitlebarLayout.*`, `Theme.*`; nested `tests/compositor/chrome.sh` (lights, bar, corners measured on GF-REF captures) | L0 / L1 | verified; F2a geometry (32-px bar, 14-px lights, 23-px pitch, first centre (16, 16); radius 26 for org.grassfield.* (global decoration.rounding), 12 otherwise (rule gf-third-party-rounding)) 2026-10-22, Hyprland 0.56.2: `chrome.sh` PASS (lights within 0.05 px of their centres, 13.9 px across; 32 rows; getprop rounding 12 / 26; corner insets 4 px (radius 12) and 8 px (radius 26), the titlebar's top corners with them; C2 without the plugin: the same radii) |
+| FR4 | unit `TitlebarLayout.*`, `ButtonGroup.*`, `CapsuleLook.*`, `HorizonLine.*`, `AccentColors.*`, `Theme.*`, `ClientChromeTokens.*`; nested `tests/compositor/chrome.sh` (pending rewrite for the capsule, ADR-0068 lot 2) | L0 / L1 | lot 2 (2026-12-02, Omarchy stable image, Hyprland 0.56.2 headers): the capsule's unit tests pass; nested: NOT VERIFIED (no Hyprland session in the integrator's container). Before lot 2, for the retired lights: F2a geometry (32-px bar, 14-px lights, 23-px pitch, first centre (16, 16); radius 26 for org.grassfield.* (global decoration.rounding), 12 otherwise (rule gf-third-party-rounding)) 2026-10-22, Hyprland 0.56.2: `chrome.sh` PASS (lights within 0.05 px of their centres, 13.9 px across; 32 rows; getprop rounding 12 / 26; corner insets 4 px (radius 12) and 8 px (radius 26), the titlebar's top corners with them; C2 without the plugin: the same radii) |
 | FR4b | unit `ButtonGroup.*`, `GlyphSize.*`, `GlyphMask.*`; nested `tests/compositor/chrome.sh` | L0 / L1 | 2026-10-22: glyphs on all three lights with the pointer between two lights (active window, inactive window, Settings), none with the pointer away |
 | FR4c | unit `LightColor.*`; nested `tests/compositor/chrome.sh` | L0 / L1 | 2026-10-22: inactive foot 148 grey px per light and no glyph; coloured with glyphs while the pointer is on its lights; the active windows coloured |
 | FR5 | unit `TitlebarLayout.Title*`; screenshot with long and short titles | L0 / L1 | verified |
@@ -882,7 +873,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | FR39-FR40 | unit `CursorRefresh.*` (12); nested `tests/compositor/cursor_refresh.sh check` / `baseline` / `stress` | L0 / L1 | 2026-10-19, plugin 0.7.0-cursor, Hyprland v0.56.2 (efb50993), theme grassfield-cursors: `check` **PASS** 3 runs (`.dev/cursor-refresh/run-20261019-153210-check` final): a still arrow over the desktop 15×21 → 29×41 → 57×82 → 15×21 px (heights ×1.95 / ×3.9, back to the identical first image, 0 px differ), a still I-beam over foot 10×20 → 20×40 → 38×78 → 10×20, w/h kept (arrow 0.71, I-beam 0.50), `cursorpos` unchanged, image anchored at the hotspot; foot's hide-when-typing pointer stays hidden after a size change and a refresh (plugin outcome `client-surface`), shown again by a motion at the size applied meanwhile; 30 calls at 10/s + a 1000-call flood: 2 runs for the flood, `1/10/100 request(s) folded` logged, same image; unload: features `[]`, the still pointer keeps 24 px; load: grows again. `baseline` on `nested-up.sh --no-plugin` **PASS**: `hyprctl grassfield` "unknown request", 0 `[grassfield]` log lines, shell "ready degraded", every size sent (`pointer /setcursor grassfield-cursors N`), no script error, the still pointer keeps 24 px at 48/96, also after desktop → Dock → desktop, and shows 96 after an I-beam round trip. `stress 880` next to `soak.sh 900`: 7499 calls, 250 size changes, 0 failed (see C1) |
 | FR41-FR43 | unit `OverviewFocus*` (request validation, gate, target plan, fallback Desktop, front window order, presses, user focus, events, capability: 11), `DeferredFocus*` (3; the Stages cases run through the aliases); nested `tests/compositor/overview_focus.sh check` / `baseline` / `stress`; `stages.sh`, `overview.sh`, `desktop_focus.sh`, `minimize.sh`, `soak.sh` (C1) | L0 / L1 | 2026-10-19, plugin 0.8.0-ovfocus, Hyprland v0.56.2 (efb50993): `check` **66/66 PASS** on the headless pair GF-REF + GF-REF2, WAYLAND-1 disabled (`.dev/overview-focus/run-20261019-194052-check`, final build; `run-20261019-192909-check`): letters reach exactly the target for the window active at open (three release orders), a window on the other output (chromes mapped or unmapping), the current Desktop, a Desktop on the other output, another Desktop, a closed and a minimized target (fallback), a press beside the remaining chrome, a polkit-like dialog during the close (its field gets the letters, `timeout`; a short one: the target after it), the lock (`refused`, nothing typed, no window focused); invalid payloads, a 300-request flood (one outcome), unload while waiting (`unavailable`, reload advertises the feature). `baseline` (the verb a no-op): old build 0.7.1-stages and `--no-plugin` both **32/44**, safety PASS (`run-20261019-201004-baseline`, `run-20261019-200901-baseline`): the targets on the other output, another Desktop and the press get nothing, keys lost after a closed or minimized target. Regressions on the same builds: `stages.sh` **66/66** (pair, `.dev/stages/run-20261019-193039-check`; final build with GF-REF + WAYLAND-1, `run-20261019-200634-check`), `overview.sh` 32/32, `desktop_focus.sh` 26/26, `minimize.sh` PASS |
 | FR17 | nested `minimize.sh` step 4; code review; unload path | L1 | 2026-10-17: a window killed 100 ms into its minimize animation and another killed 100 ms into its restore animation: both gone, the other window unaffected, nested Hyprland alive, no core dump of its PID. Monitor removal and runtime plugin unload mid-animation: NOT VERIFIED (no hotplug in nested; no `scripts/nestctl` for `plugin unload`); shutdown with the plugin loaded: see FR12. Lock screen: code inspection only (RENDER_POST_WINDOWS is not emitted while locked, Hyprland 0.56.2 `renderAllClientsForWorkspace`). Runtime unload mid-animation: verified 2026-10-20 by `tests/compositor/genie.sh` step 5 (FR44-FR46 row) |
-| FR44-FR46 | unit `GenieEdge.*`, `GenieGeometry.*` (exact window at 0, exact target at 1, inside the bounds, monotonic, rows never cross, genie not scale midway, only toward the Dock), `GenieMesh.*`, `GenieTiming.*`, `MinimizeEffect.*`; QML `tst_minimized` `configCallMinimizeEffect`; nested `tests/compositor/genie.sh` (shape of captures, timing, unload / load mid-animation), `genie.sh c2` (C2) | L0 / L1 | 2026-10-20, plugin 0.9.0-genie, Hyprland v0.56.2 (efb50993), headless GF-REF 1920x1080@60 on i915, host load 9-18 (other agents' sessions): unit 248/248; `genie.sh` **PASS** (`.dev/genie/run-20261020-163707`): genie minimize 4 of 5 slow-motion captures classified genie (funnel, top 4-7x wider than the neck), restore 4 of 5; scale 0 genie (3 + 5 rectangles); Reduce Motion: every footprint at the window's own box, move -> event 101 / 102 ms; unload 1 s into a slow genie minimize: Hyprland alive, window on `special:minimized`; reload advertises `minimize-effect`; unload 1 s into a slow genie restore: window fully shown at its place; no core dump, 0 exceptions. Timing at normal speed, no capture: genie 10 animations / 310 frames, frame interval mean 16.9 ms, worst 20.2 ms (0 frames over 25 ms), Genie draw CPU 0.35-5.0 ms; scale 6 / 114 frames worst 18.9 ms; fade 6 / 42 worst 19.8 ms. Captures (grim screencopy) stalled the nested compositor for 0.4-3.8 s per capture burst with every effect, hence slow motion for the captures. Two multi-second frames without captures were seen in genie rounds (3.0 s in `run-20261020-162322`, 1 of 10; 2.2 s in `.dev/minimize/run-20261020-171057`, 1 of 20) under that load; cause not isolated. `genie.sh c2 993 1032` **PASS** (`.dev/genie/run-20261020-172150`, `nested-up.sh --no-plugin`): `hyprctl grassfield` "unknown request", shell degraded, SUPER+M parks the window, the Dock tile restores it. `minimize.sh 20`: FAIL twice under load (`run-20261020-171057`: 3 events late beyond 3 s, the shell answering minimize-requests 1.4-1.5 s late; `run-20261020-172302`: the nested shell vanished without a core dump or a log line between 17:24:09 and 17:24:12, next to an i915 GPU hang of another nested Hyprland reported at 17:24:16 ("Resetting rcs0 for preemption time out"), with 6 fence timeouts on this instance); a third and fourth run on 2026-10-20 (Genie and Scale) also failed on late events, and the nested shell vanished once more with Genie. 2026-10-22, after merging main 072824f (minimize.sh rounds wait on the event socket, `MZ_ROUND_MS` 10 s, c7969ff; the shell's hello retries, ff5f888), host load ~7, 0 fence timeouts in the previous 20 min: `tests/compositor/minimize.sh` (20 rounds, Genie default) **PASS** (`.dev/minimize/run-20261022-081719`: 0 missing events, 22 minimized / 21 restored / 23 minimize-request, the shell alive to the end); `genie.sh` **PASS** (`.dev/genie/run-20261022-081918`: genie 4 of 5 captures, restore 4 of 5, scale 0 genie, fade in place, unload / load mid-animation; normal speed: genie 10 animations / 310 frames, interval mean 16.7 ms, worst 17.8 ms, 0 over 25 ms, frame CPU mean 2.23 ms, worst 5.73 ms, Genie draw worst 0.46 ms; scale 6 / 114 frames worst 17.3 ms; fade 6 / 42 worst 16.8 ms); `genie.sh c2 1019 1032` **PASS** (`.dev/genie/run-20261022-082227`). The 500 ms Genie needs no timing change in minimize.sh: its mid-animation click comes 0.12 s after the move, inside both effects. `soak.sh 300`: not run |
+| FR44-FR46 | lot 2 (2026-12-02): unit `FoldTest.*` (the fold's frames, timing, restore on the enter curve, takeover, the effect allowlist); nested: NOT VERIFIED (`minimize.sh`; the C2 fallback moved to `minimize_fallback.sh`). The record that follows is of the retired Genie: unit `GenieEdge.*`, `GenieGeometry.*` (exact window at 0, exact target at 1, inside the bounds, monotonic, rows never cross, genie not scale midway, only toward the Dock), `GenieMesh.*`, `GenieTiming.*`, `MinimizeEffect.*`; QML `tst_minimized` `configCallMinimizeEffect`; nested `tests/compositor/genie.sh` (shape of captures, timing, unload / load mid-animation), `genie.sh c2` (C2) | L0 / L1 | 2026-10-20, plugin 0.9.0-genie, Hyprland v0.56.2 (efb50993), headless GF-REF 1920x1080@60 on i915, host load 9-18 (other agents' sessions): unit 248/248; `genie.sh` **PASS** (`.dev/genie/run-20261020-163707`): genie minimize 4 of 5 slow-motion captures classified genie (funnel, top 4-7x wider than the neck), restore 4 of 5; scale 0 genie (3 + 5 rectangles); Reduce Motion: every footprint at the window's own box, move -> event 101 / 102 ms; unload 1 s into a slow genie minimize: Hyprland alive, window on `special:minimized`; reload advertises `minimize-effect`; unload 1 s into a slow genie restore: window fully shown at its place; no core dump, 0 exceptions. Timing at normal speed, no capture: genie 10 animations / 310 frames, frame interval mean 16.9 ms, worst 20.2 ms (0 frames over 25 ms), Genie draw CPU 0.35-5.0 ms; scale 6 / 114 frames worst 18.9 ms; fade 6 / 42 worst 19.8 ms. Captures (grim screencopy) stalled the nested compositor for 0.4-3.8 s per capture burst with every effect, hence slow motion for the captures. Two multi-second frames without captures were seen in genie rounds (3.0 s in `run-20261020-162322`, 1 of 10; 2.2 s in `.dev/minimize/run-20261020-171057`, 1 of 20) under that load; cause not isolated. `genie.sh c2 993 1032` **PASS** (`.dev/genie/run-20261020-172150`, `nested-up.sh --no-plugin`): `hyprctl grassfield` "unknown request", shell degraded, SUPER+M parks the window, the Dock tile restores it. `minimize.sh 20`: FAIL twice under load (`run-20261020-171057`: 3 events late beyond 3 s, the shell answering minimize-requests 1.4-1.5 s late; `run-20261020-172302`: the nested shell vanished without a core dump or a log line between 17:24:09 and 17:24:12, next to an i915 GPU hang of another nested Hyprland reported at 17:24:16 ("Resetting rcs0 for preemption time out"), with 6 fence timeouts on this instance); a third and fourth run on 2026-10-20 (Genie and Scale) also failed on late events, and the nested shell vanished once more with Genie. 2026-10-22, after merging main 072824f (minimize.sh rounds wait on the event socket, `MZ_ROUND_MS` 10 s, c7969ff; the shell's hello retries, ff5f888), host load ~7, 0 fence timeouts in the previous 20 min: `tests/compositor/minimize.sh` (20 rounds, Genie default) **PASS** (`.dev/minimize/run-20261022-081719`: 0 missing events, 22 minimized / 21 restored / 23 minimize-request, the shell alive to the end); `genie.sh` **PASS** (`.dev/genie/run-20261022-081918`: genie 4 of 5 captures, restore 4 of 5, scale 0 genie, fade in place, unload / load mid-animation; normal speed: genie 10 animations / 310 frames, interval mean 16.7 ms, worst 17.8 ms, 0 over 25 ms, frame CPU mean 2.23 ms, worst 5.73 ms, Genie draw worst 0.46 ms; scale 6 / 114 frames worst 17.3 ms; fade 6 / 42 worst 16.8 ms); `genie.sh c2 1019 1032` **PASS** (`.dev/genie/run-20261022-082227`). The 500 ms Genie needs no timing change in minimize.sh: its mid-animation click comes 0.12 s after the move, inside both effects. `soak.sh 300`: not run |
 | FR47-FR50, tiling.md TL16-TL21 (step 2) | unit `TilingAltDrag.*`, `TilingDwell.*`, `TilingSides.*`, `TilingExtend.*`, `TilingRecord.AnEdgePlacementIsItsOwnPlacement`, `TilingJson.*` (the `sides` field); mutation run over `core/Tiling.cpp` (87 mutations, all killed); nested `tiling.sh` step-2 cases (Hyprland's move of a client-chrome window and Super+drag tile at the release with the preview; a tiled window dragged away by Hyprland's move takes back its size from before under the pointer; Alt-drag in the middle of the screen; the preview delay; a release under the menu bar that tiles is not moved by the top clamp; double-click on a side, Alt-double-click on a corner; unload in the middle of a drag) | L0 / L1 | step 2 branch: unit core suite 430/430 in the cloud container (g++ 13, gtest 1.15.2), clang-tidy 18 clean on core/Tiling.cpp and TilingTest.cpp; the plugin glue is not compiled there (no Hyprland headers); nested cases written, not run |
 | FR47-FR50, tiling.md TL1-TL15 (step 1) | unit `TilingGrid.*`, `TilingFit.*`, `TilingNeighbour.*`, `TilingCenter.*`, `TilingCatalogue.*`, `TilingRecord.*`, `TilingArrange.*`, `TilingJson.*`, `Protocol.TilingArrangeComesWithWindowTiling`; mutation run over `core/Tiling.cpp` (51 mutations, all killed), `TilingOutputs.*`; nested `tiling.sh` step-1 cases (state reply, a window dropped on the other output on its Desktop, arrange, invalid, margins, full screen, minimize, zone taken, locked through the foreign locker fixture; gate C1: a window that unmaps alive during the plugin's titlebar drag, `tests/tools/xdgact` on SIGUSR2, focused or not, moving or still, with the plugin's guarded line; `tiling.sh --c1 --plugin PATH` for the A/B against an older build) | L0 / L1 | step 1 branch: unit core suite 421/421 in the cloud container (g++ 13, gtest 1.15.2), clang-tidy 18 clean on core/Tiling.cpp and TilingTest.cpp; opus review of 3831dc0 FAIL fixed, integrator review of 5eeb88e PASS on content (tidy 62 files 0 findings, 418/418 under ASan/UBSan); nested pass of 426a676: `tiling.sh` 13/30 (arrange refused after the plugin's cross-output drag; the test read the free area before the shell reserved it), `stages.sh` 71/71; both fixed on the branch, nested re-run by the integrator |
 | FR47-FR50 | unit `TilingDrag.*`, `TilingPlace.*`, `TilingNames.*` (7); QML `tst_appmenumodel` `test_windowMenuTilingItems`, `settings_apply` (tiling keys); nested `tests/compositor/tiling.sh` | L0 / L1 | 2026-10-22, plugin 0.11.0-tiling (integrator): unit 280/280; `tiling.sh` **10/10 PASS** on GF-REF (left edge shared with WAYLAND-1, right edge free): right edge -> 948x926 at 2404,64, drag-out -> 800x500 back, top of the right edge -> 948x443 quarter, shared left edge -> no tiling, menu bar -> 1904x926 at 1448,64, IPC `left` then `previous`, `tilingEdges false` -> no tiling; preview captures viewed (right half, fill); Window > Move & Resize capture viewed. Not run: C2 without the plugin, soak, R13 |
@@ -912,7 +903,8 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | shell → plugin | Lua function `hl.plugin.grassfield.hello()` via `Hyprland.dispatch("hl.plugin.grassfield.hello()")` | re-posts capabilities |
 | shell → plugin | `hl.plugin.grassfield.minimize("0x<hex>", x, y, w, h)` / `restore(...)` (Dock tile, layout px, integers) | FR14 / FR15 |
 | shell → plugin | `hl.plugin.grassfield.config("titlebarDoubleClick", "zoom"\|"minimize"\|"fill"\|"none")` | FR16 |
-| shell → plugin | `hl.plugin.grassfield.config("minimizeEffect", "funnel"\|"shrink"\|"fade")` (only with feature `minimize-effect`) | FR45 |
+| shell → plugin | `hl.plugin.grassfield.config("minimizeEffect", "fold"\|"shrink"\|"fade")` (only with feature `minimize-effect`) | FR45 |
+| shell → plugin | `hl.plugin.grassfield.config("controlsSide", "left"\|"right")`, `config("accentColors", "#rrggbb,#rrggbb,#rrggbb")` (only with feature `capsule`) | FR4, FR4b, FR4c |
 | plugin → shell | socket2 event `grassfield` (appmenu registration of a mapped window changed, window mapped with one, window focused, re-emit) | `{"v":"gfc/1","type":"appmenu","address":"<hex>","service":"<bus name>","path":"<object path>","pid":N}`; `"service":"","path":""` = no `set_address` menu, with the window's Wayland client pid (0: X11/XWayland or a clear) (FR20–FR22) |
 | plugin → shell | socket2 event `grassfield` (the seat's keyboard focus entered a mapped window; feature `keyboard-focus`) | `{"v":"gfc/1","type":"keyboard-focus","address":"<hex>"}` (FR20) |
 | shell → plugin | `hl.plugin.grassfield.appmenu("0x<hex>")` | re-posts that window's appmenu event (FR22) |
@@ -1304,18 +1296,10 @@ Chosen in Hyprland 0.56.2 after reading its headers and the v0.56.2 sources of `
   planes, but Hyprland would then hold objects whose vtable lives in the plugin: unloading safely needs
   `clear()` (drops Hyprland's own fadeouts) or relying on `cleanupForMonitor`; the plugin-owned pass element
   keeps every pointer on the plugin side.
-- **Genie (Track B3): a custom pass element with its own GLES 3 draw.** Hyprland 0.56.2's `IPassElement` has
-  `ePassElementType::EK_CUSTOM` and a virtual `draw()`; the element renderer's `drawCustom` calls it while it renders
-  the pass, in order (measured in nested: the element's draw runs every frame of the animation and lands between the
-  windows and the top layers, like the Scale `CTexPassElement`). `draw()` uploads this frame's mesh (positions as
-  fractions of the element's pixel box, mapped to clip space by `IHyprRenderer::projectBoxToTarget`, the same box
-  projection Hyprland gives its textured quads; texture coordinates into the snapshot, sampled top-down) and issues one
-  `glDrawElements` per damage rectangle, scissored with `CHyprOpenGLImpl::scissor`. The mesh is computed in `core/`
-  at each tick (render.preChecks) in layout coordinates and converted per monitor at `RENDER_POST_WINDOWS`; damage is
-  the mesh's box. Rejected: slicing the snapshot into hundreds of `CTexPassElement` strips (one textured rectangle per
-  row band: staircase edges, hundreds of draws per frame); a window transformer (`IWindowTransformer`) (it needs the
-  window rendered every frame, the window is already on `special:minimized`); drawing at `RENDER_LAST_MOMENT` (above
-  the menu bar and the Dock, and outside the pass's damage tracking).
+- **The fold (ADR-0068 lot 2, R-4.3.1): drawn as the shrink is, one `CTexPassElement` per frame.** Each tick computes
+  the frame in `core/` (`foldFrameAt`: the band, then the travel and its fade) and the glue draws the snapshot into that box
+  through the same textured element as the Scale effect. No custom pass element, no GLES program of its own (the Genie's
+  `IPassElement` draw, its mesh and its shader were removed with it; `libGLESv2` is no longer linked).
 
 Crash safety: arguments are copied out of Lua with non-raising calls before any C++ work (Lua errors
 longjmp); every hook runs in `gf::guarded`; windows are looked up by comparing addresses, held as weak
@@ -1414,11 +1398,8 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
   `Desktop::focusState()->monitor()`, `CWindow::{alpha(WINDOW_ALPHA_MOVE_TO_WORKSPACE |
   WINDOW_ALPHA_MOVE_FROM_WORKSPACE), getWindowMainSurfaceBox, getWindowExtentsUnified, geometricBox(GOAL),
   positionAnimation, sizeAnimation}`, `CEventLoopTimer` with `g_pEventLoopManager->{addTimer, removeTimer}`,
-  `Time::steadyNow`. Genie (FR44-FR46): `IPassElement` (`EK_CUSTOM`, `draw()`, `boundingBox`, `opaqueRegion`),
-  `IHyprRenderer::{projectBoxToTarget, disableScissor, m_renderData.damage, addPassElement}`,
-  `Render::GL::g_pHyprOpenGL->{blend, scissor(const pixman_box32*), makeEGLCurrent}`, `ITexture::{m_texID, bind, unbind,
-  setTexParameter}`, `g_pInputManager->getModsFromAllKBs()` with `HL_MODIFIER_SHIFT`, `render.stage` `RENDER_POST`; GLES 3
-  (`libGLESv2`, already loaded by Hyprland) for the program, buffers and vertex array. Behavior read from the v0.56.2 sources (data, see "Minimize (M2): mechanism").
+  `Time::steadyNow`. The fold (FR44-FR45) draws through the Scale effect's `CTexPassElement`;
+  `g_pInputManager->getModsFromAllKBs()` with `HL_MODIFIER_SHIFT`, `render.stage` `RENDER_POST`. Behavior read from the v0.56.2 sources (data, see "Minimize (M2): mechanism").
   Desktop focus (FR30-FR32) and the overview R13 fixes, read from the 0.56.2 headers: `g_pSeatManager->{m_state.keyboardFocus,
   m_state.pointerFocus, m_seatGrab->m_keyboard}`, `CWLSurfaceResource::m_role` with `SURFACE_ROLE_SUBSURFACE` /
   `CSubsurfaceRole::m_subsurface` / `CWLSubsurfaceResource::m_parent`, `Desktop::View::CWLSurface::fromResource()->view()`,
@@ -1605,10 +1586,10 @@ pass 31458f5 (recents, dividers) had made the computed tile drift), `tests/compo
 `tests/compositor/overview.sh [check | perf [seconds]]` (FR25-FR29; fixture `tests/compositor/overview-fixture`),
 `tests/compositor/desktop_focus.sh [check | baseline | race | stale]` (FR30-FR32; fixture `tests/compositor/desktop-focus-fixture`),
 `tests/compositor/stages.sh [check | perf [seconds]]` (FR33-FR37; fixture `tests/compositor/stages-fixture`),
-`tests/compositor/genie.sh [timing N | c2 [X Y]]` (FR44-FR46: effects, shape of slow-motion captures classified by
-`tests/compositor/genie_shape.py`, frame timing verdict with every stall and the host load shown, unload / load mid-animation,
-the funnel shader failure through the dev fault injection; `c2`: the fallback without the plugin).
-Unit tests `Genie*` and `MinimizeEffect.*` cover the funnel geometry, mesh, timing, the effect allowlist and the dev-only fault key.
+`tests/compositor/minimize.sh` (the minimize and restore through the Dock, Shift slow motion) and
+`tests/compositor/minimize_fallback.sh [X Y]` (gate C2: the shell's fallback without the plugin, run by `abi_mismatch.sh`).
+Unit tests `Fold*` and `MinimizeEffect.*` cover the fold's band, frames, timing, restore on the enter curve, takeovers and
+the effect allowlist ("fold", "shrink", "fade"; the retired "funnel" reads as "fold").
 Unit tests also cover the desktop focus policy (`DesktopFocus*`: decision table, layer classification, pending grant,
 press target source), Stages (`Stages*`: model, request validation, thumbnail geometry, events, flag) and the cursor
 refresh (`CursorRefresh.*`: verb and feature names as the shell sends them, advertised list, decision table, log names,
@@ -2075,9 +2056,9 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   keeps its opening animation.
 - VRR and scanout (decision recorded in `looknfeel.lua`): `misc.vrr = 2` (full-screen windows only), `render.direct_scanout =
   2` (full-screen surfaces with content-type game), tearing off. Owner check on a VRR display.
-- The Genie minimize draws untransformed pixels: on an output whose colour path is not plain sRGB (HDR, wide gamut, an
-  SDR-brightness transform; `needsCM`) the Scale effect is used (`gf::genie::usableOn`). Its GL error checks run on the first
-  32 draws of a load and one in 60 after them, and the mesh is normalised once per element (CIO-13).
+- The fold and the shrink draw the snapshot through Hyprland's own textured element, so an output whose colour path is not
+  plain sRGB (HDR, wide gamut) gets Hyprland's colour management for them (the Genie's untransformed draw and its Scale
+  fallback on such outputs went with the Genie, ADR-0068 lot 2). Not verified on an HDR output.
 
 ## Session window behaviour (Lua config, not the plugin)
 

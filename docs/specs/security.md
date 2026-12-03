@@ -6,6 +6,7 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 - Lock screen: the wallpaper, sharp (ADR-0040 IQ-W4 A; ASSUMPTION from memory), large clock and date at the top center, user avatar (circle) and name near
   the bottom center, a rounded password field with a return arrow; wrong password → the field shakes.
   "Cancel"/"Switch user" are not shown for a single user.
+  Grassfield's look since ADR-0068 lot 6 (Highland Mist, the clock in Fraunces): "The lock screen's look" below.
 - Authorization dialog: a compact sheet raised above the centre (`panel.dialogRaise`, fading in; its width, radius and title
   stay distinct from the secret sheets, R12 / ADR-0035 9-18) with a lock icon, "<App> wants to make changes.", the
   user name field prefilled, password field, Cancel / Allow (default) buttons.
@@ -241,7 +242,7 @@ does not check its gate.
 | dock | keyboard, toggleAutohide | action | CTRL+F3, SUPER+ALT+D |
 | dock | reopen | action | a running single-instance app launched again while its window is off screen: Activity Monitor (`qs ipc -p <shell> call dock reopen org.grassfield.Activity`, apps/runmode.h shellIpcArgs; ADR-0038 AD34), Settings (`... dock reopen org.grassfield.Settings`, apps/settings/src/settingsinstance.h; ADR-0040 step 1b) and Grassfield Store (`... dock reopen org.grassfield.Store`, apps/store/src/storeinstance.h; ADR-0037 SD35). Brings that app's windows forward as a click on its tile does (a minimized one back, `Launch.activationPlan`); launches, closes and reads nothing; an id with no window in the Dock does nothing; refused while locked |
 | dock | hover, unhover, reveal, menu | dev | UI automation for tests |
-| dock | pinned, dragstate, forceinterrupt, forcehold, noactivate, holdmenu, popup, tiles, hidestate, screen, targetrect, autohide, size, position, sizenow, fitsize, magnify, click, centre, iconrect, stack, addfolder, iconsurface | fixtures | visual tests; `click` launches an app; `iconrect` reads the drawn icon rectangle; `noactivate` makes a Dock activation do nothing (click tests); `addfolder` changes `dock.folders`; `iconsurface` reads the luminance the Dock icons follow (read-only) |
+| dock | pinned, dragstate, forceinterrupt, forcehold, noactivate, holdmenu, popup, tiles, hidestate, screen, targetrect, autohide, size, position, sizenow, fitsize, form, click, centre, iconrect, stack, addfolder, iconsurface | fixtures | visual tests; `click` launches an app; `iconrect` reads the drawn icon rectangle; `noactivate` makes a Dock activation do nothing (click tests); `addfolder` changes `dock.folders`; `iconsurface` reads the luminance the Dock icons follow (read-only) |
 | dockstack | state, depth, enter, back | fixtures | visual tests of the open folder stack (it lists a folder's file names) |
 | osd | display, hide, layout, state | dev | OSD spoofing (`layout` feeds a keyboard layout event) |
 | volume | up, down, mute | action | volume keys |
@@ -251,8 +252,8 @@ does not check its gate.
 | session | cover, lift | action | `packaging/bin/grassfield-session-end` once every window has gone (ADR-0040 ID-10): `cover` brings up the exit cover, one opaque fade to the ground over every output (it answers the fade's length and lifts itself after `session.exitCoverHoldMs`), `lift` takes it down when the session could not be ended. Neither ends the session; another process of the user can hide the desktop for that long at most |
 | session | state | dev | the exit cover's nested check (`shown` or `hidden`) |
 | security | state, heartbeat | action | the security process's own target (`shell/security.qml`, ADR-0041 step 1, a second `qs` instance at `/usr/share/grassfield/shell/security.qml`): what it hosts (`starting` at S1, `lock idle` since S2, `lock idle polkit secrets` since S3 once the sheets are made) and the lock's public state with the publisher's sequence number (`locked 42`); read by `packaging/bin/grassfield-security-status` and the measurements; never private state, nothing locks or unlocks |
-| stages | activate, newStage | action | SUPER+ALT+1..4 (the n-th recent stage forward), SUPER+ALT+S (focused window to a stage of its own); they do nothing while Stages is off |
-| stages | status, enable | dev | `tests/visual/scenarios/stages.sh`; `enable` changes the persisted setting |
+| stages | activate, newStage, keyboard | action | Plateaus (the UI name of Stages, cahier des charges R-4.8.2; the target keeps its name): SUPER+ALT+1..4 (the group of the n-th tier forward), SUPER+ALT+S (focused window to a group of its own), SUPER+ALT+P (`keyboard`: the plateaus of the focused output take the keyboard, Exclusive, until Escape, a group brought forward or the lock; refused over the lock, GF-116); they do nothing while Plateaus is off |
+| stages | status, enable | dev | `tests/visual/scenarios/plateaus.sh`; `enable` changes the persisted setting |
 | bartone | status | dev | visual tests |
 | wallpaper | loadDelay, fadeLength, progress, onlineClock, onlineStatus, videoIdle, videoBattery, videoStatus, set, status, phase | dev | wallpaper tests (`set` also needs the fixtures to show; `phase` shows a phase of the day, ADR-0040 IQ-W1 C) |
 | visual | glyphs | dev | contrast run |
@@ -434,8 +435,8 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   and does not start the fail-safe.
 - Sleep inhibitor and `PrepareForSleep` watcher (`SleepInhibitor.qml`): never given up. An exit within 2 s of the start
   counts as a failure; after 5 in a row the module is "degraded": the user gets a notice in Notifications ("The screen
-  may not lock before sleep", with the lock shortcut; Do Not Disturb silences its banner, the entry stays in the
-  Notification Center), the journal says why, and the child is retried every 60 s instead of every 5 s. A run of 2 s
+  may not lock before sleep", with the lock shortcut; Quiet silences its banner, the entry stays in the
+  Feed), the journal says why, and the child is retried every 60 s instead of every 5 s. A run of 2 s
   resets the count and withdraws the notice. Whether a run lasted 2 s is timed by a Timer (`inhibitorHealthy`,
   `watcherHealthy`: a monotonic clock), never by `Date.now()` (review of 2dfd992: a wall-clock step forward made an early
   exit look long and hid the failure); a child that never started counts as a failure. A run counts only with progress
@@ -1785,8 +1786,8 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
   lock is the frame the lock comes to rest on. Nothing waits for it: the release stays the controller's timer, the view
   emits no new signal and calls nothing; a lock request during the fade stops the slow-down and lets them move on from
   there. Not on the lock path (`tst_lockbackdrop.qml`: `lock()`, `engage()`, `release()`, `restore()` read none of it).
-- **Scrim** (IQ-W4 A): see "Lock screen contrast" above; A2 holds per band by the same argument as before: every text line
-  lies on `lock.dimOpacity`.
+- **Mist** (ADR-0068 lot 6, over IQ-W4 A's bands): see "The lock screen's look" below and "Lock screen contrast"; A2 holds per
+  band by the same argument as before: every text line lies on the near plane (`lock.mistBandAlpha`).
 - Tests: `tst_wallpaper.qml` (`lockBackdropOf`, `withShown`; `motionIn`, `withMotion`, `lockMotionRest`), `tst_lockbackdrop.qml`
   (`test_theCloudsMoveOnTheLockOnly`), `test_contrast_tokens.py` (the model matches the scrim's lines,
   the clear band below the text bands), `lock_surfaces.sh` (the clock's one refresh), `tst_wallpaper.qml`
@@ -1795,6 +1796,69 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
   (`tests/security/lock_monitor_model.sh`, `dev_gate.sh`, `reload_locked.sh`), L1 to L5, a hotplugged output while
   locked, the clock after a real sleep, the A2 lock run over the new backdrops (`tests/visual/contrast.sh --surfaces lock`).
 
+
+## The lock screen's look (ADR-0068 lot 6; cahier des charges § 6.8, § 5.2, R-4.4.1, R-5.3.2; docs/design-system.md sections 4, 5, 12.16)
+Display only, like the backdrop above: nothing here can lock, unlock, delay engaging the lock, take a key or show anything
+more before authentication (no notification, window, media or account data beyond the name and picture of SEC5). Every change
+goes through the security review (R12), visual ones included.
+- **Highland Mist of the lock class.** `LockView` draws the Mist itself over the sharp backdrop: the compositor draws nothing
+  behind a session lock (no blur region can be asked for), so it is the Mist without blur, tint and grain kept (the Reduced
+  profile of cahier § 5.2, as the app sidebars), and the backdrop stays sharp (ADR-0040 IQ-W4 A). The tint is the dark Mist's
+  (the dark palette's `materialTint`, `mist.tintDark`) whatever the appearance: the lock draws the dark palette (ADR-0041 S4,
+  `tests/security/lock_palette.py`), so it uses the lock class's dark density (0.42) and never its light one (0.38). Two
+  reliefs (cahier § 5.2 "Profondeur"): the far plane, the lock class's density at the Mist's level
+  (`Appearance.mistDensity("lock", t, true)`: `mist.classLockDark`, x`mist.levelLightScale` at Light Mist, moved by the
+  transparency slider; the security host, pinned, binds neither the slider nor the level, so the real lock draws at their
+  defaults, or Opaque under Reduce Transparency), over the whole surface; the near plane under the two text bands (the date and clock, the account
+  column; the band edges as before: `lock.scrimFeather` ramps on the far side, bound to the two columns' geometry), that
+  density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 0.97, over the lock's
+  own opaque backdrop: the wallpaper still, the artwork or the ground colour, never the session, `session_lock_xray` off),
+  no grain.
+  Increase Contrast: `mist.contrastBoost` on both (`Appearance.mistRaised`), no grain. The grain (`MistGrain`, the tile and
+  shader `Material` draws, laid in window coordinates: fixed to the screen) over both planes, in the dark Mist's colour and
+  strength, a child of the Mist (it fades with it). No `Material` on the lock (its colours follow the appearance), no
+  effect on the backdrop. The idle dim carried over (ID-8), the fades (IQ-T2) and the field's behaviour are unchanged.
+- **What the security process follows**: Reduce Transparency, Increase Contrast, Text Size and Reduce Motion (bound by
+  `SecurityHost.qml`). Not the transparency slider, the Mist level or the density: the host, pinned by its hash (R12), binds
+  none of `Appearance.transparency`, `mistLevel` or `density`, so the lock (and the sheets) stay at the Mist level and the
+  default transparency unless Reduce Transparency is on. A host change binding them is the security review's (Known
+  limitations).
+- **Clock**: `ClockText` (Grassfield.Ui), the clock role of the heading face (R-5.3.2, R-5.3.5): Fraunces at
+  `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400 with the heading axes (softness 50,
+  wonky off, the optical size following the size). The shipped Fraunces has no tabular figures (ADR-0068, lot 1), so each
+  digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
+  separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
+  `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
+  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` and `lock.clockWeight` are now read by the
+  login greeter alone (`packaging/sddm/theme/Main.qml`, ADR-0042).
+- **Password field**: unchanged behaviour; corner `lock.fieldRadius` 26 (docs/design-system.md 12.16; a capsule on the 32 px
+  field); the return arrow's disc at `lock.submitFillOpacity` 0.22, twice when hovered (was the glass rim's
+  `material.highlightOpacity`, retired with the glass).
+- **Background**: unchanged, the wallpaper the output shows ("The lock's backdrop and data"), whose fallback is the Grassfield
+  artwork the output draws: with a wallpaper of the Grassfield collection (the default) the lock shows it. Open (cahier § 6.8,
+  "fond issu de la collection Grassfield"): whether the lock must show a piece of the collection even when the desktop shows a
+  picture of the user's own; not decided in lot 6.
+- **"Change user"** appears only when the machine has more than one account (cahier § 6.8, docs/design-system.md 12.16). The
+  lock offers no account switch: a machine with one account shows none, as required, and one with several shows none either.
+  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (SDDM's
+  `org.freedesktop.DisplayManager` seat on the system bus is the candidate: NOT VERIFIED), counting the accounts as the greeter
+  does (its `userModel`: SDDM's UID range and shells), its strings (English and French) and an ADR (a new call from the
+  security process). `tests/security/tst_lockmist.qml` makes the absence visible. The SDDM greeter already shows its user
+  choice only with more than one user (ADR-0042).
+- **The security process's other surfaces**: the authorization sheet (`AuthDialog`), the password sheets (`SecretSheet`), the
+  notices that stand where they were ("Request cancelled", "Password sent") and the safe mode alert (`SafeModeCard`) are
+  `Material` of the panel class with the alert elevation (docs/design-system.md 4.3, 7, 12.10), as every sheet and alert of the
+  UI; the safe mode window leaves room for the alert's shadow (`SafeModeCard.shadowMargin`). No surface of the tree draws the
+  former glass any more (a `Material` with no class, `glassClass`, the specular rims, `glass.menu`, `glass.contrastFrost`,
+  `material.highlightOpacity*`; `tests/unit/tst_glassclasses.qml`).
+- Tests: `tests/security/tst_lockmist.qml` (the Mist's expressions and levels, the floor, decoration only, the clock, no
+  account switch, the other surfaces), `tests/security/lock_palette.py` (the dark Mist, its grain and ClockText palette-free;
+  66 mutants), `lock_palette_render.sh` (the real surface draws the same image in both appearances),
+  `tests/unit/tst_clocktext.qml`, `tst_glassclasses.qml`, `tests/visual/test_contrast_tokens.py` (the lock roles on the near
+  plane at both levels and Opaque, `test_lock_mist_band_holds_the_floor`). NOT VERIFIED: the lock in a nested session and on
+  hardware (L1 to L5 are unchanged by a display change but are re-run for the review), the grain's frame cost on the lock
+  (P3), the measured contrast run (`tests/visual/contrast.sh --surfaces lock`, with the grain drawn).
+
 ## Known limitations
 - A display that is on without a mode (Hyprland lists it at 0x0 and draws nothing on it, so it reports only `WORKSPACE`
   in `solitaryBlockedBy`) can delay the sleep-lock fallback's confirmation by about 12 s: the `omarchy-shell` stand-in's
@@ -1802,6 +1866,10 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
   waits out its budget before the sleep, on the first sleep of a login while its unit still runs; the shell's own
   recovery (`shell/platform/Displays.qml` `checkModeless`) gives the display its mode back within seconds to a minute.
 - Successful-unlock tests need the owner's password: the agent only verifies failure paths (L2 owner check).
+- The security process follows Reduce Transparency, Increase Contrast, Text Size and Reduce Motion, but not the transparency
+  slider, the Mist level (Settings has no control for it yet) or the density: `shell/security/host/SecurityHost.qml`, pinned by
+  its hash (R12), binds none of `Appearance.transparency`, `mistLevel` or `density`, so the lock's Mist and the sheets stay at
+  the Mist level and the default transparency (ADR-0068 lot 6). Binding them is a host change for the security review.
 - L3 cannot be verified in nested.
 - VERIFIED 2026-10-17 (nested): polkit agents register per logind session. The nested shell shares the owner's
   session, where omarchy-shell already owns the agent, so registration in nested fails with "An authentication
@@ -2036,7 +2104,7 @@ same directory and the modules move without moving a file), one step at a time u
 | `shell/security/LockController.qml` | Auth controller over an injected PAM backend: one prompt answered, 30 s timeout, secret dropped on every outcome |
 | `shell/security/PasswordField.qml` | Shared password entry (Password echo, sensitive-data hints, plain-text placeholder, return arrow) |
 | `shell/security/lock/Lock.qml` | Singleton: `WlSessionLock`, `PamContext` (password; fingerprint only if its PAM file exists, paced: "Fingerprint pacing"), crash marker, IPC `lock` |
-| `shell/security/lock/LockView.qml` | Lock surface (display only): the output's wallpaper, sharp (the still LockStill decoded, else its colour or `GrassfieldArtwork`), the banded scrim, date and clock, avatar/initials, name, dark frosted field, one hint line (gate A2, see Decisions); backdrop, name and picture taken once (ADR-0040 step 4a) |
+| `shell/security/lock/LockView.qml` | Lock surface (display only): the output's wallpaper, sharp (the still LockStill decoded, else its colour or `GrassfieldArtwork`), Highland Mist of the lock class in two reliefs with its grain (ADR-0068 lot 6), date, the clock in Fraunces (`ClockText`), avatar/initials, name, dark field, one hint line (gate A2, see Decisions; "The lock screen's look"); backdrop, name and picture taken once (ADR-0040 step 4a) |
 | `shell/security.qml`, `shell/security/host/SecurityHost.qml` | The security process's root (ShellRoot, one SecurityHost, the `security` target) and what it hosts: the Translator and the appearance settings the lock follows, Idle (with SleepInhibitor) and the Lock singleton (ADR-0041 S2), the sheets' session (SheetSession's Bindings) and, made at run time, SheetHost (S3) |
 | `shell/security/host/SheetHost.qml`, `shell/security/SheetSession.qml` | The polkit agent, the secret agent and their one queue in the security process (ADR-0041 S3), their icon lookup (the system theme only) and what the UI may know of them (`authorizing`, `securityKeyboard`); what the sheets read of the session (locked, displays off, the saver), written only by the host from the process's own lock and idle |
 | `shell/security/lock/LockPublisher.qml`, `shell/lib/LockState.js` | The lock state the UI reads: one file pushed on every change and with a heartbeat every 2 s; the format, the reader and the UI's fail-closed reading (pure, shared) |
@@ -2115,26 +2183,34 @@ Decisions:
   (`lock lid`, see D-4 above), before logind's `PrepareForSleep`.
 - Idle: `IdleMonitor { respectInhibitors: true }`, dim at T−10 s, lock at T; Quickshell 0.3.1 keeps the timeout an
   `IdleMonitor` was enabled with, so the monitor is re-enabled on every timeout change (verified in nested).
-- Lock screen contrast (gate A2, both appearances, any wallpaper): as on macOS, white text (dark palette, both appearances)
-  with a soft shadow over the wallpaper (sharp since ADR-0040 step 4a) darkened by a shadow-colour scrim (`lock.dimOpacity` 0.6
-  under the date and clock band and under the account column; `lock.scrimClearOpacity` 0.25 between them, where no text
-  lies, the `lock.scrimFeather` ramps on the clear side of each band edge, the edges bound to the two columns' geometry, so
-  every text line lies on 0.6 at every text scale; the whole surface at 0.6 when there is no room), and a dark frosted
-  password field (shadow colour at `lock.fieldFillOpacity` 0.45, `textSecondary` placeholder centred in the field; no focus
-  ring: the field always holds the keyboard on the lock and its blinking caret is the cue, as macOS (UI audit 2026-11-05
-  U23); the SDDM greeter still draws a white ring at `lock.focusRingOpacity`). The scrim alone carries the contrast (the shadow is decoration). Minimum over 9 worst-case
-  wallpaper colours (`tests/visual/test_contrast_tokens.py`, "lock ..." roles): text 5.27, initials 3.41 (large), placeholder
-  8.59, dots and caret 10.75, return arrow 3.12 hovered, the greeter's focus ring 3.51, selected dots 6.31 on the selection band, which is
-  4.46 against the field; rendered at rest by `tests/visual/contrast.sh`
-  (surface `lock`). Display only: no binding of the field's geometry, focus or input depends on these tokens or on an effect
-  (the field has no layer); a missing colour, scrim or shadow token only loses that colour or the shadow. Checked in nested
-  (2026-10-18) with the seven lock display tokens deleted from `Tokens.qml` in a throwaway copy of the tree (in `$TMPDIR`: a copy
-  under the worktree's `.dev/` exceeds the 108-byte Unix socket path limit of `shell-run.sh`): the lock was acquired
-  (`locking -> locked`), the scrim fell back to opaque black (opacity binding failed, default 1), the field fill, focus ring
-  and avatar disc became transparent, the shadow used MultiEffect defaults, and the field showed its placeholder and blinking
-  caret (focused). The palette is read through `Appearance.darkColors` (= `Tokens.colorDark`
-  outside dev) so that the dev-only glyph mask of the contrast run recolours it, and in dev the backdrop draws the contrast run's
-  wallpaper override (`VisualFixtures.wallpaperFile`, always empty outside dev).
+- Lock screen contrast (gate A2, both appearances, every Mist level, any wallpaper; ADR-0068 lot 6, "The lock screen's look"):
+  white text (dark palette, both appearances) with a soft shadow on the near plane of the lock's Highland Mist (the dark Mist
+  tint at `lock.mistBandAlpha` 0.68 over the sharp wallpaper, under the date and clock band and under the account column; the
+  far plane between them, the lock class's density `mist.classLockDark` 0.42, where no text lies; the `lock.scrimFeather`
+  ramps on the far side of each band edge, the edges bound to the two columns' geometry, so every text line lies on the near
+  plane at every text scale; the whole surface on the near plane when there is no room; both Opaque, `mist.levelOpaque` 0.97,
+  under Reduce Transparency, and raised by `mist.contrastBoost` with Increase Contrast), and a dark password field (shadow
+  colour at `lock.fieldFillOpacity` 0.45, `textSecondary` placeholder centred in the field; no focus ring: the field always
+  holds the keyboard on the lock and its blinking caret is the cue (UI audit 2026-11-05 U23)). The Mist alone carries the
+  contrast (the shadow and the grain are decoration). Minimum over 9 worst-case wallpaper colours, at the Mist and Light Mist
+  levels (`tests/visual/test_contrast_tokens.py`, "lock ..." roles): text 5.21, initials 3.38 (large), placeholder 8.56, dots
+  and caret 10.69, return arrow 3.11 hovered (its disc `lock.submitFillOpacity` 0.22, twice when hovered), selected dots 6.04
+  on the selection band, which is 4.23 against the field; Opaque: text 13.88; text where the grain is brightest 4.87
+  (`test_lock_text_holds_under_the_grain`). `lock.mistBandAlpha` is at least the legibility floor of the lock's text over
+  any wallpaper (0.64 on the dark Mist, black to white: `test_lock_mist_band_holds_the_floor`, `tst_lockmist.qml` through
+  `GlassTint.legibleFloor`), with the margin the grain and the other roles need. The SDDM greeter keeps the
+  former shadow-colour scrim (`lock.dimOpacity` 0.6 under its text, `lock.scrimClearOpacity` 0.25 between) and its white ring
+  at `lock.focusRingOpacity` (the "login" roles on the "scrim" backdrop: text 5.28, ring 3.51). Rendered at rest by
+  `tests/visual/contrast.sh` (surface `lock`; not re-run since lot 6). Display only: no binding of the field's geometry, focus
+  or input depends on these tokens or on an effect (the field has no layer); a missing colour, Mist or shadow token only loses
+  that colour, the grain or the shadow. Checked in nested before lot 6 (2026-10-18), with the seven lock display tokens of the
+  scrim then deleted from `Tokens.qml` in a throwaway copy of the tree (in `$TMPDIR`: a copy under the worktree's `.dev/`
+  exceeds the 108-byte Unix socket path limit of `shell-run.sh`): the lock was acquired (`locking -> locked`), the scrim fell
+  back to opaque black (opacity binding failed, default 1), the field fill, focus ring and avatar disc became transparent, the
+  shadow used MultiEffect defaults, and the field showed its placeholder and blinking caret (focused); the same check of the
+  Mist's tokens is NOT VERIFIED (no nested session for lot 6). The palette is read through `Appearance.darkColors`
+  (= `Tokens.colorDark` outside dev) so that the dev-only glyph mask of the contrast run recolours it, and in dev the backdrop
+  draws the contrast run's wallpaper override (`VisualFixtures.wallpaperFile`, always empty outside dev).
 - Password selection (R12 review #3, A2 residual): macOS shows a selection in a password field (the secure field allows
   selecting the bullets; only copy and cut are disabled), drawn in the accent/highlight colour like any text selection, so
   the selection stays visible. `PasswordField` draws it as every other field of the shell does: the accent behind

@@ -2,8 +2,8 @@
 
 // Numbers of the Search answers (pure, unit-tested by tst_searchunits and tst_searchcalc): reading what a person types
 // in the language of the session ("25,5 km en mi", "1 000 + 5") and writing the answer the way the language does
-// (Spotlight: "15,5343 mi", "19 560"). A `locale` is anything with `decimalPoint` and `groupSeparator` (and `name`),
-// which is what Qt.locale() is; without one the answer is plain: "." and no grouping.
+// ("15,5343 mi", "19 560"; docs/specs/search.md, Calculator and conversions). A `locale` is anything with `decimalPoint` and
+// `groupSeparator` (and `name`), which is what Qt.locale() is; without one the answer is plain: "." and no grouping.
 
 function decimalPointOf(locale) {
     return locale && typeof locale.decimalPoint === "string" && locale.decimalPoint !== "" ? locale.decimalPoint : ".";

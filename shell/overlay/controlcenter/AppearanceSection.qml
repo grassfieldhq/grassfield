@@ -47,7 +47,7 @@ Column {
             model: [
                 {id: "light", text: qsTr("Light"), icons: ["sun"]},
                 {id: "dark", text: qsTr("Dark"), icons: ["moon"]},
-                // Auto (macOS): light by day, dark at night; drawn as both glyphs.
+                // Auto: light by day, dark at night (docs/specs/controlcenter.md, CC8); drawn as both glyphs.
                 {id: "auto", text: qsTr("Auto"), icons: ["sun", "moon"]}
             ]
 

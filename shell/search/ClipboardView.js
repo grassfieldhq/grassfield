@@ -114,8 +114,9 @@ function keyAction(key, modifiers, fieldEmpty, fieldHasSelection) {
 var FOUR_SCAN_CODE = 13;
 
 // Whether a key opens the Clipboard view from Search's results view: ⌘4 (Super+4, forwarded as Ctrl+4) in the field. The key
-// is matched by its place as well as by its symbol, as macOS matches ⌘4 on every layout: forwarding.lua sends the physical
-// key, which types an apostrophe on a French AZERTY layout (Qt then reports Key_Apostrophe with scan code 13).
+// is matched by its place as well as by its symbol, so that one key opens the view on every layout (R-7.6: the shortcut follows
+// Super, whatever the layout): forwarding.lua sends the physical key, which types an apostrophe on a French AZERTY layout (Qt
+// then reports Key_Apostrophe with scan code 13).
 function opensView(key, modifiers, scanCode) {
     const mods = Number(modifiers) & (SHIFT | CTRL | ALT | META);
     return (key === KEY.four || Number(scanCode) === FOUR_SCAN_CODE) && (mods === CTRL || mods === META);
@@ -130,8 +131,8 @@ function selectionAfterRemove(count, index) {
     return Math.max(0, Math.min(Number(index), left - 1));
 }
 
-// The row menu (macOS 26.0: Paste, Copy, Delete Item; Grassfield adds Paste as Plain Text for formatted text, and Pin or
-// Unpin). Ids only: SearchPanel.qml names them.
+// The row menu (docs/specs/clipboard.md: Paste, Copy, Delete Item, Paste as Plain Text for formatted text, and Pin or Unpin).
+// Ids only: SearchPanel.qml names them.
 function menuIds(item) {
     if (!item)
         return [];

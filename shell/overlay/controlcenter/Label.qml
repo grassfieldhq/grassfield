@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Body text of the Control Center. Always plain text: strings may come from the network or devices.
+// Body text of Quick Settings. Always plain text: strings may come from the network or devices.
 Text {
     textFormat: Text.PlainText
     elide: Text.ElideRight

@@ -3,7 +3,7 @@ import QtQuick.Templates as T
 import Grassfield.Ui
 
 // Keyboard-reachable control (CC9): Tab follows the grid rows; Up/Down are not handled here, they bubble to the
-// host (ControlCenter), which moves focus to the module above or below; Left/Right move to the control beside
+// host (QuickSettings), which moves focus to the tile above or below; Left/Right move to the control beside
 // this one (or, with handlesArrow, report arrow(direction) and the host of the control decides); Space activates,
 // Return too (or confirmed() when returnActivates is false). Draws the focus ring for keyboard focus only (visualFocus,
 // as the shared controls: never after a click); content is added by the user. A Templates Control for visualFocus: hosts

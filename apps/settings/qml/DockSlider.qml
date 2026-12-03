@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A slider with its title above it and its end labels under it (macOS 27 Size and Magnification). A label sits centred on its
-// place along the track; when a longer language makes it reach into the label before it, it moves right to keep a gap (the
+// A slider with its title above it and its end labels under it (the Dock's Size). A label sits centred on its place along
+// the track; when a longer language makes it reach into the label before it, it moves right to keep a gap (the
 // last one stays against the track's end), and one that cannot fit whole inside the track is left out: two labels never
 // overlap and none leaves the track.
 Item {

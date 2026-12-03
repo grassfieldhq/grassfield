@@ -36,8 +36,8 @@ Singleton {
     readonly property ListModel bannerModel: bannerStore
     readonly property int bannerCount: bannerStore.count
     readonly property bool dnd: Settings.notificationsDnd
-    // No banner: the user's Do Not Disturb, or a recording with capture.recordDnd on (nothing saved: the indicators below follow
-    // `dnd` only, as macOS shows the Focus of the user's own choice).
+    // No banner: the user's Quiet (`dnd`: the settings key notifications.dnd keeps its name, R-4.8.3), or a recording with
+    // capture.recordDnd on (nothing saved: the indicators below follow `dnd` only, the Calm mode the user chose).
     readonly property bool silenced: CaptureFile.silenced(Settings.notificationsDnd, CaptureState.phase, CaptureState.kind, Settings.captureRecordDnd)
     // The global previews default is Settings.notificationsPreviews; each app may override it
     // (Settings.notificationsAppPreviews, NotificationPrefs.js).
@@ -150,7 +150,7 @@ Singleton {
         return NotificationPrefs.bodyShown(policy, sessionLocked);
     }
 
-    // macOS with previews off: the app name as the title and a generic "Notification" line, never the sender's title or
+    // Previews off (ADR-0004): the app name as the title and a generic "Notification" line, never the sender's title or
     // body (a mail subject or a contact name is as private as the text). The history file keeps the real text (0600).
     function summaryFor(summary: string, appName: string): string {
         return NotificationPrefs.display(previewShown(appName), summary, "", appName, qsTr("Notification")).title;
@@ -174,7 +174,7 @@ Singleton {
         return NotificationPrefs.actionsShown(previewShown(appName), actionsJson);
     }
 
-    // The icon tile of a notification: always the app's icon (UI audit 2026-11-05 U27, macOS); a theme icon name the app
+    // The icon tile of a notification: always the app's icon (UI audit 2026-11-05 U27); a theme icon name the app
     // gave as its image stands in when it named no icon of its own (that is an icon, not a picture). "" for none (bell).
     function appIconSource(image: string, appIcon: string): string {
         const own = iconSource("", appIcon);
@@ -297,7 +297,7 @@ Singleton {
         return key;
     }
 
-    // The desktop's Edit Widgets… (macOS model): the Center opens straight on its widget gallery. The Center's column
+    // The desktop's Edit Widgets… (docs/specs/widgets.md): the Feed opens straight on its widget gallery. The Feed's column
     // takes the request (galleryWanted) when it is created, or at once when it is already open.
     property bool galleryWanted: false
 
@@ -585,8 +585,9 @@ Singleton {
     property var shownSig: []
     // App names whose group is expanded ("Show All"); reset when the Center closes.
     property var expandedApps: Object.create(null)
-    // Rows a collapsed group shows: 1, a stack (macOS 27). The focus tests set it to 3 to drive their scenes with several
-    // cards of one collapsed group (the focus invariant does not depend on the count).
+    // Rows a group that is not opened shows in the Feed: 1, its newest card with the line "N more" (docs/design-system.md 12.11).
+    // The focus tests set it to 3 to drive their scenes with several cards of one collapsed group (the focus invariant does not
+    // depend on the count).
     property int groupCollapsed: Tokens.notificationCenterGroupCollapsed
     onGroupCollapsedChanged: syncShown()
     // Same for bannerStore (keys, newest first).

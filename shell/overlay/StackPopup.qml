@@ -1,24 +1,21 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
-import Quickshell
-import Quickshell.Io
 import Grassfield.Ui
 import qs.dock
 import qs.services
 import "../dock/Stacks.js" as Stacks
 
-// A folder stack of the Dock opened (macOS: click on Downloads): the folder's items as a Fan, a Grid or a List, sorted as the
-// stack's options say, and "Open in Files". Payload (Popups.data): path, name, sort, view. Spec: docs/specs/dock.md requirement 25.
-//
-// Fan: the items rise from the tile along a curve, each with its name beside it, no panel (and no blur region: nothing is
-// behind it but the icons). Grid and List: a rounded panel on the frosted material with a tail pointing at the tile (the host
-// supplies the blur region). Keyboard: arrows move, Return opens, Esc closes. Items open through the open policy (gio open).
+// A folder stack of the Dock opened (cahier des charges R-4.2.3; docs/design-system.md section 12.4; docs/specs/dock.md
+// requirement 27): the folder's items in a Highland Mist panel, as a Grid or a List, sorted as the stack's options say, then
+// "Open in Files". Payload (Popups.data): path, name, sort, view. The panel has a tail pointing at the tile; the host supplies
+// the blur region (Overlay, PopupKinds.blurCorner). Keyboard: arrows move, Return opens, Esc closes. Items open through the
+// open policy (gio open). No fan and no pile (R-4.2.3).
 FocusScope {
     id: root
 
     readonly property var info: Popups.data
-    // Folders opened in place (Grid and List: macOS opens a sub-folder inside the stack with a back control): the path of each.
+    // Folders opened in place: the path of each (the panel's back row returns one level).
     property var trail: []
     // The name shown for each folder of the trail (a folder whose name is not UTF-8 is entered by its file: URI, F22).
     property var trailNames: []
@@ -29,46 +26,29 @@ FocusScope {
     // Index of the item under the keyboard or pointer; entries.length is the "Open in Files" row. -1: none.
     property int currentIndex: -1
 
-    // A sub-folder never opens as a Fan (the back control lives in the panel).
-    readonly property string view: {
-        const v = Stacks.resolveView(info.view, entries.length, Tokens.dockStackFanMax);
-        return nested && v === "fan" ? "grid" : v;
-    }
-    readonly property bool fan: view === "fan"
+    // "grid" or "list": "automatic" (and a stored "fan") opens as the Grid (Stacks.resolveView).
+    readonly property string view: Stacks.resolveView(info.view)
     readonly property string align: Popups.align
-    readonly property bool vertical: align === "rightOf" || align === "leftOf"
 
-    // Fan: the number of items drawn and the "Open in Files" icon after them.
-    readonly property int fanCount: Stacks.fanItems(entries.length, Tokens.dockStackFanMax)
     readonly property int rowCount: view === "list" ? Math.min(entries.length, Tokens.dockStackListMaxRows) : 0
     readonly property int columns: Stacks.gridColumns(entries.length, Tokens.dockStackGridMaxColumns)
     readonly property int gridRows: Math.max(1, Math.min(Tokens.dockStackGridMaxRows, Math.ceil(entries.length / columns)))
     readonly property real iconSize: Tokens.dockStackIconSize
-    readonly property string openText: entries.length > fanCount && fan ? qsTr("%1 more in Files").arg(entries.length - fanCount) : qsTr("Open in Files")
-    readonly property real labelMax: Tokens.dockStackListWidth
-    readonly property var fanSlots: Stacks.fanLayout(fanCount + 1, Tokens.dockStackFanStep, Tokens.dockStackFanBend)
+    readonly property string openText: qsTr("Open in Files")
 
-    // Panel (grid, list) size.
+    // Panel size.
     readonly property real panelPad: Tokens.menuPadding + Tokens.spacingXs
     readonly property real footerHeight: Tokens.menuItemHeight + Tokens.spacingXs
     // The back row of a sub-folder, above the items.
-    readonly property real headerHeight: nested && !fan ? Tokens.menuItemHeight + Tokens.spacingXs : 0
+    readonly property real headerHeight: nested ? Tokens.menuItemHeight + Tokens.spacingXs : 0
 
     activeFocusOnTab: true
     focus: true
     Accessible.role: Accessible.PopupMenu
     Accessible.name: qsTr("%1 stack").arg(DisplayName.text(info.name ? info.name : Stacks.baseName(folderPath)))
 
-    width: {
-        if (fan) {
-            const side = Math.max(labelMax + Tokens.spacingSm + iconSize / 2, Tokens.dockStackFanBend + iconSize / 2);
-            return vertical ? Tokens.dockStackFanStep * fanCount + iconSize + Tokens.spacingSm + labelMax : 2 * side;
-        }
-        return view === "list" ? Tokens.dockStackListWidth : columns * Tokens.dockStackCellWidth + 2 * panelPad;
-    }
+    width: view === "list" ? Tokens.dockStackListWidth : columns * Tokens.dockStackCellWidth + 2 * panelPad
     height: {
-        if (fan)
-            return vertical ? 2 * (Tokens.dockStackFanBend + iconSize / 2) : Tokens.dockStackFanStep * fanCount + iconSize + Tokens.dockMenuTailGap;
         // A list is a menu (ADR-0039 step 8): its rows, then a separator band and the Open in Files row, nothing in between.
         if (view === "list")
             return rowCount * Tokens.menuItemHeight + headerHeight + Tokens.menuSeparatorHeight + Tokens.menuItemHeight + 2 * Tokens.menuPadding;
@@ -98,10 +78,10 @@ FocusScope {
 
     function open(index: int): void {
         const e = index >= 0 && index < entries.length ? entries[index] : null;
-        // A folder in a Grid or a List opens in place; in a Fan (and "Open in Files") it opens in Files.
+        // A folder opens in place; "Open in Files" opens the folder shown in Files.
         // A name that is not UTF-8 (shown with U+FFFD) is entered and opened by its file: URI, which keeps its bytes (the stack
         // helper and gio decode it, F22).
-        if (e && e.isDir && (view === "grid" || view === "list")) {
+        if (e && e.isDir) {
             // (inside a folder entered by its URI, every entry goes on by its URI)
             const byUri = e.uri && (e.path.indexOf("\ufffd") >= 0 || e.path.startsWith("file://"));
             enter(byUri ? e.uri : e.path, e.name ?? "");
@@ -127,13 +107,13 @@ FocusScope {
         // The "Open in Files" row counts as one more item at the end.
         const count = entries.length + 1;
         const cols = view === "grid" ? columns : 1;
-        currentIndex = Stacks.step(currentIndex, count, fan ? 1 : cols, key);
+        currentIndex = Stacks.step(currentIndex, count, cols, key);
     }
 
     Keys.onEscapePressed: Popups.close()
-    Keys.onUpPressed: move(fan ? "down" : "up")
-    Keys.onDownPressed: move(fan ? "up" : "down")
-    // Left in a List and Backspace go back out of a sub-folder (macOS closes the submenu).
+    Keys.onUpPressed: move("up")
+    Keys.onDownPressed: move("down")
+    // Left in a List and Backspace go back out of a sub-folder.
     Keys.onLeftPressed: {
         if (nested && view === "list")
             back();
@@ -169,17 +149,9 @@ FocusScope {
             if (!loaded)
                 return;
             root.entries = entries;
-            if (!root.loaded) {
-                root.loaded = true;
-                reveal.restart();
-            }
+            root.loaded = true;
         }
     }
-
-    // The fan springs out of the tile; the other views fade in with the host. Under Reduce Motion the fan's items stand at
-    // their places and only fade in (ADR-0039 step 5).
-    property real progress: 0
-    readonly property real spread: Appearance.reduceMotion ? 1 : progress
 
     // The popup's keyboard focus, for the current cell's ring (a press on the popup hands it to the pointer, and so does a
     // click that opened it: Popups.openedByPointer, step 8).
@@ -188,16 +160,18 @@ FocusScope {
         pointer: Popups.openedByPointer
     }
 
-    NumberAnimation {
-        id: reveal
-        target: root
-        property: "progress"
-        from: 0
-        to: 1
-        duration: Appearance.duration(Tokens.motionNormal)
-        // Arriving: the enter curve (ADR-0039 step 20).
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Appearance.curveEnter
+    // The area under the panel (the legibility floor, Material.measureRect) is judged where the panel is. The host places the
+    // popup from its size and the tile, so the panel is measured again whenever the host moves it.
+    Connections {
+        target: root.parent
+
+        function onXChanged(): void {
+            Qt.callLater(panel.measureRect);
+        }
+
+        function onYChanged(): void {
+            Qt.callLater(panel.measureRect);
+        }
     }
 
     // What the open stack shows is published for the test hooks (IPC target dockstack, which lives in Popups: a handler inside
@@ -226,7 +200,7 @@ FocusScope {
         function onStackCommand(command: string, argument: string): void {
             if (command === "back") {
                 root.back();
-            } else if (command === "enter" && !root.fan) {
+            } else if (command === "enter") {
                 const at = root.entries.findIndex(e => e.name === argument && e.isDir);
                 if (at >= 0)
                     root.open(at);
@@ -234,106 +208,29 @@ FocusScope {
         }
     }
 
-    // ---- Fan ----
+    // ---- The panel (Grid and List) ----
 
-    Item {
-        id: fanItem
-        anchors.fill: parent
-        visible: root.fan
-
-        Repeater {
-            model: root.fan ? root.fanCount + 1 : 0
-
-            delegate: Item {
-                id: slot
-
-                required property int index
-                readonly property bool isOpen: index === root.fanCount
-                readonly property var entry: isOpen ? null : root.entries[index]
-                readonly property var at: root.fanSlots[index] ? root.fanSlots[index] : ({out: 0, side: 0})
-                readonly property real out: at.out * root.spread
-                readonly property real side: at.side * root.spread
-                readonly property bool current: root.currentIndex === (isOpen ? root.entries.length : index)
-                // Centre of the icon in the fan's box.
-                readonly property real cx: root.align === "above" ? root.width / 2 + side : (root.align === "rightOf" ? root.iconSize / 2 + out : root.width - root.iconSize / 2 - out)
-                readonly property real cy: root.align === "above" ? root.height - root.iconSize / 2 - out : root.height / 2 - side
-                // Names go on the side away from the bend: left of the icons of a bottom or right Dock, right of those of a left one.
-                readonly property bool labelRight: root.align === "rightOf"
-
-                x: cx - root.iconSize / 2
-                y: cy - root.iconSize / 2
-                width: root.iconSize
-                height: root.iconSize
-                opacity: root.progress
-                Accessible.role: Accessible.Button
-                Accessible.name: isOpen ? root.openText : entry ? DisplayName.text(entry.name) : ""
-                Accessible.onPressAction: root.open(isOpen ? -1 : index)
-
-                StackIcon {
-                    visible: !slot.isOpen
-                    anchors.fill: parent
-                    path: slot.entry ? slot.entry.path : ""
-                    isDir: slot.entry ? slot.entry.isDir : false
-                    size: root.iconSize
-                }
-
-                TintedIcon {
-                    visible: slot.isOpen
-                    anchors.fill: parent
-                    size: root.iconSize
-                    source: slot.isOpen ? Quickshell.iconPath("folder", "") : ""
-                    asynchronous: true
-                }
-
-                Rectangle {
-                    visible: slot.current
-                    anchors.fill: parent
-                    anchors.margins: -Tokens.spacingXs
-                    radius: Tokens.radiusControl
-                    color: "transparent"
-                    border.width: Tokens.controlFocusOutline
-                    border.color: Appearance.focusRingColor
-                }
-
-                Tooltip {
-                    shown: root.fan && root.progress > 0
-                    delay: 0
-                    text: slot.isOpen ? root.openText : (slot.entry ? DisplayName.text(slot.entry.name) : "")
-                    x: slot.labelRight ? slot.width + Tokens.spacingSm : -width - Tokens.spacingSm
-                    y: (slot.height - height) / 2
-                    width: Math.min(implicitWidth, root.labelMax)
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -Tokens.spacingXs
-                    hoverEnabled: true
-                    onEntered: root.currentIndex = slot.isOpen ? root.entries.length : slot.index
-                    onClicked: root.open(slot.isOpen ? -1 : slot.index)
-                }
-            }
-        }
-    }
-
-    // ---- Panel (Grid and List) ----
-
+    // Shown once the first window of items is in: it appears at once, in place, with no motion of its own (nothing springs out of
+    // the tile, R-4.2.3), so Reduce Motion has nothing to replace.
     Item {
         id: panelHost
         anchors.fill: parent
-        visible: !root.fan
         opacity: root.loaded ? 1 : 0
 
+        // Highland Mist, panel class (R-4.2.3, R-5.2.1; docs/design-system.md sections 4.3 and 12.4): the tint, the grain fixed to
+        // the screen, the dew rim and the matt edge; the corner of a panel (R-4.5.1, radius.panel).
         Material {
             id: panel
-            glassClass: "menu"
+            objectName: "stackPanel"
+            mistClass: "panel"
             anchors.fill: parent
-            radius: Tokens.radiusMenu
+            radius: Tokens.radiusPanel
         }
 
         // Back row of a sub-folder opened in place: a chevron and the folder's name; a click goes back.
         Item {
             id: backRow
-            visible: root.nested && !root.fan
+            visible: root.nested
             x: root.view === "list" ? Tokens.menuPadding : root.panelPad
             y: root.view === "list" ? Tokens.menuPadding : root.panelPad
             width: parent.width - 2 * x
@@ -346,7 +243,7 @@ FocusScope {
             // which it hugs (the corner less its inset, step 13, G5).
             Rectangle {
                 anchors.fill: parent
-                radius: Tokens.radiusMenu - backRow.x
+                radius: Tokens.radiusPanel - backRow.x
                 color: Appearance.buttonFill
 
                 Rectangle {
@@ -422,7 +319,7 @@ FocusScope {
                     anchors.fill: parent
                     anchors.margins: Tokens.spacingXs / 2
                     radius: Tokens.radiusControl
-                    // The neutral selection of an item on glass (one role, ADR-0039 step 12, G6).
+                    // The neutral selection of an item on the panel (one role, ADR-0039 step 12, G6).
                     color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
                     visible: cell.current
 
@@ -562,7 +459,7 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 // Concentric with the panel's corner, which it hugs (ADR-0039 step 13, G5).
-                radius: Tokens.radiusMenu - openRow.x
+                radius: Tokens.radiusPanel - openRow.x
                 color: Appearance.colors.selection
                 visible: openRow.current
             }
@@ -591,7 +488,8 @@ FocusScope {
         Shape {
             visible: root.align === "above"
             readonly property real hostX: Math.max(Tokens.panelPopupMargin, Math.min(root.Window.width - root.width - Tokens.panelPopupMargin, Popups.anchorX - root.width / 2))
-            readonly property real tipX: Math.max(Tokens.radiusMenu + Tokens.dockMenuTailWidth / 2, Math.min(root.width - Tokens.radiusMenu - Tokens.dockMenuTailWidth / 2, Popups.anchorX - hostX))
+            // Off the panel's rounded corners.
+            readonly property real tipX: Math.max(Tokens.radiusPanel + Tokens.dockMenuTailWidth / 2, Math.min(root.width - Tokens.radiusPanel - Tokens.dockMenuTailWidth / 2, Popups.anchorX - hostX))
             x: tipX - Tokens.dockMenuTailWidth / 2
             y: root.height - 1
             width: Tokens.dockMenuTailWidth
@@ -601,7 +499,7 @@ FocusScope {
 
             ShapePath {
                 strokeWidth: 0
-                fillColor: panel.fillColor // the panel's own glass (ADR-0039 step 22)
+                fillColor: panel.fillColor // the panel's own Mist tint
                 startX: 0
                 startY: 0
                 PathLine {
@@ -617,12 +515,6 @@ FocusScope {
                     y: 0
                 }
             }
-        }
-    }
-
-    Behavior on opacity {
-        NumberAnimation {
-            duration: Appearance.duration(Tokens.motionFast)
         }
     }
 }

@@ -8,7 +8,8 @@ import "../../platform/WindowTiling.js" as WindowTiling
 // ctx: {displayOnly?: bool (app named from the Stages event, no key window: window commands disabled), hasApp, appName, entry: {id, actions: [{id, name}]} | null, singleMain: bool,
 //       windows: [{ref, title, focused, minimized}], focusedWindow: ref | null,
 //       fullscreen: bool, maximized: bool, filled: bool (Zoom is Fill, ADR-0036 D78), windowSpaceId: int,
-//       othersCount: int, hiddenCount: int, spaces: [{id}], newSpaceId: int, canTile?: bool (plugin "window-tiling"),
+//       othersCount: int, hiddenCount: int, spaces: [{id, label?}] (label: the desktop's name, services/Desktops.qml), newSpaceId: int,
+//       canTile?: bool (plugin "window-tiling"),
 //       canArrange?: bool (plugin "tiling-arrange"), outputs?: [{name, model, builtIn}] (the other outputs, plugin "tile-hover"),
 //       canLayouts?: bool (plugin "tiling-layouts"), outputClass?: string (WindowTiling.outputClass, the popover's Layouts section),
 //       fixedSize?: bool (the window is of fixed size, the plugin's "fixed": Zoom, Enter Full Screen and tiling greyed),
@@ -219,8 +220,9 @@ QtObject {
         ];
     }
 
-    // The tiling popover of the zoom light (TL23): ctx {alt, tileable, canArrange, canLayouts, canSplit, splitBlocked, splittable,
-    // outputClass, fullscreen, inSplit, outputs, fit} (`splittable` false: the window does not fit half of its output, TL8; `fit`
+    // The layout menu of the capsule's zoom button (TL23; cahier des charges R-4.1.4: halves, quarters, full screen, floating, send
+    // to a desktop): ctx {alt, tileable, canArrange, canLayouts, canSplit, splitBlocked, splittable, outputClass, fullscreen, inSplit,
+    // outputs, fit, spaces, windowSpaceId, newSpaceId} (`splittable` false: the window does not fit half of its output, TL8; `fit`
     // the places, arrangements and Layouts zones it does not fit, greyed: ADR-0036 D69).
     // {sections: [{title, items}], layouts, rows}: the glyph sections Move & Resize and Fill & Arrange (with
     // Alt: the quarters, Center, Right & Left and Right & Quarters), the Layouts section of the window's output class (with the
@@ -246,8 +248,38 @@ QtObject {
                     ]}
             ],
             layouts: ctx.canLayouts === true ? root.layoutsSection(ctx.outputClass, can, fit) : [],
-            rows: [root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false)].concat(root.moveToOutputItems(ctx.outputs, can))
+            rows: [root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false), root.floatingRow(can)]
+                .concat(root.sendToDesktopRows(ctx)).concat(root.moveToOutputItems(ctx.outputs, can))
         };
+    }
+
+    // Floating (R-4.1.4): the window leaves its tile and takes back the size it had before (Return to Previous Size).
+    function floatingRow(enabled: bool): var {
+        return {id: "tile", place: "previous", text: qsTr("Floating"), glyph: {zones: [], own: -1}, enabled: enabled};
+    }
+
+    // A desktop as the menus name it: its label (its own name or "Desktop N", cahier des charges § 6.4), else "Desktop N" by its
+    // place in the list.
+    function desktopText(desktop: var, index: int): string {
+        return desktop && typeof desktop.label === "string" && desktop.label !== "" ? desktop.label : qsTr("Desktop %1").arg(index + 1);
+    }
+
+    // Send to Desktop › the desktops by name, New Desktop (R-4.1.4; cahier des charges § 6.4): the desktops of the window's
+    // display in the Overview's order, each by its name (desktopText); the window's own one checked and greyed. None without the
+    // desktops in ctx.
+    function sendToDesktopRows(ctx: var): var {
+        if (!Array.isArray(ctx.spaces) || ctx.spaces.length === 0)
+            return [];
+        const items = ctx.spaces.map((s, i) => ({
+                    id: "moveTo",
+                    space: s.id,
+                    text: root.desktopText(s, i),
+                    glyph: {zones: [], own: -1},
+                    checked: s.id === ctx.windowSpaceId,
+                    enabled: s.id !== ctx.windowSpaceId
+                }));
+        items.push({id: "moveToNew", space: ctx.newSpaceId, text: qsTr("New Desktop"), glyph: {zones: [], own: -1}, enabled: true});
+        return [{id: "sendToDesktop", text: qsTr("Send to Desktop"), glyph: {zones: [], own: -1}, enabled: true, submenu: items}];
     }
 
     // Left or Right of Screen (docs/specs/tiling.md TL33): the window's own half in full, the other light.
@@ -322,11 +354,11 @@ QtObject {
         const focusedMinimized = fw ? ctx.windows.some(w => w.ref === fw && w.minimized) : false;
         // displayOnly: the app is named from the Stages event while no window is key (macOS greys window commands then).
         const canAct = fw !== null && fw !== undefined && !focusedMinimized && ctx.displayOnly !== true;
-        // Desktops are numbered by position, as in Overview (macOS), never by the compositor's workspace id.
+        // Desktops by name, or numbered by position as in the Overview, never by the compositor's workspace id (§ 6.4).
         const spaces = ctx.spaces.map((s, i) => ({
             id: "moveTo",
             space: s.id,
-            text: qsTr("Desktop %1").arg(i + 1),
+            text: root.desktopText(s, i),
             checked: s.id === ctx.windowSpaceId,
             enabled: s.id !== ctx.windowSpaceId
         }));

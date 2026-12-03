@@ -1,25 +1,35 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../shell/dock/Attention.js" as Attention
 
-// Pure state of the Dock's attention requests (macOS: an app that needs attention bounces its icon until it is activated).
+// Pure state of the Dock's attention requests (cahier des charges R-4.2.8: the veil pulses, the icon never jumps).
 TestCase {
     name: "DockAttention"
 
     readonly property var groups: [{key: "foot", addresses: ["a1", "a2"]}, {key: "chromium", addresses: ["b1"]}]
 
-    // Stability audit 2026-11-30, 4.4: a few hops, then the static plate; never an endless animation.
-    function test_hopsAreBounded() {
-        compare(Attention.HOPS, 3);
+    function dockSource() {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../shell/dock/Dock.qml"), false);
         xhr.send();
-        const src = xhr.responseText;
-        verify(src.indexOf("loops: Attention.HOPS") >= 0, "the attention hop repeats Attention.HOPS times");
-        verify(src.indexOf("onFinished: tile.attentionHopped = true") >= 0, "the plate takes over when the hops are done");
-        verify(src.indexOf("visible: tile.attentive && (Appearance.reduceMotion || tile.attentionHopped)") >= 0, "the plate shows after the hops");
-        const attention = src.slice(src.indexOf("running: tile.attentionHops"));
-        verify(attention.slice(0, 200).indexOf("Animation.Infinite") < 0, "the attention hop is not endless");
+        return xhr.responseText;
+    }
+
+    // R-4.2.8 and the stability audit 2026-11-30, 4.4: three pulses of the veil, then the still plate; never an endless animation,
+    // never a jump of the icon.
+    function test_pulsesAreBounded() {
+        compare(Tokens.dockAttentionPulses, 3);
+        compare(Tokens.dockAttentionPeriod, 1500);
+        const src = dockSource();
+        verify(src.indexOf("loops: Tokens.dockAttentionPulses") >= 0, "the veil pulses Tokens.dockAttentionPulses times");
+        verify(src.indexOf("onFinished: tile.attentionPulsed = true") >= 0, "the plate stays when the pulses are done");
+        verify(src.indexOf("readonly property bool attentionPulses: attentive && !Appearance.reduceMotion && !attentionPulsed") >= 0,
+               "with Reduce Motion the plate shows at once");
+        const attention = src.slice(src.indexOf("running: tile.attentionPulses"));
+        verify(attention.slice(0, 200).indexOf("Animation.Infinite") < 0, "the pulse is not endless");
+        verify(src.indexOf("Attention.HOPS") < 0 && src.indexOf("attentionHop") < 0, "no hop");
+        verify(src.indexOf("Easing.OutBounce") < 0 && src.indexOf("bounceHeightScale") < 0, "no launch bounce (R-4.2.2)");
     }
 
     function test_requestMarksTheWindowAndItsTile() {

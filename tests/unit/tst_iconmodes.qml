@@ -21,6 +21,33 @@ TestCase {
         Appearance.iconTintSetting = "accent";
     }
 
+    // A stored swatch of before gate D1a moved four of them (ADR-0068 lot 1) reads as the swatch at the same index; any other
+    // value is kept, and nothing is written back (docs/design-system.md § 14).
+    function test_aRetiredSwatchReadsAsItsNewSwatch() {
+        compare(Tokens.iconModeRetiredTintColors.length, Tokens.iconModeTintColors.length);
+        let moved = 0;
+        for (let i = 0; i < Tokens.iconModeTintColors.length; i++) {
+            compare(IconModes.currentSwatch(Tokens.iconModeRetiredTintColors[i], Tokens), Tokens.iconModeTintColors[i]);
+            compare(IconModes.currentSwatch(Tokens.iconModeRetiredTintColors[i].toLowerCase(), Tokens), Tokens.iconModeTintColors[i]);
+            moved += Tokens.iconModeRetiredTintColors[i] !== Tokens.iconModeTintColors[i];
+        }
+        compare(moved, 4, "blue, red, orange and yellow moved");
+        // A folder's own colour, picked among the colour tags before D1a moved three of them, reads as the tag of now.
+        compare(IconModes.currentSwatch(Tokens.filesRetiredTagColors[1], Tokens), Tokens.filesTagOrange);
+        compare(IconModes.currentSwatch(Tokens.filesRetiredTagColors[2], Tokens), Tokens.filesTagYellow);
+        compare(IconModes.currentSwatch(Tokens.filesRetiredTagColors[6], Tokens), Tokens.filesTagGray);
+        compare(IconModes.currentSwatch("#123456", Tokens), "#123456", "a colour of the user's own is kept");
+        compare(IconModes.currentSwatch("accent", Tokens), "accent");
+        compare(IconModes.currentSwatch("theme", Tokens), "theme");
+        // What is drawn: the tint and the folder colour of a retired swatch are the new swatch.
+        Appearance.iconTintSetting = Tokens.iconModeRetiredTintColors[0];
+        Appearance.folderColorSetting = Tokens.iconModeRetiredTintColors[5];
+        compare(Qt.color(Appearance.iconTint), Qt.color(Tokens.iconModeTintColors[0]));
+        compare(Qt.color(Appearance.folderTint), Qt.color(Tokens.iconModeTintColors[5]));
+        Appearance.iconTintSetting = "accent";
+        Appearance.folderColorSetting = "theme";
+    }
+
     function test_defaultHasNoEffect() {
         const p = IconModes.effect("default", testCase.red);
         compare(p.enabled, false);
@@ -74,7 +101,8 @@ TestCase {
 
     // Family 1: Tinted, dark appearance. The ramp of the artwork on the dark tinted plate. The brightest 2 percent of the core of kdenlive, obs and the
     // terminal measured 2.47 to 2.82:1 against the dark material over a white wallpaper (24 px); their art luminance (solved from the old ramp 0.55 / 0.8) is 0.20
-    // to 0.25. With the ramp of the tokens that tone stands 3:1 out of the material for the two tints measured (blue, pink) and 2.9:1 (the A2 floor) for every swatch.
+    // to 0.25. With the ramp of the tokens that tone stands 3:1 out of the material for the two tints measured (blue, the first swatch, moved for gate D1a in
+    // ADR-0068 lot 1; pink) and 2.9:1 (the A2 floor) for every swatch.
     function test_tintedRampStandsOutOfADarkMaterial() {
         const panel = lum(materialRgb(true, 1, Tokens.materialDefaultTransparency));
         verify(panel < 0.08, "the dark material over a white wallpaper is dark: " + panel);
@@ -84,7 +112,7 @@ TestCase {
             const hi = t.map(v => v + (1 - v) * Tokens.iconModeTintedRampHighDark);
             for (const yArt of [0.20, 0.22, 0.25]) {
                 const rgb = [0, 1, 2].map(q => Math.pow(Math.pow(lo[q], 2.2) + (Math.pow(hi[q], 2.2) - Math.pow(lo[q], 2.2)) * yArt, 1 / 2.2));
-                verify(contrast(lum(rgb), panel) >= (hex === "#3E7BFA" || hex === "#E25AA1" ? 3.0 : 2.9), `${hex} at art luminance ${yArt}: ${contrast(lum(rgb), panel).toFixed(2)}:1`);
+                verify(contrast(lum(rgb), panel) >= (hex === Tokens.iconModeTintColors[0] || hex === "#E25AA1" ? 3.0 : 2.9), `${hex} at art luminance ${yArt}: ${contrast(lum(rgb), panel).toFixed(2)}:1`);
             }
         }
     }
@@ -231,7 +259,7 @@ TestCase {
         const plateL = lum([t.iconModeDeepPlateLuma, t.iconModeDeepPlateLuma, t.iconModeDeepPlateLuma]);
         for (const s of [0.10, 0.13])
             verify(contrast(s, plateL) >= 2.95, `black plate over ${s}: ${contrast(s, plateL).toFixed(2)}`);
-        const tinted = FolderStyle.rgbOf("#3E7BFA").map(v => v * t.iconModeDeepTintedPlateScale);
+        const tinted = FolderStyle.rgbOf(Tokens.iconModeTintColors[0]).map(v => v * t.iconModeDeepTintedPlateScale);
         verify(contrast(0.10, lum(tinted)) >= 2.9, `tinted plate over 0.10: ${contrast(0.10, lum(tinted)).toFixed(2)}`);
         verify(t.iconModeDeepPlateFrom < t.iconModeDeepPlateFull && t.iconModeDeepPlateFull <= t.iconModeDeepPlateFullTo && t.iconModeDeepPlateFullTo < t.iconModeDeepPlateTo, "ordered edges");
     }
@@ -406,7 +434,7 @@ TestCase {
     }
 
     // Selected rows (rule A, tests/unit/tst_iconshader.qml test_a2_accentRow): the plate over the accent fill keeps 4.5:1 in Clear and 2.5:1 in Dark. Both selection
-    // fills of the app are DARK accents (the text on them is light, TintedIcon.accentBright is false): #2E8049 in the dark appearance, #195E3F in the light one. Over
+    // fills of the app are DARK accents (the text on them is light, TintedIcon.accentBright is false): #2F804B in the dark appearance, #27723F in the light one. Over
     // a dark accent the Clear plate is white at `clearPlateAlphaAccent` and the Dark plate is `darkPlateLumaOnDarkAccent`. The GPU run of 2026-11-09 measured 4.28
     // (Clear, opacity 0.9) and 2.08 (Dark, graphite) there, which these formulas reproduce.
     function test_accentRowPlates() {
@@ -443,8 +471,8 @@ TestCase {
 
     function test_appearanceTintFollowsAccentByDefault() {
         compare(Appearance.iconTint.toString(), Qt.color(Appearance.colors.accent).toString());
-        Appearance.iconTintSetting = "#e5484d";
-        compare(Appearance.iconTint.toString(), Qt.color("#e5484d").toString());
+        Appearance.iconTintSetting = Tokens.iconModeTintColors[3];
+        compare(Appearance.iconTint.toString(), Qt.color(Tokens.iconModeTintColors[3]).toString());
         Appearance.iconTintSetting = "accent";
         const was = Appearance.dark;
         Appearance.dark = !was;
@@ -502,8 +530,8 @@ TestCase {
         Appearance.iconMode = "tinted";
         compare(icon.effectItem.modeIndex, 3);
         compare(icon.effectItem.tint.toString(), Appearance.iconTint.toString());
-        Appearance.iconTintSetting = "#e5484d";
-        compare(icon.effectItem.tint.toString(), Qt.color("#e5484d").toString());
+        Appearance.iconTintSetting = Tokens.iconModeTintColors[3];
+        compare(icon.effectItem.tint.toString(), Qt.color(Tokens.iconModeTintColors[3]).toString());
 
         Appearance.iconMode = "clear";
         compare(icon.effectItem.modeIndex, 2);

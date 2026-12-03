@@ -151,7 +151,8 @@ TestCase {
         verify(history.inline);
         history.picked("day");
         compare(last(t.store), {"notifications.history": "day"});
-        // Do Not Disturb is in Focus now.
+        // Quiet is in Calm now (the lexicon's names, cahier R-4.8.5).
+        verify(!named(t.page.contentItem, "Quiet"));
         verify(!named(t.page.contentItem, "Do Not Disturb"));
     }
 
@@ -202,7 +203,8 @@ TestCase {
     function test_focusAndDoNotDisturb() {
         const store = createTemporaryObject(storeComponent, testCase);
         const focus = createTemporaryObject(focusComponent, testCase, {store: store});
-        const row = find(focus.contentItem, i => i.text === "Do Not Disturb" && i.chevron === true);
+        compare(focus.title, "Calm", "the lexicon's name (R-4.8.5)");
+        const row = find(focus.contentItem, i => i.text === "Quiet" && i.chevron === true);
         verify(row);
         compare(row.subtitle, "");
         let opened = "";
@@ -210,7 +212,8 @@ TestCase {
         mouseClick(row);
         compare(opened, "dnd");
         const dnd = createTemporaryObject(dndComponent, testCase, {store: store});
-        const toggle = named(dnd.contentItem, "Do Not Disturb");
+        compare(dnd.title, "Quiet");
+        const toggle = named(dnd.contentItem, "Quiet");
         verify(toggle);
         toggle.toggled(true);
         compare(last(store), {"notifications.dnd": true});

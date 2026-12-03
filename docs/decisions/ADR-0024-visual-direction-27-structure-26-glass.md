@@ -3,6 +3,8 @@ Status: Accepted (owner decision 2026-10-25: « Je veux la cohérence de Golden 
 values and the implementation plan below are the integrator's proposal, applied provisionally and refined on captures ·
 Date: 2026-10-25 · Decider: owner (direction), integrator (values)
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the macOS 26 glass, its rims and specular highlights, the lensing of § 2.7 and the rest of the macOS 27 structure; the material is Highland Mist (cahier § 5.2). The radii of § 1 stay (cahier Q-11), and so do the per-surface classes, the adaptive tint from the wallpaper luminance, the slider remap (0 = opaque = Reduce Transparency) and gate A2. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 Amends master-prompt D5 and §5.5 ("frosted, restrained glass", "high-opacity tint", default transparency 0.25, "no
 refraction or lensing"). Where §5.5 and this ADR differ, this ADR applies. Gate A2 is unchanged.
 

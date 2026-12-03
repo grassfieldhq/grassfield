@@ -9,8 +9,8 @@ import "Stacks.js" as Stacks
 // One folder kept in the Dock as a stack, served by ONE native helper process (ADR-0025, apps/stack-helper): it lists the folder,
 // keeps the window of its first `limit` entries in the stack's order (the order of Files for Name: it is Files' own code), watches
 // the folder with inotify and writes the window when it changed. This object starts it, tells it the order and the size of the
-// window, and reads its lines (Stacks.parseWindow: a few milliseconds for 300 entries, never a long call). The pile of a tile asks
-// for 30 entries, an open popup for 300.
+// window, and reads its lines (Stacks.parseWindow: a few milliseconds for 300 entries, never a long call). The open stack panel
+// (shell/overlay/StackPopup.qml) asks for 300 entries while it is open; nothing watches a folder while its stack is closed.
 QtObject {
     id: root
 
@@ -119,13 +119,13 @@ QtObject {
             root.send("SORT " + root.sort);
             root.send("K " + root.limit + " " + root.low);
         }
-        // The helper ended (not found, crashed): looked for again in a few seconds, the pile shows what it had.
+        // The helper ended (not found, crashed): looked for again in a few seconds, the panel shows what it had.
         onRunningChanged: if (!running) {
             root.watching = false;
             if (root.folder !== "" && !root.restarting) {
                 if (!root.loaded && !root.warned) {
                     root.warned = true;
-                    console.warn("StackHelper: " + root.tool + " did not run (not built or not installed?): the stack shows its folder icon; asked for again with a growing pause");
+                    console.warn("StackHelper: " + root.tool + " did not run (not built or not installed?): the stack shows no items; asked for again with a growing pause");
                 }
                 root.retry.restart();
             }

@@ -81,6 +81,7 @@ TestCase {
             width: 260
             height: 180
             radius: 26
+            mistClass: "panel"
         }
     }
 
@@ -126,8 +127,11 @@ TestCase {
         verify(!frac(p.x), "check box label at " + p.x);
     }
 
-    function test_unifiedLightsAreWhole() {
-        // macOS 27 measures the first centre at (26.0, 25.5-25.75); 26 keeps the 14-pt discs on whole pixels.
-        compare(Tokens.windowUnifiedLightCentre, 26);
+    // The capsule sits on whole pixels in both rows (cahier des charges R-4.1.3): its inset and its offset from the row's top.
+    function test_theCapsuleIsWhole() {
+        compare(Tokens.windowCapsuleInsetUnified % 1, 0);
+        compare(Tokens.windowCapsuleInsetTitlebar % 1, 0);
+        compare(((Tokens.windowUnifiedHeight - Tokens.windowCapsuleHeight) / 2) % 1, 0);
+        compare(((Tokens.windowTitlebarHeight - Tokens.windowCapsuleHeight) / 2) % 1, 0);
     }
 }

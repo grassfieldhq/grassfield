@@ -11,6 +11,8 @@ QtObject {
     property bool reduceMotion: false
     property bool increaseContrast: false
     property real textScale: 1
+    property string density: "comfort"
+    property string controlsSide: "left"
     property string accentColor: "multicolor"
     property string accentHighlight: "automatic"
     property string titlebarDoubleClick: "zoom"

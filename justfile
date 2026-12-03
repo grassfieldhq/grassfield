@@ -83,6 +83,7 @@ check-shell:
 # The committed .qsb shaders are current with their .frag sources (rebuild: scripts/dev/build-shaders.sh).
 check-shaders:
     scripts/dev/build-shaders.sh --check
+    python3 -I ui/tools/gen-mist-grain.py --check
 
 # Gate I1: every visible string is in qsTr(); the fr catalog is current and complete.
 check-i18n:
@@ -105,9 +106,12 @@ check-contracts:
 
 # A new secondary, danger, derived or faded text colour without a role in tests/visual/contrast-roles.json fails here, not
 # only in scripts/dev/test.sh (ADR-0039 step 0b).
-# Gate A2 from the tokens: every contrast role meets its threshold and the role table matches the QML.
+# Gate A2 from the tokens: every contrast role meets its threshold and the role table matches the QML. Gate D1a: every
+# chromatic colour token away from the macOS and HIG colours, and no new token source citing macOS (ADR-0068).
 check-contrast:
     python3 -I tests/visual/test_contrast_tokens.py
+    python3 -I tests/visual/test_token_provenance.py
+    python3 -I scripts/dev/d1a-scan
 
 # Rule 6 of ADR-0039 (steps 2 to 5): a radius, font size, opacity, scale, geometry value, animation duration or colour written
 # as a literal in the QML fails, also as a ternary's branch, an offset to a token, a literal alpha or a named colour (Timer

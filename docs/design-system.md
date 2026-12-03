@@ -1,0 +1,705 @@
+# Grassfield design system
+
+Version 1.0 · 2026-12-01 · Status: the design reference for lots 0 to 7 of the direction change (ADR-0068).
+Applies the cahier des charges v2.0 (`docs/cahier-des-charges.md`, French). Where the two disagree, the cahier wins and this file
+is fixed in the same pull request.
+
+Companion files:
+- `ui/tokens/design-tokens.json`: the 184 new and changed tokens of this document, in the `{value, source}` format of
+  `ui/tokens/tokens.json`. Merged in lot 1 with `scripts/dev/apply-design-tokens.py`.
+- `CLAUDE.md`: the working rules for people and agents.
+- The mockups: canvas "Grassfield — interfaces complètes" (70 boards, with the "Preuves D1b" page) and the film
+  "Pousse, Repli et Vue d'ensemble". They illustrate; this file and the tokens decide.
+
+Every value below is a token. A component never writes a literal (`just check-literals`).
+
+---
+
+## 1. The rule
+
+**Familiar in habits, distinct in form.** Keep what a Mac user does without thinking: a global menu bar, a floating Dock
+centred at the bottom, window controls at the top left, Super as ⌘, keyboard search, Space to preview, floating-first
+windows. Make every form Grassfield's own: the window controls, the Dock, the material, colour, display type, motion,
+sound and words.
+
+Ask of every design decision: *is it familiar in the habit and different in the form?* If not, it is refused (cahier R-0.4).
+When the cahier is silent: *the most Grassfield option that keeps the macOS habit* (R-0.2). "Closest to macOS" is never a
+reason.
+
+Three signatures carry the identity and must be visible in every screenshot:
+1. **Highland Mist** (section 4): vegetal tint, fixed grain, a one-pixel dew rim.
+2. **The horizon line**: the Dock's line (section 12.4) and its echo on the active window (section 12.2).
+3. **Fraunces** for headings (section 5).
+
+---
+
+## 2. Colour
+
+### 2.1 Brand palette (palette v2, owner decision of 2026-12-01)
+
+| Name | Token | Hex | Use |
+|---|---|---|---|
+| Vert Grassfield | `color.brand.green` | `#27723F` | Light accent, logo on light grounds |
+| Vert lumière | `color.brand.light` | `#52AE71` | Dark accent, logo on dark grounds |
+| Encre | `color.brand.ink` | `#0C1A15` | Brand ink: mark, marketing text |
+| Forêt | `color.brand.forest` | `#173C2B` | Deep grounds, origin of the dark Mist |
+| Surface claire | `color.brand.surface` | `#F4F7F2` | Light ground, origin of the light Mist |
+| Terre | `color.brand.terre` | `#9B4A35` | Close on hover, warm emphasis |
+| Or | `color.brand.gold` | `#E7C87A` | Highlights, Notes |
+| Ocre | `color.brand.ochre` | `#836431` | Tags, warm secondary |
+| Sauge | `color.brand.sage` | `#6E967C` | Illustrations, quiet fills |
+| Lichen | `color.brand.lichen` | `#A9BDB1` | Neutral-green fills |
+| Ardoise | `color.brand.slate` | `#3E5A73` | Cool secondary |
+| Lac | `color.brand.lake` | `#2F5878` | Cool deep |
+
+Palette v2 moved the earlier values by an almost invisible step (CIEDE2000 1.5 to 2.8; Ocre 6.9) so that every identity
+colour is at least 9 CIEDE2000 from Apple's system colours. The Brume tints are in section 4.
+
+### 2.2 Interface roles
+
+Only the roles that change are listed; every other role keeps its value in `tokens.json`.
+
+| Role | Light | Dark | Note |
+|---|---|---|---|
+| `accent` | `#27723F` (white text 5.9:1) | `#52AE71` (text `#06240F`, 6.0:1) | Default accent ("multicolor") |
+| `accentLine` (new) | `#27723F` | `#8FCB9B` | Active-window line, focus ring on dark |
+| `windowBackground` | `#FBFCFA` | `#1F2722` | Vegetal paper, not warm paper |
+| `groupFill` | `#F3F6F2` | `#28322C` | Grouped rows |
+| `sidebarFill` | `#EEF3ED` | `#1A221E` | A step of Mist |
+| `fieldFill` / `fieldText` | `#F5F8F4` / `#0C1A15` | unchanged | |
+| `fieldPlaceholder`, `windowTextSecondary` | `#55645B` (5.8:1 on fields) | `#A3B0A7` (6.8:1) | |
+| `materialTint` | `#E8F1E6` | `#17221C` | = `mist.tintLight`, `mist.tintDark` |
+| `destructive` | `#BC2C18` (white 6.0:1) | `#CB403F` | |
+| `danger` (text) | `#6E150F` | `#FFE0DC` | 4.5:1 on every Mist level |
+| `inactiveSelection` (new) | `#D9E0DA` | `#3A4640` | Selection of a window that is not key |
+| `text`, `textSecondary` | unchanged (`#1D1B18`, `#3D3B37`) | unchanged (`#F8F5F0`, `#DFDDD7`) | See below |
+
+**Why text stays warm-neutral.** The accent colour used for text on the Mist (`accentGlass`) is mixed from the accent and
+the text colour. A green-tinted text pushed the orange accent's hue past the 12° limit of
+`test_accent_glass_keeps_the_hue_of_the_accent`, and a dimmer secondary text broke 4.5:1. Encre stays the brand ink; the
+interface text keeps its tested values. The mockups' greener ink is illustrative.
+
+### 2.3 Accent choices, status, charts, tags, tiles
+
+The accent picker keeps its eight choices and names (generic colour names, not Apple names). 39 values that sat closer
+than CIE76 9 to an Apple system colour were moved by the smallest step that keeps their luminance (so every contrast role
+holds) and their hue. The list, with old and new values, is in `design-tokens.json` (their `source` says "gate D1a").
+Examples: `statusOff` `#D7372F` → `#D43C27`; `accentLight.green` `#6DB53C` → `#77B335`; `tile.orange` `#C85402` →
+`#D1480D`; `files.tagOrange` `#F08A24` → `#E38B22`.
+
+### 2.4 Rules for any new colour
+
+1. CIE76 ΔE ≥ 9 from every colour of the reference list (the 62 of `test_no_token_copies_a_macos_system_colour` plus the 48
+   of Apple's HIG table: twelve colours in light, dark and both increased-contrast variants). Neutrals (HLS saturation
+   under 0.08) are exempt.
+2. Identity colours (accents, Terre, the capsule's colours): ΔE ≥ 20 on the same list.
+3. A2: text 4.5:1, glyphs and focus rings 3:1, on every Mist level and transparency the tests sweep.
+4. Find the value with the nudge method: keep the relative luminance (±6 %, and never the wrong way for its text), keep the
+   hue (±18°), take the smallest CIE76 move that reaches 9.5.
+5. The `source` cites the cahier rule and this file, never a macOS measurement (R-5.1.2).
+
+Measured on `design-tokens.json` merged into main `ffab149`: **181 chromatic colour tokens, 0 under ΔE 9; identity colours
+21.1 to 22.8**.
+
+---
+
+## 3. Space, size and density
+
+**Spacing primitives**: 4 · 8 · 12 · 16 (`spacing.xs` to `spacing.lg`), plus 24 and 32 to be added in lot 1 as `spacing.xl`
+and `spacing.xxl`. Component tokens refer to primitives.
+
+**Density** (`density.*`, R-5.4): Comfort 1.0 (default) · Compact 0.875 · Dense 0.75. The multiplier applies to tokens
+marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Hit targets
+stay ≥ 24 px (`density.minHit`).
+
+**Base metrics kept**: menu bar 24 px; menu rows 24 px with 5 px padding; buttons 24 px; window unified toolbar 52 px;
+plugin titlebar 32 px; Dock icon 48 px (32 to 96).
+
+**Reference screens**: 1440 × 900 for mockups, 1920 × 1080 for `just shot`, 1366 × 768 as the smallest supported, and
+2560 × 1600 at 2x. Every surface is checked at the smallest one with English and French (+30 %) strings.
+
+---
+
+## 4. Highland Mist
+
+The only translucent material (R-5.2.1). It diffuses; it never refracts, lenses or shines.
+
+### 4.1 Recipe
+
+| Layer | Light | Dark | Tokens |
+|---|---|---|---|
+| Tint | `#E8F1E6` | `#17221C` | `mist.tintLight`, `mist.tintDark` |
+| Blur | 28 px (Light Mist 18 px), saturation 1.15 | same | `mist.blurMist`, `mist.blurLight`, `mist.saturation` |
+| Grain | fractal noise, frequency 0.9, 2 octaves, 140 px tile, ≈ 2 % strength, colour `#17261F` | ≈ 1.8 %, colour `#D9EBDE` | `mist.grain*` |
+| Rim | 1 px top edge, white at 65 % | white at 7 % | `mist.rimOpacityLight`, `mist.rimOpacityDark` |
+| Edge | 1 px, Forêt at 14 % | white at 10 % | `mist.edgeOpacityLight`, `mist.edgeOpacityDark` |
+
+The grain is **fixed to the screen**: it never moves with content, never animates, and is one texture sample per pixel.
+
+### 4.2 Levels (Settings › Appearance › Material)
+
+| Level | Tint alpha | Blur | Grain |
+|---|---|---|---|
+| Opaque (= Reduce Transparency) | 0.97 | none | none |
+| Mist (default) | the class value below | 28 px | yes |
+| Light Mist | class value × 0.78 | 18 px | yes |
+
+**Increase Contrast**: grain off, tint alpha + 0.12 (`mist.contrastBoost`), edge doubled.
+
+### 4.3 Classes (tint alpha at the Mist level)
+
+| Class | Light | Dark |
+|---|---|---|
+| Menu bar | 0.66 | 0.62 |
+| Dock (shelf, veil) | 0.60 | 0.58 |
+| Sidebar | 0.72 | 0.74 |
+| Panel, sheet, popover, Quick Settings | 0.80 | 0.80 |
+| Menu | 0.86 | 0.86 |
+| Notification, Le Fil | 0.84 | 0.84 |
+| Overlay (Overview, Apps, Search backdrop) | 0.55 | 0.60 |
+| Lock screen | 0.38 | 0.42 |
+
+The adaptive tint from the wallpaper luminance (ADR-0024) and the transparency slider (0 = opaque) keep working on these
+values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
+
+### 4.4 Implementation
+
+- **Compositor surfaces** (layers, titlebars): Hyprland blur as today, plus a grain pass in the plugin's shader: one
+  140 px noise texture, tiled in screen space, mixed at `mist.grainStrength`. Lot 1 measures it with P3 on the three
+  profiles; the budget is < 1 ms per frame at 2560 × 1600.
+- **Qt Quick surfaces**: `Material.qml` gains the grain as a `ShaderEffect` over the tint, the rim as a 1 px item.
+- **Profiles**: Full (3 blur passes) · Balanced (2) · Reduced (no blur, tint and grain kept).
+- **Retired** once every surface moved (lots 4 and 6, done): `glass.*`, the specular rims, `material.highlightOpacity*`, `material.edgeOpacityDark`.
+- **Mockup recipe** (for boards and web previews): `background: rgba(232,241,230,α)`, `backdrop-filter: blur(28px)
+  saturate(1.15)`, an SVG `feTurbulence` tile as `background-image`, `box-shadow: inset 0 1px 0 rgba(255,255,255,.65),
+  inset 0 0 0 1px rgba(23,60,43,.14)`.
+
+---
+
+## 5. Typography
+
+| Role | Family | Size / weight | Use |
+|---|---|---|---|
+| Heading large | Fraunces | 44 / 500 | First run, About, Store hero |
+| Heading | Fraunces | 34 / 500 | Page titles (Settings panes, Store, Quoi de neuf) |
+| Heading small | Fraunces | 26 / 500 | Section titles of large pages |
+| Clock | Fraunces | 96 / 400, fixed-width digits | Lock screen, first run |
+| Title | Inter | 15 / 600 | Window titles |
+| Headline | Inter | 13 / 600 | Group headers, list headers |
+| Body, menus | Inter | 13 / 400 | Everything else |
+| Callout | Inter | 12 / 400 | Secondary lines |
+| Caption | Inter | 11 / 400 | Labels under icons, metadata |
+
+- Tokens: `typography.headingFamily` ("Fraunces"), `headingWeight` 500, `headingSoft` 50, `headingWonk` 0,
+  `headingLarge` 44, `heading` 34, `headingSmall` 26, `clockSize` 96, `clockWeight` 400, `headlineSize` 13,
+  `calloutSize` 12. Inter keeps its tokens and its dynamic tracking; Inter Display from 20 px where no heading applies.
+- Fraunces axes: optical size follows the size; weight 500; softness 50; wonky off.
+- **Never** Fraunces in running text, menus, controls, tables or the menu bar.
+- The clock uses fixed-width digits from the component if Fraunces' tabular figures are missing (lot 1 check).
+- No SF Pro, no SF Symbols, no clone; the fontconfig aliases with Apple names are removed (R-4.6.2).
+
+---
+
+## 6. Radii (macOS 27, owner decision Q-11)
+
+| Element | Radius | Token |
+|---|---|---|
+| Window, sheet | 16.7 pt (Hyprland `rounding = 17`, power 2.6) | `radius.sheet` 17, compositor |
+| Menu, group | 12; menu highlight 7 | `radius.menu`, `radius.group` |
+| Control | 6 | `radius.control` |
+| Popover, panel, banner | 18 | `radius.popover`, `radius.panel`, `radius.banner` |
+| Dock shelf, Dock veil | 24 | `radius.dock`, `dock.veilRadius` |
+| Dock icon tile | 11 at 48 px | `radius.dockIcon` |
+| Alert, search field | 26 | `radius.alert`, `radius.search` |
+| Capsule | half its height (13) | `window.capsuleRadius` |
+
+Their `source` cites Q-11, never a measurement. D1a does not check radii.
+
+---
+
+## 7. Elevation and shadow
+
+| Element | Shadow | Tokens |
+|---|---|---|
+| Active window | 0 24 60 at 28 % (dark 50 %) + 1 px edge at 12 % | `window.shadowActive*` |
+| Inactive window | 0 10 28 at 16 % (dark 35 %) + 1 px edge at 10 % | `window.shadowInactive*` |
+| Menu, popover | 0 18 44 at 24 % + Mist edge | `shadow.*` |
+| Alert, sheet | 0 30 80 at 32 % | `shadow.*` |
+| Dock tile | 0 2 6 at 24 %, inner rim 1 px | Dock component |
+| Notification | 0 12 32 at 20 % | `shadow.*` |
+
+The Hyprland shadow values move to these in lot 4; nothing is measured from macOS.
+
+---
+
+## 8. Motion
+
+Tokens: `motion.fast` 120, `normal` 220, `slow` 350, `panel` 650, `reducedMax` 100; curves `curveStandard`
+(0.2, 0, 0, 1), `curvePanel` (0.24, 0.24, 0.15, 1.04), `curveEnter` (0.32, 0.72, 0, 1), `curveExit` (0.4, 0, 1, 1).
+New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350, `sproutOvershoot` 0.03, `sproutStiffness` 260, `sproutDamping` 0.82, `foldDuration` 220,
+`foldTravel` 330, `restoreDuration` 450, `overviewStagger` 70, `overviewOpen` 300.
+
+| Gesture | Motion | Timing | Reduce Motion |
+|---|---|---|---|
+| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland grows the window from its centre (styles popin, slide, gnomed); growing from the icon needs the plugin | 100 ms fade in place |
+| Launching | No bounce. The icon's line appears pale and pulses until the first window | pulse 1.2 s | static pale line |
+| **Fold** (minimize) | The window folds into a band around its middle, then travels to its icon | 220 ms fold + 330 ms travel, exit curve | 100 ms fade |
+| Restore | Fold reversed | 450 ms, enter curve | 100 ms fade |
+| Overview | The desktops row comes down, windows glide to place one after another (70 ms stagger), the minimized strip rises | ≈ 300 ms, enter curve; follows the fingers | snaps, 100 ms fade |
+| New desktop | The + tile moves aside, the desktop grows 60 → 100 %, its name field opens | 220 ms, panel curve | appears |
+| Switch desktop | Horizontal slide of the whole desktop | 350 ms, standard | 100 ms fade |
+| Panel, sheet, Le Fil | Enters from its edge with a slight overshoot | 650 ms, panel curve | 100 ms fade |
+| Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
+| Menus | Instant; 120 ms fade out | — | same |
+| Hover (Dock, capsule) | Mist veil behind the icon, capsule tints | 120 ms | same, no movement |
+| Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
+| Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |
+| Remove from Dock | The icon dissolves into Mist | 220 ms, exit | fade |
+
+Rules: no motion longer than 650 ms; nothing moves under the pointer during a click; the Mist grain never moves; every row
+has its Reduce Motion form, at most `reducedMax`. No Genie, no bounce, no poof, no magnification, no fan.
+
+---
+
+## 9. Sound
+
+Grassfield's own palette (`branding/sounds/grassfield/`, `ui/Grassfield/Ui/SoundEffects.js`). Alerts: meadow (default),
+dewdrop, reed, lantern, ember, thistle. Interface events: screen-capture, trash-empty, dock-remove, power-plug,
+volume-change. Gestures (sprout, fold, Overview) are silent. Sounds are optional and discreet (R-7.4). No Apple sound.
+
+---
+
+## 10. Iconography
+
+- **App icons** (owner decision of 2026-12-01: the squircle tile is kept): a rounded-square tile, one light from the top,
+  two layers of Mist over a ground colour from section 2, a glyph drawn on Grassfield's grid. No glass refraction, no
+  Apple artwork or symbol. The system apps first (`branding/icons/apps/`).
+- **Symbols**: a 24-unit grid, 1.75 stroke at 24 px (two weights: 1.75 regular, 2.25 bold), round caps and joins, optical
+  sizes 16 / 20 / 24. One drawing per symbol, reused everywhere (menu bar status, Dock, sidebars). Regular is the default:
+  the shared set `branding/icons/symbolic` (`Icon`), the icon theme's device symbols and the apps' toolbar symbols. Bold is
+  for the menu bar's status items only (`ui/Grassfield/Ui/icons-bar/`, `Icon.heavy`): each file is its regular twin with
+  only the weight changed. A weight is read in grid units (stroke width × 24 ÷ the side of the square viewBox): 1.75 is
+  1.17 px at 16 px and 1.46 px at 20 px; 2.25 is 1.5 px at 16 px. `tests/ci/icon_strokes.py` checks every set and fails on
+  a width off the scale or of the other weight, a stroked shape without a width, or caps or joins that are not round.
+- **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
+
+---
+
+## 11. Accessibility
+
+- **Focus ring**: 3 px of `accentLine` outside the shape, with a 2 px gap in the surface colour (`control.focusOutline` 3).
+  Keyboard focus only, never after a click. Every surface is keyboard-navigable: Ctrl+F2 menu bar, Ctrl+F3 Dock (Tab moves,
+  Return opens, Esc leaves), Overview with arrows.
+- **Contrast**: A2 everywhere (4.5:1 text, 3:1 glyphs and rings), on every Mist level.
+- **No colour alone**: the capsule shows its glyphs at rest; Dock lines encode count by length; states have a shape or a
+  word.
+- **Preferences honoured**: Reduce Motion, Reduce Transparency (= Opaque), Increase Contrast (section 4.2), text size 1 to
+  1.3, density.
+- **Screen reader**: every control has an accessible name; Orca run filed in `docs/testing/` (R-8.2).
+
+---
+
+## 12. Components
+
+Each component lists anatomy, sizes, states and its tokens. Specs in `docs/specs/` are updated with their lot.
+
+### 12.1 Window and titlebar
+Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill` with the sidebar Mist class, content on
+`windowBackground`. Radius 16.7 pt. Plugin titlebar 32 px for third-party apps, same capsule, same line.
+
+### 12.2 Active window: the horizon line (R-4.1.8)
+- **Active**: a 2 px line of `accentLine` across the top edge (`window.activeLineHeight`), clipped by the radius; the
+  active shadow; selection in `accent`.
+- **Inactive**: no line; inactive shadow; selection in `inactiveSelection`; the capsule turns to an outline.
+- Drawn by `Grassfield.Ui` for apps and by the plugin for third-party titlebars. The line never animates.
+
+### 12.3 Capsule (window controls, R-4.1)
+- One capsule, 26 px high, radius 13, 2 px padding, three 22 px buttons: close (×), minimize (−), zoom (square). Glyph 12 px,
+  stroke 1.6. Left by default, right as a setting.
+- **Rest**: fill `text` at 6 % (dark 10 %), outline 10 %, glyphs visible.
+- **Hover**: the capsule takes the accent tint (14 %, outline 35 %); close fills Terre `#9B4A35` with a white glyph
+  (6.1:1); minimize and zoom take the accent.
+- **Pressed**: 28 %. **Inactive window**: outline only, glyphs at 38 %.
+- **Zoom**: hover 450 ms or long press opens the tiling menu: halves, quarters, full screen, floating, send to desktop.
+- Keyboard: Super+W, Super+M, Super+Alt+F. Accessible names on each button.
+- Tokens: `window.capsule*`, `window.closeColor`, `window.minimizeColor`, `window.zoomColor`.
+
+### 12.4 Dock (R-4.2)
+Two forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.form`: `horizon` default, `shelf`).
+- **Horizon line** (default): no shelf. Icons rest on a 2 px line (`dock.lineThickness`, 88 % of the ground colour). Under an
+  open app the line thickens to 4 px over a length that tells the window count: one window 25 % of the icon width, two
+  50 %, three or more 70 % (`dock.indicatorOne/Two/Many`). A 1 px separator before Downloads and Trash.
+- **Mist shelf**: a Mist shelf, radius 24, grain and rim, same lines under the icons.
+- **Hover**: the name and window count as a tooltip; Horizon line raises a Mist veil behind the icon (inset 14, radius 24,
+  60 %); Mist shelf lifts the icon 3 px.
+- **States**: launching = pale line (40 %) pulsing; minimized-only = pale line (45 %); attention = veil pulsing three times
+  then a static plate; badges (counter) top right; progress bar under the icon.
+- **Folders**: open in a Mist panel, grid or list. No fan, no pile.
+- **Never**: magnification (not even as an option; `dock.magnificationMax` 1.0 until removed), bounce, poof, dot.
+- Position bottom (default), left or right; autohide; one Dock that follows the active display; desktop-aware filtering.
+
+### 12.5 Menu bar
+24 px, Mist bar class, adapts to the wallpaper. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
+desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid, the clock. Compact mode follows
+density.
+
+### 12.6 Menus and context menus
+Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
+symbols on a Mac keyboard, text on a PC). Fewer icons: only where the icon is the content (open with, share).
+
+### 12.7 Buttons and controls
+Height 24, radius 6. Primary: `accent` fill, `accentText`. Secondary: `text` at 8 % fill. Destructive: `destructive`.
+Switch, segmented control, slider, checkbox and radio keep their components (`ui/Grassfield/Ui/`) with the new colours.
+Focus ring as section 11.
+
+### 12.8 Fields and search
+Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`. Search field: radius 26. Search panel: width 520, Mist
+overlay class, group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
+
+### 12.9 Sidebars and toolbars
+Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em;
+selection in `accent` (active) or `inactiveSelection`. Toolbars: unified with the titlebar, 52 px, capsule groups.
+
+### 12.10 Sheets, alerts, popovers
+Sheets drop from the toolbar, radius 16.7, Mist panel class. Alerts: radius 26, Fraunces never; title Inter 13/600; buttons
+full width. Popovers: radius 18, a tail of 19 × 13.
+
+### 12.11 Notifications and Le Fil
+Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
+from the right edge; groups by app; Silence and Calm toggles at its top. Calm has one mode, Quiet: its switch is on the
+head (a Mist plate with "The Feed" in Fraunces and Clear All); a collapsed group shows its newest card and "N more".
+
+### 12.12 Quick Settings
+Cells of 63, gap 13, Mist panel class; tile radius 30, slider radius 20; details open in place. One panel (radius 18)
+with the tiles on it as its near plane; the toggle disk is concentric with the tile's rounded end; an on tile takes the
+accent tint and outline, its state also in words. It comes in from the right edge on `motion.panel` (650 ms).
+
+### 12.13 Overview (layout kept, owner decision of 2026-12-01)
+A row of **named desktops** at the top (rename in place, + to add), windows of the current desktop below with their app
+label, and the **minimized strip** under a divider (O7: 144 × 90 thumbnails, gap 16, up to 10). Mist overlay class. What
+makes it Grassfield's: names, the Mist, the horizon-line selection ring, the staggered motion of section 8.
+
+### 12.14 Plateaux
+Window groups staged on tiers in depth (not a strip of thumbnails on the left). The current group in front, others behind
+on lower tiers, each with its name.
+
+### 12.15 Apps panel
+A Mist overlay with the search field inside the panel (not a separate capsule above it), Fraunces heading "Apps", grid of
+tiles.
+
+### 12.16 Lock and login
+Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
+radius 26. "Change user" only when the machine has more than one account (security.md). Security code (`WlSessionLock`,
+PAM) is untouched; any visual change gets the security review (R12).
+
+### 12.17 First run and Quoi de neuf
+First run belongs to the ISO (ADR-0045); the seven-step board is the reference for that work. Quoi de neuf shows the signed
+notes of `grassfield-notes.json` (ADR-0033) after an update: Fraunces heading, version, three highlights, "Continuer".
+
+### 12.18 Desktop
+Icons with labels in `text` on a light wallpaper (and white on a dark one, chosen by the wallpaper luminance), selection
+plate in accent at 20 %. Widgets in the Mist panel class, sizes S / M / L. Third-party widgets are not in v1.
+
+---
+
+## 13. Words
+
+Interface words are part of the design (cahier R-4.8.5). FR / EN:
+
+| Apple's word | Grassfield FR | Grassfield EN |
+|---|---|---|
+| Quick Look | Regard | Glance |
+| Get Info | Afficher la fiche | Show Card |
+| Force Quit (menu / button) | Arrêter une app… / Arrêter | Stop an App… / Stop |
+| About This Mac | À propos de Grassfield | About Grassfield |
+| Notification Centre | Le Fil | The Feed |
+| Do Not Disturb | Silence | Quiet |
+| Focus | Calme | Calm |
+| Keychain | Coffre | Vault |
+| Activity Monitor | Activité | Activity |
+| Preview | Visionneuse | Viewer |
+| Recent Items | Récents | Recents |
+| Move to Trash | Mettre à la corbeille | Move to Trash |
+| Clean Up (desktop) | Aligner | Align |
+| Alias | Lien | Link |
+| Badge | Compteur | Counter |
+| Mirror Displays | Écrans en miroir | Mirror Displays |
+| Software Update | Mises à jour | Updates |
+| Stage Manager | Plateaux | Plateaus |
+| Mission Control | Vue d'ensemble | Overview |
+| Spaces | Bureaux nommés | Named desktops |
+| Spotlight | Recherche | Search |
+| Traffic lights | Capsule | Capsule |
+| Liquid Glass | Brume | Mist |
+
+English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,
+Window, Help, Favourites, Tags) stay.
+
+---
+
+## 14. Verification
+
+| Check | Command | State on `design-tokens.json` + main `ffab149` |
+|---|---|---|
+| D1a, every chromatic token | `scripts/dev/d1a-scan` (lot 1; the logic of section 2.4) | 181 tokens, 0 under ΔE 9 |
+| D1a, identity ≥ 20 | idem | 21.1 to 22.8 |
+| Token sources | `python3 -I tests/ci/token_sources.py` | PASS (with `docs/cahier-des-charges.md`, this file and ADR-0068 in the tree) |
+| A2 roles | `python3 -m unittest tests/visual/test_contrast_tokens.py` | 54 of 57 pass; the 3 others pin old values (below) |
+| Generated files | `python3 ui/tools/gen-tokens.py --check` | up to date after generation |
+
+Tests to update with their lot:
+- `test_accent_glass_colours_are_pinned` and `tests/unit/tst_accent.qml`: new derived pins (lot 1).
+- `test_glass_worst_case_matches_the_qml_test` and `tests/unit/tst_glasstint.qml`: the shared worst case moves from 0.79 to
+  0.81 (lot 1).
+- `test_vivid_lights_keep_their_glyph_legible` and `tests/ci/gtk_themes.py`'s "glyph holds 3:1 on each light": replaced by
+  the capsule's test, white glyph on Terre 6.1:1 (lot 2).
+- `test_no_token_copies_a_macos_system_colour`: extended to every colour token and to the HIG list, identity ≥ 20 (lot 1).
+
+Found when lot 1 merged the tokens (2026-12-02), updated in lot 1 with them:
+- Value pins of the vegetal grounds: `tests/unit/tst_visualaudit.qml` (window paper, chips, dark window text),
+  `tests/unit/tst_previewviewer.qml` (the sidebar panel under the window), `compositor/tests/TitlebarLayoutTest.cpp` (the
+  plugin titlebar on the window paper), `tests/integration/portal_settings.sh` (the published dark accent),
+  `tests/unit/portal-settings/tst_portalvalues.cpp` (the published green of each appearance and the dark blue moved by D1a).
+- `tests/ci/gtk_themes.py`: the pinned thin-mark contrast of the light yellow and green accents (1.91 / 2.02, 2.33 / 2.46).
+- Two icon-mode tokens re-derived by their own rule for the new Mist tints (A2, `tests/unit/tst_iconmodes.qml`):
+  `iconMode.tintedRampLowDark` 0.62 → 0.63 (the blue tint at 2.99:1 over the dark Mist) and `iconMode.tileDarkenPivot`
+  0.62 → 0.59 (between the darkest solid light materials, now 0.548 to 0.595).
+
+- Gate D1a over every colour token (`scripts/dev/d1a-scan`): 282 chromatic colours once the items of list tokens and the
+  `#AARRGGBB` values are counted, where the scan of 2026-12-01 counted the 181 `#RRGGBB` leaves. Six list items sat under
+  dE 9 and were moved by the nudge method of section 2.4: the Tinted icon, folder and plain-wallpaper swatches
+  `iconMode.tintColors` blue `#3E7BFA` → `#5077EC`, red `#E5484D` → `#DE484F`, orange `#F5883B` → `#F3873B`, yellow
+  `#E6B422` → `#E1B21E`, and two artwork sky stops (`artwork.grassfieldDawnDarkSky` `#886646` → `#7E6641`,
+  `artwork.grassfieldEveningLightSky` `#B8806A` → `#BD816E`). With the blue moved, `iconMode.tintedRampLowDark` takes 0.65
+  (not 0.63) to keep it 3:1 out of the dark Mist. A swatch someone picked before reads as its new swatch where the setting
+  only takes the palette (`icons.tint`, `icons.folderColor`: `iconMode.retiredTintColors` lists the former values index for
+  index, `IconModes.currentSwatch` maps them, nothing is written back), and a folder's own colour picked among the colour tags
+  reads as its new tag (`files.retiredTagColors`); the plain wallpaper and the pointer colours take any
+  colour, so a former swatch there stays a colour of the user's own.
+- Token provenance (`tests/visual/test_token_provenance.py`): 1219 tokens still cite macOS after lot 1 (1261 before), none of
+  them a token of the direction; the count only goes down.
+
+Review of lot 1 (2026-12-02), fixed in lot 1:
+- Gate D1a judges as identity colours (ΔE ≥ 20) the default accents' horizon line and their dark selection fill too
+  (`color.dark.accentLine`, `color.selectionDark.multicolor`): the fill moved `#2E8049` → `#2F804B` (19.4 → 20.5, a step of
+  1.2, same luminance and hue, white text 4.87:1). `folderIcon.themePlate` stays Breeze's `#3daee9`: it models a third-party
+  icon theme, so D1a does not judge it; `scripts/dev/d1a-scan` lists such tokens in `EXEMPT`, each with its reason, and
+  `tests/visual/test_contrast_tokens.py` pins that list.
+- Every text size follows Text Size, the new heading, headline, callout and clock sizes included; density never does.
+- `window.shadow*OpacityDark` and `window.shadow*EdgeOpacity` carry the dark opacities and the 1 px edge of section 7.
+- `ui/tools/gen-tokens.py` refuses a `density` or `textScale` mark it would drop (a colour role, a group the plugin reads as
+  constants); `scripts/dev/apply-design-tokens.py` writes a value that only changes type (1 → 1.0).
+
+Lot 2 (2026-12-02):
+- The capsule replaces the lights in the apps (`WindowControls`, `CapsuleButton`), the plugin's titlebar (`core/TitlebarLayout`
+  capsuleLook) and the GTK themes (`capsule_css`); `window.closeColor` (Terre), `window.minimizeColor` and `window.zoomColor`
+  (the default accent) are merged from `design-tokens.json`, judged as identity colours (D1a 22.3 and 22.8). New tokens:
+  `window.capsuleInsetUnified` (13: as far from the side as from the top of the 52 px row), `window.capsuleInsetTitlebar` (4:
+  concentric with the 17 px corner), `window.capsuleCloseGlyph` (white). The side is a setting, `windows.controlsSide`.
+- The horizon line of the key window: `colors.accentLine` (the accent's ink for the other accents, 3:1 or more on the window
+  paper in every accent and appearance, `tst_windowcontrols`), drawn by `UnifiedToolbar` and the plugin's titlebar.
+- The fold replaces the Genie (`dock.minimizeEffect` `fold`, the default; `motion.fold*`, `motion.restoreDuration`,
+  `motion.curveEnter` and `motion.curveExit` exported to the plugin: the minimize runs the exit curve, the restore the enter
+  curve). `compositor/tests/GenieTest.cpp`, `tests/compositor/genie.sh` and `genie_shape.py` went with it;
+  `compositor/tests/FoldTest.cpp` pins the fold, and gate C2's fallback check moved to `tests/compositor/minimize_fallback.sh`.
+- Updated with them: `tests/unit/tst_windowcontrols.qml`, `tst_pixelgrid.qml`, `tst_iconmodes.qml` (the red swatch of before),
+  `tst_foldercolors.qml`, `tst_minimized.qml`, `tst_appmenumodel.qml`, `compositor/tests/TitlebarLayoutTest.cpp`,
+  `ClientChromeTest.cpp`, `TilingTest.cpp` (the long press), `tests/ci/gtk_themes.py`, the contrast suite
+  (`test_the_capsules_symbols_hold` replaces the lights' glyph test). `tests/compositor/titlebar_geometry.sh`,
+  `zoom_fill_apps.sh` and `tiling.sh` read the capsule's geometry. **Pending, not verified**: `tests/compositor/chrome.sh` and
+  `gtk_lights.sh` measured the lights' pixels; their capsule measurement is to be written on a nested session (they say so and
+  verify nothing until then).
+
+Lot 3 (2026-12-02):
+- The Dock's two forms (`dock.form`: `horizon`, the default, or `shelf`; Settings › Desktop and Dock › Dock form), its line
+  indicators, the hover veil and the shelf's lift, attention as three pulses of the veil, the folders in a Mist panel
+  (`shell/dock/Indicators.js`, `Dock.qml`, `StackPopup.qml`; `Material.surfaceVisible` lets the horizon line lay its tiles out
+  in a shelf it does not draw). New token: `dock.launchingPulseLow` (0.15, the low point of the launching line's pulse). The
+  lines' ink is the ground colour (Surface claire or Forêt) that stands out most from the surface under the icons, by contrast
+  ratio: whole, an indicator holds 3:1 over any uniform surface (`tst_dockindicators`).
+- Retired tokens: `dock.poof*` (6), `dock.bounceHeightScale`, `dock.bounceDuration`, `dock.attentionHeightScale`,
+  `dock.dotHalo`, `dock.dotHaloOpacity`, `dock.highlightOpacity`, `dock.magnificationLift`, `dock.stackFan*` (3),
+  `dock.stackPile*` (5), `color.dark.indicator` and `color.light.indicator` (the running dot's), and
+  `settings.dockMagnificationX`, `dockMagnificationSmallAt`, `dockMagnificationSmall`. `dock.magnification` and
+  `dock.magnificationEnabled` are retired settings (schema `x-grassfield.retired`: a file written before still loads).
+  `dock.magnificationMax` (1) stays until `Magnify.js`'s plain layout helpers move to `Geometry.js` with the magnification
+  tokens they still read (`dock.magnificationRadius`, `Tau`, `MaxDt`); `dock.tintAlpha*` stay the icon tone's model of a
+  near-clear surface until lot 4 retires the glass.
+- Tests that pinned what went, updated in this lot: `tst_dockattention` (`test_pulsesAreBounded` replaces the hops' test),
+  `tst_dockdesktopfinish` (no `poofAnim`), `tst_dockgeometry` (the line replaces `Geometry.dotOrigin`), `tst_dockmodel`
+  (`launchingKeys`), `tst_bartone` (the dot's contrast and pure tones go with it; the indicators' gate is in
+  `tst_dockindicators`), `tst_dockstacks` (`test_automaticViewIsFanThenGrid`, `test_fanLayout`, `test_pileHasTheNewestOnTop`,
+  `test_aNewerItemMakesANewTopSheet`, `test_pileEdgeCases` went with `Stacks.fanItems`, `fanLayout`, `pileSheets`,
+  `StackPile.qml` and `StackWatch.qml`; `test_automaticIsTheGrid`, `test_aStoredFanReadsAsAutomatic`,
+  `test_aStoredDisplayIsIgnored`, `test_theFanAndThePileAreGone` and `test_theStackOpensInAMistPanel` replace them),
+  `tst_motionroles` ("the stack fan arrives"), `tst_radiusroles`, `tst_overlayblur`, `tests/shell/reduce_motion_wiring.sh`
+  ("Stack panel"), the settings suites (`tst_settingsdesktop`, `tst_settingsstore`, `tst_displayscope`,
+  `tst_settingscontract`, settings vectors, apply and round trip). `tests/shell/dock_transform.sh` (the magnification by
+  transforms) became `tests/shell/dock_forms.sh`, the real Dock offscreen in both forms; `stack_watch.sh` and
+  `stack_watch_cost.sh` now measure `StackHelper` alone. The nested and visual scripts (`dock-launch`, `dock-attention`,
+  `dock-feel`, `dock-hit`, `presented-frames`, `scripts/gates/frame-pacing.sh`) read the launching line, the veil and the
+  hover sweep: **not verified** (no nested session in the integrator's container).
+- Not in this lot: R-4.2.5 (the Dock's windows by desktop) came with the named desktops of lot 5 (below); the early D1b needs a
+  panel of people and the captures of a live session (`docs/testing/d1-protocol.md`).
+
+Lot 4 (2026-12-02):
+- Highland Mist on every surface but the security process's (R12, lot 6). Classes by section 4.3: **menu** (PopupMenu and
+  the menu bar's menus, the layout menu, tooltips and the small labels under the pointer), **notification** (banners, Le
+  Fil), **panel** (Quick Settings, the OSD, the switcher, Plateaus badges, widgets and their gallery, the capture toolbar
+  and cards, dialogs and sheets, popovers), **overlay** (the Overview's Desktops band, the Apps panel, Search), **bar** (the
+  menu bar's band, which keeps adapting its tone to the strip under it: `Appearance.mistBand`), **sidebar**
+  (`SidebarPanel`, now edge to edge with a matt edge on the content side; app windows are opaque, so it is Mist without
+  blur). `mistAlpha` = class density × level × slider, never below the legibility floor of a class with text
+  (`GlassTint.legibleFloor`, `mist.contrastMargin`), then Increase Contrast. Shadows by `Material.elevation` (section 7:
+  `shadow.menu*`, `shadow.alert*`, `shadow.notification*`). Menus: the highlight radius 7 in `accent` with `accentText`.
+- Retired: the glass classes and `glass.*` except what the security process reads (`glass.menu`, `glass.contrastFrost`,
+  `material.highlightOpacity*`: lot 6); `glass.accentInkMix*`, `contrastMargin`, `grid*` and `backdropPad` moved to
+  `mist.*`; `window.sidebarPanel*` (radius, rim, shadow). `Material.highlightOpacity`, `borderOpacity`, `borderColor`,
+  `baseTintAlpha` and the Appearance glass helpers went (docs/specs/ui-api.md).
+- Symbols on the 24-unit grid (section 10): `tests/ci/icon_strokes.py` re-derived (it pinned 2 and 2.4); 172 regular
+  symbols 2 → 1.75, 24 bold 2.4 → 2.25, drawings unchanged; `tst_visualaudit`'s twin test with them.
+- No Apple font alias in the session's fontconfig (R-4.6.2); `tests/shell/fontconfig_session.sh` rewritten. Window
+  shadows on section 7 (range 60, offset 0 24, 0.28 / 0.16): `tst_windowshadow` (new); `window_edge.sh` and
+  `edge_measure.py` lose their macOS 27 target.
+- Tests that pinned retired values, updated: `tst_glassclasses` and `tst_glasstint` (rewritten for Mist), `tst_mist`,
+  `tst_settingsfinish`, `tst_popupmenu`, `tst_previewviewer`, `tst_filessidebar`, `tst_accent`, `tst_wallpapergrab`,
+  `tst_barbandwiring`, `tests/shell/menu_grammar_wiring.sh`, the contrast suite (A2 over every Mist class with text at
+  both levels; the "glass" backdrop is "mist") and the provenance ratchet (1173); `tst_materialshadow` gains the
+  elevations.
+- **Open**: the Mist level control (Opaque, Mist, Light Mist) is not in Settings yet (`Appearance.mistLevel` is unbound);
+  the blur strengths of section 4.2 (28 px, 18 px) are not pushed to the compositor; section 7's 1 px window edge (12 %,
+  10 %) and the dark shadow opacities are not applied (Hyprland 0.56 has one shadow size for every window); Omarchy's
+  own fontconfig still maps two Apple names to Liberation Sans (an owner decision); `window.capsuleGlyphStroke` (1.6 on a
+  12 px box) and three toolbar strokes are off the symbol scale; Preview and Screenshot keep their own drawings of a few
+  symbols. Not verified: anything on a compositor (blur, grain, P3), the nested scenarios.
+
+Lot 5 (2026-12-02):
+- Named desktops (cahier § 6.4, ADR-0070): `desktops.names`, a list of {id, name} owned by the shell and cleaned by
+  `shell/lib/DesktopNames.js` (one line, at most `overview.desktopNameMax` 40); one label everywhere
+  (`services/Desktops.qml`: the name, else "Desktop N"); a name follows its workspace id and goes with the desktop. The
+  Overview's row (12.13) on the overlay Mist: rename in place (double click, or Return on the name; Esc cancels; empty gives
+  the default back), + grows the new desktop from `overview.newDesktopScale` and opens its field, the current desktop wears
+  the horizon line, the selection ring is `accentLine` where it holds 3.5:1 on the Mist. Opening (section 8, R-7.7): the row
+  comes down, the windows glide in `motion.overviewStagger` apart over `motion.overviewOpen` on the enter curve, the strip
+  rises, all within `overview.openCeiling` 650; Reduce Motion: a fade within `reducedMax`. The menu bar (12.5) names the
+  desktop its display shows, with the new `desktop` symbol (`menubar.desktopMaxWidth`). The Window and layout menus name
+  desktops. The Dock (12.4, R-4.2.5): `dock.currentDesktopOnly`, and its menu groups an app's windows by desktop.
+- Plateaus replace the left strip (cahier § 6.5, R-4.8.2, R-4.8.3; 12.14): `shell/stages` → `shell/plateaus`
+  (`Plateaus.qml`, `Tier.qml`, `Tiers.js`). Groups stand on tiers at the left of each output: front tier 192 × 128, the
+  lowest; each tier behind raised and 0.84 of the one in front, down to 0.5; each on a plateau (a tread lit by the Mist's
+  dew, a panel-class plate with icon and name). No protocol change: the wire keeps its `stages` names (an ADR would rename
+  it). SUPER+ALT+P gives the tiers the keyboard. `stages.*` (19) became `plateaus.*` (22).
+- The Apps panel (§ 6.9, 12.15): one Mist overlay holding the heading "Apps" (`Heading`, page role) and the shared
+  `SearchField` on one row (`Model.headerLayout`), then the chips and the grid; the capsule above the panel is gone; corner
+  `radius.panel`; opening: a 16 px rise (`launcher.openRise`) on the enter curve, Reduce Motion a fade of at most 100 ms.
+  Search (§ 6.6, 12.8): the field's corner `radius.search` 26, group headers in Inter 13/600 (`search.groupHeaderHeight`),
+  the lexicon's words (Best Result, Recents, Quiet, Calm, Updates); ADR-0067's appearance clause amended. Retired:
+  `launcher.panelRadius`, `chipsTop`, `selectionWidth`, `openScale`.
+- New tests: `tst_desktopnames`, `tst_overviewmotion`, `tests/shell/overview_desktops.sh`, `menubar_desktop.sh`,
+  `tst_plateaus`, `tst_appsheader`, `tst_searchlexicon`. Updated with what they pinned: `tst_appmenumodel`,
+  `tst_dockindicators`, `tst_dockmodel`, `tst_settingsdesktop`, `tst_settingsstore`, `tst_visualaudit`, `tst_stages` (the wire
+  only; its strip-layout tests replaced by `tst_plateaus`), `tst_glassclasses`, `tst_appspanel`, `tst_searchrows`,
+  `tst_searchbuiltin`, `tst_searchfilters`, `tests/security/theme_icon_files.sh` (a pinned path), the wiring scripts,
+  `contrast-roles.json`, the settings vectors, apply and round trip; the provenance ratchet (1164). `Heading` reads its
+  role size for the optical axis (a binding loop on `font.variableAxes` otherwise).
+- **Open**: the Settings app still titles its pages "Focus" and "Software Update" (lot 6, with the lexicon); the Apps
+  panel's delete mode keeps its rocking icons; empty named desktops are not kept by Hyprland (ADR-0070 follow-up); the
+  Plateaus' wire names. Not verified: anything on a compositor (workspace events, the plugin drawing the tiers, the
+  staggered open's frames and P3, blur), the nested scenarios, `just shot`.
+
+Lot 6 (2026-12-02):
+- The sprout (R-7.2) as Hyprland 0.56 can draw it: `windowsIn` popin from `motion.sproutFrom` (85 %) on the token bezier
+  `gfSprout` (`motion.curveSprout`), 350 ms, peaking at 103 %, from the window's centre (its origin and rise need the
+  plugin). The Reduce Motion form now shortens the window fade too (it ran 200 ms). The sound palette was already the
+  cahier's (meadow, dewdrop, reed, lantern, ember, thistle; five events; gestures silent): `tst_soundpalette` pins it
+  (each file at most 1 s and -3 dBFS). What's New (§ 6.11): `shell/whatsnew/` keeps the verified notes of the offered
+  release (`whats-new.json`, 0600) until it runs, then shows them once in a Mist panel under a Fraunces heading, with
+  Continue; absent or invalid notes never show; no change to the R12 update path.
+- Quick Settings and Le Fil (12.11, 12.12): one Mist panel with tiles as its near plane (toggles in rows, a levels tile,
+  Now Playing, the battery line, details in place); Le Fil's head plate (Fraunces "The Feed", the Quiet switch, Clear
+  All), collapsed groups as "N more", the counter, a worded Clear All; both come in from the right on `motion.panel`,
+  Reduce Motion a fade. Renamed (R-4.8.3): `ControlCenter.qml` → `QuickSettings.qml`, `Module.qml` → `Tile.qml`,
+  `StagesToggle.qml` → `PlateausToggle.qml`, `NotificationCenter.qml` → `Feed.qml`; the popup kind, IPC targets, layer
+  namespace and settings keys keep their names. Tokens: `quicksettings.panelPadding`, `tile*`, `levelRowHeight`,
+  `levelGlyph`, `notification.headHeight`, `moreHeight` added; the slider-module, detail, title and stack tokens retired.
+- The lock screen (R12, security review pending): Highland Mist of the lock class in the dark tint (ADR-0041 S4 keeps the
+  lock dark), two layers (the far one at the class density, the near one under the text at `lock.mistBandAlpha` 0.68:
+  text 5.21:1, 4.87 at the grain's peak), the grain from the new `MistGrain`, Opaque under Reduce Transparency, +0.12
+  under Increase Contrast, no blur (the compositor draws nothing behind a session lock); the clock is the new `ClockText`,
+  Fraunces 96/400 with fixed-width digits (R-5.3.4). The security sheets, notices and the safe mode alert are the panel
+  class with the alert elevation: no surface draws the glass any more. New tokens: `lock.mistBandAlpha`,
+  `lock.submitFillOpacity`, `lock.fieldRadius`.
+- New tests: `tst_sprout`, `tst_soundpalette`, `tst_whatsnew`, `tests/shell/whats_new_service.sh`, `tst_quicksettings`,
+  `tst_feedform`, `tests/shell/quick_feed/`, `tst_lockmist`, `tst_clocktext`. Updated with what they pinned:
+  `tst_minimized` (popin 94 %), `tests/visual/reduce-motion-compositor.sh`, `tst_cclabels`, `tst_ccmodel`,
+  `tst_notifcenter`, `notif_center_list` scene 37, `tst_glassclasses`, `tst_glassrects`, `tst_motionroles`, `tst_plateaus`,
+  `tst_radiusroles`, `tests/security/lock_palette.py` (new allowed members and rules, 14 new mutants),
+  `test_contrast_tokens.py` (the lock as Mist, a "scrim" backdrop for the saver and the greeter), the wiring scripts,
+  `contrast-roles.json`, `contrast-regions.json` (computed, not measured), the provenance ratchet.
+- The lexicon (2026-12-03; R-4.8.1, R-4.8.5; section 13) in the strings and the French catalog: Show Card / Afficher la
+  fiche ("%1 Card" / « Fiche de %1 »), Make Link / Créer un lien, Stop an App… and Stop / Arrêter une app…, Arrêter,
+  About Grassfield, Recents, Quiet / Silence, Calm / Calme, The Feed / Le Fil, Vault / Coffre (the secret sheets: R12
+  review pending), Activity / Activité, Viewer / Visionneuse, Align / Aligner, Updates / Mises à jour, Mist effects /
+  Effets de Brume, « Regard » for Glance, « Mettre à la corbeille », "the zoom button". Former names stay lower-case
+  keywords. `tests/ci/ui_names.py` gains the lexicon's Apple words (English and French, case-sensitive names);
+  `docs/specs/i18n.md` holds the table. Updated with what they pinned: `tst_settingsnotifications`, `tst_settingsmain`,
+  `tst_settingssoftwareupdate`, `tst_settingsappearance`, `tst_settingsmenubar`, `tst_settingslanguage`,
+  `tst_settingsdesktop`, `tst_settingsstore`, `tst_activitymain`, `tst_printsheet`, `tst_storetext`, `tst_storemain`,
+  `tst_storeoperations`, `tst_desktopicons`, `tst_capturemodel`, `desktop_menu_actions`, `entry_names`, `capture.d`,
+  `secret_sheets.d`, `tst_secretsheetmodel`, the gtests `tst_fileops`, `tst_actions`, `tst_window`, `mark_places`,
+  `capture-suite.sh`, `contrast-regions.json`.
+- The glass retired (2026-12-03): `Material.glassClass`, the class-less glass (its one tint frosted by Increase Contrast,
+  the specular rims, the dark edge), `Appearance.glassAlpha()` and `frosted()`, `GlassTint.targetAlpha()` and `alpha()`;
+  tokens `glass.menu`, `glass.contrastFrost`, `material.highlightOpacity`, `material.highlightOpacityLight`,
+  `material.edgeOpacityDark` (`material.borderOpacity` stays: the controls read it). A Material that names no class is
+  the panel class (R-4.4.1); no surface changes. Updated with what they pinned: `tst_glassclasses`, `tst_mist`,
+  `tst_glasstint`, `tst_materialshadow`, `tst_tokens`, `tst_pixelgrid`, `tst_glassrects`, `tst_sheetbuttons`,
+  `contrast-roles.json`, the provenance ratchet (1130).
+- **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
+  would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
+  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (never built:
+  needs the greeter's D-Bus and an ADR); the SDDM greeter and the screen saver keep the old scrim and Inter clock; the
+  words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity
+  Monitor" (shown through `Bindings.uiName`; Omarchy's keybinding list shows the file's words), the install script and
+  `grassfield-store-run` say "Software Update" (R12 review), past release notes keep their words, and some specs'
+  requirement text still names the old terms under a lexicon note. Not verified: anything on a
+  compositor or hardware, the nested scenarios, P3, Orca, `just shot`.
+
+Review of lots 2 to 7 (2026-12-03), fixed with them:
+- The Dock's veil: back on an icon whose veil was still fading, the Dock blurs under that veil again (it lost its region
+  when the other icon's veil went); `tests/shell/dock_forms.sh` hovers away and back.
+- The Mist shelf's lift raises the icon only: the tile and its hit box stay under the pointer (the lift took the hover
+  away from under it and the icon shook); the line indicators stay on the shelf.
+- Quoi de neuf counts the notes' characters in code points, as the checker does (an emoji is one; a text of 8000
+  emoji was refused), and reads back a state file holding two such texts escaped by JSON; the panel keeps the release it
+  showed while it fades out. The desktop names and the Overview's rename field count code points the same way (Qt's
+  `Array.from(string)` gives UTF-16 units: the string iterator is used).
+- Plateaux: a drag ends when the tiers hide; the focused tier's group going leaves the focus at its place (`"stay"`),
+  not one tier further in front.
+- `ui/tools/gen-mist-grain.py --check` compares the PNG's pixels, not its compressed bytes (another zlib passes).
+- The plugin's horizon line on the active window runs the titlebar's whole width, its ends following the window's
+  corners (it was inset by the corner radius); `horizonLineInset` went with its test.
+- The Mist's grain is laid in window coordinates from the fragment's position (`MistGrain.dpr`; the `origin` property
+  went, it lagged a frame behind a moving surface and its grain swam).
+- The A2 suite's justification for the 3:1 glyph floor cites WCAG 1.4.11 and section 12.3, not another system.
+
+**Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
+capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
+2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
+window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these three with the capsule and the tests above.
+
+---
+
+## 15. Retired with their lots
+
+| Retired | Lot |
+|---|---|
+| `window.light*`, the traffic-light glyph tokens, `WindowLight.qml` | 2 (done) |
+| Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
+| `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
+| `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
+| `glass.*` (`glass.menu`, `glass.contrastFrost`), specular rims, `material.highlightOpacity*`, `material.edgeOpacityDark`; `Material.glassClass` and the class-less glass, `Appearance.glassAlpha()` and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` | 4 and 6 (done): a Material that names no class is the panel class |
+| `notification.stack*`, `notification.title*` (but `titleCloseSize`), the slider-module and detail `quicksettings.*` tokens | 6 (done) |
+| `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
+| fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |
+| `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |

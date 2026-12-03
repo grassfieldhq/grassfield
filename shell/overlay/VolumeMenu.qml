@@ -25,8 +25,9 @@ FocusScope {
     Keys.onUpPressed: slider.nudge(1)
     Keys.onDownPressed: slider.nudge(-1)
 
+    // A status menu of the menu bar: the menu class (docs/design-system.md sections 4.3 and 12.6).
     Material {
-        glassClass: "menu"
+        mistClass: "menu"
         anchors.fill: parent
         radius: Tokens.radiusMenu
     }

@@ -127,52 +127,58 @@ check(gen.value(tokens["control"]["focusOutlineOpacity"]) == 1.0 and all(r.endsw
 yellow = gen.palette(tokens, "yellow", False)
 check(gen.contrast(yellow["accent"], yellow["window"]) < 3.0 and yellow["focus"] == yellow["text"],
       "the light yellow accent: thin marks under 3:1 (the shell's own yellow), its focus ring the text colour (Accent.js focusRing)")
-check(round(worst["Grassfield-yellow"], 2) == 1.86 and round(worst["Grassfield-yellow-hc"], 2) == 1.97,
-      f"the light yellow thin marks: 1.86:1 at worst on GTK's window, 1.97:1 under high contrast (pinned) "
+# The two pins below moved with the accents nudged for gate D1a (ADR-0068 lot 1, docs/design-system.md § 2.3: light yellow
+# #E0B000 -> #DCAE16, light green #6DB53C -> #77B335; were 1.86 / 1.97 and 2.32 / 2.46).
+check(round(worst["Grassfield-yellow"], 2) == 1.91 and round(worst["Grassfield-yellow-hc"], 2) == 2.02,
+      f"the light yellow thin marks: 1.91:1 at worst on GTK's window, 2.02:1 under high contrast (pinned) "
       f"[{worst['Grassfield-yellow']:.2f}, {worst['Grassfield-yellow-hc']:.2f}]")
 green = gen.palette(tokens, "green", False)
 check(gen.contrast(green["accent"], green["window"]) < 3.0 and green["focus"] == green["text"],
       "the light green accent (ADR-0040 step 1c): thin marks under 3:1 (the shell's own green), its focus ring the text colour")
-check(round(worst["Grassfield-green"], 2) == 2.32 and round(worst["Grassfield-green-hc"], 2) == 2.46,
-      f"the light green thin marks: 2.32:1 at worst on GTK's window, 2.46:1 under high contrast (pinned) "
+check(round(worst["Grassfield-green"], 2) == 2.33 and round(worst["Grassfield-green-hc"], 2) == 2.46,
+      f"the light green thin marks: 2.33:1 at worst on GTK's window, 2.46:1 under high contrast (pinned) "
       f"[{worst['Grassfield-green']:.2f}, {worst['Grassfield-green-hc']:.2f}]")
 
-# Traffic lights (ADR-0015 amendment 2026-11-04): every theme, -hc and dark included, styles the title buttons of GTK 3's header
-# bars and GTK 4's window controls with the plugin's own window.* tokens: the three colours, the grey of an inactive window
-# (backdrop) of its appearance, the pressed colours, the 14-pt disc, the glyph shown under the pointer on the group.
+# The capsule (cahier des charges R-4.1; ADR-0068 lot 2): every theme, -hc and dark included, styles the title buttons of GTK 3's
+# header bars and GTK 4's window controls as the capsule of the compositor plugin and the apps, from the window.* tokens: the box
+# that holds them is the capsule, the buttons are 22 px circles with the ink's symbols, Terre and the accent under the pointer,
+# dimmed symbols in the backdrop. Never three coloured discs (R-4.1.1): the old light colours appear in no theme.
 with tempfile.TemporaryDirectory() as out:
     gen.main(["gen-gtk-themes.py", out])
     w = tokens["window"]
-    miss, shape, low_spec = [], [], []
+    miss, shape, low_spec, lights = [], [], [], []
     for name in names:
         dark = name.endswith("-dark")
         p = gen.palette(tokens, name.split("-")[1], dark)
-        grey = gen.value(w["inactiveLightDark" if dark else "inactiveLightLight"]).upper()
         for path, version in (("gtk-3.0/gtk.css", 3), ("gtk-4.0/gtk.css", 4)):
             text = (pathlib.Path(out) / name / path).read_text()
             upper = text.upper()
-            want = [gen.value(w[k]).upper() for k in ("closeColor", "minimizeColor", "zoomColor")] + [grey] + \
-                   [p[f"light{k}Pressed"].upper() for k in ("Close", "Minimize", "Zoom")]
+            want = [gen.value(w["closeColor"]).upper(), gen.value(w["capsuleCloseGlyph"]).upper(), p["capsuleAccent"].upper(),
+                    p["capsuleAccentInk"].upper()]
             if not all(c in upper for c in want):
                 miss.append(f"{name} gtk{version}")
-            block = text[text.index("/* Traffic lights"):text.index("@define-color theme_selected_bg_color")]
+            for old in ("#E83A52", "#E6C619", "#2DC47A"):
+                if old in upper:
+                    lights.append(f"{name} gtk{version} {old}")
+            block = text[text.index("/* Capsule"):text.index("@define-color theme_selected_bg_color")]
+            needs = [f"border-radius: {gen.value(w['capsuleRadius'])}px", f"min-width: {gen.value(w['capsuleButtonSize'])}px",
+                     f"-gtk-icon-size: {gen.value(w['capsuleGlyphSize'])}px", p["capsuleInkInactive"]]
             if version == 3:
-                needs = ["headerbar button.titlebutton.close", ".default-decoration.titlebar button.titlebutton.minimize",
-                         "button.titlebutton.maximize:backdrop", "button.titlebutton.close:hover image",
-                         "button.titlebutton.close:hover:active:backdrop"]
+                needs += ["headerbar button.titlebutton.close", ".default-decoration.titlebar button.titlebutton.minimize",
+                          "button.titlebutton.maximize:backdrop", "button.titlebutton.close:hover image", "headerbar box.left"]
                 # GTK 3 never sets :hover on the box that holds the buttons (measured in nested, Evince): no state may wait for it.
-                if "box:hover" in text:
-                    shape.append(f"{name} gtk3 hangs a state on box:hover")
+                if "box:hover" in text or "box.left:hover" in text:
+                    shape.append(f"{name} gtk3 hangs a state on the box's hover")
             else:
-                needs = ["windowcontrols > button.image-button.close", "windowcontrols > button.image-button.minimize > image",
-                         "windowcontrols > button.image-button.maximize:backdrop > image", "windowcontrols:hover > button.image-button.close"]
-            needs += [f"min-width: {gen.value(w['lightDiameter'])}px", "border-radius: 50%"]
+                needs += ["windowcontrols > button.image-button.close", "windowcontrols > button.image-button.minimize > image",
+                          "windowcontrols > button.image-button.maximize:backdrop > image", "windowcontrols:hover {",
+                          p["capsuleHoverFill"]]
             if not all(n in text for n in needs):
-                shape.append(f"{name} gtk{version}")
+                shape.append(f"{name} gtk{version}: " + ", ".join(n for n in needs if n not in text)[:120])
             # Specificity: each rule outranks GTK's own that reaches the same node (read from GTK 3.24.52 Adwaita and GTK 4.24.1
             # Default): a tie is won by the later rule, ours come after the @import.
-            if text.index("@import") > text.index("/* Traffic lights"):
-                shape.append(f"{name} gtk{version} lights before the import")
+            if text.index("@import") > text.index("/* Capsule"):
+                shape.append(f"{name} gtk{version} capsule before the import")
             for sels, _body in re.findall(r"([^{}]+)\{([^}]*)\}", block):
                 for sel in (s.strip() for s in sels.split(",")):
                     if "button" not in sel:
@@ -180,22 +186,17 @@ with tempfile.TemporaryDirectory() as out:
                     want = needed_specificity(version, sel)
                     if specificity(sel) < want:
                         low_spec.append(f"{name} gtk{version} {sel} {specificity(sel)} < {want}")
-    check(not miss, f"every theme draws its title buttons in the plugin's light colours, grey and pressed from the tokens {miss}")
-    check(not shape, f"every theme styles close, minimize and maximize (GTK 3: header bar, .default-decoration, per-button states, "
-                     f"never box:hover; GTK 4: windowcontrols > button.image-button) with backdrop, hover and pressed, a 14 px disc, "
-                     f"after the import {shape[:3]}")
-    check(not low_spec, f"every light rule outranks the GTK rule that reaches the same node (Default's .image-button, Adwaita's "
+    check(not miss, f"every theme draws the capsule's Terre, white, accent and accent text from the tokens {miss[:3]}")
+    check(not lights, f"no theme draws the retired light colours (R-4.1.1) {lights[:3]}")
+    check(not shape, f"every theme styles the capsule (GTK 3: header bar and .default-decoration boxes, per-button states, never the "
+                     f"box's hover; GTK 4: windowcontrols with its hover) with backdrop and hover, after the import {shape[:3]}")
+    check(not low_spec, f"every button rule outranks the GTK rule that reaches the same node (Default's .image-button, Adwaita's "
                         f"default-decoration rule) {low_spec[:3]}")
-    hc_ring = [n for n in names if ("-hc" in n) != ("inset 0 0 0 1px" in (pathlib.Path(out) / n / "gtk-4.0/gtk.css").read_text())]
-    check(not hc_ring, f"only the -hc themes ring a light in the text colour {hc_ring}")
-# The glyph on a light holds 3:1 on each (window.glyphOpacity, the plugin's: black at 0.62 over the light).
-glyph_low = []
-for k in ("closeColor", "minimizeColor", "zoomColor"):
-    light = gen.value(tokens["window"][k])
-    under = gen.mix(light, "#000000", gen.value(tokens["window"]["glyphOpacity"]))
-    if gen.contrast(light, under) < 3.0:
-        glyph_low.append(f"{k} {gen.contrast(light, under):.2f}")
-check(not glyph_low, f"the glyph holds 3:1 on each light {glyph_low}")
+    hc_ring = [n for n in names if ("-hc" in n) != ("inset 0 0 0 2px" in (pathlib.Path(out) / n / "gtk-4.0/gtk.css").read_text())]
+    check(not hc_ring, f"only the -hc themes double the capsule's outline in the ink {hc_ring}")
+# The white symbol on Terre holds 4.5:1 (R-4.1.3: 6.1:1).
+close_ratio = gen.contrast(gen.value(tokens["window"]["closeColor"]), gen.value(tokens["window"]["capsuleCloseGlyph"]))
+check(close_ratio >= 4.5, f"the white symbol on Terre holds 4.5:1 [{close_ratio:.2f}]")
 
 # The text on the warm grounds (window, views, header bars): 7:1 or more in both appearances, as the shell's text.
 low_text = []

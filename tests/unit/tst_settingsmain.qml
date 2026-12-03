@@ -365,9 +365,9 @@ TestCase {
         const appearance = findDeep(win.contentItem, i => i.modelData !== undefined && i.modelData.id === "appearance");
         compare(appearance.Accessible.name, "Appearance", "on General only");
         showPage(win, "general");
-        tryVerify(() => findDeep(win.contentItem, i => i.text === "Software Update" && i.badge === 2));
+        tryVerify(() => findDeep(win.contentItem, i => i.text === "Updates" && i.badge === 2));
         showPage(win, "software-update");
-        compare(win.sectionTitle, "Software Update");
+        compare(win.sectionTitle, "Updates");
         const pane = find(win.contentItem, i => i.infoRequested !== undefined && i.endSessionRequested !== undefined);
         verify(pane);
         for (const topic of ["automatic", "beta", "notes", "others"]) {
@@ -568,8 +568,9 @@ TestCase {
         const search = win.searchField;
         const gap = list.mapToItem(win.contentItem, 0, 0).y - (search.mapToItem(win.contentItem, 0, 0).y + search.height);
         compare(gap, Tokens.spacingMd, "the gap under the search field");
-        const panelBottom = Tokens.windowSidebarPanelInset;
-        compare(list.mapToItem(win.contentItem, 0, list.height).y, win.contentItem.height - panelBottom, "the list ends at the panel's bottom");
+        // The sidebar runs edge to edge (ADR-0068 lot 4); its rows stop the window's inset above its bottom, as Files' do.
+        const listBottom = Tokens.windowSidebarPanelInset;
+        compare(list.mapToItem(win.contentItem, 0, list.height).y, win.contentItem.height - listBottom, "the list ends the inset above the window's bottom");
     }
 
     // A window that is not key greys its sidebar tiles to a mid grey that keeps the white glyph at 3:1 (macOS; the icon floor of

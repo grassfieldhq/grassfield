@@ -11,6 +11,7 @@ const VERSION = 1;
 // Default of every settable key, by dotted path (dock.pinned, dock.recent and dock.stackOptions belong to the Dock).
 const DEFAULTS = {
     "appearance": "dark",
+    "density": "comfort",
     "material.transparency": 0.25,
     "material.profile": "balanced",
     "accessibility.reduceTransparency": false,
@@ -21,9 +22,8 @@ const DEFAULTS = {
     "accessibility.zoomLevel": 2,
     "dock.size": 48,
     "dock.position": "bottom",
-    "dock.magnification": 1.6,
+    "dock.form": "horizon",
     "dock.autohide": false,
-    "dock.magnificationEnabled": false,
     "dock.showRecents": true,
     "dock.folders": ["~/Downloads"],
     "dock.minimizeIntoApp": false,
@@ -32,9 +32,11 @@ const DEFAULTS = {
     "dock.clickMinimizes": true,
     "dock.animateOpening": true,
     "dock.showIndicators": true,
-    "dock.minimizeEffect": "funnel",
+    "dock.currentDesktopOnly": false,
+    "dock.minimizeEffect": "fold",
     "dock.endTask": false,
     "windows.titlebarDoubleClick": "fill",
+    "windows.controlsSide": "left",
     "windows.tilingEdges": true,
     "windows.tilingMenuBar": true,
     "windows.tilingOptionDrag": true,
@@ -170,6 +172,7 @@ const DEFAULTS = {
 // default when the file has none).
 const ALL_DEFAULTS = {
     "appearance": "dark",
+    "density": "comfort",
     "material.transparency": 0.25,
     "material.profile": "balanced",
     "accessibility.reduceTransparency": false,
@@ -181,9 +184,8 @@ const ALL_DEFAULTS = {
     "dock.pinned": ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"],
     "dock.size": 48,
     "dock.position": "bottom",
-    "dock.magnification": 1.6,
+    "dock.form": "horizon",
     "dock.autohide": false,
-    "dock.magnificationEnabled": false,
     "dock.recent": [],
     "dock.showRecents": true,
     "dock.folders": ["~/Downloads"],
@@ -194,9 +196,11 @@ const ALL_DEFAULTS = {
     "dock.clickMinimizes": true,
     "dock.animateOpening": true,
     "dock.showIndicators": true,
-    "dock.minimizeEffect": "funnel",
+    "dock.currentDesktopOnly": false,
+    "dock.minimizeEffect": "fold",
     "dock.endTask": false,
     "windows.titlebarDoubleClick": "fill",
+    "windows.controlsSide": "left",
     "windows.tilingEdges": true,
     "windows.tilingMenuBar": true,
     "windows.tilingOptionDrag": true,
@@ -226,6 +230,7 @@ const ALL_DEFAULTS = {
     "hotCorners.bottomRight": "none",
     "hotCorners.outputs": [],
     "desktop.showIcons": true,
+    "desktops.names": [],
     "displays.main": [],
     "menubar.showBackground": false,
     "menubar.autoHide": "fullscreen",
@@ -331,6 +336,7 @@ const ALL_DEFAULTS = {
 // Rule of every settable key.
 const RULES = {
     "appearance": {"type": "enum", "values": ["dark", "light", "auto"]},
+    "density": {"type": "enum", "values": ["comfort", "compact", "dense"]},
     "material.transparency": {"type": "number", "min": 0, "max": 1},
     "material.profile": {"type": "enum", "values": ["full", "balanced", "reduced"]},
     "accessibility.reduceTransparency": {"type": "boolean"},
@@ -341,9 +347,8 @@ const RULES = {
     "accessibility.zoomLevel": {"type": "number", "min": 1.5, "max": 5},
     "dock.size": {"type": "integer", "min": 32, "max": 96},
     "dock.position": {"type": "enum", "values": ["left", "bottom", "right"]},
-    "dock.magnification": {"type": "number", "min": 1, "max": 2.5},
+    "dock.form": {"type": "enum", "values": ["horizon", "shelf"]},
     "dock.autohide": {"type": "boolean"},
-    "dock.magnificationEnabled": {"type": "boolean"},
     "dock.showRecents": {"type": "boolean"},
     "dock.folders": {"type": "pathList"},
     "dock.minimizeIntoApp": {"type": "boolean"},
@@ -352,9 +357,11 @@ const RULES = {
     "dock.clickMinimizes": {"type": "boolean"},
     "dock.animateOpening": {"type": "boolean"},
     "dock.showIndicators": {"type": "boolean"},
-    "dock.minimizeEffect": {"type": "enum", "values": ["funnel", "shrink"]},
+    "dock.currentDesktopOnly": {"type": "boolean"},
+    "dock.minimizeEffect": {"type": "enum", "values": ["fold", "shrink"]},
     "dock.endTask": {"type": "boolean"},
     "windows.titlebarDoubleClick": {"type": "enum", "values": ["zoom", "minimize", "fill", "none"]},
+    "windows.controlsSide": {"type": "enum", "values": ["left", "right"]},
     "windows.tilingEdges": {"type": "boolean"},
     "windows.tilingMenuBar": {"type": "boolean"},
     "windows.tilingOptionDrag": {"type": "boolean"},
@@ -486,13 +493,14 @@ const RULES = {
     "wallpaper.outputs": {"type": "wallpaperOutputs"}
 };
 
-// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound).
+// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound);
+// a retired field, which an entry written by an earlier version may still hold, is {"type": "retired"}.
 const DOCK_SCHEMA = {
     "size": RULES["dock.size"],
     "position": RULES["dock.position"],
-    "magnification": RULES["dock.magnification"],
-    "magnificationEnabled": RULES["dock.magnificationEnabled"],
-    "autohide": RULES["dock.autohide"]
+    "autohide": RULES["dock.autohide"],
+    "magnification": {"type": "retired"},
+    "magnificationEnabled": {"type": "retired"}
 };
 const MENUBAR_SCHEMA = {
     "autoHide": RULES["menubar.autoHide"],

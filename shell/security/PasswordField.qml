@@ -16,12 +16,12 @@ FocusScope {
     property color placeholderColor: Appearance.colors.textSecondary
     property color fillColor: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
     // The shared keyboard focus ring (FocusRing: outside the field, as on every other field) while the field has the focus.
-    // Off on the lock, whose field always has the focus: a plain frosted capsule, as macOS draws it (UI audit 2026-11-05 U23).
+    // Off on the lock, whose field always holds the keyboard: its blinking caret is the cue (UI audit 2026-11-05 U23).
     // Display only: it never changes the field's geometry, focus or input.
     property bool focusRing: true
-    // Where the placeholder (and "Checking…") sits: centred in the lock's capsule, as macOS; leading elsewhere.
+    // Where the placeholder (and "Checking…") sits: centred in the lock's capsule; leading elsewhere.
     property int placeholderAlignment: Text.AlignLeft
-    // Selection (Shift+arrows, Ctrl+A) as in every other text field of the shell and on macOS, where it follows the
+    // Selection (Shift+arrows, Ctrl+A) as in every other text field of the shell, where it follows the
     // accent (highlight) colour: the accent behind the dots, drawn in the text colour made for it (gate A2).
     property color selectionColor: Appearance.colors.accent
     property color selectedTextColor: Appearance.colors.accentText
@@ -184,7 +184,7 @@ FocusScope {
         Rectangle {
             anchors.fill: parent
             radius: width / 2
-            color: Appearance.withAlpha(root.textColor, submitMouse.containsMouse ? Tokens.materialHighlightOpacity * 2 : Tokens.materialHighlightOpacity)
+            color: Appearance.withAlpha(root.textColor, submitMouse.containsMouse ? Tokens.lockSubmitFillOpacity * 2 : Tokens.lockSubmitFillOpacity)
         }
 
         Icon {

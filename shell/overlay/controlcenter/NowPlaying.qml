@@ -5,24 +5,24 @@ import Grassfield.Ui
 import qs.services
 import qs.overlay.controlcenter
 
-// Now Playing module (CC7, 2x2): artwork, title, artist and transport controls of the active MPRIS
-// player. Always shown (macOS: "Not Playing" while idle); the controls are disabled without a player.
-Module {
+// Now Playing (CC7; docs/design-system.md section 12.12): one strip across the panel, a 4x1 tile: the artwork, the title and the
+// artist on two lines, then previous / play-pause / next of the active MPRIS player. Always shown; while nothing plays it reads
+// "Not playing" and its controls are disabled. The Now Playing status item's popover shows the same tile on a Mist of its own
+// (NowPlayingPopover.qml).
+Tile {
     id: root
 
     readonly property real pad: Tokens.quicksettingsPadding
 
-    cols: 2
-    rows: 2
+    cols: 4
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Now Playing")
 
-    // A cover art's corner, as macOS 27's Control Center (ADR-0039 step 13, G5): a real mask, as the Overview's thumbnails
-    // (UI audit 2026-11-05 U3: clip on a Rectangle clips to its bounding box, the corners stayed square).
+    // The artwork's corner (radius.artwork): a real mask, so the corners are round (a clip on a Rectangle clips to its box).
     Item {
         id: art
         x: root.pad
-        y: root.pad
+        anchors.verticalCenter: parent.verticalCenter
         width: Tokens.panelCcArtSize
         height: width
         layer.enabled: true
@@ -57,17 +57,17 @@ Module {
         layer.enabled: true
     }
 
-    // macOS: the artwork and the title open the app that plays; the panel closes.
+    // The artwork and the title open the app that plays; the panel closes.
     function openApp(): void {
         Popups.close();
         Media.openPlayerApp(true);
     }
 
     MouseArea {
-        x: root.pad
+        x: art.x
         y: art.y
-        width: root.width - 2 * root.pad
-        height: art.height + titles.height + Tokens.spacingXs
+        width: titles.x + titles.width - art.x
+        height: art.height
         enabled: Media.available
         cursorShape: Qt.ArrowCursor
         Accessible.role: Accessible.Button
@@ -78,25 +78,28 @@ Module {
 
     Column {
         id: titles
-        x: root.pad
-        y: art.y + art.height + Tokens.spacingXs
-        width: root.width - 2 * root.pad
+        x: art.x + art.width + Tokens.spacingSm
+        anchors.verticalCenter: parent.verticalCenter
+        width: transport.x - x - Tokens.spacingSm
 
         Label {
             width: parent.width
             text: Media.title !== "" ? Media.title : qsTr("Not playing")
+            font.weight: Tokens.typographyTitleWeight
         }
 
         Caption {
             width: parent.width
             visible: text !== ""
             text: Media.artist
+            font.pixelSize: Tokens.typographyCalloutSize
         }
     }
 
     Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.height - height - Tokens.spacingSm
+        id: transport
+        x: root.width - width - root.pad
+        anchors.verticalCenter: parent.verticalCenter
         spacing: Tokens.spacingXs
 
         Repeater {
@@ -111,7 +114,7 @@ Module {
 
                 required property var modelData
 
-                // Idle (macOS: "Not Playing"): the module stays, its controls do nothing.
+                // Idle ("Not playing"): the tile stays, its controls do nothing.
                 enabled: Media.available
                 opacity: enabled ? 1 : Tokens.materialDisabledOpacity
                 width: Tokens.panelCcTransportButton
@@ -127,7 +130,7 @@ Module {
                         Media.previous();
                 }
 
-                // Pressed: the shared pressed fill on a disk behind the glyph (LOW, UI audit 2026-11-05).
+                // Pressed: the shared pressed fill on a disk behind the glyph.
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2

@@ -1,11 +1,12 @@
 .pragma library
 
-// Do Not Disturb for a while ("for 1 hour", "until tomorrow"; docs/specs/command-palette.md B7). Pure: no QML, no clock, no file.
-// Notifications.qml keeps the deadline (ms since the epoch, 0 none) in $stateDir/dnd-until.json beside the DND switch, so a shell
-// restart keeps it: at start the deadline is read back, a deadline in the past turns Do Not Disturb off, one in the future is armed.
+// Quiet for a while (the lexicon's name of Do Not Disturb, R-4.8.5; "for 1 hour", "until tomorrow"; docs/specs/command-palette.md
+// B7). Pure: no QML, no clock, no file. Notifications.qml keeps the deadline (ms since the epoch, 0 none) in
+// $stateDir/dnd-until.json beside the switch (notifications.dnd, a key that keeps its name), so a shell restart keeps it: at
+// start the deadline is read back, a deadline in the past turns Quiet off, one in the future is armed.
 
-// The moment (ms) a Do Not Disturb asked at `nowMs` ends: "hour" is `forMs` on, "tomorrow" is the next local hour `tomorrowHour`
-// (macOS: until tomorrow morning): the next such hour, this morning when it is still ahead. 0 for any other kind.
+// The moment (ms) a Quiet asked at `nowMs` ends: "hour" is `forMs` on, "tomorrow" is the next local hour `tomorrowHour` (the
+// morning after, notification.dndTomorrowHour): the next such hour, this morning when it is still ahead. 0 for any other kind.
 function deadline(kind, nowMs, forMs, tomorrowHour) {
     if (kind === "hour")
         return nowMs + forMs;
@@ -18,7 +19,7 @@ function deadline(kind, nowMs, forMs, tomorrowHour) {
     return 0;
 }
 
-// What to do at `nowMs` with the deadline `until` (0 none) when Do Not Disturb is `dndOn`: "none" (nothing armed), "clear" (it was
+// What to do at `nowMs` with the deadline `until` (0 none) when Quiet is `dndOn`: "none" (nothing armed), "clear" (it was
 // turned off another way: forget the deadline), "expire" (turn it off now, then forget), "wait".
 function step(until, dndOn, nowMs) {
     if (!(until > 0))
@@ -41,8 +42,8 @@ function serialize(until) {
 // not ours (a damaged or hand-edited file).
 var MAX_AHEAD_MS = 48 * 3600000;
 
-// The deadline of a file's text read at `nowMs`: 0 (no deadline: Do Not Disturb stays as it was set) for anything that is not a
-// finite positive number, or is more than 48 hours ahead. A deadline in the past is kept: it ends Do Not Disturb at start.
+// The deadline of a file's text read at `nowMs`: 0 (no deadline: Quiet stays as it was set) for anything that is not a
+// finite positive number, or is more than 48 hours ahead. A deadline in the past is kept: it ends Quiet at start.
 function parse(text, nowMs) {
     try {
         const o = JSON.parse(text);

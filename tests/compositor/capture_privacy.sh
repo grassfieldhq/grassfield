@@ -283,7 +283,7 @@ kill "$fixture_pid" 2>/dev/null
 fixture_pid=""
 sleep 1.5
 
-# ---- minimize (slow motion, as genie.sh) ----
+# ---- minimize (slow motion: Shift held) ----
 say "minimize"
 # Captures <delays> ms after the click (each grim adds its own start-up) into $run/<prefix>-<ms>.png.
 captures_after() { # <prefix> <delays...>

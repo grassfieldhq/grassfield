@@ -1,0 +1,710 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Window
+import Quickshell
+import Quickshell.Wayland
+import Grassfield.Ui
+import qs.lib
+import qs.platform
+import qs.services
+import qs.widgets
+import "CenterLogic.js" as CenterLogic
+
+// Le Fil / The Feed (N7; cahier des charges § 6.7, R-4.8.5, R-7.7; docs/design-system.md sections 4.3, 8 and 12.11): the history
+// of the notifications, a column at the right of the screen under the menu bar, opened from the clock, SUPER+N or IPC. Every
+// surface in it is Highland Mist of the notification class. From the top:
+//  * the head: one Mist plate with the name "The Feed" (Fraunces, the small heading: the Feed's own title, R-5.3.2), Calm's
+//    switch (Quiet, the Calm mode Grassfield has: notifications.dnd) and, while there are notifications, Clear All;
+//  * the cards, grouped by app, newest first. A group of two or more that is not opened shows its newest card only, and on that
+//    card a line "N more" (the group's Show All); opened, its first card carries the group's header (app name, Counter, Show
+//    Less, Clear All) and every card follows. A card shows a round x at its top-left corner on hover or focus. A clear takes
+//    effect in the model at once (history, "No Notifications", persistence); the column only animates it: the removed cards
+//    slide out to the right while they fade and the cards below glide up, so closing the column mid-animation never loses a
+//    clear. A card that arrives while the column is open slides in and fades in;
+//  * the widgets placed there, then a footer of an Edit Widgets pill (gallery overlay, docs/specs/widgets.md) and a close
+//    circle, centred one spacing.lg below the last card.
+// The column comes in from the screen's right edge over motion.panel on the panel curve (R-7.7); under Reduce Motion nothing
+// slides: it fades in where it stands and the cards only fade (Appearance.duration caps the fades at motion.reducedMax). Every
+// card and plate is its own surface with its own blur region (registered by the card, see addSurface). Esc or a click outside
+// the cards closes.
+//
+// The window exists per screen but its content (a Loader) only while the Feed is open on that screen, so a closed Feed costs
+// nothing. Rows come from the keyed Notifications.centerModel (displayed rows only, ordered by group; the first row of a group
+// draws its header), so new notifications never rebuild the list.
+// Keyboard: Tab moves in visual order (tabStep): Quiet, Clear All, the cards and their controls, the widgets, Edit Widgets, the
+// close circle. Return opens the row's default action, Delete or Backspace clears the row and moves focus to the next card (the
+// previous one when it was the last).
+Variants {
+    id: root
+
+    model: Screens.list
+
+    // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        // qmllint enable uncreatable-type
+        id: win
+
+        required property ShellScreen modelData
+
+        readonly property bool open: Notifications.centerOpen && Notifications.centerScreen === (modelData ? modelData.name : "")
+
+        screen: modelData
+        // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
+        // keyboard focus.
+        visible: release.mapped
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.namespace: "grassfield-notification-center"
+        // Everything except the menu bar strip receives input while open (the clock toggles the panel); nothing once it
+        // closed: the surface stays mapped a moment for the keyboard release, and a click in that moment belongs to the
+        // window under it.
+        // qmllint disable missing-type
+        mask: win.open ? openMask : passThrough
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.open && content.item ? blur : null
+        // qmllint enable missing-type
+
+        Region {
+            id: blur
+            regions: content.item ? (content.item as CenterContent).regionList : []
+        }
+
+        Region {
+            id: openMask
+            width: win.width
+            height: win.height
+
+            Region {
+                width: win.width
+                height: Tokens.menubarHeight
+                intersection: Intersection.Subtract
+            }
+        }
+
+        Region {
+            id: passThrough
+        }
+
+        KeyboardRelease {
+            id: release
+            shown: win.open
+        }
+
+        // A popup (menus, Control Center) takes over.
+        Connections {
+            target: Popups
+
+            function onKindChanged(): void {
+                if (Popups.active)
+                    Notifications.closeCenter();
+            }
+        }
+
+        // Every input handler of the center is in CenterContent, unloaded as soon as it closes: a press that reaches the
+        // surface during its keyboard release finds nothing to act on, so no swallowing area is needed here (unlike Search,
+        // Apps, the Overlay, the switcher and the Overview, whose content stays loaded while they close).
+        Loader {
+            id: content
+            anchors.fill: parent
+            active: win.open
+            sourceComponent: CenterContent {}
+        }
+
+        // Mist pill of the footer.
+        component Pill: Item {
+            id: pill
+
+            // The CenterContent that owns the blur regions.
+            required property var surfaceHost
+            property string text: ""
+            // The area its Mist is judged over (the column at rest): the pill moves with the column's slide, which its
+            // Material does not see, so a measured rect would be the one of the column's first, off-screen frame (audit B-13).
+            property alias backdropRect: pillSurface.backdropRect
+
+            signal clicked
+
+            implicitWidth: Math.max(Tokens.notificationCenterPillWidth, label.implicitWidth + 2 * Tokens.spacingMd)
+            implicitHeight: Tokens.notificationCenterPillHeight
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: pill.text
+            Accessible.focusable: true
+            // Accessibility press and keys act only while the pill is shown and enabled (R12).
+            Accessible.onPressAction: if (pill.visible && pill.enabled)
+                pill.clicked()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (pill.visible && pill.enabled)
+                        pill.clicked();
+                    event.accepted = true;
+                }
+            }
+
+            Material {
+                id: pillSurface
+                mistClass: "notification"
+                anchors.fill: parent
+                radius: height / 2
+                shadowEnabled: false
+                Component.onCompleted: pill.surfaceHost.addSurface(pillSurface, false, Math.floor(height / 2), null)
+            }
+
+            Text {
+                id: label
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingSm)
+                horizontalAlignment: Text.AlignHCenter
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                text: pill.text
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.notificationPillTextSize
+                font.weight: Tokens.typographyMenuWeight
+            }
+
+            // The shared ring outside the pill, after a key only (ADR-0039 step 7).
+            KeyFocus {
+                id: pillFocus
+            }
+
+            FocusRing {
+                shapeRadius: height / 2
+                visible: pillFocus.active
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.ArrowCursor
+                onClicked: pill.clicked()
+            }
+        }
+
+        component CenterContent: Item {
+            id: hostItem
+
+            readonly property Item panel: panelItem
+            // The column's surface holds the keyboard (the compositor sent it the focus after the Exclusive layer
+            // mapped, which is a moment later than the open): reported for the test status line.
+            readonly property bool keyboardHeld: Window.active
+            // Per output: the name of the output whose content holds it (Notifications.centerKeyboardScreen).
+            onKeyboardHeldChanged: hostItem.report(keyboardHeld)
+            Component.onDestruction: hostItem.report(false)
+            function report(held: bool): void {
+                const name = (win.modelData ? win.modelData.name : "");
+                if (held)
+                    Notifications.centerKeyboardScreen = name;
+                else if (Notifications.centerKeyboardScreen === name)
+                    Notifications.centerKeyboardScreen = "";
+            }
+            // One blur region per Mist surface (the head, cards, widgets, footer).
+            readonly property var regionList: regions.instances
+            // Slides in from the right edge after creation.
+            property bool shown: false
+            // Registered Mist surfaces: {id, item, clip (inside the list viewport), radius, fader (the card whose
+            // opacity the blur follows, or null)}. Destroyed items read as null and are dropped a little after a row
+            // left, and when a surface registers. Every record carries a unique id: Variants ignores (and warns
+            // about) equal values, which dead records ({item: null, ...}) otherwise are.
+            property var surfaces: []
+            property int surfaceSeq: 0
+            // Anything that moves or resizes a surface without changing its own geometry (list.motionTick counts the
+            // frames of a card sliding or of the column reflowing).
+            readonly property real tick: list.contentY + list.contentHeight + list.count + list.height + panelItem.x + panelItem.y + list.motionTick + gallery.x + gallery.y + (gallery.item ? 1 : 0)
+            // The app the pointer is over (group controls), and how many hover handlers of each app are active.
+            property string hoverApp: ""
+            property var hoverCounts: ({})
+
+            Timer {
+                id: hoverRelease
+                interval: Appearance.duration(Tokens.motionFast)
+                onTriggered: {
+                    if (!CenterLogic.isHovered(hostItem.hoverCounts, hostItem.hoverApp))
+                        hostItem.hoverApp = "";
+                }
+            }
+
+            // Drops the records of destroyed cards (their slide-out has ended).
+            Timer {
+                id: pruneSurfaces
+                interval: 2 * Appearance.duration(Tokens.motionNormal) + 1
+                onTriggered: hostItem.surfaces = hostItem.surfaces.filter(r => r.item)
+            }
+
+            // A pointer on a card of an app group (the card or the x on its corner), or leaving it (a short grace
+            // covers the gap between two cards). Counted per hover handler: the x sticks out of the card, so the pointer
+            // can enter the x before it leaves the card or the other way round.
+            function hoverCard(app: string, over: bool): void {
+                hoverCounts = CenterLogic.hoverStep(hoverCounts, app, over);
+                if (over) {
+                    hoverRelease.stop();
+                    hoverApp = app;
+                } else if (hoverApp === app && !CenterLogic.isHovered(hoverCounts, app)) {
+                    hoverRelease.restart();
+                }
+            }
+
+            // Where the list's viewport is in the window, read once per tick for every clipped surface (each region mapped
+            // it again, every frame of a motion: audit note on the Center's regions).
+            readonly property point viewport: {
+                void hostItem.tick;
+                return list.mapToItem(null, 0, 0);
+            }
+
+            function addSurface(item: Item, clip: bool, radius: real, fader: Item): void {
+                surfaceSeq++;
+                surfaces = surfaces.filter(r => r.item).concat([{id: surfaceSeq, item: item, clip: clip, radius: radius, fader: fader}]);
+            }
+
+            // Rectangle of a surface in window coordinates, cut to the list viewport for rows (left and right too: a card
+            // sliding out stops at the column edge) and shrunk about its centre as its card fades, so the blur never
+            // outlives the Mist.
+            function rectOf(rec: var): rect {
+                const it = rec.item as Item;
+                if (!it)
+                    return Qt.rect(0, 0, 0, 0);
+                // A card that has faded out has no Mist left: nothing to map.
+                const fade = rec.fader as Item;
+                if (fade && fade.opacity <= 0)
+                    return Qt.rect(0, 0, 0, 0);
+                const p = it.mapToItem(null, 0, 0);
+                let left = p.x;
+                let right = p.x + it.width;
+                let top = p.y;
+                let bottom = p.y + it.height;
+                if (rec.clip) {
+                    const v = hostItem.viewport;
+                    left = Math.max(left, v.x);
+                    right = Math.min(right, v.x + list.width);
+                    top = Math.max(top, v.y);
+                    bottom = Math.min(bottom, v.y + list.height);
+                }
+                const w = Math.max(0, right - left);
+                const h = Math.max(0, bottom - top);
+                const fader = rec.fader as Item;
+                const f = fader ? Math.max(0, Math.min(1, fader.opacity)) : 1;
+                return Qt.rect(left + w * (1 - f) / 2, top + h * (1 - f) / 2, w * f, h * f);
+            }
+
+            function overSurface(x: real, y: real): bool {
+                for (const rec of surfaces) {
+                    const r = rectOf(rec);
+                    if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+                        return true;
+                }
+                return false;
+            }
+
+            Component.onCompleted: {
+                shown = true;
+                panelItem.forceActiveFocus();
+                glideStart.restart();
+                hostItem.takeGalleryRequest();
+            }
+
+            // Edit Widgets… on the desktop (Notifications.openWidgetGallery): the gallery opens with the column.
+            function takeGalleryRequest(): void {
+                if (!Notifications.galleryWanted)
+                    return;
+                Notifications.galleryWanted = false;
+                panelItem.galleryOpen = true;
+            }
+
+            Connections {
+                target: Notifications
+
+                function onGalleryWantedChanged(): void {
+                    hostItem.takeGalleryRequest();
+                }
+            }
+
+            // The footer glides with the cards only once the column has slid in: its first layout (the list growing from
+            // nothing) is not a motion.
+            Timer {
+                id: glideStart
+                interval: Appearance.duration(Tokens.motionNormal)
+                onTriggered: panelItem.glide = true
+            }
+
+            Variants {
+                id: regions
+                model: hostItem.surfaces
+
+                Region {
+                    id: region
+
+                    required property var modelData
+                    readonly property rect box: {
+                        void hostItem.tick;
+                        return hostItem.rectOf(region.modelData);
+                    }
+
+                    x: Math.round(box.x)
+                    y: Math.round(box.y)
+                    width: Math.round(box.width)
+                    height: Math.round(box.height)
+                    radius: region.modelData.radius
+                }
+            }
+
+            // A click outside every card closes; a click on a card or the head does not.
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: mouse => {
+                    if (!hostItem.overSurface(mouse.x, mouse.y))
+                        Notifications.closeCenter();
+                }
+            }
+
+            FocusScope {
+                id: panelItem
+
+                // Widgets: the gallery overlay, the context menu of a placed widget and the Weather widget's Edit Location…
+                // popover (ADR-0045 OC-14), which opens where the menu was.
+                property bool galleryOpen: false
+                property var menuEntry: null
+                property var editEntry: null
+                property real menuX: 0
+                property real menuY: 0
+                property Item menuReturn: null
+                // Room left of the cards for the x of a card, which sticks out of its top-left corner (the list is that
+                // much wider and taller; the cards keep their place).
+                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3)
+
+                function openWidgetMenu(tile: Item, x: real, y: real, entry: var): void {
+                    const p = tile.mapToItem(panelItem, x, y);
+                    menuX = p.x;
+                    menuY = p.y;
+                    menuReturn = tile;
+                    menuEntry = entry;
+                }
+
+                function closeWidgetMenu(): void {
+                    menuEntry = null;
+                    editEntry = null;
+                    if (menuReturn)
+                        menuReturn.forceActiveFocus();
+                    else
+                        panelItem.forceActiveFocus();
+                }
+
+                function applyWidgetMenu(action: string): void {
+                    const entry = menuEntry;
+                    if (entry && action === "weather:location") {
+                        editEntry = entry;
+                        menuEntry = null;
+                        return;
+                    }
+                    menuEntry = null;
+                    panelItem.forceActiveFocus();
+                    if (!entry)
+                        return;
+                    if (action === "remove")
+                        Widgets.remove(entry.uid);
+                    else if (action.startsWith("size:"))
+                        Widgets.setSize(entry.uid, action.substring(5));
+                    else if (action === "move:up")
+                        Widgets.stepCenter(entry.uid, -1);
+                    else if (action === "move:down")
+                        Widgets.stepCenter(entry.uid, 1);
+                }
+
+                // Only the slide animates: the column comes in from the screen's right edge (cahier des charges R-7.7). The
+                // column's place follows the window at once: the window can still be 0 wide when the column is created, and
+                // animating x then swept the column across the whole screen from the left (owner, real session 2026-10-22).
+                // Under Reduce Motion the column fades in at its place instead (R-7.3; ADR-0039 step 5).
+                property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : width + Tokens.notificationCenterInset
+                property bool glide: false
+                // The column at rest on the output (the window covers it): every card's Mist is judged over this area, wherever
+                // the list scrolls it (G-3 per surface).
+                readonly property rect restRect: Qt.rect(hostItem.width - width - Tokens.notificationCenterInset, y, width, height)
+                x: hostItem.width - width - Tokens.notificationCenterInset + slideOffset
+                y: Tokens.menubarHeight + Tokens.notificationCenterInset
+                width: Tokens.notificationCenterWidth
+                height: hostItem.height - y - Tokens.notificationCenterInset
+                Accessible.role: Accessible.Window
+                Accessible.name: qsTr("The Feed")
+                Keys.onEscapePressed: Notifications.closeCenter()
+
+                // Tab and Shift+Tab reach every card in visual order (ListView.tabStep). A shortcut, because Qt moves the
+                // focus along its own chain as soon as the focused item leaves the key unhandled, before any parent
+                // sees it. Off while the widget gallery, a widget menu or the location popover has the keyboard.
+                Shortcut {
+                    sequence: "Tab"
+                    enabled: win.open && !panelItem.galleryOpen && panelItem.menuEntry === null && panelItem.editEntry === null
+                    onActivated: list.tabStep(true)
+                }
+
+                Shortcut {
+                    sequences: ["Shift+Tab", "Backtab"]
+                    enabled: win.open && !panelItem.galleryOpen && panelItem.menuEntry === null && panelItem.editEntry === null
+                    onActivated: list.tabStep(false)
+                }
+
+                opacity: hostItem.shown || !Appearance.reduceMotion ? 1 : 0
+
+                Behavior on opacity {
+                    enabled: Appearance.reduceMotion
+                    NumberAnimation {
+                        duration: Appearance.duration(Tokens.motionNormal)
+                    }
+                }
+
+                // The Feed comes in from its edge on the panel motion: motion.panel on the panel curve, whose slight overshoot is
+                // the cahier's (R-7.7; docs/design-system.md section 8).
+                Behavior on slideOffset {
+                    enabled: !Appearance.reduceMotion
+                    NumberAnimation {
+                        duration: Appearance.duration(Tokens.motionPanel)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curvePanel
+                    }
+                }
+
+                // The head (docs/design-system.md 12.11, FeedHead.qml): one Mist plate across the column, always there while the
+                // Feed is open: the name, Calm's switch (Quiet) and Clear All.
+                FeedHead {
+                    id: head
+                    objectName: "feedHead"
+                    width: parent.width
+                    quiet: Notifications.dnd
+                    clearShown: list.count > 0
+                    // Over the head at rest, not where the sliding column was when the plate was made.
+                    backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y, panelItem.width, head.height)
+                    onQuietToggled: on => Notifications.setDnd(on)
+                    onClearAllRequested: Notifications.clearAll()
+                    Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
+                }
+
+                NotificationList {
+                    id: list
+                    x: -panelItem.gutter
+                    y: head.height + Tokens.notificationBannerGap - panelItem.gutter
+                    width: parent.width + panelItem.gutter
+                    host: hostItem
+                    panel: panelItem
+                    editTarget: editPill
+                    closeTarget: closeDisk
+                    headTarget: head.quietSwitch
+                    clearTarget: head.clearAllButton
+                    // As tall as its content (the area below the last card is outside the list, so a click there closes);
+                    // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.
+                    bottomReserve: widgetsFooter.height + Tokens.spacingLg
+                    height: Math.min(contentHeight + topMargin, Math.max(0, parent.height - y - bottomReserve))
+                    footer: widgetsArea
+                    onCountChanged: pruneSurfaces.restart()
+                }
+
+                // Widgets: the footer of the list, so they scroll with the notifications. Each is a Mist tile.
+                Component {
+                    id: widgetsArea
+
+                    Column {
+                        width: list.width
+                        leftPadding: panelItem.gutter
+                        topPadding: Widgets.center.length > 0 ? Tokens.spacingMd : 0
+
+                        Flow {
+                            width: parent.width - panelItem.gutter
+                            spacing: Tokens.widgetGap
+
+                            Repeater {
+                                model: Widgets.center
+
+                                delegate: WidgetHost {
+                                    id: tile
+
+                                    required property var modelData
+
+                                    entry: modelData
+                                    cell: (list.width - panelItem.gutter - Tokens.widgetGap) / 2
+                                    // The column at rest, wherever the list scrolls the tile (audit B-13, as the cards).
+                                    backdropRect: panelItem.restRect
+                                    onMenuRequested: (x, y) => panelItem.openWidgetMenu(tile, x, y, modelData)
+                                    onRemoveRequested: {
+                                        Widgets.remove(modelData.uid);
+                                        panelItem.forceActiveFocus();
+                                    }
+                                    Component.onCompleted: hostItem.addSurface(tile, true, Tokens.widgetRadius, null)
+                                    onActiveFocusChanged: {
+                                        if (!activeFocus)
+                                            return;
+                                        const top = tile.mapToItem(list.contentItem, 0, 0).y;
+                                        if (top < list.contentY)
+                                            list.contentY = top;
+                                        else if (top + tile.height > list.contentY + list.height)
+                                            list.contentY = top + tile.height - list.height;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Footer: Edit Widgets and the close circle, centred under the column, one spacing.lg below
+                // the last card. No Clear All here: it lives on the group headers.
+                Row {
+                    id: widgetsFooter
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Math.min(list.y + list.height + Tokens.spacingLg, parent.height - height)
+                    height: Tokens.notificationCenterCloseDisk
+                    spacing: Tokens.spacingSm
+                    onYChanged: list.bumpTick()
+
+                    // Glides with the cards when the list shrinks or grows (not during the first layout); jumps with them
+                    // under Reduce Motion (NotificationList.still).
+                    Behavior on y {
+                        enabled: panelItem.glide && !Appearance.reduceMotion
+                        NumberAnimation {
+                            duration: Appearance.duration(Tokens.motionNormal)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
+                        }
+                    }
+
+                    Pill {
+                        id: editPill
+                        surfaceHost: hostItem
+                        backdropRect: panelItem.restRect
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Edit Widgets")
+                        onClicked: panelItem.galleryOpen = true
+                    }
+
+                    Item {
+                        id: closeDisk
+                        width: Tokens.notificationCenterCloseDisk
+                        height: width
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Close")
+                        Accessible.focusable: true
+                        Accessible.onPressAction: Notifications.closeCenter()
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                Notifications.closeCenter();
+                                event.accepted = true;
+                            }
+                        }
+
+                        Material {
+                            id: closeSurface
+                            mistClass: "notification"
+                            anchors.fill: parent
+                            radius: width / 2
+                            shadowEnabled: false
+                            // The column at rest (audit B-13, as the footer pill).
+                            backdropRect: panelItem.restRect
+                            Component.onCompleted: hostItem.addSurface(closeSurface, false, Math.floor(width / 2), null)
+                        }
+
+                        Icon {
+                            anchors.centerIn: parent
+                            size: parent.width - Tokens.notificationCloseGlyphInset
+                            name: "close-glyph"
+                        }
+
+                        // The shared ring outside the disc, after a key only (ADR-0039 step 7).
+                        KeyFocus {
+                            id: closeDiskFocus
+                        }
+
+                        FocusRing {
+                            shapeRadius: width / 2
+                            visible: closeDiskFocus.active
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.ArrowCursor
+                            onClicked: Notifications.closeCenter()
+                        }
+                    }
+                }
+
+                // Widget context menu (sizes, Remove Widget) at the click or the focused tile.
+                MouseArea {
+                    anchors.fill: parent
+                    visible: panelItem.menuEntry !== null || panelItem.editEntry !== null
+                    acceptedButtons: Qt.AllButtons
+                    onPressed: panelItem.closeWidgetMenu()
+                }
+
+                // The Weather widget's Edit Location… where its menu was, on its own blur region.
+                Loader {
+                    active: panelItem.editEntry !== null
+                    x: Math.max(Tokens.spacingSm, Math.min(panelItem.menuX, panelItem.width - width - Tokens.spacingSm))
+                    y: Math.max(Tokens.spacingSm, Math.min(panelItem.menuY, panelItem.height - height - Tokens.spacingSm))
+                    sourceComponent: LocationEditor {
+                        onClosed: panelItem.closeWidgetMenu()
+                        Component.onCompleted: {
+                            hostItem.addSurface(surface, false, Tokens.radiusPopover, null);
+                            forceActiveFocus();
+                        }
+                    }
+                }
+
+                Loader {
+                    id: widgetMenu
+                    active: panelItem.menuEntry !== null
+                    x: Math.max(Tokens.spacingSm, Math.min(panelItem.menuX, panelItem.width - width - Tokens.spacingSm))
+                    y: Math.max(Tokens.spacingSm, Math.min(panelItem.menuY, panelItem.height - height - Tokens.spacingSm))
+                    sourceComponent: WidgetMenu {
+                        entry: panelItem.menuEntry
+                        moves: {
+                            const at = Widgets.center.findIndex(e => e.uid === panelItem.menuEntry.uid);
+                            return {up: at > 0, down: at >= 0 && at < Widgets.center.length - 1};
+                        }
+                        onChoose: action => panelItem.applyWidgetMenu(action)
+                        onCloseRequested: panelItem.closeWidgetMenu()
+                        Component.onCompleted: forceActiveFocus()
+                    }
+                }
+            }
+
+            // Widget gallery: a Mist panel at the bottom left (docs/specs/widgets.md), over the desktop and clear of the Dock; its own
+            // blur region.
+            Loader {
+                id: gallery
+
+                readonly property string screenName: win.modelData ? win.modelData.name : ""
+                readonly property var dock: Compositor.dockScreenName === "" || Compositor.dockScreenName === screenName ? Settings.dockFootprintFor(screenName, false) : ({
+                        left: 0,
+                        right: 0,
+                        bottom: 0
+                    })
+                readonly property var rect: CenterLogic.galleryRect(hostItem.width, hostItem.height, {
+                    menubar: Tokens.menubarHeight,
+                    inset: Tokens.notificationCenterInset,
+                    insetLeft: Tokens.widgetGalleryInsetLeft,
+                    width: Tokens.widgetGalleryWidth,
+                    maxHeight: Tokens.widgetGalleryMaxHeight,
+                    fraction: Tokens.widgetGalleryHeightFraction
+                }, dock)
+
+                x: rect.x
+                y: rect.y
+                width: rect.width
+                height: rect.height
+                active: panelItem.galleryOpen
+                sourceComponent: WidgetGallery {
+                    screenName: (win.modelData ? win.modelData.name : "")
+                    surfaceHost: hostItem
+                    onClosed: {
+                        panelItem.galleryOpen = false;
+                        panelItem.forceActiveFocus();
+                    }
+                    Component.onCompleted: forceActiveFocus()
+                }
+            }
+        }
+    }
+}

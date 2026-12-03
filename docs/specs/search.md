@@ -1,11 +1,14 @@
 # Search spec · shell-engineer · M2
 
-## macOS reference behavior (described in words)
-- `Cmd+Space` opens a centered floating search field (~680 pt wide, ~1/4 from the top), large type
-  (~22 pt), magnifier glyph, material background, rounded ~26 pt.
-- Typing shows results below, ordered by group (Top Hit, Applications, Documents, Folders, Settings,
-  Calculator/Conversion inline answers) without group headers (macOS 27). Arrow keys move, Return opens, Cmd+Return
-  reveals in Files, Esc clears then closes. The top hit is preselected and drawn on a neutral light fill, not the accent.
+## Habit and form (cahier des charges § 6.6, R-4.8.5; `docs/design-system.md` § 12.8, § 13; ADR-0068)
+- The habit kept: Super+Space opens a floating search field near the top of the screen, typing shows results grouped by kind
+  under it (the best result first, inline calculator and conversion answers, apps, commands, Settings pages, documents),
+  the arrows move, Return opens, Ctrl+Return shows the file in Files, Esc clears then closes.
+- Grassfield's form (lot 5, 2026-12-02; ADR-0067's "Spotlight in structure and look" is superseded, its functional scope
+  kept): the field and the panel are Highland Mist (the overlay class); the field has the search field's corner (26,
+  `radius.search`, R-4.5.1), not a capsule's; each group of results opens under its header in Inter 13/600 (never Fraunces:
+  Search is a list, R-5.3.2); the words are the lexicon's (Best Result, Recents, Quiet, Calm, Updates). The selected result is
+  a neutral fill under the ordinary text colours (it stays inside the A2 fill overlay).
 
 ## Purpose and non-goals
 Providers: apps (DesktopEntries), Grassfield settings pages, calculator, unit conversion, commands
@@ -28,11 +31,12 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 | S2/S3/S4 | QML TestCase for ranking, calculator parser, unit converter | L0 |
 | S1/S2 | timestamped log scenario in nested | L1 |
 | S5 | `localsearch` provider latency test on the owner's index | L2† |
+| Form (lot 5) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in Inter 13/600 and never Fraunces, the field's corner and blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted) | L0 |
 
 ## Calculator and conversions in the session's language
 `Calc.js` and `Units.js` take the session's `Qt.locale()` (`Numbers.js` holds the shared reading and writing): a decimal comma
 and grouping spaces are read ("2,5 km en m", "1 000 + 5"; in English a comma between groups of three is grouping), the answer is
-written with the language's decimal point and grouping ("19 560", "15,5343 mi"), conversions round like Spotlight (4 decimals
+written with the language's decimal point and grouping ("19 560", "15,5343 mi"), conversions round by one rule (4 decimals
 from 1 up, the integer part never rounded, 4 significant digits below 1; exponent form beyond 1e15 and under 1e-6), the
 connectors are in, to, as, -> everywhere and also en, vers in French, and French unit names (kilomètres, pouces, pieds, livres,
 onces, grammes, octets, Ko, Mo, Go, Kio…) are understood. A command and a Settings page of the same title are one row (the
@@ -45,7 +49,7 @@ command); in French the Settings page reads "Écran verrouillé" and the command
 ## Implementation notes (v1, `shell/search/`)
 - Files: `Calc.js`, `Units.js`, `Ranking.js`, `Files.js` (pure, unit-tested in `tests/unit/tst_search*.qml`), `Search.qml` (state, providers, activation, IPC), `SearchPanel.qml` (layer-shell window `grassfield-search`, keyboard exclusive, blur region, one per screen, shown on the focused screen).
 - IPC target `search`: `toggle()`, `open(text)`, `close()`, `query(text)` (sets the query without opening), `status()` (JSON of visible groups).
-- Groups: Top Hit (best app, else command, else document; absent when an inline answer exists), Calculator, Conversion, Applications, Commands, Documents, Recent. An empty query shows no results at all (macOS Tahoe: the field alone until the first keystroke; there is no browse row to keep); documents, recent ones included, appear from the first keystroke.
+- Groups: Best Result (best app, else command, else document; absent when an inline answer exists; "Top Hit" before lot 5), Calculator, Conversion, Applications, Commands, Settings, Documents, Recents ("Recent" before lot 5, R-4.8.5). Each group opens under its header (below, Rows). An empty query shows no results at all (the field alone until the first keystroke; there is no browse row to keep); documents, recent ones included, appear from the first keystroke.
 - Calculator never uses eval/Function: own tokenizer and recursive-descent parser, depth limit 250, input limit 200 chars, function/constant lookup by `switch`.
 - Files: `localsearch search -f -l 60 -- term`, then `plocate -i -b` when localsearch returns nothing or is unusable (on the dev machine `localsearch status` reports 0 files indexed, so plocate answers). Results are limited to `$HOME` and exclude hidden path segments. The 60 candidates (`Ranking.FILE_CANDIDATES`) are ranked (see "File ranking") and the best `Tokens.searchMaxFiles` (20) are shown. argv arrays only, wrapped in `timeout 2`, stale queries ignored by sequence number. Dev knobs: `GRASSFIELD_SEARCH_ROOT`, `GRASSFIELD_SEARCH_PLOCATE_DB`.
 - Usage boost: `$GRASSFIELD_STATE_HOME` or `$XDG_STATE_HOME/grassfield/search-usage.json`, mode 0600, directory 0700, at most 500 apps (by desktop id) and, capped apart so they never push the apps out, 200 files opened from Search (`file:<path>`), the most recent of each kind. Version 2 (2026-11-05): each entry is `{count, last, weight}`; a pick adds 1 to the weight decayed since the last pick (half-life `USAGE_HALF_LIFE_DAYS` = 14 days, weight capped at 50, a decayed weight under 0.01 counts as nothing) and the boost is `min(20, 5·log2(1 + decayed weight))`, so it fades when an app or a file is no longer used. A version 1 file (`{count, last}`) is migrated on read (weight = count, capped, decaying from its last pick); the next pick writes version 2. A newer version is read as empty.
@@ -77,22 +81,29 @@ command); in French the Settings page reads "Écran verrouillé" and the command
     keystroke. The app ranking with a usage record per app (`test_performanceOn300Entries`) stays about 2.5 ms per keystroke.
 - Apps: entries with NoDisplay, or hidden by OnlyShowIn/NotShowIn for `$XDG_CURRENT_DESKTOP`, are not listed. Search uses the same list as the Apps window (`Apps.isListed()` in `shell/services/Apps.qml`, fed by `launchpad/hidden-entries.sh`); the list is rebuilt, debounced, when desktop entries change and Search re-ranks on `Apps.listChanged`.
 - Commands: Sleep, Restart, Shut Down, Log Out reuse `Power` and the confirmation dialogs. Lock Screen (REQ-SRCH-PRV-d2) locks through the lock module (`Lock.lock("search")`, the singleton behind the `lock` IPC target of shell/security/lock; the System menu calls the same function); `Search.lockAvailable` is true.
-- Settings pages provider (REQ-SRCH-PRV-d1, macOS model: Spotlight lists System Settings panes): typing a page name or one of its keywords (title scores like a command, keywords at 0.8 of that) lists the page in a "Settings" group (also as Top Hit when it beats the best app and command) and Return opens Grassfield Settings on it (`SettingsApp.openSection(id)`, `grassfield-settings --section=<id>`). Pure matching in `shell/search/SettingsPages.js` (page ids = the Settings sections); a fourth filter chip "Settings" joins Applications, Commands and Documents. Test: `tests/unit/tst_searchsettings.qml`.
-- The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). The panel's height glides, its glass judged over its height at rest.
-- Rows (ADR-0024 lot 2, macOS 27 Spotlight; measured in `docs/audits/visual-tahoe-2026-10-25.md` § Search — partly close, 6/10
-  and `docs/audits/ui-finesse-2026-10-25.md` § 7.1 macOS 27 changed the target): one row per result, no header rows (the groups
-  still order the list, Page Down and Page Up move between them and `status()` reports them); 17 / 15 type (Inter sizes with the cap height of
-  macOS's 17.7 / 15); rows 63 tall (two lines), the 36-pt icon 26 and the title and subtitle 80 from the panel edge; the
-  selected row 12 from the panel sides, radius 18, a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary
-  text colours, inside the A2 material fill overlay).
-- Capsule (macOS 27, owner decision 2026-10-26; `docs/audits/ui-finesse-2026-10-25/f1-macos27.md` § Search): the query sits in
-  a glass capsule (`search.capsule*`: 520 x 85, fully round, top at 0.157 of the screen, the 26-pt magnifier 32 and the query
-  at 22 pt, Inter Display, 75 from its edge), with its own blur region. The chips and results come in a 520-wide panel
+- Settings pages provider (REQ-SRCH-PRV-d1; cahier § 6.6: Search finds the Settings pages): typing a page name or one of its keywords (title scores like a command, keywords at 0.8 of that) lists the page in a "Settings" group (also as Best Result when it beats the best app and command) and Return opens Grassfield Settings on it (`SettingsApp.openSection(id)`, `grassfield-settings --section=<id>`). Pure matching in `shell/search/SettingsPages.js` (page ids = the Settings sections); a fourth filter chip "Settings" joins Applications, Commands and Documents. The pages are listed in the lexicon's words (lot 5, R-4.8.5): Focus as **Calm**, Software Update as **Updates**, their former names kept as keywords (the Settings app's own titles follow in its lot). The toggles of B7 likewise say **Quiet** ("Turn Quiet On", "Quiet for 1 Hour", "Quiet Until Tomorrow"), "do not disturb" a keyword. Test: `tests/unit/tst_searchsettings.qml`, `tests/unit/tst_searchlexicon.qml`.
+- The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). The panel's height glides, its legibility floor judged over its height at rest.
+- Rows (lot 5, cahier § 6.6, `docs/design-system.md` § 12.8): one row per result; **the first row of each group draws the
+  group's header above itself**: the group's title in Inter 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
+  secondary text colour, level with the icons, in a band `search.groupHeaderHeight` 32 tall (the text on its bottom, `spacing.xs`
+  above the row), an accessible Heading; each row also says its group (its accessible description). The headers are a role of
+  the keyed rows (`header`, `KeyedRows.headers`), so the row index stays the result index: Page Down and Page Up move between
+  the groups as before and bring a group's header to the top with its first row, `status()` reports the groups, the list scrolls
+  to its top while the selected row is in the first screenful (`KeyedRows.rowBottom`). The Clipboard view has no headers (its
+  field says "Clipboard"). The rows keep their size and type (sizes of the parity work, not decided again in lot 5): 17 / 15
+  Inter, 63 tall (two lines), the 36-pt icon 26 and the title and subtitle 80 from the panel edge; the selected row 12 from the
+  panel sides, radius 18, a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary text colours, inside the A2
+  material fill overlay). Tests: `tests/unit/tst_searchrows.qml`, `tests/unit/tst_searchlexicon.qml`.
+- Field (lot 5; the capsule of the owner's decision of 2026-10-26 before): the query sits in a field of Highland Mist (the
+  overlay class, as the panel under it and the clipboard preview: docs/design-system.md sections 4.3 and 12.8, ADR-0068 lot 4)
+  with the search field's corner, `radius.search` 26 (R-4.5.1), and its own blur region of that corner; `search.capsule*`
+  (the internal name stays): 520 wide (§ 12.8) x 85, top at 0.157 of the screen, the 26-pt search glyph 32 and the query at
+  22 pt, Inter Display, 75 from its edge. The More button's ring (Clipboard view) is the shared FocusRing (R-8.3). The chips and results come in a 520-wide panel
   (`search.width`) `capsuleGap` 11 under it, chips 20 from its top and 20 from its sides; the panel exists only when it has
   something to show (chips, results or "No Results").
 - Latency is logged by the shell: `search open->visible N ms` (IPC call to first frame) and `search keystroke->results N ms`.
 
-- Filter chips (F2c): with a query that has results in two or more of Applications, Commands and Documents (files and recents), a chip row sits under the field (`Filters.js`; the capsule is the Apps category chip). A click narrows the results to that kind (the Top Hit joins its kind; inline answers are hidden) and a second click clears it; a new query clears it. IPC `search filter <apps|commands|documents|"">` is the test hook. The field keeps the text focus; the chips are reachable by keyboard: Shift+Tab (from the field or the results; palette P3c, it was Tab past the last result group) moves the focus ring to the last chip (reverse order), Left/Right/Home/End move along them, Space or Return selects or clears, Esc or Tab past the last chip returns to the field, and any other key (typing, Up, Down) leaves the chips and acts on the field. The ring is the shared outside accent ring (`control.focusOutline`). Test: `tests/shell/search_chips`. The `filter` hook answers only in a visual fixture session (`VisualFixtures.active`).
+- Filter chips (F2c): with a query that has results in two or more of Applications, Commands and Documents (files and recents), a chip row sits under the field (`Filters.js`; the capsule is the Apps category chip). A click narrows the results to that kind (the Best Result joins its kind; inline answers are hidden) and a second click clears it; a new query clears it. IPC `search filter <apps|commands|documents|"">` is the test hook. The field keeps the text focus; the chips are reachable by keyboard: Shift+Tab (from the field or the results; palette P3c, it was Tab past the last result group) moves the focus ring to the last chip (reverse order), Left/Right/Home/End move along them, Space or Return selects or clears, Esc or Tab past the last chip returns to the field, and any other key (typing, Up, Down) leaves the chips and acts on the field. The ring is the shared outside accent ring (`control.focusOutline`). Test: `tests/shell/search_chips`. The `filter` hook answers only in a visual fixture session (`VisualFixtures.active`).
 - No-results notice: a non-empty query that nothing answers, once the file search settled (`filesPending`: the debounce timer and every live `localsearch`/`plocate` process, so the plocate fallback is waited for), shows "No Results for ...", centred under the field.
 - Clipboard view (ADR-0034, `docs/specs/clipboard.md`): ⌘4 in the field (Super+4, forwarded as Ctrl+4), the Clipboard button right of the empty field, or Super+Ctrl+V (IPC `search clipboard`, opening only through `show()`) switch the same window to the clipboard history: the clipboard symbol and "Clipboard" in the field, the More button, the history's rows, the row and More menus and a preview panel beside the results. Backspace in the empty field returns to the results. Test: `tests/shell/search_clipboard`.
 
@@ -101,9 +112,9 @@ command); in French the Settings page reads "Écran verrouillé" and the command
 - localsearch output parsing (`file://` URIs per line) could not be verified against real results: nothing is indexed on the dev machine.
 
 ## Settings > Search (2026-10-26)
-Settings > Search (macOS 27's Spotlight pane) chooses which kinds of results Search shows: `search.showApps`,
+Settings > Search chooses which kinds of results Search shows: `search.showApps`,
 `showDocuments` (no `localsearch`/`plocate` process runs while it is off, and the results already in are dropped),
-`showRecents`, `showCalculator`, `showConversions`, `showSettings`, `showCommands`; a kind turned off never shows, the Top Hit
+`showRecents`, `showCalculator`, `showConversions`, `showSettings`, `showCommands`; a kind turned off never shows, the Best Result
 included. Delete Search History writes `search.historyResetAt` (milliseconds); the shell forgets the results picked before it
 (`Ranking.forgetUsageBefore`), in memory and in `search-usage.json`, also when the deletion happened while it was not running.
 Tests: `tests/shell/search_chips` (the switches and the deletion on the real controller), `tests/unit/tst_searchranking.qml`.

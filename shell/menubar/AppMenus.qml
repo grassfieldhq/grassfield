@@ -90,8 +90,8 @@ Singleton {
             windowSpaceId: focusedHere ? Compositor.spaceOf(focusedHere) : 0,
             othersCount: hasApp ? Compositor.othersCount(appId, rev) : 0,
             hiddenCount: Compositor.hiddenWindows(rev).length,
-            // Move to Desktop lists the Desktops, not the Split View Desktops (macOS lists no full-screen space there).
-            spaces: Compositor.spacesOn(Compositor.focusedScreenName, rev).filter(s => !s.split).map(s => ({id: s.id})),
+            // Move to Desktop lists the desktops by name (cahier des charges § 6.4), not the Split View desktops (they hold a pair).
+            spaces: Compositor.desktopsOn(Compositor.focusedScreenName, rev).filter(s => !s.split).map(s => ({id: s.id, label: Desktops.labelOf(s)})),
             newSpaceId: Compositor.nextSpaceId(),
             canTile: Compositor.canTile,
             canArrange: Compositor.canArrange,

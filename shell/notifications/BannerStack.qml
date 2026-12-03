@@ -230,7 +230,7 @@ Item {
         }
 
         x: win.pad
-        // macOS: banners start where the Notifications column starts.
+        // Banners start where the Feed's column starts: one right column for what notifications show.
         y: restY
         width: Tokens.notificationBannerWidth
         spacing: 0

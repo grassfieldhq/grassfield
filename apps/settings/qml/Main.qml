@@ -60,17 +60,17 @@ Window {
         {id: "battery", group: 1, title: qsTr("Battery"), icon: "battery", keywords: qsTr("battery power low power mode energy health charging charge limit hibernation hibernate swap")},
         // A computer without a battery shows Energy in its place (macOS 27): Energy Mode and Prevent automatic sleeping.
         {id: "energy", group: 1, title: qsTr("Energy"), icon: "bolt", keywords: qsTr("energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap")},
-        {id: "general", group: 2, title: qsTr("General"), icon: "gear", keywords: qsTr("about software update storage date time language region login items startup")},
+        {id: "general", group: 2, title: qsTr("General"), icon: "gear", keywords: qsTr("about updates software update storage date time language region login items startup")},
         {id: "accessibility", group: 2, title: qsTr("Accessibility"), icon: "person", keywords: qsTr("vision physical motor zoom display motion keyboard")},
         {id: "appearance", group: 2, title: qsTr("Appearance"), icon: "sun", keywords: qsTr("dark light theme transparency material motion icons tint terminal")},
-        {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "overview", keywords: qsTr("dock magnification autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins")},
+        {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "overview", keywords: qsTr("dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins plateaus window groups")},
         {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness external display ddc")},
-        {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound focus now playing background transparent")},
+        {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm quiet focus now playing background transparent")},
         {id: "search", group: 2, title: qsTr("Search"), icon: "search", keywords: qsTr("search results history calculator conversions documents commands clipboard copy paste")},
         {id: "wallpaper", group: 2, title: qsTr("Wallpaper"), icon: "wallpaper", keywords: qsTr("background picture photo image folder slideshow shuffle colour color desktop picture")},
-        {id: "notifications", group: 3, title: qsTr("Notifications"), icon: "bell", keywords: qsTr("do not disturb previews banners")},
+        {id: "notifications", group: 3, title: qsTr("Notifications"), icon: "bell", keywords: qsTr("the feed quiet do not disturb previews banners")},
         {id: "sound", group: 3, title: qsTr("Sound"), icon: "volume-3", keywords: qsTr("volume output input speakers microphone mute audio alert sound effects beep feedback")},
-        {id: "focus", group: 3, title: qsTr("Focus"), icon: "moon", keywords: qsTr("do not disturb silence quiet banners")},
+        {id: "focus", group: 3, title: qsTr("Calm"), icon: "moon", keywords: qsTr("calm quiet focus do not disturb silence banners")},
         {id: "lock", group: 4, title: qsTr("Lock Screen"), icon: "lock", keywords: qsTr("idle inactivity password")},
         {id: "privacy", group: 4, title: qsTr("Privacy & Security"), icon: "hand", keywords: qsTr("privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks")},
         // ADR-0045 OC-6: in the place of macOS 27's Touch ID & Password.
@@ -80,13 +80,13 @@ Window {
         {id: "trackpad", group: 5, title: qsTr("Trackpad"), icon: "trackpad", keywords: qsTr("touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch")},
         {id: "printers", group: 5, title: qsTr("Printers"), icon: "printer", keywords: qsTr("printer printing print queue cups paper size default printer add remove airprint ipp everywhere")},
         {id: "about", parent: "general", title: qsTr("About"), icon: "laptop", keywords: qsTr("version system hardware processor memory computer name graphics serial")},
-        {id: "software-update", parent: "general", title: qsTr("Software Update"), icon: "gear", keywords: qsTr("software update upgrade new version release notes beta omarchy packages automatic")},
+        {id: "software-update", parent: "general", title: qsTr("Updates"), icon: "gear", keywords: qsTr("software update upgrade new version release notes beta omarchy packages automatic")},
         {id: "storage", parent: "general", title: qsTr("Storage"), icon: "drive", keywords: qsTr("disk space volume free used documents downloads pictures music videos trash")},
         {id: "datetime", parent: "general", title: qsTr("Date & Time"), icon: "clock", keywords: qsTr("clock time zone city automatic network time ntp 24-hour")},
         {id: "login", parent: "general", title: qsTr("Login Items"), icon: "list", keywords: qsTr("login items startup autostart open at login background services")},
         {id: "language", parent: "general", title: qsTr("Language & Region"), icon: "globe", keywords: qsTr("language region formats locale date number first day of week calendar text in images text recognition qr code")},
         {id: "sharing", parent: "general", title: qsTr("Sharing"), icon: "remote-desktop", keywords: qsTr("sharing remote login ssh server")},
-        {id: "dnd", parent: "focus", title: qsTr("Do Not Disturb"), icon: "moon", keywords: qsTr("focus silence quiet banners notifications")},
+        {id: "dnd", parent: "focus", title: qsTr("Quiet"), icon: "moon", keywords: qsTr("quiet do not disturb calm focus silence banners notifications")},
         {id: "accessibility-zoom", parent: "accessibility", title: qsTr("Zoom"), icon: "zoom-in", keywords: qsTr("accessibility magnify magnifier zoom level larger screen")},
         {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "display", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
         {id: "accessibility-motion", parent: "accessibility", title: qsTr("Motion"), icon: "motion", keywords: qsTr("accessibility reduce motion animations")},
@@ -461,26 +461,22 @@ Window {
 
     Item {
         id: sidebar
-        z: 1 // above the detail pane: the panel's shadow falls on it
+        z: 1 // above the detail pane
         width: Tokens.settingsSidebarWidth
         height: parent.height
 
-        // The floating panel: inset from the window's left, top and bottom edges, the detail pane straight beside it (macOS 26;
-        // ADR-0024 amendment 2026-11-03). Everything below keeps window coordinates, so the lights sit at the macOS position.
+        // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the detail pane
+        // straight beside it. Everything below keeps window coordinates (the capsule and the search field where they were).
         SidebarPanel {
             id: panel
-            anchors {
-                fill: parent
-                leftMargin: Tokens.windowSidebarPanelInset
-                topMargin: Tokens.windowSidebarPanelInset
-                bottomMargin: Tokens.windowSidebarPanelInset
-            }
+            anchors.fill: parent
         }
 
         // The window lights, in the corner of the sidebar panel (ADR-0015); the toolbar over the detail pane holds the title.
         UnifiedToolbar {
             id: sidebarToolbar
             width: parent.width
+            edges: "left"
             window: root
             showTitle: false
             canMinimize: root.canMinimize
@@ -491,9 +487,9 @@ Window {
         // ADR-0039 step 14). Tab, Shift+Tab, Down and Return hand the focus to the list by the keyboard.
         SearchField {
             id: search
-            x: panel.x + Tokens.settingsSidebarInset
+            x: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset
             y: sidebarToolbar.height + Tokens.spacingSm
-            width: panel.width - 2 * Tokens.settingsSidebarInset
+            width: panel.width - Tokens.windowSidebarPanelInset - 2 * Tokens.settingsSidebarInset
             activeFocusOnTab: true
             accessibleName: qsTr("Search settings")
             onTextChanged: root.query = text
@@ -523,8 +519,10 @@ Window {
                 left: parent.left
                 right: parent.right
                 bottom: panel.bottom
-                leftMargin: panel.x + Tokens.settingsSidebarInset
+                // Where the rows stood in the floating panel of before: the window's inset, then the sidebar's own.
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset
                 rightMargin: Tokens.settingsSidebarInset
+                bottomMargin: Tokens.windowSidebarPanelInset
             }
             model: root.filtered
             spacing: 0
@@ -754,7 +752,7 @@ Window {
             id: detailToolbar
             width: parent.width
             window: root
-            showControls: false
+            edges: "right"
             title: root.sectionTitle
             canMinimize: root.canMinimize
             doubleClickAction: cfg.value("windows.titlebarDoubleClick")

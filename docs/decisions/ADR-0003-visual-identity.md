@@ -1,6 +1,8 @@
 # ADR-0003: Visual identity, fonts and reference-measurement method
 Status: Accepted (owner delegation D-5, 2026-10-23; status before acceptance: Proposed (applied provisionally)) · Date: 2026-10-17 · Decider: owner · Needs legal review before any public release (§14)
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): D5 parity, the reference-measurement method and gate F1, the traffic-light section, the font rationale "close to SF Pro", the Apple-name fontconfig aliases and the icon stroke justified by macOS symbols. Inter for text, Grassfield's own icons, no Apple asset and the wallpaper provenance stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 ## Context
 D5: near-identical macOS 27 layout, proportions, typography scale, spacing and motion, with a frosted,
 low-transparency material and a transparency slider; all assets Grassfield's own; no Apple assets ever.
@@ -62,7 +64,8 @@ SF Pro and SF Symbols are Apple-licensed and must not be used or redistributed.
     wins, because it goes to the very front of the list; that is intended, an explicit front-of-list rule is the user's choice.
   Evidence: tests/shell/fontconfig_session.sh, tests/shell/dconf_profile.sh.
 - **Icons**: Grassfield's own line icon set in `branding/icons/` (SVG, CC-BY-SA-4.0 or CC0 — decided in
-  ADR-0005), style: rounded caps, optical alignment like the macOS menu bar. Stroke: **1.75 on the 24 grid for every
+  ADR-0005), style: rounded caps, optical alignment like the macOS menu bar. Stroke (superseded on 2026-12-02 by the
+  Grassfield grid, the last paragraph of this item; the history follows): **1.75 on the 24 grid for every
   glyph** (7.3 % of the box: 1.17 px at 16 px, 1.02 px at 14 px, the menu bar size). Amended 2026-10-23 (audit GF-124):
   the first text said "1.5 px at 16 px", which is 2.25 on the grid; rendered, that weight fills the Apps grid dots and
   the Trash lines together and is heavier than the menu bar glyphs of the reference, so the shipped 1.75 is kept and
@@ -81,6 +84,23 @@ SF Pro and SF Symbols are Apple-licensed and must not be used or redistributed.
   "symbols heavier everywhere" (2026-10-26), not a menu-bar-only rule**: in-app and in-panel glyphs are still at 1.75 only until
   the rest of the set follows; the final weight for every glyph is that decision's, and the `icons-bar` set is kept as the
   heavy set it will generalise from. `tests/ci/icon_strokes.py` checks both sets, the second against its twins.
+  **Amended 2026-12-02 (ADR-0068 lot 4; cahier des charges R-4.9.2 and R-4.9.3; `docs/design-system.md`, Iconography): the
+  Grassfield grid replaces every stroke rule above and the macOS measurements they cite.** A symbol is drawn on a grid of 24
+  units in one of two weights, **regular 1.75** and **bold 2.25** (1.17 px and 1.5 px at 16 px), with round caps and round
+  joins. Regular: `branding/icons/symbolic` (the shared set, `Icon`), `branding/icons/theme/scalable/devices` (the icon
+  theme's device symbols, already at 1.75), and the toolbar symbols of Preview and Screenshot (`apps/preview/qml/icons`,
+  `apps/screenshot/qml/icons`). Bold: `ui/Grassfield/Ui/icons-bar/` (`Icon.heavy`, the menu bar's status items), each file
+  its regular twin with only the weight changed, so the drawing exists once. The drawings did not change: 2 became 1.75 in
+  172 files and 2.4 became 2.25 in 24; the filled parts (the Wi-Fi bands, the speaker body, the charging battery, the Quick
+  Settings switches, the mark) carry no stroke and are unchanged. `tests/ci/icon_strokes.py` reads each SVG tree (inherited
+  attributes and `style`), reads a width in grid units (times 24 over the side of the square viewBox), and fails on a width
+  off the scale or of the other weight, a stroked shape without a width, caps or joins that are not round, and what it
+  cannot read (a scaling transform, a non-scaling stroke, a style sheet, `use`). Open: Preview and Screenshot keep drawings
+  of their own for info, rotate, zoom in, play and pause that differ from the shared set's (one drawing per symbol needs
+  their `Glyph` to read the shared set); the optical sizes 16 and 20 of the design system are not drawn (one file per symbol
+  is scaled to every size); the capsule's symbols (`WindowGlyph`, `window.capsuleGlyphStroke` 1.6 at 12 px, 3.2 grid units)
+  and the QML-drawn glyph strokes (`toolbar.navChevronStroke`, `files.viewGlyphStroke`, `files.groupGlyphStroke`,
+  `tiling.glyphStroke`) are tokens, outside this scan.
 - **Traffic lights**: own glyphs and own colors (close #E83A52, minimize #E6C619, zoom #2DC47A since 2026-11-03: as vivid as
   the macOS lights, shifted in hue and lightness to CIE76 dE 9 or more from each of the 62 known macOS colours of the test list (not every macOS colour); validated by the owner on 2026-11-03 with that floor, after being shown dE 10.5, 9.5 and 18.2 to the measured macOS lights; the legal review before any public release still applies; pinned by
   `test_no_token_copies_a_macos_system_colour`; before: #E5534B, #D9A93B, #4FA64F), shown
@@ -123,3 +143,28 @@ The same test's other expectations no longer pin the fonts the system's own font
 aliases on older fontconfig releases, Noto on 2.18, DejaVu where ttf-dejavu is installed): Roboto ends on the system's
 sans-serif (Liberation Sans when Omarchy's 50-omarchy.conf is present), serif and monospace are never Inter, and the Arabic
 and emoji chains end on the system's font, which must cover the script or the character.
+
+## Amendment to ADR-0003 (fonts): no alias with another platform's font name (lot 4 of ADR-0068)
+
+Date: 2026-12-02
+
+Applies the cahier des charges R-4.6.2 and ADR-0068 (D-5, "fontconfig"). The session's `packaging/fontconfig/fonts.conf`
+loses its six family-name aliases (`-apple-system`, `BlinkMacSystemFont`, `SF Pro`, `SF Pro Text`, `.AppleSystemUIFont`
+to Inter, `SF Pro Display` to Inter Display). It keeps only the generic rules: Inter in place before `sans-serif`, `sans`,
+`Sans Serif` and `system-ui` (before the include), and before the `system-ui` that the system's "UI" families get (after it);
+Inter Display from 20 px for a request that leads with Inter. A family that is not installed, whatever its name, is
+resolved as the system's own configuration resolves it; a page or an app that lists `system-ui` or `sans-serif` after it
+gets Inter.
+
+`tests/shell/fontconfig_session.sh` checks it in both of its modes: the file names no family of another platform's system
+font (rules and comments); for fourteen such names the session's substituted family list (`fc-pattern -c`) and its font are
+the system's; `system-ui` and `sans-serif` are Inter, and a list that names those families and goes on to `system-ui` or
+`sans-serif` ends on Inter; a list with an installed family before its generic name (`Noto Sans`) keeps that family. Run
+against the former file (`GRASSFIELD_FONTCONF`), the checks fail on every former alias.
+
+Found on Omarchy 4: `omarchy-settings` installs `50-omarchy.conf` in `/etc/fonts/conf.d`, which itself puts Liberation Sans
+before `-apple-system` and `BlinkMacSystemFont` (`<alias>` `<prefer>`). The session includes the system's configuration, so
+those two names resolve to Liberation Sans, as in the Omarchy session (the test notes it); the other names reach the system's
+`sans-serif` fallback. A web page whose font list starts with one of those two names may therefore show Liberation Sans
+rather than going on to its `system-ui`; not verified in a browser. Overriding Omarchy's rule would need a session rule
+that names them, which R-4.6.2 rules out: left to the owner.

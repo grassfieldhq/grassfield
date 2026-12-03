@@ -84,7 +84,7 @@ const DESCRIPTIONS = [
     "Notification Center",
     QT_TRANSLATE_NOOP("Bindings", "Screenshot and recording options"),
     QT_TRANSLATE_NOOP("Bindings", "Lock screen"),
-    QT_TRANSLATE_NOOP("Bindings", "Force Quit Applications"),
+    "Force Quit Applications",
     QT_TRANSLATE_NOOP("Bindings", "Focus the menu bar"),
     QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),
     QT_TRANSLATE_NOOP("Bindings", "Focus the Dock"),
@@ -93,18 +93,19 @@ const DESCRIPTIONS = [
     QT_TRANSLATE_NOOP("Bindings", "Turn screen zoom on or off"),
     QT_TRANSLATE_NOOP("Bindings", "Zoom in"),
     QT_TRANSLATE_NOOP("Bindings", "Zoom out"),
-    QT_TRANSLATE_NOOP("Bindings", "Bring Stage 1 forward"),
-    QT_TRANSLATE_NOOP("Bindings", "Bring Stage 2 forward"),
-    QT_TRANSLATE_NOOP("Bindings", "Bring Stage 3 forward"),
-    QT_TRANSLATE_NOOP("Bindings", "Bring Stage 4 forward"),
-    QT_TRANSLATE_NOOP("Bindings", "Move the window to a stage of its own"),
+    QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 1 forward"),
+    QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 2 forward"),
+    QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 3 forward"),
+    QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 4 forward"),
+    QT_TRANSLATE_NOOP("Bindings", "Move the window to a plateau of its own"),
+    QT_TRANSLATE_NOOP("Bindings", "Focus the plateaus"),
     QT_TRANSLATE_NOOP("Bindings", "Calculator"),
     QT_TRANSLATE_NOOP("Bindings", "Mail"),
     QT_TRANSLATE_NOOP("Bindings", "Web browser"),
     QT_TRANSLATE_NOOP("Bindings", "Files"),
     QT_TRANSLATE_NOOP("Bindings", "Grassfield Settings"),
     QT_TRANSLATE_NOOP("Bindings", "Music"),
-    QT_TRANSLATE_NOOP("Bindings", "Activity Monitor"),
+    "Activity Monitor",
     QT_TRANSLATE_NOOP("Bindings", "Mute"),
     QT_TRANSLATE_NOOP("Bindings", "Volume up"),
     QT_TRANSLATE_NOOP("Bindings", "Volume down"),
@@ -138,11 +139,14 @@ const DESCRIPTIONS = [
 ];
 
 // Descriptions of the bindings file that carry an internal feature name (Space, Notification Center) are shown under
-// their UI name (renamed 2026-10-18); the file itself keeps the internal wording.
+// their UI name (renamed 2026-10-18), and those the Grassfield lexicon renames under its word (cahier R-4.8.5,
+// docs/design-system.md section 13: The Feed, Stop an App, Activity); the file itself keeps the internal wording.
 const UI_NAMES = {
     "Next Space": QT_TRANSLATE_NOOP("Bindings", "Next Desktop"),
     "Previous Space": QT_TRANSLATE_NOOP("Bindings", "Previous Desktop"),
-    "Notification Center": QT_TRANSLATE_NOOP("Bindings", "Notifications")
+    "Notification Center": QT_TRANSLATE_NOOP("Bindings", "The Feed"),
+    "Force Quit Applications": QT_TRANSLATE_NOOP("Bindings", "Stop an App"),
+    "Activity Monitor": QT_TRANSLATE_NOOP("Bindings", "Activity")
 };
 
 function uiName(description) {

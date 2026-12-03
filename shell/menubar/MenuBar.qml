@@ -19,8 +19,9 @@ import "../platform/Ongoing.js" as OngoingLogic
 
 // Top bar, one per screen. Left: Grassfield menu (the Grassfield mark), the focused app name with its
 // application menu, then the app's own menus when it exports them (T1/T2 through MenuBridge) or the
-// T0 File menu, then Window. Right (real backends only): network, volume, battery (when present),
-// Control Center, clock. Popups are rendered by qs.overlay through Popups.
+// T0 File menu, then Window. Right (real backends only): the named desktop the display shows (cahier des charges § 6.4,
+// docs/design-system.md section 12.5), network, volume, battery (when present), Control Center, clock. Popups are rendered
+// by qs.overlay through Popups.
 Scope {
     id: root
 
@@ -152,8 +153,9 @@ Scope {
             }
             if (!bar)
                 return "{}";
-            const alpha = bar.bandAlpha >= 0 ? bar.bandAlpha : Appearance.glassAlpha("menu", Appearance.effectiveTransparency, screen, Qt.rect(0, 0, bar.width, Tokens.menubarHeight));
-            return JSON.stringify({showBackground: bar.showBackground, blurred: bar.bandBlurred, measured: bar.band !== null, strip: bar.wallpaperStrip, alpha: Appearance.frosted(alpha)});
+            const t = Appearance.effectiveTransparency;
+            const alpha = bar.bandAlpha >= 0 ? Appearance.mistRaised(bar.bandAlpha, t) : Appearance.mistAlpha("bar", t, screen, Qt.rect(0, 0, bar.width, Tokens.menubarHeight));
+            return JSON.stringify({showBackground: bar.showBackground, blurred: bar.bandBlurred, measured: bar.band !== null, strip: bar.wallpaperStrip, alpha: alpha});
         }
 
         // Test hook (tests/integration/global_menus.sh): JSON with the shown window, the bridge state, the bar's
@@ -337,18 +339,18 @@ Scope {
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this
             // output's bar (BarTone, the macOS model): white text over a dark wallpaper, black over a light one, with a faint
             // shadow of the opposite colour (gate A2). On the material it is the appearance's text colour.
-            // The glass band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
-            // (BarHide.bandOnWallpaper); else the appearance's own material at the worst case (Appearance.barBand).
+            // The Mist band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
+            // (BarHide.bandOnWallpaper); else the appearance's own Mist at the worst case (Appearance.barBand).
             readonly property var bandRange: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null
             readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName))
             // Without a measured strip (the artwork, a colour, a picture the bar's tone was not measured on) the band is the
-            // appearance's menu glass over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
+            // appearance's bar Mist over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
             // nothing else lies behind it, windows open below it or not. It took Appearance's backdrop of the output before, which is
             // known only while the output shows no window, so a display with a window open drew the band at the worst case,
             // nearly opaque, and a bare one translucent (owner 2026-11-07, "not translucent on every display"). Unknown wallpaper,
             // a bar over windows or a full-screen window: null, the worst case.
             readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.outputName, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null
-            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.glassAlphaOver("menu", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)
+            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.mistTint("bar", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)
             readonly property bool darkTone: BarTone.toneOf(win.outputName) === "dark"
             readonly property var barPalette: darkTone ? Appearance.lightColors : Appearance.darkColors
             readonly property var foreground: Appearance.barForeground(showBackground, band, darkTone)
@@ -388,6 +390,10 @@ Scope {
                 const text = win.ongoingText(item);
                 return statusIconWidth + (text !== "" ? Tokens.spacingXs + ongoingDigits.advanceWidth * text.length : 0);
             }
+            // The desktop this display shows, by its name (cahier des charges § 6.4; docs/design-system.md section 12.5): its own
+            // name, "Desktop N" by its position, or a full-screen pair's apps (Desktops.labelOf); "" when the display shows none.
+            // It follows the display's desktop as it changes (Hyprland's active workspace of the output).
+            readonly property string desktopLabel: Desktops.shownLabelOn(win.outputName, Compositor.topologyRevision)
             // The Input menu (macOS: shown as soon as there are two input sources, Settings > Keyboard > Input Sources can hide
             // it): the source in use, FR or US.
             readonly property bool showInput: InputSource.available && Settings.keyboardShowInputMenu
@@ -440,6 +446,9 @@ Scope {
             readonly property var statusItems: statusList(clockDateShown ? clockFullWidth : clockShortWidth)
             function statusList(clockWidth: real): var {
                 const list = [];
+                // The named desktop, leftmost: it gives way first when the bar is crowded (the app's menus keep their room).
+                if (win.desktopLabel !== "")
+                    list.push({key: "desktop", width: desktopButton.implicitWidth, optional: true});
                 const trays = Settings.menubarShowTrayItems ? TrayHost.items : [];
                 for (let i = 0; i < trays.length; i++)
                     list.push({key: "tray" + i, width: statusIconWidth, optional: true});
@@ -1082,12 +1091,13 @@ Scope {
                 // Transparency (ADR-0039 step 25): the opaque band stays opaque, its content dims. It comes in with the bar.
                 opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance
                 visible: win.showBackground
-                // ADR-0024: the band is glass like the other surfaces (the "menu" class: its target at the slider, raised to keep the
-                // text at 4.5:1 over the wallpaper strip), not the legacy clamped tint; the strip under the bar is what lies behind it.
-                glassClass: "menu"
+                // The band is Mist of the bar class (cahier des charges § 6.1, docs/design-system.md sections 4.3 and 12.5): its density,
+                // raised to keep the text at 4.5:1 over the wallpaper strip; the strip under the bar is what lies behind it.
+                mistClass: "bar"
                 backdropRect: Qt.rect(0, 0, win.width, Tokens.menubarHeight)
-                // The band's tone follows the strip under it (Appearance.glassBand), not the appearance; Reduce Transparency keeps the
-                // appearance's own opaque colours. Its alpha: the band's, else the menu glass over the wallpaper under the bar.
+                // The band's tone follows the strip under it (Appearance.mistBand), not the appearance; Reduce Transparency keeps the
+                // appearance's own Opaque Mist. Its alpha: the band's, else the bar class over the wallpaper under the bar. No dew
+                // rim along the screen's top edge; the hairline along the bottom is its edge.
                 tintAlphaOverride: win.bandAlpha
                 tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint
                 radius: Tokens.radiusMenuBar
@@ -1095,7 +1105,7 @@ Scope {
                 highlightEnabled: false
                 borderEnabled: false
 
-                // Hairline along the bottom edge instead of a full border.
+                // The Mist's matt edge along the bottom only, instead of a full border.
                 Rectangle {
                     anchors {
                         left: parent.left
@@ -1103,8 +1113,8 @@ Scope {
                         bottom: parent.bottom
                     }
                     // One device pixel at every scale (UI audit 2026-11-05 U37).
-                    height: 1 / Math.max(1, Screen.devicePixelRatio)
-                    color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+                    height: material.hairline
+                    color: Appearance.withAlpha(material.mistEdgeColor, material.mistEdgeOpacity)
                 }
             }
 
@@ -1266,6 +1276,40 @@ Scope {
                             verticalCenter: parent.verticalCenter
                         }
                         spacing: 0
+
+                        // The named desktop this display shows (cahier des charges § 6.4; docs/design-system.md section 12.5): a small
+                        // desktop glyph and the name in Inter 13, elided past menubar.desktopMaxWidth with the full name in a tooltip
+                        // (R-8.5). Not a menu: a click opens the Overview, where desktops are named and chosen.
+                        BarButton {
+                            id: desktopButton
+                            objectName: "menubar-desktop"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.desktopLabel !== "" && !win.hiddenStatus.desktop
+                            accessibleName: qsTr("Desktop: %1. Open the Overview").arg(win.desktopLabel)
+                            onActivated: Shortcuts.deliver({target: "overview", fn: "toggle", args: []})
+
+                            Icon {
+                                size: Tokens.menubarIconSize
+                                heavy: true
+                                color: win.barText
+                                name: "desktop"
+                            }
+
+                            Text {
+                                id: desktopText
+                                textFormat: Text.PlainText
+                                text: win.desktopLabel
+                                elide: Text.ElideRight
+                                width: Math.min(implicitWidth, Tokens.menubarDesktopMaxWidth)
+                                color: win.barText
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
+                            }
+                        }
 
                         // Third-party status items (StatusNotifierItem), leftmost: macOS keeps them left of the system's.
                         Repeater {
@@ -1444,7 +1488,7 @@ Scope {
                             }
                         }
 
-                        // Do Not Disturb indicator; click turns it off.
+                        // The Quiet indicator (notifications.dnd; cahier R-4.8.5); click turns it off.
                         BarButton {
                             id: dndButton
                             tint: win.barTint
@@ -1452,7 +1496,7 @@ Scope {
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showFocus
-                            accessibleName: qsTr("Do Not Disturb is on")
+                            accessibleName: qsTr("Quiet is on")
                             onActivated: Notifications.setDnd(false)
 
                             Icon {
@@ -1615,7 +1659,7 @@ Scope {
                             shadowColor: win.barShadow
                             highlightOutset: Tokens.menubarHighlightOutset
                             leftPadding: Tokens.menubarStatusItemPadding
-                            accessibleName: qsTr("Date and time: %1. Open Notifications").arg(win.clockString(win.clockDateShown, false))
+                            accessibleName: qsTr("Date and time: %1. Open the Feed").arg(win.clockString(win.clockDateShown, false))
                             active: Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")
                             onActivated: Notifications.toggleCenter(win.screen.name)
 
@@ -1659,8 +1703,54 @@ Scope {
                     }
             }
 
+            // The desktop's full name under its item while the pointer rests on it and the name is elided (R-8.5): a popup of the
+            // bar's surface (the bar is one row high), without a grab, after the tooltip's delay; gone with the pointer.
+            readonly property bool desktopTipWanted: desktopButton.visible && desktopButton.hovered && desktopText.truncated && !Popups.active && win.entered
+            onDesktopTipWantedChanged: {
+                if (desktopTipWanted) {
+                    desktopTipDelay.restart();
+                } else {
+                    desktopTipDelay.stop();
+                    desktopTip.visible = false;
+                }
+            }
+            Timer {
+                id: desktopTipDelay
+                interval: Tokens.controlTooltipDelay
+                onTriggered: {
+                    const at = desktopButton.mapToItem(null, 0, 0);
+                    desktopTip.anchorRect = Qt.rect(at.x, at.y, desktopButton.width, desktopButton.height);
+                    desktopTip.visible = win.desktopTipWanted;
+                }
+            }
+            // qmllint disable uncreatable-type
+            PopupWindow {
+                // qmllint enable uncreatable-type
+                id: desktopTip
+                property rect anchorRect: Qt.rect(0, 0, 1, 1)
+                // qmllint disable missing-type incompatible-type
+                anchor.window: win
+                anchor.rect: desktopTip.anchorRect
+                anchor.edges: Edges.Bottom
+                anchor.gravity: Edges.Bottom
+                anchor.adjustment: PopupAdjustment.All
+                // qmllint enable missing-type incompatible-type
+                implicitWidth: Math.max(1, desktopTipLabel.width)
+                implicitHeight: Math.max(1, desktopTipLabel.height)
+                color: "transparent"
+                visible: false
+
+                Tooltip {
+                    id: desktopTipLabel
+                    objectName: "menubar-desktop-tip"
+                    text: win.desktopLabel
+                    shown: desktopTip.visible
+                    delay: 0
+                }
+            }
+
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on
-            // a capsule of the band's glass, where a status item's capsule sits, at the bar's right inset. Never dimmed with an
+            // a capsule of the band's Mist (the bar class), where a status item's capsule sits, at the bar's right inset. Never dimmed with an
             // inactive display's bar; it takes no input (the edge strip still brings the bar, and its status item, back).
             Material {
                 id: pinnedShare
@@ -1672,7 +1762,7 @@ Scope {
                 radius: height / 2
                 opacity: win.pinnedShareOpacity
                 visible: win.pinnedShareOpacity > 0
-                glassClass: "menu"
+                mistClass: "bar"
                 backdropRect: Qt.rect(x, y, width, height)
                 tintAlphaOverride: win.band ? win.band.alpha : -1
                 tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint

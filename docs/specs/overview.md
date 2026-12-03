@@ -1,8 +1,62 @@
 # Overview spec (Mission Control equivalent) · shell-engineer + compositor-engineer · M2 (v1), M3 (v2)
 
-UI naming (renamed 2026-10-18, owner decision): internally "Space" (workspace, IPC and code); the user sees "Desktops" and "Desktop N" (fr « Bureaux », « Bureau N »). The desktop icon surface keeps the word "desktop" in prose; "Desktop N" always carries a number.
+UI naming (renamed 2026-10-18, owner decision; lot 5 of ADR-0068): internally "Space" (workspace, IPC and code; new identifiers say "desktop", R-4.8.3); the user sees "Named Desktops" (fr « Bureaux nommés », R-4.8.5), each desktop by the name the person gave it, else "Desktop N" (fr « Bureau N »). The desktop icon surface keeps the word "desktop" in prose; "Desktop N" always carries a number.
 
-## macOS reference behavior (described in words)
+## Direction and named desktops (lot 5 of ADR-0068; cahier des charges § 6.4, R-7.7, R-8.3; docs/design-system.md sections 8, 11, 12.13; ADR-0070)
+Familiar in habits, distinct in form. The layout stays (decision Q-13): a row of desktops at the top, the windows of the current
+desktop below with their app's name, the minimized strip under a divider (O7). What is Grassfield's: the names, the Mist, the
+horizon-line ring and its own motion. The section "macOS reference behavior" below is the history of the first versions, not a
+reason for any value.
+- **Names** (ADR-0070). A desktop is a workspace of id > 0. Its name lives in `grassfield.json` (`desktops.names`, a list of
+  `{id, name}` in id order; the shell's key), cleaned by `shell/lib/DesktopNames.js` (one line of plain text, no control or
+  bidirectional formatting character, at most `overview.desktopNameMax` 40 characters, at most 64 names). One label everywhere,
+  `services/Desktops.qml` `labelOf`: the name, else "Desktop N" by position on its display, else for a Split View desktop its
+  apps ("%1 and %2", one app's name alone, else Full Screen; not renamable). A name follows its desktop's id when others are
+  added, removed or reordered; it goes when Hyprland removes the desktop (`destroyworkspacev2`) or makes a new one of that id
+  (`createworkspacev2`), both reported by `Compositor.desktopRemoved` / `desktopAdded`. Shell restarts and reloads keep the
+  names of the desktops that exist; a display's first desktops, made before the shell starts, keep theirs across sessions.
+- **The row** (`OverviewWindow.qml`, keyed by desktop: `ScriptModel` on the workspace id, "plus" for the add button, so a
+  desktop that comes or goes adds or removes its own tile and an open name field survives a refresh): a full-width band of
+  Highland Mist, class `overlay` (lot 4), the miniatures centred with their names under them (Inter 13; the current desktop's
+  in `typography.titleWeight`, a cue besides the line), the add button at the right edge. The **current desktop wears the
+  horizon line**: `window.activeLineHeight` (2) of `colors.accentLine` along the miniature's top edge, clipped by its corners,
+  never animated (R-4.1.8's line). The **selection ring** (the keyboard's place, a drop target, the chosen window, a focused
+  minimized tile, the name field's border) is `overview.selectionWidth` 3, `ringGap` 1 outside the shape, in the horizon
+  line's colour where it holds 3.5:1 (`control.focusRingMinContrast`) on the Mist tint, else the text colour
+  (`DesktopRow.ringColor`); the drag ghost keeps the accent. No ring on the current desktop unless the keyboard is there.
+  A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).
+- **Rename in place**: a double click on a name, or Return on the name stop (keyboard below), opens a field over the name
+  (`fieldFill` at `desktopIcon.renameFillOpacity`, `fieldText`, `radius.control`, the ring colour as border, at most
+  `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
+  elsewhere, the Overview closing) keeps what it holds; Esc keeps the old name (the next Esc closes the Overview); nothing, or
+  the desktop's default label, gives the default back (it follows its position again). A single click on a name goes to that
+  desktop once the double-click time has passed (`Application.styleHints.mouseDoubleClickInterval`); a click on the
+  miniature at once. A Split View desktop has no name stop and no field.
+- **+**: makes the next desktop (`Compositor.nextSpaceId`), as before; its tile grows from `overview.newDesktopScale` (60 %)
+  to its size over `motion.normal` on the panel curve while the others move aside (a `Behavior on x`, off during the open and
+  under Reduce Motion, where it simply appears), and its name field opens (design-system section 8, New desktop).
+- **Opening motion** (R-7.7; `shell/overview/Motion.js`): one `progress` drives open and close (the swipe holds it). Opening,
+  the desktops row comes down, each window glides to its place on the enter curve over `motion.overviewOpen` (300 ms), one
+  after another in reading order `motion.overviewStagger` (70 ms) apart, and the minimized strip rises from as far below as it
+  is tall; the whole ends within `overview.openCeiling` (650 ms: the windows past the one that would end later start with it).
+  Closing from fully open plays every element together over `motion.overviewOpen`, the same curve played back; a close during
+  the opening collapses the stagger. With the plugin (v2) the real windows glide over the same `motion.overviewOpen` on the
+  enter curve, all together (one duration per request: no stagger in v2). **Reduce Motion**: nothing moves (windows at their
+  place in the layout, the row and the strip in place), the surface fades in and out within `motion.reducedMax`.
+- **Keyboard** (R-8.3, O6): arrows move between the windows (as below); Up from the top row enters the row of desktops on the
+  current desktop's miniature; there, Left and Right move along the row, Down goes to the desktop's name (the name stop, its
+  ring around the name) and Down again back to the windows; Up from a name goes back to its miniature. Return on a miniature
+  goes to that desktop, on a name opens its field, on "+" makes a desktop. Tab and Shift+Tab cycle windows, each miniature,
+  "+" (unchanged). Accessibility: each miniature is a button named by its label, the current one described "Current desktop";
+  each name stop a button "Rename <label>"; the field "Desktop name"; the row "Named Desktops".
+- Tests: `tests/unit/tst_desktopnames.qml` (the rules), `tst_overviewmotion.qml` (timeline, stagger, ceiling, curve, ring
+  colour, keyboard row, the wiring), `tests/shell/overview_desktops.sh` (the real Overview offscreen: stagger, labels, horizon
+  line, rename in place and its default, the name following its desktop, Esc, removal, the keyboard row, + growing and opening
+  its field, the open field kept on close), `tests/shell/overview_keyed.sh` (unchanged). **Not verified**: anything on a
+  compositor (the nested scenarios, v2 with the plugin, the events' order on a real session, the frames of the staggered open,
+  P3 on it), captures of the new row.
+
+## macOS reference behavior (described in words; history, not a reason)
 - Ctrl+Up or a 3/4-finger swipe up zooms out: all windows of the current Desktop spread without overlap,
   scaled, keeping relative positions, with app name labels under hovered windows; the desktop dims slightly.
 - A Desktops bar at the top shows thumbnails of each Desktop (labelled "Desktop 1", …) and a "+" to add a Desktop;
@@ -20,9 +74,9 @@ v2 (M3): live transforms of real windows by `grassfield-compositor` (`hl.plugin.
 1. O1 Toggle via IPC `overview toggle` (CTRL+UP) and gesture (owner config, L2). The three-finger swipe up follows the fingers (bindings.lua `tracked.gesture("overview-open", swipe_up)`, shell/platform/shortcuts GestureFollower): the chrome, the backdrop and the thumbnails draw the swipe's progress and complete or go back from where the fingers left it; with live windows (v2) the layout is sent when the swipe completes (the plugin has no request for a given progress, so the real windows animate over its own duration then). The swipe down closes the same way. Reduce Motion: the swipe opens or closes at its end.
 2. O2 Layout: non-overlapping grid preserving relative positions, max scale 0.8, min gap 24 px; unit-tested.
 3. O3 Thumbnails live-update (Full profile) or snapshot once (Reduced profile).
-4. O4 Desktops bar: one tile per workspace on the monitor + "+" creates the next workspace.
+4. O4 Row of named desktops: one tile per workspace on the monitor, named (§ 6.4, above) and renamable in place, + "+" creates the next workspace (its name field opens).
 5. O5 Drag a window thumbnail onto a Desktop tile → `movetoworkspacesilent`.
-6. O6 Keyboard: arrows move selection, Return focuses, Esc exits.
+6. O6 Keyboard: arrows move selection (the row's name stop included), Return focuses (on a name: renames), Esc exits (in a name field: cancels).
 7. O7 Minimized windows appear in a separate strip (M2 with minimize). Done 2026-10-23 (REQ-OVW-O7; owner decision, follow macOS Mission Control and App Exposé: minimized windows sit in a row of smaller tiles below a divider, and a click restores one): see "Minimized windows" below.
 
 ## Minimized windows (O7)
@@ -57,8 +111,10 @@ Shell side only, no plugin change: the plugin does not transform windows parked 
 Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows given by the harness).
 
 ## Known limitations
-- Contrast: the Desktops bar is a Material band (full width, 164 pt with the menu bar, hairline under it) and its names use the
-  primary text colour on it, so the old "overview captions" exemption is gone (the window count captions were removed).
+- Contrast: the Desktops bar is a band of Highland Mist, the overlay class of the Overview (docs/design-system.md sections 4.3
+  and 12.13; ADR-0068 lot 4: it was the clear "gallery" glass; full width, 164 pt with the menu bar, hairline under it, no dew
+  rim at the screen's top edge), raised to the legibility floor over the backdrop, and its names use the primary text colour on it;
+  the hovered window's name plate is the menu class (a small text plate under the pointer), so the old "overview captions" exemption is gone (the window count captions were removed).
 - v1 shows thumbnails, not the real windows moving; real-window transforms need the plugin (v2).
 - v2 (plugin side): popups are not transformed, full-screen windows are not transformed, fractional scales and
   rotated outputs are not verified (see "Shell contract" item 8).
@@ -66,8 +122,9 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   - Keys typed in the first ~150 ms after Esc can be lost (the chrome still has the keyboard and ignores them while it
     releases it), never delivered to a wrong window (drop table in `overview_two_outputs.sh drop`; from 200 ms none is lost).
   - A click in the first ~250 ms after the close is taken by the chrome: it keeps its input mask for the zoom-out
-    (`overview.motion.slow`, 350 ms); measured, clicks up to ~200 ms after the overview reports closed did not reach the window
-    under them, from ~250 ms they did. Not changed (the mask follows the animation).
+    (`motion.slow`, 350 ms, when this was measured; the close is `motion.overviewOpen`, 300 ms, since lot 5); measured, clicks up
+    to ~200 ms after the overview reports closed did not reach the window under them, from ~250 ms they did. Not changed (the
+    mask follows the animation). Not measured again with 300 ms.
   - Without the plugin (C2) the shell focuses with the Lua dispatch after the release, so there is a gap (the first check is
     60 ms after the attempt, then 120, 240, ... up to the 1 s bound) in which Hyprland's own choice stands. The retry stops
     when the focus holds, a window other than the goal and than the one active before the attempt becomes active (a click, a
@@ -102,7 +159,7 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   the Desktop it came from (`WindowTiling.desktopOrder`, from the plugin's `splits`), the others in id order; it takes no
   number (`WindowTiling.numberDesktops`): the Desktops keep "Desktop N" by their own position, and its tile is named after
   its apps ("%1 and %2", one app's name alone, else Full Screen).
-- Desktops bar tiles (v1): "Desktop N", window count and up to 4 app icons; no capture of the workspace (the real
+- Desktops bar tiles (v1; since lot 5 the row of named desktops, "Direction and named desktops" above): "Desktop N", window count and up to 4 app icons; no capture of the workspace (the real
   tile thumbnails need v2). Click a tile: switch and close. "+": focus the next workspace id, Overview stays open.
   macOS details (ADR-0024 lot 5, C-19; docs/audits/visual-tahoe-2026-10-25.md § Overview): N is the tile's position
   (Desktop 1, 2, ... from the left), never the Hyprland workspace id (the Window menu's Move to Desktop numbers them the
@@ -548,7 +605,8 @@ layout coordinates; `tests/unit/tst_overviewv2.qml`), `Minimized.overviewCall` (
   windows are transformed first sends `{"on":false,"durationMs":0}`.
 - Open: every output's chrome is Exclusive (pointer input, see Surfaces); once a chrome is `Window.active`
   the layout of all outputs is sent (surface box = layout rect minus the 28 px band x scale, global coordinates).
-  `durationMs` = `motion.slow` (350), 0 with Reduce Motion (the dim then crossfades in at most `motion.reducedMax`).
+  `durationMs` = `motion.overviewOpen` (300) on `motion.curveEnter` since lot 5 (it was `motion.slow`, 350, on the standard
+  curve), 0 with Reduce Motion (the dim then crossfades in at most `motion.reducedMax`).
   A new layout while open (window opened/closed/moved) retargets with a new `on:true`.
 - Close: the focus target goes to the plugin first (`overview_focus`, capability `overview-focus`); every chrome drops to
   keyboard None; when no chrome reports the keyboard any more and the settle pause has passed, `on:false` is sent and the
@@ -573,7 +631,7 @@ layout coordinates; `tests/unit/tst_overviewv2.qml`), `Minimized.overviewCall` (
 ## Mission Control finish (B1, 2026-10-20)
 - Desktops bar: full-width Material band from the menu bar to 164 pt, thumbnails 138 x 90 centred with the Desktop name under
   each (13 pt), round 32 add button 18 pt from the right edge (tokens `overview.barHeight`, `tileLabelGap`, `addEdgeInset`).
-- Defect #10: the window that was active at open carries the accent ring and its name label at once (`OverviewWindow.marked`:
+- Defect #10: the window that was active at open carries the selection ring and its name label at once (`OverviewWindow.marked`:
   hover or keys' selection, else the remembered window); Return with nothing chosen activates it.
 - Side-by-side sheets against gs-066-145 (local only): geometry of band, thumbnails, names and add button matches within 2 pt.
   Desktop thumbnails still show the app icon, not a capture of the Desktop (needs plugin support, not done).

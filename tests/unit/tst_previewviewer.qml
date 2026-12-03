@@ -252,21 +252,23 @@ TestCase {
         return null;
     }
 
-    // The window's structure as every app's (ADR-0024 amendment 2026-11-03): a floating sidebar panel in the sidebar fill, inset
-    // from the window's left and bottom edges and rounded with the panel radius; the view runs straight on from its right edge.
-    function test_theSidebarFloats() {
+    // The window's structure as every app's: the sidebar edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md
+    // section 12.9; ADR-0068 lot 4), from the window's left, top and bottom edges to the view, with no corner of its own (the
+    // window's corners clip it); the view runs straight on from its right edge.
+    function test_theSidebarRunsEdgeToEdge() {
         viewer.sidebarOpen = true;
         wait(50);
-        const inset = Tokens.windowSidebarPanelInset;
         const fill = findIn(viewer.contentItem, it => String(it).indexOf("SidebarPanel") === 0 && it.visible
-                            && Qt.colorEqual(it.color, Appearance.colors.sidebarFill) && it.width === Tokens.previewSidebarWidth - inset);
-        verify(fill !== null, "the sidebar panel, the sidebar's slot less its left gutter");
+                            && Qt.colorEqual(it.color, Appearance.colors.sidebarFill) && it.width === Tokens.previewSidebarWidth);
+        verify(fill !== null, "the sidebar, the whole of the sidebar's slot");
         const at = fill.mapToItem(viewer.contentItem, 0, 0);
-        compare(at.x, inset, "inset from the window's left edge");
-        compare(at.y, inset, "inset from the window's top edge: the panel runs the window's full height");
-        compare(at.y + fill.height, viewer.contentItem.height - inset, "inset from the window's bottom edge");
-        compare(fill.radius, Math.round(Tokens.windowSidebarPanelRadius * fill.pixelRatio) / fill.pixelRatio,
-                "rounded as the panel token says, on whole device pixels");
+        compare(at.x, 0, "from the window's left edge");
+        compare(at.y, 0, "from the window's top edge");
+        compare(at.y + fill.height, viewer.contentItem.height, "to the window's bottom edge");
+        compare(fill.radius, 0, "no corner of its own");
+        const mist = findIn(fill, it => it.objectName === "sidebarMist");
+        verify(mist !== null && mist.mistClass === "sidebar", "the Mist of the sidebar class");
+        verify(findIn(fill, it => it.objectName === "sidebarEdge" && it.visible) !== null, "the matt edge on the view's side");
         viewer.sidebarOpen = false;
     }
 
@@ -282,20 +284,20 @@ TestCase {
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);
         }
-        compare(bars.length, 2, "the lights' toolbar over the sidebar and the one over the view");
+        compare(bars.length, 2, "the capsule's toolbar over the sidebar and the one over the view");
         const sideBar = bars.find(b => b.objectName === "sidebarToolbar");
         const mainBar = bars.find(b => b !== sideBar);
         viewer.sidebarOpen = true;
         wait(50);
-        verify(sideBar.visible && sideBar.showControls, "the lights are over the sidebar");
-        verify(!mainBar.showControls, "none in the toolbar over the view");
+        verify(sideBar.visible && sideBar.holdsControls, "the capsule is over the sidebar");
+        verify(!mainBar.holdsControls, "none in the toolbar over the view");
         compare(sideBar.width, Tokens.previewSidebarWidth);
         compare(mainBar.x, Tokens.previewSidebarWidth, "the toolbar starts at the sidebar's right edge");
         compare(mainBar.x + mainBar.width, viewer.contentItem.width, "and runs to the window's right edge");
         viewer.sidebarOpen = false;
         wait(50);
         verify(!sideBar.visible, "no sidebar toolbar once the sidebar is hidden");
-        verify(mainBar.showControls, "the lights moved into the toolbar");
+        verify(mainBar.holdsControls, "the capsule moved into the toolbar");
         compare(mainBar.x, 0);
         compare(mainBar.width, viewer.contentItem.width);
     }
@@ -418,27 +420,33 @@ TestCase {
         }
     }
 
-    // The tokens behind every app's floating sidebar panel, measured on the macOS 26 System Settings capture (2 px/pt): an
-    // 8-pt inset and a calm fill 6 levels under the window; the corner concentric with the window's (ADR-0024 note
-    // 2026-11-04: Hyprland's rounding 17 at power 2.6 measures 16.7 pt circle-equivalent at 45 degrees), 16.7 less the inset.
-    function test_theSidebarPanelTokens() {
-        const windowCorner = 16.7;
+    // The sidebar's ground is the sidebar class of the Mist over the window's paper (docs/design-system.md sections 2.2, 4.3 and
+    // 12.1: sidebarFill, "a step of Mist"): the Mist tint at mist.classSidebar* over windowBackground lands within two levels of
+    // sidebarFill on every channel, in both appearances. The rows keep the inset of before from the window's edges
+    // (window.sidebarPanelInset); the floating panel's corner, rim and shadow went with it in lot 4 of ADR-0068.
+    function test_theSidebarIsAStepOfMist() {
         compare(Tokens.windowSidebarPanelInset, 8);
-        fuzzyCompare(Tokens.windowSidebarPanelRadius, 8.7, 1e-9);
-        fuzzyCompare(Tokens.windowSidebarPanelRadius, windowCorner - Tokens.windowSidebarPanelInset, 1e-9,
-                     "concentric with the window corner");
-        // On whole device pixels at the owner's 1.25: 11 px, within half a device pixel of the concentric 10.875.
-        compare(Math.round(Tokens.windowSidebarPanelRadius * 1.25), 11);
-        verify(Math.abs(11 - (windowCorner - Tokens.windowSidebarPanelInset) * 1.25) <= 0.5, "parallel to the window's curve at 1.25");
-        // The rim is 1 pt and the shadow soft and light, as measured (ss-004-005): 242 at the edge on a 252 ground.
-        compare(Tokens.windowSidebarPanelRimWidth, 1);
-        compare(Tokens.windowSidebarPanelShadowBlur, 12);
-        verify(Tokens.windowSidebarPanelShadowOpacity > 0.05 && Tokens.windowSidebarPanelShadowOpacity < 0.12, "light shadow strength");
-        verify(Tokens.windowSidebarPanelShadowOpacityDark > Tokens.windowSidebarPanelShadowOpacity, "stronger in the dark");
+        verify(Tokens.windowSidebarPanelRadius === undefined && Tokens.windowSidebarPanelShadowBlur === undefined
+               && Tokens.windowSidebarPanelRimWidth === undefined, "the floating panel's tokens are retired");
         const light = Tokens.colorLight, dark = Tokens.colorDark;
-        function level(hex) { return parseInt(hex.substring(1, 3), 16); }
-        compare(level(light.windowBackground) - level(light.sidebarFill), 6, "light panel: 6 levels under the window");
-        compare(level(dark.windowBackground) - level(dark.sidebarFill), 6, "dark panel: 6 levels under the window");
+        // The panel is a step of Mist under the window paper in both appearances (palette v2: cahier R-5.5.2,
+        // docs/design-system.md § 2.2; before, 6 levels of a warm grey).
+        compare(light.windowBackground, "#FBFCFA");
+        compare(light.sidebarFill, "#EEF3ED");
+        compare(dark.windowBackground, "#1F2722");
+        compare(dark.sidebarFill, "#1A221E");
+        const channels = hex => [1, 3, 5].map(i => parseInt(hex.substring(i, i + 2), 16));
+        for (const [palette, tint, alpha] of [[light, Tokens.mistTintLight, Tokens.mistClassSidebarLight], [dark, Tokens.mistTintDark, Tokens.mistClassSidebarDark]]) {
+            const t = channels(tint), w = channels(palette.windowBackground), f = channels(palette.sidebarFill);
+            for (let i = 0; i < 3; i++)
+                verify(Math.abs(t[i] * alpha + w[i] * (1 - alpha) - f[i]) <= 2, palette.sidebarFill + " channel " + i);
+        }
+        function luminance(hex) {
+            const c = [1, 3, 5].map(i => parseInt(hex.substring(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        }
+        verify(luminance(light.sidebarFill) < luminance(light.windowBackground), "light panel: under the window");
+        verify(luminance(dark.sidebarFill) < luminance(dark.windowBackground), "dark panel: under the window");
     }
 
     function test_theToolbarGroupsAreTheSharedCapsules() {

@@ -72,9 +72,10 @@ FocusScope {
         }
     }
 
-    // A text surface: the menus' class (ADR-0039 step 22).
+    // A popover: the panel class, with a popover's shadow (docs/design-system.md sections 4.3 and 7).
     Material {
-        glassClass: "menu"
+        mistClass: "panel"
+        elevation: "menu"
         anchors.fill: parent
         radius: Tokens.radiusMenu
     }

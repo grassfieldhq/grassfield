@@ -16,7 +16,8 @@ __pycache__/
 # Package downloads of the Finder parity audit's sysroot builder
 docs/audits/finder-parity-2026-10-26/tools/cache/
 # Maintainers' private notes. They live in a separate private repository; a local copy must never be committed here.
-/CLAUDE.md
+# /CLAUDE.md is no longer one of them: since ADR-0068 (lot 0) it holds the public working rules for people and agents
+# (cahier des charges R-0.5, annexe C). The maintainers' private instructions live under /.claude/, still ignored.
 /docs/master-prompt.md
 /docs/STATE.md
 /docs/audits/

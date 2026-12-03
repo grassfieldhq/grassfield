@@ -13,9 +13,9 @@
    {"name": "icon Notes document", "box": [1802, 156, 116, 70], "kind": "icon", "image": true}
   ],
   "systemmenu": [
-   {"name": "About This Computer", "box": [44, 34, 130, 14], "kind": "text"},
+   {"name": "About Grassfield", "box": [44, 34, 130, 14], "kind": "text"},
    {"name": "Settings", "box": [44, 69, 66, 17], "kind": "text"},
-   {"name": "Force Quit", "box": [44, 104, 80, 15], "kind": "text"},
+   {"name": "Stop an App…", "box": [44, 104, 80, 15], "kind": "text"},
    {"name": "Sleep", "box": [44, 139, 40, 17], "kind": "text"},
    {"name": "Restart", "box": [44, 163, 59, 14], "kind": "text"},
    {"name": "Shut Down", "box": [44, 187, 83, 14], "kind": "text"},
@@ -23,16 +23,14 @@
    {"name": "Log Out", "box": [44, 245, 128, 18], "kind": "text"}
   ],
   "controlcenter": [
-   {"name": "Wi-Fi label", "box": [1672, 55, 36, 14], "kind": "text"},
-   {"name": "Wi-Fi status", "box": [1672, 71, 60, 12], "kind": "text"},
-   {"name": "Bluetooth label", "box": [1672, 132, 60, 13], "kind": "text"},
-   {"name": "Bluetooth status", "box": [1672, 148, 40, 11], "kind": "text"},
-   {"name": "Airplane Mode label", "box": [1672, 208, 96, 13], "kind": "text"},
-   {"name": "Do Not Disturb label (two lines)", "box": [1824, 47, 60, 30], "kind": "text"},
-   {"name": "Appearance label", "box": [1824, 132, 72, 13], "kind": "text"},
-   {"name": "Appearance value", "box": [1824, 148, 40, 11], "kind": "text"},
-   {"name": "Display title", "box": [1629, 275, 50, 13], "kind": "text"},
-   {"name": "Sound title", "box": [1629, 351, 40, 13], "kind": "text"}
+   {"name": "Wi-Fi label", "box": [1660, 66, 34, 16], "kind": "text"},
+   {"name": "Wi-Fi status", "box": [1660, 82, 60, 14], "kind": "text"},
+   {"name": "Bluetooth label", "box": [1812, 66, 60, 16], "kind": "text"},
+   {"name": "Bluetooth status", "box": [1812, 82, 20, 14], "kind": "text"},
+   {"name": "Quiet label", "box": [1660, 142, 37, 16], "kind": "text"},
+   {"name": "Quiet status", "box": [1660, 158, 20, 14], "kind": "text"},
+   {"name": "Appearance label", "box": [1812, 142, 76, 16], "kind": "text"},
+   {"name": "Appearance value", "box": [1812, 158, 30, 14], "kind": "text"}
   ],
   "search": [
    {"name": "query", "box": [699, 230, 58, 26], "kind": "text"},

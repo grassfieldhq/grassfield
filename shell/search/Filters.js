@@ -1,6 +1,6 @@
 .pragma library
 
-// Filter chips of Search (macOS 26 Spotlight keeps a row of them under the field). Pure: Search.qml owns the
+// Filter chips of Search (docs/specs/search.md F2c: a row of them under the field). Pure: Search.qml owns the
 // state. A chip narrows the results to one kind of item; the inline answers (calculator, conversion) belong to
 // no chip and are hidden while one is selected.
 

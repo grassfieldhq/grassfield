@@ -5,10 +5,10 @@ import Grassfield.Ui
 import "DefaultBrowser.js" as DefaultBrowser
 import "DefaultApps.js" as DefaultApps
 
-// Settings > Desktop & Dock as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Desktop & Dock): Dock (Size
-// and Magnification side by side; the Dock's position, the minimize animation, the title bar's double click and minimizing
-// into the app's icon; then how the Dock behaves), the folders kept in the Dock (Grassfield's own), Desktop & Stages,
-// Windows, and the Screen Corners… sheet (macOS: Hot Corners…; screenCornersRequested, Main opens it).
+// Settings > Desktop & Dock (docs/audits/settings-parity-2026-10-26.md § Desktop & Dock): Dock (its form, then Size, the Dock's
+// position and hiding for the display chosen; the minimize animation, the title bar's double click and minimizing into the app's
+// icon; then how the Dock behaves), the folders kept in the Dock (Grassfield's own), Desktop & Stages, Windows, and the Screen
+// Corners… sheet (screenCornersRequested, Main opens it).
 SettingsPage {
     id: root
 
@@ -18,7 +18,7 @@ SettingsPage {
 
     signal screenCornersRequested
 
-    // ---- which display the Dock's size, magnification, position and hiding are for (owner 2026-11-22) ----
+    // ---- which display the Dock's size, position and hiding are for (owner 2026-11-22) ----
     // All Displays (the top-level dock keys, the default) or one display whose entry of `dock.outputs` overrides those settings
     // (DisplayScopeState, DisplayScope). What the Dock holds and how it behaves (apps, folders, clicks) is the same everywhere.
     DisplayScopeState {
@@ -43,35 +43,32 @@ SettingsPage {
 
     title: qsTr("Desktop & Dock")
 
-    // Magnification as one slider (macOS 27): Off at its start, then Small (dockMagnificationSmallAt of the knob's travel) to
-    // Large, the largest magnification the schema allows. A position between Off and Small goes to the nearer of the two.
-    readonly property real magnificationLarge: SettingsContract.RULES["dock.magnification"].max
-    readonly property real magnificationPosition: {
-        if (!root.scoped("magnificationEnabled"))
-            return 0;
-        const m = Math.max(Tokens.settingsDockMagnificationSmall, root.scoped("magnification"));
-        return Tokens.settingsDockMagnificationSmallAt + (1 - Tokens.settingsDockMagnificationSmallAt) * (m - Tokens.settingsDockMagnificationSmall) / (root.magnificationLarge - Tokens.settingsDockMagnificationSmall);
-    }
-
-    function setMagnification(position: real): void {
-        const small = Tokens.settingsDockMagnificationSmallAt;
-        if (position < small / 2) {
-            root.setScoped({"magnificationEnabled": false}, true);
-            return;
-        }
-        const t = Math.max(0, (position - small) / (1 - small));
-        const m = Math.round((Tokens.settingsDockMagnificationSmall + t * (root.magnificationLarge - Tokens.settingsDockMagnificationSmall)) * 100) / 100;
-        root.setScoped({"magnificationEnabled": true, "magnification": m}, true);
-    }
-
-    // The settings that can differ per display (owner 2026-11-22): size, magnification, position and auto-hide follow the display
-    // chosen in the pop-up that opens the group (with several displays); everything below it is the same on every display.
-    ScopeGroup {
+    // The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4): the Horizon line (the default) or the Mist
+    // shelf, applied live. One form for every display, so it opens the Dock's settings in a group of its own, above the group whose
+    // rows follow the display chosen (the settings that are the same everywhere stay outside the ScopeGroup). There is no
+    // magnification, not even as an option (R-4.2.1).
+    SettingsGroup {
         caption: qsTr("Dock")
+
+        SettingsRow {
+            title: qsTr("Dock form")
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Dock form")
+                model: [{id: "horizon", text: qsTr("Horizon line")}, {id: "shelf", text: qsTr("Mist shelf")}]
+                value: root.store.value("dock.form")
+                onPicked: id => root.store.set("dock.form", id)
+            }
+        }
+    }
+
+    // The settings that can differ per display (owner 2026-11-22): size, position and auto-hide follow the display chosen in the
+    // pop-up that opens the group (with several displays); everything below it is the same on every display.
+    ScopeGroup {
         scope: dockScope
         title: qsTr("Dock settings for")
-        appliesToOne: qsTr("Size, Magnification, Position and Automatically hide apply to %1 only.")
-        appliesToAll: qsTr("Size, Magnification, Position and Automatically hide apply to every display that has no setting of its own.")
+        appliesToOne: qsTr("Size, Position and Automatically hide apply to %1 only.")
+        appliesToAll: qsTr("Size, Position and Automatically hide apply to every display that has no setting of its own.")
 
         Item {
             width: parent.width
@@ -88,20 +85,6 @@ SettingsPage {
                 slider.ticks: 2
                 slider.value: root.scoped("size")
                 slider.onMoved: v => root.setScoped({"size": Math.round(v)}, true)
-                slider.onReleased: root.store.flush()
-            }
-
-            DockSlider {
-                x: Tokens.settingsDockMagnificationX
-                width: parent.width - x - Tokens.settingsRowInset
-                title: qsTr("Magnification")
-                labels: [{text: qsTr("Off"), at: 0}, {text: qsTr("Small"), at: Tokens.settingsDockMagnificationSmallAt}, {text: qsTr("Large"), at: 1}]
-                slider.from: 0
-                slider.to: 1
-                slider.stepSize: 0.05
-                slider.tickValues: [Tokens.settingsDockMagnificationSmallAt, 1]
-                slider.value: root.magnificationPosition
-                slider.onMoved: v => root.setMagnification(v)
                 slider.onReleased: root.store.flush()
             }
         }
@@ -133,9 +116,23 @@ SettingsPage {
             ComboBox {
                 inline: true
                 accessibleName: qsTr("Minimized window animation")
-                model: [{id: "funnel", text: qsTr("Funnel")}, {id: "shrink", text: qsTr("Shrink")}]
+                // The fold (cahier des charges R-4.3.1), or a plain shrink; a stored "funnel" (the retired Genie) reads as the fold.
+                model: [{id: "fold", text: qsTr("Fold")}, {id: "shrink", text: qsTr("Shrink")}]
                 value: root.store.value("dock.minimizeEffect")
                 onPicked: id => root.store.set("dock.minimizeEffect", id)
+            }
+        }
+
+        // The side of the window controls (cahier des charges R-4.1.5): left by default, keeping the habit; right as a choice.
+        SettingsRow {
+            title: qsTr("Window controls")
+            subtitle: qsTr("The capsule with close, minimize and zoom, on every window.")
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Window controls")
+                model: [{id: "left", text: qsTr("On the left")}, {id: "right", text: qsTr("On the right")}]
+                value: root.store.value("windows.controlsSide")
+                onPicked: id => root.store.set("windows.controlsSide", id)
             }
         }
 
@@ -200,6 +197,18 @@ SettingsPage {
                 accessibleName: qsTr("Show indicators for open applications")
                 checked: root.store.value("dock.showIndicators")
                 onToggled: c => root.store.set("dock.showIndicators", c)
+            }
+        }
+
+        // The Dock knows each window's desktop (cahier des charges R-4.2.5): on, the lines and window counts tell the current
+        // desktop's windows only; the Dock menus list every window under its desktop's name. Off by default.
+        SettingsRow {
+            title: qsTr("Show only the windows of the current desktop")
+            subtitle: qsTr("An app with no window on this desktop has no line. Its menu lists its windows by desktop.")
+            Toggle {
+                accessibleName: qsTr("Show only the windows of the current desktop")
+                checked: root.store.value("dock.currentDesktopOnly")
+                onToggled: c => root.store.set("dock.currentDesktopOnly", c)
             }
         }
 
@@ -285,7 +294,7 @@ SettingsPage {
     }
 
     SettingsGroup {
-        caption: qsTr("Desktop & Stages")
+        caption: qsTr("Desktop & Plateaus")
 
         SettingsRow {
             title: qsTr("Show items")
@@ -299,13 +308,14 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: qsTr("Needs the Grassfield compositor extension. The Stages switch is also in Quick Settings.")
+        footnote: qsTr("Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.")
 
         SettingsRow {
-            title: qsTr("Stages")
-            subtitle: qsTr("Keep the windows of one app in the centre and the other recent apps as thumbnails on the left edge.")
+            // cahier des charges section 6.5 and R-4.8.2: the window groups staged on plates in tiers, each with its name.
+            title: qsTr("Plateaus")
+            subtitle: qsTr("Keep the windows of one app in front and stage the other recent apps on plates behind them, each with its name.")
             Toggle {
-                accessibleName: qsTr("Stages")
+                accessibleName: qsTr("Plateaus")
                 checked: root.store.value("windows.stages")
                 onToggled: c => root.store.set("windows.stages", c)
             }
@@ -586,7 +596,7 @@ SettingsPage {
     SettingsGroup {
         visible: root.allApps.length > 0
         caption: qsTr("Open Documents With")
-        footnote: qsTr("You can also choose the app for one kind of document in Files: Get Info > Open with > Change All…")
+        footnote: qsTr("You can also choose the app for one kind of document in Files: Show Card > Open with > Change All…")
 
         Repeater {
             model: root.kindRows
@@ -642,9 +652,9 @@ SettingsPage {
         }
 
         SettingsRow {
-            title: qsTr("Show layouts when hovering over the green button")
+            title: qsTr("Show layouts when hovering over the zoom button")
             Toggle {
-                accessibleName: qsTr("Show layouts when hovering over the green button")
+                accessibleName: qsTr("Show layouts when hovering over the zoom button")
                 checked: root.store.value("windows.tilingLayouts")
                 onToggled: c => root.store.set("windows.tilingLayouts", c)
             }

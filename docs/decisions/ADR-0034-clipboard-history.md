@@ -3,6 +3,8 @@ Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR 
 Proposed (owner decisions of 2026-10-27, clipboard-history cloud session; revised after the opus review FAIL of
 step 0); accepted after the opus review PASS of step 0 · Date: 2026-10-27 · Decider: owner
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the macOS presentation of the clipboard history. Its behaviour, privacy and storage stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 ## Context
 Owner brief (2026-10-27, verbatim): « l'historique du presse-papiers de macOS 26/27, dans la Recherche (Spotlight) de
 Grassfield : le même accès, la même présentation, les mêmes comportements (choisir un élément le remet dans le

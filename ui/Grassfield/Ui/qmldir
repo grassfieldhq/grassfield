@@ -2,6 +2,10 @@ module Grassfield.Ui
 singleton Tokens 1.0 Tokens.qml
 singleton Appearance 1.0 Appearance.qml
 Material 1.0 Material.qml
+MistGrain 1.0 MistGrain.qml
+singleton HeadingFont 1.0 HeadingFont.qml
+Heading 1.0 Heading.qml
+ClockText 1.0 ClockText.qml
 Icon 1.0 Icon.qml
 Glide 1.0 Glide.qml
 NavChevron 1.0 NavChevron.qml
@@ -61,7 +65,7 @@ WindowActions 1.0 WindowActions.js
 WindowControls 1.0 WindowControls.qml
 UnifiedToolbar 1.0 UnifiedToolbar.qml
 RimmedCapsule 1.0 RimmedCapsule.qml
-internal WindowLight WindowLight.qml
+internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 AutoAppearance 1.0 AutoAppearance.js
 NotificationPrefs 1.0 NotificationPrefs.js

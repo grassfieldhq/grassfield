@@ -7,6 +7,8 @@ on 2026-10-29 (AskUserQuestion), recorded in "Owner decisions (2026-10-29)"; rev
 Date: 2026-10-29 · Decider: owner (Q1 to Q8), integrator (the steps, the review, the nested pass) · Number: 0039 (free on
 main 11c9e69 when step 0 began; #41 and #43, open then, have merged since)
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the values measured on macOS 27 (D-Q1 sheet buttons, D-Q4 fills as macOS 27). The one grammar for materials, controls, windows and accessibility settings stays. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 Builds on ADR-0024 (macOS 27 structure, macOS 26 glass) and does not change its direction or its values: it closes the
 seams ADR-0024's lots left between surfaces, and the places where an accessibility setting stops short. Measurements:
 `docs/audits/design-polish-2026-10-29.md` (cited "audit §n"), captures in `docs/audits/design-polish-2026-10-29/shots/`.

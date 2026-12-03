@@ -22,7 +22,7 @@ ShellRoot {
     readonly property string dirRange: base + "/range"
     readonly property string badText: '{ "appearance": "light", oops'
     readonly property string keepText: '{"version":1,"appearance":"light","material":{"transparency":0.5,"profile":"full"},"accessibility":{"reduceTransparency":false,"reduceMotion":false},"dock":{"pinned":["a","b"],"magnification":1.2,"magnificationEnabled":true,"autohide":false},"windows":{"titlebarDoubleClick":"minimize"},"notifications":{"dnd":false,"previews":"always"},"lock":{"idleMinutes":17},"wallpaper":{"source":"folder","path":"/pics","outputs":[{"display":{"name":"X-1","model":"","serial":""},"fit":"tile"}]}}'
-    readonly property string rangeText: '{"version":1,"icons":{"mode":"neon","tint":"#12345","folderColor":"red"},"appearance":"zzz","material":{"transparency":9,"profile":"nope"},"dock":{"pinned":[1,"","a"],"magnification":99,"size":7,"position":"top"},"windows":{"titlebarDoubleClick":"x"},"notifications":{"previews":"x"},"lock":{"idleMinutes":999},"pointer":{"size":7},"wallpaper":{"source":"file","path":"relative","color":"#ABCDEF","fit":7,"interval":"2s","shuffle":"yes","outputs":[{"bad":1}]}}'
+    readonly property string rangeText: '{"version":1,"icons":{"mode":"neon","tint":"#12345","folderColor":"red"},"appearance":"zzz","material":{"transparency":9,"profile":"nope"},"dock":{"pinned":[1,"","a"],"magnification":99,"size":7,"position":"top","form":"round"},"windows":{"titlebarDoubleClick":"x"},"notifications":{"previews":"x"},"lock":{"idleMinutes":999},"pointer":{"size":7},"wallpaper":{"source":"file","path":"relative","color":"#ABCDEF","fit":7,"interval":"2s","shuffle":"yes","outputs":[{"bad":1}]}}'
     readonly property string dirMerge: base + "/merge"
     readonly property string mergeText: '{"version":1,"appearance":"dark","lock":{"idleMinutes":3},"futureKey":{"a":[1,2]},"notifications":{"dnd":false,"extra":"keep"}}'
     readonly property string mergeEdited: '{"version":1,"appearance":"light","lock":{"idleMinutes":42},"futureKey":{"a":[1,2]},"notifications":{"dnd":false,"extra":"keep"}}'
@@ -66,8 +66,11 @@ ShellRoot {
             root.check("reduceTransparency", reader.document().accessibility.reduceTransparency === true);
             root.check("reduceMotion", reader.document().accessibility.reduceMotion === true);
             root.check("autohide", reader.document().dock.autohide === true);
-            root.check("magnification", Math.abs(reader.document().dock.magnification - 2.0) < 1e-9);
-            root.check("magnificationEnabled", reader.document().dock.magnificationEnabled === false);
+            root.check("dock form", reader.document().dock.form === "shelf" && reader.dockForm === "shelf");
+            // Named desktops (ADR-0070): the names as written, cleaned; a bad entry was never written.
+            root.check("desktop names", JSON.stringify(reader.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(reader.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
+            // The magnification is retired (R-4.2.1): a file the store creates has none.
+            root.check("no magnification written", !("magnification" in reader.document().dock) && !("magnificationEnabled" in reader.document().dock));
             root.check("dock size", reader.document().dock.size === 72 && reader.dockSize === 72);
             root.check("dock position", reader.document().dock.position === "right" && reader.dockPosition === "right");
             root.check("pinned", reader.document().dock.pinned.join(",") === "foot,kitty");
@@ -106,6 +109,8 @@ ShellRoot {
                 return;
             done = true;
             root.check("keep loaded profile", keep.document().material.profile === "full");
+            // The file holds the retired magnification: it loads, and its Dock keys read as stored.
+            root.check("keep loads beside the retired magnification", !keep.writeBlocked && keep.validRead && keep.dockPinned.join(",") === "a,b" && keep.dockAutohide === false && keep.dockForm === "horizon");
             // The adapter's QVariantList is not an Array: the outputs must survive it (review finding).
             root.check("keep wallpaper outputs through the adapter", keep.wallpaper.outputs.length === 1 && keep.wallpaper.outputs[0].fit === "tile" && keep.wallpaper.source === "folder");
             keep.setNotificationsDnd(true);
@@ -132,6 +137,8 @@ ShellRoot {
                 root.check("keep idle", !!o.lock && o.lock.idleMinutes === 17);
                 root.check("keep previews", !!o.notifications && o.notifications.previews === "always");
                 root.check("keep pinned", !!o.dock && o.dock.pinned.join(",") === "a,b");
+                // An older file's retired magnification (R-4.2.1) stays as it was: the store never drops what it does not own.
+                root.check("keep retired magnification", !!o.dock && o.dock.magnification === 1.2 && o.dock.magnificationEnabled === true);
                 bad.configDir = root.dirBad;
             }
         }
@@ -184,7 +191,7 @@ ShellRoot {
             root.check("range appearance", range.appearance === "dark");
             root.check("range transparency", range.transparency === 1);
             root.check("range profile", range.materialProfile === "balanced");
-            root.check("range magnification", range.dockMagnification === 2.5);
+            root.check("range dock form", range.dockForm === "horizon");
             root.check("range dock size", range.dockSize === 32);
             root.check("range dock position", range.dockPosition === "bottom");
             root.check("range pinned", range.dockPinned.join(",") === "a");
@@ -322,7 +329,13 @@ ShellRoot {
         check("default appearance", writer.document().appearance === "dark");
         check("default transparency", Math.abs(writer.document().material.transparency - 0.25) < 1e-9);
         check("default pinned", writer.document().dock.pinned.length === 4); // sanaga, grassfield-notes, foot, Settings (ADR-0055)
-        check("default magnification", Math.abs(writer.document().dock.magnification - 1.6) < 1e-9);
+        check("default dock form", writer.document().dock.form === "horizon" && writer.dockForm === "horizon");
+        // R-4.2.5: every window counts by default; named desktops (cahier des charges § 6.4): none by default.
+        check("default current desktop only", writer.dockCurrentDesktopOnly === false && writer.document().dock.currentDesktopOnly === false);
+        check("default desktop names", JSON.stringify(writer.desktopNames) === "{}" && JSON.stringify(writer.document().desktops.names) === "[]");
+        writer.setDesktopNames({"3": " Mail\n", "x": "no", "0": "no", "2": "Code", "4": "  "});
+        check("desktop names cleaned", JSON.stringify(writer.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(writer.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
+        check("no default magnification", !("magnification" in writer.document().dock) && !("magnificationEnabled" in writer.document().dock));
         check("default dock size", writer.document().dock.size === 48 && writer.dockSize === 48);
         check("default dock position", writer.document().dock.position === "bottom" && writer.dockPosition === "bottom");
 
@@ -333,10 +346,10 @@ ShellRoot {
         check("clamp low", writer.document().material.transparency === 0);
         writer.setAppearance("sepia");
         check("appearance normalized", writer.document().appearance === "dark");
-        writer.setDockMagnification(9, true);
-        check("magnification max", writer.document().dock.magnification === 2.5);
-        writer.setDockMagnification(0.2, true);
-        check("magnification min", writer.document().dock.magnification === 1);
+        writer.setDockForm("shelf");
+        check("dock form shelf", writer.document().dock.form === "shelf" && writer.dockForm === "shelf");
+        writer.setDockForm("round");
+        check("dock form normalized", writer.document().dock.form === "horizon" && writer.dockForm === "horizon");
         writer.setDockSize(500);
         check("dock size max", writer.document().dock.size === 96);
         writer.setDockSize(3);
@@ -354,7 +367,7 @@ ShellRoot {
         writer.setReduceTransparency(true);
         writer.setReduceMotion(true);
         writer.setDockAutohide(true);
-        writer.setDockMagnification(2.0, false);
+        writer.setDockForm("shelf");
         writer.setDockSize(72);
         writer.setDockPosition("right");
         writer.setDockPinned(["foot", "kitty"]);

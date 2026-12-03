@@ -17,7 +17,7 @@ SettingsPage {
     readonly property var overrides: root.store.value("notifications.appPreviews")
 
     SettingsGroup {
-        footnote: qsTr("Banners go away by themselves, Alerts stay until you dismiss them, None shows no banner: the notifications still collect in the Notifications panel. Default follows Show previews in Notifications.")
+        footnote: qsTr("Banners go away by themselves, Alerts stay until you dismiss them, None shows no banner: the notifications still collect in the Feed. Default follows Show previews in Notifications.")
 
         SettingsRow {
             title: qsTr("Alert style")

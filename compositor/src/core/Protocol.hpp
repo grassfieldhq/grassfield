@@ -106,9 +106,10 @@ namespace gf::gfc {
     // hl.plugin.grassfield.overview_focus(json): the shell names what gets the keyboard when the Overview closes; the plugin
     // focuses it once no Exclusive layer surface is left (docs/specs/overview.md "Close focus", owner decision batch 5).
     inline constexpr std::string_view kFeatureOverviewFocus = "overview-focus";
-    // hl.plugin.grassfield.config("minimizeEffect", "funnel" | "shrink" | "fade") is accepted: the minimize animation follows
-    // Settings dock.minimizeEffect ("Minimize animation"), "fade" while Reduce Motion is on. Advertised with
-    // minimize and config; a shell pushes the key only when it sees this feature (older plugins reject the key).
+    // hl.plugin.grassfield.config("minimizeEffect", "fold" | "shrink" | "fade") is accepted: the minimize animation follows
+    // Settings dock.minimizeEffect ("Minimize animation"), "fade" while Reduce Motion is on (the retired "funnel" is read
+    // as "fold" for one release, core/Minimize.hpp parseEffect). Advertised with minimize and config; a shell pushes the
+    // key only when it sees this feature (older plugins reject the key).
     inline constexpr std::string_view kFeatureMinimizeEffect = "minimize-effect";
     // Window tiling (core/Tiling.hpp, FR47-FR50): titlebar drags tile at the free side edges, their corners and the menu
     // bar; hl.plugin.grassfield.tile(address, place) and the config keys tilingEdges / tilingMenuBar / tilingMargins.
@@ -175,6 +176,10 @@ namespace gf::gfc {
     // too (a boolean per monitor, nothing else). The security process's display check tells a monitor listed on but black.
     // Advertised while the command is registered and its listeners are up.
     inline constexpr std::string_view kFeatureMonitorPresented = "monitor-presented";
+    // The titlebar draws the capsule (cahier des charges R-4.1.3, R-4.1.5, R-4.1.8): config("controlsSide", "left" | "right")
+    // and config("accentColors", "#accent,#accentText,#accentLine") are accepted, and the titlebar of the active window wears
+    // the horizon line in the accent's line colour. Advertised with config; a shell pushes the keys only when it sees it.
+    inline constexpr std::string_view kFeatureCapsule = "capsule";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 
     // The advertised list, in a stable order: decorations, then minimize, config, appmenu, overview, desktop-focus and
@@ -182,13 +187,13 @@ namespace gf::gfc {
     // overview-focus, minimize-effect, window-tiling with zoom-fill, layer-pointer, appearance, client-chrome, frame-times, keyboard-focus,
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
-    // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented.
+    // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule.
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
-                                           bool monitorReapply = false, bool monitorPresented = false);
+                                           bool monitorReapply = false, bool monitorPresented = false, bool capsule = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).
@@ -199,6 +204,14 @@ namespace gf::gfc {
 
     // nullopt unless key is kConfigAppearance and value is exactly "dark" or "light".
     std::optional<theme::Appearance> parseAppearance(std::string_view key, std::string_view value);
+
+    // The side of the titlebar's capsule (Settings windows.controlsSide, R-4.1.5) and the accent the capsule and the horizon
+    // line take (core/TitlebarLayout.hpp parseAccentColors). Feature "capsule".
+    inline constexpr std::string_view kConfigControlsSide  = "controlsSide";
+    inline constexpr std::string_view kConfigAccentColors  = "accentColors";
+
+    // true for "right", false for "left"; nullopt unless key is kConfigControlsSide and value is exactly one of them.
+    std::optional<bool> parseControlsRight(std::string_view key, std::string_view value);
 
     // What a double-click on a titlebar's drag area does (Settings windows.titlebarDoubleClick).
     enum class DoubleClickAction : uint8_t {

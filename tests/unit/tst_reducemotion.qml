@@ -5,7 +5,7 @@ import "../../apps/preview/qml" as PreviewQml
 
 // Reduce Motion replaces motion instead of shortening it (ADR-0039 step 5, G10; macOS: slides become fades): a switch's knob
 // jumps to its side, Settings' spinner and Preview's animated images stand still. Without the setting the knob slides and the
-// spinner steps. The shell's surfaces (banners, the Notification Center, the Overview tiles, Search, the stack fan, the OSD,
+// spinner steps. The shell's surfaces (banners, the Notification Center, the Overview tiles, Search, the stack panel, the OSD,
 // the saver) need Quickshell: tests/shell/reduce_motion_wiring.sh holds their gating, the nested pass their look.
 TestCase {
     id: tc

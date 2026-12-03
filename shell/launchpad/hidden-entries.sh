@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prints the desktop entry ids hidden by OnlyShowIn / NotShowIn for $XDG_CURRENT_DESKTOP, and the helper launchers
-# (GF-102; macOS Launchpad lists applications, not their helpers): the ids in the helpers list below (Avahi browsers, lstopo,
+# (GF-102; the Apps panel lists applications, not their helpers): the ids in the helpers list below (Avahi browsers, lstopo,
 # the Fcitx daemon, migrator and Qt wrappers; NOT fcitx5-configtool, the only way to the input-method settings, which
 # Grassfield Settings has no page for), and terminal emulators' server and client launchers (a TerminalEmulator
 # entry whose Exec runs "--server" or whose program is "<name>client": foot-server, footclient). The list can be replaced

@@ -1,7 +1,8 @@
 import QtQuick
 
-// Settings > Focus as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Focus): the focuses, each opening its
-// sub-pane. Grassfield has one, Do Not Disturb (notifications.dnd); its row says whether it is on.
+// Settings > Calm (cahier R-4.8.5: Concentration -> Calme / Calm; docs/specs/settings.md): the calm modes, each opening its
+// sub-pane. Grassfield has one, Quiet (notifications.dnd); its row says whether it is on. The page id stays "focus" (R-4.8.3:
+// a settings section id is kept).
 SettingsPage {
     id: root
 
@@ -10,13 +11,13 @@ SettingsPage {
     // Opens a sub-pane by its section id (Main.qml).
     signal open(string id)
 
-    title: qsTr("Focus")
+    title: qsTr("Calm")
 
     SettingsGroup {
-        footnote: qsTr("Do Not Disturb is also in Quick Settings and, while it is on, in the menu bar.")
+        footnote: qsTr("Quiet is also in Quick Settings and, while it is on, in the menu bar.")
 
         LargeRow {
-            text: qsTr("Do Not Disturb")
+            text: qsTr("Quiet")
             subtitle: root.store.value("notifications.dnd") ? qsTr("On") : ""
             glyph: "moon"
             tileColor: "purple"

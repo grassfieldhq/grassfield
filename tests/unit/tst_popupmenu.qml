@@ -267,8 +267,14 @@ TestCase {
                 fill = child;
         }
         verify(fill !== null);
+        // docs/design-system.md section 12.6 (ADR-0068 lot 4): radius 7 in the accent with the accent's text.
         compare(fill.radius, Tokens.radiusMenu - Tokens.menuPadding);
-        compare(fill.color, Qt.color(Appearance.colors.selection));
+        compare(fill.radius, 7);
+        compare(fill.color, Qt.color(Appearance.colors.accent));
+        compare(row.foreground, Qt.color(Appearance.colors.accentText));
+        compare(row.implicitHeight, Tokens.menuItemHeight);
+        compare(Tokens.menuItemHeight, 24);
+        compare(Tokens.radiusMenu, 12);
     }
 
     function test_downSkipsDisabledAndSeparator() {

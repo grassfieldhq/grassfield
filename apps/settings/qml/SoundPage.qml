@@ -3,11 +3,12 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Sound as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Sound): Output & Input, an Output / Input
+// Sound (docs/audits/settings-parity-2026-10-26.md § Sound): Output & Input, an Output / Input
 // segmented control over the device table (Name, Type; the default device selected, a click or the arrow keys choose another),
 // then the volume of that side (LevelRow) and Mute. PipeWire through `wpctl`: `wpctl status` is read, then `wpctl status -n` once a device
 // is new (its node name gives the Type); default device, volume and mute change only through SystemService, so never in a dev
-// session. Above it the macOS 27 "Sound Effects" group (ADR-0047 B-4): Alert sound (a pick plays it; the play button beside it
+// session. Above it the "Sound Effects" group (ADR-0047 B-4; cahier des charges R-4.7.1, R-7.4: Grassfield's palette, meadow by
+// default, every sound optional): Alert sound (a pick plays it; the play button beside it
 // plays it again), Play sound effects through, Alert volume (the alert plays once the drag rests), and the interface-sound and
 // volume-feedback switches, all sound.* settings; previews run pw-play through SystemService (never in a dev session). No
 // "Play sound on startup": Grassfield has no start-up sound.
@@ -224,7 +225,7 @@ SettingsPage {
             title: qsTr("Alert volume")
             value: root.alertVolume
             what: "alert volume"
-            // The setting, then the alert once the drag rests (macOS plays it at the new volume).
+            // The setting, then the alert once the drag rests, at the new volume (one sound per change).
             property real rested: 0
             apply: v => {
                 alertVolumeRow.rested = v;

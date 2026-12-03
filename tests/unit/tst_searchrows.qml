@@ -8,7 +8,9 @@ import "../../shell/search/KeyedRows.js" as KeyedRows
 // inside onTextChanged. Search.setResults now brings a ListModel of {key, itemIndex} in line by key (KeyedRows.sync).
 // - the rows follow the keys in order, itemIndex is the position, duplicate keys still give one row each;
 // - a result that stays keeps its delegate (no destruction, no creation) across keystrokes and the file hits' arrival;
-// - a seeded random sequence of key lists always ends with the model equal to the keys.
+// - a seeded random sequence of key lists always ends with the model equal to the keys;
+// - lot 5 (cahier des charges section 6.6, docs/design-system.md section 12.8): the first row of each group carries its group's
+//   header (`header`), updated in place with the row, and the list knows where each row ends with the headers counted.
 TestCase {
     id: tc
 
@@ -34,6 +36,7 @@ TestCase {
             id: d
             required property string key
             required property int itemIndex
+            required property string header
             readonly property string myKey: key
             width: 300
             height: 20
@@ -111,6 +114,53 @@ TestCase {
         }
     }
 
+    function headersOf() {
+        const out = [];
+        for (let i = 0; i < rows.count; i++)
+            out.push(rows.get(i).header);
+        return out;
+    }
+
+    // The first row of a group carries the group's title, the others none (KeyedRows.headers).
+    function test_headersOpenEachGroup() {
+        const titles = {top: "Best Result", apps: "Applications", commands: "Commands"};
+        compare(KeyedRows.headers(["top", "apps", "apps", "commands"], id => titles[id]), ["Best Result", "Applications", "", "Commands"]);
+        compare(KeyedRows.headers([], id => titles[id]), []);
+        compare(KeyedRows.headers(["clip", "clip"], id => undefined), ["", ""], "no title, no header");
+    }
+
+    // A row that stays keeps its delegate while its header changes (an app moves from its group's top, or a group opens on it).
+    function test_headersFollowTheRowsInPlace() {
+        KeyedRows.sync(rows, ["top:app:files", "app:firefox", "app:foot"], ["Best Result", "Applications", ""]);
+        compare(headersOf(), ["Best Result", "Applications", ""]);
+        waitForRendering(view);
+        tc.created = {};
+        tc.destroyed = {};
+        // "firefox" leaves; "foot" now opens Applications: same delegate, new header.
+        KeyedRows.sync(rows, ["top:app:files", "app:foot", "cmd:find"], ["Best Result", "Applications", "Commands"]);
+        compare(keysOf(), ["top:app:files", "app:foot", "cmd:find"]);
+        compare(headersOf(), ["Best Result", "Applications", "Commands"]);
+        compare(tc.destroyed["app:foot"], undefined, "the row stayed: its header changed in place");
+        // A move keeps its header in step too.
+        KeyedRows.sync(rows, ["app:foot", "top:app:files"], ["Applications", ""]);
+        compare(headersOf(), ["Applications", ""]);
+        // Without headers (the Clipboard view): none.
+        KeyedRows.sync(rows, ["clip:1", "clip:2"]);
+        compare(headersOf(), ["", ""]);
+    }
+
+    // Where a row ends, the headers counted (the list scrolls to the top while the selected row is in the first screenful).
+    function test_rowBottom() {
+        const h = ["Best Result", "Applications", "", "Commands"];
+        compare(KeyedRows.rowBottom(h, 0, 63, 32), 95);
+        compare(KeyedRows.rowBottom(h, 1, 63, 32), 95 + 95);
+        compare(KeyedRows.rowBottom(h, 2, 63, 32), 95 + 95 + 63);
+        compare(KeyedRows.rowBottom(h, 3, 63, 32), 95 + 95 + 63 + 95);
+        compare(KeyedRows.rowBottom(h, 4, 63, 32), -1);
+        compare(KeyedRows.rowBottom(h, -1, 63, 32), -1);
+        compare(KeyedRows.rowBottom(["", ""], 1, 63, 32), 126);
+    }
+
     function source(path) {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
@@ -125,7 +175,8 @@ TestCase {
         verify(panel.indexOf("model: root.controller.rowModel") >= 0, "the results ListView's model is Search.rowModel");
         compare(panel.indexOf("model: root.controller.rows\n"), -1, "not the JS array");
         const search = source("shell/search/Search.qml");
-        verify(search.indexOf("KeyedRows.sync(rowStore, flat.map(it => it.key))") >= 0, "setResults syncs the rows by key");
+        verify(search.indexOf("KeyedRows.sync(rowStore, flat.map(it => it.key), rowHeaders)") >= 0, "setResults syncs the rows by key, with their headers");
+        verify(panel.indexOf("required property string header") >= 0, "a row draws its group's header");
         compare((search.match(/\n\s*items = /g) || []).length, 1, "the results are set in setResults only");
     }
 }

@@ -1,0 +1,45 @@
+# D1c: the legal review packet for the direction change
+
+Gate D1c of the cahier des charges (§ 11) is a legal review of the new direction before any public release
+(docs/testing/d1-protocol.md, "D1c: legal review"). This file gathers what the reviewer needs. It draws no legal
+conclusion: the review does.
+
+## What the reviewer receives
+1. **The rules**: `docs/cahier-des-charges.md` (French, v2.0: § 1 identity, § 4 components, § 5 design language, § 11
+   success criteria, § 13 owner decisions, annex A old rule → new rule), ADR-0068 (the direction change and what it
+   supersedes), `docs/design-system.md` (every value and component; section 13, the words; section 14, what each lot
+   changed and what is open).
+2. **D1a** (automatic, colours and provenance): the run report in `docs/testing/runs/` (`<UTC stamp>-d1a.md`), made with
+   `scripts/dev/d1a-scan` and `tests/visual/test_contrast_tokens.py`, `tests/visual/test_token_provenance.py` on the
+   commit under review.
+3. **D1b** (people, blind): the run reports of both Dock forms, `docs/testing/runs/<UTC stamp>-d1b.md`. The Mist shelf
+   form is closer to the habit of a shelf Dock; the cahier asks that its result reach this review even though D1b is
+   judged on the default form (the Horizon line).
+4. **The habits kept on purpose** (cahier § 1, R-0.2, CLAUDE.md "The direction rule"): a global menu bar, a floating Dock
+   centred at the bottom, window controls at the top left by default, Super as the command key with ⌘ symbols on a Mac
+   keyboard, keyboard search, Space to preview, floating-first windows, an Overview whose layout is kept (owner decision
+   Q-13), app icons on a rounded-square tile (Q-12), the radii of macOS 27 (Q-11, R-4.5.1).
+5. **The forms that differ** (annex A of the cahier, and what lots 1 to 6 built): the capsule instead of three coloured
+   dots; the horizon line of the active window; the fold instead of a genie; the Dock's Horizon line and Mist shelf, line
+   indicators, veil and pulsing attention instead of magnification, bounce, puff, fanned stacks and a dot; Highland Mist
+   (vegetal tint, fixed grain, dew rim, matt edge) instead of glass; Fraunces for headings; palette v2 (Vert Grassfield
+   `#27723F`, Vert lumière `#52AE71`, Forêt, Terre) with vegetal grounds; symbols on a 24-unit grid; the Grassfield
+   lexicon; Plateaus on tiers instead of a side strip; named desktops.
+6. **What is never shipped** (CLAUDE.md "Never", `tests/ci/ui_names.py`, ADR-0003): no Apple asset, font, symbol, sound,
+   wallpaper or artwork; no SF Pro or SF Symbols, nor a clone; no Apple product name in a visible string or a new
+   identifier; no font alias carrying an Apple font name (R-4.6.2, `tests/shell/fontconfig_session.sh`).
+
+## Points the review should look at
+- **The radii** follow macOS 27 by an owner decision (Q-11): the only values kept from a measurement on purpose.
+- **The Overview's layout** is kept (Q-13); D1b reopens it if it fails.
+- **Omarchy's own fontconfig** (`50-omarchy.conf`, package `omarchy-settings`) maps `-apple-system` and
+  `BlinkMacSystemFont` to Liberation Sans; Grassfield's session no longer names them (ADR-0003 amendment of 2026-12-02).
+- **Screenshot's "pixelate" glyph** (`apps/screenshot/qml/icons/pixelate.svg`) is a checkerboard of five squares that
+  can recall the ⌘ symbol at small sizes (flagged in lot 4; not traced from anything).
+- **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.
+- **Token sources**: the count of tokens whose source still cites a macOS measurement only goes down
+  (`REFERENCE_CITING_MAX` in `tests/visual/test_token_provenance.py`); the remaining ones are listed by that test.
+
+## Status
+The release notes draft for rc10 is `docs/release/1.0.0-rc10-notes.md`.
+Not started: it needs a reviewer, the D1b reports and a release candidate. Prepared on 2026-12-02 with lots 1 to 6.

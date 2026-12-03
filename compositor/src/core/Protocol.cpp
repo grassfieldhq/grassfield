@@ -117,7 +117,7 @@ namespace gf::gfc {
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview, bool desktopFocus, bool stagesAvailable, bool stagesEnabled,
                                            bool cursorRefresh, bool overviewFocus, bool minimizeEffect, bool windowTiling, bool layerPointer, bool appearance,
                                            bool clientChrome, bool frameTimes, bool keyboardFocus, bool tilingArrange, bool tileHover, bool tilingGroups,
-                                           bool sharedEdge, bool split, bool toplevelDrag, bool monitorReapply, bool monitorPresented) {
+                                           bool sharedEdge, bool split, bool toplevelDrag, bool monitorReapply, bool monitorPresented, bool capsule) {
         std::vector<std::string_view> out{kFeatureDecorations};
         if (minimize)
             out.push_back(kFeatureMinimize);
@@ -177,6 +177,8 @@ namespace gf::gfc {
             out.push_back(kFeatureMonitorReapply);
         if (monitorPresented)
             out.push_back(kFeatureMonitorPresented);
+        if (capsule)
+            out.push_back(kFeatureCapsule);
         return out;
     }
 
@@ -187,6 +189,16 @@ namespace gf::gfc {
         out += jsonEscape(monitor.substr(0, 64)); // a monitor name is at most 64 characters (core/MonitorReapply.hpp)
         out += std::format(R"(","dpms":{}}})", dpms);
         return out;
+    }
+
+    std::optional<bool> parseControlsRight(std::string_view key, std::string_view value) {
+        if (key != kConfigControlsSide)
+            return std::nullopt;
+        if (value == "right")
+            return true;
+        if (value == "left")
+            return false;
+        return std::nullopt;
     }
 
     std::optional<theme::Appearance> parseAppearance(std::string_view key, std::string_view value) {

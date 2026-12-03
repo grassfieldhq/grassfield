@@ -362,16 +362,6 @@ function hitOwner(boxes, x, y) {
     return best;
 }
 
-// The running dot in the tile's box, in the shelf padding on the screen-edge side of the icon, `spacing` (dock.indicatorGap)
-// from it. `lift` is how far the tile has moved away from the edge (hover rise): the dot stays on the shelf.
-function dotOrigin(edge, tileW, tileH, iconSize, spacing, dotSize, lift) {
-    if (edge === "left")
-        return {x: -spacing - dotSize - lift, y: (tileH - dotSize) / 2};
-    if (edge === "right")
-        return {x: iconSize + spacing + lift, y: (tileH - dotSize) / 2};
-    return {x: (tileW - dotSize) / 2, y: iconSize + spacing + lift};
-}
-
 // The label of a tile, in the tile's box: above the icon (bottom), beside it on the side away from the screen edge.
 // `ttW` x `ttH` is the label (its tail included), `gap` the room between its tip and the shelf edge (macOS: the tip is about 8
 // beyond the shelf, not beside the icon). `padding` (the shelf padding, 0 when omitted) puts the shelf edge beyond the icon; a

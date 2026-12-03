@@ -25,7 +25,9 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: root.code.link ? qsTr("Link %1").arg(root.label) : root.label
 
+    // A chip of Mist over the picture: the panel class (docs/design-system.md section 4.3).
     Material {
+        mistClass: "panel"
         anchors.fill: parent
         radius: height / 2
     }

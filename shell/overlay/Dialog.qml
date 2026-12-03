@@ -37,9 +37,11 @@ FocusScope {
 
     Keys.onEscapePressed: root.rejected()
 
+    // An alert or a sheet: the panel class with the alert's shadow (docs/design-system.md sections 4.3, 7 and 12.10).
     Material {
         id: material
-        glassClass: "menu"
+        mistClass: "panel"
+        elevation: "alert"
         anchors.fill: parent
         radius: root.cornerRadius
     }

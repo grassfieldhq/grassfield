@@ -744,33 +744,32 @@ TEST(ClientChromeZoomLight, TheArrowsAreTwoTrianglesAtOppositeCorners) {
         for (int x = 0; x < n; ++x)
             EXPECT_EQ(at(x, y), at(n - 1 - x, n - 1 - y)) << "point symmetry at " << x << "," << y;
     }
-    EXPECT_NE(glyphMask(Button::Zoom, n, 0.12 * 14, false), mask) << "the + without Alt";
+    EXPECT_NE(glyphMask(Button::Zoom, n, 0.12 * 14, false), mask) << "the square without Alt";
     EXPECT_EQ(glyphMask(Button::Close, n, 0.12 * 14, true), glyphMask(Button::Close, n, 0.12 * 14)) << "only the zoom light changes";
 }
 
 // ---- P7 ----
 
-TEST(ClientChromeTokens, ThePluginsLightsAreTheAppsLights) {
+TEST(ClientChromeTokens, ThePluginsCapsuleIsTheAppsCapsule) {
     namespace t = gf::theme::tokens;
     using namespace gf::theme;
-    EXPECT_EQ(kButtonDiameter, t::kWindowLightDiameter);
-    EXPECT_EQ(kButtonSpacing, t::kWindowLightGap);
     EXPECT_EQ(kTitlebarHeight, t::kWindowTitlebarHeight);
-    EXPECT_EQ(kButtonInsetLeft, t::kWindowTitlebarLightInset);
-    EXPECT_NEAR(kButtonHitSlop, t::kWindowLightHitSlop, 1e-3);
+    EXPECT_EQ(kCapsuleHeight, t::kWindowCapsuleHeight);
+    EXPECT_EQ(kCapsuleButton, t::kWindowCapsuleButtonSize);
+    EXPECT_EQ(kCapsulePadding, t::kWindowCapsulePadding);
+    EXPECT_EQ(kCapsuleGap, t::kWindowCapsuleGap);
+    EXPECT_EQ(kCapsuleInset, t::kWindowCapsuleInsetTitlebar);
+    EXPECT_EQ(kCapsuleRadius, t::kWindowCapsuleRadius);
     EXPECT_EQ(kTitlePadding, t::kWindowTitleGap);
-    EXPECT_EQ(kGlyphRatio, t::kWindowGlyphRatio);
-    EXPECT_EQ(kGlyphStroke, t::kWindowGlyphStroke);
-    EXPECT_FLOAT_EQ(kGlyphColor.a, static_cast<float>(t::kWindowGlyphOpacity));
+    EXPECT_EQ(kGlyphSize, t::kWindowCapsuleGlyphSize);
+    EXPECT_EQ(kGlyphStroke, t::kWindowCapsuleGlyphStroke);
     const auto same = [](const Rgba& c, uint32_t hex) {
         const Rgba want = fromHex(hex);
         return c.r == want.r && c.g == want.g && c.b == want.b;
     };
     EXPECT_TRUE(same(kCloseColor, t::kWindowCloseColor));
-    EXPECT_TRUE(same(kMinimizeColor, t::kWindowMinimizeColor));
-    EXPECT_TRUE(same(kZoomColor, t::kWindowZoomColor));
-    EXPECT_TRUE(same(titlebarPalette(Appearance::Dark).inactiveLight, t::kWindowInactiveLightDark));
-    EXPECT_TRUE(same(titlebarPalette(Appearance::Light).inactiveLight, t::kWindowInactiveLightLight));
+    EXPECT_TRUE(same(kCloseGlyphColor, t::kWindowCapsuleCloseGlyph));
+    EXPECT_TRUE(same(kDefaultAccent, t::kWindowZoomColor));
 }
 
 // ADR-0036 D78, ADR-0015 Q4 amended (opus review of fix/zoom-is-fill: Settings' own green light glued the window in

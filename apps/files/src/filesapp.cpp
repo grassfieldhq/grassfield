@@ -4,6 +4,8 @@
 #include "appscope.h"
 #include "chromecaps.h"
 #include "autoappearance.h"
+#include "controlsside.h"
+#include "density.h"
 
 #include "filelogic.h"
 #include "ongoing.h"
@@ -391,6 +393,8 @@ void FilesApp::readAppearance()
     // Increase Contrast and Text size, read as the Store and Settings read them (ADR-0039 step 23).
     const bool contrast = a11y.value(QStringLiteral("increaseContrast")).toBool(false);
     const qreal scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
+    const QString density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
+    const QString controlsSide = grassfield::apps::controlsSideName(root);
     // Icon appearance: the same validation as the shell (unknown values fall back to the defaults).
     const QJsonObject icons = root.value(QStringLiteral("icons")).toObject();
     QString mode = icons.value(QStringLiteral("mode")).toString();
@@ -425,7 +429,7 @@ void FilesApp::readAppearance()
         m_canMinimize = canMinimize;
         emit appearanceChanged();
     }
-    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || mode != m_iconMode || tint != m_iconTint
+    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || mode != m_iconMode || tint != m_iconTint
         || folderColor != m_folderColor || accent != m_accentColor || highlight != m_accentHighlight || shortcuts != m_shortcutStyle) {
         m_accentColor = accent;
         m_accentHighlight = highlight;
@@ -435,6 +439,8 @@ void FilesApp::readAppearance()
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
         m_textScale = scale;
+        m_density = density;
+        m_controlsSide = controlsSide;
         m_iconMode = mode;
         m_iconTint = tint;
         emit appearanceChanged();
@@ -2166,7 +2172,7 @@ void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
     BatchOps::Steps made;
     for (const QUrl &url : urls) {
         if (!url.isLocalFile()) {
-            emit operationFailed(tr("Aliases can only be made of items on this computer."));
+            emit operationFailed(tr("Links can only be made to items on this computer."));
             continue;
         }
         const QFileInfo info(url.toLocalFile());
@@ -2174,20 +2180,20 @@ void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
         // The Finder's "report.txt alias", "report.txt alias 2"… The new file's own name (not a message: kept exactly as the
         // original's, never cleaned for display).
         const QString original = info.fileName();
-        const QString name = FileLogic::uniqueName(tr("%1 alias").arg(original), [&dir](const QString &n) {
+        const QString name = FileLogic::uniqueName(tr("%1 link").arg(original), [&dir](const QString &n) {
             return QFileInfo::exists(dir + QLatin1Char('/') + n) || QFileInfo(dir + QLatin1Char('/') + n).isSymLink();
         });
         const QString link = dir + QLatin1Char('/') + name;
         const BatchOps::Step step{BatchOps::Step::Kind::Link, info.absoluteFilePath(), link};
         if (!BatchOps::apply({step})) {
-            emit operationFailed(tr("The alias of “%1” couldn’t be made here.").arg(FileLogic::displayName(info.fileName())));
+            emit operationFailed(tr("The link to “%1” couldn’t be made here.").arg(FileLogic::displayName(info.fileName())));
             continue;
         }
         made.append(step);
         if (auto *f = asFolder(target))
             f->expect(QUrl::fromLocalFile(link), false);
     }
-    recordCustom(made.size() == 1 ? tr("Make Alias") : tr("Make Aliases"), made);
+    recordCustom(made.size() == 1 ? tr("Make Link") : tr("Make Links"), made);
 }
 
 QUrl FilesApp::linkTarget(const QUrl &url) const
@@ -2693,7 +2699,7 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
     const bool isDir = S_ISDIR(st.st_mode);
     QString reason;
     if (S_ISLNK(st.st_mode))
-        reason = tr("An alias (a symbolic link) keeps its own permissions: change the original item’s.");
+        reason = tr("A link keeps its own permissions: change the original item’s.");
     else if (systemPath(path))
         reason = tr("System items can’t be changed here.");
     else if (!isDir && !S_ISREG(st.st_mode))

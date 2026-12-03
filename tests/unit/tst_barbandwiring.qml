@@ -34,20 +34,22 @@ TestCase {
         verify((bar.match(/color: win\.barText/g) || []).length >= 10, "the bar's items use win.barText");
         has(bar, "tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint", "band tint colour");
         has(bar, "tintAlphaOverride: win.bandAlpha", "band alpha");
-        has(bar, 'glassClass: "menu"', "glass class");
+        // Mist of the bar class (cahier des charges § 6.1, docs/design-system.md section 12.5; ADR-0068 lot 4), never the glass.
+        has(bar, 'mistClass: "bar"', "Mist class");
+        verify(bar.indexOf("glassClass") < 0, "no glass class left on the bar");
     }
 
     // Owner 2026-11-07, "the translucent menu bar is not translucent on every display": without a measured strip the band took
     // Appearance's backdrop of its output, known only while that output shows no window, so every display with a window open drew
     // it at the worst case. The band's backdrop is the wallpaper under the bar whenever the bar keeps its strip, whatever windows
-    // lie below it; the bare-desktop rule stays for the glass that can lie over windows.
+    // lie below it; the bare-desktop rule stays for the Mist that can lie over windows.
     function test_bandWithoutAMeasuredStripTakesTheWallpaperUnderTheBar() {
         const bar = source("shell/menubar/MenuBar.qml");
         has(bar, "readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.outputName, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null", "the strip");
-        has(bar, 'readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.glassAlphaOver("menu", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)', "its alpha");
+        has(bar, 'readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.mistTint("bar", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)', "its alpha");
         const backdrop = source("shell/services/Backdrop.qml");
-        has(backdrop, "return GlassTint.wallpaperUnder(root.wallpapers[output] ?? null, root.grids[output] ?? null, rect, Tokens.glassBackdropPad);", "the wallpaper, not the bare outputs");
-        // The glass that can lie over windows keeps the bare-desktop rule.
+        has(backdrop, "return GlassTint.wallpaperUnder(root.wallpapers[output] ?? null, root.grids[output] ?? null, rect, Tokens.mistBackdropPad);", "the wallpaper, not the bare outputs");
+        // The Mist that can lie over windows keeps the bare-desktop rule.
         has(backdrop, "const bare = Compositor.bareOutputs;", "known");
     }
 

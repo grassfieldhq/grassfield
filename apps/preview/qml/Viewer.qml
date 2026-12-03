@@ -52,9 +52,10 @@ Window {
     }
     readonly property real searchExtra: searchBox.visible && viewerWin.searchOpen ? Tokens.previewSearchMinWidth - Tokens.toolbarCapsule : 0
     readonly property real toolbarRest: (sidebarGroup.visible ? sidebarGroup.width + Tokens.spacingMd : 0) + viewerWin.toolsClosedWidth + viewerWin.searchExtra + Tokens.spacingMd
-    readonly property real toolbarNeed: Tokens.windowItemsInset + viewerWin.toolbarRest
+    // The capsule on the right (cahier des charges R-4.1.5) takes its room at the right end (toolbar.contentEnd).
+    readonly property real toolbarNeed: toolbar.contentEnd + viewerWin.toolbarRest
     // The narrowest window: the toolbar with the lights in it (the sidebar hidden), so its items never overlap.
-    readonly property real toolbarMin: Math.max(toolbar.controls.contentStart, Tokens.windowItemsInset) + viewerWin.toolbarRest
+    readonly property real toolbarMin: Math.max(toolbar.controls.contentStart, Tokens.windowItemsInset) + viewerWin.toolbarRest + toolbar.contentEnd - Tokens.windowItemsInset
     readonly property bool roomForSidebar: viewerWin.width >= Tokens.previewSidebarWidth + viewerWin.toolbarNeed
     readonly property bool showSidebar: viewerWin.sidebarOpen && viewerWin.hasSidebar && viewerWin.roomForSidebar
     // The sidebar toggle (button and shortcut) is off while the window is too narrow for the sidebar: a client cannot resize its
@@ -85,7 +86,7 @@ Window {
         return parts.join("  ·  ");
     }
 
-    title: content.info.name ? DisplayName.text(content.info.name) : qsTr("Preview")
+    title: content.info.name ? DisplayName.text(content.info.name) : qsTr("Viewer")
     width: Tokens.previewWindowWidth
     height: Tokens.previewWindowHeight
     minimumWidth: Math.max(Tokens.previewWindowMinWidth, Math.ceil(viewerWin.toolbarMin))
@@ -297,6 +298,7 @@ Window {
         height: Tokens.previewToolbarHeight
         visible: sidebar.visible
         z: 2
+        edges: "left"
         window: viewerWin
         showTitle: false
         doubleClickAction: viewerWin.backend.titlebarDoubleClick
@@ -311,8 +313,8 @@ Window {
         visible: !viewerWin.slideshow
         z: 2
         window: viewerWin
-        // The lights move here when the sidebar is hidden (View > Hide Sidebar), as Files.
-        showControls: !sidebar.visible
+        // The capsule is here when it sits on the right, or when the sidebar is hidden (View > Hide Sidebar), as Files.
+        edges: sidebar.visible ? "right" : "both"
         showTitle: false
         doubleClickAction: viewerWin.backend.titlebarDoubleClick
         canMinimize: viewerWin.backend.canMinimize
@@ -531,7 +533,7 @@ Window {
                 // Open: its own width where the toolbar has it, else the room the other items leave (the title yields), never
                 // under preview.searchMinWidth (the window's minimum counts that much).
                 readonly property real spare: toolbar.width - (sidebarGroup.visible ? sidebarGroup.x + sidebarGroup.width + Tokens.spacingMd : toolbar.contentStart)
-                    - viewerWin.toolsClosedWidth - Tokens.spacingMd
+                    - viewerWin.toolsClosedWidth - Tokens.spacingMd - (toolbar.contentEnd - Tokens.windowItemsInset)
                 width: viewerWin.searchOpen ? Math.floor(Math.max(Tokens.previewSearchMinWidth, Math.min(Tokens.previewSearchWidth, Tokens.toolbarCapsule + searchBox.spare))) : Tokens.toolbarCapsule
                 height: Tokens.toolbarCapsule
 
@@ -607,9 +609,10 @@ Window {
         Accessible.role: Accessible.Pane
         Accessible.name: qsTr("Info")
 
-        // A popover: the menus' class (ADR-0039 step 22).
+        // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
         Material {
-            glassClass: "menu"
+            mistClass: "panel"
+            elevation: "menu"
             anchors.fill: parent
             radius: Tokens.radiusMenu
         }
@@ -695,21 +698,16 @@ Window {
         }
         width: viewerWin.showSidebar && !viewerWin.slideshow ? Tokens.previewSidebarWidth : 0
         visible: width > 0
-        // Above the view: the panel's shadow falls on it (not clipped, so it can).
+        // Above the view.
         z: 1
 
-        // The floating panel as Settings' and Files' (macOS 26; ADR-0024 amendment 2026-11-03): inset from the window's left, top and
-        // bottom edges, the view straight beside it, the lights (sidebarToolbar) drawn over its corner.
+        // The sidebar, edge to edge in Mist as Settings' and Files' (cahier des charges § 6.3, docs/design-system.md section 12.9),
+        // the view straight beside it, the capsule (sidebarToolbar) drawn over its corner.
         SidebarPanel {
             id: panel
-            // Where the lists start: under the lights' row, as Files' sidebar rows.
-            readonly property real contentTop: Math.max(sidebarToolbar.height - Tokens.windowSidebarPanelInset, 0) + Tokens.spacingSm
-            anchors {
-                fill: parent
-                leftMargin: Tokens.windowSidebarPanelInset
-                topMargin: Tokens.windowSidebarPanelInset
-                bottomMargin: Tokens.windowSidebarPanelInset
-            }
+            // Where the lists start: under the capsule's row, as Files' sidebar rows.
+            readonly property real contentTop: Math.max(sidebarToolbar.height, Tokens.windowSidebarPanelInset) + Tokens.spacingSm
+            anchors.fill: parent
 
             // Files: thumbnails of the images, names of the other kinds. Beside the page thumbnails of a PDF they are
             // a short list of names.
@@ -723,6 +721,8 @@ Window {
                     left: parent.left
                     right: parent.right
                     margins: Tokens.spacingSm
+                    // Where the rows stood beside the floating panel of before: the window's inset, then the list's own.
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
                     topMargin: panel.contentTop
                     // The picture plates leave the right gap to the scroll bar: the list runs to the panel's edge.
                     rightMargin: fileList.compact ? Tokens.spacingSm : 0
@@ -879,6 +879,7 @@ Window {
                     left: parent.left
                     right: parent.right
                     margins: Tokens.spacingSm
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
                     rightMargin: 0
                 }
                 active: viewerWin.isPdf && viewerWin.view !== null

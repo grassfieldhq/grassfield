@@ -1,20 +1,23 @@
 #!/bin/bash
-# What a watched stack folder costs (shell/dock/StackWatch.qml over grassfield-stack-helper, ADR-0025). Post-merge reviews: Qt's
+# What a watched stack folder costs (shell/dock/StackHelper.qml over grassfield-stack-helper, ADR-0025). Post-merge reviews: Qt's
 # FolderListModel rescanned the whole folder on every change; one line per event kept the GUI thread busy for seconds in a burst; a
 # watcher that read the events in bash cost 1,718 CPU ticks for one burst; round 7 of the counter-review found the bash/awk pipeline
 # unable to bound its work (300 files every 5.5 s into 60,000 were a storm each time; a burst took 3 to 5 s at 5,000 names; the popup
 # of 100,000 names was blank for 25 to 48 s). The real component and the real helper watch folders of 340 to 100,000 entries while
-# files are created, renamed, deleted, streamed and dropped in batches by programs outside the shell.
+# files are created, renamed, deleted, streamed and dropped in batches by programs outside the shell. The watch is the helper at
+# its small window (K 30: 3 entries and 27 of margin, low 6), the window the budgets of ADR-0025 were set for (the stack tile's
+# pile read it until the pile was retired, cahier des charges R-4.2.3); its first three entries are "the top" below. The open
+# stack panel's window (K 300) is the popup case.
 #  - CPU: the shell, every helper it has finished (cutime, cstime) and the helper still running, in ticks (1/100 s), from 0.5 s
 #    after the first window to the end of the case; counted above an idle run (the machine's rate of an idle shell with its helper);
 #  - memory: the growth of the shell over the same stretch (a reading that cannot be taken is skipped, never counted as 0); for the
-#    memory case the baseline is a warm shell (its helper has run on a small folder), then Kind order on 60,000 names, the pile and the
+#    memory case the baseline is a warm shell (its helper has run on a small folder), then Kind order on 60,000 names, the top and the
 #    popup, and a gc;
 #  - GUI: how late the 5 ms ticks of the GUI thread came (longest wait and total), over the same stretch;
 #  - latencies from the guard's "TOP <epoch ms> <names>" lines: 150 files, a burst of 20,000, 300 files dropped every 5.5 s into
 #    60,000, the refill after the 30 shown files are deleted, the open popup (300 entries) on a folder of 100,000, and the longest
-#    time between two changes of the pile in an endless stream (the tail included);
-#  - the pile must be right at the end: the first three of a full sort made here with find and sort, independently of the helper.
+#    time between two changes of the top in an endless stream (the tail included);
+#  - the top must be right at the end: the first three of a full sort made here with find and sort, independently of the helper.
 # The CPU and latency budgets are the targets of ADR-0025; the timing gates (latency, GUI waits) are load-sensitive: above the number
 # of cores, and on a shared CI runner, they are reported (SKIP), not enforced. Plain shell test.
 set -euo pipefail
@@ -107,7 +110,7 @@ while time.time() - start < secs:
 PY
 }
 
-# the time (epoch ms) of the first change of the pile at or after <ms> whose names match <regex>, or nothing
+# the time (epoch ms) of the first change of the top at or after <ms> whose names match <regex>, or nothing
 top_after() { # <log> <ms> <regex>
   { grep -a "TOP " "$1" | sed 's/.*TOP //' | awk -v e="$2" -v p="$3" '$1 >= e && $2 ~ p { print $1; exit }'; } || true
 }
@@ -139,7 +142,7 @@ pulsecase() { # <pid> <entries>
   touch "$tmp/done"
 }
 
-# 150 files at once (lat) or 20,000 (latburst): when does the pile show them?
+# 150 files at once (lat) or 20,000 (latburst): when does the top show them?
 latcase() { # <pid> <entries> <count>
   sleep 0.5
   lat_start=$(now_epoch_ms)
@@ -149,8 +152,8 @@ latcase() { # <pid> <entries> <count>
   touch "$tmp/done"
 }
 
-# the 30 files the pile is made of are deleted (30 new files that come first in every order, shown, then removed): when does the
-# pile show the files that follow them?
+# the 30 files of the window are deleted (30 new files that come first in every order, shown, then removed): when does the
+# top show the files that follow them?
 refillcase() { # <pid> <entries>
   sleep 0.5
   (cd "$tmp/dir$2" && seq -f '0r%02g' 1 30 | xargs touch)
@@ -190,7 +193,7 @@ delcase() { # <pid> <entries>
   touch "$tmp/done"
 }
 
-# the folder is kept between cases: the files delcase deleted are made again once the pile has been checked
+# the folder is kept between cases: the files delcase deleted are made again once the top has been checked
 delrestore() { # <entries>
   local i
   for i in $(seq 0 39); do : >"$tmp/dir$1/file$(($1 - i))"; done
@@ -295,9 +298,9 @@ run() {
   block_total=$(sed -n 's/.*BLOCK max=[0-9]* total=\([0-9]*\).*/\1/p' "$log")
 }
 
-# Budgets of the streams, CPU ticks per second above idle DURING the stream (percent of one core; shell and helper). The model: a Dock
-# stack is a passive indicator and must stay a small share of a core however the folder is written to. The helper keeps a window of
-# 30 names: a name that sorts after it costs one comparison, a removal inside it a scan at most once a second.
+# Budgets of the streams, CPU ticks per second above idle DURING the stream (percent of one core; shell and helper). The model: a
+# watched stack folder must stay a small share of a core however the folder is written to. The helper keeps a window of 30 names:
+# a name that sorts after it costs one comparison, a removal inside it a scan at most once a second.
 SB200=${SB200:-10}
 SB500=${SB500:-12}
 SB700=${SB700:-12}
@@ -308,10 +311,10 @@ SBPULSE=${SBPULSE:-3}
 # a browser download every 2 s, a shown file deleted every second: removals inside the window, taken by the margin (the review
 # measured 7 ticks/s at 10,000 names and 23/s at 100,000 when each removal was a scan)
 SBDL=${SBDL:-3}
-# (a scan of 100,000 names is 1.4 CPU seconds, one every 25 deletions of the pile's 30: 4 ticks a second at one deletion a second)
+# (a scan of 100,000 names is 1.4 CPU seconds, one every 25 deletions of the window's 30: 4 ticks a second at one deletion a second)
 SBDEL=${SBDEL:-5}
 # latencies (ms, wall clock): a change of up to 150 files shows within a second (and the time of the script's own work); a burst within
-# 2.5 s of its end (8 s for the folder of 100,000 names); during an endless stream the pile is refreshed at least every 15 s; the
+# 2.5 s of its end (8 s for the folder of 100,000 names); during an endless stream the top is refreshed at least every 15 s; the
 # 30 shown files deleted are replaced within 3 s (8 s at 100,000); the open popup shows within the burst target of its folder
 LAT150=${LAT150:-1500}
 LATBURST=${LATBURST:-2500}
@@ -319,7 +322,7 @@ LATBURST100K=${LATBURST100K:-8000}
 LATREFILL=${LATREFILL:-3000}
 LATREFILL100K=${LATREFILL100K:-8000}
 ENDLESSGAP=${ENDLESSGAP:-15000}
-# memory kept after Kind order on 60,000 names (the pile and the popup), MB, against a warm baseline (after gc)
+# memory kept after Kind order on 60,000 names (the top and the popup), MB, against a warm baseline (after gc)
 MEMKEEP=${MEMKEEP:-20}
 # the timing gates (latencies, GUI waits) are load-sensitive: above the number of cores they are reported, not enforced
 cores=$(nproc)
@@ -383,12 +386,12 @@ for case in "${cases[@]}"; do
   # GF_KEEPLOG=<dir>: keep each case's log (the guard's TOP, POP and WAIT lines) for a look
   [[ -n ${GF_KEEPLOG:-} ]] && cp "$log" "$GF_KEEPLOG/"
   echo "cost: $n entries, $sort, $what -> $t CPU ticks in $ms ms ($extra above idle; shell and helper), RSS +$growth kB, helper RSS $((hrss / 1024)) MB, GUI blocked: longest $block_max ms, total $block_total ms; load $(cut -d' ' -f1 /proc/loadavg); [at the end, since the start of the shell: $parts] $(grep -h COST "$log" | sed 's/.*COST //')"
-  # the pile (and, for the popup, its list) at the end is the first of a full sort: a correctness check, never load-sensitive
+  # the top (and, for the popup, its list) at the end is the first of a full sort: a correctness check, never load-sensitive
   want=""
   if [[ $mode != idle ]]; then
     want=$(fullsort_want "$n" "$sort" "$mode")
     if ! grep -q "top=$want\$" "$log"; then
-      echo "FAIL: stack_watch_cost $n entries sorted by $sort, $what: the pile is not $want at the end ($(grep -h COST "$log" | sed 's/.*top=//'))"
+      echo "FAIL: stack_watch_cost $n entries sorted by $sort, $what: the top is not $want at the end ($(grep -h COST "$log" | sed 's/.*top=//'))"
       fail=1
     fi
   fi
@@ -425,7 +428,7 @@ for case in "${cases[@]}"; do
         lim=$LATBURST
         ((n >= 100000)) && lim=$LATBURST100K
       fi
-      # the pile is final at the LAST change that shows the new files (while a burst lasts the pile changes at every step)
+      # the top is final at the LAST change that shows the new files (while a burst lasts the top changes at every step)
       at=$(grep -a "TOP " "$log" | sed 's/.*TOP //' | awk -v e="$lat_start" '$1 >= e && $2 ~ /0lat/ { t = $1 } END { print t }') || true
       if [[ -z $at ]]; then
         echo "FAIL: stack_watch_cost $what in $n entries by $sort never showed"
@@ -444,11 +447,11 @@ for case in "${cases[@]}"; do
       ((n >= 100000)) && lim=$LATREFILL100K
       at=$(top_after "$log" "$ref_start" "^file")
       if [[ -z $at ]]; then
-        echo "FAIL: stack_watch_cost $what in $n entries by $sort: the pile never showed the files that follow"
+        echo "FAIL: stack_watch_cost $what in $n entries by $sort: the top never showed the files that follow"
         fail=1
       else
         d=$((at - ref_end))
-        echo "cost: $what in $n entries by $sort: the pile was refilled $d ms after the deletes (limit $lim)"
+        echo "cost: $what in $n entries by $sort: the top was refilled $d ms after the deletes (limit $lim)"
         if ((d > lim)); then timing_fail "stack_watch_cost $what in $n entries by $sort: refilled after $d ms (limit $lim)"; fi
       fi
       if ((block_max > GUIWAIT)); then timing_fail "stack_watch_cost $what in $n entries by $sort: the GUI thread waited $block_max ms at once (limit $GUIWAIT)"; fi
@@ -517,11 +520,11 @@ for case in "${cases[@]}"; do
     fi
   fi
   if [[ $mode == sendless && $sort == dateAdded ]]; then
-    # the pile must keep up with the stream: the longest time between two changes of it, from 3 s after the start to the end of the
+    # the top must keep up with the stream: the longest time between two changes of it, from 3 s after the start to the end of the
     # stream, the tail (the last change to the end) and the head (the start to the first change) included
     gap=$(grep -a "TOP " "$log" | sed 's/.*TOP //' | awk -v a="$((t_start_ms + 3000))" -v b="$((t_start_ms + ms_mid))" 'BEGIN { p = a; m = 0 } $1 >= a && $1 <= b { if ($1 - p > m) m = $1 - p; p = $1 } END { if (b - p > m) m = b - p; print m }')
-    echo "cost: $what: the pile changed at least every $gap ms, the tail included (limit $ENDLESSGAP)"
-    if ((gap > ENDLESSGAP)); then timing_fail "stack_watch_cost $what: the pile was not refreshed for $gap ms (limit $ENDLESSGAP)"; fi
+    echo "cost: $what: the top changed at least every $gap ms, the tail included (limit $ENDLESSGAP)"
+    if ((gap > ENDLESSGAP)); then timing_fail "stack_watch_cost $what: the top was not refreshed for $gap ms (limit $ENDLESSGAP)"; fi
   fi
 done
 ((fail == 0)) && echo "PASS: stack_watch_cost"

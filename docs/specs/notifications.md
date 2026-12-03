@@ -1,45 +1,68 @@
 # Notifications spec · shell-engineer · M2
 
-UI naming (renamed 2026-10-18, owner decision): the internal "Notification Center" (`NotificationCenter.qml`, IPC `toggleCenter`) is shown to the user as "Notifications" (fr « Notifications »); the do-not-disturb mode is "Do Not Disturb" (fr « Ne pas déranger »), not "Focus".
+UI naming (lexicon, cahier des charges R-4.8.5, owner decision Q-14; lot 6 of ADR-0068): the notification history is **Le Fil** /
+**The Feed**; Do Not Disturb is **Quiet** (fr « Silence »), the one mode of the Calm family (fr « Calme ») Grassfield has. Identifiers
+(R-4.8.3): the reworked view lost its old name, `NotificationCenter.qml` → `Feed.qml` (with its head, `FeedHead.qml`); kept, as
+wire names or names other modules read: the IPC target `notifications` and its `toggleCenter()`, `dnd(on)`, the layer namespace
+`grassfield-notification-center` (Hyprland's layer rule `gf-shell-blur` lists it), the settings key `notifications.dnd`, the
+singleton's API (`Notifications.centerOpen`, `toggleCenter`, `closeCenter`, `centerModel`, `centerScreen`, `dnd`, `setDnd`,
+`dndUntil`, `setDndFor`), the tokens `notification.center*` and `notification.titleCloseSize`.
 Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belongs to the lock module.
 
-## macOS reference behavior (described in words)
-- Banners slide in at the top-right under the menu bar, their top where the Notifications column's top is (16 pt below the bar), ~344 pt wide, rounded ~18 pt, material background,
-  app icon left, bold title, body up to 4 lines, relative time ("now", "2m ago") top-right. They stay ~5 s
-  (alerts stay until acted on), hovering pauses dismissal, a swipe/drag to the right dismisses, a close (×)
-  button appears on hover at the top-left corner.
-- Multiple banners stack vertically with 6 pt gaps; same-app notifications group with a count in the
-  Notifications column.
-- The Notifications column opens from the clock in the menu bar (click). macOS model (F1 gap 7): no full-height panel; a
-  344 pt column of floating glass cards, the width of a banner, 16 pt from the right edge and below the bar. No title capsule (the
-  reference has none); cards are grouped by app, newest first, 6 pt apart (within a group and between groups); the first card of a
-  group of two or more carries the app name and the count, a single notification has no app-name row (icon, bold title, body,
-  time: 56 pt for two lines; ADR-0024 lot 4b, C-14); widgets placed in the Center follow as glass tiles; the footer (Edit Widgets pill, 24 pt close circle) is
-  centred under the column, 16 pt below the last card (at the bottom when the list fills the column); the pill label is 12 pt regular in the secondary colour.
-  Title row (macOS 27, owner decision 2026-10-26; docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Notifications): while the
-  column has notifications, "Notification Center" (fr « Centre de notifications », `notification.titleSize` 19 bold) sits
-  above the cards, 2 from the column edge, in a 30-pt row (`titleRowHeight`), with a 20-pt round x at the right
-  (`titleCloseSize`, accessible name "Clear All") that clears every notification (`Notifications.clearAll`). The title is drawn
-  straight on the wallpaper in the ink that keeps 4.5:1 over what lies under it (`GlassTint.inkOn` over the output's luminance
-  grid: the light appearance's text colour or the dark one's); when the backdrop is unknown (a window on the workspace) or
-  neither ink holds, it gets a glass plate (`titlePlatePadding`) and the appearance's text colour (A2). The x is reached by the
-  pointer and assistive technology, not by Tab (each card and group keeps its own clear). The banners hide while the column or Quick Settings is open.
-  macOS 26 clear model (owner decision 2026-10-19, batch 4): there is NO permanent "Clear All" pill. Hovering (or focusing) a card
-  shows a small round x at its top-left corner (accessible name "Close", fr « Fermer »); hovering a group shows, on its header card,
-  "Show Less" (when the group was expanded with "Show All") and a round x that grows into a "Clear All" pill (fr « Tout effacer ») under
-  the pointer or the keyboard focus and clears the whole group (only for a group of two or more: a single notification has just its own
-  x, as on macOS). A clear takes effect at once (history, "No Notifications", the file); the column only animates it: the cleared card
-  (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below slide up, so closing
-  the column mid-animation never loses a clear. Keyboard: Tab reaches each card, then
-  its x, then the group controls; Space or Return on the x clears; Delete or Backspace on a focused card clears it and focuses the next card
-  (the card that now holds its slot; when the group has no card left to reveal, the group's new last card, else the next group's first
-  card, else the previous one; never another app's card while the same app still has one; the column when none is left).
-  Esc, the close circle or a click outside the cards closes.
-- Do Not Disturb (from Quick Settings) silences banners; the menu bar shows a moon icon.
+## Le Fil and the banners (lot 6: cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4; docs/design-system.md 4.3, 8, 12.11)
+- **Banners** keep their behaviour: they come in from the right edge at the top right under the menu bar, their top where the
+  Feed's column starts (`notification.centerInset` below the bar), `notification.bannerWidth` wide, Mist of the notification
+  class with the notification shadow, `radius.banner`; app icon at the leading edge, bold title, body up to 4 lines, relative
+  time ("now", "2m ago") at the trailing edge. They stay 5 s (alerts stay until acted on), hovering pauses the expiry, a drag to
+  the right dismisses, a round x shows on hover at the top-left corner, actions as equal-width capsules. Several stack with
+  `notification.bannerGap` between them. Entrance (section 8): from the right over `motion.panel` on the panel curve, 220 ms
+  exit; under Reduce Motion a fade in place within `motion.reducedMax`. Quiet holds them back but critical ones.
+- **Le Fil / The Feed** opens from the clock in the menu bar (click), `SUPER+N` or IPC: a column `notification.centerWidth`
+  wide at the right edge under the bar, every surface in it Mist of the notification class. It comes in from the screen's right
+  edge over `motion.panel` on `motion.curvePanel` (its control point 1.04 is the "slight overshoot" of R-7.7); under Reduce
+  Motion it fades in where it stands within `motion.reducedMax` and its cards only fade (R-7.3). It leaves at once.
+- **The head** (§ 6.7: the title line is redrawn; `FeedHead.qml`): one Mist plate across the column (`radius.banner`,
+  `notification.headHeight` 48, growing with Text Size), there whenever the Feed is open. On it: "The Feed" (fr « Le Fil ») in
+  Fraunces, the small heading (26/500, R-5.3.2: the Feed's own title; it ends in an ellipsis with its whole text as its
+  accessible name when a translation and Text Size leave it no room, R-8.5); Calm's switch: the moon glyph, "Quiet" written
+  beside it and a switch bound to `notifications.dnd` (`Notifications.setDnd`; a Quiet set "for 1 hour" or "until tomorrow"
+  from Search keeps its deadline until the switch is flipped); and, while there are notifications, Clear All, a round x
+  (`notification.titleCloseSize`) that clears every notification (`Notifications.clearAll`). The text sits on its own Mist, so
+  it holds A2 over any wallpaper at every level: no ink is read from the backdrop any more (the title of before was drawn on the
+  wallpaper in an ink chosen from it, with a plate only when neither ink held).
+- **The cards**, grouped by app, newest group first, newest card first, `notification.bannerGap` apart (within a group and
+  between groups: one thread of cards). A single notification is its card alone (icon, bold title, body, time).
+- **A group that is not opened** (§ 6.7: the stacks are redrawn; `notification.centerGroupCollapsed` 1,
+  `Notifications.groupCollapsed`): its newest card, and on that card the line "N more" (fr « %1 de plus »): a capsule of the fill
+  across the card's foot (`notification.moreHeight` 24, a hit target at every density) with the count in words and a chevron
+  pointing down (R-8.4: how many cards wait is said, never drawn as a pile of cards behind; no card is drawn behind the front
+  one). The line is the group's Show All (accessible name "Show All (n)", a Tab stop, Space or Return, a click): it opens the
+  group. A click elsewhere on the card still runs its default action.
+- **An opened group**: every card; the first carries the group's header: the app's name (Inter 13/600), its Counter (R-4.8.5:
+  Pastille → Compteur; a capsule of the fill with the count, accessible name "n notifications"), and, while the pointer is over
+  the group or the keyboard focus is on them, Show Less and Clear All, a capsule with its word (no x that grows into a pill).
+  Clear All clears the group (a group of two or more only: a single notification has its own x).
+- **The clear model** (kept): hovering (or focusing) a card shows a small round x at its top-left corner (accessible name
+  "Close", fr « Fermer »). A clear takes effect at once (history, "No Notifications", the file); the column only animates it: the
+  cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below
+  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Quiet, then Clear All, then each card,
+  then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return
+  on the x clears; Delete or Backspace on a focused card clears it and focuses the next card (the card that now holds its slot;
+  when the group has no card left to reveal, the group's new last card, else the next group's first card, else the previous
+  one; never another app's card while the same app still has one; the column when none is left). Esc, the close circle or a
+  click outside the cards closes. The banners hide while the Feed or Quick Settings is open.
+- Widgets placed in the Feed follow the cards as Mist tiles (the panel class); the footer (Edit Widgets pill, 24 pt close
+  circle) is centred under the column, `spacing.lg` below the last card (at the bottom when the list fills the column).
+- Quiet (from the Feed's head or Quick Settings) holds the banners back; the menu bar shows a moon while it is on.
+- Tests: `tests/unit/tst_feedform.qml` (the head's and the groups' form as source, the entrance, the words),
+  `tests/shell/quick_feed` (the real head: its name in Fraunces, Calm's switch asking the host, Clear All only with something to
+  clear), `tests/shell/notif_center_list` scene 37 (a group not opened: its newest card and "2 more", no header; opened: the
+  header, Show Less, the focus following), `tests/unit/tst_notifcenter.qml` (the head's Tab stops), `tst_glassclasses.qml`,
+  `tst_motionroles.qml`, `tests/shell/reduce_motion_wiring.sh`, `tests/shell/focus_ring_wiring.sh`.
 
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),
-banners, history (ADR-0004), Notifications panel, DND. Non-goals: notification sounds beyond one
+banners, history (ADR-0004), the Feed, Quiet (DND). Non-goals: notification sounds beyond one
 Grassfield sound (later), cross-device sync.
 
 ## Functional requirements
@@ -50,8 +73,8 @@ Grassfield sound (later), cross-device sync.
 4. N4 Clicking the banner invokes the `default` action if present and focuses the sender window if known.
 5. N5 Actions render as buttons (max 3 visible, rest in a "More" menu); each invokes the real action.
 6. N6 History persisted per ADR-0004 (0600, ≤ 200 entries, ≤ 7 days, transient not stored).
-7. N7 Notifications panel: opens from the clock or `SUPER+N`; grouped by app; per-card x and per-group "Clear All" (hover/focus; no global Clear All).
-8. N8 DND: toggle (Quick Settings); suppresses banners except critical; menu bar moon indicator.
+7. N7 Le Fil / The Feed: opens from the clock or `SUPER+N`; grouped by app; per-card x, per-group "Clear All" (hover/focus) and the head's Clear All.
+8. N8 Quiet (`notifications.dnd`): the switch in the Feed's head and the Quick Settings tile; suppresses banners except critical; menu bar moon indicator.
 9. N9 Markup is sanitized (allow b, i, u, a href shown as text); images limited to 256 px.
 10. N10 Never shown on the lock screen by default (L4).
 
@@ -77,7 +100,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
 
 ## Implementation notes (M2)
 - Code: `shell/notifications/` (`Notifications.qml` singleton: server, banner queue, history, IPC; `Banners.qml`/`Banner.qml`;
-  `NotificationCenter.qml` (window, footer, widgets) + `NotificationList.qml` (the cards); `NotificationContent.qml`; pure `Sanitizer.js`, `History.js`).
+  `Feed.qml` (window, head, footer, widgets) + `FeedHead.qml` (the head) + `NotificationList.qml` (the cards); `NotificationContent.qml`; pure `Sanitizer.js`, `History.js`).
 - Clear model (NotificationList.qml): `clearCard(group, refocus)` commits to the model at once: `Notifications.clear(key)` or, for a
   group, `Notifications.clearKeys(Notifications.keysOf(app))` (a snapshot of the keys at the click: a same-app notification that arrives
   later stays). The ListView animates the result: `remove` (the delegate's `slide` to the right + `opacity` to 0), `motion.normal`. The cards below glide by a visual offset: a delegate always sits at the
@@ -151,11 +174,11 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   Timeout: `expire_timeout` (seconds), -1 = 5 s, 0 and critical = never. Expiry only hides the banner: the entry stays in the Center
   and stays actionable while the sender keeps the notification alive. x / drag-dismiss calls `dismiss()` (sender told "dismissed"),
   the entry stays in the Center as non-actionable. A sender `CloseNotification` removes the entry. Invoking an action or the default
-  click clears the entry unless `resident`. Max 5 banners visible; older ones wait in the queue, at most `Notifications.bannerQueueMax` (20; the oldest non-critical leaves the queue first, the entry stays in the Center). A banner pushed back into the queue by a newer one leaves as a dismissed one does (slide, fade, close) before its slot empties (audit B-11); at most 5 exits play at once. The stack (`BannerStack.qml`, inside the `Banners.qml` window) syncs once per event-loop turn, with its live rows indexed by key, and judges every banner's glass over the stack at rest (`restHeight`, audit B-02). A replacement (replaces_id) is one update per turn whatever properties changed (summary, body, actions, urgency, expire_timeout, image, app icon, app name; audit B-09, B-12): the banner takes the replacement's own timeout, one raised to critical shows through Do Not Disturb and stays, one lowered from critical under Do Not Disturb loses its banner; a replacement that changes nothing emits no signal from Quickshell and is not seen. The attached picture is drawn once into a Canvas the thumbnail's size, cropped and rounded, and the full picture is let go (audit B-19: Quickshell's image provider ignores the requested size).
+  click clears the entry unless `resident`. Max 5 banners visible; older ones wait in the queue, at most `Notifications.bannerQueueMax` (20; the oldest non-critical leaves the queue first, the entry stays in the Center). A banner pushed back into the queue by a newer one leaves as a dismissed one does (slide, fade, close) before its slot empties (audit B-11); at most 5 exits play at once. The stack (`BannerStack.qml`, inside the `Banners.qml` window) syncs once per event-loop turn, with its live rows indexed by key, and judges every banner's glass over the stack at rest (`restHeight`, audit B-02). A replacement (replaces_id) is one update per turn whatever properties changed (summary, body, actions, urgency, expire_timeout, image, app icon, app name; audit B-09, B-12): the banner takes the replacement's own timeout, one raised to critical shows through Quiet and stays, one lowered from critical under Quiet loses its banner; a replacement that changes nothing emits no signal from Quickshell and is not seen. The attached picture is drawn once into a Canvas the thumbnail's size, cropped and rounded, and the full picture is let go (audit B-19: Quickshell's image provider ignores the requested size).
 - Actions: first 3 non-default actions are buttons, the rest appear after "More" (inline expansion, not a menu). macOS shape (docs/audits/visual-tahoe-2026-10-25.md § Banners — close, 7/10): equal-width capsules 22 pt tall (`notification.actionHeight`), 8 pt apart (`spacing.sm`), under the text; the close badge is 20 pt.
 - Click on a banner/row runs `default` and focuses a window of `desktop-entry` when one is open.
-- Notifications column: separate full-screen transparent window (Esc and click outside the cards close, the menu bar strip stays clickable so the
-  clock toggles it). Groups by app name, newest first. A collapsed group of two or more is a stack (macOS 27, owner decision 2026-10-26; `notification.centerGroupCollapsed` 1, `Notifications.groupCollapsed`): its newest card in front with no header, the cards behind it drawn as a tail under it (`stackStep` 4 per card, two at most, each `stackInset` 10 narrower on each side, clipped under the front card so the translucent glass never shows them through it). The tail is the group's Show All (accessible name "Show All (n)", Tab stop, Space or Return): it opens the group, which then shows every card with the header (app name, count, Show Less, Clear All) on the first. A click on the front card still runs its default action (macOS opens the stack instead; the focus tests rely on the card's own action). The focus tests (`tests/shell/notif_center_list`, `notif_clear`) drive their scenes with groups of three collapsed cards (`Notifications.groupCollapsed = 3`; the focus invariant does not depend on the count) and scene 37 covers the stacks. Every card, each widget
+- The Feed's column (Le Fil): separate full-screen transparent window (Esc and click outside the cards close, the menu bar strip stays clickable so the
+  clock toggles it). Groups by app name, newest first. A group of two or more that is not opened shows its newest card (`notification.centerGroupCollapsed` 1, `Notifications.groupCollapsed`) with no header, and on the last card it shows the line "N more" (`NotificationList` delegate `collapsed`, `moreCount`; the stack of cards drawn behind the front one, `notification.stack*`, went in lot 6). The line is the group's Show All (accessible name "Show All (n)", Tab stop, Space or Return): it opens the group, which then shows every card with the header (app name, Counter, Show Less, Clear All) on the first. A click elsewhere on the card still runs its default action (the focus tests rely on the card's own action). The focus tests (`tests/shell/notif_center_list`, `notif_clear`) drive their scenes with groups of three collapsed cards (`Notifications.groupCollapsed = 3`; the focus invariant does not depend on the count) and scene 37 covers the product's groups. Every card, each widget
   tile and the footer controls are separate glass surfaces: each registers itself with the content (`addSurface`) and gets its own blur
   region (`Variants` of `Region`, rectangle in window coordinates, cut to the list viewport for rows, refreshed when the list scrolls or
   changes height). A click outside every registered surface closes; the empty area below the last card is outside the list.
@@ -193,7 +216,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   session's tmpfs), and at most half of the budget for one sender (`copyShareBytes`; the sender is the notification's
   app name, a number of it is part of each copy's file name; review of 2dfd992: eight critical banners of one sender held
   the whole budget). The helper evicts first the sender's own oldest copies while it is over its share, then the oldest
-  copies overall, never one shown on screen: a displayed banner's or, while it is open, a Notification Center row's,
+  copies overall, never one shown on screen: a displayed banner's or, while it is open, a row of the Feed's,
   including copies made in the same helper batch (review of 2dfd992: they were not protected); the batch starts later in
   the turn that asked for it, once the notification's banner is on screen. An image larger than a sender's share, or that
   would not fit even after those evictions, is refused before anything is evicted. An evicted or refused image shows the
@@ -245,12 +268,12 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   O_NOFOLLOW|O_NONBLOCK; a child process gets the environment unchanged; 24 lookups next to a 99k-file user theme in
   about 0.2 s). Every Image with a dynamic source loads asynchronously: the Dock (applications, minimized windows, folder,
   trash and Apps tiles), Launchpad cells, the Apps prewarm list, desktop icons and thumbnails, folder stacks (type icons
-  and previews) and their popup, Search rows, the Switcher, the Overview, Stages, Force Quit, About and the polkit sheet.
+  and previews) and their popup, Search rows, the Switcher, the Overview, Plateaus, Stop an App, About and the polkit sheet.
   Anything else shows the generic notification icon (macOS: a notification shows its app's icon, never a file the sender
   names). Tests: `tst_notifhistory` (`test_safeIconName`, `test_keptAppIconAndHistoryLoad`), `tst_notifprefs`
   (`test_safeIconNameIsTheHiddenPreviewRule`), `notif_image_files` (traversal names to a FIFO and to a regular file, the
   mutant without the rule stalls the loader and fails; previews hidden for one sender drop its copy).
-- DND: `notifications.dnd` in grassfield.json; Quick Settings "Do Not Disturb" tile; moon icon in the menu bar (click turns it off).
+- Quiet: `notifications.dnd` in grassfield.json; the Feed's head switch and the Quick Settings "Quiet" tile; moon icon in the menu bar (click turns it off).
   Critical notifications still show; history is kept. `notifications.previews = never` hides the title and the body: the app name and a generic "Notification" line show instead (banners and Center).
 - History (ADR-0004): `$GRASSFIELD_STATE_HOME/notifications.json` (dev) else `$XDG_STATE_HOME/grassfield/notifications.json`
   (default `~/.local/state/grassfield`). FileView cannot set a mode, so a one-shot `sh -c` Process creates the directory (`mkdir -m 700`)
@@ -296,17 +319,22 @@ Not verified: transparency 0.6, Reduce Motion, two outputs, the fr strings on sc
 ## Known limitations
 - Inline reply depends on Quickshell support; otherwise hidden (not faked). Not offered in M2 (`inlineReplySupported: false`).
 - No per-app notification sounds in M2.
-- Banner pointer interactions (hover pause, x button, drag dismiss) were NOT verified with a real pointer. The Notifications column
+- Lot 6 (2026-12-02): the Feed's head, the "N more" line, the worded Clear All of a group and the Feed's entrance were checked
+  offscreen only (`tests/unit/tst_feedform.qml`, `tests/shell/quick_feed`, `notif_center_list`, `notif_center_random`,
+  `notif_clear`, a dev render under Xvfb in light and dark): NOT on a compositor (the blur under the head, the slide's frames,
+  the pointer on the head's switch, `just shot`), and NOT in French on screen: the strings of `Feed`, `FeedHead` and the new ones
+  of `NotificationList` wait for the catalog update (`just i18n-update`).
+- Banner pointer interactions (hover pause, x button, drag dismiss) were NOT verified with a real pointer. The Feed's
   clear model (hover x on a card, group x growing into Clear All, Show Less, slide-out) was verified with `scripts/dev/pointer.sh` on the
   nested private bus (2026-10-19); the nested compositor draws few frames while idle, so the slide-out can look frozen in a capture taken
   right after the click (it finishes on the next frames; a pointer nudge drives them).
-- Banners appear on the main display (`MainDisplay.screenName`, ADR-0044: Settings > Displays > Use as, else the built-in panel, else the first screen; macOS puts them there too), not on the focused one; the Notification Center opens on the active display too (SUPER+N, IPC), the first screen only when the compositor reports no focus.
+- Banners appear on the main display (`MainDisplay.screenName`, ADR-0044: Settings > Displays > Use as, else the built-in panel, else the first screen; macOS puts them there too), not on the focused one; the Feed opens on the active display too (SUPER+N, IPC), the first screen only when the compositor reports no focus.
 
 ## Per-app previews (ADR-0004, C-NOTIF-2; owner decision 2026-10-23: follow macOS)
 macOS keeps one "Show previews" default (Always, When Unlocked, Never) and lets every app override it. Grassfield does the same; the earlier decision that the single global key was the whole requirement is superseded, and the global key stays as the default.
-- Keys: `notifications.previews` (default `unlocked`) and `notifications.appPreviews`, a list (at most 200) of `{app, previews}`; `app` is the sender's name (`Notification.appName`, the key the Notifications column groups by, compared without case or surrounding blanks), `previews` is `always`, `unlocked` or `never`. An app without an entry follows the global key. Rules in one copy: `ui/Grassfield/Ui/NotificationPrefs.js` (shell store, Settings, notification service); schema `config/schema/grassfield.schema.json`.
-- Effect (`Notifications.bodyFor(bodyHtml, appName)`, banners and the Notifications column): `never` hides the title and the text: the app name is the title and a generic "Notification" line replaces the body, in banners and in the Notifications column (macOS; `Notifications.summaryFor`, `bodyFor`); the sender's image and action buttons are hidden with them (only the app icon shows, and only a plain theme-icon name: a path or URL given as `app_icon`, such as a photo, falls back to the generic icon; `imageFor`, `appIconFor`, `actionsFor`); the history file keeps the real text; `always` shows it; `unlocked` hides it while the session lock is on (`Lock.locked`, shell/security/lock) and shows it again after unlocking. The lock screen itself never shows notifications (N10).
-- Settings > Notifications: "Show previews" (global) and "Application Notifications", one row per app that opens the app's sub-pane (Alert style; Show previews: Default / Always / When Unlocked / Never; macOS 27 layout since 2026-10-26, docs/specs/settings.md). Do Not Disturb is in Settings > Focus. The apps are the senders the shell has seen: the shell writes their names (never text) to `$configDir/notification-apps.json` (`{"apps": [...]}`, rewritten 500 ms after the set changes); apps that have a setting stay listed. Tests: `tests/unit/tst_notifprefs.qml`, `tests/shell/settings_roundtrip`.
+- Keys: `notifications.previews` (default `unlocked`) and `notifications.appPreviews`, a list (at most 200) of `{app, previews}`; `app` is the sender's name (`Notification.appName`, the key the Feed groups by, compared without case or surrounding blanks), `previews` is `always`, `unlocked` or `never`. An app without an entry follows the global key. Rules in one copy: `ui/Grassfield/Ui/NotificationPrefs.js` (shell store, Settings, notification service); schema `config/schema/grassfield.schema.json`.
+- Effect (`Notifications.bodyFor(bodyHtml, appName)`, banners and the Feed): `never` hides the title and the text: the app name is the title and a generic "Notification" line replaces the body, in banners and in the Feed (`Notifications.summaryFor`, `bodyFor`); the sender's image and action buttons are hidden with them (only the app icon shows, and only a plain theme-icon name: a path or URL given as `app_icon`, such as a photo, falls back to the generic icon; `imageFor`, `appIconFor`, `actionsFor`); the history file keeps the real text; `always` shows it; `unlocked` hides it while the session lock is on (`Lock.locked`, shell/security/lock) and shows it again after unlocking. The lock screen itself never shows notifications (N10).
+- Settings > Notifications: "Show previews" (global) and "Application Notifications", one row per app that opens the app's sub-pane (Alert style; Show previews: Default / Always / When Unlocked / Never; macOS 27 layout since 2026-10-26, docs/specs/settings.md). Quiet is in Settings > Focus (to be named Calm with the Settings app's lexicon pass). The apps are the senders the shell has seen: the shell writes their names (never text) to `$configDir/notification-apps.json` (`{"apps": [...]}`, rewritten 500 ms after the set changes); apps that have a setting stay listed. Tests: `tests/unit/tst_notifprefs.qml`, `tests/shell/settings_roundtrip`.
 - Replacing notifications (same id) update the entry and restart the banner timer, but do not re-show a banner that already expired.
 - Relative times refresh every 30 s.
 - `appIcon` names resolve through the icon theme only; a missing icon shows a bell tile.

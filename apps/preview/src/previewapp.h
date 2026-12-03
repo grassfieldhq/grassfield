@@ -41,6 +41,10 @@ class PreviewApp : public QObject
     // accessibility.increaseContrast and accessibility.textSize (1 to 1.3) of grassfield.json, as every app reads them.
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
+    // The top-level density setting: comfort, compact or dense (apps/density.h; cahier des charges R-5.4).
+    Q_PROPERTY(QString density READ density NOTIFY appearanceChanged)
+    // windows.controlsSide: "left" or "right", the side of the capsule (apps/controlsside.h; cahier des charges R-4.1.5).
+    Q_PROPERTY(QString controlsSide READ controlsSide NOTIFY appearanceChanged)
     // windows.titlebarDoubleClick of grassfield.json: zoom (default), minimize or none (the toolbar's double-click).
     Q_PROPERTY(QString titlebarDoubleClick READ titlebarDoubleClick NOTIFY appearanceChanged)
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b, chromecaps.h).
@@ -78,6 +82,8 @@ public:
     bool reduceMotion() const { return m_reduceMotion; }
     bool increaseContrast() const { return m_increaseContrast; }
     qreal textScale() const { return m_textScale; }
+    QString density() const { return m_density; }
+    QString controlsSide() const { return m_controlsSide; }
     QString titlebarDoubleClick() const { return m_titlebarDoubleClick; }
     bool canMinimize() const { return m_canMinimize; }
     QString accentColor() const { return m_accentColor; }
@@ -180,6 +186,8 @@ private:
     bool m_reduceMotion = false;
     bool m_increaseContrast = false;
     qreal m_textScale = 1;
+    QString m_density = QStringLiteral("comfort");
+    QString m_controlsSide = QStringLiteral("left");
     QString m_titlebarDoubleClick = QStringLiteral("zoom");
     bool m_canMinimize = true;
     QString m_accentColor = QStringLiteral("multicolor");

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Dock launch and activation on the nested output (Reduce Motion OFF, magnification off), with the real pointer:
+# Dock launch and activation on the nested output (Reduce Motion OFF), with the real pointer:
 #   launch    click a Dock tile of an app that is not running (slow start, window after about 1.2 s): the icon darkens while the
-#             button is held, bounces within a frame of the click (about a third of the icon, about 0.5 s per hop), the running dot
-#             appears when the window maps, the window has the focus
+#             button is held, does not move (no bounce, cahier des charges R-4.2.2); the pale launching line pulses under it
+#             within a frame of the click (R-4.2.4), the line of an open app shows when the window maps, the window has the focus
 #   double    two clicks 120 ms apart start the app once
 #   forward   a running app with two windows behind another app's window: a click brings both forward, the most recent one has the
 #             focus; a second click does not cycle
@@ -19,7 +19,7 @@
 #   closeclick a click while a window closes still taps (only a window opening is guarded)
 #   interrupt a press that another surface interrupts clicks nothing (Trash held while Apps opens, app tile pressed while Apps opens)
 #   rightclick a right press opens the Dock menu at once, however long it is held
-#   reduced   Reduce Motion on: no bounce, the dot still appears
+#   reduced   Reduce Motion on: the launching line does not pulse, the line still appears
 # Run as a BARE command (reference machine only). The nested session this script starts is torn down on exit.
 #   tests/visual/dock-launch.sh [part ...]     all parts by default
 # Output: .dev/visual/dock-launch/<part>.txt and the frames (PPM). Exit status 1 when a check fails.
@@ -110,7 +110,6 @@ check() { # DESCRIPTION CONDITION-EXIT-STATUS
 vs_session en
 vs_reset dark 0.25
 vs_ipc controlcenter reduceMotion false >/dev/null
-vs_ipc dock magnify 1 false >/dev/null
 sock=$(vs_nested_wayland)
 origin=$(nest monitors -j | jq -r --arg n "$VS_OUTPUT" '.[] | select(.name == $n) | "\(.x) \(.y)"')
 OX=${origin% *}
@@ -147,7 +146,7 @@ locate() { # COLOUR -> "x y"
   python3 -I "$VS_HERE/dock-launch.py" locate "$VS_DEV/shots/dock-launch-locate.png" "$1"
 }
 
-# Centre "x y" of the tile of an app key, from the Dock itself (no screenshot; the magnification is off).
+# Centre "x y" of the tile of an app key, from the Dock itself (no screenshot).
 # The tile of the app is in the Dock (running or recent), or it is made a recent app: a part run alone, or after a stall, still has it.
 ensure_recent() { # CLASS
   vs_ipc dock tiles | jq -e --arg k "$1" 'index($k)' >/dev/null && return 0
@@ -253,7 +252,7 @@ launch_retry() { # NAME [nobounce]
 if want launch; then
   clean_state launch
   launch_retry launch
-  check "launch: bounce, press, dot (attempt $attempt)" "$st"
+  check "launch: no bounce, press, launching line, line (attempt $attempt)" "$st"
   sleep 1
   [[ $(active_class) == gfLA ]]; RC=$?
   check "launch: the new window has the focus (active: $(active_class))" $RC
@@ -753,10 +752,10 @@ if want reduced; then
   vs_ipc controlcenter reduceMotion true >/dev/null
   sleep 0.5
   launch_retry reduced nobounce
-  ! grep -q "dock-launch: lift" "$out/reduced.curve"; RC=$?
-  check "reduced: no bounce with Reduce Motion (bounce samples logged: $(grep -c "dock-launch: lift" "$out/reduced.curve"))" $RC
-  grep -q "^dot: .*first seen [0-9]" "$out/reduced-analysis.txt"; RC=$?
-  check "reduced: the running dot appears" $RC
+  (( $(grep -c "dock-launch: line" "$out/reduced.curve") <= 1 )); RC=$?
+  check "reduced: the launching line does not pulse with Reduce Motion (samples logged: $(grep -c "dock-launch: line" "$out/reduced.curve"))" $RC
+  grep -q "^line: .*first seen [0-9]" "$out/reduced-analysis.txt"; RC=$?
+  check "reduced: the line of the open app appears" $RC
   vs_ipc controlcenter reduceMotion false >/dev/null
 fi
 

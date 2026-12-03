@@ -40,6 +40,19 @@ Item {
         value: root.backend.textScale
     }
 
+    // Density (cahier des charges R-5.4): spacing, rows, bars and icons; text keeps its size.
+    Binding {
+        target: Appearance
+        property: "density"
+        value: root.backend.density || "comfort"
+    }
+    // The side of the capsule (windows.controlsSide; cahier des charges R-4.1.5).
+    Binding {
+        target: Appearance
+        property: "controlsSide"
+        value: root.backend.controlsSide || "left"
+    }
+
     Binding {
         target: Appearance
         property: "windowSurface"

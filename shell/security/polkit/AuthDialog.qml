@@ -68,10 +68,14 @@ FocusScope {
         }
     }
 
+    // Highland Mist of the panel class with an alert's elevation, as every sheet (cahier des charges R-4.4.1, R-5.2.1;
+    // docs/design-system.md sections 4.3, 7 and 12.10; ADR-0068 lot 6). Display only.
     Material {
         id: material
         anchors.fill: parent
         radius: root.cornerRadius
+        mistClass: "panel"
+        elevation: "alert"
     }
 
     Column {

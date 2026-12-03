@@ -17,6 +17,26 @@ function validTint(setting) {
     return setting === "accent" || (typeof setting === "string" && TINT_PATTERN.test(setting));
 }
 
+// A stored palette colour after gate D1a moved its swatch (ADR-0068 lot 1, docs/design-system.md § 14): a value equal to one
+// of `tokens.iconModeRetiredTintColors` (the swatches before) reads as the swatch at the same index of
+// `tokens.iconModeTintColors`, one equal to one of `tokens.filesRetiredTagColors` (a folder's own colour, picked among the
+// colour tags) as the tag at the same place; any other value is returned as it is. Nothing is written back.
+function currentSwatch(setting, tokens) {
+    if (typeof setting !== "string" || !TINT_PATTERN.test(setting) || !tokens)
+        return setting;
+    const lower = setting.toLowerCase();
+    const pairs = [[tokens.iconModeRetiredTintColors || [], tokens.iconModeTintColors || []],
+                   [tokens.filesRetiredTagColors || [], [tokens.filesTagRed, tokens.filesTagOrange, tokens.filesTagYellow, tokens.filesTagGreen,
+                                                         tokens.filesTagBlue, tokens.filesTagPurple, tokens.filesTagGray]]];
+    for (const [retired, current] of pairs) {
+        for (let i = 0; i < retired.length && i < current.length; i++) {
+            if (retired[i].toLowerCase() === lower && current[i])
+                return current[i];
+        }
+    }
+    return setting;
+}
+
 // The tint colour for a settings value: the hex colour, else (for "accent" or anything invalid) `accent`.
 function tintColor(setting, accent) {
     return typeof setting === "string" && TINT_PATTERN.test(setting) ? setting : accent;
@@ -34,7 +54,7 @@ function effect(mode, tint) {
 // material, on one side of a pivot, so no pixel moves towards it:
 //   +1  the dark appearance: the pixels above `iconModeTileLiftPivot` (0.38, the brightest material of the dark appearance: the material tint at `material.tintAlphaMin`
 //       over a white wallpaper; `iconModeTileLiftPivotDark` 0.55 for Dark, whose rule I floor takes only a lift of its lightest tones) are lifted by an ease-out whose exponent `iconModeTileLiftExponent<Mode>` is chosen per mode;
-//   -1  the light appearance while the material is solid (transparency up to `material.tintClampUntil`): the pixels below `iconModeTileDarkenPivot` (0.62, about the
+//   -1  the light appearance while the material is solid (transparency up to `material.tintClampUntil`): the pixels below `iconModeTileDarkenPivot` (0.59, about the
 //       darkest solid light material) are darkened by the power `iconModeTileDarkenExponent`;
 //   +1  the light appearance once the wallpaper shows through (transparency above `material.tintClampUntil`): the material may be anything from a dark grey to white, so
 //       only the brightest tones move: the pixels above `iconModeTileLightLiftPivot` (0.8) are lifted by `iconModeTileLightLiftExponent`; a pixel moves away from every

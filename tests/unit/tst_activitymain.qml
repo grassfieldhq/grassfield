@@ -54,7 +54,7 @@ TestCase {
 
     function test_titleTabsAndHeaders() {
         const t = make();
-        compare(t.win.title, "Activity Monitor");
+        compare(t.win.title, "Activity");
         const shown = texts(t.win.contentItem);
         verify(shown.indexOf("All Processes") >= 0, "the view is the subtitle (AM3)");
         compare(t.win.tabs.model.length, 5);
@@ -316,7 +316,7 @@ TestCase {
         verify(sheet.shown);
         compare(sheet.title, "Are you sure you want to quit this process?");
         compare(sheet.message, "“foot” (PID 2001)");
-        verify(buttonNamed(sheet, "Force Quit") && buttonNamed(sheet, "Cancel") && buttonNamed(sheet, "Quit"));
+        verify(buttonNamed(sheet, "Stop") && buttonNamed(sheet, "Cancel") && buttonNamed(sheet, "Quit"));
         keyClick(Qt.Key_Return);
         verify(!sheet.shown);
         compare(calls(t), ["prepare:quit", "quit", "release"]);
@@ -325,7 +325,7 @@ TestCase {
         keyClick(Qt.Key_Q, Qt.ControlModifier | Qt.AltModifier);
         compare(sheet.title, "Are you sure you want to quit these 3 processes?");
         compare(sheet.message, "");
-        mouseClick(buttonNamed(sheet, "Force Quit"));
+        mouseClick(buttonNamed(sheet, "Stop"));
         verify(!sheet.shown);
         compare(calls(t).slice(3), ["prepare:quit", "forceQuit", "release"]);
         keyClick(Qt.Key_Q, Qt.ControlModifier | Qt.AltModifier);
@@ -345,7 +345,7 @@ TestCase {
         verify(sheet.shown);
         compare(sheet.errorText, "The process couldn't be quit safely.");
         compare(buttons(sheet).map(b => b.text).filter(x => x === "Quit").length, 0);
-        verify(buttonNamed(sheet, "Force Quit") && buttonNamed(sheet, "Cancel"));
+        verify(buttonNamed(sheet, "Stop") && buttonNamed(sheet, "Cancel"));
         keyClick(Qt.Key_Return); // cancels: a forced quit is never the default
         verify(!sheet.shown);
         compare(calls(t).indexOf("forceQuit"), -1);
@@ -353,7 +353,7 @@ TestCase {
         t.backend.actions.forceQuitResult = {done: false, unsafe: false, error: "The process couldn't be quit."};
         mouseClick(t.win.stopButton);
         keyClick(Qt.Key_Return);
-        mouseClick(buttonNamed(sheet, "Force Quit"));
+        mouseClick(buttonNamed(sheet, "Stop"));
         verify(sheet.shown);
         compare(sheet.errorText, "The process couldn't be quit.");
         verify(calls(t).indexOf("forceQuit") >= 0);
@@ -458,7 +458,7 @@ TestCase {
         t.backend.actions.quitFinished({done: false, unsafe: true, error: "The process couldn't be quit safely."});
         verify(sheet.shown);
         compare(sheet.errorText, "The process couldn't be quit safely.");
-        compare(sheet.confirmText, "Force Quit");
+        compare(sheet.confirmText, "Stop");
         keyClick(Qt.Key_Escape);
         verify(!sheet.shown);
     }

@@ -9,7 +9,7 @@ Item {
     // File name without extension in branding/icons/symbolic, e.g. "wifi-3".
     property string name: ""
     property color color: Appearance.glyphTint(root)
-    // The heavier variant (icons-bar/, stroke 2.4 against 1.75): the menu bar's status glyphs, which macOS draws solid.
+    // The bold weight (icons-bar/, stroke 2.25 against the regular 1.75 on the 24 grid, R-4.9.2): the menu bar's status glyphs.
     property bool heavy: false
     property int size: Tokens.menubarIconSize
     // Overridable so that an installed layout can point at its own icon directory.

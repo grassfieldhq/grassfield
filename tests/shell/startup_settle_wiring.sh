@@ -37,7 +37,8 @@ check bash -c '! grep -q "visible: root.settled" "$1"' _ $D
 desc="Dock: before the reveal nothing is drawn, caught or reserved (opacity, mask, blur, exclusive zone, keyboard, probe)"
 check has $D "opacity: win.reveal ? 1 : 0"
 check has $D "mask: win.reveal ? hitMask : emptyMask"
-check has $D "BackgroundEffect.blurRegion: win.reveal && shelf.blurActive ? blurRegion : null"
+# The blur: none before the reveal; then the Mist shelf's, or with the horizon line the hovered icon's veil (ADR-0068 lot 3).
+check has $D "BackgroundEffect.blurRegion: !win.reveal ? null : (shelf.blurActive ? blurRegion : (win.form === \"horizon\" && win.veilItem && win.veilItem.blurActive ? veilRegion : null))"
 check has $D "exclusiveZone: reveal && hasDock ?"
 check has $D "if (!windows.instances.some(w => w.screenName === root.actionScreen && w.reveal))"
 check has $D "active: win.reveal"

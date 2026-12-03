@@ -7,8 +7,8 @@
 # colours (capture.* in ui/tokens/tokens.json, mirrored below; tests/shell/capture.sh holds them equal). Each file is named as
 # on macOS ("Screenshot 2026-10-31 at 14.05.12.png", the next display's " (2)", translated) where Save to says (below; by default
 # the Screenshots folder in the Pictures folder, never the Desktop unless chosen: owner 2026-11-07); the focused
-# display's picture (or the selection) is copied to the clipboard, and a Grassfield notice shows it with "Open in Preview"
-# (Preview is Grassfield's viewer, org.grassfield.Preview), which opens every picture of that capture. Nothing names an Omarchy
+# display's picture (or the selection) is copied to the clipboard, and a Grassfield notice shows it with "Open in Viewer"
+# (the Viewer, org.grassfield.Preview; cahier R-4.8.5), which opens every picture of that capture. Nothing names an Omarchy
 # shortcut; no tensaku. Standard library only; strings through tr() (gate I1: scripts/dev/check-i18n.py).
 #
 # The capture toolbar (Shift-Cmd-5, shell/capture) runs the same modes with its options, and a window mode:
@@ -182,7 +182,7 @@ BODY = "Saved to the Desktop and copied."
 BODY_DOCUMENTS = "Saved to Documents and copied."
 # The default place: the folder by its own name (the Screenshots folder in Pictures, the Videos folder for a recording).
 BODY_FOLDER = "Saved to %(folder)s and copied."
-OPEN = "Open in Preview"
+OPEN = "Open in Viewer"
 REC_TITLE = "Screen Recording"
 REC_NAME = "Screen Recording %(date)s at %(time)s"
 REC_DESKTOP = "Saved to the Desktop."

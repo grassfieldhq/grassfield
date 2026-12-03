@@ -262,7 +262,7 @@ own_buttons() {
   check "$label: toward its Dock tile (the shell's rectangle, plugin log line)" $? "tile centre ${tx:-?},${ty:-?} on $out"
   [[ -n ${ty:-} ]] || return
   WAYLAND_DISPLAY=$sock timeout 10 grim -o "$out" "$work/$label-minimized.png" 2>>"$log"
-  pointer abs "$tx" "$ty" sleep 300 # hover first (Dock magnification settles)
+  pointer abs "$tx" "$ty" sleep 300 # hover first (the veil and the label settle)
   pointer abs "$tx" "$ty" sleep 40 click sleep 1500
   read -r x y w h _ < <(geom "$cls")
   ws=$(client "$cls" .workspace.name) active=$(ctl activewindow -j | jq -r '.address // ""')

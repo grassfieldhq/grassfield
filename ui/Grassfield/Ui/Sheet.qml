@@ -64,7 +64,7 @@ Item {
     // on curveExit while its dim fades.
     // Reduce Motion: no travel, a short crossfade. A sheet opened again while its image leaves (a queued question replacing
     // the answered one) takes its place without either motion.
-    readonly property real travel: Appearance.reduceMotion ? 0 : panel.y + panel.height + Tokens.shadowBlur + Tokens.shadowOffsetY
+    readonly property real travel: Appearance.reduceMotion ? 0 : panel.y + panel.height + sheetMaterial.shadowMargin
     property Item leaving: null
 
     function open(): void {
@@ -215,9 +215,11 @@ Item {
             padding: Tokens.panelSheetPadding
             implicitHeight: content.implicitHeight + topPadding + bottomPadding
 
-            // A text surface: the menus' class, as the shell's sheets (ADR-0039 step 22; the apps draw it opaque).
+            // A sheet: the panel class with the sheet's shadow (docs/design-system.md sections 4.3, 7 and 12.10), as the shell's.
             background: Material {
-                glassClass: "menu"
+                id: sheetMaterial
+                mistClass: "panel"
+                elevation: "alert"
                 radius: Tokens.radiusSheet
             }
 
@@ -384,8 +386,8 @@ Item {
         id: entering
 
         property real shiftY: 0
-        // Room for the panel's shadow around its image (Material.shadowMargin).
-        readonly property real margin: Tokens.shadowBlur + Tokens.shadowOffsetY
+        // Room for the panel's shadow around its image (the sheet's elevation, docs/design-system.md section 7).
+        readonly property real margin: sheetMaterial.shadowMargin
 
         visible: enter.running
         sourceItem: enter.running ? panel : null
@@ -435,8 +437,8 @@ Item {
 
             property real dimFrom: 1
             property real panelY: 0
-            // Room for the panel's shadow around its image (Material.shadowMargin).
-            readonly property real margin: Tokens.shadowBlur + Tokens.shadowOffsetY
+            // Room for the panel's shadow around its image (the sheet's elevation, docs/design-system.md section 7).
+            readonly property real margin: sheetMaterial.shadowMargin
 
             Rectangle {
                 id: leavingDim

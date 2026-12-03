@@ -238,16 +238,11 @@ FocusScope {
     // The window is key (the toolbar's own test); an inactive window greys the sidebar's selection icon (macOS).
     readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
 
-    // The floating panel (macOS 26; ADR-0024 amendment 2026-11-03): inset from the window's left, top and bottom edges, the
-    // content straight beside it. The rows keep window coordinates, so the lights (drawn over the panel) sit at the macOS position.
+    // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the content straight
+    // beside it. The rows keep window coordinates (the capsule drawn over the sidebar, the rows where they were).
     SidebarPanel {
         id: panel
-        anchors {
-            fill: parent
-            leftMargin: Tokens.windowSidebarPanelInset
-            topMargin: Tokens.windowSidebarPanelInset
-            bottomMargin: Tokens.windowSidebarPanelInset
-        }
+        anchors.fill: parent
     }
 
     ListView {

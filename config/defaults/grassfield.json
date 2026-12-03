@@ -1,6 +1,7 @@
 {
   "version": 1,
   "appearance": "dark",
+  "density": "comfort",
   "material": {
     "transparency": 0.25,
     "profile": "balanced"
@@ -22,9 +23,8 @@
     ],
     "size": 48,
     "position": "bottom",
-    "magnification": 1.6,
+    "form": "horizon",
     "autohide": false,
-    "magnificationEnabled": false,
     "recent": [],
     "showRecents": true,
     "folders": [
@@ -37,11 +37,13 @@
     "clickMinimizes": true,
     "animateOpening": true,
     "showIndicators": true,
-    "minimizeEffect": "funnel",
+    "currentDesktopOnly": false,
+    "minimizeEffect": "fold",
     "endTask": false
   },
   "windows": {
     "titlebarDoubleClick": "fill",
+    "controlsSide": "left",
     "tilingEdges": true,
     "tilingMenuBar": true,
     "tilingOptionDrag": true,
@@ -81,6 +83,9 @@
   },
   "desktop": {
     "showIcons": true
+  },
+  "desktops": {
+    "names": []
   },
   "displays": {
     "main": []

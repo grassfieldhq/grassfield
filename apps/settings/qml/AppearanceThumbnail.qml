@@ -50,7 +50,7 @@ Item {
             }
         }
 
-        // A window, running off the right and bottom edges, with its three buttons.
+        // A window, running off the right and bottom edges, with its capsule (cahier des charges R-4.1.3: one monochrome group).
         Rectangle {
             x: Math.round(parent.width * Tokens.settingsAppearanceThumbWindowX)
             y: Math.round(parent.height * Tokens.settingsAppearanceThumbWindowY)
@@ -60,20 +60,17 @@ Item {
             color: desktop.colors.windowBackground
         }
 
-        Repeater {
-            model: [Tokens.windowCloseColor, Tokens.windowMinimizeColor, Tokens.windowZoomColor]
-
-            delegate: Rectangle {
-                required property color modelData
-                required property int index
-
-                width: Math.max(Tokens.settingsPictureMinimumPart, Math.round(desktop.width * Tokens.settingsAppearanceThumbLightSize))
-                height: width
-                radius: width / 2
-                x: Math.round(desktop.width * Tokens.settingsAppearanceThumbLightX[index] - width / 2)
-                y: Math.round(desktop.height * Tokens.settingsAppearanceThumbLightY - height / 2)
-                color: modelData
-            }
+        Rectangle {
+            objectName: "thumbCapsule"
+            readonly property real part: Math.max(Tokens.settingsPictureMinimumPart, Math.round(desktop.width * Tokens.settingsAppearanceThumbLightSize))
+            x: Math.round(desktop.width * Tokens.settingsAppearanceThumbLightX[0] - part / 2)
+            y: Math.round(desktop.height * Tokens.settingsAppearanceThumbLightY - part / 2)
+            width: Math.round(desktop.width * Tokens.settingsAppearanceThumbLightX[2] + part / 2) - x
+            height: part
+            radius: height / 2
+            color: Appearance.withAlpha(desktop.colors.text, desktop.dark ? Tokens.windowCapsuleFillOpacityDark : Tokens.windowCapsuleFillOpacityLight)
+            border.width: 1
+            border.color: Appearance.withAlpha(desktop.colors.text, Tokens.windowCapsuleOutlineOpacity)
         }
     }
 

@@ -14,11 +14,14 @@ and idle's dim, shell/security/idle/IdleDim.qml) under
   - the file Lock.qml makes at run time (LockStills.qml, by its one Qt.createComponent).
 Singletons are data and are not followed (Appearance and Tokens are what the rules below read). On each file of the closure,
 code read with comments removed and string contents blanked:
-  1. Appearance only as Appearance.<name>, <name> in ALLOWED_APPEARANCE (the dark palette, motion, fonts, the pure withAlpha),
-     through any qualifier (`Ui.Appearance.colors` is refused too); never bare (an alias, a parameter), never subscripted.
+  1. Appearance only as Appearance.<name>, <name> in ALLOWED_APPEARANCE (the dark palette, motion, fonts, the pure withAlpha;
+     since lot 6 the Mist's level and Increase Contrast, which no appearance changes: effectiveTransparency, increaseContrast,
+     mistDensity, mistRaised), through any qualifier (`Ui.Appearance.colors` is refused too); never bare (an alias, a
+     parameter), never subscripted.
      PasswordField alone may read Appearance.colors, and only as the whole default of one of the five colours the lock sets
      itself, one per statement (`property color textColor: Appearance.colors.text`), never two statements on one line.
-  2. Tokens colours: only Tokens.colorDark; Tokens never subscripted (`Tokens["colorLight"]`).
+  2. Tokens colours: only Tokens.colorDark; no light Mist value (Tokens.mist*Light, lot 6); Tokens never subscripted
+     (`Tokens["colorLight"]`).
   3. No Qt palette (`palette.windowText`: the unit's platform theme follows the desktop's appearance).
   4. No code built at run time: no createQmlObject; no Qt.createComponent but Lock.qml's one of LockStills.qml; no Loader or
      LazyLoader `source:`, no setSource(), no Loader's `.source =` (a `sourceComponent:` is an inline component, held to rule 5).
@@ -27,7 +30,10 @@ code read with comments removed and string contents blanked:
      FocusRing, held below); a JavaScript file imports no module (`.import Grassfield.Ui as Ui` would reach Appearance).
   6. LockView reads its palette from Appearance.darkColors (`colors`), and its PasswordField gives every colour itself, from
      that palette, with no focus ring (the ring's colour follows the appearance); the field's own Icon takes its text colour
-     and its FocusRing shows only when the host asks.
+     and its FocusRing shows only when the host asks. Since lot 6 (ADR-0068, the lock screen in Highland Mist): its Mist is the
+     dark Mist (the palette's materialTint, the lock class's dark density: every Appearance.mistDensity names it, `true`), its
+     grain the dark Mist's (MistGrain given Tokens.mistGrainDark and mistGrainStrengthDark), and its clock (ClockText, which
+     has no colour of its own) the palette's text colour.
 
   python3 -I tests/security/lock_palette.py <repo>              "ok", or one line per finding and exit 1
   python3 -I tests/security/lock_palette.py --selftest <repo>   the tree is clean and each planted mutant is found
@@ -42,7 +48,10 @@ FIELD = "shell/security/PasswordField.qml"
 VIEW = "shell/security/lock/LockView.qml"
 DIM = "shell/security/idle/IdleDim.qml"
 LOCK = "shell/security/lock/Lock.qml"
-ALLOWED_APPEARANCE = {"darkColors", "duration", "fontFamily", "fontFamilyFor", "reduceMotion", "trackingFor", "withAlpha"}
+# Lot 6 (ADR-0068): the Mist's level (effectiveTransparency, mistDensity with the dark density named, mistRaised) and Increase
+# Contrast, which do not follow the appearance.
+ALLOWED_APPEARANCE = {"darkColors", "duration", "effectiveTransparency", "fontFamily", "fontFamilyFor", "increaseContrast", "mistDensity",
+                      "mistRaised", "reduceMotion", "trackingFor", "withAlpha"}
 # PasswordField: the defaults of the five colours the lock gives itself (rule 6), and these only.
 FIELD_DEFAULTS = ("textColor", "placeholderColor", "fillColor", "selectionColor", "selectedTextColor")
 # PasswordField's own shared parts, whose colours rule 6 holds (the Icon takes the field's text colour, the FocusRing shows
@@ -53,8 +62,8 @@ ALLOWED_CREATE = {LOCK: ('Qt.createComponent(Qt.resolvedUrl("LockStills.qml"))',
 ALLOWED_TYPES = {
     LOCK: {"Connections", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockPublisher", "LockView",
            "LockViewLoader", "PamContext", "PersistentProperties", "Singleton", "Timer", "WlSessionLock", "WlSessionLockSurface"},
-    VIEW: {"Column", "Gradient", "GradientStop", "GrassfieldArtwork", "Image", "Item", "MouseArea", "MultiEffect", "NumberAnimation",
-           "PasswordField", "Rectangle", "SequentialAnimation", "Text", "TextShadow", "Timer", "WallClock"},
+    VIEW: {"ClockText", "Column", "Gradient", "GradientStop", "GrassfieldArtwork", "Image", "Item", "MistGrain", "MouseArea", "MultiEffect",
+           "NumberAnimation", "PasswordField", "Rectangle", "SequentialAnimation", "Text", "TextShadow", "Timer", "WallClock"},
     "shell/security/lock/LockViewLoader.qml": {"Loader", "Timer"},
     "shell/security/lock/LockStills.qml": {"Image", "Item", "LockStill", "LockWallpaper", "Variants"},
     "shell/security/lock/LockStill.qml": {"Component", "Image", "Item", "Process", "StdioCollector", "Timer"},
@@ -69,6 +78,9 @@ ALLOWED_TYPES = {
     "ui/Grassfield/Ui/GrassfieldArtwork.qml": {"Gradient", "GradientStop", "Item", "PathAngleArc", "PathCubic", "PathLine", "PathSvg",
                                               "RadialGradient", "Rectangle", "Repeater", "Shape", "ShapePath", "Timer"},
     "shell/services/WallClock.qml": {"QtObject", "Timer"},
+    # Lot 6 (ADR-0068): the clock in the heading face and the Mist's grain, both palette-free (their host gives the colour).
+    "ui/Grassfield/Ui/ClockText.qml": {"FontMetrics", "Item", "Repeater", "Row", "Text"},
+    "ui/Grassfield/Ui/MistGrain.qml": {"Image", "ShaderEffect"},
 }
 def _string_end(src, i):
     """The end (exclusive) of the string literal opening at i, or None when the line ends first (not a string)."""
@@ -320,6 +332,24 @@ def statement_after(code, pos):
     return code[pos:i]
 
 
+def call_args(code, pos):
+    """The arguments (stripped, split at the top level) of the call whose opening parenthesis ends at `pos`."""
+    depth, args, start = 0, [], pos
+    for i in range(pos, len(code)):
+        c = code[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                args.append(code[start:i].strip())
+                return args
+            depth -= 1
+        elif c == "," and depth == 0:
+            args.append(code[start:i].strip())
+            start = i + 1
+    return args
+
+
 def findings(files, writers=None):
     out = []
     writers = writers or {}
@@ -352,6 +382,9 @@ def findings(files, writers=None):
                 out.append(f"{where(m.start())}: Tokens subscripted (only Tokens.<name>)")
             elif m.group(2) != "colorDark":
                 out.append(f"{where(m.start())}: reads Tokens.{m.group(2)} (only Tokens.colorDark on the lock)")
+        # Lot 6 (ADR-0068): nor a light Mist value (its tint, grain, rim, edge or a class's light density).
+        for m in re.finditer(r"\bTokens\s*\.\s*(mist\w*Light)\b", code):
+            out.append(f"{where(m.start())}: reads Tokens.{m.group(1)}, the light Mist's (the lock draws the dark Mist only)")
         # Rule 3: no Qt palette (also bare: `pal: palette`), and nothing that says which appearance is chosen.
         # (QML only: a .pragma library script has no Item scope, so a `palette` there is its own name: Artwork.js's function.)
         for m in re.finditer(r"(?<![\w.])palette\b", code if path.endswith(".qml") else ""):
@@ -425,6 +458,22 @@ def findings(files, writers=None):
         for prop, value in wanted.items():
             if not re.search(r"^\s*" + prop + r":\s*" + value + r"\s*$", body, re.M):
                 out.append(f"{VIEW}: its PasswordField does not set {prop} to {value.replace(chr(92), '')} (the field's default follows the appearance)")
+    # Lot 6 (ADR-0068): the dark Mist. Its tint is the palette's own (no other tint is read anywhere in the view), every density
+    # is the lock class's dark one, the grain is given the dark Mist's colour and strength, and the clock the palette's text.
+    for m in re.finditer(r"\bmaterialTint\b", view):
+        if not re.search(r"root\.colors\.materialTint$", view[:m.end()]):
+            out.append(f"{VIEW}: a Mist tint that is not its palette's (root.colors.materialTint)")
+    view_strings = code_of(files.get(VIEW) or "", keep_strings=True)
+    densities = [call_args(view_strings, m.end()) for m in re.finditer(r"\bAppearance\s*\.\s*mistDensity\s*\(", view_strings)]
+    if not densities or any(len(d) != 3 or d[0] != '"lock"' or d[2] != "true" for d in densities):
+        out.append(f"{VIEW}: its Mist's density is not the lock class's dark one (Appearance.mistDensity(\"lock\", t, true))")
+    grains = blocks(view, "MistGrain")
+    if len(grains) != 1 or not re.search(r"^\s*grainColor:\s*Tokens\.mistGrainDark\s*$", grains[0][1], re.M) \
+            or not re.search(r"^\s*strength:\s*Tokens\.mistGrainStrengthDark\s*$", grains[0][1], re.M):
+        out.append(f"{VIEW}: not exactly one MistGrain, in the dark Mist's colour and strength")
+    clocks = blocks(view, "ClockText")
+    if len(clocks) != 1 or not re.search(r"^\s*color:\s*root\.colors\.text\s*$", clocks[0][1], re.M):
+        out.append(f"{VIEW}: not exactly one ClockText, in the palette's text colour")
     fcode = code_of(files.get(FIELD) or "")
     icons = blocks(fcode, "Icon")
     if len(icons) != 1 or not re.search(r"^\s*color:\s*root\.textColor\s*$", icons[0][1], re.M):
@@ -530,6 +579,21 @@ def main(argv):
             ("NIT: Idle assigning an appearance into Lock through Qt.binding", {"shell/security/idle/Idle.qml": lambda s: s.rstrip("\n").rstrip("}") + "    function probe(): void {\n        Lock.fromDim = Qt.binding(() => {\n            return Appearance.dark;\n        });\n    }\n}\n"}),
             ("NIT: Idle assigning an appearance into Lock subscripted", {"shell/security/idle/Idle.qml": lambda s: s.rstrip("\n").rstrip("}") + "    function probe(): void {\n        Lock[\"fromDim\"] = Settings.dark;\n    }\n}\n"}),
             ("NIT-3: a second statement on the field's default line", {FIELD: lambda s: s.replace("property color textColor: Appearance.colors.text", "property color textColor: Appearance.colors.text; property color probe: Appearance.colors.danger", 1)}),
+            # Lot 6 (ADR-0068): the lock in Highland Mist, its clock in the heading face.
+            ("lot 6: the Mist's alpha read for the appearance (Appearance.mistAlpha follows it)", {VIEW: lambda s: s.replace(anchor, "    readonly property real probe: Appearance.mistAlpha(\"lock\", 0.25, \"\", Qt.rect(0, 0, 0, 0))\n" + anchor, 1)}),
+            ("lot 6: the Mist's density of the appearance (Appearance.dark)", {VIEW: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, Appearance.dark)", 1)}),
+            ("lot 6: the Mist's density of the light appearance", {VIEW: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, false)", 1)}),
+            ("lot 6: another class's density on the lock", {VIEW: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"panel\", scrim.transparency, true)", 1)}),
+            ("lot 6: the Mist's tint of the appearance", {VIEW: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)", "Appearance.withAlpha(Appearance.colors.materialTint, scrim.nearAlpha)", 1)}),
+            ("lot 6: the Mist's tint from the light tokens", {VIEW: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)", "Appearance.withAlpha(Tokens.mistTintLight, scrim.farAlpha)", 1)}),
+            ("lot 6: the grain in the light Mist's colour", {VIEW: lambda s: s.replace("grainColor: Tokens.mistGrainDark", "grainColor: Tokens.mistGrainLight", 1)}),
+            ("lot 6: the grain at the light Mist's strength", {VIEW: lambda s: s.replace("strength: Tokens.mistGrainStrengthDark", "strength: Tokens.mistGrainStrengthLight", 1)}),
+            ("lot 6: the clock in the appearance's text colour", {VIEW: lambda s: s.replace("        ClockText {\n            anchors.horizontalCenter: parent.horizontalCenter\n            text: Qt.formatTime", "        ClockText {\n            anchors.horizontalCenter: parent.horizontalCenter\n            color: Appearance.colors.text\n            text: Qt.formatTime", 1).replace("            color: root.colors.text\n            Accessible.role: Accessible.StaticText\n            Accessible.name: qsTr(\"Time: %1\")", "            Accessible.role: Accessible.StaticText\n            Accessible.name: qsTr(\"Time: %1\")", 1)}),
+            ("lot 6: ClockText reading the palette", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
+            ("lot 6: ClockText's glyphs left to a default colour of the appearance", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("                color: root.color\n", "                color: Appearance.colors.text\n", 1)}),
+            ("lot 6: ClockText instantiating an Icon", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    Icon {\n    }\n}\n"}),
+            ("lot 6: MistGrain reading the appearance", {"ui/Grassfield/Ui/MistGrain.qml": lambda s: s.replace("    property real radius: 0\n", "    property real radius: 0\n    readonly property bool probe: Appearance.dark\n", 1)}),
+            ("lot 6: a second MistGrain in the light Mist's colour", {VIEW: lambda s: s.replace(anchor, "    MistGrain {\n        grainColor: Tokens.mistGrainLight\n        strength: Tokens.mistGrainStrengthLight\n    }\n" + anchor, 1)}),
         ]
         for what, changes in mutants:
             mutated = dict(base_files)

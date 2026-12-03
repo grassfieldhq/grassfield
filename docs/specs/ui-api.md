@@ -86,6 +86,10 @@ add TimeOfDay
 add SoundEffects
 add Glide
 add DisplayScope
+add HeadingFont singleton
+add Heading
+add MistGrain
+add ClockText
 ```
 
 ## Property changes of public types
@@ -94,6 +98,66 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-11-04 `SearchField.focusRing` (bool, default `true`): `false` draws no 3-px focus ring while the field has the focus,
   for a popover over a window that stays key (Emoji & Symbols, ADR-0045 OC-3). Existing users unchanged. Test:
   `tests/unit/tst_controlstext.qml` `test_searchFieldFocusRingOptOut`.
+
+- 2026-12-02 `Material.mistClass` (string, default `""`), `Material.mist`, `Material.grainShown`, `Material.windowOrigin` and
+  `Appearance.mistLevel`, `Appearance.mistClasses`, `Appearance.mistAlpha()`: Highland Mist (ADR-0068 lot 1; docs/specs/ui.md
+  "Highland Mist"). Existing users unchanged (`""` keeps the glass). Test: `tests/unit/tst_mist.qml`.
+
+- 2026-12-02 `WindowControls` is the capsule (ADR-0068 lot 2; docs/specs/ui.md "The capsule and the horizon line"): added `side`,
+  `reserve`, `capsuleState`, `overControls(x, y)`, `closeButton`, `minimizeButton`, `zoomButton`; removed `closeLight`,
+  `minimizeLight`, `zoomLight` and `overLights()` (their only users were the toolbar and the tests); `geometry` is
+  `WindowActions.capsuleGeometry`'s. `WindowActions`: `capsuleGeometry`, `zoomOnRelease` added, `lightGeometry`, `lightIsGrey`,
+  `glyphVisible` removed; `zoomGlyph` says "zoom" for the square. `UnifiedToolbar`: added `edges`, `holdsControls`,
+  `controlsSide`, `contentEnd`, `horizonLine`; `onLights()` is `onControls()`. `Appearance.controlsSide` added. Apps with a
+  sidebar set `edges` instead of `showControls: false` on the toolbar beside it. Tests: `tests/unit/tst_windowcontrols.qml`.
+
+- 2026-12-02 `Material.surfaceVisible` (bool, default `true`): `false` draws nothing of the surface (shadow, fill, rims, edge,
+  grain) and asks for no blur (`blurActive` false) while the content still shows: the Dock's horizon line form lays its tiles
+  out in a shelf it does not draw (ADR-0068 lot 3, cahier des charges R-4.2.6). Material's edge is named `materialEdge`.
+  Existing users unchanged. Tests: `tests/shell/dock_forms.sh`, `tests/unit/tst_mist.qml`.
+
+- 2026-12-02 Highland Mist on every surface, the glass retired (ADR-0068 lot 4; cahier des charges R-4.4.1, R-5.2.1; docs/specs/ui.md
+  "Highland Mist"). `Material`: every surface names its `mistClass`; added `elevation` ("menu", "alert", "notification" or "",
+  default by class: docs/design-system.md section 7), `shadowBlur`, `shadowOffsetY`, `shadowOpacity`; `tintAlphaOverride` now
+  applies to Mist (raised by Increase Contrast, Opaque under Reduce Transparency: the menu bar's band); `highlightEnabled` is the
+  dew rim; removed `highlightOpacity`, `borderOpacity`, `borderColor` and `baseTintAlpha` (the glass's; the only outside reader,
+  the capture thumbnail, takes `mistEdgeColor` and `mistEdgeOpacity`). `glassClass` and a Material with no class stay only for
+  shell/security's glass until its security review (lot 6, R12). `Appearance`: added `backdropUnder()`, `mistDensity()`,
+  `mistFloor()`, `mistTint()`, `mistRaised()`, `fixedMistAlpha()`, `mistBand()`; `mistClasses` entries carry `legible` instead of
+  a glass class; `barBand()` returns the Mist band; removed `glassTargets`, `glassAlphaOver()`, `glassBand()`, `fixedGlassAlpha()`,
+  `fixedTintAlpha()`; `glassAlpha()` and `frosted()` stay for lot 6 only. `GlassTint`: added `legibleFloor()`; `bandAlpha()` takes
+  the least alpha (the bar class's density) instead of a glass target and slider; `targetAlpha()` and `alpha()` stay for lot 6
+  only. `MenuItem`: the highlight is the accent with `accentText` (section 12.6). `SidebarPanel`: the sidebar edge to edge in Mist
+  (the host fills its slot; added `contentSide`; no corner, rim or shadow). Users in shell/, apps/ and ui/ moved in the same change.
+  Tests: `tests/unit/tst_glassclasses.qml`, `tst_glasstint.qml`, `tst_mist.qml`, `tst_materialshadow.qml`, `tst_popupmenu.qml`,
+  `tst_previewviewer.qml`, `tst_filessidebar.qml`, `tests/visual/test_contrast_tokens.py`.
+
+- 2026-12-02 `MistGrain` and `ClockText` added (ADR-0068 lot 6; docs/specs/ui.md "Highland Mist" and "Headings"). `MistGrain`: the
+  Mist's grain alone (the ShaderEffect `Material` drew inline, moved out unchanged: `grainColor` and `strength` required, `origin`,
+  `radius`, `itemSize`, `tile`, `grain`), palette-free so that the lock screen, which draws the dark palette whatever the appearance,
+  lays the dark Mist's grain over its own Mist; `Material`'s grain is a `MistGrain` named `mistGrain`, its uniforms unchanged.
+  `ClockText`: the clock role of the heading face (Fraunces 96/400, Text Size applied) with digits in cells of one width (R-5.3.4),
+  `text`, `color` (required), `pixelSize`, `axes`, `cell`. No existing user changes. `Material.glassClass`, `Appearance.glassAlpha()`
+  and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` have no user left (shell/security moved to Mist in lot 6); they go with
+  the glass tokens. Tests: `tests/unit/tst_clocktext.qml`, `tst_mist.qml`, `tst_glassclasses.qml`, `tests/security/tst_lockmist.qml`,
+  `tests/security/lock_palette.py`.
+
+- 2026-12-03 The glass retired (ADR-0068, after lot 6 moved its last users to Mist; cahier des charges R-4.4.1, R-5.2.1;
+  docs/specs/ui.md items 3 and 3b). `Material`: removed `glassClass`; `mistClass` defaults to `"panel"` (was `""`, the glass),
+  and a name the class table does not know, an empty one included, draws as the panel class; `mist` is always `true`; the
+  specular rim items and the glass's dark edge are gone (the edge is Mist's matt edge, the dew rim follows `highlightEnabled`
+  alone). `Appearance`: removed `glassAlpha()` and `frosted()` (`tintAlpha()` stays: the slider's curve under `mistDensity()`).
+  `GlassTint`: removed `targetAlpha()` and `alpha()` (the file keeps its name: `tests/security/lock_palette_render.sh` mutates it
+  by name). Tokens retired: `glass.menu`, `glass.contrastFrost`, `material.highlightOpacity`, `material.highlightOpacityLight`,
+  `material.edgeOpacityDark` (`material.borderOpacity` stays: the controls read it). No user changes: every Material of shell/,
+  apps/ and ui/ names its class. Tests: `tests/unit/tst_glassclasses.qml`, `tst_mist.qml`, `tst_glasstint.qml`,
+  `tst_materialshadow.qml`, `tst_tokens.qml`, `tst_pixelgrid.qml`, `tst_glassrects.qml`, `tst_sheetbuttons.qml`,
+  `tests/visual/test_token_provenance.py`.
+
+- 2026-12-03 `MistGrain`: removed `origin`, added `dpr` (read-only, the screen's device pixel ratio): the grain is laid in
+  window coordinates from the fragment's position (`gl_FragCoord`), so a surface that moves no longer drags its grain a
+  frame behind (ADR-0068 lot 4 review; docs/specs/ui.md "Highland Mist"). `Material.windowOrigin` stays (the blur region
+  reads it). Only user: `Material`. Test: `tests/unit/tst_mist.qml` `test_theGrainIsLaidInWindowCoordinates`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

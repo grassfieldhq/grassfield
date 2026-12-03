@@ -32,11 +32,11 @@ Window {
     // compactViews).
     readonly property bool compactToolbar: {
         const trailing = actionGroup.width + tabsControl.implicitWidth + Tokens.activitySearchWidth + 2 * Tokens.windowItemsGap;
-        const room = toolbar.width - toolbar.contentStart - Tokens.spacingSm - trailing - Tokens.windowItemsInset;
+        const room = toolbar.width - toolbar.contentStart - Tokens.spacingSm - trailing - toolbar.contentEnd;
         return room < Math.min(titleText.implicitWidth, Tokens.activityToolbarTitleMinWidth);
     }
 
-    title: qsTr("Activity Monitor")
+    title: qsTr("Activity")
     width: root.backend.savedWidth > 0 ? root.backend.savedWidth : Tokens.activityWindowWidth
     height: root.backend.savedHeight > 0 ? root.backend.savedHeight : Tokens.activityWindowHeight
     minimumWidth: Tokens.activityWindowMinWidth
@@ -539,6 +539,19 @@ Window {
         target: Appearance
         property: "textScale"
         value: root.backend.textScale
+    }
+
+    // Density (cahier des charges R-5.4): spacing, rows, bars and icons; text keeps its size.
+    Binding {
+        target: Appearance
+        property: "density"
+        value: root.backend.density || "comfort"
+    }
+    // The side of the capsule (windows.controlsSide; cahier des charges R-4.1.5).
+    Binding {
+        target: Appearance
+        property: "controlsSide"
+        value: root.backend.controlsSide || "left"
     }
 
     Binding {

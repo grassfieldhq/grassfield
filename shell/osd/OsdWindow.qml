@@ -77,8 +77,9 @@ Variants {
                 }
             }
 
+            // The OSD: the panel class (docs/design-system.md section 4.3).
             Material {
-                glassClass: "controls"
+                mistClass: "panel"
                 anchors.fill: parent
                 radius: pill.height / 2
             }

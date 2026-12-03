@@ -816,7 +816,7 @@ Window {
 
             Sidebar {
                 id: sidebar
-                z: 1 // above the content: the panel's shadow falls on it
+                z: 1 // above the content
                 width: Tokens.filesSidebarWidth
                 height: parent.height
                 app: panel.app

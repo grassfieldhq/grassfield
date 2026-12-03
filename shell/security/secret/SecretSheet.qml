@@ -170,10 +170,14 @@ FocusScope {
         }
     }
 
+    // Highland Mist of the panel class with an alert's elevation, as every sheet (cahier des charges R-4.4.1, R-5.2.1;
+    // docs/design-system.md sections 4.3, 7 and 12.10; ADR-0068 lot 6). Display only.
     Material {
         id: material
         anchors.fill: parent
         radius: root.cornerRadius
+        mistClass: "panel"
+        elevation: "alert"
     }
 
     Column {
@@ -183,7 +187,7 @@ FocusScope {
         width: root.width - 2 * Tokens.panelAlertTextInset
         spacing: Tokens.spacingMd
 
-        // The requester's icon: an app's own, else the glyph of its role (a key for Keyring, GnuPG and SSH, a warning
+        // The requester's icon: an app's own, else the glyph of its role (a key for the vault, GnuPG and SSH, a warning
         // triangle for an unidentified program). Never a lock or a shield: those are the authorization sheet's.
         Item {
             objectName: "secretIcon"
@@ -208,7 +212,7 @@ FocusScope {
                 visible: !appIcon.visible
                 name: root.model.glyph
                 size: Tokens.panelAlertIconGlyph
-                // The text colour, as the authorization sheet's glyph: legible on the glass at every transparency (gate A2).
+                // The text colour, as the authorization sheet's glyph: legible on the Mist at every transparency (gate A2).
                 color: Appearance.colors.text
             }
         }
@@ -230,7 +234,7 @@ FocusScope {
             Accessible.name: text
         }
 
-        // Who asked a NetworkManager request: the program the bridge checked the call came from.
+        // Who asked (a NetworkManager, KIO, pairing or vault request): the program the bridge checked the call came from.
         Text {
             objectName: "secretRequester"
             width: parent.width

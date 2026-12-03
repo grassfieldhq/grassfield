@@ -77,9 +77,9 @@ Variants {
             Accessible.role: Accessible.StaticText
             Accessible.name: seconds.text
 
-            // The HUD glass of the OSD (the controls' class), a circle.
+            // The OSD's Mist (the panel class, docs/design-system.md section 4.3), a circle.
             Material {
-                glassClass: "controls"
+                mistClass: "panel"
                 anchors.fill: parent
                 radius: Tokens.captureCountdownRadius
             }

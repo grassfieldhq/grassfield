@@ -1,0 +1,691 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Grassfield.Ui
+import qs.notifications
+import qs.services
+import qs.overlay.controlcenter
+import "controlcenter/Model.js" as Model
+import "../services/BrightnessLogic.js" as BrightnessLogic
+
+// Quick Settings (cahier des charges § 6.7, R-7.7; docs/design-system.md sections 4.3, 8 and 12.12; spec controlcenter.md): ONE
+// panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
+// reliefs"). From the top:
+//  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Quiet (the Calm mode of
+//    notifications.dnd) and Appearance as 2x1 tiles, then Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles;
+//    a toggle with nothing behind it is not shown and the others close up (a Flow, declared in row order, so Tab follows rows);
+//  * the levels: one tile of rows for the display, the keyboard backlight and the sound (mute, volume, the devices);
+//  * Now Playing, a strip across the panel;
+//  * the battery's line and the dev guard's note, as text on the panel.
+// Opening Wi-Fi, Bluetooth, Sound or Appearance shows its detail in place, in the same panel (back button in its header); Esc
+// goes back, then closes. Values come live from the services.
+// Entrance (R-7.7, section 8): the panel comes in from the screen's right edge over motion.panel on the panel curve, its slight
+// overshoot included; under Reduce Motion it fades in where it stands, within motion.reducedMax (R-7.3). It leaves at once.
+FocusScope {
+    id: root
+
+    // "", "wifi", "bluetooth", "sound" or "appearance".
+    property string expanded: ""
+    // Shown while a GRASSFIELD_DEV session suppresses a change to the owner's machine.
+    property bool devNote: false
+    // Text of the note: "dev: not applied" for the dev guard, or why Airplane Mode used its fallback.
+    property string noteText: qsTr("dev: not applied")
+    // What the Display level drives (ADR-0045 OC-4): the built-in display's backlight, else the main display when it answers DDC/CI
+    // ({kind: "ddc", output}), else nothing (hidden).
+    readonly property var brightnessTarget: BrightnessLogic.sliderTarget(Brightness.outputNames, Brightness.available, Brightness.ddc, MainDisplay.screenName)
+
+    readonly property real gap: Tokens.quicksettingsGap
+    readonly property real pad: Tokens.quicksettingsPadding
+    readonly property real gridWidth: Tokens.panelControlCenterWidth
+
+    // The entrance: how far right of its place the panel starts (off the screen's right edge: its own width and the inset that
+    // separates it from that edge), and the fade that stands in for it under Reduce Motion.
+    readonly property real entranceTravel: panel.width + Tokens.quicksettingsEdgeMargin
+    property real slide: Appearance.reduceMotion ? 0 : entranceTravel
+    property real entrance: Appearance.reduceMotion ? 0 : 1
+    // The panel at rest, in its window: its Mist is judged over that area while it slides (Material.backdropRect).
+    property rect restRect: Qt.rect(0, 0, 0, 0)
+
+    // The one Mist surface, for the Overlay's blur region (it follows the panel while it slides).
+    readonly property var surfaces: [panel]
+
+    function toggleSection(id: string): void {
+        if (expanded === id)
+            collapse();
+        else
+            open(id);
+    }
+
+    // The reason to pass on when focus moves after an action: a key (the focused control shows its ring) or a click.
+    function focusReason(): int {
+        const item = root.Window.window ? root.Window.window.activeFocusItem : null;
+        return item && item.visualFocus ? Qt.TabFocusReason : Qt.OtherFocusReason;
+    }
+
+    function open(id: string): void {
+        expanded = id;
+        const reason = focusReason();
+        Qt.callLater(() => back.forceActiveFocus(reason));
+    }
+
+    function collapse(): void {
+        const id = expanded;
+        expanded = "";
+        const reason = focusReason();
+        Qt.callLater(() => {
+            const target = id === "wifi" ? wifi.row : id === "bluetooth" ? bluetooth.row : id === "sound" ? soundChevron : appearance.row;
+            target.forceActiveFocus(reason);
+        });
+    }
+
+    function showDevNote(text: string): void {
+        noteText = text ? text : qsTr("dev: not applied");
+        devNote = true;
+        noteTimer.restart();
+    }
+
+    function titleOf(id: string): string {
+        switch (id) {
+        case "wifi":
+            return qsTr("Wi-Fi");
+        case "bluetooth":
+            return qsTr("Bluetooth");
+        case "sound":
+            return qsTr("Sound");
+        case "appearance":
+            return qsTr("Appearance");
+        }
+        return "";
+    }
+
+    function measureRest(): void {
+        const p = root.mapToItem(null, 0, 0);
+        root.restRect = Qt.rect(p.x, p.y, panel.width, panel.height);
+    }
+
+    width: panel.width
+    height: panel.height
+    Accessible.role: Accessible.Window
+    Accessible.name: qsTr("Quick Settings")
+
+    Component.onCompleted: {
+        // Night Light has no event source: its state is read each time Quick Settings opens.
+        NightShift.refresh();
+        Qt.callLater(root.measureRest);
+        root.slide = 0;
+        root.entrance = 1;
+    }
+    onWidthChanged: Qt.callLater(root.measureRest)
+    onHeightChanged: Qt.callLater(root.measureRest)
+
+    // Only an instance that asked for scanning stops it: the instance built in the background after start (Overlay's prewarm)
+    // must not stop the scan of the Quick Settings the user has open.
+    Component.onDestruction: {
+        if (scanWanted)
+            Connectivity.setScanning(false);
+    }
+
+    Keys.onEscapePressed: {
+        if (expanded !== "")
+            collapse();
+        else
+            Popups.close();
+    }
+
+    // Keyboard: Up/Down move focus to the tile above or below, Left/Right to the control beside; a level changes with Left/Right
+    // only while it has focus (verticalKeys is off for them), so walking the panel with Down never changes a value. Keys a
+    // control did not handle reach these handlers.
+    Keys.onUpPressed: event => event.accepted = gridNavigate(root.Window.window ? root.Window.window.activeFocusItem : null, 0, -1)
+    Keys.onDownPressed: event => event.accepted = gridNavigate(root.Window.window ? root.Window.window.activeFocusItem : null, 0, 1)
+    // Left/Right: the control beside; at the edge of the panel the menu bar's previous or next status menu opens (the walk along
+    // the status menus), and Left in an opened detail goes back first.
+    Keys.onLeftPressed: event => {
+        if (expanded !== "") {
+            collapse();
+        } else if (!gridNavigate(root.Window.window ? root.Window.window.activeFocusItem : null, -1, 0)) {
+            Popups.stepMenu(-1);
+        }
+        event.accepted = true;
+    }
+    Keys.onRightPressed: event => {
+        if (expanded === "" && !gridNavigate(root.Window.window ? root.Window.window.activeFocusItem : null, 1, 0))
+            Popups.stepMenu(1);
+        event.accepted = true;
+    }
+
+    function collectTargets(node: Item, out: var): void {
+        for (const child of node.children) {
+            if (!child.visible)
+                continue;
+            if (child.activeFocusOnTab && child.enabled)
+                out.push(child);
+            collectTargets(child, out);
+        }
+    }
+
+    // Moves focus from `from` towards (dx, dy) over the visible focusable controls (Model.navTarget).
+    function gridNavigate(from: Item, dx: int, dy: int): bool {
+        const targets = [];
+        collectTargets(root, targets);
+        const rects = targets.map(t => {
+            const p = t.mapToItem(root, 0, 0);
+            return {x: p.x, y: p.y, w: t.width, h: t.height};
+        });
+        const i = Model.navTarget(rects, targets.indexOf(from), dx, dy);
+        if (i < 0)
+            return false;
+        targets[i].forceActiveFocus(Qt.TabFocusReason);
+        return true;
+    }
+
+    // Scanning only while the list is on screen.
+    readonly property bool scanWanted: expanded === "wifi" && Connectivity.wifiEnabled
+    onScanWantedChanged: Connectivity.setScanning(scanWanted)
+
+    // The panel slides in on the panel motion (motion.panel, the panel curve); under Reduce Motion it does not move.
+    Behavior on slide {
+        enabled: !Appearance.reduceMotion
+        NumberAnimation {
+            duration: Appearance.duration(Tokens.motionPanel)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curvePanel
+        }
+    }
+
+    // Reduce Motion: a fade in place instead, within motion.reducedMax (Appearance.duration caps it).
+    Behavior on entrance {
+        enabled: Appearance.reduceMotion
+        NumberAnimation {
+            duration: Appearance.duration(Tokens.motionNormal)
+        }
+    }
+
+    Timer {
+        id: noteTimer
+        interval: Tokens.panelCcNoteTimeout
+        onTriggered: root.devNote = false
+    }
+
+    Connections {
+        target: Connectivity
+        function onDevSuppressed() {
+            root.showDevNote();
+        }
+        function onAirplaneFallback(why) {
+            root.showDevNote(why);
+        }
+    }
+
+    Connections {
+        target: BluetoothState
+        function onDevSuppressed() {
+            root.showDevNote();
+        }
+    }
+
+    Connections {
+        target: Audio
+        function onDevSuppressed() {
+            root.showDevNote();
+        }
+    }
+
+    Connections {
+        target: NightShift
+        function onDevSuppressed() {
+            root.showDevNote();
+        }
+    }
+
+    Connections {
+        target: Battery
+        function onDevSuppressed() {
+            root.showDevNote();
+        }
+    }
+
+    // One level: a leading glyph (or control), a knobless slider, an optional trailing control. Its height keeps the hit target.
+    component LevelRow: Row {
+        width: parent ? parent.width : 0
+        height: Tokens.quicksettingsLevelRowHeight
+        spacing: Tokens.spacingSm
+    }
+
+    Material {
+        id: panel
+        objectName: "quickSettingsPanel"
+        mistClass: "panel"
+        elevation: "menu"
+        x: root.slide
+        width: root.gridWidth + 2 * Tokens.quicksettingsPanelPadding
+        height: body.implicitHeight + 2 * Tokens.quicksettingsPanelPadding
+        radius: Tokens.radiusPanel
+        opacity: root.entrance
+        // While it slides, its Mist is judged over its place at rest (the backdrop under it does not change under it).
+        backdropRect: root.restRect
+
+        Column {
+            id: body
+            x: Tokens.quicksettingsPanelPadding
+            y: Tokens.quicksettingsPanelPadding
+            width: root.gridWidth
+            spacing: root.gap
+
+            Flow {
+                id: toggles
+                objectName: "toggles"
+                width: parent.width
+                spacing: root.gap
+                visible: root.expanded === ""
+
+                ToggleTile {
+                    id: wifi
+                    cols: 2
+                    iconName: Connectivity.wifiEnabled ? Connectivity.iconName === "wifi-off" ? "wifi-3" : Connectivity.iconName : "wifi-off"
+                    title: qsTr("Wi-Fi")
+                    subtitle: !Connectivity.available || Connectivity.wifiDevice === null ? qsTr("Unavailable")
+                        : !Connectivity.wifiEnabled ? qsTr("Off")
+                        : Connectivity.wifiConnected ? Connectivity.wifiConnected.name : qsTr("Not connected")
+                    toggleOn: Connectivity.wifiEnabled && Connectivity.wifiDevice !== null
+                    available: Connectivity.available && Connectivity.wifiDevice !== null
+                    expandable: true
+                    expanded: root.expanded === "wifi"
+                    onToggled: Connectivity.toggleWifi(!Connectivity.wifiEnabled)
+                    onExpandToggled: root.toggleSection("wifi")
+                }
+
+                ToggleTile {
+                    id: bluetooth
+                    cols: 2
+                    iconName: "bluetooth"
+                    title: qsTr("Bluetooth")
+                    subtitle: BluetoothState.description
+                    toggleOn: BluetoothState.enabled
+                    available: BluetoothState.available
+                    expandable: true
+                    expanded: root.expanded === "bluetooth"
+                    onToggled: BluetoothState.setEnabled(!BluetoothState.enabled)
+                    onExpandToggled: root.toggleSection("bluetooth")
+                }
+
+                // Quiet (cahier des charges R-4.8.5: Ne pas déranger -> Silence / Quiet), the Calm mode Grassfield has: banners
+                // are held back but critical ones (notifications.dnd, a settings key that keeps its name).
+                ToggleTile {
+                    id: quiet
+                    cols: 2
+                    iconName: "moon"
+                    title: qsTr("Quiet")
+                    subtitle: Notifications.dnd ? qsTr("On") : qsTr("Off")
+                    toggleOn: Notifications.dnd
+                    onToggled: Notifications.setDnd(!Notifications.dnd)
+                }
+
+                ToggleTile {
+                    id: appearance
+                    cols: 2
+                    iconName: Appearance.dark ? "moon" : "sun"
+                    title: qsTr("Appearance")
+                    subtitle: Model.appearanceLabel(Settings.appearance, {light: qsTr("Light"), dark: qsTr("Dark"), auto: qsTr("Auto")})
+                    // Not a switch: the disk and the text open the Appearance detail.
+                    expandable: true
+                    expanded: root.expanded === "appearance"
+                    onToggled: root.toggleSection("appearance")
+                    onExpandToggled: root.toggleSection("appearance")
+                }
+
+                ToggleTile {
+                    id: airplane
+                    cols: 1
+                    iconName: "airplane"
+                    title: qsTr("Airplane Mode")
+                    subtitle: Connectivity.airplane ? qsTr("On") : qsTr("Off")
+                    toggleOn: Connectivity.airplane
+                    available: Connectivity.airplaneAvailable
+                    onToggled: Connectivity.setAirplane(!Connectivity.airplane)
+                }
+
+                PlateausToggle {
+                    id: plateaus
+                }
+
+                // Night Light: warmer colours (grassfield-nightshift, hyprsunset behind it). Hidden without the helper.
+                ToggleTile {
+                    id: nightLight
+                    cols: 1
+                    iconName: "lightbulb"
+                    title: qsTr("Night Light")
+                    subtitle: NightShift.on ? qsTr("On") : qsTr("Off")
+                    toggleOn: NightShift.on
+                    available: NightShift.available
+                    onToggled: NightShift.setOn(!NightShift.on)
+                }
+
+                // Low Power Mode: the power-saver profile of power-profiles-daemon (off returns to Balanced). Only with a battery.
+                ToggleTile {
+                    id: lowPower
+                    cols: 1
+                    iconName: "battery"
+                    title: qsTr("Low Power Mode")
+                    subtitle: Battery.lowPower ? qsTr("On") : qsTr("Off")
+                    toggleOn: Battery.lowPower
+                    available: Battery.present
+                    onToggled: Battery.setLowPower(!Battery.lowPower)
+                }
+            }
+
+            // The levels: one tile, a row each (docs/design-system.md 12.12: the slider radius). The name of each level is its
+            // glyph and its accessible name.
+            Tile {
+                id: levels
+                objectName: "levels"
+                cols: 4
+                rows: 0
+                radius: Tokens.quicksettingsRadiusSlider
+                contentHeight: levelColumn.implicitHeight + 2 * Tokens.spacingXs
+                visible: root.expanded === "" && (displayRow.visible || keyboardRow.visible || soundRow.visible)
+
+                Column {
+                    id: levelColumn
+                    x: root.pad
+                    y: Tokens.spacingXs
+                    width: parent.width - 2 * root.pad
+
+                    LevelRow {
+                        id: displayRow
+                        visible: root.brightnessTarget.kind !== "none"
+
+                        Icon {
+                            id: displayIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: Tokens.quicksettingsLevelGlyph
+                            name: "sun"
+                        }
+
+                        Slider {
+                            id: displaySlider
+                            trackHeight: Tokens.controlSliderTrackCompact
+                            knobless: true
+                            verticalKeys: false
+                            width: parent.width - displayIcon.width - parent.spacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            accessibleName: qsTr("Display brightness")
+                            value: root.brightnessTarget.kind === "ddc" ? Math.max(0, Brightness.outputLevel(root.brightnessTarget.output)) : Brightness.level
+                            onMoved: v => {
+                                // An external display takes the last value of a drag (one DDC/CI command at a time).
+                                const target = root.brightnessTarget;
+                                const taken = target.kind === "ddc" ? Brightness.setOutputLevel(target.output, v) : Brightness.setLevel(v);
+                                // A refused change (dev guard, no device) snaps the slider back to the real value.
+                                if (!taken) {
+                                    displaySlider.reset();
+                                    if (Brightness.devSession)
+                                        root.showDevNote();
+                                }
+                            }
+                        }
+                    }
+
+                    LevelRow {
+                        id: keyboardRow
+                        visible: Brightness.kbdAvailable
+
+                        Icon {
+                            id: kbdIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: Tokens.quicksettingsLevelGlyph
+                            name: "keyboard"
+                        }
+
+                        Slider {
+                            id: kbdSlider
+                            trackHeight: Tokens.controlSliderTrackCompact
+                            knobless: true
+                            verticalKeys: false
+                            width: parent.width - kbdIcon.width - parent.spacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            accessibleName: qsTr("Keyboard brightness")
+                            value: Brightness.kbdLevel
+                            onMoved: v => {
+                                if (!Brightness.setKbdLevel(v)) {
+                                    kbdSlider.reset();
+                                    if (Brightness.devSession)
+                                        root.showDevNote();
+                                }
+                            }
+                        }
+                    }
+
+                    LevelRow {
+                        id: soundRow
+                        visible: Audio.ready
+
+                        // The sound's glyph is its mute button.
+                        NavItem {
+                            id: mute
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Tokens.quicksettingsLevelGlyph + Tokens.spacingXs
+                            height: width
+                            ringRadius: width / 2
+                            accessibleName: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
+                            onActivated: Audio.toggleMute()
+
+                            Icon {
+                                anchors.centerIn: parent
+                                size: Tokens.quicksettingsLevelGlyph
+                                name: Audio.iconName
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.ArrowCursor
+                                onClicked: {
+                                    mute.forceActiveFocus();
+                                    Audio.toggleMute();
+                                }
+                            }
+                        }
+
+                        Slider {
+                            id: volumeSlider
+                            trackHeight: Tokens.controlSliderTrackCompact
+                            knobless: true
+                            verticalKeys: false
+                            width: parent.width - mute.width - soundChevron.width - 2 * parent.spacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            accessibleName: qsTr("Output volume")
+                            value: Audio.volume
+                            onMoved: v => {
+                                if (!Audio.setVolume(v))
+                                    volumeSlider.reset();
+                            }
+                        }
+
+                        NavItem {
+                            id: soundChevron
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Tokens.menuIconSize + Tokens.spacingXs
+                            height: width
+                            ringRadius: width / 2
+                            accessibleName: qsTr("Sound devices")
+                            Accessible.checkable: true
+                            Accessible.checked: root.expanded === "sound"
+                            onActivated: root.toggleSection("sound")
+                            handlesArrow: true
+                            onArrow: direction => {
+                                if (direction > 0)
+                                    root.open("sound");
+                                else
+                                    soundChevron.navigate(-1, 0);
+                            }
+
+                            Icon {
+                                anchors.centerIn: parent
+                                size: Tokens.panelCcChevron
+                                name: "chevron-right"
+                                color: Appearance.colors.textSecondary
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.ArrowCursor
+                                onClicked: {
+                                    soundChevron.forceActiveFocus();
+                                    root.toggleSection("sound");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            NowPlaying {
+                id: nowPlaying
+                visible: root.expanded === ""
+            }
+
+            // The opened detail, in place: Wi-Fi and Bluetooth lists, sound devices, Appearance and Material.
+            Column {
+                id: detail
+                objectName: "detail"
+                visible: root.expanded !== ""
+                width: parent.width
+                spacing: Tokens.spacingSm
+
+                Item {
+                    width: parent.width
+                    height: Tokens.quicksettingsBackSize
+
+                    NavItem {
+                        id: back
+                        width: Tokens.quicksettingsBackSize
+                        height: width
+                        ringRadius: width / 2
+                        accessibleName: qsTr("Back")
+                        onActivated: root.collapse()
+                        handlesArrow: true
+                        onArrow: direction => {
+                            if (direction < 0)
+                                root.collapse();
+                        }
+
+                        Icon {
+                            anchors.centerIn: parent
+                            size: Tokens.panelCcChevron
+                            name: "chevron-right"
+                            rotation: 180
+                            color: Appearance.colors.textSecondary
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.ArrowCursor
+                            onClicked: root.collapse()
+                        }
+                    }
+
+                    // The detail's title: Inter 15/600, the title role (docs/design-system.md section 5).
+                    Label {
+                        anchors.left: back.right
+                        anchors.leftMargin: Tokens.spacingSm
+                        anchors.right: headerToggle.left
+                        anchors.rightMargin: Tokens.spacingSm
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.titleOf(root.expanded)
+                        font.pixelSize: Tokens.typographyTitleSize
+                        font.weight: Tokens.typographyTitleWeight
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
+                    }
+
+                    Toggle {
+                        id: headerToggle
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.expanded === "wifi" || root.expanded === "bluetooth"
+                        checked: root.expanded === "wifi" ? Connectivity.wifiEnabled : BluetoothState.enabled
+                        accessibleName: root.expanded === "wifi" ? qsTr("Wi-Fi") : qsTr("Bluetooth")
+                        onToggled: value => {
+                            if (root.expanded === "wifi")
+                                Connectivity.toggleWifi(value);
+                            else
+                                BluetoothState.setEnabled(value);
+                        }
+                    }
+                }
+
+                // Each section is made when it is opened and let go when it closes: the panel opens without building the lists
+                // it does not show.
+                Loader {
+                    width: parent.width
+                    active: root.expanded === "wifi"
+                    visible: active
+                    sourceComponent: WifiList {}
+                }
+
+                Loader {
+                    width: parent.width
+                    active: root.expanded === "bluetooth"
+                    visible: active
+                    sourceComponent: BluetoothList {}
+                }
+
+                Loader {
+                    width: parent.width
+                    active: root.expanded === "sound"
+                    visible: active
+                    sourceComponent: SoundList {}
+                }
+
+                Loader {
+                    width: parent.width
+                    active: root.expanded === "appearance"
+                    visible: active
+                    sourceComponent: AppearanceSection {}
+                }
+            }
+
+            // The battery, as a line on the panel: its glyph, the charge and where the power comes from. Only with a battery.
+            Row {
+                id: batteryLine
+                objectName: "batteryLine"
+                visible: root.expanded === "" && Battery.present
+                x: root.pad
+                width: parent.width - 2 * root.pad
+                spacing: Tokens.spacingSm
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Battery %1%").arg(Battery.percent) + ", " + Battery.description
+
+                Icon {
+                    id: batteryGlyph
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Tokens.menuIconSize
+                    name: Battery.iconName
+                }
+
+                Label {
+                    id: batteryPercent
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("%1%").arg(Battery.percent)
+                    font.weight: Tokens.typographyTitleWeight
+                }
+
+                // A long French line wraps to a second line rather than ending in an ellipsis (R-8.5).
+                Caption {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - batteryGlyph.width - batteryPercent.width - 2 * parent.spacing
+                    text: Battery.description
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                }
+            }
+
+            // The dev guard's note (or why Airplane Mode used its fallback), as a line on the panel.
+            Caption {
+                id: note
+                visible: root.devNote
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: root.noteText
+            }
+        }
+    }
+}

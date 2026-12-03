@@ -2,15 +2,18 @@ import QtQuick
 import QtTest
 import "../../shell/overlay/controlcenter" as CC
 
-// GF-097: the fixed labels of a 2x1 Quick Settings capsule never end in an ellipsis. A long title wraps to two lines
-// at its own size (macOS never shrinks a title); a fixed state wraps too.
+// GF-097, R-8.5: the fixed labels of a 2x1 Quick Settings tile never end in an ellipsis, in English or in French (about 30 %
+// longer). A long title wraps to two lines at its own size (a title never shrinks); a fixed state wraps too. The words are the
+// lexicon's (R-4.8.5: Quiet / Silence, Plateaus / Plateaux).
 TestCase {
     name: "CcLabels"
     when: windowShown
     width: 400
     height: 200
+    // Shown: the chevron's visibility is read below.
+    visible: true
 
-    // The capsule is 139 wide (Tokens.quicksettingsCell * 2 + gap).
+    // The 2x1 tile is 139 wide (Tokens.quicksettingsCell * 2 + gap).
     Component {
         id: rowComponent
         CC.RadioRow {
@@ -29,8 +32,8 @@ TestCase {
         return out;
     }
 
-    function check_row(title, subtitle) {
-        const row = createTemporaryObject(rowComponent, this, {title: title, subtitle: subtitle, iconName: "moon"});
+    function check_row(title, subtitle, expandable) {
+        const row = createTemporaryObject(rowComponent, this, {title: title, subtitle: subtitle, iconName: "moon", expandable: expandable === true});
         verify(row);
         wait(50);
         const texts = findTexts(row, []);
@@ -45,16 +48,45 @@ TestCase {
         check_row("Appearance", "Auto");
     }
 
-    function test_doNotDisturbWraps() {
-        check_row("Do Not Disturb", "Off");
+    function test_quietFits() {
+        check_row("Quiet", "Off");
     }
 
     function test_airplaneState() {
         check_row("Airplane Mode", "On");
     }
 
+    function chevronOf(item) {
+        for (let i = 0; i < item.children.length; i++) {
+            const c = item.children[i];
+            if (c.objectName === "detailChevron")
+                return c;
+            const found = chevronOf(c);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // A tile with a detail shows its chevron right after its state, never beside the name: the name has the whole width
+    // (Bluetooth and Appearance ended in an ellipsis beside a chevron's room), and a state that fills its line keeps it.
+    function test_aDetailsChevronLeavesTheNameItsWidth() {
+        const row = createTemporaryObject(rowComponent, this, {title: "Bluetooth", subtitle: "Off", iconName: "bluetooth", expandable: true});
+        wait(50);
+        const chevron = chevronOf(row);
+        verify(chevron !== null && chevron.visible, "the chevron follows a short state");
+        row.expandable = false;
+        verify(!chevron.visible, "only a toggle with a detail has one");
+        check_row("Bluetooth", "Off", true);
+        check_row("Appearance", "Auto", true);
+        check_row("Wi-Fi", "Not connected", true);
+        check_row("Apparence", "Automatique", true);
+        check_row("Wi-Fi", "Non connecté", true);
+    }
+
     function test_frenchTitles() {
-        check_row("Ne pas déranger", "Désactivé");
+        check_row("Silence", "Désactivé");
+        check_row("Plateaux", "Activé");
         check_row("Mode Avion", "Activé");
         check_row("Apparence", "Automatique");
     }

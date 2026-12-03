@@ -45,6 +45,8 @@ FocusScope {
     readonly property real pad: Tokens.spacingLg
     readonly property real textInset: Tokens.panelAlertTextInset
     readonly property Item surface: material
+    // The room its window leaves round it for the alert's shadow.
+    readonly property int shadowMargin: material.shadowMargin
 
     width: Tokens.panelAlertWidth
     height: root.pad + column.implicitHeight + Tokens.spacingLg + buttonRow.height + root.pad
@@ -100,9 +102,13 @@ FocusScope {
     }
     Keys.onPressed: event => event.accepted = root.handleKey(event.key, event.isAutoRepeat, event.modifiers)
 
+    // Highland Mist of the panel class with an alert's elevation, as the UI's alerts (cahier des charges R-4.4.1, R-5.2.1;
+    // docs/design-system.md sections 4.3, 7 and 12.10; ADR-0068 lot 6; was lot 4's leftover "menu" glass). The window leaves
+    // room for its shadow (SafeModeNotice: shadowMargin).
     Material {
         id: material
-        glassClass: "menu"
+        mistClass: "panel"
+        elevation: "alert"
         anchors.fill: parent
         radius: Tokens.radiusAlert
     }

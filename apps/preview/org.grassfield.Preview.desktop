@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Preview
+Name=Viewer
 Name[fr]=Visionneuse
 Comment=View images, PDF documents, text, audio and video
 Comment[fr]=Afficher des images, des documents PDF, du texte, de l’audio et de la vidéo
+Keywords=viewer;preview;image;photo;pdf;document;
+Keywords[fr]=visionneuse;aperçu;image;photo;pdf;document;
 Exec=grassfield-preview %U
 Icon=org.grassfield.Preview
 Terminal=false

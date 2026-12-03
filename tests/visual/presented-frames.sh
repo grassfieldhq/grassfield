@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Gate P3 from presentation times (ADR-0006: at least 95 % of frames on time during Dock magnification, Mission Control
-# open/close and Launchpad open). The compositor plugin records the time of every frame each output presents (Hyprland's
+# Gate P3 from presentation times (ADR-0006: at least 95 % of frames on time during the Dock hover sweep, the Overview
+# open/close and Apps open; the Dock has no magnification since lot 3 of ADR-0068, R-4.2.1: the sweep raises the veil). The compositor plugin records the time of every frame each output presents (Hyprland's
 # presentation feedback, feature "frame-times", `hyprctl grassfield-frames`, compositor/src/core/FrameLog.hpp): real shell
 # animations are measured where they reach the output, not in the shell's render thread and not through a probe window.
 # The same statistics as the frame-callback probe (tests/visual/overview-frames.sh): tests/visual/frame-stats.py, per
 # scenario and overall, the share of frames within 1.2 refresh periods (a dropped frame shows as two periods), PASS at 95 %.
 #   overview-open, overview-close   the Overview (Mission Control) opened and closed through the shell's IPC
 #   launchpad-open                  the Apps panel (Launchpad) opened (then closed, not measured)
-#   dock-magnification              the pointer glides along the Dock's icons and back twice (Dock magnification on, auto-hide
-#                                   off), from the first tile's centre to the last one's (`qs ipc call dock centre`). Not the
+#   dock-hover              the pointer glides along the Dock's icons and back twice (the horizon line form: the veil
+#                                   rises behind each icon and the blur follows it; auto-hide off), from the first tile's centre to the last one's (`qs ipc call dock centre`). Not the
 #                                   middle of the Dock's layer: it spans the output's width and, above the shelf, the room for
-#                                   magnified icons, outside its input mask; the glide there magnified nothing and no frame came
+#                                   labels, outside its input mask; the glide there hovered nothing and no frame came
 #                                   (integrator run 2026-10-24: the first frame 2.2 s after each request, 0 in the window)
 #   overview-open-4w, -close-4w     the Overview with four windows (the plugin's live window transforms, docs/specs/overview.md)
 #   overview-open-flat, -close-flat the same with Reduce Transparency on (no blur): what the blur costs, by difference
@@ -36,7 +36,7 @@
 # measured) to that frame + the animation's token duration + one refresh period (tests/visual/animation-windows.py), or to
 # the plugin's end mark of the Overview's phase when later (its windows start moving once the chrome holds the keyboard).
 # Durations: Overview motion.slow (shell/overview/Overview.qml), Launchpad motion.normal (shell/launchpad/AppsWindow.qml),
-# Dock magnification the glide as timed here + motion.fast (the Dock's settle). The interval that spans a request is left
+# the Dock hover sweep the glide as timed here + motion.fast (the Dock's settle). The interval that spans a request is left
 # out. The tail, from the animation's end to WINDOW_MS after the request, is reported as information (its frames and its
 # longest interval), never a verdict, so a late stall stays visible; frame-attribution.py attributes both.
 #   tests/visual/presented-frames.sh [CYCLES=3] [PROFILE=balanced] [WINDOW_MS=1500]
@@ -75,11 +75,11 @@ vs_session en
 nestctl -j grassfield 2>/dev/null | jq -e '.features | index("frame-times")' >/dev/null 2>&1 \
   || { echo "FAIL the plugin does not advertise frame-times (just plugin-build, then a nested session that loads it)"; exit 2; }
 vs_reset dark 0.25
-# Balanced profile, Dock magnification on: the settings file the shell watches (GRASSFIELD_CONFIG_HOME of the nested shell,
+# Balanced profile, the Dock on its horizon line form: the settings file the shell watches (GRASSFIELD_CONFIG_HOME of the nested shell,
 # emptied by vs_session); motion on through the IPC.
 settings=$VS_DEV/config/grassfield.json
 [[ -s $settings ]] || echo '{}' >"$settings"
-tmp=$(mktemp "$settings.XXXXXX") && jq --arg p "$profile" '.material.profile = $p | .dock.magnificationEnabled = true' "$settings" >"$tmp" && mv "$tmp" "$settings"
+tmp=$(mktemp "$settings.XXXXXX") && jq --arg p "$profile" '.material.profile = $p | .dock.form = "horizon"' "$settings" >"$tmp" && mv "$tmp" "$settings"
 vs_ipc controlcenter reduceMotion false >/dev/null
 sleep 1.5
 vs_park
@@ -92,7 +92,7 @@ read -r dx dy dw dh < <(nestctl -j layers | jq -r '[.. | objects | select(.names
 # The glide: over the icons, first tile to last (output coordinates; the Dock at the bottom, not auto-hidden).
 vs_ipc dock autohide false >/dev/null
 vs_ipc dock position bottom >/dev/null
-vs_ipc dock magnify 1.6 true >/dev/null
+vs_ipc dock form horizon >/dev/null
 sleep 0.5
 ntiles=$(vs_ipc dock tiles | jq -r 'length' 2>/dev/null)
 [[ $ntiles =~ ^[0-9]+$ && $ntiles -gt 1 ]] || ntiles=1
@@ -101,7 +101,7 @@ read -r gx1 _ < <(vs_ipc dock centre $((${ntiles:-1} - 1)) "$VS_OUTPUT")
 if [[ ${gx0:-} =~ ^[0-9]+$ && ${gx1:-} =~ ^[0-9]+$ && ${gy:-} =~ ^[0-9]+$ && $gx1 -gt $gx0 ]]; then
   echo "dock glide: tiles $ntiles, from ($gx0,$gy) to ($gx1,$gy) (Dock layer ${dw:-?}x${dh:-?} at (${dx:-?},${dy:-?}))"
 else
-  echo "NOTE dock-magnification not measured: no tile centres from the shell (tiles ${ntiles:-?}, '${gx0:-}' '${gx1:-}' '${gy:-}')"
+  echo "NOTE dock-hover not measured: no tile centres from the shell (tiles ${ntiles:-?}, '${gx0:-}' '${gx1:-}' '${gy:-}')"
   gx0="" gx1="" gy=""
 fi
 
@@ -177,7 +177,7 @@ for ((c = 1; c <= cycles; c++)); do
     t0=$(mono_ns)
     vs_pointer drag "$x1" "$y" drag "$x0" "$y" drag "$x1" "$y" drag "$x0" "$y" >/dev/null
     t1=$(mono_ns)
-    echo "dock-magnification $t0 $(((t1 - t0) / 1000000 + fast_ms))" >>"$out/events.txt"
+    echo "dock-hover $t0 $(((t1 - t0) / 1000000 + fast_ms))" >>"$out/events.txt"
     sleep 0.6
     vs_park
     sleep 0.6
@@ -265,12 +265,12 @@ fi
 ((edge_measured)) || echo "NOTE shared-edge not measured: no tiling-shared-edge, or the two windows were not arranged"
 ((baseline_measured)) || echo "NOTE edge-baseline not measured (the shared edge's gate (b) fails without it)"
 
-[[ -n $gx0 ]] || echo "NOTE dock-magnification not measured: no Dock tile centres"
+[[ -n $gx0 ]] || echo "NOTE dock-hover not measured: no Dock tile centres"
 drop_spanning "$out/frames.all" "$out/events.txt" >"$out/frames.txt"
 echo "profile $profile, $cycles cycles, $(wc -l <"$out/frames.txt") frames ($(($(wc -l <"$out/frames.all") - $(wc -l <"$out/frames.txt"))) intervals spanning a request left out), refresh $hz Hz, tail to $window ms"
 # Each request's animation window (and its tail).
 python3 -I "$VS_HERE/animation-windows.py" "$out/frames.all" "$out/events.txt" "$out/marks.all" "$hz" \
-  "overview=$slow_ms,launchpad=$normal_ms,dock-magnification=$((1200 + fast_ms)),shared-edge=$((900 + fast_ms)),edge-baseline=$((900 + fast_ms))" \
+  "overview=$slow_ms,launchpad=$normal_ms,dock-hover=$((1200 + fast_ms)),shared-edge=$((900 + fast_ms)),edge-baseline=$((900 + fast_ms))" \
   "$window" "$out/events.anim" | tee "$out/windows.txt"
 # The shared edge's drag is judged on its own cost and against Hyprland's own resize (ADR-0036 D34 as amended by the
 # integrator: the windows show each app's buffer at its own pace, macOS's live resize); its share on time and the

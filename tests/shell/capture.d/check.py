@@ -240,8 +240,8 @@ check(copied and copied[0]["argv"] == ["--type", "image/png", "--sensitive"] and
       and copied[0]["stdin"].endswith("HDMI-A-1"), "the focused display's picture is copied to the clipboard as PNG, sensitive "
       "(clipboard history never records it, ADR-0066 D-9)")
 note = calls("notify-send")
-check(note and "string:image-path:" + first in note[0]["argv"] and "default=Open in Preview" in note[0]["argv"]
-      and "open=Open in Preview" in note[0]["argv"] and note[0]["argv"][-2:] == ["Screenshot", "Saved to the Desktop and copied."]
+check(note and "string:image-path:" + first in note[0]["argv"] and "default=Open in Viewer" in note[0]["argv"]
+      and "open=Open in Viewer" in note[0]["argv"] and note[0]["argv"][-2:] == ["Screenshot", "Saved to the Desktop and copied."]
       and "-t" not in note[0]["argv"] and note[0]["argv"][note[0]["argv"].index("-i") + 1] == "org.grassfield.Preview",
       "the notice shows the picture (Preview's icon when it cannot), an ordinary banner (no -t 0), a click or its button "
       "opens Preview [%r]" % (note[0]["argv"] if note else None))
@@ -289,7 +289,7 @@ for _ in range(40):
     opened += len(calls("systemd-run")) == 1 and not any(c.get("signal") for c in calls("notify-send"))
 check(opened == 40, "a click on the notice opens Preview every time (%d of 40)" % opened)
 r, _ = capture("selection", FAKE_SLURP="10,20 300x200", FAKE_ANSWER="open")
-check(len(calls("systemd-run")) == 1, "its Open in Preview button opens Preview")
+check(len(calls("systemd-run")) == 1, "its Open in Viewer button opens the Viewer")
 
 # The selection: slurp in the tokens' colours (its boxes filled with the veil itself, so the veil is even), the shown
 # workspaces' visible windows then the displays as boxes (slurp 1.5.0 cancels a click outside every box).

@@ -205,53 +205,45 @@ def launch(d, name, colour, nobounce=False):
 
     after = [r for r in rows if r["t"] >= up]
     seen_px = max((top - r["box"]["y0"] for r in after if r["box"]), default=0)
-    print("frames: highest lift seen in the captured frames %d px (grim delivers a frame every %d ms here, see above)" % (seen_px, sorted(b["t"] - a["t"] for a, b in zip(rows, rows[1:]))[len(rows) // 2]))
-    # The bounce curve, logged by the shell against the click ("dock-launch: lift MS PX", fixtures only): exact timing.
+    print("frames: highest the icon rose in the captured frames %d px (grim delivers a frame every %d ms here, see above)" % (seen_px, sorted(b["t"] - a["t"] for a, b in zip(rows, rows[1:]))[len(rows) // 2]))
+    # No launch bounce (cahier des charges R-4.2.2): the icon stays where it is.
+    fail |= seen_px > 1
+    # The launching line, logged by the shell against the click ("dock-launch: line MS OPACITY", fixtures only; R-4.2.4): pale,
+    # pulsing between dock.launchingPulseLow and dock.launchingOpacity every dock.launchingPulseMs; still with Reduce Motion.
     curve = []
     cpath = os.path.join(d, name + ".curve")
     if os.path.exists(cpath):
         for l in open(cpath):
-            if "dock-launch: lift" in l:
-                f = l.split("dock-launch: lift")[1].split()
+            if "dock-launch: line" in l:
+                f = l.split("dock-launch: line")[1].split()
                 curve.append((int(f[0]), float(f[1])))
-    peak = max((v for _, v in curve), default=0)
-    first = next((t for t, v in curve if v > 0.5), None)
-    print("start: the first lifted frame is %s ms after the click (shell, scene graph; one display frame more on screen)" % first)
-    fail |= (not nobounce) and (first is None or first > 100)
-    ratio = peak / size
-    print("rise: highest lift %.1f px = %.2f of the icon (%d px); curve samples %d" % (peak, ratio, size, len(curve)))
-    fail |= (not nobounce) and (not 0.25 <= ratio <= 0.45)
-    maxima = []
-    for i in range(1, len(curve) - 1):
-        if curve[i][1] >= 0.9 * peak and curve[i][1] >= curve[i - 1][1] and curve[i][1] > curve[i + 1][1]:
-            if not maxima or curve[i][0] - maxima[-1] > 250:
-                maxima.append(curve[i][0])
-    gaps = [b[0] - a[0] for a, b in zip(curve, curve[1:]) if b[0] < (maxima[-1] if maxima else 0)]
+    first = curve[0][0] if curve else None
+    hi = max((v for _, v in curve), default=0)
+    lo = min((v for _, v in curve), default=0)
+    print("line: %d samples, the first %s ms after the click, opacity %.2f to %.2f" % (len(curve), first, lo, hi))
+    if nobounce:
+        fail |= len(curve) > 1  # still: one value at most, no pulse
+    elif curve and curve[-1][0] > 400:
+        fail |= first > 100 or hi > 0.41 or hi - lo < 0.1
+    gaps = [b[0] - a[0] for a, b in zip(curve, curve[1:])]
     biggest = max(gaps, default=0)
-    print("curve: largest gap between two frames of the shell during the bounce %d ms (a frame is 16 ms)" % biggest)
+    print("curve: largest gap between two frames of the shell during the launch %d ms (a frame is 16 ms)" % biggest)
     stalled = biggest > 100
-    periods = [b - a for a, b in zip(maxima, maxima[1:])]
-    print("period: maxima at %s ms, between them %s ms" % (maxima, periods))
-    period_fail = (not nobounce) and (not periods or not all(430 <= p <= 570 for p in periods))
-    # Up and down: time from 0 to the peak and back (ease out up, ease in down).
-    if len(maxima) >= 2:
-        i0 = next(i for i, (t, v) in enumerate(curve) if t >= maxima[0] and v >= 0.9 * peak)
-        lows = [t for t, v in curve if maxima[0] < t < maxima[1] and v <= 0.3]
-        rise_t = maxima[0] - first
-        print("shape: first lift %d ms, peak at %d ms (up %d ms), back near the ground at %s ms" % (first, maxima[0], rise_t, lows[0] if lows else None))
+    period_fail = False
 
     def centre(r):
         return (r["box"]["x0"] + r["box"]["x1"]) // 2 if r["box"] else xc
+    # The line under an open app (R-4.2.4), found the way the dot was: bright pixels just below the icon.
     dots = [(r["t"] - up, dot(r["px"], r["w"], centre(r), below, r["h"])) for r in after]
     seen = next((t for t, n in dots if n >= 6), None)
     before_dot = max((dot(r["px"], r["w"], centre(r), below, r["h"]) for r in rest), default=0)
-    print("dot: %d bright pixels before the click, first seen %s ms after it" % (before_dot, seen))
+    print("line: %d bright pixels before the click, first seen %s ms after it" % (before_dot, seen))
     fail |= seen is None or before_dot >= 6
     mpath = os.path.join(d, name + ".map")
     if os.path.exists(mpath):
         mapped = int(open(mpath).read().split()[0]) - up
         gap = None if seen is None else seen - mapped
-        print("map: the window showed up in the compositor %d ms after the click; the dot was first seen %s ms after the window (a frame is %d ms, the poll 30-60 ms)" % (mapped, gap, sorted(b["t"] - a["t"] for a, b in zip(rows, rows[1:]))[len(rows) // 2]))
+        print("map: the window showed up in the compositor %d ms after the click; the line was first seen %s ms after the window (a frame is %d ms, the poll 30-60 ms)" % (mapped, gap, sorted(b["t"] - a["t"] for a, b in zip(rows, rows[1:]))[len(rows) // 2]))
         interval_ms = sorted(b["t"] - a["t"] for a, b in zip(rows, rows[1:]))[len(rows) // 2]
         fail |= gap is None or gap > 300 + 2 * interval_ms
     end = rows[-1]["box"]

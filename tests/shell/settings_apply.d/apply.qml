@@ -23,6 +23,11 @@ ShellRoot {
         ["appearance", "light", () => Settings.appearance === "light" && Settings.dark === false],
         ["material.transparency", 0.6, () => Math.abs(Settings.transparency - 0.6) < 1e-9],
         ["material.profile", "full", () => Settings.materialProfile === "full"],
+        ["density", "dense", () => Settings.density === "dense"],
+        ["density", "tight", () => Settings.density === "comfort"],
+        ["density", "compact", () => Settings.density === "compact"],
+        ["windows.controlsSide", "right", () => Settings.controlsSide === "right"],
+        ["windows.controlsSide", "middle", () => Settings.controlsSide === "left"],
         ["accessibility.reduceTransparency", true, () => Settings.reduceTransparency === true],
         ["accessibility.reduceMotion", true, () => Settings.reduceMotion === true],
         ["dock.pinned", ["a", "b"], () => Settings.dockPinned.join(",") === "a,b"],
@@ -32,8 +37,14 @@ ShellRoot {
         ["dock.position", "left", () => Settings.dockPosition === "left"],
         ["dock.position", "right", () => Settings.dockPosition === "right"],
         ["dock.position", "top", () => Settings.dockPosition === "bottom"],
-        ["dock.magnification", 2.0, () => Math.abs(Settings.dockMagnification - 2.0) < 1e-9],
-        ["dock.magnificationEnabled", true, () => Settings.dockMagnificationEnabled === true],
+        // The Dock's form (R-4.2.6): an unknown form reads as the Horizon line.
+        ["dock.form", "shelf", () => Settings.dockForm === "shelf"],
+        ["dock.form", "round", () => Settings.dockForm === "horizon"],
+        ["dock.form", "shelf", () => Settings.dockForm === "shelf"],
+        // The retired magnification (R-4.2.1) as an older file holds it: nothing reads it, and every key after it still applies
+        // from a file that keeps it to the end.
+        ["dock.magnification", 2.0, () => Settings.dockForm === "shelf" && Settings.dockPosition === "bottom" && Settings.dockSize === 48],
+        ["dock.magnificationEnabled", true, () => Settings.dockForm === "shelf" && Settings.dockFor({name: "X-1", model: "", serial: ""}).size === 48],
         ["dock.autohide", true, () => Settings.dockAutohide === true],
         ["dock.recent", ["x", "y"], () => Settings.dockRecent.join(",") === "x,y"],
         ["dock.folders", ["~/Downloads", "/srv/x"], () => Settings.dockFolders.join(",") === "~/Downloads,/srv/x"],
@@ -44,6 +55,10 @@ ShellRoot {
         ["dock.clickMinimizes", false, () => Settings.dockClickMinimizes === false],
         ["dock.animateOpening", false, () => Settings.dockAnimateOpening === false],
         ["dock.showIndicators", false, () => Settings.dockShowIndicators === false],
+        // R-4.2.5: the Dock's lines tell the current desktop's windows only.
+        ["dock.currentDesktopOnly", true, () => Settings.dockCurrentDesktopOnly === true],
+        // Named desktops (ADR-0070): the shell's own key, read cleaned.
+        ["desktops.names", [{id: 2, name: " Mail "}, {id: "x", name: "no"}], () => JSON.stringify(Settings.desktopNames) === '{"2":"Mail"}'],
         ["dock.endTask", true, () => Settings.dockEndTask === true],
         ["dock.minimizeEffect", "shrink", () => Settings.dockMinimizeEffect === "shrink"],
         ["desktop.showIcons", false, () => Settings.desktopShowIcons === false],

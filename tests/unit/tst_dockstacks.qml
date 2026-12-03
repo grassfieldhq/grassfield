@@ -3,11 +3,21 @@ import QtTest
 import "../../shell/dock/Stacks.js" as Stacks
 import "../../shell/dock/DockModel.js" as DockModel
 
-// Dock folder stacks (REQ-DOCK-PAR-d7): pure logic of shell/dock/Stacks.js and the folder tiles of DockModel.
+// Dock folder stacks (REQ-DOCK-PAR-d7; cahier des charges R-4.2.3): pure logic of shell/dock/Stacks.js and the folder tiles of
+// DockModel; the stack opens in a Highland Mist panel, as a Grid or a List, with no fan and no pile (the popup and its menu need
+// Quickshell: their sources are read).
 TestCase {
     name: "DockStacks"
 
     readonly property string us: "\x1f"
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText.replace(/\/\/.*$/gm, "");
+    }
 
     function test_folderListIsCleanAbsoluteAndDistinct() {
         const list = Stacks.folderList(["~/Downloads", "/home/u/Downloads/", "relative", "/a/../etc", 5, "", "/", "/srv//x/./y", "~"], "/home/u", 12);
@@ -20,11 +30,10 @@ TestCase {
         const d = Stacks.optionsFor({}, "/a");
         compare(d.sort, "dateAdded");
         compare(d.view, "automatic");
-        compare(d.display, "stack");
-        const o = Stacks.optionsFor({"/a": {sort: "bogus", view: "list", display: 3}}, "/a");
+        compare(Object.keys(d).sort().join(), "sort,view");
+        const o = Stacks.optionsFor({"/a": {sort: "bogus", view: "list"}}, "/a");
         compare(o.sort, "dateAdded");
         compare(o.view, "list");
-        compare(o.display, "stack");
         compare(Stacks.optionsFor(null, "/a").view, "automatic");
     }
 
@@ -131,26 +140,70 @@ TestCase {
         compare(w.entries[0].path, "/d/a\nW\x1f1");
     }
 
-
-    function test_automaticViewIsFanThenGrid() {
-        compare(Stacks.resolveView("automatic", 3, 9), "fan");
-        compare(Stacks.resolveView("automatic", 9, 9), "fan");
-        compare(Stacks.resolveView("automatic", 10, 9), "grid");
-        compare(Stacks.resolveView("list", 2, 9), "list");
-        compare(Stacks.resolveView("grid", 2, 9), "grid");
-        compare(Stacks.resolveView(undefined, 2, 9), "fan");
+    // R-4.2.3: the stack opens as a Grid or a List; "automatic" is the Grid, whatever the number of items.
+    function test_automaticIsTheGrid() {
+        compare(Stacks.resolveView("automatic"), "grid");
+        compare(Stacks.resolveView(undefined), "grid");
+        compare(Stacks.resolveView(""), "grid");
+        compare(Stacks.resolveView("grid"), "grid");
+        compare(Stacks.resolveView("list"), "list");
+        compare(Stacks.VIEWS.join(), "automatic,grid,list");
     }
 
-    function test_fanLayout() {
-        const l = Stacks.fanLayout(5, 56, 80);
-        compare(l.length, 5);
-        compare(l[0].out, 0);
-        compare(l[0].side, 0);
-        compare(l[4].out, 224);
-        compare(l[4].side, 80);
-        verify(l[2].side < 40, "the curve is quadratic, the middle has drifted less than half");
-        compare(Stacks.fanLayout(1, 56, 80)[0].side, 0);
-        compare(Stacks.fanLayout(0, 56, 80).length, 0);
+    // A value stored before the fan was retired opens as the Grid, and is dropped at the next write of the options.
+    function test_aStoredFanReadsAsAutomatic() {
+        compare(Stacks.normalizeView("fan"), "automatic");
+        compare(Stacks.optionsFor({"/a": {view: "fan"}}, "/a").view, "automatic");
+        compare(Stacks.resolveView("fan"), "grid");
+        compare(Stacks.resolveView(Stacks.optionsFor({"/a": {view: "fan", sort: "name"}}, "/a").view), "grid");
+        compare(Object.keys(Stacks.withOption({"/a": {view: "fan"}}, "/b", "sort", "name")).join(), "/b", "the fan entry equals the defaults now");
+        compare(Object.keys(Stacks.withOption({}, "/a", "view", "fan")).length, 0, "a fan is never stored");
+    }
+
+    // The pile on the tile is retired with "Display as" (R-4.2.3): a stored `display` is ignored, never written back, and the
+    // menu cannot set it.
+    function test_aStoredDisplayIsIgnored() {
+        const o = Stacks.optionsFor({"/a": {display: "folder", sort: "name"}}, "/a");
+        compare(Object.keys(o).sort().join(), "sort,view");
+        compare(o.sort, "name");
+        const all = Stacks.withOption({"/a": {display: "folder", sort: "name"}, "/c": {display: "stack"}}, "/b", "view", "list");
+        compare(Object.keys(all).sort().join(), "/a,/b", "an entry that only held a display goes");
+        compare(Object.keys(all["/a"]).sort().join(), "sort,view");
+        compare(all["/b"].view, "list");
+        compare(Object.keys(Stacks.withOption({}, "/a", "display", "folder")).length, 0, "a display is never stored");
+        verify(Stacks.DEFAULTS.display === undefined);
+    }
+
+    // The fan and the pile left with their code.
+    function test_theFanAndThePileAreGone() {
+        verify(Stacks.fanLayout === undefined && Stacks.fanItems === undefined && Stacks.pileSheets === undefined);
+        const popup = source("shell/overlay/StackPopup.qml");
+        verify(!/\bfan\b/i.test(popup), "no fan in the stack popup");
+        verify(popup.indexOf("dockStackFan") < 0 && popup.indexOf("dockStackPile") < 0);
+        const menu = source("shell/overlay/DockMenu.qml");
+        verify(menu.indexOf('qsTr("Display as")') < 0, "no Display as in the folder menu");
+        verify(menu.indexOf('qsTr("Fan")') < 0, "no Fan choice in the folder menu");
+        for (const choice of ['qsTr("Automatic")', 'qsTr("Grid")', 'qsTr("List")', 'qsTr("Sort by")', 'qsTr("Remove from Dock")', 'qsTr("Open in Files")'])
+            verify(menu.indexOf(choice) >= 0, choice);
+        verify(source("shell/dock/qmldir").search(/^Stack(Pile|Watch)\b/m) < 0, "no pile types in the Dock's module");
+    }
+
+    // R-4.2.3, R-5.2.1: the stack opens in a Highland Mist panel (panel class), with a panel's corner (R-4.5.1); its grain is laid
+    // in window coordinates, measured again when the host moves the popup; the Overlay blurs behind it in every view.
+    function test_theStackOpensInAMistPanel() {
+        const popup = source("shell/overlay/StackPopup.qml");
+        const start = popup.indexOf("Material {");
+        verify(start >= 0, "the panel's Material");
+        const block = popup.slice(start, popup.indexOf("}", start));
+        verify(block.indexOf('mistClass: "panel"') >= 0, "Mist, panel class: " + block);
+        verify(block.indexOf("radius: Tokens.radiusPanel") >= 0, "a panel's corner: " + block);
+        verify(block.indexOf("glassClass") < 0, "no glass class: " + block);
+        compare(popup.split("Material {").length - 1, 1, "one surface");
+        verify(popup.indexOf("Qt.callLater(panel.measureRect)") >= 0, "the grain follows the host's placement");
+        verify(popup.indexOf("fillColor: panel.fillColor") >= 0, "the tail is the panel's own tint");
+        const overlay = source("shell/overlay/Overlay.qml");
+        const line = overlay.slice(overlay.indexOf("BackgroundEffect.blurRegion:"), overlay.indexOf("\n", overlay.indexOf("BackgroundEffect.blurRegion:")));
+        verify(line.indexOf("dockstack") < 0 && line.indexOf("StackPopup") < 0, "no view of the stack goes without blur: " + line);
     }
 
     function test_gridColumns() {
@@ -259,34 +312,5 @@ TestCase {
         compare(Stacks.folderSlot(900, centers, 3, 2), 2, "over the Trash: last folder slot");
         compare(Stacks.folderSlot(250, centers, 3, 0), 0, "no folder yet");
         compare(Stacks.folderSlot(250, centers, -1, 2), -1, "no divider");
-    }
-
-    // ---- the pile on the tile ----
-
-    function test_pileHasTheNewestOnTop() {
-        const newest = [{path: "/d/c", isDir: false}, {path: "/d/b", isDir: true}, {path: "/d/a", isDir: false}, {path: "/d/old", isDir: false}];
-        const sheets = Stacks.pileSheets(newest, 3);
-        compare(sheets.length, 3);
-        // back to front: the third, the second, the newest last (on top)
-        compare(sheets.map(x => x.path).join(), "/d/a,/d/b,/d/c");
-        compare(sheets.map(x => x.rank).join(), "2,1,0");
-        compare(sheets[2].rank, 0);
-        verify(sheets[1].isDir);
-    }
-
-    function test_aNewerItemMakesANewTopSheet() {
-        const before = Stacks.pileSheets([{path: "/d/f4"}, {path: "/d/f3"}, {path: "/d/f2"}], 3);
-        const after = Stacks.pileSheets([{path: "/d/newest.txt"}, {path: "/d/f4"}, {path: "/d/f3"}], 3);
-        compare(before[before.length - 1].path, "/d/f4");
-        compare(after[after.length - 1].path, "/d/newest.txt");
-        compare(after.map(x => x.path).join(), "/d/f3,/d/f4,/d/newest.txt");
-    }
-
-    function test_pileEdgeCases() {
-        compare(Stacks.pileSheets([], 3).length, 0);
-        compare(Stacks.pileSheets(null, 3).length, 0);
-        compare(Stacks.pileSheets([{path: "/a"}, {path: ""}, null, {path: 5}], 3).map(x => x.path).join(), "/a");
-        compare(Stacks.pileSheets([{path: "/a"}, {path: "/b"}], 0).length, 0);
-        compare(Stacks.pileSheets([{path: "/a"}], 3)[0].rank, 0);
     }
 }

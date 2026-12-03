@@ -2,10 +2,14 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Glass classes for every surface (ADR-0039 step 22; audit §3.17, ADR-0024 section 2): the Overview's band and the widget
-// gallery on the clear class (0.15), the widgets on the near-opaque one (0.92), every other text surface on the menus' class;
-// a tail fills with its body's glass as drawn, a close capsule with no blur under it follows Reduce Transparency and Increase
-// Contrast; Material's inner rim is stronger toward the top left, and Increase Contrast raises its dark appearance's edge.
+// Highland Mist on every surface, the glass retired (cahier des charges R-4.4.1, R-5.2.1, § 5.2; docs/design-system.md sections
+// 4.3, 7 and 12; ADR-0068 lots 4 and 6): every Material names its Mist class (shell/security's too since lot 6, R12), popovers
+// and alerts their elevation; a class with text is never under the legibility floor; a tail fills with its body's Mist; a close
+// capsule with no blur under it follows Reduce Transparency and Increase Contrast. The former glass is retired (its class-less
+// tint, `glassClass`, the specular rims and the dark edge, with glass.*, material.highlightOpacity* and material.edgeOpacityDark;
+// docs/design-system.md section 15): a Material that names no class is the panel class, its dew rim even along the top (no
+// light from the top left, R-4.4.1) and its matt edge doubled by Increase Contrast. (Named for the glass classes it replaced:
+// lot 4 rewrote it for the Mist.)
 TestCase {
     id: tc
 
@@ -21,8 +25,9 @@ TestCase {
         height: 200
         color: Appearance.colors.windowBackground
 
+        // A Material that names no class: the panel class (Material.mistClass's default).
         Material {
-            id: glass
+            id: plain
             x: 40
             y: 40
             width: 200
@@ -51,6 +56,8 @@ TestCase {
         Appearance.reduceTransparency = false;
         Appearance.transparency = Tokens.materialDefaultTransparency;
         Appearance.backdrops = {};
+        Appearance.mistLevel = "mist";
+        plain.borderEnabled = false;
     }
 
     function source(path) {
@@ -61,34 +68,86 @@ TestCase {
         return xhr.responseText;
     }
 
-    function test_theNewClasses() {
-        compare(Tokens.glassGallery, 0.15);
-        compare(Tokens.glassWidgets, 0.92);
-        compare(Appearance.glassTargets.gallery, Tokens.glassGallery);
-        compare(Appearance.glassTargets.widgets, Tokens.glassWidgets);
-        // Over an unknown backdrop the clear class keeps its text legible as every class does (the worst case); the widgets'
-        // target is above that floor, so they draw it.
+    // A class that carries text is never under the legibility floor (the worst case over an unknown backdrop), at the Mist and
+    // the Light Mist levels, in both appearances; the Dock's shelf takes its density as it is.
+    function test_everyClassWithTextHoldsItsFloor() {
+        const t = Tokens.materialDefaultTransparency;
         for (const dark of [false, true]) {
             Appearance.dark = dark;
-            compare(Appearance.glassAlphaOver("gallery", Tokens.materialDefaultTransparency, null), Appearance.glassAlphaOver("controls", Tokens.materialDefaultTransparency, null));
-            compare(Appearance.glassAlphaOver("widgets", Tokens.materialDefaultTransparency, null), Tokens.glassWidgets);
+            const floor = Appearance.mistFloor(null);
+            verify(floor > 0.5 && floor < Tokens.mistLevelOpaque, "the worst-case floor: " + floor);
+            for (const level of ["mist", "light"]) {
+                Appearance.mistLevel = level;
+                for (const cls of ["bar", "sidebar", "panel", "menu", "notification", "overlay"]) {
+                    const a = Appearance.mistAlpha(cls, t, "nowhere", Qt.rect(0, 0, 0, 0));
+                    verify(a >= floor - 1e-9, cls + " " + level + (dark ? " dark: " : " light: ") + a);
+                    verify(a >= Appearance.mistDensity(cls, t, dark) - 1e-9 || a === Tokens.mistLevelOpaque, cls + ": its density");
+                }
+                fuzzyCompare(Appearance.mistAlpha("dock", t, "nowhere", Qt.rect(0, 0, 0, 0)), Appearance.mistDensity("dock", t, dark), 1e-9);
+            }
         }
-        // Over a known mid-grey bare desktop the gallery is clearer than the one tint of before (0.85).
-        verify(Appearance.glassAlphaOver("gallery", Tokens.materialDefaultTransparency, {lumMin: 0.2, lumMax: 0.2}) < Appearance.tintAlpha(Tokens.materialDefaultTransparency));
+        // Over a known dark backdrop in the dark appearance the floor is lower: the class density shows (the overlay is clearer
+        // than the worst case).
+        Appearance.dark = true;
+        Appearance.mistLevel = "mist";
+        Appearance.backdrops = {"out": {lumMin: 0.01, lumMax: 0.05}};
+        fuzzyCompare(Appearance.mistAlpha("overlay", t, "out", Qt.rect(0, 0, 0, 0)), Tokens.mistClassOverlayDark, 1e-9);
+        verify(Appearance.mistAlpha("overlay", t, "nowhere", Qt.rect(0, 0, 0, 0)) > Tokens.mistClassOverlayDark);
     }
 
-    // Every surface that step 22 names declares its class; the shell's are read as source (Quickshell is not loaded here).
+    // Every surface declares its Mist class, popovers and alerts their elevation (the shell's are read as source: Quickshell is
+    // not loaded here). The list is every file that draws a Material, shell/security's included since lot 6 (R12).
     function test_everySurfaceHasAClass_data() {
         return [
-            {tag: "Overview", path: "shell/overview/OverviewWindow.qml", classes: ["gallery", "menu"]},
-            {tag: "widget gallery", path: "shell/widgets/WidgetGallery.qml", classes: ["gallery"]},
-            {tag: "widgets", path: "shell/widgets/WidgetHost.qml", classes: ["widgets"]},
-            {tag: "switcher", path: "shell/switcher/SwitcherWindow.qml", classes: ["menu"]},
-            {tag: "Stages badges", path: "shell/stages/Stages.qml", classes: ["controls", "controls"]},
-            {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: ["menu"]},
+            {tag: "Overview", path: "shell/overview/OverviewWindow.qml", classes: ["overlay", "menu"]},
+            {tag: "widget gallery", path: "shell/widgets/WidgetGallery.qml", classes: ["panel"]},
+            {tag: "widgets", path: "shell/widgets/WidgetHost.qml", classes: ["panel"]},
+            {tag: "weather location", path: "shell/widgets/LocationEditor.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "switcher", path: "shell/switcher/SwitcherWindow.qml", classes: ["panel"]},
+            {tag: "Plateaus plates", path: "shell/plateaus/Tier.qml", classes: ["panel"]},
+            {tag: "Plateaus drag ghost", path: "shell/plateaus/Plateaus.qml", classes: ["panel"]},
+            {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "menu bar", path: "shell/menubar/MenuBar.qml", classes: ["bar", "bar"]},
+            {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay", "overlay"]},
+            {tag: "Apps", path: "shell/launchpad/AppsWindow.qml", classes: ["overlay"]},
+            {tag: "OSD", path: "shell/osd/OsdWindow.qml", classes: ["panel"]},
+            // Quick Settings is one panel (cahier des charges § 6.7, lot 6); its tiles are no surfaces. The Now Playing popover
+            // shows the tile on a panel of its own.
+            {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: ["panel"]},
+            {tag: "sound menu", path: "shell/overlay/VolumeMenu.qml", classes: ["menu"]},
+            {tag: "in progress menu", path: "shell/overlay/OngoingPopover.qml", classes: ["menu"]},
+            {tag: "layout menu", path: "shell/overlay/TilingPopover.qml", classes: ["menu"]},
+            {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "dialog", path: "shell/overlay/Dialog.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "What's New", path: "shell/whatsnew/WhatsNewPanel.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "banner", path: "shell/notifications/Banner.qml", classes: ["notification"]},
+            // Le Fil (lot 6): the footer pill and the close circle; its head's plate; its list: the empty card and the cards (no
+            // stack layers: a group that is not opened says "N more").
+            {tag: "Le Fil", path: "shell/notifications/Feed.qml", classes: ["notification", "notification"]},
+            {tag: "Le Fil's head", path: "shell/notifications/FeedHead.qml", classes: ["notification"]},
+            {tag: "Le Fil's list", path: "shell/notifications/NotificationList.qml", classes: ["notification", "notification"]},
+            {tag: "capture countdown", path: "shell/capture/CaptureCountdown.qml", classes: ["panel"]},
+            {tag: "capture thumbnail", path: "shell/capture/CaptureThumbnailCard.qml", classes: ["panel", "panel", "panel"]},
+            {tag: "capture toolbar", path: "shell/capture/CaptureToolbar.qml", classes: ["menu", "panel"]},
+            {tag: "Dock", path: "shell/dock/Dock.qml", classes: ["dock", "dock"]},
             {tag: "tooltip", path: "ui/Grassfield/Ui/Tooltip.qml", classes: ["menu"]},
-            {tag: "sheet", path: "ui/Grassfield/Ui/Sheet.qml", classes: ["menu"]},
-            {tag: "Preview's Info", path: "apps/preview/qml/Viewer.qml", classes: ["menu"]}
+            {tag: "menu", path: "ui/Grassfield/Ui/PopupMenu.qml", classes: ["menu"]},
+            {tag: "sheet", path: "ui/Grassfield/Ui/Sheet.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "sidebar", path: "ui/Grassfield/Ui/SidebarPanel.qml", classes: ["sidebar"]},
+            {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Viewer's play control", path: "apps/preview/qml/ImageView.qml", classes: ["panel"]},
+            {tag: "Viewer's code chip", path: "apps/preview/qml/CodeChip.qml", classes: ["panel"]},
+            {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "material preview", path: "apps/settings/qml/GlassPreview.qml", classes: ["panel"]},
+            // Lot 6 (R12, the security review): the sheets of the security process, their notices and the safe mode alert.
+            {tag: "authorization sheet", path: "shell/security/polkit/AuthDialog.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "authorization notice", path: "shell/security/polkit/AuthAgent.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "password sheet", path: "shell/security/secret/SecretSheet.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "password notice", path: "shell/security/secret/SecretAgent.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "safe mode alert", path: "shell/security/safemode/SafeModeCard.qml", classes: ["panel"], elevation: "alert"}
         ];
     }
 
@@ -96,12 +155,31 @@ TestCase {
         const text = source(data.path);
         const all = text.match(/\bMaterial \{/g) ?? [];
         const classes = [];
-        const re = /\bMaterial \{[^}]*?glassClass: "(\w+)"/g;
+        const re = /\bMaterial \{[^}]*?mistClass: "(\w+)"/g;
         let m;
         while ((m = re.exec(text)) !== null)
             classes.push(m[1]);
-        compare(classes.length, all.length, "every Material in " + data.path + " has a class");
+        compare(classes.length, all.length, "every Material in " + data.path + " has a Mist class");
         compare(classes, data.classes);
+        verify(text.indexOf("glassClass") < 0, data.path + " names no glass class");
+        if (data.elevation !== undefined)
+            verify(new RegExp("\\bMaterial \\{[^}]*?elevation: \"" + data.elevation + "\"").test(text), data.path + ": the " + data.elevation + " elevation");
+    }
+
+    // Lot 6 (R12): the security process draws Mist too. Its sheets, their notices and the safe mode alert are the panel class
+    // with an alert's elevation (above), the lock screen draws its own Mist (shell/security/lock/LockView.qml, held by
+    // tests/security/lock_palette.py and tst_lockmist.qml), and no file of shell/ names a glass class any more. The safe mode
+    // window leaves room for the alert's shadow, whatever its elevation.
+    function test_theSecurityModulesDrawMist() {
+        const card = source("shell/security/safemode/SafeModeCard.qml");
+        verify(card.indexOf("glassClass") < 0, "the safe mode alert's \"menu\" glass is gone");
+        verify(/readonly property int shadowMargin: material\.shadowMargin/.test(card));
+        verify(/readonly property int margin: card\.shadowMargin\n/.test(source("shell/security/safemode/SafeModeNotice.qml")));
+        for (const path of ["shell/security/lock/LockView.qml", "shell/security/PasswordField.qml"]) {
+            const text = source(path);
+            verify(!/\bMaterial \{/.test(text) && text.indexOf("glassClass") < 0, path);
+            verify(text.indexOf("materialHighlightOpacity") < 0, path + ": no specular rim's opacity");
+        }
     }
 
     function tailPath(item) {
@@ -120,7 +198,7 @@ TestCase {
         const stack = [item];
         while (stack.length > 0) {
             const it = stack.shift();
-            if (it.glassClass !== undefined && it.fillColor !== undefined)
+            if (it.mistClass !== undefined && it.fillColor !== undefined)
                 return it;
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);
@@ -128,19 +206,20 @@ TestCase {
         return null;
     }
 
-    function test_aTailFillsWithItsBodysGlass() {
+    function test_aTailFillsWithItsBodysMist() {
         const path = tailPath(tip);
         const body = materialOf(tip);
         verify(path !== null && body !== null);
-        compare(body.glassClass, "menu");
+        compare(body.mistClass, "menu");
         verify(Qt.colorEqual(path.fillColor, body.fillColor), "at rest");
+        const rest = body.tintAlpha;
         Appearance.increaseContrast = true;
-        verify(body.tintAlpha >= Tokens.glassContrastFrost);
-        verify(Qt.colorEqual(path.fillColor, body.fillColor), "frosted by Increase Contrast with its body");
+        fuzzyCompare(body.tintAlpha, Math.min(Tokens.mistLevelOpaque, rest + Tokens.mistContrastBoost), 1e-9);
+        verify(Qt.colorEqual(path.fillColor, body.fillColor), "raised by Increase Contrast with its body");
         Appearance.increaseContrast = false;
         Appearance.reduceTransparency = true;
-        compare(body.tintAlpha, 1);
-        verify(Qt.colorEqual(path.fillColor, body.fillColor), "opaque under Reduce Transparency with its body");
+        compare(body.tintAlpha, Tokens.mistLevelOpaque);
+        verify(Qt.colorEqual(path.fillColor, body.fillColor), "Opaque under Reduce Transparency with its body");
     }
 
     Component {
@@ -150,71 +229,112 @@ TestCase {
         }
     }
 
-    function test_aMenuShowsItsGlassToItsTail() {
+    // A menu is the menu class with a menu's elevation (docs/design-system.md sections 7 and 12.6), and shows its Mist to its tail.
+    function test_aMenuShowsItsMistToItsTail() {
         const menu = createTemporaryObject(menuComponent, tc);
         verify(menu !== null);
         const body = materialOf(menu);
+        compare(body.mistClass, "menu");
+        compare(body.elevation, "menu");
+        compare(body.shadowMargin, Tokens.shadowMenuBlur + Tokens.shadowMenuOffsetY);
+        compare(body.radius, Tokens.radiusMenu);
         verify(Qt.colorEqual(menu.glassFill, body.fillColor));
         Appearance.increaseContrast = true;
         verify(Qt.colorEqual(menu.glassFill, body.fillColor));
-        compare(Qt.color(menu.glassFill).a >= Tokens.glassContrastFrost - 0.005, true);
+        verify(Qt.color(menu.glassFill).a >= Tokens.mistClassMenuLight - 0.005);
     }
 
     function test_aCloseCapsuleFollowsTheSettings() {
         const a = Tokens.notificationCloseTintOpacity;
-        compare(Appearance.fixedGlassAlpha(a), a);
+        compare(Appearance.fixedMistAlpha(a), a);
         Appearance.increaseContrast = true;
-        compare(Appearance.fixedGlassAlpha(a), Math.max(a, Tokens.glassContrastFrost));
-        compare(Appearance.fixedGlassAlpha(0.5), Tokens.glassContrastFrost, "a clearer piece is frosted");
+        fuzzyCompare(Appearance.fixedMistAlpha(a), Math.min(Tokens.mistLevelOpaque, a + Tokens.mistContrastBoost), 1e-9);
         Appearance.increaseContrast = false;
         Appearance.reduceTransparency = true;
-        compare(Appearance.fixedGlassAlpha(a), 1, "opaque under Reduce Transparency");
+        compare(Appearance.fixedMistAlpha(a), Tokens.mistLevelOpaque, "Opaque under Reduce Transparency");
         Appearance.reduceTransparency = false;
         Appearance.transparency = 0;
-        compare(Appearance.fixedGlassAlpha(a), 1, "opaque with the slider at opaque");
-        for (const path of ["shell/notifications/Banner.qml", "shell/notifications/NotificationCenter.qml", "shell/notifications/NotificationList.qml"]) {
+        compare(Appearance.fixedMistAlpha(a), Tokens.mistLevelOpaque, "Opaque with the slider at opaque");
+        for (const path of ["shell/notifications/Banner.qml", "shell/notifications/Feed.qml", "shell/notifications/NotificationList.qml"]) {
             const text = source(path);
-            verify(text.indexOf("Tokens.notificationCloseTintOpacity)") < 0 || text.indexOf("fixedGlassAlpha(Tokens.notificationCloseTintOpacity)") >= 0, path);
+            verify(text.indexOf("Tokens.notificationCloseTintOpacity)") < 0 || text.indexOf("fixedMistAlpha(Tokens.notificationCloseTintOpacity)") >= 0, path);
             compare(text.split("Appearance.withAlpha(Appearance.colors.materialTint, Tokens.notificationCloseTintOpacity)").length, 1, path + ": no fixed tint left");
         }
     }
 
-    // The inner rim at the start and the end of a straight edge (one device pixel inside the shape at 1x).
-    function test_theRimIsStrongerTowardTheTopLeft() {
+    // A Material that names no class draws the panel class's Mist: the dew rim along the top, one device pixel, as strong at the
+    // left of the edge as at its right and round the top-left corner as round the top-right one; no rim down the sides. The
+    // former glass's specular rim, stronger toward the top left, is gone (R-4.4.1: no specular reflection).
+    function test_theRimIsEvenAlongTheTop() {
+        compare(plain.mistClass, "panel");
         Appearance.reduceTransparency = true; // an opaque tint: the rim is read against a flat colour
         Appearance.dark = true;
         wait(50);
         const img = grabImage(scene);
         const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-        const at = (x, y) => lum(img.pixel(glass.x + x, glass.y + y));
-        const r = glass.radius;
-        const top0 = at(r + 2, 1), top1 = at(glass.width - r - 2, 1);
-        const left0 = at(1, r + 2), left1 = at(1, glass.height - r - 2);
-        const bottom = at(glass.width / 2, glass.height - 2), right = at(glass.width - 2, glass.height / 2);
-        verify(top0 > top1, "the top edge fades from the left: " + top0 + " " + top1);
-        verify(left0 > left1, "the left edge fades from the top: " + left0 + " " + left1);
-        verify(Math.abs(top1 - bottom) < 0.02 && Math.abs(left1 - right) < 0.02, "its far ends are the half rim of the bottom and right");
-        // Round the corners: the brightest pixel where the rim crosses the diagonal, top left against bottom right.
-        const d = Math.round(r - (r - 1.5) / Math.SQRT2);
-        let tl = 0, br = 0;
+        const at = (x, y) => lum(img.pixel(plain.x + x, plain.y + y));
+        const r = plain.radius;
+        const w = plain.width, h = plain.height;
+        const top0 = at(r + 2, 0), top1 = at(w - r - 2, 0);
+        const inside = at(w / 2, h / 2);
+        verify(top0 > inside + 0.02, "the dew rim along the top: " + top0 + " over " + inside);
+        verify(Math.abs(top0 - top1) < 0.02, "even from left to right: " + top0 + " " + top1);
+        verify(Math.abs(at(r + 2, 1) - at(w - r - 2, 1)) < 0.02, "no rim fading from the left inside the edge either");
+        const left0 = at(1, r + 2), left1 = at(1, h - r - 2), right = at(w - 2, h / 2), bottom = at(w / 2, h - 2);
+        verify(Math.abs(left0 - left1) < 0.02 && Math.abs(left0 - right) < 0.02, "no rim down the sides: " + [left0, left1, right].join(" "));
+        verify(Math.abs(bottom - inside) < 0.02, "none along the bottom: " + bottom);
+        // Round the top corners: the brightest pixel where the rim crosses the diagonal, top left against top right.
+        const d = Math.round(r - (r - 0.5) / Math.SQRT2);
+        let tl = 0, tr = 0;
         for (let i = -1; i <= 1; i++) {
             for (let j = -1; j <= 1; j++) {
                 tl = Math.max(tl, at(d + i, d + j));
-                br = Math.max(br, at(glass.width - 1 - d + i, glass.height - 1 - d + j));
+                tr = Math.max(tr, at(w - 1 - d + i, d + j));
             }
         }
-        verify(tl > br, "the top-left corner stronger than the bottom-right one: " + tl + " " + br);
+        verify(Math.abs(tl - tr) < 0.02, "the top-left corner no stronger than the top-right one: " + tl + " " + tr);
     }
 
-    function test_increaseContrastRaisesTheDarkEdge() {
+    function edgeOf(m) {
+        for (let i = 0; i < m.children.length; i++) {
+            if (m.children[i].objectName === "materialEdge")
+                return m.children[i];
+        }
+        return null;
+    }
+
+    // A Material that names no class draws Mist's matt edge: white at mist.edgeOpacityDark in the dark appearance, Forêt at
+    // mist.edgeOpacityLight in the light one, doubled by Increase Contrast. The former glass's dark edge (material.edgeOpacityDark,
+    // material.borderOpacity) is gone.
+    function test_increaseContrastDoublesTheMattEdge() {
+        plain.borderEnabled = true;
+        const edge = edgeOf(plain);
+        verify(edge !== null && edge.visible);
         Appearance.dark = true;
-        compare(glass.borderOpacity, Tokens.materialEdgeOpacityDark);
-        const rest = glass.borderOpacity;
+        const c = Qt.color(edge.border.color);
+        fuzzyCompare(c.a, Tokens.mistEdgeOpacityDark, 0.005);
+        verify(c.hslLightness > 0.9, "a light edge in the dark appearance, not the glass's near black: " + c);
         Appearance.increaseContrast = true;
-        compare(Tokens.materialEdgeOpacityDark, 0.96);
-        verify(glass.borderOpacity > rest, "raised: " + rest + " to " + glass.borderOpacity);
+        fuzzyCompare(Qt.color(edge.border.color).a, 2 * Tokens.mistEdgeOpacityDark, 0.005);
         Appearance.dark = false;
-        compare(glass.borderOpacity, Tokens.materialBorderOpacity);
-        compare(Tokens.materialBorderOpacity, 0.5);
+        fuzzyCompare(Qt.color(edge.border.color).a, 2 * Tokens.mistEdgeOpacityLight, 0.005);
+        Appearance.increaseContrast = false;
+        const light = Qt.color(edge.border.color);
+        fuzzyCompare(light.a, Tokens.mistEdgeOpacityLight, 0.005);
+        verify(Qt.colorEqual(Qt.rgba(light.r, light.g, light.b, 1), Tokens.colorBrand.forest), "Forêt in the light appearance: " + light);
+    }
+
+    // The glass is retired (ADR-0068 lot 6; docs/design-system.md section 15): its tokens, its helpers in Appearance and Material's
+    // glass class (GlassTint's in tst_glasstint.qml). material.borderOpacity stays: the controls read it. (Read by name: the
+    // members are gone, so the linter cannot look them up.)
+    function test_theGlassIsRetired() {
+        for (const name of ["glassMenu", "glassContrastFrost", "materialHighlightOpacity", "materialHighlightOpacityLight", "materialEdgeOpacityDark"])
+            verify(Tokens[name] === undefined, "Tokens." + name + " is retired");
+        verify(Tokens["materialBorderOpacity"] !== undefined, "material.borderOpacity stays");
+        for (const name of ["glassAlpha", "frosted"])
+            verify(Appearance[name] === undefined, "Appearance." + name + " is retired");
+        const gone = "glassClass";
+        verify(plain[gone] === undefined, "Material.glassClass is retired");
+        verify(plain.mist, "every Material is Mist");
     }
 }

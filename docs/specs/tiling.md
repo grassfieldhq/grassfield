@@ -292,9 +292,11 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   larger than its own output's work area keeps its size when it changes Desktop on that output, as on macOS.
 
 ### Popover and Window menu (step 3, waits for the merge of PRs #8-#10)
-- **TL22** Hover: the pointer resting on the zoom light for `tiling.hoverDelay` (about a second on macOS; measured in
-  nested) makes the plugin post `tile-hover` (enter) with the window and the light's rectangle; leaving the light posts
-  leave. The shell opens the popover (popup kind `tiling` of `qs.overlay`) below the light, without a tail (owner's
+- **TL22** Hover: the pointer resting on the capsule's zoom button for `window.capsuleMenuDelayMs` (450 ms; cahier des
+  charges R-4.1.3, ADR-0068 lot 2: the layout menu; it was `tiling.hoverDelay` with the lights), or a press held there as
+  long (the long press: `CHoverDwell::hold`, whose release then zooms nothing, `openedByHold`), makes the plugin post
+  `tile-hover` (enter) with the window and the button's rectangle; leaving the button posts leave. A press released sooner
+  is a click: it zooms, and the button waits until the pointer has left it. The shell opens the popover (popup kind `tiling` of `qs.overlay`) below the light, without a tail (owner's
   captures gs-068-161, gs-069-175), shifted sideways or placed above when the output has no room. It closes on Esc, a
   click outside, an action, the window closing or losing its tile eligibility, a capabilities change without the
   feature, and when the pointer has been outside both the light and the popover for `tiling.hoverDelay`.
@@ -325,12 +327,16 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   halves, Right & Left and Right & Quarters. In full screen: Exit Full Screen only. Glyphs not available for the window
   (TL9) are greyed.
   Step 3 as built: AppMenuModel `tilingPopover` (shared with the Window menu's rows, glyphs and texts) and
-  overlay/TilingPopover (glass `menu`, `tiling.popoverWidth` wide, glyphs `tiling.glyph*` on a `tiling.glyphPitch` pitch,
+  overlay/TilingPopover (Mist of the menu class since ADR-0068 lot 4, `tiling.popoverWidth` wide, glyphs `tiling.glyph*` on a `tiling.glyphPitch` pitch,
   the TileGlyph component of Grassfield.Ui). Layouts waits for step 4 (D16); the Full Screen row enters full screen until
   step 6 turns it into Full Screen › (D17; step 6a as built: TL33); the arrangements are greyed without `tiling-arrange`. Move to <display> rows
   name the output as Settings > Displays does (Built-in Display, its model, else its connector) and call `move_to` (D18,
   D22).
-- **TL24** Client chrome (M25): on windows tagged `grassfield-client-chrome` whose app is a Grassfield app, the plugin
+  Lot 2 (cahier des charges R-4.1.4): after Full Screen, a "Floating" row (the window leaves its tile for the size it had
+  before: the `previous` place) and a "Send to Desktop" row whose submenu lists the display's desktops by position ("Desktop
+  N"; the window's own checked and greyed) and "New Desktop" (`moveToplevelToSpace`).
+- **TL24** Client chrome (M25; the capsule's zoom button since lot 2: `core/TitlebarLayout` appZoomButton, on the side
+  `config controlsSide` says): on windows tagged `grassfield-client-chrome` whose app is a Grassfield app, the plugin
   hit-tests the zoom light at its token position (ADR-0015 `WindowControls`) to post the same hover; spike first in step 3
   (full-screen and zoomed windows, right-to-left layouts). Third-party client chrome gets no popover.
   Step 3 as built (D23): an `org.grassfield.*` window with the client-chrome tag, not in full screen: its xdg-toplevel tag
@@ -395,7 +401,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   ends it. The shell (platform/TilingLink) fetches the reply after the `placed` notice of an arrangement it asked itself
   (`Compositor.suggestionAsked`: a zone of the Layouts section, Window > Move & Resize > Arrange and its keys, a pick) and
   shows the suggestion when it belongs to that notice and fills that window's layout; services/TilingSuggest opens popup kind
-  `tilingSuggest` (overlay/TilingSuggestions) centred in the first empty zone: menu glass, the windows as live thumbnails
+  `tilingSuggest` (overlay/TilingSuggestions) centred in the first empty zone: Mist of the panel class with a popover's shadow (ADR-0068 lot 4), the windows as live thumbnails
   (ScreencopyView) with the app's icon and the window's title, as large as the zone allows (`WindowTiling.suggestionGrid`,
   at most `tiling.suggestTileWidth`), the arrows (`WindowTiling.gridStep`), Return or a click to pick, Esc, any other key
   (a modifier alone aside) or a click outside to end. A pick is `arrange` with `zone` and `with`: the window joins the asker's group (a new group when it had none); a
@@ -491,8 +497,8 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 - **TL32** Desktop & Dock > Windows, in this order: "Drag windows to left or right edge of screen to tile"
   (`windows.tilingEdges`, on), "Drag windows to menu bar to fill screen" (`windows.tilingMenuBar`, on), "Hold Alt key
   while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Tiled windows have margins" (`windows.tilingMargins`,
-  on), then the switches of the features taken with the T3 names: "Show layouts when hovering over the green button"
-  (`windows.tilingLayouts`, on), "Suggest windows to fill the rest of a layout" (`windows.tilingSuggestions`, on), "Bring
+  on), then the switches of the features taken with the T3 names: "Show layouts when hovering over the zoom button" (the
+  capsule's zoom; "the green button" before lot 6) (`windows.tilingLayouts`, on), "Suggest windows to fill the rest of a layout" (`windows.tilingSuggestions`, on), "Bring
   tile groups forward together" (`windows.tilingGroups`, on). "Window title bar double-click action" gains Fill (the default
   since ADR-0036 D78, TL35)
   (`windows.titlebarDoubleClick` = `fill`). Each key is pushed with `config(...)` once the plugin advertises its feature;
@@ -672,16 +678,17 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   titles in the menu header style, `tiling.hoverDelay` (estimate 1000 ms), `tiling.previewDelay` (estimate, U),
   `tiling.margin` 8, `tiling.edge` 4, `tiling.cornerBand` 96, `tiling.centerMaxFraction` 0.9, `tiling.handleLength`
   (estimate, U), `tiling.layouts` (TL5).
-- Popover: the glass of the "Menus, Search" class (it carries text: the A2 floor applies), rims per ADR-0024, no tail
-  (owner's captures), shadow of menus. Glyphs: the outline and the window's own area in the label colour, the other
-  windows' areas in the secondary label colour; hover and keyboard focus: the accent fill with white glyphs (ADR-0024
-  "white on the accent"); disabled: the tertiary label colour.
+- Popover: the layout menu is Mist of the menu class (ADR-0068 lot 4; docs/design-system.md sections 4.3, 12.3 and 12.6: it
+  carries text, the A2 floor applies), its dew rim and matt edge, no tail, the menus' shadow (section 7). Glyphs: the outline
+  and the window's own area in the label colour, the other windows' areas in the secondary label colour; hover and keyboard
+  focus: the menus' highlight, the accent with the glyphs and labels in `accentText` (section 12.6); disabled: the tertiary
+  label colour.
 - Light and dark appearances: popover, glyphs, suggestions overlay, handle and preview follow `Appearance.dark`; the
   preview keeps its tokens `titlebar.previewTint*` / `previewRim*` (FR48, FR53).
 - Preview: the frosted pane of owner decision D-8 (not macOS's outline), corners at the window radius, inset by the
   margins.
 - Suggestions overlay: the work area dimmed outside the empty zone, thumbnails fitted in the zone with the window's
-  title below, accent focus ring; glass of the "Overview band" class.
+  title below, accent focus ring; Mist of the panel class with a popover's shadow (ADR-0068 lot 4).
 - Reduce Transparency: opaque surfaces of the same class. Reduce Motion: window moves are instant (Hyprland `windowsMove`
   off, already pushed by the shell), overlays crossfade within `motion.reducedMax`.
 

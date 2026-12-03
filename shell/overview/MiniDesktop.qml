@@ -24,7 +24,7 @@ Item {
     property bool capture: true
     // Live capture of the frames; otherwise one frame per window.
     property bool live: false
-    // The desktop's wallpaper under the windows (macOS draws each Desktop over its wallpaper; UI audit 2026-11-05 U29): what the
+    // The desktop's wallpaper under the windows (a miniature of the desktop as it looks; UI audit 2026-11-05 U29): what the
     // desktop shows on this output (WallpaperState.lockBackdrop: {kind: "picture"|"color"|"art", file, color, artwork,
     // variant}), or null for the plain plate. A picture is the helper's prepared still decoded once at the thumbnail's size and
     // shared by every Desktop of the output (one cache entry); the whole wallpaper is a static layer, masked to `radius`.

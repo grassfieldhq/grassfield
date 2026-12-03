@@ -1,14 +1,19 @@
 import QtQuick
 import "WindowActions.js" as Actions
 
-// The toolbar row of a Grassfield app window (ADR-0015): the window lights, the window title and the app's toolbar items
-// in one bar, as in a macOS toolbar window. The app declares the style and places its items; it never draws or wires the
-// lights. Place it at the top of the window; it takes the width of its parent.
+// The toolbar row of a Grassfield app window (ADR-0015): the window controls (the capsule, cahier des charges R-4.1), the
+// window title and the app's toolbar items in one bar. The app declares the style and places its items; it never draws or wires
+// the controls. Place it at the top of the window; it takes the width of its parent.
 //
-// style "unified": a 52-pt row, the lights' first centre at 26 / 26, the title left-aligned and bold after the
-//   leading items. A window whose sidebar holds the lights puts one toolbar over the sidebar (showControls, no title,
-//   no items) and one over the content (showControls false).
-// style "titlebar": a 32-pt row with the lights and a centred title (Get Info, Customize Folder).
+// style "unified": a 52 px row, the capsule centred in it, the title left-aligned and bold after the leading items.
+// style "titlebar": a 32 px row with the capsule and a centred title (Show Card, Customize Folder).
+// The capsule sits on the side `Appearance.controlsSide` says (left by default, right as a setting: R-4.1.5). A window with a
+// sidebar puts one toolbar over the sidebar (`edges: "left"`, no title, no items) and one over the content (`edges: "right"`):
+// the capsule is in the one that touches its side of the window.
+//
+// The active window wears the horizon line (R-4.1.8; docs/design-system.md, the horizon line): `window.activeLineHeight` of
+// `colors.accentLine` along the top edge, clipped by the window's corners, while the window is key; none otherwise. It never
+// animates.
 //
 // Items: `leading` (after the lights and before the title), `trailing` (right-aligned) and, for a layout of its own, the
 // default property (a layer over the whole toolbar). Empty
@@ -24,8 +29,14 @@ Item {
     property string style: "unified"
     property string title: ""
     property bool showTitle: true
-    // Draw the three lights here (false where another toolbar over the sidebar holds them).
+    // This toolbar may hold the capsule (false for a toolbar that never does: an inner panel, Glance).
     property bool showControls: true
+    // Which edges of the window this toolbar touches: "both" (the default), "left" (over a sidebar) or "right" (beside one). It
+    // holds the capsule when it touches the capsule's side.
+    property string edges: "both"
+    // Draw the horizon line along this toolbar's top edge while the window is key (a toolbar that is not at the window's top
+    // edge sets it false).
+    property bool horizonLine: true
     // windows.titlebarDoubleClick of grassfield.json: "fill" (the settings default) or "zoom" (both the zoom request),
     // "minimize" or "none"; the apps start from "zoom" until they read the file.
     property string doubleClickAction: "zoom"
@@ -39,11 +50,17 @@ Item {
 
     readonly property bool titlebarStyle: root.style === "titlebar"
     readonly property alias controls: lights
-    // Left edge of the leading items: after the lights, or the item inset where the lights are elsewhere.
-    readonly property real contentStart: root.showControls ? Math.max(lights.contentStart, Tokens.windowItemsInset) : Tokens.windowItemsInset
+    readonly property string controlsSide: Appearance.controlsSide
+    // The capsule is drawn here: this toolbar may hold it and touches its side of the window.
+    readonly property bool holdsControls: root.showControls && (root.edges === "both" || root.edges === root.controlsSide)
+    // Left edge of the leading items: after the capsule when it is on the left here, else the item inset.
+    readonly property real contentStart: root.holdsControls && root.controlsSide === "left" ? Math.max(lights.reserve, Tokens.windowItemsInset) : Tokens.windowItemsInset
+    // The room kept free at the right end for the capsule when it is on the right here, else the item inset: the trailing items
+    // end there (a host that places items of its own keeps them left of `root.width - contentEnd`).
+    readonly property real contentEnd: root.holdsControls && root.controlsSide === "right" ? Math.max(lights.reserve, Tokens.windowItemsInset) : Tokens.windowItemsInset
     // Where the title may start and end (the host reads them to place extra content).
     readonly property real titleStart: leadingRow.x + (leadingRow.children.length > 0 ? leadingRow.width + Tokens.windowItemsGap : 0)
-    readonly property real titleEnd: trailingRow.children.length > 0 ? trailingRow.x - Tokens.windowItemsGap : root.width - Tokens.windowItemsInset
+    readonly property real titleEnd: trailingRow.children.length > 0 ? trailingRow.x - Tokens.windowItemsGap : root.width - root.contentEnd
 
     // What a double-click on empty space did last (tests read it; "" before any).
     property string lastDoubleClick: ""
@@ -53,13 +70,13 @@ Item {
     Accessible.role: Accessible.ToolBar
     Accessible.name: root.accessibleName
 
-    // A point of the drag area (its coordinates) is on the lights: a press that starts there belongs to the lights, so a
-    // drag from a light never moves the window and a double-click on them is not the toolbar's (macOS; client_chrome.sh 7).
-    function onLights(x: real, y: real): bool {
-        if (!root.showControls || !lights.visible)
+    // A point of the drag area (its coordinates) is on the capsule: a press that starts there belongs to the controls, so a
+    // drag from a button never moves the window and a double-click on them is not the toolbar's (client_chrome.sh 7).
+    function onControls(x: real, y: real): bool {
+        if (!root.holdsControls || !lights.visible)
             return false;
         const p = lights.mapFromItem(dragArea, x, y);
-        return lights.overLights(p.x, p.y);
+        return lights.overControls(p.x, p.y);
     }
 
     // The double-click, also callable by a host (a keyboard route to the same action).
@@ -77,14 +94,14 @@ Item {
             id: dragHandler
             target: null
             acceptedButtons: Qt.LeftButton
-            // Never from a control: a press on a button, a field or a light is that item's (it holds the grab), and a drag
+            // Never from a control: a press on a button, a field or the capsule is that item's (it holds the grab), and a drag
             // that starts there must not take it over and move the window (macOS: a toolbar button tracks the pointer, its
             // click is not lost to a move). Qt's default lets a drag handler take over from items; only empty space moves.
             grabPermissions: PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
             // The threshold is Qt's own drag distance; the compositor then follows the pointer (ADR-0015, step 3). A drag
-            // that started on a light is the light's (its press, then its release elsewhere: nothing).
+            // that started on the capsule is the capsule's (its press, then its release elsewhere: nothing).
             onActiveChanged: {
-                if (active && root.window && !root.onLights(dragHandler.centroid.pressPosition.x, dragHandler.centroid.pressPosition.y))
+                if (active && root.window && !root.onControls(dragHandler.centroid.pressPosition.x, dragHandler.centroid.pressPosition.y))
                     root.window.startSystemMove();
             }
         }
@@ -92,7 +109,7 @@ Item {
         TapHandler {
             acceptedButtons: Qt.LeftButton
             onDoubleTapped: eventPoint => {
-                if (!root.onLights(eventPoint.position.x, eventPoint.position.y))
+                if (!root.onControls(eventPoint.position.x, eventPoint.position.y))
                     root.doubleClicked();
             }
         }
@@ -100,10 +117,23 @@ Item {
 
     WindowControls {
         id: lights
-        visible: root.showControls && !lights.fullScreen
+        x: root.controlsSide === "right" ? root.width - lights.implicitWidth : 0
+        visible: root.holdsControls && !lights.fullScreen
         window: root.window
         style: root.style
+        side: root.controlsSide
         canMinimize: root.canMinimize
+    }
+
+    // The horizon line of the key window (R-4.1.8): along the top edge, clipped by the window's corners (the compositor rounds
+    // the window), in the accent's line colour; none while the window is not key, and never animated.
+    Rectangle {
+        id: horizon
+        objectName: "horizonLine"
+        width: root.width
+        height: Tokens.windowActiveLineHeight
+        color: Appearance.colors.accentLine
+        visible: root.horizonLine && !lights.fullScreen && Appearance.looksKey(root.Window.window, root.Window.active)
     }
 
     Item {
@@ -139,7 +169,7 @@ Item {
     Row {
         id: trailingRow
         anchors.right: parent.right
-        anchors.rightMargin: Tokens.windowItemsInset
+        anchors.rightMargin: root.contentEnd
         anchors.verticalCenter: parent.verticalCenter
         spacing: Tokens.windowItemsGap
     }

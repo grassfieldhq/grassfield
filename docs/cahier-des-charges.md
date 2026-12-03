@@ -1,0 +1,587 @@
+# Cahier des charges – Grassfield Desktop
+
+**Direction produit et design : « Inspiré de macOS, résolument Grassfield »**
+
+| | |
+|---|---|
+| **Version** | **2.0 — version finale** |
+| **Date** | 1er décembre 2026 |
+| **Auteur** | Propriétaire de Grassfield |
+| **Statut** | Document directeur du chantier. Toutes les questions de direction sont tranchées (§ 13). |
+| **Emplacement** | `docs/cahier-des-charges.md` |
+| **Décision associée** | ADR-0068 (changement de direction) |
+| **Documents compagnons** | `docs/design-system.md` (valeurs et composants, en anglais) · `ui/tokens/design-tokens.json` (les 184 jetons nouveaux ou modifiés) · `CLAUDE.md` (règles de travail, en anglais) |
+| **Remplace** | la direction « parité macOS 27 » : ADR-0003 (D5 et méthode de mesure), ADR-0024 sauf ses arrondis, la règle du propriétaire du 28 octobre 2026 (ADR-0040) ; et la v1.1 de ce cahier |
+
+### Changements depuis la v1.1
+
+- **Décisions du 1er décembre 2026 (§ 13, Q-12 à Q-18)** :
+  - les icônes d'app gardent la tuile en carré arrondi ;
+  - la Vue d'ensemble garde sa disposition ;
+  - le lexique Grassfield est adopté ;
+  - le contrôle parental vient après la 1.0 ;
+  - la palette v2 est retenue ;
+  - la fenêtre active porte une ligne d'horizon ;
+  - les fichiers de règles et de design sont en anglais.
+- **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
+- **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
+- **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
+- **Corrections** : la v1.1 nommait « Vert Grassfield » `#26763F` alors que le dépôt utilisait `#195E3F` ; les deux sont remplacés par `#27723F` (Q-16). La spec de mouvement du 1er décembre gardait le rebond de lancement : il est retiré, comme le veut R-4.2.2.
+
+---
+
+## 0. Comment utiliser ce document
+
+- **R-0.1** Ce document et l'ADR-0068 priment sur toute ADR antérieure qui vise la ressemblance avec macOS. Les autres ADR restent valides : sécurité, stabilité, architecture, empaquetage, coexistence avec Omarchy, i18n, accessibilité, performance.
+- **R-0.2** Règle de délégation des agents et de l'intégrateur. L'ancienne règle « le plus proche de macOS 27 » est **abolie**. La nouvelle : *le plus proche de ce cahier des charges ; s'il ne dit rien, l'option la plus Grassfield qui garde l'habitude macOS*. Elle est écrite dans `CLAUDE.md`.
+- **R-0.3** Toute pull request qui touche l'apparence cite les règles concernées (par exemple « R-4.2, R-5.4 ») et joint ses captures `just shot`, en clair et en sombre, à l'échelle 1 et 1,25.
+- **R-0.4** Pour toute décision de design, on pose la question : « Est-ce familier dans l'habitude et différent dans la forme ? » Si la réponse est non, la proposition est refusée.
+- **R-0.5** **Ordre des documents** :
+  1. ce cahier ;
+  2. l'ADR-0068 ;
+  3. `docs/design-system.md` et `ui/tokens/tokens.json` ;
+  4. les specs et les autres ADR ;
+  5. les maquettes et le film, qui illustrent.
+
+  En cas de désaccord, le document le plus bas est corrigé dans la même pull request.
+- **R-0.6** **Langue** :
+  - ce cahier reste en français ;
+  - le code, les commentaires, les specs, les ADR, les messages de commit, `docs/design-system.md` et `CLAUDE.md` sont en anglais (décision Q-18) ;
+  - les textes de l'interface sont écrits en anglais et traduits en français.
+
+---
+
+## 1. Identité : qui est Grassfield
+
+Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son nom.
+
+**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Deux reliefs » (choisi le 31 octobre 2026) en est déjà la traduction.
+
+**Caractère** (repris du kit de marque) : **calme, clair, accueillant, précis**. La voix est faite de phrases courtes et de bénéfices concrets, en français comme en anglais.
+
+**Éléments de marque** (palette v2, décision Q-16) :
+
+| Élément | Valeur |
+|---|---|
+| Symbole | « Deux reliefs », `branding/icons/symbolic/grassfield-logo*.svg` (validation juridique en cours) |
+| Couleurs principales | Vert Grassfield `#27723F`, Vert lumière `#52AE71`, Encre `#0C1A15`, Forêt `#173C2B`, Surface claire `#F4F7F2`, Terre `#9B4A35` |
+| Couleurs d'appoint | Or `#E7C87A`, Ocre `#836431`, Sauge `#6E967C`, Lichen `#A9BDB1`, Ardoise `#3E5A73`, Lac `#2F5878` |
+| Brume | teinte claire `#E8F1E6`, teinte sombre `#17221C` |
+| Typographie | Inter (texte), Fraunces (titres) |
+| Sons | palette originale : meadow, dewdrop, reed, lantern, ember, thistle (`branding/sounds/grassfield/`) |
+| Icônes | jeu de glyphes Grassfield (`branding/icons/`), aucun asset Apple |
+
+**Positionnement.** « La finition et la cohérence d'un Mac ; la puissance, la liberté et la modularité d'Arch et d'Omarchy ; un paysage qui lui est propre. »
+
+**Règle d'or : familier dans les habitudes, différent dans la forme.**
+
+- *Habitudes conservées* : barre de menus globale, Dock flottant centré en bas, contrôles de fenêtre en haut à gauche, recherche au clavier, raccourcis avec la touche Super (équivalent de ⌘), fenêtres flottantes par défaut, glisser-déposer, aperçu rapide d'un fichier avec la barre d'espace.
+- *Formes propres à Grassfield* : contrôles de fenêtre, Dock, matériau, couleurs, typographie de titre, animations, sons, vocabulaire.
+
+**Trois signatures**, visibles sur toute capture :
+- la **Brume** ;
+- la **ligne d'horizon**, sous les icônes du Dock et en haut de la fenêtre active ;
+- **Fraunces** pour les titres.
+
+---
+
+## 2. Objectifs principaux
+
+1. Une sensation de **qualité premium** dès les premières secondes.
+2. Rester **familier** pour qui vient de macOS, par les habitudes et non par l'apparence.
+3. Une **identité visuelle et comportementale distinctive**, qui réduit le risque de trade dress et renforce la marque.
+4. Tirer parti de Hyprland, Quickshell et Qt Quick : tiling discret, performance, modularité.
+5. Rester **ouvert, modulaire et non dogmatique**.
+6. **Sortir la 1.0 publique avec la nouvelle direction appliquée** et le test D1 réussi (§ 11).
+
+---
+
+## 3. Principes directeurs
+
+| N° | Principe | Conséquence concrète |
+|---|---|---|
+| P-1 | **Cohérence avant tout** | Un seul design system (`Grassfield.Ui`, `docs/design-system.md`), des tokens stricts, aucun style ponctuel. |
+| P-2 | **Inspiration ≠ copie** | On reprend une habitude, jamais une forme. Interdits : traffic lights, proportions mesurées sur macOS (sauf les arrondis, R-4.5.1), noms Apple. |
+| P-3 | **Différence visible** | Quelqu'un doit pouvoir dire « ce n'est pas un Mac » en moins de 3 secondes (test D1). |
+| P-4 | **Puissance discrète** | Tiling, bureaux nommés et densités sont accessibles sans charger l'interface. |
+| P-5 | **L'utilisateur reste maître** | Préférences profondes, densités, Réduire les animations, niveau de Brume, forme du Dock, côté des contrôles. |
+| P-6 | **Matériaux vivants** | La Brume a une présence (grain, teinte, liseré), ce n'est pas un simple flou. |
+| P-7 | **Rien ne saute** | Tout apparaît une seule fois, à sa place (principe d'ADR-0040, conservé). |
+
+---
+
+## 4. Différenciation obligatoire (non négociable)
+
+Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs sont dans `docs/design-system.md` (section indiquée entre crochets).
+
+### 4.1 Contrôles de fenêtre [design § 12.3]
+
+*Aujourd'hui* : trois pastilles de 14 pt espacées de 23 pt, en haut à gauche, rouge, jaune et vert (`#E83A52`, `#E6C619`, `#2DC47A`). Fichiers : `ui/Grassfield/Ui/WindowControls.qml`, `compositor/src/Titlebar.cpp`, tokens `window.light*`.
+
+- **R-4.1.1** Pas de trio de pastilles rondes colorées, quels que soient la place et les couleurs.
+- **R-4.1.2** Au repos, les contrôles sont **monochromes**. La couleur n'apparaît que pour l'état : survol, appui, fenêtre active ou inactive. Elle vient des tokens Grassfield.
+- **R-4.1.3** Les contrôles forment **un seul groupe : la capsule**. C'est une capsule monochrome de 26 px, qui contient trois symboles visibles au repos : fermer (×), réduire (−) et agrandir (carré).
+  - Fenêtre inactive : la capsule n'est plus qu'un contour, symboles estompés.
+  - Survol : la capsule prend la teinte d'accent. Le bouton fermer passe en Terre `#9B4A35`, avec un symbole blanc (6,1:1).
+  - Le survol (450 ms) ou un appui long sur « agrandir » ouvre le menu de disposition (R-4.1.4).
+- **R-4.1.4** Le groupe propose les actions de tiling : moitiés, quarts, plein écran, flottant, envoyer vers un bureau. Le tiling devient ainsi découvrable (§ 7).
+- **R-4.1.5** Côté de la barre de titre : **à gauche par défaut**, pour garder l'habitude Mac. Le côté droit est un réglage. La différence avec macOS repose sur la forme du groupe : elle doit se voir au premier coup d'œil.
+- **R-4.1.6** Mêmes visuels et mêmes comportements dans les apps Grassfield et dans la barre de titre du plugin. Les équivalents clavier sont conservés : Super+W, Super+M, Super+Alt+F.
+- **R-4.1.7** Les contrôles se distinguent sans la couleur, par la forme ou le symbole, et ont un nom accessible.
+- **R-4.1.8** **La fenêtre active porte une ligne d'horizon** (décision Q-17) [design § 12.2] :
+  - fenêtre active : une ligne de 2 px en accent en haut de la fenêtre, découpée par l'arrondi, avec l'ombre de fenêtre active et la sélection en accent ;
+  - fenêtre inactive : pas de ligne, une ombre réduite, une sélection grise et la capsule en contour ;
+  - la ligne est dessinée par `Grassfield.Ui` dans les apps et par le plugin dans les barres de titre tierces ; elle ne s'anime jamais.
+
+### 4.2 Dock [design § 12.4]
+
+*Aujourd'hui* : étagère flottante centrée en bas, en verre presque transparent ; grossissement en vague (`Magnify.js`) ; rebond au lancement et sauts d'attention ; effet « poof » au retrait ; piles en éventail ; point sous les apps ouvertes. Fichiers : `shell/dock/`, `docs/specs/dock.md`, tokens `dock.*`.
+
+- **R-4.2.1** Pas de grossissement en vague, ni par défaut, ni en option. Au survol, l'icône affiche son nom et le nombre de ses fenêtres. Avec la Ligne d'horizon, un voile de Brume se lève derrière l'icône. Avec l'Étagère, l'icône se soulève de 3 px.
+- **R-4.2.2** Pas de rebond au lancement. Le lancement est signalé par l'indicateur (R-4.2.4).
+- **R-4.2.3** Pas d'effet « poof » ni de piles en éventail. Les dossiers du Dock s'ouvrent en panneau de Brume, en grille ou en liste.
+- **R-4.2.4** L'indicateur d'app ouverte est un **trait dont la longueur dit le nombre de fenêtres**. Pas de point.
+  - Une fenêtre : 25 % de la largeur de l'icône ; deux : 50 % ; trois ou plus : 70 %.
+  - En lancement : trait pâle qui pulse.
+  - Seulement des fenêtres réduites : trait pâle fixe.
+  - Avec la Ligne d'horizon, le trait est un épaississement de la ligne elle-même.
+- **R-4.2.5** Le Dock sait sur quel bureau sont les fenêtres, et peut les filtrer ou les grouper par bureau.
+- **R-4.2.6** **Silhouette** : le Dock reste **flottant et centré en bas**, mais avec une **forme originale**. Deux formes au choix dans Réglages › Bureau et Dock › Forme du Dock, appliquées en direct :
+  - **Ligne d'horizon** (par défaut) : pas d'étagère ; les icônes reposent sur une ligne de 2 px qui s'épaissit à 4 px sous les apps ouvertes ;
+  - **Étagère en Brume** : une étagère arrondie (rayon 24) en Brume, avec grain, liseré, traits et séparateur.
+- **R-4.2.7** Conservés : un seul Dock qui suit l'écran actif, vraie réduction vers le Dock, compteurs, barre de progression, glisser-déposer, masquage automatique, Dock à gauche ou à droite.
+- **R-4.2.8** **L'attention ne fait pas sauter l'icône** : le voile pulse trois fois (période de 1,5 s), puis reste en plaque fixe jusqu'à ce que l'utilisateur réponde.
+
+### 4.3 Réduction de fenêtre [design § 8]
+
+*Aujourd'hui* : effet Genie (`compositor/src/GenieDraw.cpp`, `Minimize.cpp`).
+
+- **R-4.3.1** Pas d'effet Genie. La fenêtre **se replie** : elle se plie en bande autour de son milieu (220 ms), puis rejoint son icône ou sa vignette (330 ms). La restauration joue le repli à l'envers (450 ms). Avec Réduire les animations, c'est un fondu de 100 ms au plus.
+
+### 4.4 Matériau
+
+*Aujourd'hui* : verre façon macOS 26 (teinte par surface, reflets spéculaires, bord sombre), avec réfraction prévue plus tard (ADR-0024 § 2.7).
+
+- **R-4.4.1** Le matériau de Grassfield est la **Brume** (§ 5.2). Pas de réfraction, pas d'effet de lentille, pas de reflet spéculaire.
+- **R-4.4.2** Le plan d'ADR-0024 § 2.7 (adopter la variante « glass » de Hyprland) est abandonné.
+
+### 4.5 Proportions
+
+- **R-4.5.1** **Les arrondis suivent macOS 27** (décision Q-11). Les tokens `radius.*` gardent leurs valeurs :
+  - fenêtres et feuilles : 16,7 pt (Hyprland `rounding = 17`, `rounding_power = 2.6`), un seul rayon de fenêtre partout ;
+  - menus et groupes : 12, surlignage des menus : 7 ;
+  - contrôles : 6 ;
+  - pop-overs, panneaux et bannières : 18 ;
+  - Dock : 24 ;
+  - alertes et champ de recherche : 26.
+
+  Leur champ `source` cite cette décision, et non plus une mesure macOS (R-5.1.2).
+- **R-4.5.2** Les espacements, hauteurs de barres, ombres et barres latérales viennent de l'échelle Grassfield (`docs/design-system.md` § 3 et § 7), pas de captures macOS.
+
+### 4.6 Typographie
+
+*Aujourd'hui* : Inter, choisie pour ses « métriques proches de SF Pro ». fontconfig remplace par Inter les noms Apple (`SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont`).
+
+- **R-4.6.1** **Inter reste la police du texte.** **Fraunces** (licence OFL) s'ajoute pour les titres (§ 5.3).
+- **R-4.6.2** Les alias fontconfig portant des noms Apple sont retirés. Les pages web qui demandent ces noms retombent sur `system-ui`, puis sur Inter, par les règles génériques ; c'est à vérifier avec `tests/shell/fontconfig_session.sh`.
+- **R-4.6.3** Jamais de SF Pro, de SF Symbols, ni de clone de l'un ou l'autre.
+
+### 4.7 Sons et retours
+
+- **R-4.7.1** Aucun son Apple. La palette Grassfield couvre :
+  - les alertes : meadow par défaut, dewdrop, reed, lantern, ember, thistle ;
+  - les événements : capture d'écran, vider la corbeille, retrait du Dock, branchement secteur, volume.
+
+  Les gestes (pousse, repli, Vue d'ensemble) sont silencieux.
+
+### 4.8 Nommage
+
+- **R-4.8.1** Aucun nom Apple dans l'interface (déjà respecté, vérifié par `tests/ci/ui_names.py`).
+- **R-4.8.2** Stages devient **Plateaux** en français et **Plateaus** en anglais.
+- **R-4.8.3** Les nouveaux identifiants internes n'utilisent pas de noms Apple. Un ancien identifiant est renommé quand son module est retravaillé.
+- **R-4.8.4** Les commentaires de code ne justifient plus une valeur par « comme macOS ». Ils citent une règle de ce document ou une ADR.
+- **R-4.8.5** **Lexique Grassfield** (décision Q-14). Les termes du français d'Apple sont remplacés :
+
+| Terme d'Apple | Grassfield FR | Grassfield EN |
+|---|---|---|
+| Coup d'œil | Regard | Glance |
+| Lire les informations | Afficher la fiche | Show Card |
+| Forcer à quitter (menu, bouton) | Arrêter une app…, Arrêter | Stop an App…, Stop |
+| À propos de cet ordinateur | À propos de Grassfield | About Grassfield |
+| Centre de notifications | Le Fil | The Feed |
+| Ne pas déranger | Silence | Quiet |
+| Concentration | Calme | Calm |
+| Trousseau | Coffre | Vault |
+| Moniteur d'activité | Activité | Activity |
+| Aperçu (l'app) | Visionneuse | Viewer |
+| Éléments récents | Récents | Recents |
+| Placer dans la corbeille | Mettre à la corbeille | Move to Trash |
+| Ranger (le bureau) | Aligner | Align |
+| Alias | Lien | Link |
+| Pastille | Compteur | Counter |
+| Recopie vidéo | Écrans en miroir | Mirror Displays |
+| Mise à jour logicielle | Mises à jour | Updates |
+
+Les noms propres sont : Brume / Mist, Ligne d'horizon / Horizon Line, Étagère en Brume / Mist Shelf, Capsule, Plateaux / Plateaus, Vue d'ensemble / Overview, Bureaux nommés / Named Desktops, Recherche / Search, Pousse / Sprout, Repli / Fold. Les termes génériques (Fichier, Édition, Présentation, Fenêtre, Aide, Favoris, Étiquettes) ne changent pas.
+
+### 4.9 Icônes [design § 10]
+
+- **R-4.9.1** Les icônes d'app gardent une **tuile en carré arrondi** (décision Q-12), dessinée par Grassfield : une seule lumière venue du haut, deux plans de Brume sur un fond de la palette (§ 5.5), un glyphe sur la grille Grassfield. Pas de réfraction en verre, aucun dessin ni symbole Apple.
+- **R-4.9.2** Les symboles suivent une grille de 24 unités, un trait de 1,75 à 24 px (deux graisses : 1,75 et 2,25), des terminaisons rondes. Chaque symbole est dessiné une fois et réutilisé partout. `tests/ci/icon_strokes.py`, qui fixe aujourd'hui des graisses tirées de macOS, est recalculé sur cette échelle au lot 4.
+- **R-4.9.3** Les glyphes sont monochromes (couleur du texte ou accent). Sur une tuile, le glyphe blanc tient 3:1 aux deux bouts de son dégradé.
+
+---
+
+## 5. Design system : fondations
+
+### 5.1 Tokens (source unique de vérité)
+
+*Existant, conservé* : `ui/tokens/tokens.json`, généré en `Tokens.qml` (et en en-têtes C++) par `ui/tools/gen-tokens.py`, avec `--check`. Thèmes GTK générés par `gen-gtk-themes.py`. Chaque token a un champ `source`.
+
+- **R-5.1.1** Aucune valeur en dur dans les composants (`just check-literals`).
+- **R-5.1.2** **Provenance** : le champ `source` d'un token nouveau ou modifié cite une décision Grassfield (ce document, `docs/design-system.md`, l'ADR-0068 ou une ADR ultérieure). Il ne cite jamais une mesure macOS. Un test vérifie que le nombre de tokens dont la source cite macOS ne fait que baisser, jusqu'à zéro pour les surfaces de la 1.0.
+- **R-5.1.3** **Échelles communes** : espacements, rayons, durées, élévations et tailles de texte sont définis une fois, en primitives. Les tokens de composants y renvoient.
+- **R-5.1.4** Catégories obligatoires : couleurs (clair, sombre, accents), espacements, rayons, élévations et ombres, Brume (`mist.*`), durées et courbes d'animation, typographie, densité.
+- **R-5.1.5** **Les 184 jetons de `ui/tokens/design-tokens.json` sont fusionnés au lot 1**, avec `scripts/dev/apply-design-tokens.py`.
+  - 117 sont nouveaux : `mist.*`, `window.capsule*`, `dock.*`, `typography.heading*`, `motion.sprout*` et `motion.fold*`, `density.*`, `color.brand.*`.
+  - 67 sont modifiés : la palette v2 et les 39 couleurs déplacées pour D1a.
+
+  Ils ont été vérifiés sur le dépôt (§ 11).
+
+### 5.2 Matériau signature : la Brume des hauts plateaux [design § 4]
+
+Image directrice : la brume du matin sur les plateaux, qui adoucit ce qui est derrière sans le déformer.
+
+| Caractéristique | Règle |
+|---|---|
+| Teinte | Végétale, jamais un gris neutre : `#E8F1E6` en clair, `#17221C` en sombre. |
+| Diffusion | Flou de 28 px (18 px en Brume légère), saturation 1,15. Le fond se devine sans se lire. |
+| Grain | Bruit fractal statique, en tuile de 140 px, fixé à l'écran : il ne bouge jamais avec le contenu. Force d'environ 2 %. C'est le trait qui rend la Brume reconnaissable ; il coûte une texture, pas un calcul par image. |
+| Liseré | Une arête claire d'un pixel en haut de la surface (blanc à 65 % en clair, 7 % en sombre), comme une rosée. |
+| Bord | Un pixel mat : Forêt à 14 % en clair, blanc à 10 % en sombre. Pas de reflet spéculaire. |
+| Profondeur | « Deux reliefs » : un plan proche plus dense et un plan lointain plus léger (par exemple un panneau et sa barre). |
+| Par surface | Une densité par classe : barre 0,66, Dock 0,60, barre latérale 0,72, panneau 0,80, menu 0,86, notification 0,84, overlay 0,55, verrouillage 0,38 (valeurs du clair ; le sombre est dans `mist.class*`). La teinte adaptative au fond d'écran et le réglage de transparence de l'ADR-0024 sont conservés. |
+| Niveaux | **Opaque** (= Réduire la transparence, 0,97, sans flou ni grain), **Brume** (par défaut), **Brume légère** (densités × 0,78, flou de 18 px), au choix dans Réglages › Apparence › Matériau. |
+| Contraste | Le test A2 s'applique à chaque niveau : 4,5:1 pour le texte, 3:1 pour les glyphes. Avec Augmenter le contraste, le grain est retiré, la densité augmente de 0,12 et le bord double. |
+| Performance | Profils Complet (3 passes de flou), Équilibré (2), Réduit (sans flou, teinte et grain gardés), mesurés par P3. Budget du grain : moins d'1 ms par image en 2560 × 1600. |
+
+- **R-5.2.1** La Brume est la seule matière translucide du système. Ses tokens sont dans l'espace de noms `mist.*`.
+- **R-5.2.2** Un prototype est mesuré (P3 et A2) sur une surface avant d'être généralisé.
+
+### 5.3 Typographie [design § 5]
+
+- **R-5.3.1** **Texte** : Inter (Inter Display à partir de 20 px quand aucun titre ne s'applique), avec le réglage d'approche dynamique existant.
+- **R-5.3.2** **Titres** : **Fraunces**. Elle sert pour :
+  - l'horloge et l'écran de verrouillage ;
+  - les titres de pages (Réglages, Store, À propos, Quoi de neuf) ;
+  - le premier démarrage ;
+  - la marque.
+
+  Elle n'est jamais utilisée pour le texte courant, les menus, les contrôles, les tableaux, la Recherche ou la barre de menus.
+- **R-5.3.3** Points à vérifier au lot 1 :
+  - licence OFL ;
+  - police variable de préférence ;
+  - français complet (accents, guillemets « », espaces fines) ;
+  - chiffres tabulaires pour l'horloge ;
+  - disponibilité dans les dépôts Arch, ou empaquetage par Grassfield en respectant la clause Reserved Font Name.
+- **R-5.3.4** Les axes de Fraunces sont fixés en tokens : graisse 500, douceur 50, « wonky » désactivé, taille optique qui suit la taille. Si les chiffres tabulaires manquent, l'horloge utilise des chiffres à chasse fixe gérés par le composant, sans changer de police.
+- **R-5.3.5** Hiérarchie :
+
+| Rôle | Police | Taille / graisse |
+|---|---|---|
+| Grand titre | Fraunces | 44 / 500 |
+| Titre de page | Fraunces | 34 / 500 |
+| Petit titre | Fraunces | 26 / 500 |
+| Horloge | Fraunces | 96 / 400 |
+| Titre de fenêtre | Inter | 15 / 600 |
+| En-tête | Inter | 13 / 600 |
+| Texte, menus | Inter | 13 / 400 |
+| Appel | Inter | 12 / 400 |
+| Légende | Inter | 11 / 400 |
+
+### 5.4 Densités
+
+- **R-5.4.1** Trois densités : **Confort** (1, par défaut), **Compacte** (0,875), **Dense** (0,75).
+- **R-5.4.2** Mécanisme : un multiplicateur appliqué aux tokens marqués `density` (espacements, hauteurs de lignes et de barres, tailles d'icônes), sur le modèle des tokens marqués `textScale`. Pas de variantes de composants.
+- **R-5.4.3** Les cibles de clic restent d'au moins 24 px en Dense.
+
+### 5.5 Couleurs [design § 2]
+
+- **R-5.5.1** **Palette v2** (décision Q-16) : les couleurs du § 1. Accent clair `#27723F` (texte blanc 5,9:1), accent sombre `#52AE71` (texte `#06240F` 6:1). Elle remplace `#195E3F` (choix du 30 octobre) et `#26763F` (maquettes).
+- **R-5.5.2** Le fond des fenêtres, les barres latérales, les groupes et les champs deviennent **végétaux** (par exemple `#FBFCFA`, `#EEF3ED`, `#F3F6F2`), comme la Brume. Les couleurs de texte gardent leurs valeurs testées : la couleur de l'accent sur la Brume est mélangée à celle du texte, et un texte teinté de vert décalait la teinte des accents chauds.
+- **R-5.5.3** Toute couleur, nouvelle ou modifiée, passe D1a et A2 (§ 11). On la trouve par la méthode du plus petit déplacement : même luminance, même teinte (`docs/design-system.md` § 2.4).
+- **R-5.5.4** Le sélecteur d'accent garde ses huit choix. Leurs valeurs sont déplacées là où D1a l'exige ; l'accent par défaut est le vert Grassfield.
+
+---
+
+## 6. Composants clés
+
+Pour chaque composant : ce qui est construit et conservé, puis ce qui change. Les gabarits sont dans `docs/design-system.md` § 12.
+
+### 6.1 Barre de menus globale
+*Conservé* : une barre sur chaque écran, menu de l'app active (pont DBusMenu et appmenu pour Qt, KDE et Chromium), éléments d'état, bande adaptée au fond d'écran, activités en cours.
+*Change* : la Brume (classe barre) remplace le verre ; le nom du bureau s'affiche à droite ; les glyphes d'état sont redessinés sur la grille Grassfield (R-4.9.2) ; un mode compact suit les densités. Le plateau des icônes d'état d'apps tierces reste à construire.
+
+### 6.2 Dock
+Voir § 4.2. Réglages › Bureau et Dock regroupe :
+- la forme du Dock (Ligne d'horizon ou Étagère en Brume) ;
+- sa position (en bas, à gauche, à droite) ;
+- le masquage automatique ;
+- les traits indicateurs de fenêtres.
+
+### 6.3 Fenêtres
+*Conservé* : fenêtres flottantes d'abord, avec tiling discret (ADR-0036) ; aperçu de tiling ; contrôles sur toutes les fenêtres via le plugin ; mode réduit sans plugin.
+*Change* : la capsule (§ 4.1), la ligne d'horizon de la fenêtre active (R-4.1.8), le repli (§ 4.3), les ombres (`docs/design-system.md` § 7), les barres latérales bord à bord en Brume.
+
+### 6.4 Vue d'ensemble et bureaux
+*Conservé* : la Vue d'ensemble qui suit les gestes et **sa disposition** (décision Q-13) :
+- une rangée de bureaux en haut ;
+- les fenêtres du bureau courant dessous, avec le nom de leur app ;
+- la bande des fenêtres réduites sous un trait (O7).
+
+*Change* :
+- **les bureaux deviennent nommables et persistants** (aujourd'hui « Bureau N »), renommables sur place ;
+- le nom du bureau apparaît dans la barre de menus et dans le Dock (R-4.2.5) ;
+- la différence avec Mission Control passe par les noms, la Brume, l'anneau d'accent et le mouvement propre (R-7.7) ;
+- comme la disposition reste proche, la capture de la Vue d'ensemble est la plus surveillée au test D1b (§ 11).
+
+### 6.5 Plateaux
+*Change* : Stages devient **Plateaux / Plateaus** (R-4.8.2). Les groupes de fenêtres sont disposés en plateaux étagés en profondeur, chacun avec son nom, au lieu d'une bande de vignettes sur le côté.
+
+### 6.6 Recherche et palette de commandes
+*Conservé* : la Recherche (apps, réglages, calcul, fichiers, presse-papiers) et le périmètre fonctionnel de l'ADR-0067.
+*Change* : l'ADR-0067 visait « Spotlight de macOS 27 en structure et en apparence ». Elle est reprise : la structure est libre, l'apparence est Grassfield (Brume, en-têtes en Inter, vocabulaire du § 4.8).
+
+### 6.7 Réglages rapides et Le Fil
+*Conservé* : un panneau unifié, l'historique des notifications.
+*Change* :
+- disposition des modules et animations propres ;
+- l'historique s'appelle **Le Fil** ;
+- Ne pas déranger devient **Silence**, les modes de Concentration deviennent **Calme** ;
+- la ligne de titre et les piles de notifications calquées sur macOS 27 sont redessinées.
+
+### 6.8 Écran de verrouillage et connexion
+*Conservé intégralement côté sécurité* : `WlSessionLock`, PAM, revue de sécurité obligatoire pour tout changement, même visuel (R12).
+*Change* : Brume (classe verrouillage), horloge en Fraunces, fond issu de la collection Grassfield. « Changer d'utilisateur » n'apparaît que s'il y a plusieurs comptes (comportement de `docs/specs/security.md`).
+
+### 6.9 Panneau Apps
+*Change* : le champ de recherche est dans le panneau, pas dans une capsule séparée au-dessus (ADR-0024). Le titre « Apps » est en Fraunces.
+
+### 6.10 Premier démarrage
+L'assistant relève de l'ISO (ADR-0045). La maquette en sept étapes sert de référence à ce travail ; elle n'est pas requise pour la 1.0 du shell.
+
+### 6.11 Quoi de neuf
+Après une mise à jour, une fenêtre présente les notes signées de `grassfield-notes.json` (ADR-0033) : titre en Fraunces, version, trois nouveautés, « Continuer ». Si les notes sont absentes ou invalides, elle ne s'affiche pas.
+
+### 6.12 Bureau et widgets
+- Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.
+- Les widgets sont en Brume (classe panneau), en trois tailles.
+- Les widgets tiers ne sont pas dans la v1.
+
+---
+
+## 7. Comportements et interactions
+
+- **R-7.1** Les animations sont fluides mais **jamais gratuites**. Chacune sert à comprendre ou à faire plaisir.
+- **R-7.2** **Mouvement signature, la « pousse »** : la fenêtre croît depuis l'origine de l'action, monte, dépasse de 2 à 3 % et se pose (350 ms, ressort doux). Les courbes et durées sont en tokens ; les animations gardent leur vitesse quand leur cible change (ADR-0059).
+- **R-7.3** Réduire les animations est respecté partout. Chaque animation a un équivalent en fondu de 100 ms au plus, défini dans la même pull request.
+- **R-7.4** Les retours sonores sont discrets et optionnels, et utilisent la palette Grassfield (R-4.7.1).
+- **R-7.5** Les gestes et raccourcis sont découvrables : chaque action de tiling est accessible par la capsule (R-4.1.4) et par le menu Fenêtre.
+- **R-7.6** Les raccourcis gardent l'habitude macOS par la touche Super. Les symboles ⌘ s'affichent sur un clavier Mac et la forme texte sur un PC.
+- **R-7.7** **Gestes** (détail dans `docs/design-system.md` § 8) :
+  - aucun mouvement ne dépasse 650 ms ;
+  - rien ne bouge sous le pointeur pendant un clic ;
+  - le grain de la Brume ne bouge jamais ;
+  - la Vue d'ensemble s'ouvre en 300 ms environ : la rangée des bureaux descend, les fenêtres glissent l'une après l'autre (décalage de 70 ms) et la bande des réduites monte ;
+  - les menus sont instantanés ;
+  - les panneaux et Le Fil entrent par leur bord en 650 ms, avec un léger dépassement.
+
+---
+
+## 8. Accessibilité et préférences
+
+*Existant, conservé* :
+- clair et sombre ;
+- Réduire les animations, Augmenter le contraste, Réduire la transparence ;
+- taille du texte de 1 à 1,3 ;
+- transparence réglable ;
+- noms accessibles sur les composants ;
+- contraste A2 vérifié par les tests.
+
+*À ajouter ou renforcer* :
+- **R-8.1** Les densités Confort, Compacte et Dense (§ 5.4).
+- **R-8.2** Un passage complet avec le lecteur d'écran Orca sur le shell et les apps, consigné dans `docs/testing/`.
+- **R-8.3** Le focus est visible partout : anneau de 3 px en accent, hors de la forme, avec 2 px d'écart, au clavier seulement. Tout le shell se parcourt au clavier :
+  - Ctrl+F2 pour la barre de menus ;
+  - Ctrl+F3 pour le Dock (Tab pour avancer, Entrée pour ouvrir, Échap pour sortir) ;
+  - les flèches dans la Vue d'ensemble.
+- **R-8.4** Aucune information ne passe par la couleur seule : contrôles de fenêtre, indicateurs du Dock, états.
+- **R-8.5** Chaque surface est vérifiée :
+  - avec des textes français et anglais longs (+30 %) ;
+  - en 1366 × 768 ;
+  - en 2560 × 1600 à l'échelle 2.
+
+  Les textes trop longs se coupent par une ellipse, avec le texte complet en infobulle.
+- **R-8.6** Le mode sombre couvre toutes les surfaces : menus, alertes, feuilles, réglages rapides, notifications, apps. Il n'est jamais obtenu par des règles qui écrasent les styles.
+
+---
+
+## 9. Identité de marque
+
+- Le nom, le symbole, les icônes, les fonds d'écran, les sons, les curseurs, les écrans de démarrage et de connexion forment un système cohérent et original (ADR-0040 et ADR-0042 conservés, avec les valeurs mises à jour).
+- On doit sentir « c'est Grassfield » en moins de 5 secondes (test D1b).
+- Aucun asset ni nom Apple.
+- Le kit de marque passe à la palette v2 et à Fraunces pour ses titres ; Inter y reste pour le texte.
+- La collection de fonds d'écran fait une place aux paysages des hauts plateaux (images commandées ou sous licence compatible, provenance dans `branding/LICENSES.md`).
+
+---
+
+## 10. Contraintes techniques et non-objectifs
+
+**Contraintes**
+- Construit pour Omarchy 4 : Hyprland 0.56.x ou 0.57.x (configuration en Lua), Quickshell 0.3.x, Qt 6.11.
+- Session séparée : rien n'est modifié dans Omarchy, qui reste choisissable à la connexion.
+- Plugin compositeur optionnel, avec un mode réduit annoncé.
+- Performance : tests P1 (CPU au repos), P2 (mémoire), P3 (images à l'heure), P5 (session utilisable en 2 s ou moins). Inchangés.
+- Code maintenable et documenté. Les ADR existantes sont respectées, **sauf les points remplacés par l'ADR-0068**. Les règles de travail sont dans `CLAUDE.md`.
+
+**Non-objectifs**
+- Copier macOS au pixel près, ou s'en rapprocher par mesure.
+- Devenir un clone d'Elementary OS, de Deepin, de GNOME ou de Windows.
+- Sacrifier la puissance de Linux au nom de la simplicité.
+- Ajouter de la complexité visuelle inutile.
+- **Pour la 1.0** :
+  - le contrôle parental (décision Q-15 : après la 1.0) ;
+  - les widgets tiers ;
+  - l'assistant de premier démarrage dans le shell (il relève de l'ISO).
+
+---
+
+## 11. Critères de succès et tests
+
+Une proposition est validée si :
+1. elle renforce la sensation de qualité premium ;
+2. elle est cohérente avec le design system (tokens, Brume, échelles) ;
+3. elle est visiblement différente de macOS ;
+4. elle reste familière dans les habitudes ;
+5. elle tire parti de la stack technique ;
+6. elle respecte les règles de ce document.
+
+**Test D1 : différence avec macOS** (remplace F1 ; seuils validés le 30 novembre 2026 ; liste de référence élargie dans cette version) :
+
+- **D1a, automatique.**
+  - **Liste de référence** : les 62 couleurs de `test_no_token_copies_a_macos_system_colour`, plus les 48 couleurs système des HIG d'Apple (douze couleurs en clair, en sombre et dans les deux variantes à contraste augmenté).
+  - **Toutes les couleurs** : chaque couleur de token est à CIE76 ΔE ≥ 9 de la liste. Les neutres, de saturation inférieure à 0,08, sont exemptés.
+  - **Couleurs d'identité** (accents, Terre, couleurs de la capsule) : ΔE ≥ 20.
+  - **Provenance** : aucun token nouveau ou modifié dont la source cite macOS (R-5.1.2).
+  - **Mesure complémentaire** : les couleurs de la palette (§ 1) sont aussi à CIEDE2000 ≥ 9 des couleurs HIG et des gris système, sauf la Surface claire, fond presque neutre (5,7) ; méthode dans le rapport `preuves-d1a-d1b.md`.
+  - **État au 1er décembre** : avec `design-tokens.json` fusionné sur `main` (`ffab149`), 181 couleurs sur 181 passent ; les couleurs d'identité sont entre 21,1 et 22,8.
+- **D1b, test à l'aveugle.**
+  - Au moins 8 personnes, dont au moins 4 utilisatrices de Mac.
+  - Trois captures : bureau, fenêtre d'app, Vue d'ensemble.
+  - Au moins 7 sur 8 répondent « ce n'est pas un Mac » en 3 secondes ou moins.
+  - Au moins 6 sur 8 reconnaissent Grassfield en 5 secondes ou moins, après avoir vu le kit de marque.
+  - Le protocole est prêt (rapport `preuves-d1a-d1b.md`, page « Preuves D1b » du canevas) ; le rapport est classé dans `docs/testing/runs/`.
+- **D1c, revue juridique** avant toute sortie publique, sur la nouvelle direction.
+
+**Point d'attention.** Avec un Dock centré en bas, des contrôles en haut à gauche, les arrondis de macOS 27, des icônes en carré arrondi et une Vue d'ensemble à la disposition conservée, la silhouette reste celle d'un Mac. Le test D1b repose donc sur les formes : la capsule, la ligne d'horizon (Dock et fenêtre active), la Brume, les couleurs, Fraunces et les mots.
+- Un **premier D1b est passé à la fin du lot 3**, sur les captures du bureau et d'une fenêtre d'app. S'il échoue, les formes sont reprises avant de continuer.
+- D1b se juge sur la forme du Dock par défaut, la Ligne d'horizon. L'Étagère en Brume, plus proche du Mac, est testée aussi, et son résultat est transmis à la revue juridique (D1c).
+- Si la Vue d'ensemble fait échouer D1b, sa disposition est rouverte (§ 13, Q-13).
+
+**Tests conservés** : A2 (contraste), P1 à P5 (performance), sécurité (R12), C1 (stabilité sur longue durée), Q1 et Q3 (qualité du code).
+
+---
+
+## 12. Plan : tout avant la 1.0 publique
+
+La 1.0 publique attend la fin du changement de direction et un test D1 réussi. Une pull request par lot, avec `just check`, `just test` et `just shot`.
+
+| Lot | Contenu | Sortie |
+|---|---|---|
+| 0 | ADR-0068 acceptée ; ce cahier, `docs/design-system.md` et `CLAUDE.md` versés ; section « Design rules » de `CONTRIBUTING.md` remplacée ; modèle de pull request avec les règles R-x ; ADR-0067 reprise ; décisions ID-1 à ID-21 revues ; gel des travaux de parité ; `f1-reference-gaps.md` marqué historique | Documents et instructions des agents |
+| 1 | Fondations :<br>• fusion de `design-tokens.json` ;<br>• test de provenance ;<br>• test D1a étendu à tous les tokens et à la liste HIG ;<br>• primitives d'espacement (24, 32) ;<br>• mécanisme de densité ;<br>• Fraunces intégrée et empaquetée (R-5.3.3) ;<br>• prototype de Brume avec grain sur une surface, mesuré (P3 sur trois profils, A2) ;<br>• tests épinglés mis à jour | Tokens, `Appearance.qml`, `Material.qml`, shader du grain, empaquetage de la police |
+| 2 | Capsule (apps et plugin), menu de disposition, ligne d'horizon de la fenêtre active, repli sans Genie | `WindowControls.qml`, `Titlebar.cpp`, `GenieDraw.cpp`, `Minimize.cpp` |
+| 3 | Dock :<br>• formes Ligne d'horizon et Étagère en Brume, réglage en direct ;<br>• traits indicateurs ;<br>• attention sans saut ;<br>• pas de grossissement, de rebond, de poof ni d'éventail ;<br>• dossiers en panneau.<br>Premier D1b à la fin du lot | `shell/dock/`, `docs/specs/dock.md`, `apps/settings/`, rapport D1b |
+| 4 | Brume sur toutes les surfaces, ombres, menus, barres latérales et barres d'outils, couleurs végétales, alias fontconfig retirés, symboles sur la grille Grassfield (`icon_strokes.py` recalculé), retrait de `glass.*` | `looknfeel.lua`, `windows.lua`, composants `Grassfield.Ui`, `fonts.conf`, `branding/icons/` |
+| 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/launchpad/` |
+| 6 | Pousse et repli selon la spec de mouvement, sons, Réglages rapides, Le Fil, lexique dans les fichiers de traduction, Quoi de neuf, écran de verrouillage (revue de sécurité) | `shell/overlay/`, `shell/notifications/`, `shell/security/lock/`, `translations/` |
+| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 | `docs/testing/`, notes de version |
+
+---
+
+## 13. Décisions du propriétaire
+
+| N° | Date | Question | Décision |
+|---|---|---|---|
+| Q-1 | 30 nov. | Silhouette du Dock | Flottant et centré en bas, avec une forme originale (R-4.2.6). |
+| Q-2 | 30 nov. | Police de titres | **Fraunces** (R-5.3.2). |
+| Q-3 | 30 nov. | Côté des contrôles | **À gauche par défaut**, la droite en réglage (R-4.1.5). |
+| Q-4 | 30 nov. | Nom de Stages | **Plateaux / Plateaus** (R-4.8.2). |
+| Q-5 | 30 nov. | Seuils de D1 | **Validés** (§ 11). |
+| Q-6 | 30 nov. | Forme du Dock | **Ligne d'horizon** (par défaut) **ou Étagère en Brume**, au choix (R-4.2.6). |
+| Q-7 | 30 nov. | Forme des contrôles | **Capsule** (R-4.1.3). |
+| Q-8 | 1er déc. | Matériau | **Au choix** : Opaque, Brume (par défaut), Brume légère (§ 5.2). |
+| Q-9 | 1er déc. | Typographie | **Validée** : Inter pour le texte, Fraunces pour les titres (§ 5.3). |
+| Q-10 | 1er déc. | Couleurs | **Validées**, avec Terre `#9B4A35` pour fermer au survol (R-4.1.3). |
+| Q-11 | 1er déc. | Arrondis | **Ceux de macOS 27** (R-4.5.1). |
+| Q-12 | 1er déc. | Forme des icônes d'app | **Carré arrondi conservé**, dessin Grassfield (R-4.9.1). Le galet et la terrasse ne sont pas retenus. |
+| Q-13 | 1er déc. | Vue d'ensemble | **Disposition actuelle conservée** (§ 6.4). Les « Terrasses » ne sont pas retenues. Rouverte seulement si D1b échoue. |
+| Q-14 | 1er déc. | Lexique | **Adopté**, sur la proposition (R-4.8.5). |
+| Q-15 | 1er déc. | Contrôle parental | **Après la 1.0** (§ 10). |
+| Q-16 | 1er déc. | Couleurs finales | **Palette v2** (§ 1, R-5.5.1), qui remplace `#195E3F` et `#26763F`. |
+| Q-17 | 1er déc. | Fenêtre active | **Ligne d'horizon adoptée** (R-4.1.8). |
+| Q-18 | 1er déc. | Langue des fichiers de règles et de design | **Anglais** (R-0.6). |
+
+Toutes les questions de direction sont tranchées.
+
+---
+
+## Annexe A : ancienne règle → nouvelle règle
+
+| Avant (parité macOS) | Maintenant |
+|---|---|
+| « Le plus proche de macOS 27 » | « Le plus proche de ce cahier des charges » (R-0.2), écrit dans `CLAUDE.md` |
+| Test F1 : aucune différence avec des captures macOS 27 | Test D1 : différence vérifiée (§ 11) |
+| Verre macOS 26 (ADR-0024) | Brume : teinte végétale, grain, liseré (§ 5.2) |
+| Réfraction prévue (ADR-0024 § 2.7) | Pas de réfraction (R-4.4.1) |
+| Traffic lights à couleurs décalées | Capsule monochrome, à gauche par défaut, menu de disposition (§ 4.1) |
+| Fenêtre active : seuls les feux changent | Ligne d'horizon de 2 px, ombre et sélection propres (R-4.1.8) |
+| Dock : grossissement, rebond, poof, éventail, point | Ligne d'horizon ou Étagère en Brume ; trait proportionnel ; voile au survol ; attention sans saut (§ 4.2) |
+| Effet Genie | Repli Grassfield (§ 4.3) |
+| Inter « proche de SF Pro » partout | Inter pour le texte, Fraunces pour les titres (§ 5.3) |
+| Arrondis mesurés sur macOS 27 | Conservés par décision (R-4.5.1) |
+| Alias fontconfig des noms Apple | Retirés (R-4.6.2) |
+| Source des tokens : « mesuré sur macOS » | Source : décision Grassfield (R-5.1.2) |
+| Vert `#195E3F` (interface) et `#26763F` (marque) | Palette v2 : `#27723F` et `#52AE71` (R-5.5.1) |
+| Fonds de papier chaud | Fonds végétaux (R-5.5.2) |
+| Vocabulaire du français d'Apple | Lexique Grassfield (R-4.8.5) |
+| Stages | Plateaux / Plateaus (R-4.8.2) |
+| Bureaux « Bureau N » | Bureaux nommables et persistants (§ 6.4) |
+
+## Annexe B : glossaire
+
+- **Brume** : le matériau translucide de Grassfield (§ 5.2).
+- **Ligne d'horizon** : la forme par défaut du Dock, et la ligne de la fenêtre active.
+- **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
+- **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
+- **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
+- **Le Fil** : l'historique des notifications. **Silence** : ne pas déranger. **Calme** : les modes de concentration.
+- **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
+- **D1** : test de différence avec macOS (§ 11).
+- **A2, P1 à P5, C1, Q1, Q3, R12** : tests et règles du dépôt (`docs/testing/gates.md`).
+
+## Annexe C : documents et supports
+
+| Support | Où | Rôle |
+|---|---|---|
+| Design system | `docs/design-system.md` | Toutes les valeurs, la Brume, les composants, le mouvement, les mots |
+| Jetons | `ui/tokens/design-tokens.json`, `scripts/dev/apply-design-tokens.py` | Les 184 jetons du lot 1, vérifiés |
+| Règles de travail | `CLAUDE.md` | Pour les personnes et les agents |
+| Maquettes | canevas « Grassfield — interfaces complètes » (70 planches) | Illustration de chaque écran ; page « Preuves D1b » |
+| Film | « Pousse, Repli et Vue d'ensemble » | Illustration du mouvement |
+| Rapports | projet Grassfield : critique et plan qualité, preuves D1a et D1b, spec de mouvement, traçabilité des planches, lexique | Historique des décisions et des mesures |
+
+---
+
+**Fin du cahier des charges.** Toute décision de design importante doit pouvoir être justifiée par une règle numérotée de ce document.

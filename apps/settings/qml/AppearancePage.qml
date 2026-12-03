@@ -66,9 +66,11 @@ SettingsPage {
         return Tokens.colorSwatch[name] || root.accentOf(name);
     }
 
-    // The palette entry a stored "#rrggbb" is (its token spelling), or the setting itself.
+    // The palette entry a stored "#rrggbb" is (its token spelling), or the setting itself. A swatch picked before gate D1a
+    // moved it is its new swatch (IconModes.currentSwatch).
     function paletteId(setting: string): string {
-        const hit = Tokens.iconModeTintColors.find(c => c.toLowerCase() === String(setting).toLowerCase());
+        const current = IconModes.currentSwatch(setting, Tokens);
+        const hit = Tokens.iconModeTintColors.find(c => c.toLowerCase() === String(current).toLowerCase());
         return hit ?? setting;
     }
 
@@ -251,15 +253,29 @@ SettingsPage {
 
     SettingsGroup {
         SettingsRow {
-            title: qsTr("Glass effects")
+            title: qsTr("Mist effects")
             subtitle: qsTr("Full uses live previews, Balanced refreshes them less often, Reduced uses still images.")
 
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Glass effects")
+                accessibleName: qsTr("Mist effects")
                 model: [{id: "full", text: qsTr("Full")}, {id: "balanced", text: qsTr("Balanced")}, {id: "reduced", text: qsTr("Reduced")}]
                 value: root.store.value("material.profile")
                 onPicked: id => root.store.set("material.profile", id)
+            }
+        }
+
+        // Density (cahier R-5.4, R-8.1): spacing, rows, bars and icons; text keeps its size (Text Size is in Accessibility).
+        SettingsRow {
+            title: qsTr("Density")
+            subtitle: qsTr("Compact and Dense fit more on the screen. Text keeps its size.")
+
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Density")
+                model: [{id: "comfort", text: qsTr("Comfort")}, {id: "compact", text: qsTr("Compact")}, {id: "dense", text: qsTr("Dense")}]
+                value: root.store.value("density")
+                onPicked: id => root.store.set("density", id)
             }
         }
     }

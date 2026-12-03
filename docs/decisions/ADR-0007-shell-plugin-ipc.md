@@ -304,7 +304,7 @@ enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
 verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
 ```
 
@@ -387,3 +387,11 @@ else, so it is answered while the session is locked, unlike the frame times (`fr
 the list, while the command and its listeners are up; the security process reads the reply itself (a plugin without it, or
 no plugin: Hyprland's `unknown request`, read as no answer, and the display check judges Hyprland's monitor list alone, as
 before). Contract and mechanism: docs/specs/compositor.md "Monitor presented".
+
+## Amendment 2026-12-02: the capsule (additive)
+Lot 2 of ADR-0068 (cahier des charges R-4.1.1 to R-4.1.8): the plugin's titlebar draws the capsule instead of the three lights.
+Feature `capsule`, last in the list, while the titlebar is up: it tells the shell the plugin takes two more config keys through
+the existing `hl.plugin.grassfield.config(key, value)`, `controlsSide` (`left` | `right`, Settings `windows.controlsSide`) and
+`accentColors` (`#rrggbb,#rrggbb,#rrggbb`: the accent, its text colour and the horizon line's colour). No new event, reply or
+field. A plugin without it keeps its defaults (left, Vert Grassfield); the shell sends neither key. Contract and mechanism:
+docs/specs/compositor.md FR4 to FR4c.

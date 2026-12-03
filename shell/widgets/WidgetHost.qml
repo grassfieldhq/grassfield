@@ -59,10 +59,10 @@ FocusScope {
         }
     }
 
-    // Near-opaque glass (ADR-0024 section 2: the widgets' class, 0.92; ADR-0039 step 22).
+    // Widgets are Mist of the panel class (cahier des charges § 6.12, docs/design-system.md sections 4.3 and 12.18).
     Material {
         id: tileGlass
-        glassClass: "widgets"
+        mistClass: "panel"
         anchors.fill: parent
         visible: !root.flat
         radius: Tokens.widgetRadius

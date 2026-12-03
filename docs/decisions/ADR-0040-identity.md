@@ -1,5 +1,5 @@
 # ADR-0040: Grassfield identity: wallpapers, brand, lock screen and session transitions
-Status: Accepted (the owner answered the twelve questions and B-5 on 2026-10-29: "Owner decisions (2026-10-29)", with the
+Status: Accepted; the owner's rule of 2026-10-28 and the decisions taken under it (ID-1 to ID-21) are superseded by ADR-0068 and revisited in "Revisited under ADR-0068" (lot 0, 2026-12-02); the mark, the palette (now v2), "everything appears once, in its place" and the transitions stay. Before: Accepted (the owner answered the twelve questions and B-5 on 2026-10-29: "Owner decisions (2026-10-29)", with the
 integrator's conditions for the four non-recommended choices, W1 C, W2 C, W3 A and L1 C). Step 0 merged (pull request
 #46, e16fa8c), steps 1a, 1b, 1c and 1d merged (pull requests #52 a5488a6, #55 12bcda9, #69 837dd2b, #76 244f16a); the
 owner's brand green and warm neutrals of 2026-10-30 merged (#71 56befa2, #73 5229fd3), their GTK follow-up in #79; step 7
@@ -909,6 +909,37 @@ to the text prompt, which this container cannot test); every root step is the ow
   ("… automatically in 60 seconds", ASSUMPTION from memory), then the exit cover (ID-10). macOS reason: the same dialog
   and countdown on a Mac. Weighed: today's confirmation with the fade only (not macOS), no confirmation (a misclick ends
   the session).
+
+## Revisited under ADR-0068 (lot 0, 2026-12-02)
+ADR-0068 abolishes the owner's rule of 2026-10-28 ("the closest to macOS 27, no technical step for the end user") and puts
+in its place: *the closest to the cahier des charges (`docs/cahier-des-charges.md`); where it is silent, the most Grassfield
+option that keeps the macOS habit*. Each decision taken under the old rule was looked at again with that rule. A decision
+that stays now rests on the reason given here, never on "as macOS does" (cahier R-4.8.4). Most of them stand on the
+principle this ADR already named, "everything appears once, in its place", which the cahier keeps as P-7.
+
+| ID | Verdict | Reason under the new rule | Lot |
+|---|---|---|---|
+| ID-1 | Kept | Tokens only, no exception (P-1, R-5.1.1); the palettes' sources move to cite the cahier when their values change | — |
+| ID-2, ID-2a | Kept | One ground colour and the user's own wallpaper from the first frame: P-7 ("rien ne saute") | — |
+| ID-3 | Kept | P-7 | — |
+| ID-4 | Kept | One owner of motion, the shell (P-7, R-7.1) | — |
+| ID-5 | Kept | P-7 | — |
+| ID-6 | Kept | P-7: nothing slides away right after appearing; the macOS ASSUMPTION is no longer the reason | — |
+| ID-7 | Kept | P-7; security module, any visual change gets the R12 review | 6 (lock) |
+| ID-8 | Kept | Security and P-7 | — |
+| ID-9 | Unchanged | Already the owner's (IQ-T5) | — |
+| ID-10 | Kept | P-7; its fade takes its duration from `motion.*` with a Reduce Motion form of at most 100 ms (R-7.3) | 6 |
+| ID-11 | Kept, value changed | The About tile uses the brand green, now palette v2 `#27723F` (cahier Q-16, R-5.5.1) | 1 (tokens) |
+| ID-12 | Kept | One name for the mark, "the Grassfield mark" (the "Deux reliefs" symbol, cahier § 1) | — |
+| ID-13 | Unchanged | Done | — |
+| ID-14 | Kept | An appearance switch crossfades; under Reduce Motion it cuts, which keeps R-7.3's limit of 100 ms | — |
+| ID-15 | Kept | P-7 | 6 (lock) |
+| ID-16 | Kept | Measurement, not a look | — |
+| ID-17 | Kept, re-aimed | The legal dossier is brought up to date for D1c, the review of the new direction (cahier § 11) | 7 |
+| ID-18 | Kept | Grassfield's own names (R-4.8); "Ridgeline" stays | — |
+| ID-19 | Reopened | "About This Computer, computer first, as macOS 27's About This Mac" rested on the macOS model alone. Under the lexicon it becomes **About Grassfield** (R-4.8.5). The habit kept: one small window from the system menu that names the computer, its hardware and the system's version, with More Info… to Settings › General › About. The form becomes Grassfield's: the heading in Fraunces (R-5.3.2, design system § 5, "Heading large… About"), the Mist panel class, the mark | 6 (lexicon), 4 (Mist) |
+| ID-20 | Kept | P-7: the wallpaper first, then the menu bar, Dock and icons in one fade; the macOS ASSUMPTION is no longer the reason; the fade has its Reduce Motion form (R-7.3) | — |
+| ID-21 | Kept as a habit, wording reopened | Confirming a log out, restart or shut down with a countdown that goes on by itself keeps a misclick from ending the session and lets an unattended request finish: a habit worth keeping. The sentence was written "as macOS" from memory; it is rewritten in Grassfield's voice (short sentences, concrete benefits, cahier § 1) with the lexicon, and the dialog takes the Grassfield alert form (radius 26, Inter 13/600 title, full-width buttons; design system § 12.10) | 6 (words), 4 (alert) |
 
 ## Coordination with ADR-0039 (design polish)
 The owners are those of ADR-0039's own table ("Coordination with the identity lane"), unchanged. ADR-0039 merged first;

@@ -41,7 +41,10 @@ FocusScope {
         inSplit: root.inSplit,
         canSplitRows: Compositor.canSplitRows,
         splitPair: root.toplevel ? Compositor.splitPair(root.toplevel) : false,
-        outputs: Compositor.otherOutputs(root.toplevel)
+        outputs: Compositor.otherOutputs(root.toplevel),
+        spaces: Compositor.desktopsOn(Popups.screenName, Compositor.topologyRevision).filter(s => !s.split).map(s => ({id: s.id, label: Desktops.labelOf(s)})),
+        windowSpaceId: root.toplevel ? Compositor.spaceOf(root.toplevel) : 0,
+        newSpaceId: Compositor.nextSpaceId()
     })
     // The Layouts section in rows of this many layouts, as the glyph sections.
     readonly property int layoutColumns: 4
@@ -176,6 +179,10 @@ FocusScope {
         case "moveToOutput":
             Compositor.moveToOutput(window, item.output);
             break;
+        case "moveTo":
+        case "moveToNew":
+            Compositor.moveToplevelToSpace(window, item.space);
+            break;
         case "zone":
             Compositor.placeInZone(window, item.layout, item.zone);
             break;
@@ -299,9 +306,10 @@ FocusScope {
         event.accepted = true;
     }
 
+    // The layout menu of the capsule's zoom button: the menu class (docs/design-system.md sections 4.3, 12.3 and 12.6).
     Material {
         anchors.fill: parent
-        glassClass: "menu"
+        mistClass: "menu"
         radius: Tokens.radiusMenu
     }
 
@@ -356,13 +364,13 @@ FocusScope {
                             Accessible.onPressAction: if (glyphButton.enabledHere)
                                 root.run(glyphButton.modelData)
 
-                            // Hover and keyboard focus: the menus' selection, the glyph white on it (docs/specs/tiling.md, ADR-0024
-                            // "white on the accent"; ADR-0039 step 8).
+                            // Hover and keyboard focus: the menus' highlight, the accent with the glyph in the accent's text
+                            // (docs/specs/tiling.md; docs/design-system.md section 12.6).
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: Tokens.menuPadding
                                 radius: Tokens.radiusMenu - Tokens.menuPadding
-                                color: Appearance.colors.selection
+                                color: Appearance.colors.accent
                                 visible: glyphButton.highlighted && glyphButton.enabledHere
                             }
 
@@ -371,7 +379,7 @@ FocusScope {
                                 zones: glyphButton.modelData.glyph ? glyphButton.modelData.glyph.zones : []
                                 own: glyphButton.modelData.glyph ? glyphButton.modelData.glyph.own : 0
                                 color: !glyphButton.enabledHere ? Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)
-                                    : glyphButton.highlighted ? Appearance.colors.selectionText : Appearance.colors.text
+                                    : glyphButton.highlighted ? Appearance.colors.accentText : Appearance.colors.text
                             }
 
                             MouseArea {
@@ -475,12 +483,12 @@ FocusScope {
                 Accessible.onPressAction: if (row.enabledHere)
                     root.run(row.modelData)
 
-                // The menus' row highlight (MenuItem), concentric with the popover: the selection, the label white on it
-                // (docs/specs/tiling.md; macOS 27's Full Screen submenu; ADR-0039 step 8).
+                // The menus' row highlight (MenuItem), concentric with the menu: the accent, the label in the accent's text
+                // (docs/specs/tiling.md; docs/design-system.md section 12.6).
                 Rectangle {
                     anchors.fill: parent
                     radius: Tokens.radiusMenu - Tokens.menuPadding
-                    color: Appearance.colors.selection
+                    color: Appearance.colors.accent
                     visible: row.highlighted && row.enabledHere
                 }
 
@@ -513,7 +521,7 @@ FocusScope {
                     rightPadding: row.modelData.submenu ? Tokens.menuIconSize : 0
                     text: row.modelData.text
                     color: !row.enabledHere ? Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)
-                        : row.highlighted ? Appearance.colors.selectionText : Appearance.colors.text
+                        : row.highlighted ? Appearance.colors.accentText : Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyMenuSize
                     font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)

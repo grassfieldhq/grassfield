@@ -12,8 +12,8 @@ import "../search/Ranking.js" as Ranking // layering-exception: GF-087
 import "Model.js" as Model
 
 // Apps controller (spec docs/specs/apps.md): owns the open state, the search query, the category
-// chip, the keyboard zone and selection, and the IPC target `apps`. AppsWindow renders it, one
-// overlay window per screen, shown on the focused screen only.
+// chip, the keyboard zone and selection, and the IPC target `apps`. AppsWindow renders it: one
+// overlay window, on the display Apps opens on.
 //
 // Items shown: with an empty query the apps of the selected chip in alphabetical order; with a query
 // every app ranked by shell/search/Ranking.js (the chip is ignored while searching).
@@ -21,7 +21,8 @@ Scope {
     id: root
 
     property bool open: false
-    // Key focus returns to the window that was active when this opened (FocusReturn), as on macOS.
+    // Key focus returns to the window that was active when this opened (FocusReturn): the keyboard belongs to the visible
+    // top surface, then to the window it came from (docs/specs/apps.md A9).
     onOpenChanged: {
         if (open)
             FocusReturn.opened("apps");
@@ -29,9 +30,9 @@ Scope {
             FocusReturn.closed("apps", true);
     }
 
-    // The four-finger pinch follows the fingers (CIO-01 R2, macOS): while a pinch drives Apps, AppsWindow draws
-    // `gesture.progress` instead of its own fade and scale; at the end Apps opens or closes from where the fingers left it.
-    // Reduce Motion: the pinch opens or closes at its end.
+    // The four-finger pinch follows the fingers (CIO-01 R2, ADR-0058; R-7.7: motion follows the gesture): while a pinch drives
+    // Apps, AppsWindow draws `gesture.progress` instead of its own fade and rise; at the end Apps opens or closes from where the
+    // fingers left it. Reduce Motion: the pinch opens or closes at its end.
     readonly property GestureFollower gesture: GestureFollower {
         target: "apps"
         open: root.open
@@ -94,8 +95,8 @@ Scope {
             heightFraction: Tokens.launcherHeightFraction,
             minHeight: Tokens.launcherMinHeight,
             topFraction: Tokens.launcherTopFraction,
-            // The search capsule sits above the panel (macOS 27).
-            topOffset: Tokens.searchCapsuleHeight + Tokens.searchCapsuleGap,
+            // Nothing above the panel: the search field is inside it (cahier des charges section 6.9).
+            topOffset: 0,
             // Never into the Dock (its size and edge are the user's): the tokens are the floor.
             bottomClearance: Math.max(Tokens.launcherBottomClearance, Settings.dockFootprintFor(screenName, false).bottom)
         }))
@@ -259,7 +260,7 @@ Scope {
         Apps.launch(rec.entry);
     }
 
-    // ---- deleting apps (ADR-0046; macOS Launchpad's jiggle, x and alert) ------------------------
+    // ---- deleting apps (ADR-0046: the rocking icons, the delete badge and the Store's alert) ---------
     // The Store decides what may be removed: `grassfield-store --removable` answers once (read when the icons first jiggle);
     // `grassfield-store --page=uninstall:<entry>` asks it to open its alert. Nothing is confirmed or removed here.
 
@@ -318,7 +319,7 @@ Scope {
     }
 
     function activate(item: var): void {
-        // While the icons jiggle nothing launches (macOS).
+        // While the icons jiggle nothing launches (ADR-0046: a click there means the delete badge, never a launch).
         if (item && !editing)
             launch(item.rec);
     }

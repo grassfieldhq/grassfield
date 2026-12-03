@@ -1,6 +1,8 @@
 # ADR-0013: Stages (stage manager equivalent): model in the plugin, live transforms with input blocking, feature flag
 Status: Accepted (owner delegation D-5, 2026-10-23; status before acceptance: Proposed (spike positive, plugin prototype behind a flag; applied provisionally)) · Date: 2026-10-18 · Decider: owner
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the UI name "Stages" (now Plateaux / Plateaus, cahier R-4.8.2) and the strip of thumbnails on the left (window groups staged on tiers, lot 5). The plugin model, the transforms and the input blocking stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 ## Context
 M5 asks for "Stage Manager (plugin layout + shell strip), behind a feature flag", UI name **Stages** (master-prompt
 §5.6 item 6, §12, §14). macOS behaviour (assumption, from memory): the current app's windows centred and usable, other

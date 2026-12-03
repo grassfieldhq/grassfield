@@ -1,0 +1,137 @@
+.pragma library
+
+// The Dock's forms, line indicators, hover veil and attention (cahier des charges R-4.2.1, R-4.2.2, R-4.2.4, R-4.2.6, R-4.2.8;
+// docs/design-system.md section 12.4). Pure: tests/unit/tst_dockindicators.qml.
+//
+// Horizon line (the default form): no shelf is drawn; the icons rest on a `dock.lineThickness` line along the whole Dock, and
+// under an open app the line thickens to `dock.indicatorThickness` over a share of the icon's width that says how many windows
+// it has. Mist shelf: a Mist shelf with the same thick lines under the icons, without the long line. Never a dot.
+
+// "horizon" or "shelf"; anything else reads as the default, the horizon line.
+function form(value) {
+    return value === "shelf" ? "shelf" : "horizon";
+}
+
+// What an app's line says. windows: its windows, minimized ones included; minimized: how many of them are minimized;
+// launching: a launch from the Dock is waiting for its first window.
+//   "open"       at least one window not minimized: the full line;
+//   "minimized"  only minimized windows: a pale line that does not move;
+//   "launching"  no window yet: a pale line that pulses;
+//   "none"       no line.
+function state(windows, minimized, launching) {
+    const n = windows > 0 ? windows : 0;
+    if (n === 0)
+        return launching ? "launching" : "none";
+    return minimized >= n ? "minimized" : "open";
+}
+
+// The share of the icon's width the line takes (R-4.2.4): one window `t.one`, two `t.two`, three or more `t.many`; a launch
+// the share of one window; no line 0.
+function share(lineState, windows, t) {
+    if (lineState === "none")
+        return 0;
+    if (lineState === "launching" || windows <= 1)
+        return t.one;
+    return windows === 2 ? t.two : t.many;
+}
+
+// The line's opacity in `lineState`: open 1, only minimized windows `t.minimized`, launching `t.launching` (the top of its
+// pulse; the bottom is `t.launchingLow`), none 0.
+function opacity(lineState, t) {
+    switch (lineState) {
+    case "open":
+        return 1;
+    case "minimized":
+        return t.minimized;
+    case "launching":
+        return t.launching;
+    default:
+        return 0;
+    }
+}
+
+// The launching line pulses unless Reduce Motion is on or the "Animate opening applications" setting is off: then it stays pale.
+function pulses(lineState, reduceMotion, animateOpening) {
+    return lineState === "launching" && !reduceMotion && animateOpening;
+}
+
+// The relative luminance of an sRGB "#rrggbb" colour (WCAG).
+function luminance(hex) {
+    const ch = i => {
+        const c = parseInt(String(hex).substr(i, 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5);
+}
+
+// The ink of the lines: of the two ground colours, `light` (the light ground) and `deep` (the deep one), the one that stands out
+// most from the surface under the icons (`luma`, its relative luminance: the wallpaper with the horizon line, the Mist over it with
+// the shelf; the Dock's own reading of it). By contrast ratio, not by the icons' tone threshold: the ratio holds 3:1 for an opaque
+// line over any uniform surface (tests/unit/tst_dockindicators.qml). With no reading (luma < 0) the one for the appearance.
+function ink(luma, appearanceDark, light, deep) {
+    if (!(luma >= 0))
+        return appearanceDark ? light : deep;
+    const overLight = (luminance(light) + 0.05) / (luma + 0.05);
+    const overDeep = (luma + 0.05) / (luminance(deep) + 0.05);
+    return overLight >= overDeep ? light : deep;
+}
+
+// The distance from the icon's edge to the middle of the lines: `gap` (dock.indicatorGap), then half the thick line, so the thin
+// horizon line and the thick indicator share a middle and the indicator reads as the line thickening.
+function across(gap, thickness) {
+    return gap + thickness / 2;
+}
+
+// A line `length` x `thickness` under the icon of a tile, in the tile's box (the icon at its origin, `iconSize` square), on the
+// screen-edge side of the icon, its middle `middle` beyond the icon's edge (across()), centred on the icon along the Dock.
+// Whole pixels.
+function lineRect(edge, iconSize, middle, length, thickness) {
+    const len = Math.round(length);
+    const along = Math.round((iconSize - len) / 2);
+    const off = Math.round(middle - thickness / 2);
+    if (edge === "left")
+        return {x: -off - thickness, y: along, w: thickness, h: len};
+    if (edge === "right")
+        return {x: iconSize + off, y: along, w: thickness, h: len};
+    return {x: along, y: iconSize + off, w: len, h: thickness};
+}
+
+// The horizon line along the whole shelf, in the shelf's box (`shelfW` x `shelfH`, the icons `padding` in from its edges):
+// `thickness` across, its middle `middle` beyond the icons on the screen-edge side.
+function horizonRect(edge, shelfW, shelfH, padding, iconSize, middle, thickness) {
+    const off = Math.round(middle - thickness / 2);
+    if (edge === "left")
+        return {x: padding - off - thickness, y: 0, w: thickness, h: shelfH};
+    if (edge === "right")
+        return {x: padding + iconSize + off, y: 0, w: thickness, h: shelfH};
+    return {x: 0, y: padding + iconSize + off, w: shelfW, h: thickness};
+}
+
+// The veil behind a hovered icon (the horizon line form) and the attention plate (both forms): the icon's box grown by half of
+// `inset` on every side, so the icon sits `inset` / 2 inside it and the veil reaches its neighbours' edges, not over them.
+function veilRect(iconX, iconY, iconSize, inset) {
+    const half = Math.round(inset / 2);
+    return {x: iconX - half, y: iconY - half, w: iconSize + 2 * half, h: iconSize + 2 * half};
+}
+
+// How far a hovered icon rises (the shelf form, R-4.2.1): `lift` away from the screen edge, none with the horizon line (it has
+// the veil) or under Reduce Motion (it would jump).
+function hoverLift(formName, hovered, reduceMotion, lift) {
+    return formName === "shelf" && hovered && !reduceMotion ? lift : 0;
+}
+
+// The label of an app tile: its name, then how many windows it has (R-4.2.1), from the caller's translated words
+// (`one`: "1 window", `many`: "%1 windows").
+function label(name, windows, one, many) {
+    if (!(windows > 0))
+        return name;
+    return name + " · " + (windows === 1 ? one : many.replace("%1", String(windows)));
+}
+
+// What an app's line and window count tell (R-4.2.4, R-4.2.5): {windows, minimized} of `infos` ([{minimized, here}], one per
+// window: `here` whether it is on the desktop the focused display shows, or on none, as a minimized or hidden window that comes
+// back there). With `currentOnly` (dock.currentDesktopOnly) only the windows here count; otherwise every window does.
+function counted(infos, currentOnly) {
+    const list = (Array.isArray(infos) ? infos : []).filter(w => w && (!currentOnly || w.here !== false));
+    return {windows: list.length, minimized: list.filter(w => w.minimized === true).length};
+}

@@ -97,10 +97,12 @@ TEST(PortalValues, TheAccentOfEachAppearanceFromTheTokens)
     EXPECT_DOUBLE_EQ(light.red(), 0x1F / 255.0);
     EXPECT_DOUBLE_EQ(light.blue(), 0xCC / 255.0);
     const Values dark = values(readInput(json(R"({"appearance": "dark", "accent": {"color": "blue"}})")), kNoon);
-    EXPECT_EQ(dark.accentRgb, 0x5AA2FFu);
-    // multicolor is the Grassfield green of each appearance; an unknown name reads as multicolor.
-    EXPECT_EQ(values(readInput(json(R"({"appearance": "light"})")), kNoon).accentRgb, 0x195E3Fu);
-    EXPECT_EQ(values(readInput(json(R"({"appearance": "dark"})")), kNoon).accentRgb, 0x4FB36Bu);
+    // Moved by gate D1a in lot 1 of ADR-0068 (was 0x5AA2FF, 6.0 from a macOS system colour; docs/design-system.md § 14).
+    EXPECT_EQ(dark.accentRgb, 0x709FFDu);
+    // multicolor is the Grassfield green of each appearance (palette v2, cahier des charges R-5.2, lot 1 of ADR-0068: was
+    // 0x195E3F and 0x4FB36B); an unknown name reads as multicolor.
+    EXPECT_EQ(values(readInput(json(R"({"appearance": "light"})")), kNoon).accentRgb, 0x27723Fu);
+    EXPECT_EQ(values(readInput(json(R"({"appearance": "dark"})")), kNoon).accentRgb, 0x52AE71u);
     const Values unknown = values(readInput(json(R"({"accent": {"color": "teal"}})")), kNoon);
     EXPECT_EQ(unknown.accentName, QStringLiteral("multicolor"));
     // Every accent of Accent.js has a theme name, in both appearances, with and without Increase Contrast.

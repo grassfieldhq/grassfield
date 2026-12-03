@@ -53,7 +53,7 @@ TestCase {
 
     function test_requesterInGrassfieldWords_data() {
         return [
-            {tag: "keyring", req: {role: "keyring", name: "", identified: true, onBehalf: true}, name: "Keyring", glyph: "key", intro: "Another program sent this message through Keyring. It is not verified:"},
+            {tag: "keyring", req: {role: "keyring", name: "", identified: true, onBehalf: true}, name: "Vault", glyph: "key", intro: "Another program sent this message through Vault. It is not verified:"},
             {tag: "gnupg", req: {role: "gnupg", name: "", identified: true, onBehalf: true}, name: "GnuPG", glyph: "key", intro: "Another program sent this message through GnuPG. It is not verified:"},
             {tag: "ssh", req: {role: "ssh", name: "", identified: true, onBehalf: true}, name: "SSH", glyph: "key", intro: "Another program sent this message through SSH. It is not verified:"},
             {tag: "disk", req: {role: "disk", name: "", identified: true, onBehalf: true}, name: "Disks", glyph: "drive", intro: "Another program sent this message through Disks. It is not verified:"},
@@ -75,11 +75,17 @@ TestCase {
 
     function test_titles() {
         const m = createTemporaryObject(modelC, test, {request: request()});
-        compare(m.title, "Keyring asks for a password");
+        compare(m.title, "Vault asks for a password");
+        // "Vault" is Grassfield's word: the program the bridge resolved is named under the title (an app named "Vault" has
+        // no such line: its title alone would read the same).
+        compare(m.requesterDetail, "Requested by gnome-keyring");
+        const app = createTemporaryObject(modelC, test, {request: request({requester: {role: "app", name: "Vault", desktopId: "vault.desktop", icon: "", path: "/usr/bin/vault", identified: true, onBehalf: false}})});
+        compare(app.title, "Vault asks for a password");
+        compare(app.requesterDetail, "", "an app's sheet has no such line");
         m.request = request({kind: "confirm"});
-        compare(m.title, "Keyring asks you to confirm");
+        compare(m.title, "Vault asks you to confirm");
         m.request = request({passwordNew: true, strength: true});
-        compare(m.title, "Keyring asks for a new password");
+        compare(m.title, "Vault asks for a new password");
         verify(m.showsStrength);
     }
 
@@ -380,7 +386,7 @@ TestCase {
     function test_serverRetryAndKeyring() {
         const m = createTemporaryObject(modelC, test, {request: server({retry: true, keyring: "unprotected"})});
         compare(m.error, "The name or password was not accepted. Try again.", "Grassfield's words, never the worker's");
-        compare(m.keyringNotice, "Your keyring has no password: a password remembered here is stored unencrypted on this computer.");
+        compare(m.keyringNotice, "Your vault has no password: a password remembered here is stored unencrypted on this computer.");
         m.request = server({keyring: "unknown"});
         compare(m.error, "");
         compare(m.keyringNotice, "", "nothing said when it cannot be known");

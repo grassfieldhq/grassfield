@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure logic of the Notifications column (unit-tested, tests/unit/tst_notifcenter.qml).
+// Pure logic of Le Fil / The Feed (unit-tested, tests/unit/tst_notifcenter.qml).
 
 // Key of the card that takes the keyboard focus when the focused card `lost` ({key, app, rank}: its group and its rank from the
 // group's top, noted while it was displayed) LEFT the displayed rows (hidden by an arrival pushing it out of a collapsed group,
@@ -44,9 +44,9 @@ function isHovered(counts, app) {
     return (counts[app] || 0) > 0;
 }
 
-// Where the widget gallery sits on an output of w x h px (macOS: a panel at the bottom left that never covers the Dock). `t` carries
-// the tokens {menubar, inset, insetLeft, width, maxHeight, fraction} and `dock` the Dock's footprint {left, right, bottom} on this
-// output (zeros when the Dock is on another one). The panel keeps clear of the Dock on whichever edge it is, even while the Dock is
+// Where the widget gallery sits on an output of w x h px (docs/specs/widgets.md: a panel at the bottom left that never covers the
+// Dock). `t` carries the tokens {menubar, inset, insetLeft, width, maxHeight, fraction} and `dock` the Dock's footprint {left,
+// right, bottom} on this output (zeros when the Dock is on another one). The panel keeps clear of the Dock on whichever edge it is, even while the Dock is
 // auto-hidden (it would otherwise be covered the moment the Dock reveals). Returns {x, y, width, height}.
 function galleryRect(w, h, t, dock) {
     const height = Math.max(0, Math.min(t.maxHeight, (h - t.menubar - dock.bottom) * t.fraction));
@@ -58,21 +58,25 @@ function galleryRect(w, h, t, dock) {
     };
 }
 
-// Where Tab goes around the column's head, Clear All (ADR-0039 step 7: the Tab stop before the cards, when it shows and is
-// enabled: `headReady`). `at`: "panel" (nothing focused yet), "close" (the title row's close disc), "head" (Clear All),
-// "cardsStart" (leaving the first card's region backwards) or "cardsEnd" (leaving the last card's region forwards). Answers
-// "head", "firstCard" (the top card; with none, Qt's chain, or the edit button after the head), "close", "edit", or "" for
-// Qt's own focus chain.
-function headStep(at, forward, headReady) {
+// Where Tab goes around the Feed's head (ADR-0039 step 7; docs/design-system.md 12.11): its stops come before the cards, Calm's
+// switch (Quiet, `quietReady`) then Clear All (`clearReady`: shown while there are notifications, and enabled). `at`: "panel"
+// (nothing focused yet), "close" (the footer's close disc), "quiet", "clear", "cardsStart" (leaving the first card's region
+// backwards) or "cardsEnd" (leaving the last card's region forwards). Answers "quiet", "clear", "firstCard" (the top card; with
+// none, Qt's chain, or the edit button after the head), "close", "edit", or "" for Qt's own focus chain.
+function headStep(at, forward, quietReady, clearReady) {
+    const first = quietReady ? "quiet" : (clearReady ? "clear" : "firstCard");
+    const last = clearReady ? "clear" : (quietReady ? "quiet" : "close");
     switch (at) {
     case "panel":
-        return forward ? (headReady ? "head" : "firstCard") : "close";
+        return forward ? first : "close";
     case "close":
-        return forward ? (headReady ? "head" : "firstCard") : "";
-    case "head":
-        return forward ? "firstCard" : "close";
+        return forward ? first : "";
+    case "quiet":
+        return forward ? (clearReady ? "clear" : "firstCard") : "close";
+    case "clear":
+        return forward ? "firstCard" : (quietReady ? "quiet" : "close");
     case "cardsStart":
-        return forward ? "" : (headReady ? "head" : "close");
+        return forward ? "" : last;
     case "cardsEnd":
         return forward ? "edit" : "";
     }

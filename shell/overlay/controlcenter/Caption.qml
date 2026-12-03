@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Secondary text of the Control Center (plain text, see Label).
+// Secondary text of Quick Settings (plain text, see Label).
 Text {
     textFormat: Text.PlainText
     elide: Text.ElideRight

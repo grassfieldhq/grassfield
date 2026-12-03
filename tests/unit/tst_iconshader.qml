@@ -83,7 +83,7 @@ TestCase {
     // The icons are drawn over the accent fill of a selected row (Search; Force Quit rows are 18 px and never in a mode).
     property bool accentPass: false
     // The Tinted colour of the board.
-    property color tintColor: "#3E7BFA"
+    property color tintColor: Tokens.iconModeTintColors[0]
     // The material at transparency 1.0: the wallpaper shows through, a floor of 2.0 holds (all modes).
     property bool transparentPass: false
     // The icons are on the Dock (a nearly clear glass), not on a solid window material: no tile tone (TintedIcon.solidMaterial).
@@ -326,7 +326,7 @@ TestCase {
             const size = m === null ? 0 : Number(m[2] !== undefined ? m[2] : 48);
             const wall = key.slice(key.lastIndexOf("#"));
             const tint = /tint (#[0-9A-F]{6})/.exec(key);
-            if (m === null || size < Tokens.iconModeMinSize || [24, 32, 48].indexOf(size) < 0 || (tint !== null && ["#E6B422", "#E25AA1"].indexOf(tint[1]) < 0)
+            if (m === null || size < Tokens.iconModeMinSize || [24, 32, 48].indexOf(size) < 0 || (tint !== null && [Tokens.iconModeTintColors[5], Tokens.iconModeTintColors[2]].indexOf(tint[1]) < 0)
                     || (key.indexOf("desktop") < 0 && ["#000000", "#808080", "#ffffff"].indexOf(wall) < 0))
                 bad.push(key);
         }
@@ -508,16 +508,16 @@ TestCase {
         Appearance.transparency = saved;
         testCase.transparentPass = false;
         testCase.onlyMode = "";
-        testCase.tintColor = "#3E7BFA";
+        testCase.tintColor = Tokens.iconModeTintColors[0];
         finishRun(measured, failures);
     }
 
     function test_a2_tintYellow32() {
-        runTint(32, "#E6B422");
+        runTint(32, Tokens.iconModeTintColors[5]);
     }
 
     function test_a2_tintPink32() {
-        runTint(32, "#E25AA1");
+        runTint(32, Tokens.iconModeTintColors[2]);
     }
 
     // The selection fill of a selected row (Files; Force Quit rows are 18 px and never in a mode): the ink follows the row's text colour (TintedIcon.overAccent), so
@@ -697,7 +697,7 @@ TestCase {
                 size: 96
                 source: cell.cellSource
                 mode: cell.cellMode
-                tint: "#3E7BFA"
+                tint: Tokens.iconModeTintColors[0]
                 darkAppearance: testCase.darkPass
                 overWallpaper: testCase.wallpaperPass
                 solidMaterial: true
@@ -729,7 +729,7 @@ TestCase {
             skip("needs a GPU scene graph: tests/visual/icon-a2.sh");
         const failures = [];
         let compared = 0;
-        const tint = "#3E7BFA";
+        const tint = Tokens.iconModeTintColors[0];
         board.visible = false;
         for (const url of testCase.folderUrls) {
             for (const dark of [true, false]) {

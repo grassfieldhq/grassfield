@@ -1,5 +1,12 @@
 # Files spec · apps-engineer · M4
 
+Words (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/design-system.md` section 13, `docs/specs/i18n.md`): Get Info is
+**Show Card** (fr « Afficher la fiche ») and its window is the item's card ("%1 Card", « Fiche de %1 »); Make Alias is **Make
+Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and the messages say link); Quick Look is **Glance**
+(« Regard », « Regard sur « %1 » »); Move to Trash is « Mettre à la corbeille » in French; the print sheet's PDF pull-down says
+"Open in Viewer". Where this spec still says Get Info or alias, it names that command and window. Kept identifiers (R-4.8.3):
+`InfoWindow.qml`, `getInfo()`, `makeAlias()`, the menu ids `info` and `alias`, `--info`, `FolderModel::info`, `glance()`.
+
 ## macOS reference behavior (described in words; macOS 27 captures and the parity matrix: "Finder parity matrix" below)
 - The file manager is one opaque window: a sidebar on the left (Favorites with the standard user folders,
   Locations with volumes and the network, Tags), a unified toolbar (back/forward, folder title, view switcher for
@@ -9,7 +16,9 @@
   item is 8 from the trailing edge (`window.itemsInset`), and there is no line under the toolbar until the icons or the
   list scroll under it (or a tab bar sits there).
 - Window and sidebar (macOS 27 Finder, ADR-0024 lot 2): a white content area (#292929 in the dark appearance); the sidebar
-  a floating panel in `color.*.sidebarFill` (ADR-0024 amendment 2026-11-03), icons in the text colour; 32-pt rows under 34-pt section headers; the current place
+  edge to edge in Mist (cahier des charges § 6.3; ADR-0068 lot 4, which replaced the floating panel of ADR-0024's amendment
+  2026-11-03): `SidebarPanel`, `color.*.sidebarFill` with the sidebar class's grain and a matt edge on the content's side, its rows
+  `window.sidebarPanelInset` from the window's edges as before; icons in the text colour; 32-pt rows under 34-pt section headers; the current place
   a neutral fill (`files.sidebarSelectionOpacity`, 10 from both sidebar edges, radius 8) under a bold label, not the
   accent. A focused selection in the views is the selection pair (white on the light accent in both appearances).
 - Icon view shows large icons or thumbnails with names below; a selected item gets a grey rounded backdrop and an
@@ -120,12 +129,12 @@ selection").
    Open With lists `KApplicationTrader::queryByMimeType` apps and launches with `ApplicationLauncherJob`; any application
    may run what it is given, so a downloaded program, AppImage, script, or Windows or Java program gets a sheet naming the
    application first ("… Are you sure you want to open it with <app>?").
-8. F8 Context menus (Grassfield `PopupMenu`): item menu (Open, Open With, Open in New Tab, Move to Trash, Get Info,
+8. F8 Context menus (Grassfield `PopupMenu`): item menu (Open, Open With, Open in New Tab, Move to Trash, Show Card,
    Rename, Duplicate, Glance, Copy, Cut, Show in Enclosing Folder while searching), Trash item menu
-   (Put Back, Delete Immediately…, Get Info, Copy), background menu (New Folder or Empty Trash…, Get Info, Paste,
+   (Put Back, Delete Immediately…, Show Card, Copy), background menu (New Folder or Empty Trash…, Show Card, Paste,
    View As, Sort By, Show Hidden Files). The toolbar Action menu offers the same items. Submenus (Open With, View As,
    Sort By) open to the left of the menu, or move up, when they would leave the window (`PopupMenu.bounds`).
-9. F9 Get Info window: icon/thumbnail, name, kind, size (folders: `KIO::directorySize`), where, created, modified,
+9. F9 The card (Show Card; the Get Info window before lot 6): icon/thumbnail, name, kind, size (folders: `KIO::directorySize`), where, created, modified,
    opened, link target, owner, group, permissions, access (read only).
 10. F10 Window: tabs (section "Tabs and windows": Ctrl+T, Ctrl+W, Ctrl+Shift+W, Ctrl+Alt+W, Ctrl+Tab, Ctrl+Shift+[ ],
     Ctrl+Shift+T, Ctrl+Alt+Shift+T, middle click, drag), new window (Ctrl+N), back/forward (Ctrl+[ / ],
@@ -152,7 +161,7 @@ selection").
     bus: `apps/globalmenu.h` watches the name (QDBusServiceWatcher) for the life of the app, creates the MenuBar when it
     appears (an app started before the bridge), destroys it when it goes away and recreates it on an owner change (a
     bridge restart); without it the bar keeps the T0 menus and the in-window controls stay usable. File (New Window,
-    New Folder, New Tab, Open, Open With for the selection, Close Tab/Window, Get Info, Rename, Duplicate, Glance,
+    New Folder, New Tab, Open, Open With for the selection, Close Tab/Window, Show Card, Rename, Duplicate, Make Link, Glance,
     Tags (the seven colours, checked when every selected item has one), Move to Trash or Put Back, Delete Immediately…
     and Empty Trash… in the Trash, Find), Edit (Undo, Redo, Cut, Copy, Paste, Select All), View (as
     Icons/List/Columns/Gallery, Use Groups, Group By, Sort By, Show/Hide Sidebar, Show/Hide Preview, Show Path Bar, Show

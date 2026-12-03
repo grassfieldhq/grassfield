@@ -34,7 +34,7 @@ Window {
     readonly property real unit: editorWin.backend.captureScale > 0 ? editorWin.backend.captureScale : editorWin.screen.devicePixelRatio
     // A text is being typed: the letters, Delete, the arrows and the undo keys are the text's.
     readonly property bool typing: editorWin.backend.textEditing
-    readonly property real toolbarMin: Math.max(toolbar.contentStart, Tokens.windowItemsInset) + editorWin.toolbarRest
+    readonly property real toolbarMin: Math.max(toolbar.contentStart, Tokens.windowItemsInset) + editorWin.toolbarRest + toolbar.contentEnd - Tokens.windowItemsInset
 
     title: editorWin.backend.fileName !== "" ? DisplayName.text(editorWin.backend.fileName) : qsTr("Screenshot")
     width: Tokens.screenshotWindowWidth

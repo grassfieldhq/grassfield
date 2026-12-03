@@ -10,7 +10,7 @@
 # throwaway Downloads under .dev/apps-home/home (the owner's files are never listed; the test stops, exit 2, if a tile still names
 # the real ~/Downloads).
 # Run as a BARE command (reference machine only). The nested session this script starts is torn down on exit.
-#   tests/visual/dock-hit.sh [edge ...] [-- scale ...]     default: bottom left right, scales 1.6 2.5
+#   tests/visual/dock-hit.sh [edge ...] [-- scale ...]     default: bottom left right, forms horizon shelf (no magnification since lot 3, R-4.2.1)
 # Exit status 1 when a check fails.
 source "$(dirname "$0")/lib.sh"
 set +e
@@ -33,7 +33,7 @@ for a in "$@"; do
   if [[ $mode == e ]]; then edges+=("$a"); else scales+=("$a"); fi
 done
 (( ${#edges[@]} )) || edges=(bottom left right)
-(( ${#scales[@]} )) || scales=(1.6 2.5)
+(( ${#scales[@]} )) || scales=(horizon shelf)
 
 log=$VS_DEV/shell.log
 fails=0
@@ -91,7 +91,7 @@ approach() { # edge main cross
 for edge in "${edges[@]}"; do
   for scale in "${scales[@]}"; do
     vs_ipc dock position "$edge" >/dev/null
-    vs_ipc dock magnify 1 false >/dev/null
+    vs_ipc dock form horizon >/dev/null
     sleep 1.5
     # Unmagnified geometry (Dock revealed for the read): pick three app tiles near the middle of the row.
     vs_ipc dock reveal true >/dev/null
@@ -107,7 +107,7 @@ for edge in "${edges[@]}"; do
       [[ -n ${base[$i]} && $k != grid && $k != trash && $k != separator && $k != divider ]] && picks+=("$i")
     done
     (( ${#picks[@]} >= 2 )) || { fail "$edge $scale: fewer than 2 app tiles ($keys)"; continue; }
-    vs_ipc dock magnify "$scale" true >/dev/null
+    vs_ipc dock form "$scale" >/dev/null
     sleep 0.5
     for pi in 0 $((${#picks[@]} - 1)); do
       t=${picks[$pi]}

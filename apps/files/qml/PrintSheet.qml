@@ -865,7 +865,7 @@ Window {
                 accessibleName: qsTr("PDF")
                 value: ""
                 displayText: qsTr("PDF")
-                model: [{id: "save", text: qsTr("Save as PDF…")}, {id: "preview", text: qsTr("Open in Preview")}]
+                model: [{id: "save", text: qsTr("Save as PDF…")}, {id: "preview", text: qsTr("Open in Viewer")}]
                 onPicked: id => {
                     if (id === "save")
                         sheetItem.savePdf();

@@ -6,8 +6,13 @@ ADR-0033 "Step 2 as built") has the shell service (schedule, waiter, `software-u
 shim's forward), the pane, the badges, the menu count and the notification. Measured parity and the real flows (A12) are
 still open.
 Decisions and evidence: `docs/decisions/ADR-0033-software-update.md` (the contract with grassfieldhq/grassfield-packages,
-probes P0–P13, Q0–Q8 and R0–R5). UI names: "Software Update" (fr « Mise à jour de logiciels »), "Beta Updates" (fr « Mises à jour bêta »),
-"Update Now" (fr « Mettre à jour maintenant »).
+probes P0–P13, Q0–Q8 and R0–R5). UI names: "Updates" (fr « Mises à jour »; the Grassfield lexicon, cahier des charges
+R-4.8.5 and `docs/design-system.md` section 13, lot 6 of ADR-0068; "Software Update" / « Mise à jour de logiciels » before), "Beta
+Updates" (fr « Mises à jour bêta »), "Update Now" (fr « Mettre à jour maintenant »). The pane's and the notices' sentences that
+named the pane say Updates or Grassfield since lot 6 ("Open Updates to try again.", "Grassfield checks again later and tells you
+when it's ready.", "Updating this computer was not allowed.", "A compatible Grassfield update is expected soon. You'll be told when
+it's ready."); this spec's title and its requirement text keep "Software Update" as the module's name. Kept identifiers (R-4.8.3):
+the section id `software-update`, `SoftwareUpdatePage.qml`, `SoftwareUpdate` (the shell's service), `software-update.json`.
 
 ## macOS reference behavior (described in words; no Apple image committed)
 - System Settings > General > Software Update. A first group has two rows, each with its value text and an info button:
@@ -223,7 +228,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   update."); another run, or a `db.lck` a process holds ("Another update is running."); a `db.lck` no process holds, left by
   a pacman that stopped mid-way ("An earlier update stopped before it finished.", with Update in Terminal…, where pacman
   says how to clear it); Omarchy's signing key missing (U28, after the compatibility check of U27). A dismissed dialog says
-  nothing; a refused one says "Software Update was not allowed to update this computer.". Right before the keyring step and
+  nothing; a refused one says "Updating this computer was not allowed.". Right before the keyring step and
   again right before `pacman -Su`, the helper re-hashes the system's sync databases against the checked copies (sha256):
   another `pacman -Sy` that replaced them after the swap ends the run with exit 9, nothing installed (`synced`), and the pane
   says "Another update is running." (the runner's `busy`): the transaction never installs a plan that was not checked.
@@ -232,7 +237,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   changes grassfield-desktop or one of them, every one installed after the transaction must match the record of the
   grassfield-desktop installed after it (the plan's, so a matching Grassfield build joins the same transaction): Qt, Hyprland,
   aquamarine and KF6 by major.minor, Quickshell by its whole version. A missing record fails closed. Otherwise nothing changes
-  and the pane says "This update needs a newer version of Grassfield, which isn't available yet." and "Software Update checks
+  and the pane says "This update needs a newer version of Grassfield, which isn't available yet." and "Grassfield checks
   again later and tells you when it's ready.", with no technical step.
 - U28. What needs a person (ADR-0033 s3.6, the prompt table): a pending migration that names `pkexec`, `su`, `run0`, `doas`,
   `gum`, `/dev/tty` or a `sudo` by its path, or an Omarchy command that does; a pending migration that needs root (it names
@@ -280,9 +285,9 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   at the FIRST refused update of the current toolkit move (a run that ends in exit 6; a later refusal does not move it) and is cleared
   when an update goes through (a run that installs or finds nothing to do: the hold is satisfied again by the new build, or the user
   allowed and the next run installed). Within the 7 days the refused-update sentence, in the pane and in the shell's notice, says "A
-  compatible Grassfield update is expected soon. Software Update tells you when it's ready." with "Allow…" only in the hold's own
+  compatible Grassfield update is expected soon. You'll be told when it's ready." with "Allow…" only in the hold's own
   row; from the 7th day on (exactly 7 days counts) it says "It's taking longer than expected. You can allow system updates Grassfield
-  hasn't tested." and the pane's sentence carries "Allow…" itself (the notice's text sends the person to Software Update). No record, or
+  hasn't tested." and the pane's sentence carries "Allow…" itself (the notice's text sends the person to Updates). No record, or
   an unreadable one, is within the 7 days.
   A system update the hold refuses: the update helper reads pacman's refusal (an error that names
   `grassfield-hold` as the package requiring the broken dependency) and exits 6 (`incompatible grassfield-hold`, the U27 path)
@@ -382,6 +387,43 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 - U38. A descriptor that is missing, invalid, unsigned, stale or expired removes the explanation only: the database
   decides what is offered, and the check succeeds as before.
 
+What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
+- U40. After an update, the first time the shell runs the new version it presents that release's signed notes once, in a
+  window on the main display: the title "What's New" in Fraunces (`Heading`), "Grassfield 1.0.1", three new things and
+  "Continue" (fr « Quoi de neuf », « Grassfield 1.0.1 », « Continuer »). Absent or invalid notes: no window.
+  - The notes are the checker's (U6): verified while the release was offered, they are the `grassfield.notes` entry whose
+    version is the one offered, in the last successful answer of `software-update.json` (`SoftwareUpdateLogic.lastSuccess`).
+    That answer goes once the release is installed, so the shell keeps the entry in `whats-new.json` (its state folder, 0600,
+    `{version: 1, seen, pending}`, read strictly: a stored entry that is not a valid release, with an `en` text of at most
+    8000 characters counted in code points, as the checker counts them, is no entry). An answer that offers no Grassfield
+    release keeps it; an answer that offers one replaces it with that release's notes, or with nothing when they are absent
+    or invalid. The shell verifies no signature itself and the checker is not changed (R12). The trust of the signature ends
+    at the state folder: any program of the user can write `whats-new.json`, so every text read from it or from the answer
+    goes again through the checker's filter (control characters but the line feed, the bidirectional formatting characters,
+    and the Arabic letter mark the checker leaves) and is only ever shown as plain text.
+  - It shows when the version running (`VERSION`, as people read it: `1.0.1`, `1.0.0-rc10`) is the kept release's and was not
+    presented yet, once the session is unlocked, no polkit or secret sheet may hold the keyboard (`SessionState.authorizing`,
+    `securityKeyboard`: its window's layer takes the keyboard, and the rest of a password would reach it), and the session has
+    settled (2 s after the shell starts, the lock goes or the sheet goes); never over the lock or a sheet. A rebuild of the running version (a new pkgrel) is not a new version: no window.
+  - The three new things are the first three lines of the notes that say something, without a list mark (`-`, `*`, `•`, `1.`),
+    each cut at a word at 400 characters (code points, never half a pair) and shown on at most four lines; fewer lines, fewer things. French when the session is
+    French and the release has it, else English.
+  - The window: a Highland Mist panel (class panel, the alert's shadow, `radius.panel`, `panel.dialogWidth` wide) centred on
+    an overlay layer that holds the keyboard while it shows; each new thing follows a short horizon line (`accentLine`,
+    `window.activeLineHeight`). Continue, Return, Enter, Space on Continue, Esc and a click outside the panel all continue;
+    Continue has the keyboard when it opens, its ring shows after a key only. The keyboard goes back to the window that had
+    it. A screen reader reads a dialog named "What's New", described by the version, a list "New in this version" of the new
+    things, and the button.
+  - Motion: it opens with the sprout (R-7.2: from `motion.sproutFrom`, past its size by `motion.sproutOvershoot`, settling
+    over `motion.sproutDuration` on `motion.curveSprout`) while it fades in (`motion.normal`, enter curve); it leaves with a
+    fade (`motion.fast`, exit curve). Reduce Motion: no growth, fades of at most `motion.reducedMax` (R-7.3).
+  - Continue records the version as presented (`seen`) and drops the kept notes: it never shows again for that version.
+  - No IPC function: the window adds nothing to the shell's IPC surface (docs/specs/security.md "IPC surface"); the journal
+    says `whats-new: presenting <version>` and `whats-new: <version> presented`.
+  - Code: `shell/whatsnew/` (`WhatsNewLogic.js`, `WhatsNew.qml`, `WhatsNewWindow.qml`, `WhatsNewPanel.qml`); tests
+    `tests/unit/tst_whatsnew.qml`, the sprout's `tests/unit/tst_sprout.qml`. Not verified: the window on a compositor (no
+    nested pass).
+
 ## Refusals (what is refused, and what the user sees)
 | Case | Behaviour |
 |---|---|
@@ -440,6 +482,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 | A16 | one password (U32): the migrations' sudo inside its unit (root, input, folder, status, arguments, temporary files, options, lookup; other names, verbs and operations refused) and refused everywhere else without a dialog; the person's other processes kept out of the unit's `/proc` entries; the real helper from a runner through pkexec: a non-administrator, a group with a member, an older migration pending, a rule that grants nothing or none, all to the terminal; an administrator's migration as the person with its sudo as root, `migrations ran`, its output root's; a failed sudo left pending; `gum` to the terminal; `sudo` with `omarchy-hook` to the terminal, its sudo never run (R7-SEC-01); a migration on no list, and a listed one with a changed byte, to the terminal, their sudo never run; root commands from `/`; root without a person; the unit form outside the unit | `tests/integration/update_migrate.sh` (throwaway Arch container run by systemd); the user-code scan on a fixture and on the installed Omarchy: `tests/shell/update_scan.sh` | L0 (container), L0 |
 | A17 | staged rollout (U34-U38): the root enrollment (wariness drawn once, kept, a damaged one redrawn, a link refused; a link or another user's state folder refused; cohort bounds; marker present, absent, of another scheme, or no listing: pacman failing or no synced database (unchanged); plain↔cohort; a custom or administrator-changed file untouched; the synced files never deleted inside the transaction, their time set to the epoch on every change of form or cohort and a host migration (GF-045); a previous host's cohort form migrated); the descriptor's schema, bounds, freshness, anti-replay and signature; the reach formula and cohort offering; staged, withdrawn, security; the pane's rows; the battery gate; the Store's channel | `tests/shell/staged_rollout_root.sh`, `tests/shell/update_check.sh`, `tests/shell/channel_set_rule.sh`, `tests/fuzz/fuzz_helpers.py` (update-check), `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`, `tests/unit/store/tst_channel.cpp`; end to end with a publisher: NOT VERIFIED | L0 |
 | A15 | real flow: Update Now with a published test channel (the dialog once, the snapshot, the progress, closing and reopening Settings mid-run, Restart Later then Restart); a toolkit update without a matching build refused; an Omarchy release with a `sudo` migration sent to the terminal | owner, real session (the integrator's L2) | L2 |
+| A19 | What's New (U40): the notes kept while offered, shown once for the version running, never over the lock or a security sheet, the stored texts filtered, absent or invalid notes not shown, French when there is French, the panel's words, keys, screen reader names, sprout and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml`; `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
 
 ## Interfaces / contracts (versions)
 - ADR-0033 § g (the repository contract; `grassfield-notes.json` version 1).
@@ -555,7 +598,7 @@ owner decision O22). Omarchy's commands used:
   anyway. In an Omarchy session the dialog is Omarchy's agent, not Grassfield's sheet.
 - Nothing is published: until the owner enables hosting, the base is the `.invalid` placeholder and "Set Up…" is hidden
   (Refusals).
-- "Software Update" is a descriptive name, as on macOS; it is on the legal review list with the pane
+- "Updates" (lot 6; "Software Update" before) is a descriptive name; it is on the legal review list with the pane
   (`docs/legal/visual-review.md` E37, question 13).
 - Without a shell, Settings runs the checker itself without `--offline` (it does not know the connectivity): a failure while
   offline then counts towards `blocking` like one online.

@@ -99,9 +99,11 @@ FocusScope {
         acceptedButtons: Qt.AllButtons
     }
 
+    // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
     Material {
         anchors.fill: parent
-        glassClass: "menu"
+        mistClass: "panel"
+        elevation: "menu"
         radius: Tokens.radiusPopover
     }
 

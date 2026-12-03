@@ -2,6 +2,8 @@
 Status: Proposed · Date: 2026-11-22 · Decider: owner (scope; Q-3 answered 2026-11-22); the integrator answered Q-1, Q-2 and Q-4 to Q-6 by delegation (below);
 integrator (design, merge after review) · Number: 0066 (the next free number on every ref on 2026-11-22)
 
+**Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the macOS presentation of the floating capture thumbnail. Its behaviour, privacy and storage stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
+
 ## Context
 The owner asked on 2026-11-22 for a capture as rich as CleanShot X on macOS, "with all its features". Grassfield 1.0.0-rc9
 ships a macOS 27 capture (ADR-0035 D-10, ADR-0045 OC-1; docs/specs/system-dialogs.md §10):

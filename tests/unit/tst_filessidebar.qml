@@ -218,9 +218,10 @@ TestCase {
         tryCompare(sidebar, "ejectRow", 1);
     }
 
-    // The floating panel (ADR-0024 amendment 2026-11-03), also in an Open or Save panel (macOS's panel has a floating sidebar
-    // too; topInset 0 there, no lights): inset from the left, top and bottom, rounded, and the rows inside it.
-    function test_thePanelFloatsAndTheRowsStayInsideIt() {
+    // The sidebar edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9; ADR-0068 lot 4), also in an
+    // Open or Save panel (topInset 0 there, no capsule): from the sidebar slot's left, top and bottom edges, no corner of its own,
+    // and the rows inside it, the window's inset from its edges as before.
+    function test_theSidebarRunsEdgeToEdgeAndTheRowsStayInsideIt() {
         const inset = Tokens.windowSidebarPanelInset;
         let panel = null;
         let list = null;
@@ -234,16 +235,16 @@ TestCase {
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);
         }
-        verify(panel !== null, "the panel");
+        verify(panel !== null, "the sidebar");
         verify(list !== null, "the list");
-        compare(panel.x, inset);
-        compare(panel.y, inset);
-        compare(panel.height, sidebar.height - 2 * inset);
-        // The panel token on whole device pixels (SidebarPanel), concentric with the window's corner.
-        compare(panel.radius, Math.round(Tokens.windowSidebarPanelRadius * panel.pixelRatio) / panel.pixelRatio);
-        verify(list.y >= panel.y + Tokens.spacingSm, "the first row starts inside the panel, not on its edge: " + list.y);
-        verify(list.x >= panel.x, "inside the panel's left edge");
-        verify(list.y + list.height <= panel.y + panel.height, "inside the panel's bottom edge");
+        compare(panel.x, 0);
+        compare(panel.y, 0);
+        compare(panel.height, sidebar.height);
+        compare(panel.width, sidebar.width);
+        compare(panel.radius, 0, "the window's corners clip it");
+        verify(list.y >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + list.y);
+        verify(list.x >= inset, "the window's inset from the left edge");
+        verify(list.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
     }
 
     function test_theVolumeShownIsTheEjectTarget() {

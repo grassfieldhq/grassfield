@@ -1,0 +1,153 @@
+{
+ "_note": "Gate D1a's reference list (cahier des charges § 11, ADR-0068 D-8, docs/design-system.md § 2.4): every chromatic token colour stays at CIE76 dE 9 or more from each of these, identity colours at 20 or more. Read by tests/visual/test_contrast_tokens.py and scripts/dev/d1a-scan. Measurement data only: never a token value, never a source.",
+ "platform": {
+  "source": "the 62 colours of test_no_token_copies_a_macos_system_colour (several macOS releases, light and dark, the lights, and values measured on the old reference captures; owner floor of 2026-11-03)",
+  "colours": [
+   "#FF5F57",
+   "#FEBC2E",
+   "#28C840",
+   "#FF5C60",
+   "#FAC800",
+   "#35C759",
+   "#FF3B30",
+   "#FF453A",
+   "#FF383C",
+   "#FF9500",
+   "#FF9F0A",
+   "#FF8D28",
+   "#FFCC00",
+   "#FFD60A",
+   "#34C759",
+   "#30D158",
+   "#00C7BE",
+   "#63E6E2",
+   "#30B0C7",
+   "#00C8B3",
+   "#32ADE6",
+   "#00C0E8",
+   "#007AFF",
+   "#0A84FF",
+   "#0088FF",
+   "#5856D6",
+   "#5E5CE6",
+   "#6155F5",
+   "#AF52DE",
+   "#BF5AF2",
+   "#CB30E0",
+   "#FF2D55",
+   "#FF375F",
+   "#FF2C55",
+   "#A2845E",
+   "#AC8E68",
+   "#45A7FF",
+   "#6CDB81",
+   "#FF6667",
+   "#FF5F7D",
+   "#887CFF",
+   "#73DDF9",
+   "#017AFF",
+   "#0176FB",
+   "#027AFF",
+   "#903891",
+   "#953D96",
+   "#F24A9A",
+   "#F74F9E",
+   "#DB3339",
+   "#E0383E",
+   "#F27E11",
+   "#F7821B",
+   "#FAC31C",
+   "#FFC726",
+   "#5DB541",
+   "#62BA46",
+   "#FDAB5D",
+   "#FD8D26",
+   "#44D1F3",
+   "#03C0E9",
+   "#34C859"
+  ]
+ },
+ "hig": {
+  "source": "Apple Human Interface Guidelines, Color, 'System colors' table (revision of 2025-06-09, read 2026-12-02 from developer.apple.com/tutorials/data/design/human-interface-guidelines/color.json, the RGB values of each swatch): twelve colours, each in default light, default dark, increased contrast light and increased contrast dark",
+  "columns": [
+   "light",
+   "dark",
+   "contrastLight",
+   "contrastDark"
+  ],
+  "colours": {
+   "Red": [
+    "#FF383C",
+    "#FF4245",
+    "#E9152D",
+    "#FF6165"
+   ],
+   "Orange": [
+    "#FF8D28",
+    "#FF9230",
+    "#C55300",
+    "#FFA056"
+   ],
+   "Yellow": [
+    "#FFCC00",
+    "#FFD600",
+    "#A16A00",
+    "#FEDF43"
+   ],
+   "Green": [
+    "#34C759",
+    "#30D158",
+    "#008932",
+    "#4AD968"
+   ],
+   "Mint": [
+    "#00C8B3",
+    "#00DAC3",
+    "#008575",
+    "#54DFCB"
+   ],
+   "Teal": [
+    "#00C3D0",
+    "#00D2E0",
+    "#008198",
+    "#3BDDEC"
+   ],
+   "Cyan": [
+    "#00C0E8",
+    "#3CD3FE",
+    "#007EAE",
+    "#6DD9FF"
+   ],
+   "Blue": [
+    "#0088FF",
+    "#0091FF",
+    "#1E6EF4",
+    "#5CB8FF"
+   ],
+   "Indigo": [
+    "#6155F5",
+    "#6D7CFF",
+    "#564ADE",
+    "#A7AAFF"
+   ],
+   "Purple": [
+    "#CB30E0",
+    "#DB34F2",
+    "#B02FC2",
+    "#EA8DFF"
+   ],
+   "Pink": [
+    "#FF2D55",
+    "#FF375F",
+    "#E7124D",
+    "#FF8AC4"
+   ],
+   "Brown": [
+    "#AC7F5E",
+    "#B78A66",
+    "#956D51",
+    "#DBA679"
+   ]
+  }
+ }
+}

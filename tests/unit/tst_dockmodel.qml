@@ -428,11 +428,11 @@ TestCase {
         compare(Object.keys(same.slide).length + same.enter.length, 0);
     }
 
-    function test_bounceKeys() {
+    function test_launchingKeys() {
         const items = DockModel.merge(["foot", "chromium"], [{appId: "chromium", ref: "c"}], lookup);
-        const out = DockModel.bounceKeys({foot: 1000, chromium: 1000, old: 0}, items, 5000, 10000);
+        const out = DockModel.launchingKeys({foot: 1000, chromium: 1000, old: 0}, items, 5000, 10000);
         compare(Object.keys(out).join(","), "foot");
-        compare(Object.keys(DockModel.bounceKeys({foot: 1000}, items, 20000, 10000)).length, 0);
+        compare(Object.keys(DockModel.launchingKeys({foot: 1000}, items, 20000, 10000)).length, 0);
     }
 
     // A folder whose name has an extension is a folder (the stat type wins over the name), a file keeps its name type.
@@ -577,14 +577,14 @@ TestCase {
         compare(kinds(build(["foot"], [], min)), "files:files,apps,app:foot,separator,minimized,trash");
     }
 
-    function test_tileKeysAndBounce() {
+    function test_tileKeysAndLaunching() {
         compare(DockModel.tileKey({kind: "files", key: "files"}), "files:files");
         compare(DockModel.tileKey({kind: "apps", key: "grid"}), "apps:grid");
         const items = build(["foot"], []);
-        const kept = DockModel.bounceKeys({files: Date.now(), foot: Date.now()}, items, Date.now(), 10000);
+        const kept = DockModel.launchingKeys({files: Date.now(), foot: Date.now()}, items, Date.now(), 10000);
         compare(Object.keys(kept).sort().join(","), "files,foot");
         const running = build(["foot"], [{appId: "org.grassfield.Files", ref: "f"}]);
-        compare(Object.keys(DockModel.bounceKeys({files: Date.now()}, running, Date.now(), 10000)).length, 0);
+        compare(Object.keys(DockModel.launchingKeys({files: Date.now()}, running, Date.now(), 10000)).length, 0);
     }
 
     function test_defaultPinsMigrate() {
@@ -698,5 +698,24 @@ TestCase {
         verify(!DockModel.opensDocuments({id: "e", execString: "app --name %c"}));
         verify(!DockModel.opensDocuments({id: "e", execString: "app 100%%"}));
         verify(!DockModel.opensDocuments(null));
+    }
+
+    // R-4.2.5 and the cahier des charges § 6.4: an app's windows in its Dock menu, grouped under their desktops' names when they
+    // are on several (or always with dock.currentDesktopOnly), in the Overview's order; a window on no desktop (minimized,
+    // hidden) with the current desktop, where it comes back.
+    function test_windowsByDesktop() {
+        const desktops = [{id: 1, label: "Desktop 1"}, {id: 4, label: "Mail"}, {id: 6, label: "Desktop 3"}];
+        const r = (title, desktop) => ({title: title, desktop: desktop});
+        const text = list => list.map(i => i.header ? "[" + i.text + "]" : i.title).join(",");
+        compare(text(DockModel.windowsByDesktop([r("a", 4), r("b", 1), r("c", 4)], desktops, 1, false)), "[Desktop 1],b,[Mail],a,c");
+        compare(text(DockModel.windowsByDesktop([r("a", 4), r("b", 4)], desktops, 1, false)), "a,b", "one desktop: no header");
+        compare(text(DockModel.windowsByDesktop([r("a", 4), r("b", 4)], desktops, 1, true)), "[Mail],a,b", "always while the Dock filters");
+        compare(text(DockModel.windowsByDesktop([r("min", 0), r("a", 4)], desktops, 6, false)), "[Mail],a,[Desktop 3],min", "a minimized window with the current desktop");
+        compare(text(DockModel.windowsByDesktop([r("min", 0), r("a", 4)], desktops, 4, false)), "min,a", "both on the current desktop: one group");
+        compare(text(DockModel.windowsByDesktop([r("x", 9), r("a", 4)], desktops, 1, false)), "[Mail],a,x", "a desktop not listed: last, under no header");
+        compare(DockModel.windowsByDesktop([], desktops, 1, true), []);
+        compare(DockModel.windowsByDesktop(null, desktops, 1, true), []);
+        const header = DockModel.windowsByDesktop([r("a", 4), r("b", 1)], desktops, 1, false)[0];
+        compare(header, {header: true, text: "Desktop 1", desktop: 1});
     }
 }

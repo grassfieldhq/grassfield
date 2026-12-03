@@ -243,15 +243,19 @@ function overviewFocusCall(target, id) {
     return guardedPluginCall("overview_focus", ["\"" + json.replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\""]);
 }
 
-// Reduce Motion for the animations Hyprland itself runs (A11Y-06; the shell cannot draw them): window opening and closing
-// (pop-in) and the Spaces slide become quick crossfades of at most 100 ms (speed 1 = 100 ms), window moves stop animating.
-// `normal` mirrors config/hypr/grassfield/looknfeel.lua (tests/unit/tst_minimized.qml checks the two agree); the call is a
-// Lua function sent through the same guarded channel as the plugin verbs, with `pcall` around each leaf so that a Hyprland
-// without the call (or a changed config API) does nothing. Nothing in it comes from outside.
+// Reduce Motion for the animations Hyprland itself runs (A11Y-06; the shell cannot draw them): a window's sprout as it opens
+// (cahier des charges R-7.2, R-7.3), its closing and the Spaces slide become fades in place of at most motion.reducedMax
+// (speed 1 = 100 ms): the window keeps its size (popin 100%) and only its fade runs, which the fadeIn and fadeOut leaves time;
+// window moves stop animating. `normal` mirrors config/hypr/grassfield/looknfeel.lua (tests/unit/tst_minimized.qml checks the
+// two agree; tests/unit/tst_sprout.qml holds the sprout to its tokens); the call is a Lua function sent through the same
+// guarded channel as the plugin verbs, with `pcall` around each leaf so that a Hyprland without the call (or a changed config
+// API) does nothing. Nothing in it comes from outside.
 var motionLeaves = {
     normal: [
-        {leaf: "windowsIn", speed: 2, bezier: "gfDecelerate", style: "popin 94%"},
+        {leaf: "windowsIn", speed: 3.5, bezier: "gfSprout", style: "popin 85%"},
         {leaf: "windowsOut", speed: 1.2, bezier: "gfAccelerate", style: "popin 96%"},
+        {leaf: "fadeIn", speed: 2, bezier: "gfDecelerate"},
+        {leaf: "fadeOut", speed: 1.2, bezier: "gfAccelerate"},
         {leaf: "windowsMove", speed: 3, bezier: "gfDecelerate"},
         {leaf: "zoomFactor", speed: 3, bezier: "gfDecelerate"},
         {leaf: "workspaces", speed: 4, bezier: "gfDecelerate", style: "slide"}
@@ -259,6 +263,9 @@ var motionLeaves = {
     reduced: [
         {leaf: "windowsIn", speed: 1, bezier: "gfStandard", style: "popin 100%"},
         {leaf: "windowsOut", speed: 1, bezier: "gfStandard", style: "popin 100%"},
+        // The fade is the whole of the Reduce Motion form of opening and closing: at most motion.reducedMax (it was 200 ms).
+        {leaf: "fadeIn", speed: 1, bezier: "gfStandard"},
+        {leaf: "fadeOut", speed: 1, bezier: "gfStandard"},
         {leaf: "windowsMove", speed: 1, bezier: "gfStandard", enabled: false},
         // Screen zoom (Settings > Accessibility > Zoom) jumps to its level instead of gliding.
         {leaf: "zoomFactor", speed: 1, bezier: "gfStandard", enabled: false},
@@ -307,14 +314,18 @@ function edgeCall(colour, active, inactive) {
 }
 
 // Settings the plugin accepts through hl.plugin.grassfield.config(key, value): key -> allowed values.
-// minimizeEffect: Settings dock.minimizeEffect (funnel | shrink), or "fade" while Reduce Motion is on (feature
+// minimizeEffect: Settings dock.minimizeEffect (fold | shrink; the fold of cahier des charges R-4.3.1), or "fade" while Reduce Motion is on (feature
 // "minimize-effect"; older plugins reject the key, so the shell sends it only when the feature is advertised).
 // The tiling keys: tilingSwitches below (docs/specs/tiling.md TL32). titlebarDoubleClick "fill": doubleClickAction.
 // appearance: the appearance the shell shows (feature "appearance"): the compositor-drawn titlebars follow it (audit UX-06).
 // stagesEnabled: Settings windows.stages (feature "stages-available"; ADR-0013, owner decision D-4).
+// controlsSide: Settings windows.controlsSide (feature "capsule"; cahier des charges R-4.1.5): the side of the titlebar's capsule.
+// accentColors: "accent,accentText,accentLine" of the appearance shown, each "#rrggbb" (feature "capsule"): the capsule's hover
+// tint and the horizon line of the active window (R-4.1.3, R-4.1.8), which the plugin's tokens cannot know (the accent is the
+// user's). A key's rule is its list of values, or a pattern.
 var pluginConfig = {
     titlebarDoubleClick: ["zoom", "minimize", "fill", "none"],
-    minimizeEffect: ["funnel", "shrink", "fade"],
+    minimizeEffect: ["fold", "shrink", "fade"],
     tilingEdges: ["true", "false"],
     tilingMenuBar: ["true", "false"],
     tilingOptionDrag: ["true", "false"],
@@ -322,8 +333,22 @@ var pluginConfig = {
     tilingLayouts: ["true", "false"],
     tilingSuggestions: ["true", "false"],
     appearance: ["dark", "light"],
-    stagesEnabled: ["true", "false"]
+    stagesEnabled: ["true", "false"],
+    controlsSide: ["left", "right"],
+    accentColors: /^#[0-9a-f]{6},#[0-9a-f]{6},#[0-9a-f]{6}$/
 };
+
+// The accentColors value for a palette ({accent, accentText, accentLine}: Appearance.colors), "" when one is not a colour.
+function accentColors(colors) {
+    if (!colors)
+        return "";
+    const hex = c => {
+        const s = String(c).toLowerCase();
+        return /^#[0-9a-f]{6}$/.test(s) ? s : (/^#ff[0-9a-f]{6}$/.test(s) ? "#" + s.slice(3) : "");
+    };
+    const parts = [hex(colors.accent), hex(colors.accentText), hex(colors.accentLine)];
+    return parts.indexOf("") >= 0 ? "" : parts.join(",");
+}
 
 // hl.plugin.grassfield.stages(json) (gfc/1 capability "stages", docs/specs/stages.md "Shell contract" 3 and 5), for the
 // Stages strip: `request` is the operation object ({op: "on", durationMs, curve?, strips: [...]}, {op: "off", durationMs},
@@ -374,7 +399,8 @@ function doubleClickAction(action, canArrange) {
 function configCall(key, value) {
     if (typeof key !== "string" || !Object.prototype.hasOwnProperty.call(pluginConfig, key))
         return "";
-    if (typeof value !== "string" || pluginConfig[key].indexOf(value) < 0)
+    const rule = pluginConfig[key];
+    if (typeof value !== "string" || (Array.isArray(rule) ? rule.indexOf(value) < 0 : !rule.test(value)))
         return "";
     return guardedPluginCall("config", ["\"" + key + "\"", "\"" + value + "\""]);
 }

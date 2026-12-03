@@ -48,25 +48,37 @@ TestCase {
         return JSON.parse(xhr.responseText);
     }
 
-    // Dotted paths of every scalar leaf in the schema (arrays such as dock.pinned are leaves).
-    function schemaLeaves(node, prefix, out) {
+    // Dotted paths of every scalar leaf in the schema (arrays such as dock.pinned are leaves). A retired key (x-grassfield.retired:
+    // named only so that older files validate, e.g. dock.magnification) is no leaf; `retired` collects it.
+    function schemaLeaves(node, prefix, out, retired) {
         for (const key in node.properties) {
             const child = node.properties[key];
             const path = prefix === "" ? key : prefix + "." + key;
-            if (child.type === "object")
-                schemaLeaves(child, path, out);
-            else
+            if (child["x-grassfield"] && child["x-grassfield"].retired === true) {
+                if (retired)
+                    retired.push(path);
+            } else if (child.type === "object") {
+                schemaLeaves(child, path, out, retired);
+            } else {
                 out[path] = child;
+            }
         }
         return out;
     }
 
     function test_schemaParity() {
-        const leaves = schemaLeaves(readSchema(), "", {});
+        const retired = [];
+        const leaves = schemaLeaves(readSchema(), "", {}, retired);
+        // The magnification is retired (R-4.2.1): named in the schema, no setting.
+        compare(retired.sort(), ["dock.magnification", "dock.magnificationEnabled"]);
+        for (const path of retired)
+            verify(Store.RULES[path] === undefined && Store.DEFAULTS[path] === undefined, path);
         // Owned by other modules: version is fixed, dock.pinned and dock.recent belong to the Dock.
         delete leaves["version"];
         delete leaves["dock.pinned"];
         delete leaves["dock.recent"];
+        // The named desktops belong to the shell (ADR-0070).
+        delete leaves["desktops.names"];
         compare(Object.keys(Store.RULES).sort(), Object.keys(leaves).sort());
         compare(Object.keys(Store.DEFAULTS).sort(), Object.keys(leaves).sort());
         for (const path in leaves) {
@@ -217,17 +229,55 @@ TestCase {
         compare(JSON.parse(r.text).wallpaper, {fit: "tile", source: "color"});
     }
 
+    // Keys the app does not set are kept as they are: the Dock's own, unknown ones, and the retired magnification of a file written
+    // before it was retired (R-4.2.1), which is no setting any more: a write of it is refused.
     function test_setValuePreservesOtherKeys() {
-        const before = {version: 1, appearance: "dark", dock: {pinned: ["foot", "x"], magnification: 1.6}, extra: {a: [1, 2]}};
+        const before = {version: 1, appearance: "dark", dock: {pinned: ["foot", "x"], magnification: 1.6, magnificationEnabled: true}, extra: {a: [1, 2]}};
         const r = Store.setValue(JSON.stringify(before), "dock.autohide", true);
         verify(r.ok, r.error);
         const after = JSON.parse(r.text);
         compare(after.dock.autohide, true);
         compare(after.dock.pinned, ["foot", "x"]);
         compare(after.dock.magnification, 1.6);
+        compare(after.dock.magnificationEnabled, true);
         compare(after.extra, {a: [1, 2]});
         compare(after.appearance, "dark");
         verify(r.text.endsWith("\n"));
+        for (const key of ["dock.magnification", "dock.magnificationEnabled"]) {
+            verify(!Store.setValue(JSON.stringify(before), key, 2).ok, key + " is not a setting");
+            verify(Store.validate(key, true) !== "", key);
+        }
+    }
+
+    // The Dock's form (cahier des charges R-4.2.6): horizon (the default) or shelf; anything else is refused on write and reads as
+    // the default.
+    function test_dockForm() {
+        compare(Store.DEFAULTS["dock.form"], "horizon");
+        compare(Store.validate("dock.form", "shelf"), "");
+        compare(Store.validate("dock.form", "horizon"), "");
+        verify(Store.validate("dock.form", "glass") !== "");
+        verify(Store.validate("dock.form", 1) !== "");
+        const r = Store.setValue('{"version":1,"dock":{"size":60,"magnification":2}}', "dock.form", "shelf");
+        verify(r.ok, r.error);
+        compare(JSON.parse(r.text).dock, {size: 60, magnification: 2, form: "shelf"});
+        compare(Store.read(JSON.parse(r.text), "dock.form"), "shelf");
+        compare(Store.read({dock: {form: "glass"}}, "dock.form"), "horizon");
+        compare(Store.read({}, "dock.form"), "horizon");
+        verify(!Store.setValue('{"version":1}', "dock.form", "glass").ok);
+    }
+
+    // R-4.2.5: the Dock's lines count the current desktop's windows only when on; off by default. Named desktops (ADR-0070) belong
+    // to the shell: kept as they are in the file, never a setting of this app.
+    function test_dockCurrentDesktopOnlyAndDesktopNames() {
+        compare(Store.DEFAULTS["dock.currentDesktopOnly"], false);
+        compare(Store.validate("dock.currentDesktopOnly", true), "");
+        verify(Store.validate("dock.currentDesktopOnly", "yes") !== "");
+        const r = Store.setValue('{"version":1,"desktops":{"names":[{"id":3,"name":"Mail"}]}}', "dock.currentDesktopOnly", true);
+        verify(r.ok, r.error);
+        compare(JSON.parse(r.text).desktops, {names: [{id: 3, name: "Mail"}]}, "the names are kept as they are");
+        compare(JSON.parse(r.text).dock.currentDesktopOnly, true);
+        verify(Store.DEFAULTS["desktops.names"] === undefined && Store.RULES["desktops.names"] === undefined, "not a setting of the app");
+        verify(!Store.setValue('{"version":1}', "desktops.names", [{id: 1, name: "Code"}]).ok);
     }
 
     function test_setValueCreatesNestedObjects() {
@@ -347,16 +397,16 @@ TestCase {
         // Nothing more waits: no write follows.
         wait(500);
         compare(t.backend.writes, 2);
-        // Keys of a drag wait together; flush (a release, the window closing) writes them at once.
-        t.store.setManySoon({"dock.magnificationEnabled": true, "dock.magnification": 2});
-        t.store.setManySoon({"dock.magnificationEnabled": true, "dock.magnification": 2.2});
-        t.store.setManySoon({"dock.magnificationEnabled": false});
+        // Keys of a drag wait together; flush (a release, the window closing) writes them at once, the latest value of each.
+        t.store.setManySoon({"dock.size": 50, "dock.autohide": true});
+        t.store.setManySoon({"dock.size": 52, "dock.autohide": true});
+        t.store.setManySoon({"dock.autohide": false});
         compare(t.backend.writes, 3);
         t.store.flush();
         compare(t.backend.writes, 4);
         const written = JSON.parse(t.backend.text).dock;
-        compare(written.magnificationEnabled, false);
-        compare(written.magnification, 2.2);
+        compare(written.autohide, false);
+        compare(written.size, 52);
     }
 
     // The window closing while a position waits: it is written as the store goes.
@@ -466,10 +516,13 @@ TestCase {
             }
         }
         compare(Bindings.translateKeys("Super + Shift + Q", k => k === "Shift" ? "Maj" : k), "Super + Maj + Q");
-        // Internal feature names of the file are shown under their UI names (renamed 2026-10-18).
+        // Internal feature names of the file are shown under their UI names (renamed 2026-10-18), and the lexicon's words
+        // (cahier R-4.8.5, lot 6): The Feed, Stop an App, Activity.
         compare(Bindings.uiName("Next Space"), "Next Desktop");
         compare(Bindings.uiName("Previous Space"), "Previous Desktop");
-        compare(Bindings.uiName("Notification Center"), "Notifications");
+        compare(Bindings.uiName("Notification Center"), "The Feed");
+        compare(Bindings.uiName("Force Quit Applications"), "Stop an App");
+        compare(Bindings.uiName("Activity Monitor"), "Activity");
         compare(Bindings.uiName("Search"), "Search");
     }
 

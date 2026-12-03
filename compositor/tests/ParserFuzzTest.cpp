@@ -507,7 +507,7 @@ TEST(ParserFuzz, WindowAddress) {
 
 TEST(ParserFuzz, ConfigValues) {
     const std::vector<std::string> corpus = {"appearance=dark", "appearance=light", "titlebarDoubleClick=zoom", "titlebarDoubleClick=fill",
-                                             "minimizeEffect=funnel", "minimizeEffect=shrink", "stagesEnabled=true", "tilingEdges=false",
+                                             "minimizeEffect=fold", "minimizeEffect=funnel", "minimizeEffect=shrink", "stagesEnabled=true", "tilingEdges=false",
                                              "tilingLayouts=true", "left-third", "bottom-right", "fill", "GF-REF", "DP-1.2_a"};
     fuzz("config.keyValue", corpus, 512, [](const std::string& in) {
         const size_t     eq    = in.find('=');
@@ -526,7 +526,7 @@ TEST(ParserFuzz, ConfigValues) {
         }
         if (const auto e = gf::minimize::parseEffect(key, value)) {
             EXPECT_EQ(key, gf::minimize::kConfigMinimizeEffect);
-            EXPECT_TRUE(value == "funnel" || value == "shrink" || value == "fade") << printable(in);
+            EXPECT_TRUE(value == "fold" || value == "funnel" || value == "shrink" || value == "fade") << printable(in);
             any = true;
         }
         if (const auto s = gf::stages::parseStagesEnabled(key, value)) {
@@ -549,7 +549,6 @@ TEST(ParserFuzz, ConfigValues) {
             EXPECT_TRUE(!value.empty() && value.size() <= gf::tiling::kMaxOutputName && nameChars(value)) << printable(in);
             any = true;
         }
-        EXPECT_FALSE(gf::minimize::isFunnelShaderFault(key, value, false)) << "the test fault is honoured outside a dev session: " << printable(in);
         return any;
     });
 }

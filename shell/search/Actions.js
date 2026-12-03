@@ -27,8 +27,8 @@ var META = 0x10000000;
 // The K key's place on the keyboard (its xkb keycode, evdev KEY_K + 8).
 var K_SCAN_CODE = 45;
 
-// More actions than this and the panel shows a filter field at its top (spec §3.3: Raycast's searchable panel; macOS 27 shows a
-// short list).
+// More actions than this and the panel shows a filter field at its top (docs/specs/command-palette.md § 3.3; ADR-0067 D-1): a
+// longer list is searched, a short one is read.
 var FILTER_ABOVE = 7;
 
 var EXTRA_ID_RE = /^[a-z][a-z0-9.-]{0,63}$/;

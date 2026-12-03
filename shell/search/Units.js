@@ -5,8 +5,8 @@
 // angles, and number bases (hex, bin, oct, dec). No currency (nothing leaves the machine, ADR-0067 D-net).
 // Query forms: "10 km in mi", "100f to c", "2 GiB in MB" (separators: in, to, as, ->; in French also en, vers).
 // The number is read and the answer written in the session's language (a `locale`: Qt.locale()): "25,5 km en mi" is read
-// as 25.5 and answered with a decimal comma and grouping, rounded like Spotlight (4 decimals from 1 up, 4 significant
-// digits below 1).
+// as 25.5 and answered with a decimal comma and grouping, rounded by the rule of docs/specs/search.md (Calculator and
+// conversions: 4 decimals from 1 up, 4 significant digits below 1).
 
 // factor = size of the unit in the category's base unit (m, kg, B). Temperature is special.
 const TABLE = [

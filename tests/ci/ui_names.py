@@ -8,11 +8,18 @@ A string is user-visible when it is the argument of qsTr/qsTranslate/QT_TR_NOOP/
 shell/, ui/, apps/ (qml, js, cpp, h), a <source> or <translation> of translations/*.ts, or a Name/GenericName/Comment/
 Keywords line of a .desktop file. Comments and internal identifiers are not scanned (D-13 renames those later).
 Owner decisions of 2026-10-27: "Night Shift" and "Notification Center" never come back (the UI says "Night Light" and
-"Notifications"); "Focus" stays allowed (owner decision, same day), so it is not in the list. Tiling step 6a (2026-10-29):
-macOS's "Split View" is not shown either (the UI says Full Screen, Left of Screen, Right of Screen, Full Screen Tile; the
-specs keep the name as the macOS reference). The rest of the list is the pattern of visual-review section 3.1. Exception:
-`ui-names-ignore` on the line.
+"Notifications", "The Feed" since lot 6); "Focus" stays allowed (owner decision, same day), so it is not in the list.
+Tiling step 6a (2026-10-29): macOS's "Split View" is not shown either (the UI says Full Screen, Left of Screen, Right of
+Screen, Full Screen Tile; the specs keep the name as the macOS reference). The rest of the list is the pattern of
+visual-review section 3.1.
+Lot 6 of the direction change (cahier des charges R-4.8.1, R-4.8.5; docs/design-system.md section 13): LEXICON, the words
+of Apple's interface, English and French, that the Grassfield lexicon replaces (Get Info -> Show Card / Afficher la fiche,
+Force Quit -> Stop an App / Arrêter une app, Do Not Disturb -> Quiet / Silence, Software Update -> Updates / Mises à jour...).
+They are matched as names only, case-sensitively (a label or a sentence writes them with capitals): a lower-case search
+keyword such as "do not disturb" or "software update" keeps someone's habit finding the row the lexicon renamed, and is not
+a visible name. Exception: `ui-names-ignore` on the line.
 """
+import html
 import re
 import subprocess
 import sys
@@ -26,8 +33,19 @@ BANNED = [
     "Dashboard", "Continuity", "Ventura", "Monterey", "Big Sur", "Catalina", "Mojave", "Split View",
     "Apple Intelligence", "Raycast",
 ]
+# The lexicon's replaced words (R-4.8.5), as names: case-sensitive, so "do not disturb" as a lower-case keyword passes.
+# A catalog's text is read with its entities resolved (lupdate writes an apostrophe as &apos;).
+LEXICON = [
+    "Get Info", "Force Quit", "Force quit", "Do Not Disturb", "Do not disturb", "Activity Monitor", "Recent Items",
+    "Software Update", "Notification Centre", "About This Computer", "Clean Up", "Make Alias",
+    "Lire les informations", "Obtenir des informations", "Coup d’œil", "Coup d'œil", "Forcer à quitter", "Ne pas déranger",
+    "Concentration", "Trousseau", "Moniteur d’activité", "Moniteur d'activité", "Éléments récents",
+    "Placer dans la corbeille", "Mise à jour logicielle", "Mise à jour de logiciels", "Centre de notifications",
+    "Recopie vidéo", "À propos de cet ordinateur", "Créer un alias",
+]
 # Whole words only. "Mac" is matched case-sensitively (the Mac, not a "MAC address").
 PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n) for n in BANNED) + r")(?!\w)", re.I)
+WORDS = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n) for n in LEXICON) + r")(?!\w)")
 MAC = re.compile(r"(?<!\w)Mac(?!\w)")
 CALL = re.compile(
     r"\b(?:qsTr|qsTrId|QT_TR_NOOP|QT_TRANSLATE_NOOP|qsTranslate|tr|translate)\s*\(\s*((?:\"(?:[^\"\\]|\\.)*\"\s*,?\s*)+)")
@@ -45,12 +63,12 @@ def hits_in(text, kind):
         if kind == "code":
             strings = [s for m in CALL.finditer(line) for s in STRING.findall(m.group(1))]
         elif kind == "ts":
-            strings = TS_TEXT.findall(line)
+            strings = [html.unescape(s) for s in TS_TEXT.findall(line)]
         else:
             m = DESKTOP.match(line)
             strings = [m.group(1)] if m else []
         for s in strings:
-            found = PATTERN.search(s) or MAC.search(s)
+            found = PATTERN.search(s) or WORDS.search(s) or MAC.search(s)
             if found:
                 out.append((number, found.group(0), s))
     return out
@@ -102,7 +120,8 @@ def selftest():
         ('text: qsTr("MAC address")', "code", 0),
         ('text: qsTr("Your Mac")', "code", 1),
         ('<source>Night Shift</source>', "ts", 1),
-        ('<translation>Centre de notifications</translation>', "ts", 0),
+        # R-4.8.5 (lot 6): Le Fil / The Feed replaces it in French too.
+        ('<translation>Centre de notifications</translation>', "ts", 1),
         ('<translation>Notification Center</translation>', "ts", 1),
         ('Name[fr]=Aperçu', "desktop", 0),
         ('Comment=Like Spotlight', "desktop", 1),
@@ -112,6 +131,34 @@ def selftest():
         ('text: qsTr("Ask Apple Intelligence")', "code", 1),
         ('text: qsTr("Raycast script")', "code", 1),
         ('text: qsTr("Ask Local Model")', "code", 0),
+        # The lexicon (R-4.8.5): Apple's words as names fail, in English and in French; a lower-case keyword passes.
+        ('text: qsTr("Get Info")', "code", 1),
+        ('text: qsTr("Show Card")', "code", 0),
+        ('{id: "forcequit", text: qsTr("Force Quit…")}', "code", 1),
+        ('Popups.confirm(qsTr("Force quit “%1”?"))', "code", 1),
+        ('accessibleName: qsTr("Do Not Disturb is on")', "code", 1),
+        ('dndWords: [qsTr("do not disturb"), qsTr("focus")]', "code", 0),
+        ('keywords: qsTr("software update upgrade new version")', "code", 0),
+        ('title: qsTr("Software Update")', "code", 1),
+        ('text: qsTr("Opens Software Update in Settings.")', "code", 1),
+        ('title: qsTr("Activity Monitor")', "code", 1),
+        ('{id: "recentMenu", text: qsTr("Recent Items")}', "code", 1),
+        ('text: qsTr("Clean Up By")', "code", 1),
+        ('text: qsTr("Align By")', "code", 0),
+        ('<translation>Obtenir des informations</translation>', "ts", 1),
+        ('<translation>Forcer à quitter…</translation>', "ts", 1),
+        ('<translation>Ne pas déranger est activé</translation>', "ts", 1),
+        ('<translation>ne pas déranger aperçus bannières</translation>', "ts", 0),
+        ('<translation>Mise à jour de logiciels</translation>', "ts", 1),
+        ('<translation>Placer dans la corbeille</translation>', "ts", 1),
+        ('<translation>Mettre à la corbeille</translation>', "ts", 0),
+        ('<translation>Concentration</translation>', "ts", 1),
+        ('<translation>concentration silence</translation>', "ts", 0),
+        ('<translation>Moniteur d’activité</translation>', "ts", 1),
+        ('<translation>Moniteur d&apos;activité</translation>', "ts", 1),
+        ('Name=Activity Monitor', "desktop", 1),
+        ('Keywords=processes;monitor;activity monitor;', "desktop", 0),
+        ('Name[fr]=Moniteur d’activité', "desktop", 1),
     ]
     bad = [c for c in cases if len(hits_in(c[0], c[1])) != c[2]]
     for text, kind, want in bad:

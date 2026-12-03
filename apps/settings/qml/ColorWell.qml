@@ -203,10 +203,12 @@ Item {
             Accessible.role: Accessible.Dialog
             Accessible.name: root.accessibleName
 
-            // A popover on the menus' glass (Material), as every popover Grassfield.Ui draws in an app (ADR-0039 step 15).
+            // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7), as every popover
+            // Grassfield.Ui draws in an app.
             Material {
                 anchors.fill: parent
-                glassClass: "menu"
+                mistClass: "panel"
+                elevation: "menu"
                 radius: Tokens.radiusMenu
             }
 

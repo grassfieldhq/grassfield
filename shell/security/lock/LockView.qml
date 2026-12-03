@@ -6,9 +6,10 @@ import qs.security
 import qs.services
 import "../LockMachine.js" as Machine
 
-// Content of one lock surface (one per screen): the output's wallpaper, sharp, under a banded scrim, date and clock at
-// the top centre, avatar, user name and password field near the bottom centre. Nothing else is
-// rendered here on purpose: no notifications, no window thumbnails, no media (gate L4).
+// Content of one lock surface (one per screen): the output's wallpaper, sharp, under Highland Mist of the lock class, date and
+// clock (Fraunces) at the top centre, avatar, user name and password field near the bottom centre. Nothing else is
+// rendered here on purpose: no notifications, no window thumbnails, no media (gate L4), and no account switch ("Change user"
+// would show only with several accounts, and the lock does not offer it yet: docs/specs/security.md, "The lock screen's look").
 // Display only: authentication, lock state and crash recovery live in Lock.qml and LockController.
 //
 // Ready before it is needed (ADR-0040 step 4a, ID-7): the backdrop (LockStill.qml: the wallpaper's prepared still, decoded
@@ -18,13 +19,21 @@ import "../LockMachine.js" as Machine
 // wallpaper.moving, the artwork's clouds: see "the moving Grassfield artwork" below). The clock is refreshed on resume from
 // sleep (`resumes`). Engaging the lock waits for none of it.
 //
-// Contrast (gate A2, both appearances, any wallpaper): as on macOS, white text with a soft shadow over the wallpaper
-// darkened by a shadow-colour scrim (lock.dimOpacity) under the two text bands (the date and clock, the account column),
-// lighter between them (lock.scrimClearOpacity, IQ-W4 A), and a dark frosted password field (lock.fieldFillOpacity). The
-// band edges (lock.scrimFeather) lie outside every text line at every text scale: they follow the two columns' geometry.
-// The scrim alone carries the contrast (the shadow is decoration): every role is computed
-// in tests/visual/test_contrast_tokens.py ("lock ..." roles) and measured by tests/visual/contrast.sh (surface lock).
-// A missing colour, scrim or shadow token, or a failed colour binding, only loses that colour or the shadow: the
+// The look (cahier des charges § 6.8, § 5.2, R-4.4.1, R-5.3.2; docs/design-system.md sections 4, 5 and 12.16; ADR-0068 lot 6):
+// the backdrop under Highland Mist of the lock class, in the dark Mist's tint whatever the appearance (the lock draws the dark
+// palette, ADR-0041 S4), with "two reliefs": the far plane, the lock class's density (mist.classLockDark) at the Mist's level,
+// over the whole surface, and the near plane under the two text bands (the date and clock, the account column), raised to the
+// legibility floor of their text (lock.mistBandAlpha); its grain fixed to the screen. Opaque (mist.levelOpaque, no grain) under
+// Reduce Transparency; Increase Contrast adds mist.contrastBoost to both planes and takes the grain away. No blur: the
+// compositor draws nothing behind a session lock, so the Mist here is the one without blur, tint and grain kept (the Reduced
+// profile of § 5.2), over the sharp backdrop (ADR-0040 IQ-W4 A). The band edges (lock.scrimFeather) lie outside every text
+// line at every text scale: they follow the two columns' geometry. The clock is the heading face's clock role (ClockText:
+// Fraunces 96/400, digits in fixed cells), the date and the name are Inter.
+// Contrast (gate A2, both appearances, every Mist level, any wallpaper): white text with a soft shadow on the near plane and a
+// dark password field (lock.fieldFillOpacity, the shadow colour). The Mist alone carries the contrast (the shadow and the
+// grain are decoration): every role is computed in tests/visual/test_contrast_tokens.py ("lock ..." roles) and measured by
+// tests/visual/contrast.sh (surface lock).
+// A missing colour, Mist or shadow token, or a failed colour binding, only loses that colour, the grain or the shadow: the
 // password field's geometry, focus and input never depend on them; the field and the error/notice lines have no layer or
 // effect (a failed effect would hide them).
 Item {
@@ -79,13 +88,13 @@ Item {
         field.forceActiveFocus();
     }
 
-    // The content (the scrim, the date and clock, the account column) fades in once the surface shows and out while
+    // The content (the Mist, the date and clock, the account column) fades in once the surface shows and out while
     // releasing (lock.fadeInMs, lock.fadeOutMs; Reduce Motion caps them). The wallpaper does not fade (P-4). Display only:
     // the field takes input from the first frame whatever this opacity is (opacity stops no input), and nothing waits for
     // the animation (the release is the controller's timer).
     property bool shown: false
     // ADR-0040 ID-8 (step 5): when the lock follows the idle dim, its content starts at the dim's level: a shadow layer at the
-    // dim's opacity over the wallpaper gives way to the scrim and the text as they fade in. Taken at creation.
+    // dim's opacity over the wallpaper gives way to the Mist and the text as they fade in. Taken at creation.
     property real startDim: 0
     property real frozenDim: 0
     property real contentOpacity: root.shown && !root.releasing ? 1 : 0
@@ -105,7 +114,7 @@ Item {
 
     // ---- the moving Grassfield artwork (ADR-0040 step 9, as the integrator decided in the review of e067f26f) ----
     // Display only, like the rest of this view. With wallpaper.moving (`moving`, taken at creation like the name), the
-    // artwork's clouds move here and nowhere else, as macOS's moving wallpapers do: from where the desktop's still picture left
+    // artwork's clouds move here and nowhere else (ADR-0040 step 9): from where the desktop's still picture left
     // them (`motionStart`, taken until they first move: a surface whose output is known only after its creation starts from
     // that output's clouds), while the backdrop is the artwork, not under Reduce Motion and not while `motionHeld` (Lock.qml:
     // the displays are off, or the session is unlocked; they hold where they are), by the artwork's own Timer
@@ -249,16 +258,27 @@ Item {
         opacity: root.releasing ? 0 : root.frozenDim * (1 - root.contentOpacity)
     }
 
-    // The banded scrim (IQ-W4 A): lock.dimOpacity from the top to the bottom of the date and clock and from the top of the
-    // account column to the bottom, lock.scrimClearOpacity between them, each edge a lock.scrimFeather ramp on the clear
-    // side, so that every text line lies on lock.dimOpacity. Without room for a clear band (a short screen, a large text
-    // scale), the whole surface stays at lock.dimOpacity.
+    // Highland Mist of the lock class, banded (two reliefs, IQ-W4 A's bands): the near plane from the top to the bottom of the
+    // date and clock and from the top of the account column to the bottom, the far plane between them, each edge a
+    // lock.scrimFeather ramp on the far side, so that every text line lies on the near plane. Without room for the far plane
+    // (a short screen, a large text scale), the whole surface is the near plane. The tint is the dark Mist's (the lock's
+    // palette); the level is the Mist's: Opaque at transparency 0 (Reduce Transparency: mist.levelOpaque, 0.97, over the
+    // lock's own opaque backdrop, never the session), else the lock class's density at the level (the far plane) and, under
+    // the text, that density raised to lock.mistBandAlpha (the near plane); Increase Contrast raises both
+    // (Appearance.mistRaised). The security host (pinned) binds neither the transparency slider nor the Mist level: the lock
+    // draws at their defaults, or Opaque under Reduce Transparency. Display only: nothing here reaches the field, its focus or its input.
     Rectangle {
         id: scrim
         anchors.fill: parent
         opacity: root.contentOpacity
-        readonly property color dim: Appearance.withAlpha(root.colors.shadow, Tokens.lockDimOpacity)
-        readonly property color clear: Appearance.withAlpha(root.colors.shadow, Tokens.lockScrimClearOpacity)
+        readonly property real transparency: Appearance.effectiveTransparency
+        readonly property real density: Appearance.mistDensity("lock", scrim.transparency, true)
+        readonly property real farAlpha: Appearance.mistRaised(scrim.density, scrim.transparency)
+        readonly property real nearAlpha: Appearance.mistRaised(Math.max(Tokens.lockMistBandAlpha, scrim.density), scrim.transparency)
+        readonly property color near: Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)
+        readonly property color far: Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)
+        // The grain shows at the Mist levels, not at Opaque, not with Increase Contrast.
+        readonly property bool grainShown: scrim.transparency > 0 && !Appearance.increaseContrast
         readonly property real upperEdge: (dateClock.y + dateClock.height) / Math.max(1, height)
         readonly property real lowerEdge: account.y / Math.max(1, height)
         readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)
@@ -266,28 +286,38 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: scrim.dim
+                color: scrim.near
             }
             GradientStop {
                 position: scrim.banded ? scrim.upperEdge : 0
-                color: scrim.dim
+                color: scrim.near
             }
             GradientStop {
                 position: scrim.banded ? scrim.upperEdge + scrim.feather : 0
-                color: scrim.banded ? scrim.clear : scrim.dim
+                color: scrim.banded ? scrim.far : scrim.near
             }
             GradientStop {
                 position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1
-                color: scrim.banded ? scrim.clear : scrim.dim
+                color: scrim.banded ? scrim.far : scrim.near
             }
             GradientStop {
                 position: scrim.banded ? scrim.lowerEdge : 1
-                color: scrim.dim
+                color: scrim.near
             }
             GradientStop {
                 position: 1
-                color: scrim.dim
+                color: scrim.near
             }
+        }
+
+        // The Mist's grain over both planes, fixed to the screen (the surface fills its output: its window's origin is the
+        // screen's), in the dark Mist's colour and strength; it fades with the Mist (a child of it).
+        MistGrain {
+            objectName: "lockMistGrain"
+            anchors.fill: parent
+            visible: scrim.grainShown
+            grainColor: Tokens.mistGrainDark
+            strength: Tokens.mistGrainStrengthDark
         }
     }
 
@@ -320,15 +350,12 @@ Item {
             Accessible.name: text
         }
 
-        Text {
-            textFormat: Text.PlainText
+        // The clock role of the heading face (R-5.3.2, R-5.3.5: Fraunces 96/400, following Text Size): ClockText sets its digits
+        // in cells of one width, so the time never moves sideways as it changes (R-5.3.4).
+        ClockText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatTime(FixedTime.date(clock.date), Machine.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat)))
             color: root.colors.text
-            font.family: Appearance.fontFamilyFor(Tokens.lockClockSize)
-            font.pixelSize: Tokens.lockClockSize
-            font.weight: Tokens.lockClockWeight
-            font.letterSpacing: Appearance.trackingFor(Tokens.lockClockSize)
             Accessible.role: Accessible.StaticText
             Accessible.name: qsTr("Time: %1").arg(text)
         }
@@ -451,11 +478,12 @@ Item {
                 enabled: root.inputEnabled
                 busy: root.authenticating
                 showSubmit: true
-                radius: height / 2
+                // Radius 26 (docs/design-system.md section 12.16): a capsule on the 32 px field.
+                radius: Tokens.lockFieldRadius
                 fontSize: Tokens.typographyBodySize
-                // Dark frosted capsule: white dots and caret, secondary placeholder centred, no focus ring (the field always
-                // has the focus here; macOS draws none: UI audit 2026-11-05 U23). No layer or effect on the field: it renders
-                // and takes input whatever happens to the decoration.
+                // A dark field on the Mist's near plane: white dots and caret, secondary placeholder centred, no focus ring:
+                // the field always holds the keyboard here and its blinking caret is the cue (UI audit 2026-11-05 U23). No
+                // layer or effect on the field: it renders and takes input whatever happens to the decoration.
                 textColor: root.colors.text
                 placeholderColor: root.colors.textSecondary
                 placeholderAlignment: Text.AlignHCenter

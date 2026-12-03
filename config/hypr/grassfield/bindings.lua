@@ -285,11 +285,15 @@ bind("SUPER + ALT + code:21", "Zoom in", shell("zoom", "zoomIn"), { repeating = 
 bind("SUPER + ALT + code:20", "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
 -- Turn Dock hiding on or off (macOS Option-Command-D).
 bind("SUPER + ALT + D", "Turn Dock hiding on or off", shell("dock", "toggleAutohide"))
--- Stages (only does anything while Stages is on): bring the n-th recent stage forward, make the focused window a stage of its own.
+-- Plateaus (cahier des charges R-4.8.2: the UI name of Stages; the shell's IPC target keeps "stages"; they only do anything
+-- while Plateaus is on): bring the group of the n-th tier forward (1 = the front tier, the most recent group), make the focused
+-- window a group of its own, give the plateaus of the focused display the keyboard (R-8.3: Up and Down between the tiers,
+-- Return brings a group forward, Escape gives the keyboard back).
 for n = 1, 4 do
-  bind("SUPER + ALT + " .. tostring(n), "Bring Stage " .. n .. " forward", shell("stages", "activate " .. tostring(n)))
+  bind("SUPER + ALT + " .. tostring(n), "Bring Plateau " .. n .. " forward", shell("stages", "activate " .. tostring(n)))
 end
-bind("SUPER + ALT + S", "Move the window to a stage of its own", shell("stages", "newStage"))
+bind("SUPER + ALT + S", "Move the window to a plateau of its own", shell("stages", "newStage"))
+bind("SUPER + ALT + P", "Focus the plateaus", shell("stages", "keyboard"))
 
 -- Keyboard launch keys: each opens the user's default app, resolved at press time by grassfield-launch-key (desktop entries
 -- and xdg-mime, no package names). Search is Spotlight. Keys with no target here stay unbound.

@@ -227,10 +227,10 @@ SettingsPage {
             }
         }
 
-        // Focus shows while Do Not Disturb is on (macOS: Show When Active), and a click turns it off.
+        // Calm (cahier R-4.8.5) shows its moon while Quiet is on, and a click turns it off; the key keeps its name (R-4.8.3).
         ControlRow {
             key: "menubar.showFocus"
-            title: qsTr("Focus")
+            title: qsTr("Calm")
             glyph: "moon"
             tileColor: "purple"
         }

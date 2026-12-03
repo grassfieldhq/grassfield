@@ -119,10 +119,13 @@ at_start() { # label
   ((fs == 0 && x == x0 && y == y0 && w == w0 && h == h0))
 }
 fs_is() { local _x _y w h fs _a; read -r _x _y w h fs _a < <(geometry); say "  ${w}x${h} fullscreen $fs (want $1)"; [[ $fs == "$1" ]]; }
-light_c=$(jq -r '.window.unifiedLightCentre.value' "$root/ui/tokens/tokens.json")
-pitch=$(jq -r '.window | .lightDiameter.value + .lightGap.value' "$root/ui/tokens/tokens.json")
-# The app's zoom light and an empty spot of its toolbar, relative to the output.
-zoom_light() { local x y _r ox oy; read -r x y _r < <(geometry); read -r ox oy _r < <(output_facts); echo "$((x + light_c + 2 * pitch - ox)) $((y + light_c - oy))"; }
+# The capsule of an app's unified toolbar (cahier des charges R-4.1.3; ui/Grassfield/Ui/WindowActions.js capsuleGeometry): the
+# first button's centre from the side, the row's middle, and the pitch from one button to the next (controls on the left).
+light_c=$(jq -r '.window | .capsuleInsetUnified.value + .capsulePadding.value + .capsuleButtonSize.value / 2 | floor' "$root/ui/tokens/tokens.json")
+row_c=$(jq -r '.window.unifiedHeight.value / 2 | floor' "$root/ui/tokens/tokens.json")
+pitch=$(jq -r '.window | .capsuleButtonSize.value + .capsuleGap.value' "$root/ui/tokens/tokens.json")
+# The app's zoom button and an empty spot of its toolbar, relative to the output.
+zoom_light() { local x y _r ox oy; read -r x y _r < <(geometry); read -r ox oy _r < <(output_facts); echo "$((x + light_c + 2 * pitch - ox)) $((y + row_c - oy))"; }
 empty_spot() { # Settings: the detail pane's toolbar right of its title (client_chrome.sh); Files: its sidebar's toolbar right of the lights
   local x y w _r ox oy
   read -r x y w _r < <(geometry)

@@ -2,9 +2,9 @@ import QtQuick
 import Grassfield.Ui
 import qs.services
 
-// Grassfield menu (the Grassfield mark): About, Settings, Recent Items (RecentItems), Force Quit, Sleep/Restart/Shut Down, Lock Screen,
-// Log Out.
-// About This Computer and Settings… launch grassfield-settings (`--about` for the first; GRASSFIELD_SETTINGS_CMD overrides the
+// Grassfield menu (the Grassfield mark): About Grassfield, Settings, Recents (RecentItems), Stop an App, Sleep/Restart/Shut Down,
+// Lock Screen, Log Out; the lexicon's words (cahier R-4.8.5, docs/design-system.md section 13).
+// About Grassfield and Settings… launch grassfield-settings (`--about` for the first; GRASSFIELD_SETTINGS_CMD overrides the
 // command in dev). Lock Screen engages the session lock.
 PopupMenu {
     id: root
@@ -13,14 +13,14 @@ PopupMenu {
     currentIndex: -1
 
     model: [
-        {id: "about", text: qsTr("About This Computer")},
+        {id: "about", text: qsTr("About Grassfield")},
         {separator: true},
         // Software Update's releases after the label (ADR-0033 U19).
         {id: "settings", text: qsTr("Settings…"), detail: SoftwareUpdate.menuDetail},
         {separator: true},
         // Settings > Menu Bar > Recent items "None" hides the submenu.
-        ...(Settings.menubarRecentItems > 0 ? [{id: "recentMenu", text: qsTr("Recent Items"), submenu: RecentItems.menu()}, {separator: true}] : []),
-        {id: "forcequit", text: qsTr("Force Quit…")},
+        ...(Settings.menubarRecentItems > 0 ? [{id: "recentMenu", text: qsTr("Recents"), submenu: RecentItems.menu()}, {separator: true}] : []),
+        {id: "forcequit", text: qsTr("Stop an App…")},
         {separator: true},
         {id: "sleep", text: qsTr("Sleep")},
         {id: "restart", text: qsTr("Restart…")},

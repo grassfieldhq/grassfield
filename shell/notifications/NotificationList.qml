@@ -4,7 +4,7 @@ import QtQuick.Window
 import Grassfield.Ui
 import "CenterLogic.js" as CenterLogic
 
-// The list of the Notifications column (NotificationCenter.qml): the cards grouped by app, newest first. Keyboard focus belongs
+// The list of Le Fil / The Feed (Feed.qml): the cards grouped by app, newest first. Keyboard focus belongs
 // to the cards and their controls (never to the view's current item), Tab and Shift+Tab walk them in visual order.
 // ONE focus invariant covers the whole column (resolveFocus): the element that holds the keyboard focus never disappears from
 // under it. Whatever changes the model or the visibility of a control (arrivals, closes, expiries, Show All / Show Less, the
@@ -23,10 +23,13 @@ ListView {
     // The first and the last Tab stop after the list (Edit Widgets, the close circle).
     required property Item editTarget
     required property Item closeTarget
-    // The Tab stop before the list while it can act (the title's Clear All; ADR-0039 step 7): Tab from the close circle and
-    // Shift+Tab from the first card reach it. Null: the order is the list's and the footer's alone.
+    // The head's Tab stops before the list (ADR-0039 step 7; CenterLogic.headStep): Calm's switch (Quiet) and, while it shows,
+    // Clear All. Tab from the close circle reaches the first, Shift+Tab from the first card the last that can act. Null: the
+    // order is the list's and the footer's alone.
     property Item headTarget: null
+    property Item clearTarget: null
     readonly property bool headReady: list.headTarget !== null && list.headTarget.visible && list.headTarget.enabled
+    readonly property bool clearReady: list.clearTarget !== null && list.clearTarget.visible && list.clearTarget.enabled
     // Room the footer needs below the list (its height and the gap above it).
     property real bottomReserve: 0
     // Counts the frames of a card sliding out or of the column reflowing (their surfaces move without the list geometry
@@ -46,7 +49,8 @@ ListView {
         });
     }
 
-    // Round x of a group header that grows into a "Clear All" pill under the pointer or the keyboard focus.
+    // "Clear All" of an opened group: a capsule with its word, on the group's header, shown while the pointer is over the
+    // group or the keyboard focus is on it.
     component GroupClear: Item {
         id: ctl
 
@@ -55,11 +59,10 @@ ListView {
         property var gate: null
         // False: invisible and not clickable (focus still shows it).
         property bool active: false
-        readonly property bool expanded: gcHover.hovered || ctl.activeFocus
 
         signal clicked
 
-        width: ctl.expanded ? Math.max(height, gcLabel.implicitWidth + 2 * Tokens.spacingSm) : height
+        width: gcLabel.implicitWidth + 2 * Tokens.spacingSm
         height: Tokens.notificationCloseSize + Tokens.spacingXs
         opacity: ctl.active || ctl.activeFocus || gcHover.hovered ? 1 : 0
         activeFocusOnTab: true
@@ -86,16 +89,6 @@ ListView {
             }
         }
 
-        // The pill grows to its new label; under Reduce Motion it takes its width at once (ADR-0039 step 6).
-        Behavior on width {
-            enabled: !Appearance.reduceMotion
-            NumberAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-        }
-
         Behavior on opacity {
             NumberAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
@@ -110,13 +103,13 @@ ListView {
             anchors.fill: parent
             radius: height / 2
             // Same backing as the x of a card (A2: the label must stay legible on any wallpaper).
-            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedGlassAlpha(Tokens.notificationCloseTintOpacity))
-            // One device pixel at every scale (UI audit 2026-11-05 U37).
+            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+            // One device pixel at every scale.
             border.width: 1 / Math.max(1, Screen.devicePixelRatio)
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
         }
 
-        // Pressed: the shared pressed fill over the pill (LOW, UI audit 2026-11-05).
+        // Pressed: the shared pressed fill over the capsule.
         Rectangle {
             anchors.fill: parent
             radius: height / 2
@@ -124,7 +117,7 @@ ListView {
             visible: gcArea.pressed
         }
 
-        // The pill keeps its rim; the shared ring goes outside it, after a key only (ADR-0039 step 7).
+        // The capsule keeps its rim; the shared ring goes outside it, after a key only (ADR-0039 step 7).
         KeyFocus {
             id: ctlFocus
         }
@@ -134,35 +127,15 @@ ListView {
             visible: ctlFocus.active
         }
 
-        Icon {
-            anchors.centerIn: parent
-            size: Tokens.notificationCloseSize - Tokens.notificationCloseGlyphInset
-            name: "close-glyph"
-            opacity: ctl.expanded ? 0 : 1
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                }
-            }
-        }
-
         Text {
             id: gcLabel
             anchors.centerIn: parent
             textFormat: Text.PlainText
             text: ctl.text
-            opacity: ctl.expanded ? 1 : 0
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
-            font.weight: Tokens.typographyMenuBoldWeight
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                }
-            }
+            font.weight: Tokens.typographyTitleWeight
         }
 
         MouseArea {
@@ -185,7 +158,7 @@ ListView {
     currentIndex: -1
     highlightFollowsCurrentItem: false
     keyNavigationEnabled: false
-    // Reduce Motion (macOS: slides become fades): nothing moves, cards fade in and out within the
+    // Reduce Motion (cahier des charges R-7.3: motion becomes a fade): nothing moves, cards fade in and out within the
     // capped duration (Appearance.duration); otherwise motion.normal.
     readonly property bool still: Appearance.reduceMotion
     readonly property int moveDuration: still ? 0 : Appearance.duration(Tokens.motionNormal)
@@ -221,7 +194,7 @@ ListView {
 
         Material {
             id: emptySurface
-            glassClass: "notification"
+            mistClass: "notification"
             x: list.panel.gutter
             width: parent.width - list.panel.gutter
             height: parent.height - Tokens.notificationBannerGap
@@ -251,8 +224,8 @@ ListView {
     // The displayed rows ({key, appName}) as of the last settled state: only the visual neighbourhood of a card that is
     // gone (what exists now always comes from the model, never from here).
     property var snapRows: []
-    // A control the focus must go to once it exists ({app, role}): Show All hands the focus to Show Less and back (macOS
-    // keeps the focus on the stack control).
+    // A control the focus must go to once it exists ({app, role}): Show All hands the focus to Show Less and back (the focus
+    // stays with the control that opens and closes the group, the keyboard's habit).
     property var intent: null
     property bool resolveQueued: false
 
@@ -423,8 +396,8 @@ ListView {
             d = key !== "" ? list.delegateFor(key, true) : null;
             if (!d)
                 return null;
-            // A stack control moves with its group: the one that takes its place keeps the focus. Anything destructive or
-            // sender-defined (x, Clear All, actions) never lands under the focus by itself: the card does.
+            // A group control (Show All, Show Less) moves with its group: the one that takes its place keeps the focus. Anything
+            // destructive or sender-defined (x, Clear All, actions) never lands under the focus by itself: the card does.
             if (who.role === "showAll" || who.role === "showLess") {
                 const c = list.controlOf(d, who.role);
                 if (c)
@@ -612,9 +585,10 @@ ListView {
             return;
         const reason = forward ? Qt.TabFocusReason : Qt.BacktabFocusReason;
         let dest = null;
-        // The head's stops (Clear All, the close disc, the cards' ends) follow CenterLogic.headStep (unit-tested).
-        const stepTo = to => to === "head" ? list.headTarget : to === "close" ? list.closeTarget : to === "edit" ? list.editTarget
-                                                                                      : to === "firstCard" ? list.regionEntry(0, true) : null;
+        // The head's stops (Quiet, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
+        const stepTo = to => to === "quiet" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
+                                                                                     : to === "edit" ? list.editTarget : to === "firstCard" ? list.regionEntry(0, true) : null;
+        const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady);
         const r = list.regionOf(f);
         if (r >= 0) {
             const nx = f.nextItemInFocusChain(forward);
@@ -624,14 +598,14 @@ ListView {
             }
             dest = list.regionEntry(r + (forward ? 1 : -1), forward);
             if (!dest)
-                dest = stepTo(CenterLogic.headStep(forward ? "cardsEnd" : "cardsStart", forward, list.headReady));
+                dest = stepTo(head(forward ? "cardsEnd" : "cardsStart"));
         } else if (f === panel || f === list || f === list.contentItem) {
             // Nothing focused yet: Tab starts at the head (or the top card), Shift+Tab at the last control.
-            dest = stepTo(CenterLogic.headStep("panel", forward, list.headReady));
+            dest = stepTo(head("panel"));
         } else if (f === list.closeTarget && forward) {
-            dest = stepTo(CenterLogic.headStep("close", forward, list.headReady));
-        } else if (f === list.headTarget) {
-            dest = stepTo(CenterLogic.headStep("head", forward, list.headReady));
+            dest = stepTo(head("close"));
+        } else if (f === list.headTarget || f === list.clearTarget) {
+            dest = stepTo(head(f === list.headTarget ? "quiet" : "clear"));
             if (!dest)
                 dest = list.editTarget;
         } else if (f === list.editTarget && !forward) {
@@ -670,9 +644,10 @@ ListView {
         required property int toggleCount
 
         readonly property bool expanded: Notifications.expandedApps[appName] === true
-        // A collapsed group of two or more is a stack (macOS 27): this front card, the others as a tail under it.
-        readonly property bool stacked: toggleCount > 0 && !expanded
-        readonly property int stackLayers: stacked ? Math.min(toggleCount - 1, Tokens.notificationStackLayers) : 0
+        // A group of two or more that is not opened shows its newest card(s) only (Notifications.groupCollapsed): the last one shown
+        // carries the line that opens the group, "N more" (its Show All), N the cards it does not show (docs/design-system.md 12.11).
+        readonly property bool collapsed: toggleCount > 0 && !expanded
+        readonly property int moreCount: collapsed ? Math.max(0, toggleCount - Notifications.groupCollapsed) : 0
         // The focusable card.
         readonly property Item rowItem: row
         // The pointer is over a card of this app.
@@ -792,7 +767,7 @@ ListView {
 
         width: list.width
         leftPadding: list.panel.gutter
-        // macOS: every card is one banner gap (6) from the next, groups included.
+        // Every card is one banner gap from the next, groups included: the Feed reads as one thread of cards.
         topPadding: 0
         bottomPadding: Tokens.notificationBannerGap
 
@@ -904,7 +879,7 @@ ListView {
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedGlassAlpha(Tokens.notificationCloseTintOpacity))
+                    color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                     // One device pixel at every scale (UI audit 2026-11-05 U37).
                     border.width: 1 / Math.max(1, Screen.devicePixelRatio)
                     border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
@@ -959,9 +934,9 @@ ListView {
                 visible: rowFocus.active
             }
 
-            // One floating card: the group header on the first card of an expanded group (a single notification
-            // and a stack show no app-name row, as on macOS), the notification, Show Less on the head of an expanded
-            // group; a collapsed group is a stack whose tail under the front card is its Show All.
+            // One card of Mist: the group's header on the first card of an opened group (a single notification and a group that is
+            // not opened show no header), the notification, and on the last card a group that is not opened shows, the line that
+            // opens it (Show All).
             Component {
                 id: rowBody
 
@@ -970,43 +945,11 @@ ListView {
 
                     readonly property real cardHeight: cardColumn.implicitHeight + 2 * Tokens.spacingMd
 
-                    implicitHeight: cardHeight + item.stackLayers * Tokens.notificationStackStep
-
-                    // The cards behind the front one of a stack, each a little narrower and lower: only their bottom edge shows
-                    // under the front card (clipped there, so the translucent front card never shows them through it).
-                    Repeater {
-                        model: item.stackLayers
-
-                        delegate: Item {
-                            id: stackLayer
-
-                            required property int index
-
-                            z: -1 - index
-                            y: body.cardHeight
-                            width: body.width
-                            height: (index + 1) * Tokens.notificationStackStep
-                            clip: true
-
-                            Material {
-                                id: stackSurface
-                                glassClass: "notification"
-                                backdropRect: list.panel.restRect ?? Qt.rect(0, 0, 0, 0)
-                                x: (stackLayer.index + 1) * Tokens.notificationStackInset
-                                y: stackLayer.height - height
-                                width: body.width - 2 * x
-                                height: body.cardHeight
-                                radius: Tokens.radiusBanner
-                                shadowEnabled: false
-                            }
-
-                            Component.onCompleted: list.host.addSurface(stackLayer, true, Tokens.radiusBanner, item)
-                        }
-                    }
+                    implicitHeight: cardHeight
 
                     Material {
                         id: cardSurface
-                        glassClass: "notification"
+                        mistClass: "notification"
                         backdropRect: list.panel.restRect ?? Qt.rect(0, 0, 0, 0)
                         width: parent.width
                         height: body.cardHeight
@@ -1022,10 +965,10 @@ ListView {
                         width: parent.width - 2 * Tokens.spacingMd
                         spacing: Tokens.spacingSm
 
+                        // The header of an opened group: the app's name, its Counter (R-4.8.5: Pastille -> Compteur) and, while the
+                        // pointer is over the group or the keyboard focus is on them, Show Less and Clear All.
                         Item {
-                            // macOS: a lone notification has no app-name row (icon, bold title, body, time); only a group
-                            // of several has its header (app name, count, Show Less, Clear) once it is open (a stack shows none).
-                            visible: item.headCount > 1 && !item.stacked
+                            visible: item.headCount > 1 && !item.collapsed
                             width: parent.width
                             height: visible ? Math.max(clearGroup.height, showLess.implicitHeight) : 0
 
@@ -1039,19 +982,32 @@ ListView {
                                     textFormat: Text.PlainText
                                     color: Appearance.colors.text
                                     font.family: Appearance.fontFamily
-                                    font.pixelSize: Tokens.typographyBodySize
-                                    font.weight: Tokens.typographyMenuBoldWeight
+                                    font.pixelSize: Tokens.typographyHeadlineSize
+                                    font.weight: Tokens.typographyTitleWeight
                                 }
 
-                                Text {
+                                // The Counter: how many notifications the group holds, on a capsule of the fill.
+                                Rectangle {
+                                    objectName: "groupCounter"
                                     anchors.verticalCenter: parent.verticalCenter
-                                    textFormat: Text.PlainText
                                     visible: item.headCount > 1
-                                    text: String(item.headCount)
-                                    color: Appearance.colors.textSecondary
-                                    font.family: Appearance.fontFamily
-                                    font.pixelSize: Tokens.typographyBodySize
-                                    font.weight: Tokens.typographyMenuWeight
+                                    width: Math.max(height, counterText.implicitWidth + 2 * Tokens.spacingSm)
+                                    height: counterText.implicitHeight + Tokens.spacingXs
+                                    radius: height / 2
+                                    color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: qsTr("%1 notifications").arg(item.headCount)
+
+                                    Text {
+                                        id: counterText
+                                        anchors.centerIn: parent
+                                        textFormat: Text.PlainText
+                                        text: String(item.headCount)
+                                        color: Appearance.colors.text
+                                        font.family: Appearance.fontFamily
+                                        font.pixelSize: Tokens.typographyCaptionSize
+                                        font.weight: Tokens.typographyTitleWeight
+                                    }
                                 }
                             }
 
@@ -1090,7 +1046,7 @@ ListView {
                                 GroupClear {
                                     id: clearGroup
                                     anchors.verticalCenter: parent.verticalCenter
-                                    // A single notification has only its own x (macOS): Clear All needs a group.
+                                    // A single notification has only its own x: Clear All needs a group.
                                     visible: item.headCount > 1
                                     active: item.groupHot
                                     gate: () => item.actable(clearGroup)
@@ -1127,23 +1083,18 @@ ListView {
                             }
                         }
 
-                    }
-
-                    // Show All of a stack: its tail under the front card; a click on it, or
-                    // Space / Return while it holds the focus, opens the group.
-                    Item {
-                        visible: item.stacked
-                        anchors.fill: parent
-
+                        // A group that is not opened: the line that opens it (its Show All), "N more" on a capsule of the fill across
+                        // the card, a chevron pointing down; a click, or Space / Return while it holds the focus, opens the group.
+                        // It says how many cards wait in words, never by a pile of cards (cahier des charges § 6.7, R-8.4).
                         Item {
                             id: toggle
+                            objectName: "moreLine"
 
                             signal clicked
 
-                            x: Tokens.notificationStackInset
-                            y: body.cardHeight
-                            width: body.width - 2 * Tokens.notificationStackInset
-                            height: Math.max(Tokens.spacingMd, item.stackLayers * Tokens.notificationStackStep)
+                            visible: item.collapsed
+                            width: parent.width
+                            height: visible ? Tokens.notificationMoreHeight : 0
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Show All (%1)").arg(item.toggleCount)
@@ -1169,16 +1120,52 @@ ListView {
                                     list.handoff(item.appName, "showLess");
                             }
 
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: height / 2
+                                color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                            }
+
+                            // Pressed: the shared pressed fill over the capsule.
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: height / 2
+                                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
+                                visible: moreArea.pressed
+                            }
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: Tokens.spacingXs
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    textFormat: Text.PlainText
+                                    text: item.moreCount === 1 ? qsTr("1 more") : qsTr("%1 more").arg(item.moreCount)
+                                    color: Appearance.colors.text
+                                    font.family: Appearance.fontFamily
+                                    font.pixelSize: Tokens.typographyCalloutSize
+                                    font.weight: Tokens.typographyTitleWeight
+                                }
+
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    size: Tokens.panelCcChevron
+                                    name: "chevron-down"
+                                }
+                            }
+
                             KeyFocus {
                                 id: toggleFocus
                             }
 
                             FocusRing {
-                                shapeRadius: Tokens.radiusBanner
+                                shapeRadius: height / 2
                                 visible: toggleFocus.active
                             }
 
                             MouseArea {
+                                id: moreArea
                                 anchors.fill: parent
                                 cursorShape: Qt.ArrowCursor
                                 onClicked: toggle.clicked()

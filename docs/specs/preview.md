@@ -1,5 +1,12 @@
 # Preview + Glance spec · apps-engineer · M4
 
+Words (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/design-system.md` section 13, `docs/specs/i18n.md`): the app is
+**Viewer** (fr « Visionneuse »; its desktop entry's Name, its window title without a file, "Open with Viewer" in Glance,
+"Open in Viewer" in the print sheet and the capture notice, "Opens it in Viewer" on a recording's thumbnail); the quick panel
+is **Glance** (fr « Regard », « Regard sur « %1 » »). The desktop entry keeps "preview" and « aperçu » as keywords. Kept
+identifiers (R-4.8.3): the app id and desktop file `org.grassfield.Preview`, the binary `grassfield-preview`, `apps/preview/`,
+`PreviewApp`, and the menu ids `quickLook`.
+
 ## macOS reference behavior (described in words)
 - Preview is one window with a toolbar (sidebar toggle, zoom out/in, fit, rotate, page navigation, search), a
   sidebar (page thumbnails of a document, the list of files when several were opened) and the document. The title is
@@ -32,12 +39,13 @@ single instance.
    and a search field (PDF); title = file name; opaque; light/dark, Reduce Motion, Increase Contrast and Text size follow
    `grassfield.json` (read only, watched), as in every app. The window and the Glance draw the window neutrals of
    ADR-0024 (`Appearance.windowSurface`: #FFFFFF / #292929, secondary text `Appearance.windowSecondary`), not the shell's
-   material tint; text on a floating glass capsule (search, Info) keeps the glass grey. Selected text is drawn in the
+   material tint; text on a floating capsule of Mist (search, Info: the panel class, the Info popover with a popover's shadow,
+   ADR-0068 lot 4) keeps the Mist's colours. Selected text is drawn in the
    text highlight colour (`Appearance.highlight`, Settings > Appearance), as in Settings and Files. The title, the search
    field and the PDF's file names use the body size, which follows Text size; the document's own text is content and
    keeps its reading size (ADR-0039 step 3). The sidebar lists the files when more than one was given and the page
-   thumbnails of a PDF. The window's structure is every app's (ADR-0039 step 16): the sidebar a floating panel (ADR-0024 amendment 2026-11-03: inset 8, radius 18) in the sidebar
-   fill with the content beside it; the toolbar's groups and search circle
+   thumbnails of a PDF. The window's structure is every app's (ADR-0039 step 16): the sidebar edge to edge in Mist (cahier des charges § 6.3, ADR-0068 lot 4: `SidebarPanel`, the sidebar
+   fill with the sidebar class's grain and a matt edge, its lists 8 from the window's edges as before) with the content beside it; the toolbar's groups and search circle
    on the toolbar's rimmed capsules (`toolbar.capsule` 36) with 34-pt buttons (`toolbar.groupButton`); overlay scroll bars
    on the image, the text and the sidebar's lists; a 1-px rule under the toolbar once the view's content has scrolled
    under it (D3; a PDF past its first page).
@@ -96,7 +104,7 @@ single instance.
    and audio their token sizes, capped the same way; the header comes on top; `PreviewApp.inspectFirst` gives the kind
    and a picture's size only, so no text is read and no Markdown rendered on the window's thread before it maps: the
    content is inspected on the worker), header with the file name, "n of N" and
-   "Open with Preview". Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
+   "Open with Viewer". Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
    for the screen it entered, requested as a fixed size (minimum = maximum, which Hyprland applies to floating windows,
    centred) and released after `motion.normal` (1200x800 PNG on 1920x1080: 1134x796).
    Space, Esc and Ctrl+W close it; Left/Right move through the files (wrapping, fitted into the same window);

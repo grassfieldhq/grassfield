@@ -2,6 +2,8 @@
 
 #include "appscope.h"
 #include "autoappearance.h"
+#include "controlsside.h"
+#include "density.h"
 #include "chromecaps.h"
 #include "runmode.h"
 #include "shortcutstyle.h"
@@ -858,6 +860,8 @@ void ActivityApp::readAppearance()
 {
     bool dark = true, reduce = false, contrast = false;
     qreal scale = 1;
+    QString density = QStringLiteral("comfort");
+    QString controlsSide = QStringLiteral("left");
     QString accent = QStringLiteral("multicolor"), highlight = QStringLiteral("automatic"), doubleClick = QStringLiteral("zoom");
     QString shortcutSetting, formats = QStringLiteral("auto");
     QFile f(configFile());
@@ -870,6 +874,8 @@ void ActivityApp::readAppearance()
         reduce = a11y.value(QStringLiteral("reduceMotion")).toBool(false);
         contrast = a11y.value(QStringLiteral("increaseContrast")).toBool(false);
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
+        density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
+        controlsSide = grassfield::apps::controlsSideName(root);
         const QString d = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
         if (d == QLatin1String("minimize") || d == QLatin1String("none"))
             doubleClick = d;
@@ -898,12 +904,14 @@ void ActivityApp::readAppearance()
     }
     const QString shortcuts = grassfield::apps::shortcutStyle(shortcutSetting, m_macDevice);
     const bool canMinimize = grassfield::apps::minimizeAvailableInFile();
-    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || accent != m_accentColor
+    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || accent != m_accentColor
         || highlight != m_accentHighlight || doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize || shortcuts != m_shortcutStyle) {
         m_dark = dark;
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
         m_textScale = scale;
+        m_density = density;
+        m_controlsSide = controlsSide;
         m_accentColor = accent;
         m_accentHighlight = highlight;
         m_titlebarDoubleClick = doubleClick;

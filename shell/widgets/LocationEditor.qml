@@ -26,9 +26,11 @@ FocusScope {
         root.closed();
     }
 
+    // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
     Material {
         id: glass
-        glassClass: "menu"
+        mistClass: "panel"
+        elevation: "menu"
         anchors.fill: parent
         radius: Tokens.radiusPopover
     }
