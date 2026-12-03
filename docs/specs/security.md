@@ -1808,9 +1808,12 @@ goes through the security review (R12), visual ones included.
   `tests/security/lock_palette.py`), so it uses the lock class's dark density (0.42) and never its light one (0.38). Two
   reliefs (cahier § 5.2 "Profondeur"): the far plane, the lock class's density at the Mist's level
   (`Appearance.mistDensity("lock", t, true)`: `mist.classLockDark`, x`mist.levelLightScale` at Light Mist, moved by the
-  transparency slider), over the whole surface; the near plane under the two text bands (the date and clock, the account
+  transparency slider; the security host, pinned, binds neither the slider nor the level, so the real lock draws at their
+  defaults, or Opaque under Reduce Transparency), over the whole surface; the near plane under the two text bands (the date and clock, the account
   column; the band edges as before: `lock.scrimFeather` ramps on the far side, bound to the two columns' geometry), that
-  density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 0.97), no grain.
+  density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 0.97, over the lock's
+  own opaque backdrop: the wallpaper still, the artwork or the ground colour, never the session, `session_lock_xray` off),
+  no grain.
   Increase Contrast: `mist.contrastBoost` on both (`Appearance.mistRaised`), no grain. The grain (`MistGrain`, the tile and
   shader `Material` draws, laid in window coordinates: fixed to the screen) over both planes, in the dark Mist's colour and
   strength, a child of the Mist (it fades with it). No `Material` on the lock (its colours follow the appearance), no

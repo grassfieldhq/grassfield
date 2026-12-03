@@ -262,9 +262,11 @@ Item {
     // date and clock and from the top of the account column to the bottom, the far plane between them, each edge a
     // lock.scrimFeather ramp on the far side, so that every text line lies on the near plane. Without room for the far plane
     // (a short screen, a large text scale), the whole surface is the near plane. The tint is the dark Mist's (the lock's
-    // palette); the level is the Mist's: Opaque at transparency 0 (Reduce Transparency), else the lock class's density at the
-    // level (the far plane) and, under the text, that density raised to lock.mistBandAlpha (the near plane); Increase Contrast
-    // raises both (Appearance.mistRaised). Display only: nothing here reaches the field, its focus or its input.
+    // palette); the level is the Mist's: Opaque at transparency 0 (Reduce Transparency: mist.levelOpaque, 0.97, over the
+    // lock's own opaque backdrop, never the session), else the lock class's density at the level (the far plane) and, under
+    // the text, that density raised to lock.mistBandAlpha (the near plane); Increase Contrast raises both
+    // (Appearance.mistRaised). The security host (pinned) binds neither the transparency slider nor the Mist level: the lock
+    // draws at their defaults, or Opaque under Reduce Transparency. Display only: nothing here reaches the field, its focus or its input.
     Rectangle {
         id: scrim
         anchors.fill: parent
