@@ -69,6 +69,15 @@ One file per run in `docs/testing/runs/`, `<UTC stamp>-d1b.md`: the commit and b
 the panel (anonymous rows), each answer with its time, the two verdicts and the open answers. The captures themselves stay out
 of the tree.
 
+### Status (2026-12-02, lots 1 to 6 built)
+- Ready: the protocol above, the default settings it names (the Horizon line Dock form, the Mist level, palette v2,
+  Fraunces), and both Dock forms (Settings > Desktop and Dock > Dock form, or `qs ipc call dock form horizon|shelf` with
+  the visual fixtures).
+- Not run: the first D1b of lot 3 and the full D1b of lot 7. Both need a panel of people (at least 8, 4 Mac users) and
+  the three captures from a live session (`just shot` at 1920 × 1080, scale 1.25): the integrator's container has no
+  Hyprland session to take them. The run reports go to `docs/testing/runs/`; the legal review's packet is
+  `docs/legal/d1c-review-packet.md`.
+
 ## D1c: legal review
 
 The legal review that master-prompt § 14 asked for, now on the new direction, before any public release. Its input: the D1a
