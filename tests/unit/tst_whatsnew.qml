@@ -168,7 +168,8 @@ TestCase {
         verify(kept !== null, "MAX_TEXT code points are kept");
         compare(kept.notes.fr, full);
         compare(Logic.release({version: "1.0.2-1", date: "2026-12-01", notes: {en: full + leaf}}), null);
-        const quoted = new Array(Logic.MAX_TEXT + 1).join("\u0001");
+        // (A quote: JSON.stringify escapes it, and the checker's filter keeps it.)
+        const quoted = new Array(Logic.MAX_TEXT + 1).join("\"");
         const state = {version: 1, seen: "1.0.1", pending: {version: "1.0.2-1", date: "2026-12-01", notes: {en: quoted, fr: quoted}}};
         const text = JSON.stringify(state);
         verify(text.length > 4 * Logic.MAX_TEXT, "escaped beyond the old cap");
@@ -307,7 +308,9 @@ TestCase {
                "the notes come from the checker's answer (ADR-0033 d.8), never from elsewhere");
         verify(c.indexOf("Logic.due(root.record, root.running, root.language, SoftwareUpdateLogic.displayVersion)") >= 0);
         verify(c.indexOf("property string running: SystemInfo.grassfieldVersion") >= 0, "the version that runs");
-        verify(/readonly property bool shown: root\.view !== null && root\.settled && !root\.locked/.test(c), "not over the lock, not before the session settled");
+        verify(/readonly property bool shown: root\.view !== null && root\.settled && !root\.held/.test(c), "not over the lock or a sheet, not before the session settled");
+        verify(c.indexOf("readonly property bool held: root.locked || root.securitySheet") >= 0, "held by the lock and by a security sheet");
+        verify(c.indexOf("onTriggered: root.settled = !root.held") >= 0, "settles again once both have gone");
         verify(c.indexOf("Mode.stateDir + \"/whats-new.json\"") >= 0 && c.indexOf("install -m 600") >= 0, "its own state file, 0600");
         verify(c.indexOf("grassfield-update-check") >= 0 && c.indexOf("pw-play") < 0 && c.indexOf("gpgv") < 0, "it verifies nothing itself and plays no sound");
     }
@@ -319,6 +322,7 @@ TestCase {
         verify(w.indexOf("KeyboardRelease") >= 0);
         verify(/BackgroundEffect\.blurRegion: panel\.surface\.blurActive/.test(w), "Mist: the compositor blurs under the panel");
         const s = read("shell/shell.qml");
-        verify(/WhatsNew \{\s*language: root\.language\s*locked: SessionState\.locked\s*\}/.test(s), "shell.qml builds it with the language and the lock");
+        verify(/WhatsNew \{\s*language: root\.language\s*locked: SessionState\.locked\s*securitySheet: SessionState\.securityKeyboard \|\| SessionState\.authorizing\s*\}/.test(s),
+               "shell.qml builds it with the language, the lock and the security sheets (the capture toolbar's rule)");
     }
 }
