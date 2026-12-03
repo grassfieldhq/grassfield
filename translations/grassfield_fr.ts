@@ -14549,6 +14549,10 @@
         <translation>Demandé par NetworkManager</translation>
     </message>
     <message>
+        <source>Requested by gnome-keyring</source>
+        <translation>Demandé par gnome-keyring</translation>
+    </message>
+    <message>
         <source>Bluetooth device %1</source>
         <translation>Appareil Bluetooth %1</translation>
     </message>

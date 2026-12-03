@@ -12,7 +12,8 @@ import qs.whatsnew
 // answer is the one the checker would have given while 1.0.1 was offered, with its verified notes (SoftwareUpdate.file, set
 // once the service has read its own file); the version running is 1.0.1 (the test seam WhatsNew.running). Steps:
 //   a  locked: the notes are due, no window is built (never over the lock)
-//   b  unlocked: once the session has settled, the window is up with 1.0.1 and three new things
+//   s  unlocked while a security sheet holds the keyboard (a polkit or secret sheet): still no window, past the settle time
+//   b  the sheet gone: once the session has settled again, the window is up with 1.0.1 and three new things
 //   c  Continue: the version is presented, the window fades out, gives the keyboard back and goes (it reported gone);
 //      whats-new.json is 0600 and holds {version 1, seen 1.0.1, no notes}
 //   d  a shell started again (a second WhatsNew reading the same state): nothing shows, though the software-update answer
@@ -89,17 +90,22 @@ ShellRoot {
                 SoftwareUpdate.file = root.offer;
                 root.check(first.view !== null && first.view.version === "1.0.1", "a: the notes of 1.0.1 are due");
                 root.check(!first.shown && !first.built, "a: no window while the session is locked");
+                first.securitySheet = true;
                 first.locked = false;
                 tick.interval = 3000;
                 break;
             case 1:
+                root.check(!first.shown && !first.built, "s: no window while a security sheet may hold the keyboard");
+                first.securitySheet = false;
+                break;
+            case 2:
                 root.check(first.shown && first.built, "b: the window is up once the session is unlocked and settled");
                 root.check(first.window !== null && first.window.visible && first.window.settled, "b: its panel sprouted in and settled");
                 root.check(first.view !== null && first.view.items.length === 3 && first.view.items[0] === "Windows sprout as they open."
                     && first.view.items[2] === "What's New shows once after an update.", "b: three new things, the first lines without their marks");
                 first.continued();
                 break;
-            case 2:
+            case 3:
                 root.check(!first.shown && !first.built && first.window === null, "c: Continue: the window faded out and went");
                 root.check(first.record.seen === "1.0.1" && first.record.pending === null, "c: 1.0.1 is recorded as presented");
                 stateFile.reload();
@@ -107,7 +113,7 @@ ShellRoot {
                 mode.running = true;
                 root.again = secondShell.createObject(root);
                 break;
-            case 3:
+            case 4:
                 root.check(modeOut.text.trim() === "600", "c: whats-new.json is the user's alone (mode " + modeOut.text.trim() + ")");
                 root.check(root.again !== null && root.again.loaded, "d: the next shell read the state");
                 root.check(root.again !== null && root.again.view === null && !root.again.shown && !root.again.built, "d: and shows nothing again");

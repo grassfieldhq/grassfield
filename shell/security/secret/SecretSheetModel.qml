@@ -12,7 +12,7 @@ import "Prompter.js" as Prompter
 // Who asks is the bridge's word, never the caller's (master-prompt R12): the sheet's title and its first row are
 // Grassfield's own text built from `request.requester` (the role the bridge resolved from the caller's D-Bus credentials,
 // and for an app the name of its desktop entry). The caller's own texts are shown under them, introduced as text sent by
-// that program, in the secondary style, and for the programs that ask for others (Keyring, GnuPG, SSH: `onBehalf`) as
+// that program, in the secondary style, and for the programs that ask for others (the vault, GnuPG, SSH: `onBehalf`) as
 // another program's unverified text (spec SC3b). Its button labels are never shown (decision 9-16).
 //
 // A NetworkManager request (kind "nm", step 9c) is the macOS Wi-Fi alert: its title is Grassfield's sentence with the
@@ -67,9 +67,11 @@ QtObject {
     // role's glyph.
     readonly property string appIcon: role === "app" && request ? NotificationPrefs.safeIconName(request.requester.icon) : ""
     readonly property string glyph: role === "app" ? "apps" : role === "unidentified" ? "exclamationmark-triangle" : role === "network" ? "wifi-3" : role === "disk" ? "drive" : role === "kio" ? "globe" : role === "bluetooth" ? deviceGlyphOf(request.device.icon) : "key"
-    // Who asked, under a NetworkManager request's title (the program the bridge checked the call came from) and a KIO
-    // request's (the bridge's requester); "" otherwise.
-    readonly property string requesterDetail: network ? qsTr("Requested by NetworkManager") : server ? serverRequesterOf(role, requesterName) : pairing ? qsTr("Bluetooth device %1").arg(deviceAddress) : ""
+    // Who asked, under a NetworkManager request's title (the program the bridge checked the call came from), a KIO request's
+    // (the bridge's requester) and the vault's: "Vault" is Grassfield's word, so the program the bridge resolved
+    // (/usr/bin/gnome-keyring-daemon) is named under it, the name its own text uses below and the one an app called "Vault"
+    // cannot carry; "" otherwise.
+    readonly property string requesterDetail: network ? qsTr("Requested by NetworkManager") : server ? serverRequesterOf(role, requesterName) : pairing ? qsTr("Bluetooth device %1").arg(deviceAddress) : role === "keyring" ? qsTr("Requested by gnome-keyring") : ""
 
     // A KIO request's server (a host name and its port: a field of the title's sentence), its login: the name field's mode
     // ("edit", "fixed": shown only, "none": no name field), Remember this password ("none": not offered), the keyring's

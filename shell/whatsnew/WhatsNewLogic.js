@@ -28,6 +28,14 @@ var MAX_FILE = 2 * 12 * MAX_TEXT + 4096;
 function codePoints(s) {
     return [...s].length;
 }
+// What the checker removes from a notes text before it stores it (grassfield-update-check UNSAFE, ADR-0033 d.8: control
+// characters but the line feed, and the bidirectional formatting characters), and the Arabic letter mark it leaves: removed
+// again from what whats-new.json holds, which any program of the user can write. Plain text only, always.
+var UNSAFE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+function safeText(s) {
+    return s.replace(UNSAFE, "");
+}
 // One new thing: a line of the notes. A longer one is cut at a word and ends with an ellipsis (the window shows it whole as
 // its accessible text up to this length).
 var MAX_ITEM = 400;
@@ -51,11 +59,13 @@ function empty() {
 function release(r) {
     if (!isObject(r) || typeof r.version !== "string" || !VERSION.test(r.version) || typeof r.date !== "string" || !DATE.test(r.date))
         return null;
-    if (!isObject(r.notes) || typeof r.notes.en !== "string" || r.notes.en === "" || codePoints(r.notes.en) > MAX_TEXT)
+    if (!isObject(r.notes) || typeof r.notes.en !== "string" || codePoints(r.notes.en) > MAX_TEXT)
         return null;
-    const notes = {en: r.notes.en};
-    if (typeof r.notes.fr === "string" && r.notes.fr !== "" && codePoints(r.notes.fr) <= MAX_TEXT)
-        notes.fr = r.notes.fr;
+    const notes = {en: safeText(r.notes.en)};
+    if (notes.en === "")
+        return null;
+    if (typeof r.notes.fr === "string" && codePoints(r.notes.fr) <= MAX_TEXT && safeText(r.notes.fr) !== "")
+        notes.fr = safeText(r.notes.fr);
     return {version: r.version, date: r.date, notes: notes};
 }
 
@@ -91,9 +101,12 @@ function items(text) {
         let line = raw.replace(/\s+/g, " ").trim().replace(MARK, "").trim();
         if (line === "")
             continue;
-        if (line.length > MAX_ITEM) {
-            const cut = line.lastIndexOf(" ", MAX_ITEM - 1);
-            line = line.substring(0, cut > MAX_ITEM / 2 ? cut : MAX_ITEM - 1) + "…";
+        // Cut in code points (never half of a surrogate pair), at the last space of the kept part when there is one far enough.
+        const points = [...line];
+        if (points.length > MAX_ITEM) {
+            const head = points.slice(0, MAX_ITEM - 1).join("");
+            const cut = head.lastIndexOf(" ");
+            line = (cut > head.length / 2 ? head.substring(0, cut) : head) + "…";
         }
         out.push(line);
         if (out.length === MAX_ITEMS)

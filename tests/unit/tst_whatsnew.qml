@@ -57,6 +57,25 @@ TestCase {
         compare(Logic.items(null), []);
         const long = Logic.items(new Array(200).join("word "))[0];
         verify(long.length <= Logic.MAX_ITEM && long.endsWith("…"), "a very long line is cut at a word: " + long.length);
+        // Cut in code points: an astral character at the cut is kept whole or dropped whole, never half a pair.
+        const leafy = Logic.items("x".repeat(Logic.MAX_ITEM - 2) + "\u{1F33F}".repeat(10))[0];
+        verify([...leafy].length <= Logic.MAX_ITEM, "at most MAX_ITEM characters");
+        const before = leafy.charCodeAt(leafy.length - 2);
+        verify(before < 0xd800 || before > 0xdbff, "no lone high surrogate before the ellipsis");
+        compare(leafy, "x".repeat(Logic.MAX_ITEM - 2) + "\u{1F33F}" + "…");
+    }
+
+    // ADR-0033 d.8: control characters (but the line feed) and the bidirectional formatting characters never reach the window,
+    // from the checker's answer or from whats-new.json, which any program of the user can write.
+    function test_storedTextsAreFilteredAsTheCheckerFiltersThem() {
+        const hostile = "- Pay \u202Etxt.exe\u202C\u0007\u061C now\r\n- Second\tline";
+        const r = Logic.release({version: "1.0.2-1", date: "2026-12-01", notes: {en: hostile, fr: "\u2066\u0001"}});
+        compare(r.notes.en, "- Pay txt.exe now\n- Secondline");
+        compare(r.notes.fr, undefined, "a text that is nothing but unsafe characters is no text");
+        compare(Logic.release({version: "1.0.2-1", date: "2026-12-01", notes: {en: "\u0007\u200F"}}), null);
+        const state = {version: 1, seen: "", pending: {version: "1.0.2-1", date: "2026-12-01", notes: {en: hostile}}};
+        compare(Logic.parse(JSON.stringify(state)).pending.notes.en, "- Pay txt.exe now\n- Secondline", "the state file is read through it");
+        compare(Logic.items(Logic.parse(JSON.stringify(state)).pending.notes.en), ["Pay txt.exe now", "Secondline"]);
     }
 
     function test_theNotesOfTheReleaseOfferedAreKeptUntilItRuns() {

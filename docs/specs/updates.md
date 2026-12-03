@@ -395,14 +395,18 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
     version is the one offered, in the last successful answer of `software-update.json` (`SoftwareUpdateLogic.lastSuccess`).
     That answer goes once the release is installed, so the shell keeps the entry in `whats-new.json` (its state folder, 0600,
     `{version: 1, seen, pending}`, read strictly: a stored entry that is not a valid release, with an `en` text of at most
-    8000 characters, is no entry). An answer that offers no Grassfield release keeps it; an answer that offers one replaces it
-    with that release's notes, or with nothing when they are absent or invalid. The shell verifies nothing itself and the
-    checker is not changed (R12).
+    8000 characters counted in code points, as the checker counts them, is no entry). An answer that offers no Grassfield
+    release keeps it; an answer that offers one replaces it with that release's notes, or with nothing when they are absent
+    or invalid. The shell verifies no signature itself and the checker is not changed (R12). The trust of the signature ends
+    at the state folder: any program of the user can write `whats-new.json`, so every text read from it or from the answer
+    goes again through the checker's filter (control characters but the line feed, the bidirectional formatting characters,
+    and the Arabic letter mark the checker leaves) and is only ever shown as plain text.
   - It shows when the version running (`VERSION`, as people read it: `1.0.1`, `1.0.0-rc10`) is the kept release's and was not
-    presented yet, once the session is unlocked and has settled (2 s after the shell starts or the lock goes); never over the
-    lock. A rebuild of the running version (a new pkgrel) is not a new version: no window.
+    presented yet, once the session is unlocked, no polkit or secret sheet may hold the keyboard (`SessionState.authorizing`,
+    `securityKeyboard`: its window's layer takes the keyboard, and the rest of a password would reach it), and the session has
+    settled (2 s after the shell starts, the lock goes or the sheet goes); never over the lock or a sheet. A rebuild of the running version (a new pkgrel) is not a new version: no window.
   - The three new things are the first three lines of the notes that say something, without a list mark (`-`, `*`, `•`, `1.`),
-    each cut at a word at 400 characters and shown on at most four lines; fewer lines, fewer things. French when the session is
+    each cut at a word at 400 characters (code points, never half a pair) and shown on at most four lines; fewer lines, fewer things. French when the session is
     French and the release has it, else English.
   - The window: a Highland Mist panel (class panel, the alert's shadow, `radius.panel`, `panel.dialogWidth` wide) centred on
     an overlay layer that holds the keyboard while it shows; each new thing follows a short horizon line (`accentLine`,
@@ -478,7 +482,7 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
 | A16 | one password (U32): the migrations' sudo inside its unit (root, input, folder, status, arguments, temporary files, options, lookup; other names, verbs and operations refused) and refused everywhere else without a dialog; the person's other processes kept out of the unit's `/proc` entries; the real helper from a runner through pkexec: a non-administrator, a group with a member, an older migration pending, a rule that grants nothing or none, all to the terminal; an administrator's migration as the person with its sudo as root, `migrations ran`, its output root's; a failed sudo left pending; `gum` to the terminal; `sudo` with `omarchy-hook` to the terminal, its sudo never run (R7-SEC-01); a migration on no list, and a listed one with a changed byte, to the terminal, their sudo never run; root commands from `/`; root without a person; the unit form outside the unit | `tests/integration/update_migrate.sh` (throwaway Arch container run by systemd); the user-code scan on a fixture and on the installed Omarchy: `tests/shell/update_scan.sh` | L0 (container), L0 |
 | A17 | staged rollout (U34-U38): the root enrollment (wariness drawn once, kept, a damaged one redrawn, a link refused; a link or another user's state folder refused; cohort bounds; marker present, absent, of another scheme, or no listing: pacman failing or no synced database (unchanged); plain↔cohort; a custom or administrator-changed file untouched; the synced files never deleted inside the transaction, their time set to the epoch on every change of form or cohort and a host migration (GF-045); a previous host's cohort form migrated); the descriptor's schema, bounds, freshness, anti-replay and signature; the reach formula and cohort offering; staged, withdrawn, security; the pane's rows; the battery gate; the Store's channel | `tests/shell/staged_rollout_root.sh`, `tests/shell/update_check.sh`, `tests/shell/channel_set_rule.sh`, `tests/fuzz/fuzz_helpers.py` (update-check), `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`, `tests/unit/store/tst_channel.cpp`; end to end with a publisher: NOT VERIFIED | L0 |
 | A15 | real flow: Update Now with a published test channel (the dialog once, the snapshot, the progress, closing and reopening Settings mid-run, Restart Later then Restart); a toolkit update without a matching build refused; an Omarchy release with a `sudo` migration sent to the terminal | owner, real session (the integrator's L2) | L2 |
-| A19 | What's New (U40): the notes kept while offered, shown once for the version running, never over the lock, absent or invalid notes not shown, French when there is French, the panel's words, keys, screen reader names, sprout and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml`; `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
+| A19 | What's New (U40): the notes kept while offered, shown once for the version running, never over the lock or a security sheet, the stored texts filtered, absent or invalid notes not shown, French when there is French, the panel's words, keys, screen reader names, sprout and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml`; `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
 
 ## Interfaces / contracts (versions)
 - ADR-0033 § g (the repository contract; `grassfield-notes.json` version 1).

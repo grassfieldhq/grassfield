@@ -604,6 +604,7 @@ ShellRoot {
     WhatsNew {
         language: root.language
         locked: SessionState.locked
+        securitySheet: SessionState.securityKeyboard || SessionState.authorizing
     }
     Banners {}
     Feed {}

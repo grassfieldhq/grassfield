@@ -76,6 +76,12 @@ TestCase {
     function test_titles() {
         const m = createTemporaryObject(modelC, test, {request: request()});
         compare(m.title, "Vault asks for a password");
+        // "Vault" is Grassfield's word: the program the bridge resolved is named under the title (an app named "Vault" has
+        // no such line: its title alone would read the same).
+        compare(m.requesterDetail, "Requested by gnome-keyring");
+        const app = createTemporaryObject(modelC, test, {request: request({requester: {role: "app", name: "Vault", desktopId: "vault.desktop", icon: "", path: "/usr/bin/vault", identified: true, onBehalf: false}})});
+        compare(app.title, "Vault asks for a password");
+        compare(app.requesterDetail, "", "an app's sheet has no such line");
         m.request = request({kind: "confirm"});
         compare(m.title, "Vault asks you to confirm");
         m.request = request({passwordNew: true, strength: true});

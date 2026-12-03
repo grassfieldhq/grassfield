@@ -629,7 +629,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   `GetConnectionCredentials` (`ProcessFD` → PID → `/proc/<pid>/exe`, the pidfd checked alive after the read; trusted only when
   the executable and its parent directories are root-owned and not writable by the user, mapped only to a root-owned desktop
   entry; "Vault" for gnome-keyring (fr « Coffre »; the Grassfield lexicon, cahier R-4.8.5, lot 6 of ADR-0068: "Keyring" /
-  « Trousseau » before; the role stays `keyring`, R-4.8.3), "GnuPG" for gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
+  « Trousseau » before; the role stays `keyring`, R-4.8.3; "Vault" being Grassfield's word, the line under the title names
+  the program the bridge resolved: "Requested by gnome-keyring", fr « Demandé par gnome-keyring », the name its own text uses
+  and one an app named "Vault" never gets), "GnuPG" for gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
   `/usr/lib/kf6/kioworker` (role `kio`, step 9e, only while every file it maps executable is trusted: security review of
   step 9e, MINOR-2), each only for a process in the bridge's own mount and user namespaces (as an app's row: the
   integrator's review of PR #95); "Disks" for udiskie's helper `grassfield-askpass` in any namespaces (udiskie's unit runs
