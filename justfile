@@ -132,7 +132,7 @@ check-secrets:
 
 # Syntax-check shell scripts.
 check-scripts:
-    for f in scripts/dev/*.sh scripts/gates/*.sh tests/*/*.sh tests/visual/scenarios/*.sh packaging/install/*.sh.in; do bash -n "$f"; done
+    for f in scripts/dev/*.sh scripts/gates/*.sh tests/*/*.sh tests/visual/scenarios/*.sh packaging/install/*.sh.in packaging/greetd/grassfield-greetd-start packaging/greetd/greeter packaging/greetd/login-session; do bash -n "$f"; done
 
 # No test or script hands the host to a container: no --privileged, --device, host /dev or /run/systemd mount (the 2026-11-11 session losses).
 check-containers:
