@@ -74,7 +74,7 @@ expect 'the test form differs from the published one by the two hook lines only'
   "$(diff "$SCRIPT" "$PUB" | grep -c '^<')/$(diff "$SCRIPT" "$PUB" | grep -c '^>')" '2/0'
 
 # ---- stubs ----------------------------------------------------------------------------------------------------------
-for c in awk grep sed cat tee cp rm mkdir mktemp date cmp sort head tail tr dirname basename env bash timeout vercmp chmod cut wc \
+for c in awk grep sed cat tee cp rm mkdir mktemp date cmp sort head tail tr dirname basename env bash timeout vercmp chmod cut wc readlink \
   touch printf true false find install; do
   p=$(command -v "$c") && [[ $p == /* ]] && ln -sf "$p" "$BIN/$c"
 done
@@ -518,6 +518,61 @@ fresh; run '' --uninstall --dry-run
 expect 'uninstall --dry-run exits 0' "$rc" 0
 has 'uninstall dry-run shows its plan' 'back to stock Omarchy' "$W/out"
 hasnt 'uninstall dry-run: no removal' 'pacman -Rns' "$S/calls"
+
+# ---- 4b. greetd (Omarchy 4.6 and later, ADR-0071) -------------------------------------------------------------------
+# display-manager.service names greetd: Grassfield's login screen comes with grassfield-desktop (a drop-in in /usr/lib), the
+# script writes nothing for it and never edits Omarchy's /etc/greetd/config.toml; SDDM (no link, or SDDM's) is as before.
+greetd_root() { # [config fixture]: greetd is the display manager, with Omarchy's configuration (autologin by default)
+  mkdir -p "$R/etc/systemd/system" "$R/etc/greetd"
+  ln -sf /usr/lib/systemd/system/greetd.service "$R/etc/systemd/system/display-manager.service"
+  cp "$root/tests/fixtures/greetd/${1:-omarchy-autologin}.toml" "$R/etc/greetd/config.toml"
+  cp "$R/etc/greetd/config.toml" "$W/greetd.orig"
+}
+greetd_unchanged() { cmp -s "$R/etc/greetd/config.toml" "$W/greetd.orig"; }
+fresh; greetd_root; run '' --dry-run
+expect 'greetd dry-run exits 0' "$rc" 0
+has 'greetd: the preflight names greetd and Omarchy'"'"'s configuration' "login manager: greetd (Omarchy's configuration" "$W/out"
+has 'greetd: the plan says the login screen is Grassfield'"'"'s, from the drop-in' "greetd shows Grassfield's login screen from the next restart" "$W/out"
+has 'greetd: the plan names the drop-in' '/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf' "$W/out"
+has 'greetd: the plan says Omarchy'"'"'s file is never edited' '/etc/greetd/config.toml at each start, which is never edited' "$W/out"
+hasnt 'greetd: no SDDM theme drop-in in the plan' 'zz-grassfield-theme.conf' "$W/out"
+has 'greetd: the boot theme stays in step 7' 'boot screen: plymouth-set-default-theme grassfield' "$W/out"
+[[ -z $(sudo_calls) ]] && pass 'greetd dry-run: no sudo' || fail 'greetd dry-run ran sudo'
+fresh; greetd_root; TLANG=fr_FR.UTF-8 run '' --dry-run
+has 'greetd, French: the preflight' 'gestionnaire de connexion : greetd (configuration d Omarchy' "$W/out"
+has 'greetd, French: the plan' 'greetd affiche l ecran de connexion de Grassfield des le prochain redemarrage' "$W/out"
+fresh; greetd_root; printf '[terminal]\nvt = 1\n[default_session]\ncommand = "tuigreet"\n' >"$R/etc/greetd/config.toml"; run '' --dry-run
+expect 'greetd, a configuration Omarchy did not write: not a blocker (dry-run exits 0)' "$rc" 0
+has 'greetd, a configuration Omarchy did not write: said, with Omarchy'"'"'s own command' 'with a configuration Omarchy did not write' "$W/out"
+fresh; run '' --dry-run
+has 'SDDM (no greetd link): the preflight names SDDM' 'login manager: SDDM' "$W/out"
+has 'SDDM: the plan keeps the SDDM theme drop-in' "login screen: $R/etc/sddm.conf.d/zz-grassfield-theme.conf" "$W/out"
+hasnt 'SDDM: no greetd line in the plan' 'greetd' "$W/out"
+
+fresh; greetd_root; run '' --yes
+expect 'greetd install exits 0' "$rc" 0
+[[ ! -e $R/etc/sddm.conf.d/zz-grassfield-theme.conf ]] && pass 'greetd install: no SDDM theme drop-in written' || fail 'greetd install: SDDM drop-in written'
+greetd_unchanged && pass 'greetd install: Omarchy'"'"'s /etc/greetd/config.toml untouched' || fail 'greetd install: config.toml changed'
+hasnt 'greetd install: no root command names greetd' 'greetd' "$(sudo_calls >"$W/sc"; echo "$W/sc")"
+hasnt 'greetd install: no service is touched' 'systemctl' "$S/calls"
+has 'greetd install: the themes step says the login screen is Grassfield'"'"'s' "greetd shows Grassfield's own from the next restart" "$W/out"
+has 'greetd install: the end message' "The login screen is Grassfield's: type your password and Grassfield starts" "$W/out"
+expect 'greetd install: the session is set as asked' "$(grep '^grassfield-login' "$S/calls")" 'grassfield-login set grassfield'
+fresh; greetd_root; run '' --yes --session omarchy
+expect 'greetd --session omarchy exits 0' "$rc" 0
+expect 'greetd --session omarchy: grassfield-login set omarchy' "$(grep '^grassfield-login' "$S/calls")" 'grassfield-login set omarchy'
+has 'greetd --session omarchy: the next login still starts Omarchy' 'Your next login still starts Omarchy' "$W/out"
+fresh; greetd_root; run '' --yes; run '' --uninstall --dry-run
+has 'greetd uninstall dry-run: the login screen goes with grassfield-desktop' 'zz-grassfield.conf goes with grassfield-desktop' "$W/out"
+run '' --uninstall --yes
+expect 'greetd uninstall exits 0' "$rc" 0
+has 'greetd uninstall: Omarchy'"'"'s login screen from the next restart' "login screen: Omarchy's from the next restart" "$W/out"
+greetd_unchanged && pass 'greetd uninstall: Omarchy'"'"'s /etc/greetd/config.toml untouched' || fail 'greetd uninstall: config.toml changed'
+fresh; greetd_root; run '' --yes
+mkdir -p "$R/usr/lib/systemd/system/greetd.service.d"; : >"$R/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
+run '' --uninstall --yes
+expect 'greetd uninstall, the drop-in still there after the removal: a failed step (exit 1)' "$rc" 1
+has 'greetd uninstall, the drop-in still there: said' 'zz-grassfield.conf is still there' "$W/out"
 
 # ---- 5. confirmation ------------------------------------------------------------------------------------------------
 fresh; run $'n\n'
