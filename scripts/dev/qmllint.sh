@@ -9,7 +9,7 @@ python3 ui/tools/gen-tokens.py --check
 # Grassfield.I18n is a native module: build it (skipped when current) so qmllint can see its types.
 ui/i18n/build-direct.sh >&2
 
-mapfile -t files < <(git ls-files --cached --others --exclude-standard -- 'ui/*.qml' 'shell/*.qml' 'apps/*.qml' 'tests/*.qml')
+mapfile -t files < <(git ls-files --cached --others --exclude-standard -- 'ui/*.qml' 'shell/*.qml' 'apps/*.qml' 'tests/*.qml' 'packaging/greetd/ui/*.qml')
 [[ ${#files[@]} -gt 0 ]] || { echo "qmllint: no QML files"; exit 0; }
 
 # Quickshell resolves `import qs.<dir>` against the shell root; expose the same mapping to

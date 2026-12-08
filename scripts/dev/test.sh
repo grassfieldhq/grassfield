@@ -446,6 +446,12 @@ if want logic; then
   python3 -I tests/ci/login_themes.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/login_themes.py "$rc" PASS
+  # The greetd greeter's UI (ADR-0071): one account, the password only to greetd, one fixed session command and one fixed process.
+  rc=0
+  python3 -I tests/ci/greeter_ui.py --selftest || rc=1
+  python3 -I tests/ci/greeter_ui.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/greeter_ui.py "$rc" PASS
   # Token source pointers (GF-095): the lint on samples, then every token of tokens.json.
   rc=0
   python3 -I tests/ci/token_sources.py || rc=1

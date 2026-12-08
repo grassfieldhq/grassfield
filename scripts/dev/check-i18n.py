@@ -62,7 +62,7 @@ def scan_desktop_entries():
 
 def scan_qml():
     violations = []
-    files = [p for d in ("shell", "ui", "apps") for p in (ROOT / d).rglob("*") if p.suffix in (".qml", ".js")]
+    files = [p for d in ("shell", "ui", "apps", "packaging/greetd/ui") for p in (ROOT / d).rglob("*") if p.suffix in (".qml", ".js")]
     for path in sorted(files):
         rel = path.relative_to(ROOT)
         if ".qmlls" in path.name or "/icons/" in str(rel):

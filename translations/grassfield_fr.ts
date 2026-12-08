@@ -8258,6 +8258,25 @@
     </message>
 </context>
 <context>
+    <name>GreeterScreen</name>
+    <message>
+        <source>Account: %1</source>
+        <translation>Compte&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Enter Password</source>
+        <translation>Saisir le mot de passe</translation>
+    </message>
+    <message>
+        <source>Keyboard layout: %1. Press to switch.</source>
+        <translation>Disposition du clavier&#xa0;: %1. Appuyez pour changer.</translation>
+    </message>
+</context>
+<context>
     <name>HeroCarousel</name>
     <message>
         <source>Featured</source>
@@ -9675,6 +9694,33 @@
     <message>
         <source>Caps Lock is on</source>
         <translation>Le verrouillage des majuscules est activé</translation>
+    </message>
+</context>
+<context>
+    <name>Login</name>
+    <message>
+        <source>Wrong password</source>
+        <translation>Mot de passe incorrect</translation>
+    </message>
+    <message>
+        <source>Signing in…</source>
+        <translation>Ouverture de la session…</translation>
+    </message>
+    <message>
+        <source>The login service is not available.</source>
+        <translation>Le service de connexion n’est pas disponible.</translation>
+    </message>
+    <message>
+        <source>This account asks for more than a password. This screen cannot answer that.</source>
+        <translation>Ce compte demande plus qu’un mot de passe. Cet écran ne peut pas y répondre.</translation>
+    </message>
+    <message>
+        <source>The login service asked for something other than the password. This screen cannot answer that.</source>
+        <translation>Le service de connexion a demandé autre chose que le mot de passe. Cet écran ne peut pas y répondre.</translation>
+    </message>
+    <message>
+        <source>The login service reported an error: %1</source>
+        <translation>Le service de connexion a signalé une erreur&#xa0;: %1</translation>
     </message>
 </context>
 <context>
