@@ -8,7 +8,8 @@
 #     shell and the plugin speak one protocol, ADR-0007), and grassfield-desktop does not depend on the compositor (the
 #     desktop runs without the plugin, gate C2)
 #   - the shell's About reads VERSION (shell/services/SystemInfo.qml)
-#   - CHANGELOG.md has a section for this version as its newest
+#   - CHANGELOG.md has a section for this version as its newest (one "## Unreleased" section above it is allowed: the
+#     changes merged since, which the release renames)
 # `scripts/dev/check-version.sh --selftest` runs the checks against temporary trees. Exit 0 ok, 1 inconsistent.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -64,7 +65,7 @@ check_tree() { # <tree root>: prints problems, returns 1 when there are any
     echo "packaging/arch/PKGBUILD: missing"; n=$((n + 1))
   fi
   grep -q '\.\./VERSION' "$t/shell/services/SystemInfo.qml" 2>/dev/null || { echo "shell/services/SystemInfo.qml: does not read VERSION"; n=$((n + 1)); }
-  first=$(grep -m1 '^## ' "$t/CHANGELOG.md" 2>/dev/null)
+  first=$(grep '^## ' "$t/CHANGELOG.md" 2>/dev/null | awk 'NR == 1 && $0 == "## Unreleased" { next } { print; exit }')
   [[ $first == "## $v"* ]] || { echo "CHANGELOG.md: the newest section is '${first:-none}', expected '## $v'"; n=$((n + 1)); }
   ((n == 0))
 }
@@ -88,6 +89,10 @@ selftest() {
   printf '_v=$(tr -d "[:space:]" <../../VERSION)\npkgver=${_v//-/}\n' >"$d/a/packaging/arch/PKGBUILD"
   printf '# Changelog\n\n## 0.9.0\n' >"$d/a/CHANGELOG.md"
   check_tree "$d/a" >/dev/null && { echo "FAIL: a changelog without this version was accepted"; fails=1; }
+  printf '# Changelog\n\n## Unreleased\n\nx\n\n## 1.2.3-rc1 (x)\n' >"$d/a/CHANGELOG.md"
+  check_tree "$d/a" >/dev/null || { echo "FAIL: an Unreleased section above this version was rejected"; fails=1; }
+  printf '# Changelog\n\n## Unreleased\n\n## 0.9.0\n' >"$d/a/CHANGELOG.md"
+  check_tree "$d/a" >/dev/null && { echo "FAIL: an Unreleased section above another version was accepted"; fails=1; }
   mkdir -p "$d/a/apps/z"
   printf '#define GRASSFIELD_Z_VERSION "0.1.0"\n' >"$d/a/apps/z/main.cpp"
   printf '# Changelog\n\n## 1.2.3-rc1\n' >"$d/a/CHANGELOG.md"
@@ -105,7 +110,7 @@ selftest() {
   check_tree "$d/a" >/dev/null || { echo "FAIL: a pin added with depends+= was rejected"; fails=1; }
   printf '_v=$(tr -d "[:space:]" <../../VERSION)\npkgver=${_v//-/}\npkgrel=1\npackage_grassfield-desktop() {\n  depends=(hyprland)\n}\npackage_grassfield-compositor() {\n  depends=(hyprland "grassfield-desktop=$pkgver-2")\n}\n' >"$d/a/packaging/arch/PKGBUILD"
   check_tree "$d/a" >/dev/null && { echo "FAIL: a pin to another pkgrel was accepted"; fails=1; }
-  ((fails == 0)) && echo "check-version selftest: PASS (11 cases)"
+  ((fails == 0)) && echo "check-version selftest: PASS (13 cases)"
   return "$fails"
 }
 

@@ -71,7 +71,14 @@ It never reorders your repositories and never touches Omarchy's files.
 
 ### After the install
 Restart the computer once. The first start shows the new boot screen: type the disk password as usual (Esc shows the plain text
-prompt). At the login screen choose **Grassfield (uwsm)** (it is the default). Updates then arrive from Settings > Software Update.
+prompt). Updates then arrive from Settings > Software Update. The login screen depends on your Omarchy:
+- **Omarchy 4.6 and later (greetd).** The login screen is Grassfield's own: type your password and Grassfield starts; if
+  Omarchy signs you in by itself at boot (autologin), that starts Grassfield too. Omarchy's greetd configuration
+  (`/etc/greetd/config.toml`) is never edited: Grassfield reads it at each start of the login screen and keeps its user and
+  autologin. If Grassfield's login screen ever fails to come up, the next start shows Omarchy's for the rest of that boot.
+- **Omarchy 4.5 (SDDM).** At the login screen choose **Grassfield (uwsm)** (it is the default).
+
+`grassfield-login-check` says whether the login screen reaches Grassfield, on either.
 
 ### Go back to Omarchy
 - Only for the next login: `grassfield-login set omarchy`, then log out.
@@ -82,9 +89,26 @@ prompt). At the login screen choose **Grassfield (uwsm)** (it is the default). U
   removes the packages, the `[grassfield]` repository and the key, deletes the files that only matter inside Grassfield (portal
   link, pointer theme, cache). Your Grassfield
   settings and state (including the session's default-app list) are kept: the script prints where they are and the one command
-  that deletes them. The system group `grassfield-update` is kept, as Arch does for system groups. Restart once.
+  that deletes them. The system group `grassfield-update` is kept, as Arch does for system groups. Restart once. On greetd,
+  removing `grassfield-desktop` removes Grassfield's login screen: from that restart greetd shows Omarchy's, exactly as before.
+- Keep Grassfield installed but use Omarchy's own login screen (greetd): as root, link
+  `/etc/systemd/system/greetd.service.d/zz-grassfield.conf` to `/dev/null`, then restart.
 
 Run the install again at any time to repair or update: it never duplicates anything.
+
+### Omarchy 4.6: check the login screen (owner, real machine)
+What only a real Omarchy 4.6 machine shows (ADR-0071; nothing here restarts greetd from inside a session):
+1. After the install, restart. The login screen is Grassfield's (its form, your name, the keyboard layout of
+   `/etc/vconsole.conf`); `journalctl -b -t grassfield-greetd` says "the login screen is Grassfield's".
+2. A wrong password: the message, the empty field, a second try. The right one: Grassfield starts;
+   `loginctl show-session $XDG_SESSION_ID -p Service -p Desktop` shows `omarchy-login`; `journalctl -b -t grassfield-session`
+   shows grassfield-login.
+3. `grassfield-login set omarchy`, log out: the login screen starts Omarchy. `grassfield-login set grassfield` to come back.
+4. With Omarchy's autologin on (`sudo omarchy-system-login YOUR_USER --autologin`), restart: Grassfield starts without the
+   login screen; log out: the login screen.
+5. `grassfield-login-check`: no WARN. `systemctl cat greetd` ends with Grassfield's drop-in, and `greetd --help` lists
+   `--config`.
+6. `--uninstall`, restart: Omarchy's own login screen; `/etc/greetd/config.toml` is the file Omarchy wrote.
 
 ---
 
@@ -151,8 +175,16 @@ Il ne réordonne jamais tes dépôts et ne touche jamais aux fichiers d'Omarchy.
 
 ### Après l'installation
 Redémarre l'ordinateur une fois. Le premier démarrage affiche le nouvel écran de démarrage : saisis le mot de passe de disque comme
-d'habitude (Échap affiche l'invite texte simple). À l'écran de connexion choisis **Grassfield (uwsm)** (c'est le choix par défaut).
-Les mises à jour arrivent ensuite depuis Réglages > Mise à jour.
+d'habitude (Échap affiche l'invite texte simple). Les mises à jour arrivent ensuite depuis Réglages > Mise à jour. L'écran de
+connexion dépend de ton Omarchy :
+- **Omarchy 4.6 et plus récent (greetd).** L'écran de connexion est celui de Grassfield : saisis ton mot de passe et Grassfield
+  démarre ; si Omarchy t'ouvre la session tout seul au démarrage (connexion automatique), c'est aussi Grassfield qui démarre. La
+  configuration greetd d'Omarchy (`/etc/greetd/config.toml`) n'est jamais modifiée : Grassfield la lit à chaque démarrage de
+  l'écran de connexion et en garde l'utilisateur et la connexion automatique. Si l'écran de connexion de Grassfield ne s'affiche
+  pas, le démarrage suivant montre celui d'Omarchy jusqu'au prochain redémarrage.
+- **Omarchy 4.5 (SDDM).** À l'écran de connexion choisis **Grassfield (uwsm)** (c'est le choix par défaut).
+
+`grassfield-login-check` dit si l'écran de connexion mène bien à Grassfield, dans les deux cas.
 
 ### Revenir à Omarchy
 - Seulement pour la prochaine connexion : `grassfield-login set omarchy`, puis ferme la session.
@@ -163,6 +195,24 @@ Les mises à jour arrivent ensuite depuis Réglages > Mise à jour.
   précédents, retire les paquets, le dépôt `[grassfield]` et la clé, supprime les fichiers qui ne servent qu'à Grassfield
   (lien des portails, thème de pointeur, cache). Tes réglages et ton état Grassfield (dont la liste des applications par défaut de la session) sont gardés : le script
   indique où ils sont et la commande qui les supprime. Le groupe système `grassfield-update` est conservé, comme Arch le fait pour
-  les groupes système. Redémarre une fois.
+  les groupes système. Redémarre une fois. Avec greetd, retirer `grassfield-desktop` retire l'écran de connexion de Grassfield :
+  dès ce redémarrage greetd affiche celui d'Omarchy, exactement comme avant.
+- Garder Grassfield installé mais utiliser l'écran de connexion d'Omarchy (greetd) : en root, fais de
+  `/etc/systemd/system/greetd.service.d/zz-grassfield.conf` un lien vers `/dev/null`, puis redémarre.
 
 Relance l'installation à tout moment pour réparer ou mettre à jour : rien n'est jamais dupliqué.
+
+### Omarchy 4.6 : vérifier l'écran de connexion (propriétaire, vraie machine)
+Ce que seule une vraie machine Omarchy 4.6 montre (ADR-0071 ; rien ici ne redémarre greetd depuis une session) :
+1. Après l'installation, redémarre. L'écran de connexion est celui de Grassfield (sa forme, ton nom, la disposition de clavier
+   de `/etc/vconsole.conf`) ; `journalctl -b -t grassfield-greetd` dit « the login screen is Grassfield's ».
+2. Un mauvais mot de passe : le message, le champ vide, un nouvel essai. Le bon : Grassfield démarre ;
+   `loginctl show-session $XDG_SESSION_ID -p Service -p Desktop` affiche `omarchy-login` ; `journalctl -b -t grassfield-session`
+   montre grassfield-login.
+3. `grassfield-login set omarchy`, ferme la session : l'écran de connexion démarre Omarchy. `grassfield-login set grassfield`
+   pour revenir.
+4. Avec la connexion automatique d'Omarchy (`sudo omarchy-system-login TON_UTILISATEUR --autologin`), redémarre : Grassfield
+   démarre sans écran de connexion ; ferme la session : l'écran de connexion.
+5. `grassfield-login-check` : aucun WARN. `systemctl cat greetd` se termine par le fichier de Grassfield, et `greetd --help`
+   liste `--config`.
+6. `--uninstall`, redémarre : l'écran de connexion d'Omarchy ; `/etc/greetd/config.toml` est le fichier écrit par Omarchy.

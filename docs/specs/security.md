@@ -1721,6 +1721,54 @@ What a real session must show (not offscreen): `loginctl lock-session` locks; `l
 follows the lock; a lid close with `HandleLidSwitch=lock` locks; a crash of the security process 1 s before the idle
 deadline locks at the deadline.
 
+## The login screen on greetd (ADR-0071; GF-015, D-2; owner decision "Écran Grassfield", 2026-12-08)
+
+Omarchy 4.6 and later log in through greetd, not SDDM (Omarchy 4.5 keeps the SDDM path above: `grassfield.conf`, the
+entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own login screen, which starts
+`grassfield-login`; Omarchy's configuration is never edited and comes back exactly when grassfield-desktop is removed.
+
+- **Start.** `/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf` (sorted after Omarchy's `10-` and `20-`
+  drop-ins) resets ExecStart to `/usr/lib/grassfield/greetd/grassfield-greetd-start`, guarded by `[ -x ]` with `exec greetd`
+  as the fallback. The script (root, R12) derives `/run/grassfield-greetd/config.toml` from the file greetd would read
+  (`/etc/greetd/greetd.conf`, else `config.toml`), line for line, swapping only Omarchy's greeter command (same user
+  argument) for `/usr/lib/grassfield/greetd/greeter` and Omarchy's autologin command for
+  `/usr/lib/grassfield/greetd/login-session`, then runs `greetd --config` on it. vt, `text_mode`, the sessions' PAM service
+  (`omarchy-login`), the greeter user and the autologin user are Omarchy's.
+- **Fail safe** (greetd runs Omarchy's configuration unchanged, one journal line says why): a configuration Omarchy did not
+  write (another greeter or autologin command, anything but a login name after the greeter, an unknown section, a second
+  command or section, no `vt`, missing, empty or unreadable); a missing greeter file, `grassfield-login`, `Hyprland` or
+  `quickshell`; `/run/grassfield-greetd` a link, not root's or not writable; and **the third start of greetd within 300 s**
+  with Grassfield's login screen (greetd ends whenever its greeter ends without a session; systemd restarts it): that start
+  writes `/run/grassfield-greetd/fallback` and Omarchy's login screen is used until the next boot. Every path ends in
+  `exec greetd`.
+- **The greeter.** greetd runs `greeter <user>` as the `greeter` user (no home): it validates the user (else the first
+  person's account, as Omarchy's), exports the layouts (Omarchy's `default/splash/layouts` helper, else
+  `/etc/vconsole.conf`; XKB name characters only), `LANG` from `/etc/locale.conf` when unset, and runs Hyprland on
+  `/usr/share/grassfield/greeter/greeter.lua`, which runs `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`
+  and exits with it. Output goes to the journal (`grassfield-greeter`).
+- **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
+  `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
+  error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
+  PAM's info and error messages and greetd's errors are shown. The UI starts exactly
+  `["/usr/lib/grassfield/greetd/login-session"]` (a constant) and runs no other process than `hyprctl switchxkblayout all
+  <index>`.
+- **The session.** `login-session` runs `/usr/lib/grassfield/grassfield-login` under `systemd-cat`
+  (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
+  when `HOME` is unset; its Omarchy session on 4.6 is Omarchy's `default/splash/login-session`, then 4.6's
+  `default/wayland-sessions/omarchy.desktop`, then 4.5's and the stock session files. SS-11 is unchanged.
+- **Checks.** `grassfield-login-check` follows `display-manager.service`: on greetd it reports the drop-in (missing or
+  masked), a later drop-in that sets ExecStart, the greeter's files, whether the configuration can be taken over, this
+  boot's fallback, and a greetd older than the drop-in (restart once).
+- **Way out when the login screen draws but cannot be used** (no fallback: greetd sees nothing wrong): a text console, then
+  a link `/etc/systemd/system/greetd.service.d/zz-grassfield.conf -> /dev/null` (or removing grassfield-desktop) and a
+  restart.
+
+Tests: `tests/shell/greetd_start.sh` (the derived file against Omarchy 4.6's own outputs, every fail-safe path, the crash
+fallback, the drop-in parsed by `systemd-analyze verify`, the greeter launcher), `tests/shell/login_session.sh` (the 4.6
+Omarchy session, the check on greetd), `tests/shell/public_install.sh` (greetd and SDDM plans, install, `--session`,
+uninstall), `tests/shell/greeter_nested.sh` (the UI in the nested session against a fake greetd: never PAM, see below).
+A real greetd boot on Omarchy 4.6 is the owner's check (`docs/install.md`).
+
 ## Test safety: never submit to PAM in nested
 A password submitted on the lock screen is checked against the owner's real account (`omarchy-lock-password`), and a
 wrong one counts a `faillock` failure shared with sudo (deny=10 → a 120 s lockout). The nested lock tests must never
