@@ -50,6 +50,8 @@ check test "$(login get)" = grassfield
 desc="a garbage value in the choice file means Grassfield"
 printf 'rm -rf /\n' >"$tmp/home/.config/grassfield/login-session"
 check test "$(login get)" = grassfield
+desc="a start without HOME (a login manager that set none) takes the account's home: the choice is still read"
+check bash -c '[[ $(env -u HOME XDG_CONFIG_HOME=$1/home/.config GRASSFIELD_LOGIN_ROOT=$2 GRASSFIELD_LOGIN_DRY_RUN=1 sh "$3" get) == grassfield ]]' _ "$tmp" "$fx" "$pk/bin/grassfield-login"
 desc="set refuses an unknown session"
 status=0; login set windows >/dev/null 2>&1 || status=$?
 check test "$status" = 2
@@ -63,6 +65,26 @@ desc="Omarchy chosen but not installed: Grassfield starts (never a dead login)"
 login set omarchy >/dev/null; rm "$fx/usr/local/share/wayland-sessions/omarchy.desktop"
 out=$(login)
 check test "$out" = "$(sed -n 's/^Exec=//p' "$pk/wayland-sessions/grassfield.desktop")"
+
+# ADR-0071: Omarchy 4.6 (greetd). Its session is splash/login-session (what its own login screen and autologin start); its
+# session file left /usr/share/wayland-sessions for /usr/share/omarchy/default/wayland-sessions.
+o46=$fx/usr/share/omarchy/default
+mkdir -p "$o46/splash" "$o46/wayland-sessions"
+printf '#!/bin/bash\nexec systemd-cat --identifier=omarchy-session uwsm start -g -1 -e -D Hyprland hyprland.desktop\n' >"$o46/splash/login-session"
+chmod +x "$o46/splash/login-session"
+printf '[Desktop Entry]\nName=Omarchy (Hyprland uwsm)\nExec=uwsm start -g -1 -e -D Hyprland hyprland.desktop\nType=Application\n' >"$o46/wayland-sessions/omarchy.desktop"
+printf '[Desktop Entry]\nName=Omarchy 4.5\nExec=uwsm start -e -D Hyprland omarchy-45-left-over\n' >"$fx/usr/local/share/wayland-sessions/omarchy.desktop"
+login set omarchy >/dev/null
+desc="Omarchy 4.6: grassfield-login set omarchy starts Omarchy's own login-session (preferred over any session file)"
+check test "$(login)" = "$o46/splash/login-session"
+desc="Omarchy 4.6: a login-session that is not executable is skipped: 4.6's omarchy.desktop, before a 4.5 left-over in /usr/local"
+chmod -x "$o46/splash/login-session"
+check test "$(login)" = "uwsm start -g -1 -e -D Hyprland hyprland.desktop"
+desc="Omarchy 4.5 (no 4.6 files): /usr/local/share/wayland-sessions/omarchy.desktop, as before"
+rm -r "$fx/usr/share/omarchy"
+check test "$(login)" = "uwsm start -e -D Hyprland omarchy-45-left-over"
+rm "$fx/usr/local/share/wayland-sessions/omarchy.desktop"
+login set grassfield >/dev/null
 
 # SS-11: a session that dies at once. Fake sessions (each logs its name, then lives as long as $tmp/live-<name> says), the
 # threshold at 2 s, the real script run (no dry run): its child is the session.
@@ -193,6 +215,51 @@ desc="login-check warns when the drop-in is missing (login starts Omarchy)"
 rm "$fx/etc/sddm.conf.d/grassfield.conf"
 out=$(PATH="$tmp/fakebin:$PATH" chk)
 check bash -c 'grep -q "^WARN: /etc/sddm.conf.d/grassfield.conf is missing" <<<"$1"' _ "$out"
+
+# ADR-0071: the check on greetd (Omarchy 4.6): display-manager.service is greetd's, the SDDM checks give way to greetd's.
+mkdir -p "$fx/etc/systemd/system" "$fx/etc/greetd" "$fx/usr/lib/systemd/system/greetd.service.d" "$fx/usr/lib/grassfield/greetd" \
+  "$fx/usr/share/grassfield/greeter/ui" "$fx/etc/systemd/system/greetd.service.d" "$fx/run"
+ln -sf /usr/lib/systemd/system/greetd.service "$fx/etc/systemd/system/display-manager.service"
+cp "$root/tests/fixtures/greetd/omarchy-autologin.toml" "$fx/etc/greetd/config.toml"
+cp "$pk/greetd/zz-grassfield.conf" "$fx/usr/lib/systemd/system/greetd.service.d/"
+cp "$pk/greetd/grassfield-greetd-start" "$pk/greetd/greeter" "$pk/greetd/login-session" "$fx/usr/lib/grassfield/greetd/"
+cp "$pk/greetd/greeter.lua" "$fx/usr/share/grassfield/greeter/"; : >"$fx/usr/share/grassfield/greeter/ui/shell.qml"
+printf '[Service]\nExecStartPre=-/usr/bin/omarchy-system-wait-drm\n' >"$fx/etc/systemd/system/greetd.service.d/10-omarchy-wait-drm.conf"
+export GRASSFIELD_LOGIN_GREETD_START=
+desc="login-check on greetd: a good install warns nothing (--strict exits 0), says autologin starts grassfield-login, no SDDM line"
+out=$(PATH="$tmp/fakebin:$PATH" chk --strict); status=$?
+check bash -c '[[ $2 == 0 ]] && ! grep -q "^WARN" <<<"$1" && grep -q "^ok: a boot (autologin) starts grassfield-login" <<<"$1" && ! grep -qi "sddm\|uwsm)" <<<"$1"' _ "$out" "$status"
+desc="login-check on greetd: no autologin is said"
+cp "$root/tests/fixtures/greetd/omarchy-no-autologin.toml" "$fx/etc/greetd/config.toml"
+check bash -c 'PATH="$1:$PATH" GRASSFIELD_LOGIN_ROOT=$2 sh "$3" | grep -q "^ok: no autologin"' _ "$tmp/fakebin" "$fx" "$pk/bin/grassfield-login-check"
+desc="login-check on greetd: a configuration Omarchy did not write is reported (greetd runs it unchanged)"
+printf '[terminal]\nvt = 1\n[default_session]\ncommand = "tuigreet"\n' >"$fx/etc/greetd/config.toml"
+out=$(PATH="$tmp/fakebin:$PATH" chk)
+check bash -c 'grep -q "^WARN: greetd.s configuration (/etc/greetd/config.toml) is not one Omarchy wrote (the login screen is not Omarchy.s greeter)" <<<"$1"' _ "$out"
+cp "$root/tests/fixtures/greetd/omarchy-autologin.toml" "$fx/etc/greetd/config.toml"
+desc="login-check on greetd: a mask of the drop-in in /etc, a later drop-in setting ExecStart, a missing greeter, this boot's fallback"
+ln -s /dev/null "$fx/etc/systemd/system/greetd.service.d/zz-grassfield.conf"
+printf '[Service]\nExecStart=\nExecStart=greetd\n' >"$fx/etc/systemd/system/greetd.service.d/zzz-other.conf"
+rm "$fx/usr/lib/grassfield/greetd/greeter"
+mkdir -p "$fx/run/grassfield-greetd"; : >"$fx/run/grassfield-greetd/fallback"
+out=$(PATH="$tmp/fakebin:$PATH" chk)
+check bash -c 'grep -q "^WARN: /etc/systemd/system/greetd.service.d/zz-grassfield.conf masks" <<<"$1" &&
+  grep -q "^WARN: /etc/systemd/system/greetd.service.d/zzz-other.conf sets greetd.s ExecStart after" <<<"$1" &&
+  grep -q "^WARN: /usr/lib/grassfield/greetd/greeter is missing" <<<"$1" && grep -q "^WARN: this boot fell back to Omarchy.s login screen" <<<"$1" &&
+  ! grep -q "10-omarchy-wait-drm" <<<"$1"' _ "$out"
+rm "$fx/etc/systemd/system/greetd.service.d/zz-grassfield.conf" "$fx/etc/systemd/system/greetd.service.d/zzz-other.conf" "$fx/run/grassfield-greetd/fallback"
+cp "$pk/greetd/greeter" "$fx/usr/lib/grassfield/greetd/"
+desc="login-check on greetd: greetd started before the drop-in was installed: restart once; after it: nothing"
+ct=$(stat -c %Z "$fx/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf")
+out=$(GRASSFIELD_LOGIN_GREETD_START=$((ct - 10)) PATH="$tmp/fakebin:$PATH" chk)
+check bash -c 'grep -q "^WARN: greetd has been running since before the drop-in was installed" <<<"$1"' _ "$out"
+out=$(GRASSFIELD_LOGIN_GREETD_START=$((ct + 10)) PATH="$tmp/fakebin:$PATH" chk)
+check bash -c '! grep -q "since before the drop-in" <<<"$1"' _ "$out"
+desc="login-check on greetd: the drop-in missing (package half removed) is reported"
+rm "$fx/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
+out=$(PATH="$tmp/fakebin:$PATH" chk)
+check bash -c 'grep -q "^WARN: /usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf is missing" <<<"$1"' _ "$out"
+rm "$fx/etc/systemd/system/display-manager.service"
 
 if [[ -r /usr/share/sddm/themes/omarchy/Main.qml ]]; then
   desc="the installed Omarchy theme still uses the heuristic Grassfield relies on (indexOf uwsm)"
