@@ -1,0 +1,206 @@
+# ADR-0071: Grassfield's own login screen on greetd (Omarchy 4.6 and later)
+
+Status: Proposed (R12: needs the dedicated security review before merge) · Date: 2026-12-08 · Decider: owner (decision
+"Écran Grassfield", 2026-12-08), design by the integrator · Related: GF-015, owner decision D-2, ADR-0042 (SDDM theme),
+ADR-0062 (a session that dies at once), ADR-0068 · Number: 0071 (the next free number: `docs/decisions/` ends at ADR-0070)
+
+## Context
+
+Grassfield reaches its session from the login screen through `grassfield-login` (GF-015, D-2), which starts Grassfield or,
+by the user's choice, Omarchy. Until Omarchy 4.5 that path is SDDM's: `/etc/sddm.conf.d/grassfield.conf` lists the entry
+"Grassfield (uwsm)" first and makes it the autologin session, and Omarchy's SDDM theme logs into the first session whose name
+contains "uwsm".
+
+Omarchy 4.6.0 (tag v4.6.0) replaced SDDM with **greetd** (verified on the owner's second PC, omarchy 4.6.0-1, Hyprland
+0.57.2-12: every login started Omarchy; `loginctl` showed Service=omarchy-login and no grassfield-login line was in the
+journal). Omarchy 4.6's login, read from its source:
+
+- `bin/omarchy-system-login` writes `/etc/greetd/config.toml` whole, every time it runs (first setup, `--autologin`,
+  `--no-autologin`, `--from-sddm`, `--reset`): `[terminal] vt = 1, text_mode = false`; `[general] service =
+  "omarchy-login"` once `/etc/pam.d/omarchy-login` exists; `[default_session] command =
+  "/usr/share/omarchy/default/splash/greeter <user>"`, `user = "greeter"`; with autologin `[initial_session] command =
+  "/usr/share/omarchy/default/splash/login-session"`, `user = "<user>"`. Its header says: run it again rather than edit.
+- `default/splash/greeter` runs Hyprland as the greeter user (no home) on `greeter.lua`, which runs a Quickshell greeter
+  (`ui/greeter.qml`, Quickshell.Services.Greetd) whose session is hard-coded to `default/splash/login-session`
+  (`systemd-cat ... uwsm start -g -1 -e -D Hyprland hyprland.desktop`). There is no session choice anywhere.
+- `etc/systemd/system/greetd.service.d/`: `10-omarchy-wait-drm.conf` (ExecStartPre) and `20-omarchy-shutdown-splash.conf`
+  (Wants/Before). Neither touches ExecStart.
+- `omarchy.desktop` moved to `/usr/share/omarchy/default/wayland-sessions/`.
+
+greetd itself (kennylevinsen/greetd, `greetd/src/config/mod.rs`, `context.rs`, `man/greetd-1.scd`, `greetd-5.scd`,
+`greetd-ipc-7.scd`): `greetd [-c|--config FILE] [--vt VT]`; without `--config` it reads `/etc/greetd/greetd.conf`, else
+`/etc/greetd/config.toml`; the file is read by an ini parser that looks up known keys and ignores the others (so
+`text_mode`, an Omarchy key, is harmless); `[initial_session]` runs once per boot, tracked by the runfile
+`/run/greetd.run`; a greeter that ends without having scheduled a session makes greetd return an error ("greeter exited
+without creating a session"), and systemd restarts it (`Restart=always`, `RestartSec=1`, `StartLimitBurst=5` in 30 s in
+upstream's unit, `ExecStart=greetd`). The greeter learns the IPC socket from `GREETD_SOCK`.
+
+So on 4.6 Grassfield's SDDM files are inert, and nothing in Omarchy's login can reach `grassfield-login`.
+
+## Decision
+
+The owner chose "Écran Grassfield": **Grassfield ships its own greetd greeter**, which starts `grassfield-login`; the
+install sets greetd up for the greeter and for autologin; uninstall restores Omarchy's login exactly; SDDM stays supported
+for Omarchy 4.5. Rejected by the owner: patching only the autologin; refusing Omarchy 4.6 in the installer.
+
+### D-1. Never edit Omarchy's configuration; derive greetd's at every start
+
+grassfield-desktop installs `/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf`:
+
+```
+[Service]
+ExecStart=
+ExecStart=/bin/sh -c 'if [ -x /usr/lib/grassfield/greetd/grassfield-greetd-start ]; then exec /usr/lib/grassfield/greetd/grassfield-greetd-start; fi; exec greetd'
+```
+
+systemd merges the drop-ins of all its directories sorted by file name (a file of the same name in `/etc` replaces one in
+`/usr/lib`); `zz-` sorts after Omarchy's `10-` and `20-`, so this ExecStart is the last word and their ExecStartPre and
+ordering still apply. `systemd-analyze verify` parses greetd's unit with it (tests/shell/greetd_start.sh, outside the
+sandbox).
+
+`grassfield-greetd-start` (POSIX sh, root, R12) reads the file greetd would read (`greetd.conf`, else `config.toml`) and
+writes `/run/grassfield-greetd/config.toml`: the same file line for line, with exactly two values swapped:
+
+| Omarchy's line | Grassfield's line |
+|---|---|
+| `[default_session] command = "/usr/share/omarchy/default/splash/greeter[ <user>]"` | `command = "/usr/lib/grassfield/greetd/greeter[ <user>]"` |
+| `[initial_session] command = "/usr/share/omarchy/default/splash/login-session"` | `command = "/usr/lib/grassfield/greetd/login-session"` |
+
+Then `exec greetd --config /run/grassfield-greetd/config.toml`. The vt, `text_mode`, the PAM service of the sessions
+(`omarchy-login`: session type and desktop for logind, gnome-keyring), the greeter user, the autologin user and any key
+greetd knows and Grassfield does not are Omarchy's, so whatever Omarchy changes later (autologin on or off, another user,
+a new key) carries over at the next start. The runfile is greetd's own, so autologin still runs once per boot whichever
+configuration greetd starts with.
+
+Why derive rather than edit: `omarchy-system-login` owns `config.toml` and rewrites it whole; an edited file would be lost at
+its next run (an Omarchy migration, `--autologin`), and restoring it at uninstall would need a copy that can be stale. A
+drop-in in `/usr/lib` belongs to the package: removing the package removes it, and greetd's next start is Omarchy's to the
+byte; `/run` is cleared at every boot. An administrator who wants Omarchy's login screen while Grassfield stays installed
+masks the drop-in with a link of the same name to `/dev/null` in `/etc/systemd/system/greetd.service.d/` (the systemd way;
+`grassfield-login-check` reports it). No `backup=` entry: nothing is in `/etc`.
+
+Why one ExecStart wrapper rather than an `ExecStartPre=` generator: the decision "Grassfield's configuration or Omarchy's" and
+the `exec greetd` that follows it are one step, so no state can leave a generated file that the start then trusts after the
+generation failed; and the guard in the drop-in itself keeps greetd starting when the script is missing.
+
+### D-2. Fail safe: Omarchy's configuration, unchanged
+
+greetd runs exactly as `greetd.service` would (no `--config`) and the journal says why, when:
+
+- the configuration is not one Omarchy wrote: another greeter (tuigreet, a hand edit), anything but a login name after
+  Omarchy's greeter, an autologin command other than Omarchy's login-session, a section other than `terminal`, `general`,
+  `default_session`, `initial_session`, a second command or section, no `vt`, or an unreadable, missing or empty file
+  (Grassfield takes over only Omarchy's own login, never somebody else's choice);
+- a file Grassfield's login screen needs is missing: the greeter, `login-session`, `grassfield-login`, `greeter.lua`,
+  `ui/shell.qml`, or the `Hyprland` or `quickshell` command;
+- `/run/grassfield-greetd` is a link, not root's, or cannot be written;
+- **the login screen does not come up**: greetd was already started twice with Grassfield's login screen in the last 300 s
+  (`/run/grassfield-greetd/starts`, `/proc/uptime` seconds). A greeter that dies (Hyprland cannot start, the QML does not
+  load, a crash loop) ends greetd each time and systemd starts it again a second later: the third start writes
+  `/run/grassfield-greetd/fallback` and from then on, until the next boot, greetd runs Omarchy's login screen. Omarchy's
+  screen then still has two of systemd's five starts in 30 s. Restarts that are not failures (Omarchy's
+  `omarchy-system-login-recover` after sleep, a logout: greetd keeps running and starts a new greeter itself) are far apart.
+
+Every path ends in `exec greetd`: nothing in the wrapper can keep greetd from starting. A refused configuration is not
+counted as a Grassfield start.
+
+What is NOT covered: a greeter that comes up and stays up but cannot be used (draws nothing, takes no keys). greetd sees
+nothing wrong, so no fallback happens. The way out is a text console (Ctrl+Alt+F2: systemd's on-demand getty on the
+other consoles; greetd holds only vt 1; not verified on 4.6): log in there and mask the drop-in as above, or remove
+grassfield-desktop, then restart. `grassfield-login set omarchy` does not help here, since the login screen itself is the
+problem. The nested test exercises the UI on every change (tests/shell/greeter_nested.sh).
+
+### D-3. The greeter
+
+`/usr/lib/grassfield/greetd/greeter <user>` (bash, run by greetd as the greeter user) resolves the user as Omarchy's greeter
+does (a valid, existing login name, else the first person's account), exports `GRASSFIELD_GREETER_USER`,
+`GRASSFIELD_GREETER_NAME` (GECOS), the keyboard layouts (`GRASSFIELD_GREETER_XKBLAYOUT`/`XKBVARIANT`, from Omarchy's own
+`default/splash/layouts` helper when it is there, which orders them for a password, else `/etc/vconsole.conf`; only XKB
+name characters pass), `LANG` from `/etc/locale.conf` when greetd gave none, the XDG cache, state and data directories under
+its runtime directory (no home), and execs `Hyprland --config /usr/share/grassfield/greeter/greeter.lua` under `systemd-cat`
+(identifier `grassfield-greeter`). Hyprland itself, not start-hyprland (whose crash restart is a safe mode that ignores
+`--config`). `greeter.lua` sets the layouts, the default artwork's ground, no animations, no update or donation windows,
+and runs `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml; hyprctl dispatch 'hl.dsp.exit()'`, so Hyprland ends
+with the greeter.
+
+The UI (`packaging/greetd/ui/`) authenticates through Quickshell.Services.Greetd (`Greetd.createSession`, `respond`,
+`cancelSession`, `launch`; API verified in the installed `quickshell-service-greetd.qmltypes`) and has the lock screen's and
+the SDDM theme's form through Grassfield.Ui, the system-wide module the SDDM theme already loads as a user with no home. Its
+rules (R12):
+
+- the typed text is copied once and the field emptied before `createSession`; the copy answers the first secret prompt only
+  and is cleared at once; any failure, error, cancel or second secret prompt clears it, cancels the session and empties the
+  field; nothing is logged, written or kept;
+- PAM's info and error messages and greetd's errors are shown;
+- it starts exactly `["/usr/lib/grassfield/greetd/login-session"]`, a constant: never a user-controlled command. The only
+  other process it runs is `hyprctl switchxkblayout all <index>` for the layout button.
+
+`/usr/lib/grassfield/greetd/login-session` runs `grassfield-login` by its absolute path under `systemd-cat` (identifier
+`grassfield-session`), as Omarchy's login-session does for its own, so the session's output goes to the journal and not
+onto the console.
+
+### D-4. grassfield-login on greetd
+
+greetd's session worker sets `HOME`, `USER`, `SHELL`, the XDG runtime directory (pam_systemd) and, through Omarchy's PAM
+service, `XDG_SESSION_TYPE=wayland` and `XDG_SESSION_DESKTOP=Hyprland` (logind's record; the Grassfield session sets its
+own `XDG_SESSION_DESKTOP=Grassfield` in Hyprland's environment, config/hypr/session.lua). `grassfield-login` takes the
+account's home when no `HOME` is set. Its Omarchy session is, in order: 4.6's `default/splash/login-session` (when it is
+an executable file: what Omarchy's own login screen and autologin start), 4.6's
+`/usr/share/omarchy/default/wayland-sessions/omarchy.desktop`, 4.5's `/usr/local/share/wayland-sessions/omarchy.desktop`,
+then the stock `hyprland-uwsm.desktop`. SS-11 (ADR-0062) is unchanged.
+
+### D-5. Install, `--session`, `--uninstall`
+
+The install script reads `display-manager.service`'s target (`/etc/systemd/system/display-manager.service`):
+`greetd.service` means greetd, anything else SDDM (as before). On greetd:
+
+- the preflight says greetd, and whether its configuration is Omarchy's (if not, a note, not a blocker: greetd keeps it);
+- the plan says the login screen comes with grassfield-desktop and that `/etc/greetd/config.toml` is never edited; the
+  themes step writes no SDDM drop-in (the boot theme is unchanged); the end message says the login screen is Grassfield's;
+- `--session grassfield|omarchy` is `grassfield-login set`, as on SDDM: the login screen stays Grassfield's and starts the
+  chosen session;
+- `--uninstall` removes the packages (the drop-in goes with grassfield-desktop) and checks that the drop-in is gone; greetd's
+  next start, at the next restart, is Omarchy's own. No root command of the script names greetd or a unit: nothing is
+  restarted (restarting greetd ends the session it runs).
+
+`grassfield-login-check` follows the same detection and, on greetd, checks the drop-in, a mask, a later drop-in that sets
+ExecStart, the greeter's files, whether the configuration can be taken over, this boot's fallback marker, and a greetd
+that started before the drop-in was installed (restart once).
+
+## Alternatives considered
+
+1. **Edit `/etc/greetd/config.toml`** (swap the two commands in place, restore at uninstall). Lost at every
+   `omarchy-system-login` run; the restore needs a saved copy that goes stale when Omarchy rewrites the file meanwhile; a
+   failure between edit and restore leaves the user's login changed. Rejected.
+2. **A drop-in with a fixed `--config` file shipped by Grassfield.** Loses Omarchy's user, autologin and PAM service, and
+   every later change Omarchy makes. Rejected.
+3. **`ExecStartPre=` generator + `ExecStart=greetd --config …`** (the brief's candidate). Works, but splits one decision in
+   two: ExecStart would trust a file whose generation may have failed (an ExecStartPre with `-` ignores the failure; without
+   `-`, a failure stops greetd: no login at all). Kept the idea (derive at every start), merged into one wrapper (D-1).
+4. **Patch autologin only, keep Omarchy's greeter** (owner: rejected). A login from the greeter would still start Omarchy.
+5. **Refuse Omarchy 4.6 in the installer** (owner: rejected).
+6. **Make Omarchy's greeter start grassfield-login** (shadow `login-session` by PATH or bind mount). Its session path is
+   absolute; changing Omarchy's files is against GF-015's rule that Omarchy is never modified. Rejected.
+
+## Consequences
+
+- Omarchy 4.6 machines log into Grassfield through Grassfield's own login screen; Omarchy stays one command away
+  (`grassfield-login set omarchy`) and comes back exactly when the package goes.
+- New root code at boot (`grassfield-greetd-start`) and a new program that handles passwords (the greeter UI): both are R12.
+- The greeter depends on Grassfield.Ui, Hyprland's Lua config and Quickshell's Greetd service: a break there is caught by
+  the crash fallback (D-2), not by a locked-out user.
+- The boot splash's hand-off: Omarchy's greeter adopts the splash's last frame (`AQ_SPLASH_ADOPT`, `misc.startup_hold_layer`
+  on its own layer). Grassfield's greeter does not (yet): the display mode is set normally, which may show one flicker
+  between the splash and the login screen. To review on a real 4.6 machine.
+- SDDM (Omarchy 4.5) is unchanged.
+
+## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
+
+A real boot of greetd with the drop-in on Omarchy 4.6: the merged unit, the derived file read by greetd 0.10.x, PAM through
+`omarchy-login` for both the greeter's login and autologin, the greeter as the greeter user (seat access, Grassfield.Ui and
+the French catalog readable by it), the crash fallback under systemd's real restart timing, the boot splash hand-off, and
+`grassfield-login` under greetd's environment. greetd's behaviour above was read from upstream's master branch (source and
+man pages), not from the exact greetd build Omarchy 4.6 installs, and Arch's own `greetd.service` could not be fetched here:
+the drop-in's ExecStart and `--config` are to be confirmed there (`systemctl cat greetd`, `greetd --help`). These are the
+owner's checks on the 4.6 PC
+(docs/install.md, "Omarchy 4.6: check the login screen").
