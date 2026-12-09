@@ -3,10 +3,11 @@ import QtQuick.Templates as T
 import QtQuick.Window
 import Grassfield.Ui
 
-// The search field of a Files toolbar: a 36-pt circle that expands to a capsule while it has the focus or text (macOS).
-// The browser window's searches (ADR-0027: BrowserTab.setSearch shows a search location); the Open and Save panels'
-// (FilePanel.qml) filters the shown folder. The toolbar's lifted white capsule (step 14's RimmedCapsule) as a button and once open, the
-// shared focus ring outside it, and the shared field's clear button (ADR-0039 step 23).
+// The search field of a Files toolbar: closed, a single-button group of the toolbar (toolbar.groupButtonWidth wide); it opens
+// into a field while it has the focus or text (docs/design-system.md section 12.9). The browser window's searches (ADR-0027:
+// BrowserTab.setSearch shows a search location); the Open and Save panels' (FilePanel.qml) filters the shown folder. The
+// toolbar's flat capsule (RimmedCapsule) as a button and once open, the shared focus ring outside it, and the shared field's
+// clear button (ADR-0039 step 23).
 RimmedCapsule {
     id: root
 
@@ -22,7 +23,7 @@ RimmedCapsule {
         search.forceActiveFocus();
     }
 
-    width: expanded ? root.expandedWidth : Tokens.toolbarCapsule
+    width: expanded ? root.expandedWidth : Tokens.toolbarGroupButtonWidth
     height: Tokens.toolbarCapsule
 
     // A size that changes in place: the move curve (ADR-0039 step 20).

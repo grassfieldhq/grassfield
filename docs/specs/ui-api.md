@@ -98,6 +98,7 @@ add LockMessage
 add ShakeCue
 add LockFace
 add CloseGlyph
+add ToolbarGroup
 ```
 
 ## Property changes of public types
@@ -196,6 +197,16 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-09 `ClockText.pixelSize` (int, default `typography.clockSize`; was read-only) and `ClockText.fitWidth` (real, default
   0): a smaller clock (the Feed's widget, the screen saver) and a width it shrinks to fit, never under `typography.bodySize`.
   Existing users unchanged. Test: `tests/unit/tst_clocktext.qml` `test_aSmallerSizeFitsAWidth`.
+
+- 2026-12-09 `ToolButton.plateInset` (real, default `0`): how far inside the button its hover, pressed and checked plate is
+  drawn; `ToolbarGroup` sets `toolbar.buttonInset` so the plate is nested in the group. Existing users unchanged. Test:
+  `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `ToolButton.buttonWidth` (real, default `buttonSize`): the button's width without a caption; `ToolbarGroup`
+  sets `toolbar.groupButtonWidth`. Existing users unchanged. Test: `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `ToolbarGroup.dividers` (bool, default `true`): the group's divider between two shown buttons, neither of
+  them checked (docs/design-system.md section 12.9). Test: `tests/unit/tst_toolbargroup.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

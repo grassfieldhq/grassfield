@@ -25,8 +25,8 @@ The Grassfield lexicon (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/des
   apart) that open its sub-panes; the sidebar keeps General selected while one is open, the toolbar shows the sub-pane's
   title (none on the hub itself) and its back button returns to the hub. The search also finds the sub-panes. The search
   field and the toolbar's back / forward capsule have no outline, as in macOS 27 (ADR-0024 amendment 2026-11-03): the
-  sidebar's search is a flat grey field, the back / forward capsule a white fill lifted by a soft shadow with a hairline
-  between back and forward (`RimmedCapsule.qml`; Increase Contrast draws the control outline). A
+  sidebar's search is a flat grey field, the back / forward group the toolbar's one group with its divider (`ToolbarGroup`,
+  docs/design-system.md section 12.9: flat, a hairline rim, no shadow; Increase Contrast draws the control outline). A
   pop-up in a row is the macOS 27 one: the value as plain text, then a 20-pt disc with two chevrons (`ComboBox.inline`).
 
 ## macOS 27 parity inventory (owner brief 2026-10-26)
@@ -460,7 +460,7 @@ user accounts, editing shortcuts. Wallpaper is a v1 section since ADR-0016 (loca
 - Search: Settings' own search has keywords for dictation, hibernation, disk encryption and disk password, brightness of an external display, text in images, fingerprint, security key, remote login and ssh; the shell's search offers Fingerprint & Key and Sharing, with Privacy & Security's and Keyboard's added words.
 
 ## Toolbar navigation and secondary text (visual audit 2026-10-25, kept under ADR-0024)
-The sidebar is the floating macOS 26 panel (ADR-0024 amendment 2026-11-03; ADR-0024 lot 1 had made it flush). On top of it: the toolbar over the detail pane carries a 72 x 36 back / forward capsule (`toolbar.capsule`, `toolbar.groupButton`) that walks the panes visited (`NavHistory.js`, tests `tst_navhistory.qml`; a new pane forgets the forward list). Secondary text drawn directly on the window or on a group uses `Appearance.windowSecondary` (`color.*.windowTextSecondary`, the lighter macOS grey, 4.7:1 on the window and on `groupFill`); text on a hovered device row uses `textSecondary` (4.5:1 on the hover fill). Tests: `tst_visualaudit.qml`, `WindowSurfacePairs` in `test_contrast_tokens.py`.
+The sidebar is the floating macOS 26 panel (ADR-0024 amendment 2026-11-03; ADR-0024 lot 1 had made it flush). On top of it: the toolbar over the detail pane carries a 64 x 26 back / forward group (`ToolbarGroup`: `toolbar.capsule`, `toolbar.groupButtonWidth`) that walks the panes visited (`NavHistory.js`, tests `tst_navhistory.qml`; a new pane forgets the forward list). Secondary text drawn directly on the window or on a group uses `Appearance.windowSecondary` (`color.*.windowTextSecondary`, the lighter macOS grey, 4.7:1 on the window and on `groupFill`); text on a hovered device row uses `textSecondary` (4.5:1 on the hover fill). Tests: `tst_visualaudit.qml`, `WindowSurfacePairs` in `test_contrast_tokens.py`.
 
 ## Pane heading (UI audit 2026-12-09; cahier des charges R-5.3.2; ADR-0069)
 Every pane says its name once. `SettingsPage` shows its `title` as a `Heading` (Fraunces, role "page", `typography.heading`)

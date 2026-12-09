@@ -111,10 +111,11 @@ TestCase {
         verify(Tokens.settingsSidebarItemRadius > Tokens.radiusControl);
     }
 
-    // Priority 11: toolbar capsules are 36 pt; two 34-pt buttons make the 72-pt back/forward capsule.
+    // Priority 11, amended by the UI audit of 2026-12-09 (section 8.2): toolbar capsules are as tall as the window capsule,
+    // and their buttons fill them.
     function test_toolbarCapsules() {
-        compare(Tokens.toolbarCapsule, 36);
-        compare(2 * Tokens.toolbarGroupButton + Tokens.spacingXs, 72);
+        compare(Tokens.toolbarCapsule, Tokens.windowCapsuleHeight);
+        compare(Tokens.toolbarGroupButton, Tokens.toolbarCapsule);
         verify(Tokens.filesSearchWidth >= 180);
     }
 

@@ -21,11 +21,16 @@ T.ToolButton {
     property bool radio: false
     // Fully rounded shape (a capsule group) instead of the control radius.
     property bool capsule: false
+    // How far inside the button its hover, pressed and checked plate is drawn: a button of a toolbar group (ToolbarGroup)
+    // draws it nested in the group, as the window capsule's buttons sit in theirs (docs/design-system.md section 12.9).
+    property real plateInset: 0
     // Fill of a checked button (a capsule group draws its selected pill lighter than the group).
     property color checkedColor: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity * Tokens.materialHoverActiveFactor)
     // Icon and caption colour (a button on the destructive banner uses destructiveText).
     property color tint: Appearance.colors.text
     property real buttonSize: Tokens.controlToolButtonSize
+    // Its width without a caption (a toolbar group's buttons are wider than tall: toolbar.groupButtonWidth).
+    property real buttonWidth: root.buttonSize
     property real glyphSize: Tokens.controlToolIconSize
     // Glyphs drawn by the app (a view glyph, a theme icon): centred in the button, in `glyphColor`.
     default property alias glyph: slot.data
@@ -55,9 +60,13 @@ T.ToolButton {
     // by default (Appearance.glyphTint); a host that colours its own glyph uses this.
     readonly property color glyphColor: Appearance.withAlpha(root.tint, Tokens.controlToolGlyphOpacity * root.dimAlpha)
 
-    implicitWidth: root.text !== "" ? Math.max(root.buttonSize, caption.implicitWidth + 2 * Tokens.spacingSm) : root.buttonSize
+    implicitWidth: root.text !== "" ? Math.max(root.buttonWidth, caption.implicitWidth + 2 * Tokens.spacingSm) : root.buttonWidth
     implicitHeight: root.buttonSize
     autoExclusive: root.radio
+    topInset: root.plateInset
+    bottomInset: root.plateInset
+    leftInset: root.plateInset
+    rightInset: root.plateInset
     hoverEnabled: true
     // Never takes the focus by a click or by Tab: a toolbar button does not take the focus from the view it acts on, and is
     // outside the Tab chain unless Full Keyboard Access is on (macOS; that setting is not offered here). Space after a click

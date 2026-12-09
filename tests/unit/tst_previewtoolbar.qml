@@ -48,14 +48,16 @@ TestCase {
         }
     }
 
-    // A group is the toolbar's rimmed capsule around 34-pt group buttons, as every app's toolbar (ADR-0039 step 16; it was a
-    // floating Material capsule around 28-pt buttons).
+    // A group is the toolbar's one flat capsule, as tall as the window capsule, around its group buttons (design-system
+    // §12.9; the UI audit of 2026-12-09, section 8.2: it was a lifted 36-pt capsule with its own shadow).
     function test_groupSize() {
-        compare(group.width, 2 * Tokens.toolbarGroupButton + 2 * Tokens.spacingXs);
+        compare(group.width, 2 * Tokens.toolbarGroupButtonWidth, "no padding of its own: the plates are concentric");
         compare(group.height, Tokens.toolbarCapsule);
-        compare(group.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "the rimmed glass capsule");
-        verify(!group.field, "lifted by its shadow, no rim");
-        compare(group.border.width, Appearance.increaseContrast ? Tokens.controlBorderWidth : 0, "no outline in the standard appearance");
+        compare(Tokens.toolbarCapsule, Tokens.windowCapsuleHeight, "the height of the window capsule");
+        compare(group.fillOpacity, Tokens.toolbarCapsuleFillOpacity);
+        verify(!group.field);
+        compare(group.border.width, Appearance.increaseContrast ? Tokens.controlBorderWidth : group.hairline, "a hairline rim, no shadow");
+        compare(group.shadowMargin, 0);
         verify(row.width > group.width);
     }
 

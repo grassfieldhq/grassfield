@@ -414,6 +414,24 @@ overlay class, group headers in Inter 13/600 (Fraunces is not used in Search; it
 Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em;
 selection in `accent` (active) or `inactiveSelection`. Toolbars: unified with the titlebar, 52 px, capsule groups.
 
+**The toolbar's one grammar** (UI audit 2026-12-09, 8.2). Every app's toolbar is built from the same three pieces, so the
+window capsule's form carries across the whole bar:
+
+| Piece | Anatomy | Tokens |
+|---|---|---|
+| Group (`ToolbarGroup`) | A flat capsule as tall as the window capsule (26), white at `toolbar.capsuleFillOpacity` (light) or `capsuleFillOpacityDark`, a hairline of the text colour at `capsuleRimOpacity`, no shadow; Increase Contrast draws the control outline. No padding of its own. | `toolbar.capsule` (ref `window.capsuleHeight`) |
+| Group button | 32 × 26; its hover, pressed and selected plate is a 28 × 22 pill nested 2 inside the group on every side (concentric, as the window capsule's 22 px buttons in theirs). Glyphs at the tool size. | `toolbar.groupButtonWidth`, `groupButton`, `buttonInset` (ref `window.capsulePadding`) |
+| Divider | A hairline 14 tall between two neighbouring buttons that are shown, never beside a selected one (its pill parts them). | `toolbar.dividerHeight`, `dividerOpacity` |
+
+- A single action is a single-button group (32 × 26), not a bare glyph. The closed search is one too; it opens into the
+  shared field, 26 tall (`toolbar.searchHeight`, ref `toolbar.capsule`). A choice (Files' views, Screenshot's tools) is a
+  group of radio buttons whose selected one shows its plate.
+- The title is the window title size at the title weight (`window.titleSize`, 15/600), on one line; a subtitle under it is
+  Callout (12) in the window's secondary colour.
+- Retired: the 36 px lifted capsule and its shadow (`toolbar.shadow*`), 34 px group buttons, the 28 px field and segmented
+  control beside 26 px groups, Files' bare Share, Tags and Action glyphs, three private back and forward capsules, Files'
+  own view-switcher geometry (`files.viewSegmentWidth`, `viewGroupPadding`, `viewPill*`, `viewSeparator*`).
+
 ### 12.10 Sheets, alerts, popovers
 Sheets drop from the toolbar, radius 16.7, Mist panel class. Alerts: radius 26, Fraunces never; title Inter 13/600; buttons
 full width. Popovers: radius 18, a tail of 19 × 13.
@@ -812,6 +830,13 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   row); the carousels show their pages as the line indicator (`CarouselPager`, new `store.pagerLine`, `pagerShown`,
   `pagerThickness`), with no card peeking and no round arrows; eyebrows in sentence case; story cards' art on an icon tile,
   not a disc. Retired: `store.account*`, `store.carouselArrow*` and `CarouselArrow.qml`.
+- One toolbar grammar (section 12.9; audit 8.2): `ToolbarGroup` moves into `Grassfield.Ui` (Preview's and Screenshot's
+  copies removed) and draws the flat 26 px capsule, the nested plates and the dividers; Files, Settings, the Store,
+  Preview, Screenshot and Activity build every toolbar group from it (`tst_toolbargroup`, new). Window titles in Preview,
+  Screenshot and Activity at 15/600 with a Callout subtitle. `toolbar.capsule` 36 → 26, `groupButton` 34 → 26 (new
+  `groupButtonWidth` 32, `buttonInset` 2), `searchHeight` 28 → 26, `dividerHeight` 20 → 14; `toolbar.shadow*` and Files'
+  view-switcher tokens retired. The tests that pinned 36, 34, 28 and the bare glyphs (`tst_previewtoolbar`,
+  `tst_visualaudit`, `tst_filesfinish`, `tst_previewviewer`, `tst_toolbarsearch`) now assert the grammar.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -878,7 +903,7 @@ Hyprland session are still to be made for every one.
 
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
-| Window chrome (capsule, horizon line, plugin titlebar) | Symbols and motion fixed (2026-12-09) | Toolbar grammar (8.2); plugin titlebar unverified on Hyprland |
+| Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
 | Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
 | Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
@@ -889,9 +914,9 @@ Hyprland session are still to be made for every one.
 | Switcher, OSD, capture, What's New | Gaps | 5.8 (forms to recompose: owner decision 4) |
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
-| Files | One close symbol (2026-12-09) | 5.11, 8.2; the tab close target is 16 px (R-5.4.3) |
+| Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
-| Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
+| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles (2026-12-09) | 5.13: Memos' chrome and paper, Activity's own layout, the shared symbol set |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |

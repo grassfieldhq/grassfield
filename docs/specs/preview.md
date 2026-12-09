@@ -46,7 +46,8 @@ single instance.
    keeps its reading size (ADR-0039 step 3). The sidebar lists the files when more than one was given and the page
    thumbnails of a PDF. The window's structure is every app's (ADR-0039 step 16): the sidebar edge to edge in Mist (cahier des charges § 6.3, ADR-0068 lot 4: `SidebarPanel`, the sidebar
    fill with the sidebar class's grain and a matt edge, its lists 8 from the window's edges as before) with the content beside it; the toolbar's groups and search circle
-   on the toolbar's rimmed capsules (`toolbar.capsule` 36) with 34-pt buttons (`toolbar.groupButton`); overlay scroll bars
+   are the toolbar's one grammar (docs/design-system.md section 12.9: `ToolbarGroup`, 26 tall, 32 x 26 buttons with nested
+   plates and dividers; the title 15/600 with a Callout subtitle); overlay scroll bars
    on the image, the text and the sidebar's lists; a 1-px rule under the toolbar once the view's content has scrolled
    under it (D3; a PDF past its first page).
 3. P3 Images (`ImageView.qml`): any format Qt can decode (`qt6-imageformats`, SVG through `qt6-svg`); fit (shrinks

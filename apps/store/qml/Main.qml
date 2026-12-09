@@ -667,53 +667,40 @@ Window {
             canMinimize: root.backend.canMinimize
             doubleClickAction: root.backend.titlebarDoubleClick
 
-            // Back and forward: one glass capsule with a hairline between them (macOS 27), shown once there is somewhere to go.
-            leading: RimmedCapsule {
+            // Back and forward: the toolbar's one group with its divider (docs/design-system.md section 12.9), shown once there is
+            // somewhere to go.
+            leading: ToolbarGroup {
                 visible: root.canBack || root.canForward
-                width: navRow.width + Tokens.spacingXs
-                height: Tokens.toolbarCapsule
-                fillOpacity: Tokens.toolbarCapsuleFillOpacity
+                dividers: true
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Navigation")
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.hairline
-                    height: Tokens.toolbarDividerHeight
-                    color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.toolbarDividerOpacity)
+                ToolButton {
+                    capsule: true
+                    navigation: "back"
+                    enabled: root.canBack
+                    accessibleName: qsTr("Back")
+                    onClicked: root.goBack()
                 }
 
-                Row {
-                    id: navRow
-                    anchors.centerIn: parent
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "back"
-                        enabled: root.canBack
-                        accessibleName: qsTr("Back")
-                        onClicked: root.goBack()
-                    }
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "forward"
-                        enabled: root.canForward
-                        accessibleName: qsTr("Forward")
-                        onClicked: root.goForward()
-                    }
+                ToolButton {
+                    capsule: true
+                    navigation: "forward"
+                    enabled: root.canForward
+                    accessibleName: qsTr("Forward")
+                    onClicked: root.goForward()
                 }
             }
 
-            trailing: Row {
-                spacing: Tokens.spacingXs
+            // The queue and the settings: one toolbar group (docs/design-system.md section 12.9).
+            trailing: ToolbarGroup {
+                visible: root.backend.operations.length > 0 || !root.globalMenu
 
                 // The queue (SR18): what runs and what waits; a waiting operation can leave it, a running Flatpak install stop.
                 ToolButton {
                     id: queueButton
                     visible: root.backend.operations.length > 0
+                    capsule: true
                     iconName: "arrow-down-circle"
                     accessibleName: qsTr("Installations: %1").arg(root.backend.operations.length)
                     onClicked: {
@@ -735,7 +722,9 @@ Window {
 
                 // Without a global menu bar (no registrar), the way to the settings that File > Settings… gives.
                 ToolButton {
+                    id: settingsButton
                     visible: !root.globalMenu
+                    capsule: true
                     iconName: "gear"
                     accessibleName: qsTr("Store Settings")
                     onClicked: root.openSettings()

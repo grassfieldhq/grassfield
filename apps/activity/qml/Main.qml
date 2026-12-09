@@ -242,88 +242,64 @@ Window {
         doubleClickAction: root.backend.titlebarDoubleClick
 
         trailing: [
-            // AM3: Stop (Quit Process), Info (Inspect) and the action menu, one glass capsule with a hairline between each two
-            // (macOS 27).
-            RimmedCapsule {
+            // AM3: Stop (Quit Process), Info (Inspect) and the action menu, one toolbar group with its dividers
+            // (docs/design-system.md section 12.9).
+            ToolbarGroup {
                 id: actionGroup
-                width: actionRow.width + Tokens.spacingXs
-                height: Tokens.toolbarCapsule
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                fillOpacity: Tokens.toolbarCapsuleFillOpacity
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Process actions")
 
-                Repeater {
-                    model: 2
+                ToolButton {
+                    id: stopButton
+                    // The window's own tooltip names it (toolbarTip, AM3), with more than its name.
+                    tooltip: ""
+                    objectName: "stopButton"
+                    capsule: true
+                    // The one close symbol (R-4.9.2): ends the selected process; the tooltip says so.
+                    iconName: "close-glyph"
+                    enabled: root.backend.actions.canQuit
+                    accessibleName: qsTr("Quit Process")
+                    onClicked: sheetsItem.openQuit()
 
-                    Rectangle {
-                        required property int index
-                        x: actionRow.x + stopButton.width + (index === 1 ? infoButton.width : 0) - width / 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: actionGroup.hairline
-                        height: Tokens.toolbarDividerHeight
-                        color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.toolbarDividerOpacity)
+                    HoverHandler {
+                        id: stopHover
                     }
                 }
 
-                Row {
-                    id: actionRow
-                    anchors.centerIn: parent
+                ToolButton {
+                    id: infoButton
+                    // The window's own tooltip names it (toolbarTip, AM3), with more than its name.
+                    tooltip: ""
+                    objectName: "infoButton"
+                    capsule: true
+                    iconName: "info"
+                    enabled: root.backend.canInspect
+                    accessibleName: qsTr("Inspect Process")
+                    onClicked: root.backend.inspectSelection()
 
-                    ToolButton {
-                        id: stopButton
-                        // The window's own tooltip names it (toolbarTip, AM3), with more than its name.
-                        tooltip: ""
-                        objectName: "stopButton"
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        // The one close symbol (R-4.9.2): ends the selected process; the tooltip says so.
-                        iconName: "close-glyph"
-                        enabled: root.backend.actions.canQuit
-                        accessibleName: qsTr("Quit Process")
-                        onClicked: sheetsItem.openQuit()
+                    HoverHandler {
+                        id: infoHover
+                    }
+                }
 
-                        HoverHandler {
-                            id: stopHover
-                        }
+                ToolButton {
+                    id: moreButton
+                    // The window's own tooltip names it (toolbarTip, AM3), with more than its name.
+                    tooltip: ""
+                    objectName: "moreButton"
+                    capsule: true
+                    iconName: "ellipsis-circle"
+                    // The glyph's circle fills its 24-unit box, the neighbours' (info, stop) 20 of 24: the same drawn size.
+                    glyphSize: Tokens.controlToolIconSize * 5 / 6
+                    accessibleName: qsTr("Actions")
+                    onClicked: {
+                        const p = moreButton.mapToItem(root.contentItem, 0, moreButton.height + Tokens.spacingXs);
+                        root.openActionMenu(p.x, p.y);
                     }
 
-                    ToolButton {
-                        id: infoButton
-                        // The window's own tooltip names it (toolbarTip, AM3), with more than its name.
-                        tooltip: ""
-                        objectName: "infoButton"
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        iconName: "info"
-                        enabled: root.backend.canInspect
-                        accessibleName: qsTr("Inspect Process")
-                        onClicked: root.backend.inspectSelection()
-
-                        HoverHandler {
-                            id: infoHover
-                        }
-                    }
-
-                    ToolButton {
-                        id: moreButton
-                        // The window's own tooltip names it (toolbarTip, AM3), with more than its name.
-                        tooltip: ""
-                        objectName: "moreButton"
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        iconName: "ellipsis-circle"
-                        // The glyph's circle fills its 24-unit box, the neighbours' (info, stop) 20 of 24: the same drawn size.
-                        glyphSize: Tokens.controlToolIconSize * 5 / 6
-                        accessibleName: qsTr("Actions")
-                        onClicked: {
-                            const p = moreButton.mapToItem(root.contentItem, 0, moreButton.height + Tokens.spacingXs);
-                            root.openActionMenu(p.x, p.y);
-                        }
-
-                        HoverHandler {
-                            id: moreHover
-                        }
+                    HoverHandler {
+                        id: moreHover
                     }
                 }
             },
@@ -331,8 +307,7 @@ Window {
                 id: tabsControl
                 objectName: "tabs"
                 visible: !root.compactToolbar
-                // A toolbar control as tall as the search field beside it (UI audit U19 follow-up: the library's 24-pt
-                // default would sit 4 pt shorter than the 28-pt field).
+                // A toolbar control as tall as the groups and the search field beside it (docs/design-system.md section 12.9).
                 height: Tokens.toolbarSearchHeight
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 model: root.backend.tabs.map(t => ({id: t.key, text: t.title}))
@@ -380,7 +355,8 @@ Window {
             }
         ]
 
-        // AM3: the app's name with the current view as its subtitle, where a macOS toolbar puts its title.
+        // AM3: the app's name with the current view as its subtitle, in the toolbar's title place and the one title style of
+        // every app (design-system §12.9).
         Column {
             x: toolbar.contentStart + Tokens.spacingSm
             width: Math.max(0, toolbar.titleEnd - x)
@@ -395,7 +371,7 @@ Window {
                 text: root.title
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyMenuSize
+                font.pixelSize: Tokens.windowTitleSize
                 font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
@@ -407,7 +383,7 @@ Window {
                 text: root.backend.viewTitle
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                font.pixelSize: Tokens.typographyCalloutSize
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

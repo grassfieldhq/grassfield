@@ -177,18 +177,19 @@ TestCase {
         const title = textOf(viewer.contentItem, viewer.title);
         verify(title !== null);
         const subtitle = textOf(viewer.contentItem, viewer.subtitle);
-        compare(title.font.pixelSize, Tokens.typographyBodySize);
+        compare(title.font.pixelSize, Tokens.windowTitleSize, "the one window title style (docs/design-system.md section 12.9)");
+        compare(subtitle.font.pixelSize, Tokens.typographyCalloutSize, "a Callout subtitle");
         const row = Tokens.previewSidebarItemHeight;
         backendItem.textScale = 1.3;
         compare(Tokens.previewSidebarItemHeight, Math.round(row * 1.3), "a PDF's file-name row grows with the text");
         compare(Appearance.textScale, 1.3);
-        compare(title.font.pixelSize, Math.round(13 * 1.3), "the title follows Text size");
+        compare(title.font.pixelSize, Math.round(15 * 1.3), "the title follows Text size");
         backendItem.increaseContrast = true;
         verify(Appearance.increaseContrast);
         verify(Qt.colorEqual(subtitle.color, Appearance.colors.text), "secondary text in the text colour under Increase Contrast");
         backendItem.increaseContrast = false;
         backendItem.textScale = 1;
-        compare(title.font.pixelSize, Tokens.typographyBodySize);
+        compare(title.font.pixelSize, Tokens.windowTitleSize);
     }
 
     function test_textSelectionUsesTheHighlightColour() {
@@ -462,8 +463,11 @@ TestCase {
         verify(groups.length >= 3, "the toolbar's groups: " + groups.length);
         for (const g of groups) {
             const button = findIn(g, it => it !== g && it.buttonSize !== undefined && it.visible);
-            if (button)
-                compare(button.buttonSize, Tokens.toolbarGroupButton, "a group button is 34");
+            if (button) {
+                compare(button.buttonSize, Tokens.toolbarGroupButton, "a group button is as tall as its group");
+                compare(button.width, Tokens.toolbarGroupButtonWidth);
+                compare(button.plateInset, Tokens.toolbarButtonInset, "its plate nested in the group");
+            }
         }
     }
 

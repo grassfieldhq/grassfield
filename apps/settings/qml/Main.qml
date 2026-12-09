@@ -763,42 +763,26 @@ Window {
             canMinimize: root.canMinimize
             doubleClickAction: cfg.value("windows.titlebarDoubleClick")
 
-            // Back and forward: one 72 x 36 glass capsule with a hairline between them (macOS 27).
-            leading: RimmedCapsule {
-                width: navRow.width + Tokens.spacingXs
-                height: Tokens.toolbarCapsule
-                fillOpacity: Tokens.toolbarCapsuleFillOpacity
+            // Back and forward: the toolbar's one group with its divider (docs/design-system.md section 12.9).
+            leading: ToolbarGroup {
+                dividers: true
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Navigation")
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.hairline
-                    height: Tokens.toolbarDividerHeight
-                    color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.toolbarDividerOpacity)
+                ToolButton {
+                    capsule: true
+                    navigation: "back"
+                    enabled: NavHistory.canBack(root.navState)
+                    accessibleName: qsTr("Back")
+                    onClicked: root.navBack()
                 }
 
-                Row {
-                    id: navRow
-                    anchors.centerIn: parent
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "back"
-                        enabled: NavHistory.canBack(root.navState)
-                        accessibleName: qsTr("Back")
-                        onClicked: root.navBack()
-                    }
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "forward"
-                        enabled: NavHistory.canForward(root.navState)
-                        accessibleName: qsTr("Forward")
-                        onClicked: root.navForward()
-                    }
+                ToolButton {
+                    capsule: true
+                    navigation: "forward"
+                    enabled: NavHistory.canForward(root.navState)
+                    accessibleName: qsTr("Forward")
+                    onClicked: root.navForward()
                 }
             }
 

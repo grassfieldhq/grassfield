@@ -45,12 +45,12 @@ Window {
         for (const c of tools.children) {
             if (!c.visible)
                 continue;
-            w += c === searchBox ? Tokens.toolbarCapsule : c.width;
+            w += c === searchBox ? Tokens.toolbarGroupButtonWidth : c.width;
             n++;
         }
         return w + Math.max(0, n - 1) * tools.spacing;
     }
-    readonly property real searchExtra: searchBox.visible && viewerWin.searchOpen ? Tokens.previewSearchMinWidth - Tokens.toolbarCapsule : 0
+    readonly property real searchExtra: searchBox.visible && viewerWin.searchOpen ? Tokens.previewSearchMinWidth - Tokens.toolbarGroupButtonWidth : 0
     readonly property real toolbarRest: (sidebarGroup.visible ? sidebarGroup.width + Tokens.spacingMd : 0) + viewerWin.toolsClosedWidth + viewerWin.searchExtra + Tokens.spacingMd
     // The capsule on the right (cahier des charges R-4.1.5) takes its room at the right end (toolbar.contentEnd).
     readonly property real toolbarNeed: toolbar.contentEnd + viewerWin.toolbarRest
@@ -332,7 +332,7 @@ Window {
                 tooltip: viewerWin.canToggleSidebar ? qsTr("Thumbnails") : qsTr("Make the window wider to show the sidebar")
                 checkable: true
                 checked: viewerWin.showSidebar
-                // One white disc, as macOS 27: the group's own capsule is the disc; a checked pill inside it would be a second one.
+                // The sidebar itself shows the state: a checked pill inside the single-button group would be a second capsule.
                 checkedColor: "transparent"
                 onClicked: viewerWin.toggleSidebar()
 
@@ -343,7 +343,8 @@ Window {
             }
         }
 
-        // Title and subtitle ("3 of 12", "Page 2 of 8"): the same place as the macOS toolbar.
+        // Title and subtitle ("3 of 12", "Page 2 of 8"): the toolbar's title place, in the one title style of every app
+        // (design-system §12.9: the window title size at the title weight, a Callout subtitle).
         Column {
             id: titleBlock
             anchors {
@@ -362,10 +363,10 @@ Window {
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 text: viewerWin.title
-                // Dimmed while the window is not key (macOS 27; ADR-0039 step 17).
+                // Dimmed while the window is not key (ADR-0039 step 17).
                 color: viewerWin.keyLook ? Appearance.colors.text : Appearance.withAlpha(Appearance.colors.text, Appearance.inactiveTextOpacity)
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                font.pixelSize: Tokens.windowTitleSize
                 font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
@@ -378,7 +379,7 @@ Window {
                 text: viewerWin.subtitle
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                font.pixelSize: Tokens.typographyCalloutSize
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -534,26 +535,23 @@ Window {
                 // under preview.searchMinWidth (the window's minimum counts that much).
                 readonly property real spare: toolbar.width - (sidebarGroup.visible ? sidebarGroup.x + sidebarGroup.width + Tokens.spacingMd : toolbar.contentStart)
                     - viewerWin.toolsClosedWidth - Tokens.spacingMd - (toolbar.contentEnd - Tokens.windowItemsInset)
-                width: viewerWin.searchOpen ? Math.floor(Math.max(Tokens.previewSearchMinWidth, Math.min(Tokens.previewSearchWidth, Tokens.toolbarCapsule + searchBox.spare))) : Tokens.toolbarCapsule
+                width: viewerWin.searchOpen ? Math.floor(Math.max(Tokens.previewSearchMinWidth, Math.min(Tokens.previewSearchWidth, Tokens.toolbarGroupButtonWidth + searchBox.spare))) : Tokens.toolbarGroupButtonWidth
                 height: Tokens.toolbarCapsule
 
-                // Closed: the toolbar's rimmed glass capsule, as the groups beside it (ADR-0039 step 16).
-                RimmedCapsule {
-                    anchors.fill: parent
-                    visible: !viewerWin.searchOpen
-                    fillOpacity: Tokens.toolbarCapsuleFillOpacity
-                }
-
-                ToolButton {
+                // Closed: a single-button group, as the groups beside it (docs/design-system.md section 12.9).
+                ToolbarGroup {
                     anchors.centerIn: parent
                     visible: !viewerWin.searchOpen
-                    capsule: true
-                    accessibleName: qsTr("Search in document")
-                    onClicked: viewerWin.openSearch()
 
-                    Glyph {
-                        anchors.centerIn: parent
-                        kind: "search"
+                    ToolButton {
+                        capsule: true
+                        accessibleName: qsTr("Search in document")
+                        onClicked: viewerWin.openSearch()
+
+                        Glyph {
+                            anchors.centerIn: parent
+                            kind: "search"
+                        }
                     }
                 }
 

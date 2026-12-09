@@ -395,7 +395,7 @@ Window {
             }
         }
 
-        // The file name and the zoom, in the toolbar's own title place (as Preview's two-line title block).
+        // The file name and the zoom, in the toolbar's title place, in the one title style of every app (design-system §12.9).
         Column {
             id: titleBlock
             anchors {
@@ -412,10 +412,10 @@ Window {
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 text: editorWin.title
-                // Dimmed while the window is not key (macOS 27; ADR-0039 step 17).
+                // Dimmed while the window is not key (ADR-0039 step 17).
                 color: editorWin.keyLook ? Appearance.colors.text : Appearance.withAlpha(Appearance.colors.text, Appearance.inactiveTextOpacity)
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                font.pixelSize: Tokens.windowTitleSize
                 font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
@@ -427,7 +427,7 @@ Window {
                 text: qsTr("%1 × %2 pixels, %3").arg(editorWin.backend.imageWidth).arg(editorWin.backend.imageHeight).arg(view.zoomLabel)
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                font.pixelSize: Tokens.typographyCalloutSize
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

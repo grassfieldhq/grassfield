@@ -941,34 +941,32 @@ QtObject {
     readonly property real toolbarFieldFillOpacity: 0.1
     // estimate: the search field in the dark appearance, the text colour (light) at 0.05: more lightens the dark window past the 4.5:1 of the accent text, tests/visual/test_contrast_tokens.py (no macOS 27 dark capture) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
     readonly property real toolbarFieldFillOpacityDark: 0.05
-    // the toolbar's back / forward capsule: white #FEFEFE with a white device-pixel edge and no dark outline, lifted by a soft shadow (macOS 27 ss-004-005, measured 2026-11-03); white (colors.knob) at 0.7 over the window; was the text colour at 0.02 inside two rims [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
+    // a toolbar group is a flat capsule of the window capsule's family: white (colors.knob) at this opacity in the light appearance, no shadow, its edge a hairline (toolbar.capsuleRimOpacity); the accent text on it keeps 4.5:1 (pink without its ink, ADR-0040 amendment 2026-11-03): the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real toolbarCapsuleFillOpacity: 0.7
-    // estimate: the toolbar capsule in the dark appearance, white at 0.05 over the dark window, with the 0.30 shadow, so it reads without a rim and the accent text keeps 4.5:1 (no macOS 27 dark capture) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
-    readonly property real toolbarCapsuleFillOpacityDark: 0.05
-    // the soft shadow under a toolbar capsule fades over about 7 pt (ss-004-005: #F1F1F1 at the capsule edge to the page grey in 14 px at 2 px/pt, measured 2026-11-03; the audit proposes blur 8) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
-    readonly property int toolbarShadowBlur: 8
-    // the capsule shadow is deeper below than above (ss-004-005: #F1F1F1 below the capsule, #F7F7F7 above, measured 2026-11-03) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
-    readonly property int toolbarShadowOffsetY: 2
-    // the capsule shadow colour at this opacity, light appearance (the edge darkens the page by 0.05 to 0.07 in ss-004-005; 0.10 at the peak of the blurred shape) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
-    readonly property real toolbarShadowOpacity: 0.1
-    // estimate: the capsule shadow in the dark appearance (a shadow on a dark window is faint, so deeper than the light one; no macOS 27 dark capture) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
-    readonly property real toolbarShadowOpacityDark: 0.3
+    // the same in the dark appearance: white at this opacity over the dark window, a step lighter than the window, no shadow: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real toolbarCapsuleFillOpacityDark: 0.06
+    // the group's hairline: the text colour at this opacity, the window capsule's edge; Increase Contrast draws the control outline instead: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' white capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real toolbarCapsuleRimOpacity: 0.1
     // the hairline between back and forward: #C7C7C7 on #FAFAFA, black at 0.2 (moved from settings.toolbarDividerOpacity: one toolbar and search capsule for every app window, ADR-0039 step 14) [ref: docs/audits/settings-parity-2026-10-26.md § Window and sidebar]
     readonly property real toolbarDividerOpacity: 0.2
-    // the hairline between back and forward is 19.5 tall, centred (moved from settings.toolbarDividerHeight: one toolbar and search capsule for every app window, ADR-0039 step 14) [ref: docs/audits/settings-parity-2026-10-26.md § Window and sidebar]
-    readonly property int toolbarDividerHeight: 20
-    // Height of a toolbar capsule (back/forward, view group, search), macOS 36 (was 28-32 bare buttons and rectangles); audit 2026-10-25 priority 11 (toolbar capsules; docs/audits/visual-tahoe-2026-10-25.md) (moved from files.toolbarCapsule: one toolbar and search capsule for every app window, ADR-0039 step 14) [ref: docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets; docs/specs/files.md]
-    readonly property int toolbarCapsule: 36
-    // A button inside a toolbar capsule: two make the 72-pt back/forward capsule, four the 146-pt view group; audit 2026-10-25 priority 11 (toolbar capsules; docs/audits/visual-tahoe-2026-10-25.md) (moved from files.toolbarGroupButton: one toolbar and search capsule for every app window, ADR-0039 step 14) [ref: docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets; docs/specs/files.md]
-    readonly property int toolbarGroupButton: 34
+    // the hairline between two buttons of a group, 6 short of the group's edge at each end: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' white capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int toolbarDividerHeight: 14
+    // a toolbar group as tall as the window capsule, so the two align along the toolbar: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' white capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int toolbarCapsule: windowCapsuleHeight
+    // a button inside a toolbar group fills its height (26, over density.minHit): the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' white capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int toolbarGroupButton: windowCapsuleHeight
+    // a button inside a toolbar group is this wide: the 28-pt tool button (control.toolButtonSize) with the nested plate's inset (toolbar.buttonInset) on each side, so its plate is a 28 x 22 pill 2 inside the group's ends as at its top and bottom (concentric); a single-button group is a 32 x 26 pill: the toolbar's one grammar (docs/design-system.md sections 6.1 and 12.9; the UI audit of 2026-12-09, 8.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int toolbarGroupButtonWidth: 32
+    // a group's button draws its hover, pressed and selected plate this far inside the group, nested as the window capsule's buttons in theirs (22 in 26): the toolbar's one grammar (docs/design-system.md sections 6.1 nested role and 12.9; the UI audit of 2026-12-09, 8.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int toolbarButtonInset: windowCapsulePadding
     // the back / forward chevron is 16 x 28 px at 2 px/pt, 8 x 14 pt (ss-004-005; 9 x 15 px in gs-010-011); our symbolic chevron was 4.3 x 8.7 pt at 16 [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int toolbarNavChevronWidth: 8
     // see navChevronWidth: 14 pt tall [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int toolbarNavChevronHeight: 14
     // the back / forward chevron stroke is 3 px at 2 px/pt (ss-004-005 apex row: 4 px of #4C4C4C across a 41 degree line), 1.5 pt, drawn in device pixels at any scale [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real toolbarNavChevronStroke: 1.5
-    // a search field (SearchField: the rimmed capsule of an app window's sidebar and toolbar), Settings' 28 (moved from settings.searchHeight, an estimate of the Settings app; ADR-0039 step 14) [ref: docs/testing/f1-reference-gaps.md § Settings]
-    readonly property int toolbarSearchHeight: 28
+    // a search field (SearchField: the rimmed capsule of an app window's sidebar and toolbar) as tall as a toolbar group, so a toolbar's groups and field share one line: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: a 28-pt field beside 26-pt groups) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int toolbarSearchHeight: toolbarCapsule
 
     // docs/design-system.md 12.12: Quick Settings lays its tiles on a 4-column grid of 63 cells (a 1x1 tile 63 x 63, a 2x1 tile 139 x 63) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsCell: 63
@@ -2720,20 +2718,6 @@ QtObject {
     readonly property int filesGroupChevronGap: 3
     // macOS 27 Finder: the chevron 7 x 4 (own chevron-down symbol, its mark 0.56 of the box) [ref: docs/specs/files.md § Views and selection]
     readonly property real filesGroupChevronSize: 12.5
-    // macOS 27 Finder: the view switcher's four segments 39.5 apart (glyph centres 21.25, 60.5, 101, 139.75 from the capsule's left end; Finder-Home at 2 px/pt) [ref: docs/specs/files.md § Views and selection]
-    readonly property real filesViewSegmentWidth: 39.5
-    // macOS 27 Finder: 1.5 between the capsule's ends and the first and last segments (the capsule 161 wide) [ref: docs/specs/files.md § Views and selection]
-    readonly property real filesViewGroupPadding: 1.5
-    // macOS 27 Finder: the selected view's pill 34 wide, 4.5 inside the capsule [ref: docs/specs/files.md § Views and selection]
-    readonly property int filesViewPillWidth: 34
-    // macOS 27 Finder: the selected view's pill 28 high, 4.5 under the capsule's top and above its bottom [ref: docs/specs/files.md § Views and selection]
-    readonly property int filesViewPillHeight: 28
-    // macOS 27 Finder: the selected view's pill darker than the capsule (230 on 252: the fill colour at 0.09) [ref: docs/specs/files.md § Views and selection]
-    readonly property real filesViewPillOpacity: 0.09
-    // macOS 27 Finder: a 1-wide, 20-high rule between two views that are not selected [ref: docs/specs/files.md § Views and selection]
-    readonly property int filesViewSeparatorHeight: 20
-    // macOS 27 Finder: the rule 196 on the 252 capsule (the fill colour at 0.22) [ref: docs/specs/files.md § Views and selection]
-    readonly property real filesViewSeparatorOpacity: 0.22
     // macOS 27 Finder: the view glyphs' outlines 1.5 thick [ref: docs/specs/files.md § Views and selection]
     readonly property real filesViewGlyphStroke: 1.5
     // the drawing role (docs/design-system.md section 6.1): the squares of the view switcher's icon glyph [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
