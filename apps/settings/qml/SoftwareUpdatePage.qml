@@ -31,6 +31,8 @@ SettingsPage {
     // Update Now's run (SoftwareUpdateState.run) and whether it goes on.
     readonly property var run: root.updates.run
     readonly property bool running: root.updates.running
+    // U41: the run goes on but is stuck past a bound; the status row says so instead of a bar (outcome below).
+    readonly property bool stalled: root.run.state === "stalled"
     // The releases found by the last success, kept through a failure, an update and `blocking` (ADR-0033 d.6).
     readonly property bool hasReleases: root.view.grassfield !== null || root.view.omarchy !== null || root.view.others > 0
 
@@ -75,9 +77,47 @@ SettingsPage {
     readonly property var outcome: {
         const r = root.run.result;
         const deferred = root.run.deferred;
+        // U41: a run that still goes on but is stuck past a bound says where, and what to do (never to restart mid-way).
+        if (root.run.state === "stalled") {
+            switch (root.run.step) {
+            case "transaction":
+                return { title: qsTr("The update is taking much longer than expected."),
+                    subtitle: qsTr("It is still installing. Keep this computer on and connected to power, and don't restart it until the update ends."), action: "" };
+            case "configure":
+                return { title: qsTr("Omarchy's last steps are not responding."),
+                    subtitle: qsTr("The updates are installed. Log out and back in to finish."), action: "" };
+            case "authorization":
+                return { title: qsTr("The password request is not responding."),
+                    subtitle: qsTr("Nothing was changed. Log out and back in, then try Update Now again."), action: "" };
+            }
+            return { title: qsTr("The update is not responding."),
+                subtitle: qsTr("Nothing was changed. Log out and back in, then try Update Now again."), action: "" };
+        }
         if (root.run.state !== "done")
             return null;
         switch (r) {
+        // U41: the password request and the runs that stopped making progress, each said as such.
+        case "cancelled":
+            return { title: qsTr("The update was cancelled."), subtitle: qsTr("Nothing was changed."), action: "" };
+        case "noauth":
+            return { title: qsTr("No one answered the password request."),
+                subtitle: qsTr("Nothing was changed. Try Update Now again, or update in Omarchy's terminal."), action: "terminal" };
+        case "noagent":
+            return { title: qsTr("The password request could not be shown."),
+                subtitle: qsTr("Nothing was changed. Log out and back in, then try Update Now again, or update in Omarchy's terminal."), action: "terminal" };
+        case "nostart":
+            return { title: qsTr("The update could not start."),
+                subtitle: qsTr("Nothing was changed. Try Update Now again, or update in Omarchy's terminal."), action: "terminal" };
+        case "stalled":
+            if (root.run.step === "prepare")
+                return { title: qsTr("The update stopped responding while it was getting ready."),
+                    subtitle: qsTr("Nothing was changed. Try Update Now again."), action: "" };
+            return { title: qsTr("The download stopped making progress."),
+                subtitle: root.run.synced ? qsTr("The updates were not installed. Check that this computer is online, then try Update Now again.")
+                    : qsTr("Nothing was changed. Check that this computer is online, then try Update Now again."), action: "" };
+        case "lost":
+            return { title: qsTr("The update ended without saying how it went."),
+                subtitle: qsTr("Check for updates to see what is left to install."), action: "" };
         case "incompatible":
             return { title: qsTr("This update needs a newer version of Grassfield, which isn't available yet."),
                 subtitle: root.updates.hold !== "held" ? qsTr("Grassfield checks again later and tells you when it's ready.")
@@ -125,12 +165,17 @@ SettingsPage {
                                                              : qsTr("This computer is up to date")
     // The status's headline and the line under it.
     readonly property string headline: {
+        if (root.stalled && root.outcome !== null)
+            return root.outcome.title;
         if (root.running)
             return root.runHeadline;
         switch (root.view.kind) {
         case "checking":
             return qsTr("Checking for updates…");
         case "update-running":
+            // U41: no live process holds Omarchy's lock any more; the pane checks again.
+            if (root.updates.staleRunning)
+                return qsTr("The update in Omarchy's terminal has ended");
             return qsTr("An update is running in Omarchy's terminal");
         case "up-to-date":
             return root.upToDateText;
@@ -153,10 +198,14 @@ SettingsPage {
 
     readonly property string detail: {
         const installed = root.view.installed;
+        if (root.stalled && root.outcome !== null)
+            return root.outcome.subtitle;
         if (root.running)
             return root.runDetail;
         switch (root.view.kind) {
         case "update-running":
+            if (root.updates.staleRunning)
+                return qsTr("Check for updates to see what is left to install.");
             return qsTr("Grassfield checks again when it has finished.");
         case "up-to-date":
         case "available":
@@ -312,7 +361,8 @@ SettingsPage {
             subtitle: root.waiting && root.updates.lastAction !== "beta" ? qsTr("Waiting for permission…") : root.detail
 
             Spinner {
-                visible: !root.running && (root.view.kind === "checking" || root.view.kind === "update-running")
+                // Never on a stuck run, nor on an update-running answer whose lock no live process holds (U41).
+                visible: !root.running && !root.stalled && (root.view.kind === "checking" || (root.view.kind === "update-running" && !root.updates.staleRunning))
                 running: visible
             }
 
@@ -329,7 +379,7 @@ SettingsPage {
         // Update Now's run (U25): one bar across the row, determinate when a count is known.
         SettingsRow {
             id: progressRow
-            visible: root.running
+            visible: root.running && !root.stalled
 
             ProgressBar {
                 anchors.verticalCenter: parent.verticalCenter
@@ -345,7 +395,7 @@ SettingsPage {
 
         // What the last run says, with its one action (U28-U30).
         SettingsRow {
-            visible: root.outcome !== null && !root.running
+            visible: root.outcome !== null && !root.running && !root.stalled
             title: root.outcome ? root.outcome.title : ""
             subtitle: root.outcome ? root.outcome.subtitle : ""
 

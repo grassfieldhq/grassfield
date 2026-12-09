@@ -23,6 +23,12 @@
 #include <memory>
 #include <thread>
 
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
+#include <unistd.h>
+
 #include "backend.h"
 
 namespace {
@@ -452,6 +458,46 @@ TEST_F(BackendTest, TheRunnersStateIsInTheRuntimeFolder)
     EXPECT_EQ(Backend().softwareUpdateRunFile(), QString());
     qunsetenv("XDG_RUNTIME_DIR");
     EXPECT_EQ(Backend().softwareUpdateRunFile(), QString());
+}
+
+// U41: Omarchy's update lock is held only while a process holds its flock. Read from /proc/locks on a real lock, never
+// by taking it: held while this test holds it, free once released or closed, and never another file's lock.
+TEST_F(BackendTest, TheUpdateLockIsHeldOnlyWhileAProcessHoldsIt)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    EnvGuard env{"XDG_RUNTIME_DIR"};
+    qputenv("XDG_RUNTIME_DIR", QFile::encodeName(dir.path()));
+    const QString lock = dir.path() + QStringLiteral("/omarchy-update.lock");
+    EXPECT_FALSE(Backend().updateLockHeld()) << "no lock file: no update";
+    const QString other = dir.path() + QStringLiteral("/other.lock");
+    const int fd = ::open(QFile::encodeName(lock).constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    const int otherFd = ::open(QFile::encodeName(other).constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    ASSERT_GE(fd, 0);
+    ASSERT_GE(otherFd, 0);
+    EXPECT_FALSE(Backend().updateLockHeld()) << "a lock file nobody holds: no update";
+    ASSERT_EQ(::flock(otherFd, LOCK_EX | LOCK_NB), 0);
+    EXPECT_FALSE(Backend().updateLockHeld()) << "another file's lock is not Omarchy's";
+    ASSERT_EQ(::flock(fd, LOCK_EX | LOCK_NB), 0);
+    EXPECT_TRUE(Backend().updateLockHeld()) << "held";
+    ::flock(fd, LOCK_UN);
+    EXPECT_FALSE(Backend().updateLockHeld()) << "released";
+    ASSERT_EQ(::flock(fd, LOCK_EX | LOCK_NB), 0);
+    ::close(fd);
+    EXPECT_FALSE(Backend().updateLockHeld()) << "its holder closed it (a holder that ended)";
+    ::close(otherFd);
+    // The parser alone: a waiter's line and a POSIX lock on the same inode do not count.
+    struct stat st {};
+    ASSERT_EQ(::stat(QFile::encodeName(lock).constData(), &st), 0);
+    const QByteArray id = QByteArray::number(major(st.st_dev), 16).rightJustified(2, '0') + ':'
+        + QByteArray::number(minor(st.st_dev), 16).rightJustified(2, '0') + ':' + QByteArray::number(quint64(st.st_ino));
+    EXPECT_TRUE(Backend::flockHeld(lock, "1: FLOCK  ADVISORY  WRITE 4242 " + id + " 0 EOF\n"));
+    EXPECT_FALSE(Backend::flockHeld(lock, "1: -> FLOCK  ADVISORY  WRITE 4242 " + id + " 0 EOF\n"));
+    EXPECT_FALSE(Backend::flockHeld(lock, "1: POSIX  ADVISORY  WRITE 4242 " + id + " 0 EOF\n"));
+    EXPECT_FALSE(Backend::flockHeld(lock, "1: FLOCK  ADVISORY  WRITE 4242 " + id + "9 0 EOF\n"));
+    EXPECT_FALSE(Backend::flockHeld(lock, ""));
+    qunsetenv("XDG_RUNTIME_DIR");
+    EXPECT_TRUE(Backend().updateLockHeld()) << "no runtime folder: cannot tell, the checker's answer stands";
 }
 
 // The capabilities file is in Grassfield's own runtime folder (apps-misc H1): Settings makes that folder private when it
