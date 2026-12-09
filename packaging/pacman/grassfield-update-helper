@@ -45,6 +45,24 @@
 # the swap and the transaction): nothing was installed, `synced` (SU-10). pkexec itself exits 126 (the dialog dismissed) and 127 (not authorized). A run that ran
 # the migrations (SU-M2) says `migrations ran`.
 #
+# Bounds (docs/specs/updates.md U41): no step waits without end, and none cuts a slow download or the transaction.
+#   - pacman, before its hooks and its transaction (the copy's -Sy, the downloads for reading, the keyring's and -Su's
+#     resolving, downloading and checking): a no-progress watchdog, never a wall clock. pacman that printed no line and
+#     wrote no byte under pacman's cache folders or the operation's databases for GU_STALL seconds is stopped with SIGINT
+#     (pacman's own interruption: it aborts at a safe point and unlocks), then SIGTERM and SIGKILL; exit 8 with `stalled
+#     download`, nothing changed (`synced` once the checked databases became the system's). libalpm's own transfer limit
+#     (under 1 byte/s for 10 s, then the next mirror) normally ends a dead transfer first; this covers what it does not
+#     (DisableDownloadTimeout in pacman.conf, a key lookup or a name lookup that never returns).
+#   - From pacman's pre-transaction hooks on, pacman is never signalled (a cut transaction breaks the system): a pacman
+#     silent for GU_QUIET seconds is written to <op>.stalled (`transaction`), which Settings says, and removed when pacman
+#     prints again.
+#   - pacman's db.lck: held by a process at the start or before each pacman of the transaction, exit 3 at once (`busy`); a
+#     pacman of the transaction that could not take it (another one took it in between) exit 3 too; one no process holds,
+#     exit 7 `needs stalelock`. A db.lck the watchdog's stopped pacman left, before any change and held by no process, is
+#     removed.
+#   - Other programs that wait on a daemon or a lock: `pacman-key --list-keys` (gpg) 120 s, exit 8 `stalled prepare`;
+#     `paccache` 300 s and each `snapper` call 600 s, logged, the update goes on as after their failure.
+#
 # Its only input is its argument vector. -p keeps bash from reading BASH_ENV or importing a function; then, while its
 # environment holds anything at all, it runs itself again under `env -i`, so no variable reaches it or a program it starts
 # (grassfield-store-helper's rule; it reads no variable, not even PKEXEC_UID). The variables bash exports itself (PWD,
@@ -60,7 +78,8 @@
 #
 # What it writes, besides what pacman writes: in /run/grassfield-update/ (root, 0755), <op-id>.log (its messages and
 # pacman's output, 0644, at most 8 MiB), <op-id>.started (its pid and start time), <op-id>.progress (one line, by rename:
-# checking | snapshot | keyring | downloading <done> <total> | installing <done> <total> | finishing), <op-id>.exit (by
+# checking | snapshot | keyring | downloading <done> <total> | installing <done> <total> | finishing), <op-id>.stalled (by
+# rename, `transaction`, while pacman is silent past GU_QUIET in its transaction), <op-id>.exit (by
 # rename, last: the code, then `key value` lines), last (the newest operation id, by rename), helper.lock (0600); the
 # temporary databases and the extracted files (sync.<op-id>, work.<op-id>), removed when it ends. Only the 16 newest
 # operations' files are kept. Its descriptors are /dev/null and the log, it ignores SIGHUP and SIGPIPE, and the only
@@ -91,6 +110,14 @@ GU_LOG_MAX=$((8 << 20))
 GU_KEEP=16
 GU_MIN_FREE=$((10 << 30))   # omarchy-update-requires-free-space
 GU_MIN_BATTERY=50           # macOS's rule for an update on battery
+# U41's bounds (the header's "Bounds"). GU_STALL: no line and no byte downloaded for 10 minutes, far beyond libalpm's own
+# 10 s transfer limit and a mirror round; GU_QUIET: a transaction silent for 30 minutes, beyond its longest quiet steps (a
+# DKMS module build, an initramfs per kernel: minutes each); GU_WATCH_POLL: how often the watchdog looks; GU_STOP_GRACE: how long a
+# stopped pacman has after SIGINT, then after SIGTERM.
+GU_STALL=600
+GU_QUIET=1800
+GU_WATCH_POLL=15
+GU_STOP_GRACE=60
 GU_OMARCHY_FPR=40DFB630FF42BCFFB047046CF0134EE680CAC571   # omarchy-update-keyring
 GU_RECORD=usr/share/grassfield/BUILD-DEPS
 # s3.4: the packages Grassfield is built against, and how much of their version must match its record.
@@ -204,6 +231,7 @@ cleanup() {
   [[ -n $own_db_lock ]] && rm -f -- "$own_db_lock"
   [[ -n $inhibitor ]] && kill "$inhibitor" 2>/dev/null
   rm -rf -- "$tmpdb" "$work" 2>/dev/null
+  rm -f -- "$GU_DIR/.$op.fifo" "$GU_DIR/$op.stalled" "$GU_DIR/.$op.stalled" 2>/dev/null
 }
 trap cleanup EXIT
 # The exit file, by rename (no reader sees half a file), then the exit.
@@ -218,12 +246,158 @@ on_term() {
   if ((changing)); then
     say "asked to stop while the system changes: going on to the end"
   else
+    # The pacman that reads for the plan (its own databases) is interrupted with the run.
+    [[ -n $watched_pid ]] && kill -INT "$watched_pid" 2>/dev/null
     finish 8 "stopped before anything changed"
   fi
 }
 trap on_term TERM
 progress() { # phase [done total]
   printf '%s\n' "$*" >|"$GU_DIR/.$op.progress" && mv -f -- "$GU_DIR/.$op.progress" "$GU_DIR/$op.progress"
+}
+
+# pacman, watched (the header's "Bounds", U41): its output appended to the log up to the log's cap and, when `report` is
+# 1, read for the progress; its exit code. `downloads`: how many files the plan still has to download. `started`: pacman
+# began changing packages; `hooks`: its pre-transaction hooks began (from either on, it is never signalled). `stalled`: the
+# watchdog stopped it. `saw_conflict`, `saw_initcpio`, `saw_initcpio_ok`, `saw_locked`: the lines the checks below look for,
+# seen here even when the log is full and no longer takes them. Its output comes through a FIFO of the status folder (root's
+# alone, removed once open), read with a timeout so the watchdog looks every GU_WATCH_POLL seconds; pacman starts with
+# SIGINT at its default (bash starts a background job with SIGINT ignored), the signal the watchdog stops it with.
+started=0
+hooks=0
+stalled=0
+saw_conflict=0
+saw_initcpio=0
+saw_initcpio_ok=0
+saw_locked=0
+watched_pid=""
+caches=()
+pacman_line() { # one line of pacman's (pacman_watch's locals)
+  if ((used < GU_LOG_MAX - 65536)); then
+    printf '%s\n' "$line"
+    used=$((used + ${#line} + 1))
+  fi
+  case $line in
+    *'unresolvable package conflicts detected'* | *'exists in filesystem'*) saw_conflict=1 ;;
+    *'Updating linux initcpios'*) saw_initcpio=1 ;;
+    *'Initcpio image generation successful'*) saw_initcpio_ok=1 ;;
+    *'unable to lock database'*) saw_locked=1 ;;
+  esac
+  case $line in
+    ' '*' downloading...')
+      got=$((got + 1))
+      ((report && got <= downloads)) && progress downloading "$got" "$downloads"
+      ;;
+    'Packages ('*')'*)
+      total=${line#Packages (}
+      total=${total%%)*}
+      [[ $total =~ ^[0-9]+$ ]] || total=0
+      ;;
+    ':: Running pre-transaction hooks...')
+      hooks=1
+      ;;
+    ':: Processing package changes...')
+      started=1
+      ((report)) && progress installing 0 "$total"
+      ;;
+    'installing '*... | 'upgrading '*... | 'reinstalling '*... | 'downgrading '*... | 'removing '*...)
+      done=$((done + 1))
+      ((report && done <= total)) && progress installing "$done" "$total"
+      ;;
+    ':: Running post-transaction hooks...')
+      ((report)) && progress finishing
+      ;;
+  esac
+}
+# The watched pacman exited (a zombie until waited for) or is gone.
+pacman_ended() {
+  local stat
+  read -r stat 2>/dev/null <"/proc/$watched_pid/stat" || return 0
+  stat=${stat##*) }
+  [[ ${stat%% *} == Z ]]
+}
+# A db.lck no process holds.
+lock_unheld() { # path
+  [[ -e $1 && ! -L $1 && -z $(find /proc/[0-9]*/fd -maxdepth 1 -lname "$1" -print -quit 2>/dev/null 9<&-) ]]
+}
+pacman_watch() { # report downloads pacman-argument...
+  local report=$1 downloads=$2 got=0 done=0 total=0 used line partial="" rc fd last now stop_at=0 marker=0 own=1 arg
+  local fifo=$GU_DIR/.$op.fifo
+  local -a watched
+  shift 2
+  hooks=0 stalled=0 saw_locked=0
+  for arg in "$@"; do [[ $arg == --dbpath ]] && own=0; done   # 1: pacman works on the system's database (its db.lck)
+  used=$(stat -c %s -- "$log" 2>/dev/null || echo "$GU_LOG_MAX")
+  rm -f -- "$fifo"
+  mkfifo -m 0600 -- "$fifo" || { say "cannot make $fifo"; return 1; }
+  env --default-signal=INT LC_ALL=C OMARCHY_UPDATE_PACMAN=1 pacman "$@" >"$fifo" 2>&1 9<&- &
+  watched_pid=$!
+  exec {fd}<"$fifo"
+  rm -f -- "$fifo"
+  # Where a download writes (libalpm's download-XXXXXX folders and .part files under each cache folder; the copy's
+  # databases under the operation's own folder).
+  watched=("$tmpdb" "${caches[@]}")
+  printf -v last '%(%s)T' -1
+  while :; do
+    IFS= read -r -t "$GU_WATCH_POLL" -u "$fd" line
+    rc=$?
+    if ((rc == 0)); then
+      line=$partial$line
+      partial=""
+      printf -v last '%(%s)T' -1
+      if ((marker)); then
+        rm -f -- "$GU_DIR/$op.stalled"
+        marker=0
+        say "pacman goes on"
+      fi
+      pacman_line
+      continue
+    fi
+    if ((rc <= 128)); then   # the end of its output (a last line without a newline is kept)
+      line=$partial$line
+      [[ -n $line ]] && pacman_line
+      break
+    fi
+    partial+=$line   # read keeps what it read of a line when the timeout comes
+    printf -v now '%(%s)T' -1
+    [[ -n $line ]] && last=$now
+    # pacman ended, and a process it started (a scriptlet's daemon) still holds the FIFO: its output is complete.
+    pacman_ended && break
+    if ((stop_at)); then
+      # Stopped: SIGINT, then SIGTERM, then SIGKILL; past that, its output is no longer waited for (a process it started
+      # may still hold the FIFO).
+      if ((now - stop_at >= 2 * GU_STOP_GRACE + GU_WATCH_POLL)); then
+        break
+      elif ((now - stop_at >= 2 * GU_STOP_GRACE)); then
+        kill -KILL "$watched_pid" 2>/dev/null
+      elif ((now - stop_at >= GU_STOP_GRACE)); then
+        kill -TERM "$watched_pid" 2>/dev/null
+      fi
+    elif ((!started && !hooks)); then
+      [[ -n $(find "${watched[@]}" -maxdepth 3 -newermt "@$last" -print -quit 2>/dev/null 9<&-) ]] && last=$now
+      if ((now - last >= GU_STALL)); then
+        say "pacman made no progress for $GU_STALL s (no line, no byte downloaded): stopped before any change"
+        stalled=1
+        stop_at=$now
+        kill -INT "$watched_pid" 2>/dev/null
+      fi
+    elif ((!marker && now - last >= GU_QUIET)); then
+      printf 'transaction\n' >|"$GU_DIR/.$op.stalled" && mv -f -- "$GU_DIR/.$op.stalled" "$GU_DIR/$op.stalled" && marker=1
+      say "pacman has printed nothing for $GU_QUIET s while it changes the system: waiting (it is never stopped there)"
+    fi
+  done
+  exec {fd}<&-
+  ((stop_at)) && ! pacman_ended && kill -KILL "$watched_pid" 2>/dev/null
+  wait "$watched_pid"
+  rc=$?
+  watched_pid=""
+  ((marker)) && rm -f -- "$GU_DIR/$op.stalled"
+  # The lock the stopped pacman left before any change, which no process holds: removed (it is this run's own).
+  if ((stalled && own && !started && !hooks)) && lock_unheld "$dbpath/db.lck"; then
+    rm -f -- "$dbpath/db.lck" && say "removed $dbpath/db.lck, left by the pacman this run stopped before any change"
+  fi
+  ((stalled && rc == 0)) && rc=1
+  return "$rc"
 }
 
 # Its pid and start time (field 22 of /proc/<pid>/stat; the command name before it is in parentheses and may hold spaces).
@@ -239,7 +413,7 @@ say "run $* (operation $op)"
 # The files of older operations: the 16 newest kept; a temporary folder an interrupted run left goes too.
 mapfile -t olds < <(find "$GU_DIR" -maxdepth 1 -type f -name '*.started' -printf '%T@ %f\n' | sort -rn | awk -v keep="$GU_KEEP" 'NR > keep { sub(/\.started$/, "", $2); print $2 }')
 for old in "${olds[@]}"; do
-  [[ $old =~ ^[0-9a-f]{32}$ ]] && rm -f -- "$GU_DIR/$old".{started,log,exit,progress,migrations}
+  [[ $old =~ ^[0-9a-f]{32}$ ]] && rm -f -- "$GU_DIR/$old".{started,log,exit,progress,migrations,stalled}
 done
 
 # One run at a time: a lock only root can open. Every program started below gets `9<&-`: a process a package's scriptlet
@@ -316,7 +490,12 @@ for repo in "${repos[@]}"; do
   done
 done
 say "pacman -Sy (a copy of the databases)"
-pacman -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar 9<&- || finish 8 "the package servers could not be reached"
+# The watchdog also looks at the cache folders (read again and checked below), where libalpm may make its download folder.
+mapfile -t caches < <(pacman-conf CacheDir 9<&-)
+if ! pacman_watch 0 0 -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar; then
+  ((stalled)) && { outcome+=("stalled download"); finish 8 "the package servers stopped answering: nothing was changed"; }
+  finish 8 "the package servers could not be reached"
+fi
 # pacman's own refusal is read (ADR-0041 step 2a): when grassfield-hold bounds the toolkit and the update moves it past the
 # bound, pacman fails to prepare the transaction and names grassfield-hold. That is "needs a newer Grassfield" (exit 6, the
 # U27 path), not a plan pacman could not make (exit 8). Real pacman 7.1 (the container test): its first line, "error: failed to
@@ -369,8 +548,10 @@ cached() { # package -> the path of its file in pacman's cache, if there
 # --- The files the checks read (s3.2 step 5): each downloaded from the copy, its signature checked ----------------------
 download() { # package
   say "downloading $1 to read it"
-  pacman -Sw --noconfirm --noprogressbar --dbpath "$tmpdb" --logfile /dev/null -- "$1" 9<&- ||
+  if ! pacman_watch 0 0 -Sw --noconfirm --noprogressbar --dbpath "$tmpdb" --logfile /dev/null -- "$1"; then
+    ((stalled)) && { outcome+=("stalled download"); finish 8 "the download of $1 stopped making progress: nothing was changed"; }
     finish 8 "pacman could not download $1"
+  fi
 }
 (umask 077 && mkdir -m 0700 -- "$work") || finish 8 "cannot make $work"
 
@@ -598,7 +779,17 @@ fi
 # omarchy-update-keyring's test, after the compatibility check (an update it refuses is said so first). When it fails,
 # Omarchy fetches its key from a keyserver and signs it: a trust decision, left to Omarchy's terminal.
 if [[ -n ${installed[omarchy]-} ]]; then
-  if [[ -z ${installed[omarchy-keyring]-} ]] || ! pacman-key --list-keys "$GU_OMARCHY_FPR" >/dev/null 2>&1 9<&-; then
+  key_rc=1
+  if [[ -n ${installed[omarchy-keyring]-} ]]; then
+    # gpg waits on its keyring's lock or its agent: bounded (U41).
+    timeout -k 10 120 pacman-key --list-keys "$GU_OMARCHY_FPR" >/dev/null 2>&1 9<&-
+    key_rc=$?
+    if ((key_rc == 124 || key_rc == 137)); then
+      outcome+=("stalled prepare")
+      finish 8 "pacman-key gave no answer within 120 s: nothing was changed"
+    fi
+  fi
+  if ((key_rc != 0)); then
     outcome+=("needs keyring")
     finish 7 "Omarchy's signing key is not in pacman's keyring: Omarchy's terminal update adds it"
   fi
@@ -780,20 +971,21 @@ inhibitor=$!
 progress snapshot
 # omarchy-update-pkg-prune, before the snapshot (the cache is on the snapshotted subvolume).
 if [[ -x /usr/bin/paccache ]]; then
-  paccache -rk2 9<&- || say "could not prune the package cache"
+  timeout -k 10 300 paccache -rk2 9<&- || say "could not prune the package cache (or it took over 300 s)"
 fi
-# omarchy-snapshot create: every snapper configuration; none, unconfigured or failed, the update goes on.
+# omarchy-snapshot create: every snapper configuration; none, unconfigured or failed, the update goes on. Each snapper call
+# waits on snapperd: bounded (U41), a call past its bound counts as failed.
 snapshot=none
 if [[ -x /usr/bin/snapper ]]; then
   desc=unknown
   [[ -f /usr/share/omarchy/version ]] && read -r desc </usr/share/omarchy/version
   [[ $desc =~ ^[A-Za-z0-9\ ._+:-]{1,64}$ ]] || desc=unknown
-  mapfile -t configs < <(snapper --csvout list-configs 2>/dev/null 9<&- | awk -F, 'NR > 1 { print $1 }')
+  mapfile -t configs < <(timeout -k 10 120 snapper --csvout list-configs 2>/dev/null 9<&- | awk -F, 'NR > 1 { print $1 }')
   for config in "${configs[@]}"; do
     [[ $config =~ ^[A-Za-z0-9_-]+$ ]] || continue
-    if snapper -c "$config" create -c number -d "$desc" 9<&-; then
+    if timeout -k 10 600 snapper -c "$config" create -c number -d "$desc" 9<&-; then
       [[ $snapshot == none ]] && snapshot=made
-      snapper -c "$config" cleanup number 9<&- || say "snapper could not clean up $config"
+      timeout -k 10 600 snapper -c "$config" cleanup number 9<&- || say "snapper could not clean up $config"
     else
       snapshot=failed
     fi
@@ -843,52 +1035,16 @@ checked_dbs() {
   done
 }
 
-# pacman, its output appended to the log up to the log's cap and, when `report` is 1, read for the progress; its exit
-# code. `downloads`: how many files the plan still has to download. `started`: pacman began changing packages.
-# `saw_conflict`, `saw_initcpio`, `saw_initcpio_ok`: the lines the checks below look for, seen here even when the log is
-# full and no longer takes them.
-started=0
-saw_conflict=0
-saw_initcpio=0
-saw_initcpio_ok=0
+# The transaction's pacman (the keyring's and -Su): pacman_watch, each run preceded by no_db_lock and checked_dbs.
 pacman_run() { # report downloads pacman-argument...
-  local report=$1 downloads=$2 got=0 done=0 total=0 used line
-  shift 2
-  used=$(stat -c %s -- "$log" 2>/dev/null || echo "$GU_LOG_MAX")
-  env LC_ALL=C OMARCHY_UPDATE_PACMAN=1 pacman "$@" 2>&1 9<&- | while IFS= read -r line; do
-    if ((used < GU_LOG_MAX - 65536)); then
-      printf '%s\n' "$line"
-      used=$((used + ${#line} + 1))
-    fi
-    case $line in
-      *'unresolvable package conflicts detected'* | *'exists in filesystem'*) saw_conflict=1 ;;
-      *'Updating linux initcpios'*) saw_initcpio=1 ;;
-      *'Initcpio image generation successful'*) saw_initcpio_ok=1 ;;
-    esac
-    case $line in
-      ' '*' downloading...')
-        got=$((got + 1))
-        ((report && got <= downloads)) && progress downloading "$got" "$downloads"
-        ;;
-      'Packages ('*')'*)
-        total=${line#Packages (}
-        total=${total%%)*}
-        [[ $total =~ ^[0-9]+$ ]] || total=0
-        ;;
-      ':: Processing package changes...')
-        started=1
-        ((report)) && progress installing 0 "$total"
-        ;;
-      'installing '*... | 'upgrading '*... | 'reinstalling '*... | 'downgrading '*... | 'removing '*...)
-        done=$((done + 1))
-        ((report && done <= total)) && progress installing "$done" "$total"
-        ;;
-      ':: Running post-transaction hooks...')
-        ((report)) && progress finishing
-        ;;
-    esac
-  done
-  return "${PIPESTATUS[0]}"
+  pacman_watch "$@"
+}
+# What ends a run whose pacman stopped before changing anything: the watchdog (U41: `stalled download`), another pacman
+# that took db.lck between the check and this one (`busy`); otherwise the caller's code and message.
+pacman_stopped() { # code message
+  ((stalled)) && { outcome+=("stalled download"); finish 8 "pacman stopped making progress before changing anything: nothing was installed"; }
+  ((saw_locked && !started)) && finish 3 "another pacman took $dbpath/db.lck after the check: nothing was installed"
+  finish "$1" "$2"
 }
 
 # omarchy-update-keyring: the signing keyrings first, when a newer one is out (`--needed`, Omarchy 4.0.6's form: new or
@@ -904,7 +1060,7 @@ if ((${#keyrings[@]})); then
   progress keyring
   no_db_lock
   checked_dbs || finish 9 "the sync databases changed after they were checked (another pacman -Sy): nothing was installed"
-  pacman_run 0 0 -S --needed --noconfirm --noprogressbar "${keyrings[@]}" || finish 8 "the signing keyrings (${keyrings[*]}) could not be updated"
+  pacman_run 0 0 -S --needed --noconfirm --noprogressbar "${keyrings[@]}" || pacman_stopped 8 "the signing keyrings (${keyrings[*]}) could not be updated"
   started=0
 fi
 
@@ -925,6 +1081,7 @@ say "pacman -Su --noconfirm --noprogressbar --overwrite /usr/share/omarchy/*"
 pacman_run 1 "$downloads" -Su --noconfirm --noprogressbar --overwrite '/usr/share/omarchy/*'
 code=$?
 if ((code != 0)); then
+  ((stalled || (saw_locked && !started))) && pacman_stopped 8 ""
   # omarchy-update-system-pkgs-when-conflicted's two cases (a package conflict, files no package owns) are a person's
   # call there: here pacman stopped before changing a package, and Omarchy's terminal update takes it from there.
   if ((saw_conflict)) || grep -q 'unresolvable package conflicts detected\|exists in filesystem' -- "$log"; then

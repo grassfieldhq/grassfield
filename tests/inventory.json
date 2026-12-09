@@ -910,6 +910,7 @@
  {"path": "tests/security/sleep_resume.sh", "layer": "headless"},
  {"path": "tests/security/display_check.sh", "layer": "headless"},
  {"path": "tests/shell/update_checked_dbs.sh", "layer": "logic"},
+ {"path": "tests/shell/update_stall.sh", "layer": "logic"},
  {"path": "tests/unit/store/tst_screenshotprovider.cpp", "layer": "logic"},
  {"path": "tests/unit/preview/tst_previewapp.cpp", "layer": "logic"},
  {"path": "tests/unit/screenshot/tst_annotations.cpp", "layer": "logic"},

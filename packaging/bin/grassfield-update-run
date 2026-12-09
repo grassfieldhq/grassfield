@@ -8,12 +8,18 @@
 #      descriptor every program it starts gets closed (9>&-): `omarchy update`, Grassfield Store and the shell's checker
 #      see an update running; a held lock is `busy`, and nothing runs;
 #   2. makes the operation id and writes its state, $XDG_RUNTIME_DIR/grassfield/software-update-run.json (0600 in a 0700
-#      folder, by rename: version, op, pid, startTime, phase authorizing|configuring|done, result, restart, snapshot,
-#      synced, deferred, startedAt, finishedAt; fixed tokens and numbers only), which Settings reads;
-#   3. lists the Omarchy migrations already pending for this user (omarchy-migrate --pending): more than the helper's 64
-#      names, and the update goes to Omarchy's terminal (`terminal`), since the helper could not scan them all;
+#      folder, by rename: version, op, pid, startTime, phase authorizing|installing|configuring|done, phaseAt (when that
+#      phase began), result, step, restart, snapshot, synced, deferred, startedAt, finishedAt; fixed tokens and numbers
+#      only), which Settings reads;
+#   3. lists the Omarchy migrations already pending for this user (omarchy-migrate --pending, at most READ_SECONDS): more
+#      than the helper's 64 names, or no answer, and the update goes to Omarchy's terminal (`terminal`), since the helper
+#      could not scan them all;
 #   4. runs `pkexec /usr/lib/grassfield/grassfield-update-helper run <op-id> [<migration>...]` and reads its outcome from
-#      /run/grassfield-update/<op-id>.exit (pkexec alone: 126 dismissed, 127 not allowed);
+#      /run/grassfield-update/<op-id>.exit (pkexec alone: 126 dismissed, 127 not allowed, or no authentication agent when
+#      pkexec says so). The password request is bounded (AUTH_SECONDS): while pkexec still runs as this user and the helper
+#      made no file of this operation, nobody has answered; past the bound the runner stops pkexec (`noauth`, nothing
+#      changed). Once pkexec runs as root (polkit said yes) or the helper's files appear, the phase is `installing` and the
+#      runner waits for the helper, whose own steps are bounded (the helper's header; docs/specs/updates.md U41);
 #   5. after a helper that installed something, runs Omarchy's steps that act for the user, as Omarchy's update does
 #      after its transaction: omarchy-migrate (unless the helper ran it, `migrations ran`: ADR-0033 s5, owner decision
 #      SU-M2), omarchy-hook post-update, omarchy-update-mise (ADR-0033 s3.6). Each runs
@@ -22,7 +28,8 @@
 #      output goes to $XDG_RUNTIME_DIR/grassfield/software-update-run.log (0600);
 #   6. writes the outcome and what finishes the update (restart, logout), then ends, which releases the lock.
 # result: up-to-date | done | failed-partial | busy | space | power | incompatible | terminal | stalelock | failed |
-# cancelled | denied | bootimage; synced: the checked sync databases became the system's before the run stopped (a failure
+# cancelled | denied | noagent | noauth | stalled | bootimage; step: the helper's step that stopped making progress in a
+# `stalled` run (download, prepare), "" otherwise; synced: the checked sync databases became the system's before the run stopped (a failure
 # or a terminal answer then cannot say that nothing changed). deferred: migrations (a migration failed: Omarchy's terminal finishes it), aur (apps from the AUR,
 # which Omarchy's terminal update updates).
 set -uo pipefail
@@ -44,6 +51,12 @@ exec </dev/null
 HELPER=/usr/lib/grassfield/grassfield-update-helper
 STATUS=/run/grassfield-update
 OMARCHY=/usr/share/omarchy
+# The password request's bound: long enough for a person to notice the sheet, type a password and retry a wrong one
+# (polkit asks again within the same request), short enough that a sheet that never showed (no agent of this session
+# answering, a sheet held behind the lock) ends in a sentence rather than a wait without end (U41).
+AUTH_SECONDS=300
+# Omarchy's reader of pending migrations and pacman's local query read files only: a minute is far beyond either.
+READ_SECONDS=60
 
 ((EUID != 0)) || { echo "grassfield-update-run: runs as the user, never as root" >&2; exit 2; }
 (($# == 0)) || { echo "grassfield-update-run: started by Settings only, with no argument" >&2; exit 2; }
@@ -65,14 +78,16 @@ read -r uuid </proc/sys/kernel/random/uuid || exit 1
 op=${uuid//-/}
 [[ $op =~ ^[0-9a-f]{32}$ ]] || exit 1
 started_at=$(printf '%(%s)T' -1)000
-phase=authorizing result="" restart="" snapshot="" synced=false deferred=()
+phase=authorizing result="" step="" restart="" snapshot="" synced=false deferred=() phase_at=$started_at shown=authorizing
 
 write_state() {
   local list="" item finished=0
   for item in "${deferred[@]}"; do list+="${list:+,}\"$item\""; done
   [[ $phase == done ]] && finished=$(printf '%(%s)T' -1)000
-  printf '{"version":1,"op":"%s","pid":%d,"startTime":"%s","phase":"%s","result":"%s","restart":"%s","snapshot":"%s","synced":%s,"deferred":[%s],"startedAt":%s,"finishedAt":%s}\n' \
-    "$op" "$$" "$start_time" "$phase" "$result" "$restart" "$snapshot" "$synced" "$list" "$started_at" "$finished" >|"$state.tmp" &&
+  # When the phase began: Settings bounds a phase that waits on nothing it can see (U41).
+  [[ $phase == "$shown" ]] || { phase_at=$(printf '%(%s)T' -1)000; shown=$phase; }
+  printf '{"version":1,"op":"%s","pid":%d,"startTime":"%s","phase":"%s","phaseAt":%s,"result":"%s","step":"%s","restart":"%s","snapshot":"%s","synced":%s,"deferred":[%s],"startedAt":%s,"finishedAt":%s}\n' \
+    "$op" "$$" "$start_time" "$phase" "$phase_at" "$result" "$step" "$restart" "$snapshot" "$synced" "$list" "$started_at" "$finished" >|"$state.tmp" &&
     mv -f -- "$state.tmp" "$state"
 }
 conclude() { # result
@@ -101,8 +116,9 @@ read_pending() {
   local rc
   pending_out="" pending_feed=0
   [[ -x $OMARCHY/bin/omarchy-migrate ]] || return 0
-  pending_out=$("${omarchy_env[@]}" "$OMARCHY/bin/omarchy-migrate" --pending </dev/null 2>/dev/null 9>&-)
+  pending_out=$(timeout -k 5 "$READ_SECONDS" "${omarchy_env[@]}" "$OMARCHY/bin/omarchy-migrate" --pending </dev/null 2>/dev/null 9>&-)
   rc=$?
+  ((rc == 124 || rc == 137)) && echo "grassfield-update-run: omarchy-migrate --pending gave no answer within $READ_SECONDS s"
   ((rc == 0)) && [[ -n ${pending_out//[[:space:]]/} ]] && return 0
   ((rc == 1)) && [[ -z ${pending_out//[[:space:]]/} ]] && { pending_out=""; return 0; }
   pending_feed=1
@@ -121,9 +137,61 @@ while IFS= read -r name; do
 done < <(printf '%s\n' "$pending_out")
 ((${#pending[@]} <= 64)) || conclude terminal
 
-# 4. The helper, through pkexec: the shell's polkit agent asks for the password.
-/usr/bin/pkexec "$HELPER" run "$op" "${pending[@]}" </dev/null >/dev/null 2>&1 9>&-
+# 4. The helper, through pkexec: the shell's polkit agent asks for the password. pkexec's own messages (no agent, not
+# authorized, dismissed) go to a file of this folder, then to the log.
+said=$dir/software-update-run.pkexec
+/usr/bin/pkexec "$HELPER" run "$op" "${pending[@]}" </dev/null >/dev/null 2>|"$said" 9>&- &
+pk=$!
+# pkexec's state: `ended` (it exited: a zombie until waited for), `answered` (its real uid is root's: pkexec switches to
+# root only once polkit said yes, then runs the helper in its place) or `asking`. /proc/<pid>/status is readable by all.
+pk_state() {
+  local key value rest state="" uid=""
+  while read -r key value rest; do
+    case $key in
+      State:) state=$value ;;
+      Uid:) uid=$value ;;
+    esac
+  done 2>/dev/null <"/proc/$pk/status"
+  if [[ -z $state || $state == Z || $state == X ]]; then
+    echo ended
+  elif [[ $uid == 0 ]]; then
+    echo answered
+  else
+    echo asking
+  fi
+}
+# The helper made a file of this operation (only root writes there): polkit said yes.
+helper_began() { [[ -e $STATUS/$op.log || -e $STATUS/$op.started || -e $STATUS/$op.exit ]]; }
+waited=0 noanswer=0
+while :; do
+  now=$(pk_state)
+  [[ $now == ended || $now == answered ]] && break
+  helper_began && break
+  if ((waited >= AUTH_SECONDS)); then
+    # Still asking: pkexec runs as this user, so the signal reaches it, and polkit withdraws the request with it. If it
+    # switched to root meanwhile (an answer in the last instant), the kernel refuses the signal and the run goes on.
+    if kill -TERM "$pk" 2>/dev/null; then
+      noanswer=1
+      echo "grassfield-update-run: no answer to the password request within $AUTH_SECONDS s: stopped, nothing changed"
+      for _ in 1 2 3 4 5 6 7 8 9 10; do [[ $(pk_state) == ended ]] && break; sleep 1; done
+      [[ $(pk_state) == asking ]] && kill -KILL "$pk" 2>/dev/null
+    fi
+    break
+  fi
+  sleep 1
+  waited=$((waited + 1))
+done
+if ((!noanswer)) && [[ $(pk_state) != ended ]]; then
+  phase=installing
+  write_state
+fi
+wait "$pk"
 code=$?
+head -c 4096 -- "$said" 2>/dev/null
+noagent=0
+grep -qF 'No authentication agent found' -- "$said" 2>/dev/null && noagent=1
+rm -f -- "$said"
+((noanswer)) && conclude noauth
 tokens=()
 if [[ -f $STATUS/$op.exit && ! -L $STATUS/$op.exit ]]; then
   mapfile -t -n 80 tokens <"$STATUS/$op.exit"
@@ -138,6 +206,10 @@ has() { # token
 # Whether the helper took a snapshot before changing anything (the failure sentence never promises one it did not take).
 if has "snapshot made"; then snapshot=made; elif has "snapshot failed"; then snapshot=failed; elif has snapshot; then snapshot=none; fi
 has synced && synced=true
+# A step of the helper that stopped making progress (its watchdogs, the helper's header): which one.
+for t in "${tokens[@]:1}"; do
+  [[ $t =~ ^stalled\ (download|prepare)$ ]] && step=${BASH_REMATCH[1]}
+done
 case $code in
   0) has "packages 0" && conclude up-to-date ;;
   1) conclude failed-partial ;;
@@ -149,8 +221,9 @@ case $code in
   # Another pacman -Sy replaced the checked databases before the transaction (SU-10): nothing was installed; the person
   # tries again once that pacman is done, as for another update running.
   9) conclude busy ;;
+  8) if [[ -n $step ]]; then conclude stalled; else conclude failed; fi ;;
   126) conclude cancelled ;;
-  127) conclude denied ;;
+  127) if ((noagent)); then conclude noagent; else conclude denied; fi ;;
   *) conclude failed ;;
 esac
 
@@ -177,7 +250,7 @@ while IFS= read -r name; do
   [[ $name == grassfield* ]] && continue
   deferred+=(aur)
   break
-done < <(pacman -Qqem 2>/dev/null 9>&-)
+done < <(timeout -k 5 "$READ_SECONDS" pacman -Qqem 2>/dev/null 9>&-)
 
 # 6. What finishes the update (s3.7): the helper's half, then Omarchy's markers for this user (omarchy-update-restart's
 # reboot-required and restart-*-required).
