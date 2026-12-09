@@ -42,6 +42,8 @@ PanelWindow {
     readonly property bool unavailable: !root.login.available
     // The foot's capsules: the password field's dark inset.
     readonly property color footFill: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
+    // Their keyboard ring: the lock face's white ring.
+    readonly property color footRing: Appearance.withAlpha(root.colors.text, Tokens.lockFocusRingOpacity)
 
     anchors {
         top: true
@@ -85,6 +87,83 @@ PanelWindow {
             field.forceActiveFocus();
     }
 
+    // Restart and Shut Down ask twice (ADR-0071): neither is armed any more.
+    function disarmPower(): void {
+        restartButton.armed = false;
+        shutDownButton.armed = false;
+    }
+
+    // Escape: an armed Restart or Shut Down goes back to rest first; otherwise the attempt is cancelled and the field emptied.
+    function backOut(): void {
+        if (restartButton.armed || shutDownButton.armed)
+            root.disarmPower();
+        else
+            root.login.cancel();
+    }
+
+    // A capsule of the foot: the password field's dark inset, the lock face's white ring (lock.focusRingOpacity: 3:1 over the
+    // Mist on any wallpaper; the accent ring is not). Reached with Tab; a click never takes the keyboard from the field.
+    component FootButton: Button {
+        push: true
+        fillColor: root.footFill
+        focusRingColor: root.footRing
+        focusPolicy: Qt.TabFocus
+    }
+
+    // Restart or Shut Down, asked twice: the first press arms the button, which then says what a second press does ("Restart
+    // now?", announced to assistive technologies as its new name); a second press within lock.powerConfirmMs confirms. Escape,
+    // the keyboard leaving it, a click elsewhere, typing, the other button or the window's end disarm it. The new word fades in
+    // (motion.fast, a fade at most motion.reducedMax under Reduce Motion, which the greeter always draws).
+    component PowerButton: FootButton {
+        id: power
+
+        property string restText: ""
+        property string armedText: ""
+        property string restName: ""
+        property string armedName: ""
+        property bool armed: false
+        // The second press, within the window: the one way to the command (shell.qml's fixed argv).
+        signal confirmed
+
+        text: power.armed ? power.armedText : power.restText
+        Accessible.name: power.armed ? power.armedName : power.restName
+        onClicked: {
+            if (power.armed) {
+                power.armed = false;
+                power.confirmed();
+            } else {
+                root.disarmPower();
+                power.armed = true;
+            }
+        }
+        onActiveFocusChanged: {
+            if (!power.activeFocus)
+                power.armed = false;
+        }
+        onArmedChanged: {
+            if (power.armed)
+                armedWindow.restart();
+            else
+                armedWindow.stop();
+            wordFade.restart();
+        }
+
+        Timer {
+            id: armedWindow
+            interval: Tokens.lockPowerConfirmMs
+            onTriggered: power.armed = false
+        }
+
+        NumberAnimation {
+            id: wordFade
+            target: power.contentItem
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Appearance.duration(Tokens.motionFast)
+        }
+    }
+
     // Soft drop shadow under the white text, as the lock draws it (decoration only: the Mist carries the contrast).
     component TextShadow: MultiEffect {
         shadowEnabled: true
@@ -108,8 +187,9 @@ PanelWindow {
             }
         }
 
-        // Escape cancels whatever runs and empties the field (the field takes the first Escape while it holds text).
-        Keys.onEscapePressed: root.login.cancel()
+        // Escape disarms Restart or Shut Down, else cancels whatever runs and empties the field (the field takes the first Escape
+        // while it holds text).
+        Keys.onEscapePressed: root.backOut()
 
         GrassfieldArtwork {
             anchors.fill: parent
@@ -121,6 +201,16 @@ PanelWindow {
             anchors.fill: parent
             upperY: dateClock.y + dateClock.height
             lowerY: root.primary ? account.y : height
+        }
+
+        // Any click focuses the password field, as on the lock (and leaves an armed Restart or Shut Down).
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.primary
+            onPressed: {
+                root.disarmPower();
+                field.forceActiveFocus();
+            }
         }
 
         LockClock {
@@ -194,6 +284,7 @@ PanelWindow {
                     selectionColor: root.colors.accent
                     selectedTextColor: root.colors.accentText
                     KeyNavigation.tab: layoutButton.visible ? layoutButton : restartButton
+                    onEdited: root.disarmPower()
                     onSubmitted: password => root.login.begin(password)
                 }
 
@@ -204,10 +295,11 @@ PanelWindow {
                 }
             }
 
-            // What PAM or greetd said, else the busy state, else the Caps Lock hint; wrapped at lock.messageMaxWidth.
+            // What PAM or greetd said, else the Caps Lock hint; wrapped at lock.messageMaxWidth. The busy state is the field's own
+            // placeholder ("Signing in…"), said once, as the lock says "Checking…".
             LockMessage {
                 anchors.horizontalCenter: parent.horizontalCenter
-                message: root.login.message !== "" ? root.login.message : (root.login.busy ? root.login.signingIn : "")
+                message: root.login.message
                 capsLock: field.capsLock
                 wrapWidth: Tokens.lockMessageMaxWidth
                 textColor: root.colors.text
@@ -226,38 +318,39 @@ PanelWindow {
             }
             spacing: Tokens.spacingLg
 
-            Button {
+            FootButton {
                 id: layoutButton
                 visible: root.layoutEntries.length > 1
-                push: true
-                fillColor: root.footFill
                 text: Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
                 Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(layoutButton.text)
                 KeyNavigation.tab: restartButton
                 KeyNavigation.backtab: field
-                onClicked: root.cycleLayout()
+                onClicked: {
+                    root.disarmPower();
+                    root.cycleLayout();
+                }
             }
 
-            Button {
+            PowerButton {
                 id: restartButton
-                push: true
-                fillColor: root.footFill
-                text: qsTr("Restart")
-                Accessible.name: qsTr("Restart the computer")
+                restText: qsTr("Restart")
+                armedText: qsTr("Restart now?")
+                restName: qsTr("Restart the computer")
+                armedName: qsTr("Restart now? Press again to restart the computer.")
                 KeyNavigation.tab: shutDownButton
                 KeyNavigation.backtab: layoutButton.visible ? layoutButton : field
-                onClicked: root.restart()
+                onConfirmed: root.restart()
             }
 
-            Button {
+            PowerButton {
                 id: shutDownButton
-                push: true
-                fillColor: root.footFill
-                text: qsTr("Shut Down")
-                Accessible.name: qsTr("Shut down the computer")
+                restText: qsTr("Shut Down")
+                armedText: qsTr("Shut down now?")
+                restName: qsTr("Shut down the computer")
+                armedName: qsTr("Shut down now? Press again to shut down the computer.")
                 KeyNavigation.tab: field
                 KeyNavigation.backtab: restartButton
-                onClicked: root.shutDown()
+                onConfirmed: root.shutDown()
             }
         }
     }

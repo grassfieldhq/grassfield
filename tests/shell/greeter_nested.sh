@@ -13,9 +13,12 @@
 #   5 without GREETD_SOCK: the greeter stays up, takes keys and answers nothing;
 #   6 two layouts: the button is reached with Tab and works with Return: `hyprctl switchxkblayout all 1`, then `all 0`;
 #   7 the password text is in no log (the fake's, the greeter's, the stubs');
-#   8 Restart and Shut Down: reached with Tab, pressed with Return: a stub systemctl first in PATH logs `reboot`, then
-#     `poweroff` (the real one is never run); the greeter stays and asks nothing of greetd;
-#   9 no account exported (GRASSFIELD_GREETER_USER empty): Return asks nothing of greetd (no create_session), the greeter stays.
+#   8 Restart and Shut Down, asked twice: reached with Tab; one Return arms and runs nothing, a second confirms (a stub
+#     systemctl first in PATH logs `reboot`, then `poweroff`; the real one is never run); Escape, Tab away and the end of
+#     lock.powerConfirmMs disarm (the next press arms again and runs nothing); the greeter stays and asks nothing of greetd;
+#   9 no account exported (GRASSFIELD_GREETER_USER empty): Return asks nothing of greetd (no create_session), the greeter stays;
+#  10 a click on the screen gives the keyboard back to the field, and a click on Restart arms it without taking the keyboard
+#     (scripts/dev/pointer.sh): the password typed next reaches greetd, and typing disarms Restart.
 # With --shots DIR the scenes are captured (scripts/dev/shot.sh, copied to DIR as greeter-<scene>-<lang>-<scale>.png), in English
 # and in French (LANG=fr_FR.UTF-8 and the dev catalog in .dev/translations). The nested output's scale is read, not set: start
 # the session with `scripts/dev/nested-up.sh --ref-scale 1.25` for the second scale. The test starts its own greeter clients and
@@ -208,21 +211,77 @@ keys -k Return
 sleep 0.6
 [[ $(sed -n 2p "$work/hyprctl.log" 2>/dev/null) == "switchxkblayout all 0" ]] && pass "6 second press: switchxkblayout all 0" || fail "6 second call was '$(sed -n 2p "$work/hyprctl.log" 2>/dev/null)'"
 
-# ---- 8 Restart and Shut Down ----
+# ---- 8 Restart and Shut Down: asked twice ----
+calls() { [[ -s $work/systemctl.log ]] && wc -l <"$work/systemctl.log" || echo 0; }
 fake_start
 greeter_start en
 keys -k Tab
 shot power-focus en
 keys -k Return
-wait_for 4 test -s "$work/systemctl.log" && pass "8 Restart ran systemctl" || fail "8 no systemctl call after Tab, Return"
+sleep 0.6
+[[ $(calls) == 0 ]] && pass "8 one press on Restart runs nothing (it arms)" || fail "8 one press ran 'systemctl $(head -n1 "$work/systemctl.log")'"
+keys -k Return
+wait_for 4 test -s "$work/systemctl.log" && pass "8 a second press confirms" || fail "8 no systemctl call after the second press"
 [[ $(head -n1 "$work/systemctl.log" 2>/dev/null) == "reboot" ]] && pass "8 Restart: systemctl reboot" || fail "8 Restart ran 'systemctl $(head -n1 "$work/systemctl.log" 2>/dev/null)'"
+# Armed again (a capture of the question), then Escape: the next press arms anew and runs nothing.
+keys -k Return
+shot power-armed en
+keys -k Escape
+keys -k Return
+sleep 0.6
+[[ $(calls) == 1 ]] && pass "8 Escape disarms: the next press arms again and runs nothing" || fail "8 after Escape: $(tr '\n' ' ' <"$work/systemctl.log")"
+keys -k Escape
+# The keyboard leaving disarms: arm, Tab away and around (Shut Down, the field, Restart), press: it arms, runs nothing.
+keys -k Return
+keys -k Tab
+keys -k Tab
 keys -k Tab
 keys -k Return
 sleep 0.6
-[[ $(sed -n 2p "$work/systemctl.log" 2>/dev/null) == "poweroff" ]] && pass "8 Shut Down: systemctl poweroff" || fail "8 Shut Down ran 'systemctl $(sed -n 2p "$work/systemctl.log" 2>/dev/null)'"
-[[ $(wc -l <"$work/systemctl.log" 2>/dev/null) == 2 ]] && pass "8 one call each" || fail "8 systemctl calls: $(tr '\n' ' ' <"$work/systemctl.log" 2>/dev/null)"
+[[ $(calls) == 1 ]] && pass "8 Tab away disarms" || fail "8 after Tab away: $(tr '\n' ' ' <"$work/systemctl.log")"
+keys -k Escape
+# The window: armed, then more than lock.powerConfirmMs later a press arms again and runs nothing.
+keys -k Return
+sleep 5
+keys -k Return
+sleep 0.6
+[[ $(calls) == 1 ]] && pass "8 the window ends: a late press arms again and runs nothing" || fail "8 after the window: $(tr '\n' ' ' <"$work/systemctl.log")"
+keys -k Escape
+keys -k Tab
+keys -k Return
+keys -k Return
+sleep 0.6
+[[ $(sed -n 2p "$work/systemctl.log" 2>/dev/null) == "poweroff" ]] && pass "8 Shut Down, pressed twice: systemctl poweroff" || fail "8 Shut Down ran 'systemctl $(sed -n 2p "$work/systemctl.log" 2>/dev/null)'"
+[[ $(calls) == 2 ]] && pass "8 one call each" || fail "8 systemctl calls: $(tr '\n' ' ' <"$work/systemctl.log" 2>/dev/null)"
 greeter_alive && pass "8 the greeter stays (the stub ran nothing)" || fail "8 the greeter exited"
 [[ $(flog_count '.type=="create_session"') == 0 ]] && pass "8 the power buttons asked nothing of greetd" || fail "8 a session was created"
+
+# ---- 10 a click keeps the keyboard in the field ----
+# The output's logical size: the foot's middle button (Restart, between the layout and Shut Down) lies at its centre, its
+# row lock.controlButtonHeight / 2 above spacingLg from the bottom (24 and 16 at density 1).
+geom=$("$root/scripts/nestctl" monitors -j 2>/dev/null | jq -r '.[] | select(.name == "GF-REF") | "\(.width / .scale | floor) \(.height / .scale | floor)"')
+read -r lw lh <<<"$geom"
+fake_start
+greeter_start en GRASSFIELD_GREETER_XKBLAYOUT=us,fr GRASSFIELD_GREETER_XKBVARIANT=,oss
+: >"$work/systemctl.log"
+keys -k Tab
+"$root/scripts/dev/pointer.sh" output GF-REF abs "$((lw / 2))" "$((lh / 3))" sleep 200 click >/dev/null 2>&1
+sleep 0.6
+type_text "$PW"
+keys -k Return
+wait_for 10 flog_has '.type=="start_session"' && pass "10 a click on the screen gives the keyboard back to the field (the password went in)" \
+  || fail "10 after a click, the typed password did not reach greetd"
+fake_start
+greeter_start en GRASSFIELD_GREETER_XKBLAYOUT=us,fr GRASSFIELD_GREETER_XKBVARIANT=,oss
+"$root/scripts/dev/pointer.sh" output GF-REF abs "$((lw / 2))" "$((lh - 16 - 12))" sleep 200 click >/dev/null 2>&1
+sleep 0.6
+shot power-armed-click en
+[[ ! -s $work/systemctl.log ]] && pass "10 one click on Restart runs nothing" || fail "10 one click ran 'systemctl $(head -n1 "$work/systemctl.log")'"
+type_text "$PW"
+keys -k Return
+wait_for 10 flog_has '.type=="start_session"' && pass "10 after a click on a button the keyboard is still the field's" \
+  || fail "10 after a click on a button, the typed password did not reach greetd"
+[[ ! -s $work/systemctl.log ]] && pass "10 typing disarmed Restart: nothing ran" || fail "10 systemctl ran: $(cat "$work/systemctl.log")"
 
 # ---- 9 no account exported ----
 fake_start
@@ -246,6 +305,9 @@ if [[ -n $shots ]]; then
   shot layout-focus fr
   keys -k Tab
   shot power-focus fr
+  keys -k Return
+  shot power-armed fr
+  keys -k Escape
   greeter_start fr GRASSFIELD_GREETER_XKBLAYOUT=us,fr GRASSFIELD_GREETER_XKBVARIANT=,oss
   type_text "$WRONG"
   keys -k Return

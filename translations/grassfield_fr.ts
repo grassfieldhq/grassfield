@@ -8279,16 +8279,32 @@
         <translation>Redémarrer</translation>
     </message>
     <message>
+        <source>Restart now?</source>
+        <translation>Redémarrer maintenant&#xa0;?</translation>
+    </message>
+    <message>
         <source>Restart the computer</source>
         <translation>Redémarrer l’ordinateur</translation>
+    </message>
+    <message>
+        <source>Restart now? Press again to restart the computer.</source>
+        <translation>Redémarrer maintenant&#xa0;? Appuyez de nouveau pour redémarrer l’ordinateur.</translation>
     </message>
     <message>
         <source>Shut Down</source>
         <translation>Éteindre</translation>
     </message>
     <message>
+        <source>Shut down now?</source>
+        <translation>Éteindre maintenant&#xa0;?</translation>
+    </message>
+    <message>
         <source>Shut down the computer</source>
         <translation>Éteindre l’ordinateur</translation>
+    </message>
+    <message>
+        <source>Shut down now? Press again to shut down the computer.</source>
+        <translation>Éteindre maintenant&#xa0;? Appuyez de nouveau pour éteindre l’ordinateur.</translation>
     </message>
     <message>
         <source>Keyboard layout: %1. Press to switch.</source>

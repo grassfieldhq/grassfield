@@ -19,6 +19,8 @@ T.Button {
     // macOS 27 sheet button (Print, Open): as tall and as wide as a push button, a rounded rectangle with the
     // control.sheetButtonRadius corner instead of the capsule (the shared Sheet and the shell's sheets set it; ADR-0039 step 10).
     property bool sheet: false
+    // The keyboard focus ring's colour: the focus ring colour, or what a button on a backdrop of its own gives (FocusRing.ringColor).
+    property color focusRingColor: Appearance.focusRingColor
     // The default button is accent only while the window looks key, inside an app window (Appearance.accentShown, UI audit 2026-11-05 U17).
     readonly property bool keyLook: Appearance.accentShown(root.Window.window, root.Window.active)
     // Drawn as the default button: `primary`, and its window looks key (otherwise a plain push button, macOS 27).
@@ -91,6 +93,7 @@ T.Button {
 
     FocusRing {
         shapeRadius: root.shapeRadius
+        ringColor: root.focusRingColor
         visible: root.visualFocus
     }
 }

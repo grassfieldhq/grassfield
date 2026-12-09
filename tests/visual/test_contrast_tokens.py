@@ -748,9 +748,26 @@ class ContrastTokens(unittest.TestCase):
         # The greeter is always dark (its foot's Buttons read Appearance.colors, which is then the dark palette).
         with open(os.path.join(ROOT, "packaging", "greetd", "ui", "shell.qml")) as f:
             self.assertIn("Appearance.dark = true;", f.read())
+        # The foot: every Button is a FootButton (the field's dark inset, the lock face's white ring), whose ring the role
+        # "login screen foot buttons' focus ring" measures; FocusRing and Button draw the colour they are given.
+        self.assertIn("readonly property color footFill: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)\n", screen)
+        self.assertIn("readonly property color footRing: Appearance.withAlpha(root.colors.text, Tokens.lockFocusRingOpacity)\n", screen)
+        foot = screen[screen.index("component FootButton: Button {"):]
+        foot = foot[:foot.index("}")]
+        self.assertIn("fillColor: root.footFill\n", foot)
+        self.assertIn("focusRingColor: root.footRing\n", foot)
+        self.assertEqual(len(re.findall(r"^\s*Button \{", screen, re.M)), 0, "no foot button outside FootButton")
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "Button.qml")) as f:
+            self.assertIn("ringColor: root.focusRingColor\n", f.read())
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "FocusRing.qml")) as f:
+            ring = f.read()
+        self.assertIn("border.color: ringColor\n", ring)
+        self.assertIn("opacity: Tokens.controlFocusOutlineOpacity\n", ring)
+        self.assertEqual(self.tok.path("control.focusOutlineOpacity"), 1.0, "the ring's alpha is lock.focusRingOpacity alone")
         ids = {r["id"] for r in self.roles}
         for role in ("login screen text on the Mist", "login screen initials on the disc", "login screen password placeholder",
-                     "login screen typed dots and caret", "login screen return arrow", "login screen foot buttons"):
+                     "login screen typed dots and caret", "login screen return arrow", "login screen foot buttons (",
+                     "login screen foot buttons' focus ring"):
             self.assertTrue(any(i.startswith(role) for i in ids), role)
 
     def test_lock_password_selection(self):

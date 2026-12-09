@@ -1286,6 +1286,8 @@ QtObject {
     readonly property int lockMessageSize: Math.round(11 * Appearance.textScale)
     // R-7.3 (every animation has a fade of at most 100 ms under Reduce Motion) and docs/design-system.md section 8 (Wrong password): the Reduce Motion form of the password field's wrong-password shake, the field dims to this opacity and back within motion.reducedMax, a cue that does not rest on colour; the login screen always draws it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0071]
     readonly property real lockFailureFadeOpacity: 0.4
+    // docs/design-system.md section 12.16 (Lock and login) and ADR-0071 (the login screen's Restart and Shut Down ask twice): a first press arms the button, which then says what a second press does ("Restart now?"); a second press within this window confirms, after it the button disarms by itself; long enough to read the new label and press again, short enough that a stray Return later does nothing [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0071]
+    readonly property int lockPowerConfirmMs: 4000
 
     // estimate: idle dim before the lock [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property real idleDimOpacity: 0.55

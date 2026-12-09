@@ -182,6 +182,12 @@ Properties added to a public type (not machine-checked: the block above tracks t
   (`tests/security/lock_palette.py`). Tests: `tests/security/tst_lockmachine.qml`, `tst_lockmist.qml`, `tst_passwordfield.qml`,
   `tests/security/lock_palette.py`, `tests/visual/test_contrast_tokens.py`, `tests/ci/greeter_ui.py`.
 
+- 2026-12-09 `FocusRing.ringColor` and `Button.focusRingColor` (color, default `Appearance.focusRingColor`): the ring's colour, for
+  a control on a backdrop of its own (the login screen's foot over the lock face's Mist gives the white of
+  `lock.focusRingOpacity`, 3.48:1 where the accent ring falls to 2.06:1; ADR-0071). Existing users unchanged (the default is the
+  former binding). Test: `tests/visual/test_contrast_tokens.py` `test_login_screen_draws_the_lock_face` and the role "login
+  screen foot buttons' focus ring".
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

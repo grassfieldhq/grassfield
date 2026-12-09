@@ -271,8 +271,28 @@ def check(files, face):
             problems.append("the field is named as %r" % screen[m.start():m.end() + 12].split("\n")[0])
     if not re.search(r"function\s+onClearCountChanged\s*\([^)]*\)\s*(?::\s*\w+\s*)?\{[^}]*%s\s*\.\s*clear\(\)" % re.escape(fid), screen):
         problems.append("the field is not emptied when Login's clearCount changes")
-    if not re.search(r"Keys\s*\.\s*onEscapePressed\s*:\s*root\.login\.cancel\(\)", screen):
-        problems.append("Escape does not cancel")
+    escape = function_body(screen, "backOut") or ""
+    if not re.search(r"Keys\s*\.\s*onEscapePressed\s*:\s*root\.backOut\(\)", screen) or "root.login.cancel()" not in escape \
+            or "root.disarmPower()" not in escape:
+        problems.append("Escape does not disarm Restart and Shut Down, else cancel")
+
+    # Restart and Shut Down ask twice: the command (shell.qml) is asked for only by the confirmed press, the second within the
+    # window; a first press only arms.
+    for signal_name in ("restart", "shutDown"):
+        uses = re.findall(r"^\s*([\w.]+)\s*:\s*root\.%s\(\)\s*$" % signal_name, screen, re.M)
+        if uses != ["onConfirmed"] or len(re.findall(r"\broot\.%s\s*\(" % signal_name, screen)) != 1:
+            problems.append("root.%s() is asked for other than once, from a PowerButton's onConfirmed (%s)" % (signal_name, uses))
+    power = re.search(r"\bcomponent\s+PowerButton\s*:\s*FootButton\s*\{", screen)
+    body = block_at(screen, power.end() - 1) if power else ""
+    clicked = re.search(r"^\s*onClicked\s*:\s*\{", body, re.M)
+    clicked_body = block_at(body, clicked.end() - 1) if clicked else ""
+    confirm = re.search(r"if\s*\(\s*power\.armed\s*\)\s*\{\s*power\.armed\s*=\s*false\s*;\s*power\.confirmed\(\)\s*;\s*\}\s*else\s*\{", clicked_body)
+    if not power or not confirm or len(re.findall(r"\.\s*confirmed\s*\(", screen)) != 1 or not re.search(r"^\s*signal\s+confirmed\s*$", body, re.M):
+        problems.append("the PowerButton does not confirm only on a press while armed (the first press arms)")
+    if not re.search(r"interval\s*:\s*Tokens\.lockPowerConfirmMs\s*\n\s*onTriggered\s*:\s*power\.armed\s*=\s*false\s*\n", body):
+        problems.append("the PowerButton's window does not disarm it after lock.powerConfirmMs")
+    if not re.search(r"onActiveFocusChanged\s*:\s*\{\s*if\s*\(\s*!power\.activeFocus\s*\)\s*power\.armed\s*=\s*false\s*;", body):
+        problems.append("the PowerButton does not disarm when the keyboard leaves it")
     # Every `.text` read of the screen: the layout button's.
     for m in re.finditer(r"\.\s*text\b", screen):
         before = screen[:m.start()]
@@ -333,7 +353,14 @@ def mutants(files, face):
         mut("GreeterScreen.qml", "busy: root.login.busy\n", "busy: false\n", "a field that takes text while busy"),
         mut("GreeterScreen.qml", "capsLock: field.capsLock", "capsLock: field.text.length > 0", "a read of the field's text"),
         mut("GreeterScreen.qml", "            field.clear();\n", "            ;\n", "the field kept filled when an attempt ends"),
-        mut("GreeterScreen.qml", "Keys.onEscapePressed: root.login.cancel()", "Keys.onReturnPressed: root.login.cancel()", "a key handler that is not Escape"),
+        mut("GreeterScreen.qml", "Keys.onEscapePressed: root.backOut()", "Keys.onReturnPressed: root.backOut()", "a key handler that is not Escape"),
+        mut("GreeterScreen.qml", "        if (restartButton.armed || shutDownButton.armed)\n            root.disarmPower();\n        else\n            root.login.cancel();",
+            "        root.login.cancel();", "Escape that does not disarm"),
+        mut("GreeterScreen.qml", "onConfirmed: root.restart()", "onClicked: root.restart()", "Restart on a single press"),
+        mut("GreeterScreen.qml", "onConfirmed: root.shutDown()", "onConfirmed: root.shutDown()\n                onPressAndHold: root.shutDown()", "Shut Down from a second path"),
+        mut("GreeterScreen.qml", "            if (power.armed) {\n", "            if (true) {\n", "a press that confirms without being armed"),
+        mut("GreeterScreen.qml", "            onTriggered: power.armed = false", "            onTriggered: power.confirmed()", "the window that confirms by itself"),
+        mut("GreeterScreen.qml", "            if (!power.activeFocus)\n                power.armed = false;", "            ;", "an armed button kept when the keyboard leaves"),
         mut("GreeterScreen.qml", "AccountPicture {", "TextInput {\n                id: other\n            }\n            AccountPicture {", "a text input of the screen's own"),
         mut("shell.qml", '"switchxkblayout", "all"', '"switchxkblayout", "all", "x"', "another hyprctl argv"),
         mut("shell.qml", '["systemctl", "reboot"]', '["systemctl", "reboot", "--firmware-setup"]', "another reboot argv"),

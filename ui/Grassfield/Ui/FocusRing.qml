@@ -6,13 +6,16 @@ import QtQuick
 // control and grows outwards, so the control's own geometry never changes. `shapeRadius` is the control's corner radius.
 Rectangle {
     property real shapeRadius: Tokens.radiusControl
+    // The ring's colour: the focus ring colour, or what a host on a backdrop of its own gives (the login screen's foot over the
+    // lock face's Mist: the white of lock.focusRingOpacity, the lock face's one ring, 3:1 over any wallpaper).
+    property color ringColor: Appearance.focusRingColor
 
     anchors.fill: parent
     anchors.margins: -Tokens.controlFocusOutline
     radius: shapeRadius + Tokens.controlFocusOutline
     color: "transparent"
     border.width: Tokens.controlFocusOutline
-    border.color: Appearance.focusRingColor
+    border.color: ringColor
     opacity: Tokens.controlFocusOutlineOpacity
     // Not a target of the pointer: the control under it keeps every click.
     enabled: false
