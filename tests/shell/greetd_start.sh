@@ -149,6 +149,8 @@ if [[ -x $real_hypr ]]; then
 else
   echo "SKIP: Hyprland is not installed (the greeter config check is not exercised)"
 fi
+desc="emergency config: as root the check runs as greeter with no new privileges and no capabilities (--verify-config runs top-level code)"
+check bash -c 'l=$(grep -A2 "setpriv --reuid=greeter" "$1" | tr -d "\\\\\n"); for f in --regid=\"\$vgid\" --clear-groups --no-new-privs --inh-caps=-all --bounding-set=-all "env -i"; do [[ $l == *"$f"* ]] || { echo "missing $f"; exit 1; }; done; grep -q "timeout -k 5 30 setpriv" "$1"' _ "$start"
 desc="emergency config: greeter.lua's first statement is a bind (an error further down keeps a bind registered)"
 check bash -c '[[ $(grep -v "^ *--" "$1" | grep -v "^ *$" | head -n 1) == "hl.bind(\"SUPER + CTRL + ALT + SHIFT + F24\", hl.dsp.exec_cmd(\"true\"))" ]]' _ "$pk/greeter.lua"
 

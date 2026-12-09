@@ -1764,8 +1764,9 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   SUPER+Q a terminal, SUPER+R `hyprland-run`): a shell as `greeter` at the login screen. Two guards: `greeter.lua` binds a
   key no keyboard sends in practice (SUPER+CTRL+ALT+SHIFT+F24, running `true`) as its first statement, so an error further
   down leaves a bind registered; and `grassfield-greetd-start` runs the installed Hyprland's `--verify-config` on
-  `greeter.lua` before it chooses Grassfield's login screen (as the `greeter` user through `setpriv`, no PAM, in a private
-  runtime directory removed after; about 0.1 s): anything but "config ok" with exit 0, or no `greeter` user, starts
+  `greeter.lua` before it chooses Grassfield's login screen (as the `greeter` user through `setpriv`, no PAM, with its own
+  primary group, no new privileges and no capabilities, since `--verify-config` runs the config's top-level code; in a
+  private runtime directory removed after; about 0.1 s, at most 30 s then killed): anything but "config ok" with exit 0, or no `greeter` user, starts
   Omarchy's login screen (tests/fixtures/greetd/broken-greeter-*.lua). Hyprland offers no switch that turns the emergency
   binds off (its headers name only that one code path).
 - **Its form.** Dark only: the greeter user has no settings, and the lock screen and the SDDM theme draw the dark palette

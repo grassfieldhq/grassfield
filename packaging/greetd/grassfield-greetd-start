@@ -132,18 +132,21 @@ derive() {
 # (Config::Lua::EMERGENCY_PCALL: SUPER+Q a terminal, SUPER+R hyprland-run), which would give a shell as the greeter user at
 # the login screen. greeter.lua binds a harmless key first, so an error after its first line keeps a bind; this catches the
 # rest: Hyprland's own --verify-config ("config ok", exit 0), run as the greeter user when started as root (setpriv, no
-# PAM), in a private runtime directory removed after. Any other answer, or no greeter user: Omarchy's login screen.
+# PAM, no new privileges, no capabilities, the greeter user's own primary group), in a private runtime directory removed
+# after. --verify-config runs the config's top-level code, so it must never run as root. Any other answer, a check that
+# does not end within 30 s, or no greeter user: Omarchy's login screen.
 verify_greeter() {
   vdir=$run/verify
   rm -rf "$vdir" 2>/dev/null
   mkdir -m 0700 "$vdir" 2>/dev/null || return 1
   if [ "$(id -u)" = 0 ]; then
-    getent passwd greeter >/dev/null 2>&1 && chown greeter: "$vdir" 2>/dev/null || { rm -rf "$vdir"; return 1; }
-    vout=$(timeout 30 setpriv --reuid=greeter --regid=greeter --clear-groups \
+    vgid=$(id -g greeter 2>/dev/null) && chown "greeter:$vgid" "$vdir" 2>/dev/null || { rm -rf "$vdir"; return 1; }
+    vout=$(timeout -k 5 30 setpriv --reuid=greeter --regid="$vgid" --clear-groups --no-new-privs \
+      --inh-caps=-all --bounding-set=-all \
       env -i PATH=/usr/local/bin:/usr/bin HOME=/ XDG_RUNTIME_DIR="$vdir" \
       Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
   else
-    vout=$(timeout 30 env -i PATH="$PATH" HOME=/ XDG_RUNTIME_DIR="$vdir" Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
+    vout=$(timeout -k 5 30 env -i PATH="$PATH" HOME=/ XDG_RUNTIME_DIR="$vdir" Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
   fi
   vrc=$?
   rm -rf "$vdir"
