@@ -31,6 +31,7 @@ SettingsPage {
 
     // The state of the battery for the toolbar, under the pane's title (macOS 27).
     readonly property string subtitle: root.statusText
+    headingDetail: root.subtitle
 
     property var power: null
     property bool answered: false

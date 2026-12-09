@@ -133,12 +133,20 @@ TestCase {
     function test_headerCard() {
         const t = make();
         waitForRendering(t.page);
-        const card = find(t.page.contentItem, i => i.title === "Notifications" && i.icon === "bell");
+        // The pane says its name once, in its heading (R-5.3.2); the card under it carries no title of its own and starts its
+        // text where the title was.
+        const heading = find(t.page.contentItem, i => i.objectName === "paneHeading");
+        verify(heading);
+        compare(heading.text, "Notifications");
+        const card = find(t.page.contentItem, i => i.icon === "bell" && i.hasTitle !== undefined);
         verify(card);
-        compare(card.mapToItem(t.page.contentItem, 0, 0).y, Tokens.settingsContentTop);
-        const title = find(card, i => i.text === "Notifications" && i.font !== undefined);
-        compare(title.x, Tokens.settingsBannerTextX);
-        compare(title.y + title.baselineOffset, Tokens.settingsBannerTitleBaseline);
+        verify(!card.hasTitle);
+        compare(card.mapToItem(t.page.contentItem, 0, 0).y, t.page.groupsTop);
+        verify(t.page.groupsTop > heading.mapToItem(t.page.contentItem, 0, 0).y + heading.height);
+        const body = find(card, i => i.text === card.text && i.font !== undefined);
+        verify(body);
+        compare(body.x, Tokens.settingsBannerTextX);
+        compare(body.y + body.baselineOffset, Tokens.settingsBannerTitleBaseline);
     }
 
     function test_notificationCenter() {

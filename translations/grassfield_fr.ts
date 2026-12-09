@@ -12667,10 +12667,6 @@
         <translation>%1 apps</translation>
     </message>
     <message>
-        <source>Privacy</source>
-        <translation>Confidentialité</translation>
-    </message>
-    <message>
         <source>Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.</source>
         <translation>Choisissez ce que peuvent faire les apps qui passent par le portail de bureau&#xa0;: utiliser votre position et votre appareil photo, continuer à s’exécuter en arrière-plan et partager un écran choisi auparavant.</translation>
     </message>

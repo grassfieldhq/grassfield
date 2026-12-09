@@ -982,6 +982,15 @@ TestCase {
         compare(soundRow(page, "Dock Speakers").kind, "");
     }
 
+    // The column of a pane's groups (SettingsPage), under its heading.
+    function groupsOf(page) {
+        const kids = page.contentItem.children;
+        for (let i = 0; i < kids.length; i++)
+            if (kids[i].objectName === "paneGroups")
+                return kids[i];
+        return null;
+    }
+
     function test_soundTableChoosesByClickAndKeys() {
         const t = makeService(false);
         const page = openPage("SoundPage.qml", t);
@@ -989,9 +998,9 @@ TestCase {
         const table = soundTable(page);
         const hdmi = soundRow(page, "HDMI [Main]");
         // The groups are laid out (the page's column positions them before the next frame).
-        tryVerify(() => page.contentItem.children[0].height > 0);
+        tryVerify(() => groupsOf(page).height > 0);
         // The table is below the Sound Effects group: scrolled into view first.
-        tryVerify(() => hdmi.mapToItem(page.contentItem, 0, 0).y > page.contentItem.children[0].children[0].height);
+        tryVerify(() => hdmi.mapToItem(page.contentItem, 0, 0).y > groupsOf(page).children[0].height);
         page.contentY = Math.max(0, hdmi.mapToItem(page.contentItem, 0, 0).y - 100);
         mouseClick(hdmi);
         verify(table.activeFocus, "a click focuses the table");
@@ -1107,8 +1116,8 @@ TestCase {
         const t = makeService(true);
         const page = openPage("SoundPage.qml", t);
         t.backend.finished("audio.status", true, wpctlStatus);
-        tryVerify(() => page.contentItem.children[0].height > 0);
-        tryVerify(() => soundRow(page, "HDMI [Main]").mapToItem(page.contentItem, 0, 0).y > page.contentItem.children[0].children[0].height);
+        tryVerify(() => groupsOf(page).height > 0);
+        tryVerify(() => soundRow(page, "HDMI [Main]").mapToItem(page.contentItem, 0, 0).y > groupsOf(page).children[0].height);
         page.contentY = Math.max(0, soundRow(page, "HDMI [Main]").mapToItem(page.contentItem, 0, 0).y - 100);
         mouseClick(soundRow(page, "HDMI [Main]"));
         compare(t.backend.actions.length, 0);

@@ -104,6 +104,11 @@ Window {
     property string query: ""
     // The state a pane shows under its title in the toolbar (Battery), "" for none.
     readonly property string pageSubtitle: (root.pageItem as BatteryPage)?.subtitle ?? ""
+    // The pane shows its title as its heading (SettingsPage, cahier des charges R-5.3.2): the toolbar shows the title only once
+    // that heading has scrolled under it, so the title is never shown twice.
+    readonly property SettingsPage settingsPage: root.pageItem as SettingsPage
+    readonly property bool headingInView: root.settingsPage !== null && root.settingsPage.showHeading
+        && root.settingsPage.contentY < root.settingsPage.headingBottom
     // Battery is there only on a computer with a laptop battery (macOS shows it on a laptop only); Energy on the others (UPower
     // reports no battery, or does not answer).
     property bool hasBattery: false
@@ -750,6 +755,7 @@ Window {
 
         UnifiedToolbar {
             id: detailToolbar
+            objectName: "detailToolbar"
             width: parent.width
             window: root
             edges: "right"
@@ -798,10 +804,10 @@ Window {
 
             // A pane with a state to show under its title (macOS 27 Battery: "Fully Charged" with the battery glyph): the title
             // moves up and the state goes under it.
-            showTitle: root.pageSubtitle === ""
+            showTitle: root.pageSubtitle === "" && !root.headingInView
 
             Item {
-                visible: root.pageSubtitle !== ""
+                visible: root.pageSubtitle !== "" && !root.headingInView
                 x: detailToolbar.titleStart
                 width: detailToolbar.titleEnd - x
                 height: detailToolbar.height

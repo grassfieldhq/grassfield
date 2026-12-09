@@ -1,30 +1,72 @@
 import QtQuick
 import Grassfield.Ui
 
-// Scrolling detail pane: the groups stacked with groupGap, contentMargin from the pane's sides and contentTop below the
-// toolbar (macOS 27). The title is the window toolbar's (ADR-0015), not repeated here.
+// Scrolling detail pane: the pane's heading, then the groups stacked with groupGap, contentMargin from the pane's sides and
+// contentTop below the toolbar.
+//
+// The heading is the pane's title in the heading face (cahier des charges R-5.3.2, docs/design-system.md section 5: Settings
+// titles its panes in Fraunces 34/500; the UI audit of 2026-12-09, section 4 T2), with the pane's state under it when it has
+// one (Battery's charge, `headingDetail`). The window toolbar shows the title only once the heading has scrolled under it
+// (Main.qml headingInView), so the title is never shown twice.
 Flickable {
     id: root
 
     property string title: ""
+    // A pane may go without the heading (none does today); its toolbar then shows the title at once.
+    property bool showHeading: root.title !== ""
+    // A line under the heading, in the secondary colour (Battery: "Fully Charged").
+    property string headingDetail: ""
     default property alias groups: column.data
     // The groups' left edge in the pane (a block that spans the whole pane, Wallpaper's line, starts this far to the left).
     readonly property real columnX: column.x
+    // Where the heading ends in the content (0 without one): scrolled past it, the toolbar shows the title.
+    readonly property real headingBottom: root.showHeading ? headingBlock.y + headingBlock.height : 0
+    // Where the first group starts: under the heading, or at the content top when the pane shows none.
+    readonly property real groupsTop: column.y
 
     contentWidth: width
     contentHeight: column.y + column.height + Tokens.settingsContentMargin
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    // The pane's overlay scroll bar, shown while it scrolls or under the pointer (macOS 27; UI audit 2026-11-05 U30).
+    // The pane's overlay scroll bar, shown while it scrolls or under the pointer (UI audit 2026-11-05 U30).
     ScrollBar.vertical: ScrollBar {}
     Accessible.role: Accessible.Pane
     Accessible.name: root.title
 
     Column {
+        id: headingBlock
+        visible: root.showHeading
+        x: column.x
+        y: Tokens.settingsContentTop
+        width: column.width
+        spacing: Tokens.spacingXs
+
+        Heading {
+            objectName: "paneHeading"
+            width: parent.width
+            role: "page"
+            text: root.title
+        }
+
+        Text {
+            objectName: "paneHeadingDetail"
+            visible: root.headingDetail !== ""
+            width: parent.width
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            text: root.headingDetail
+            color: Appearance.windowSecondary
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCalloutSize
+        }
+    }
+
+    Column {
         id: column
+        objectName: "paneGroups"
         // Whole pixels: the groups' edges stay sharp when the pane is wider than the groups.
         x: Math.max(Tokens.settingsContentMargin, Math.round((root.width - width) / 2))
-        y: Tokens.settingsContentTop
+        y: root.showHeading ? Math.round(headingBlock.y + headingBlock.height + Tokens.spacingLg) : Tokens.settingsContentTop
         width: Math.min(Tokens.settingsContentMaxWidth, root.width - 2 * Tokens.settingsContentMargin)
         spacing: Tokens.settingsGroupGap
     }

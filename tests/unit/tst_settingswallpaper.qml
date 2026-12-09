@@ -140,14 +140,15 @@ TestCase {
         const fit = find(t.page.contentItem, i => i.accessibleName === "Fit" && i.picked !== undefined);
         verify(fit);
         verify(fit.visible);
-        // The group of the options: its left edge 170 right of the preview, which is 16 from the pane's edge, 4 under the content top.
+        // The group of the options: its left edge 170 right of the preview, which is 16 from the pane's edge, 4 under the top of
+        // the groups (under the pane's heading).
         let group = fit;
         while (group && group.caption === undefined)
             group = group.parent;
         verify(group);
         const at = group.mapToItem(t.page.contentItem, 0, 0);
         compare(at.x, Tokens.settingsWallpaperHeaderInset + Tokens.settingsWallpaperGroupX);
-        compare(at.y, Tokens.settingsContentTop + Tokens.settingsWallpaperHeaderTop);
+        compare(at.y, t.page.groupsTop + Tokens.settingsWallpaperHeaderTop);
         compare(group.width, 508 - 2 * Tokens.settingsWallpaperHeaderInset - Tokens.settingsWallpaperGroupX);
         const preview = find(t.page.contentItem, i => i.width === Tokens.settingsWallpaperPreviewWidth && i.height === Tokens.settingsWallpaperPreviewHeight);
         verify(preview);
@@ -157,7 +158,7 @@ TestCase {
         verify(line);
         const lineAt = line.mapToItem(t.page.contentItem, 0, 0);
         compare(lineAt.x, 0);
-        compare(lineAt.y, Tokens.settingsContentTop + Tokens.settingsWallpaperHeaderTop + Tokens.settingsWallpaperPreviewHeight + Tokens.settingsWallpaperSeparatorPreviewGap);
+        compare(lineAt.y, t.page.groupsTop + Tokens.settingsWallpaperHeaderTop + Tokens.settingsWallpaperPreviewHeight + Tokens.settingsWallpaperSeparatorPreviewGap);
         // The name row shows the picture's name without its extension.
         verify(find(group, i => i.text === "Dunes"));
     }
