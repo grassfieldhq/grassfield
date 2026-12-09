@@ -10493,20 +10493,8 @@
         <translation>Mémo</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Fermer</translation>
-    </message>
-    <message>
         <source>Not saved</source>
         <translation>Non enregistré</translation>
-    </message>
-    <message>
-        <source>Expand</source>
-        <translation>Déplier</translation>
-    </message>
-    <message>
-        <source>Collapse</source>
-        <translation>Replier</translation>
     </message>
     <message>
         <source>Memo text</source>

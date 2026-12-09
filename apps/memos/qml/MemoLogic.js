@@ -1,7 +1,7 @@
 .pragma library
 
 // Grassfield Memos' window rules (ADR-0051, docs/specs/memos.md), pure: the colours, the collapsed and expanded heights, the
-// close rule, the strip's title and the front memo. Tokens are passed in (a library has no QML singletons).
+// close rule, the titlebar's title and the front memo. Tokens are passed in (a library has no QML singletons).
 
 // The six paper colours in Color menu order (Ctrl+1 to Ctrl+6); the first is the default. The same list as the store's
 // (apps/memos/src/memostore.cpp colorNames).
@@ -47,7 +47,7 @@ function keepsHeight(collapsed, height, stripHeight) {
     return !collapsed && height > stripHeight;
 }
 
-// Close: an empty memo goes at once; one with text asks first (macOS asks before a note with text is deleted).
+// Close: an empty memo goes at once; one with text asks first (its text cannot be recovered).
 function closeNeedsConfirm(plainText) {
     return String(plainText ?? "").trim() !== "";
 }

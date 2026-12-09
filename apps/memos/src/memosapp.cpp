@@ -428,6 +428,7 @@ void MemosApp::readAppearance()
     bool dark = true;
     bool reduce = false;
     bool contrast = false;
+    bool opaque = false;
     qreal scale = 1;
     QString density = QStringLiteral("comfort");
     QString controlsSide = QStringLiteral("left");
@@ -443,6 +444,7 @@ void MemosApp::readAppearance()
         const QJsonObject a11y = root.value(QStringLiteral("accessibility")).toObject();
         reduce = a11y.value(QStringLiteral("reduceMotion")).toBool(false);
         contrast = a11y.value(QStringLiteral("increaseContrast")).toBool(false);
+        opaque = a11y.value(QStringLiteral("reduceTransparency")).toBool(false);
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
         density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         controlsSide = grassfield::apps::controlsSideName(root);
@@ -457,11 +459,12 @@ void MemosApp::readAppearance()
         shortcutSetting = root.value(QStringLiteral("keyboard")).toObject().value(QStringLiteral("shortcutStyle")).toString();
     }
     const QString shortcuts = grassfield::apps::shortcutStyle(shortcutSetting, m_macDevice);
-    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || accent != m_accentColor
+    if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || opaque != m_reduceTransparency || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || accent != m_accentColor
         || highlight != m_accentHighlight || shortcuts != m_shortcutStyle) {
         m_dark = dark;
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
+        m_reduceTransparency = opaque;
         m_textScale = scale;
         m_density = density;
         m_controlsSide = controlsSide;

@@ -208,6 +208,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-09 `ToolbarGroup.dividers` (bool, default `true`): the group's divider between two shown buttons, neither of
   them checked (docs/design-system.md section 12.9). Test: `tests/unit/tst_toolbargroup.qml`.
 
+- 2026-12-09 `UnifiedToolbar.emptyDoubleClicked` (signal): a double-click on the toolbar's empty space, before
+  `doubleClickAction` runs; a memo (`doubleClickAction: "none"`) collapses on it (ADR-0051 D-5). Existing users unchanged.
+  Test: `tests/unit/tst_memos.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

@@ -16,16 +16,16 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 ## Requirements
 | # | Requirement | Status |
 |---|---|---|
-| MM1 | One window per memo, its strip with a close box (left) and a collapse box (right), drawn with tokens (`memos.*`) | built |
+| MM1 | One window per memo, its titlebar row the 32-pt titlebar of every Grassfield window (`UnifiedToolbar` style "titlebar", `memos.stripHeight` ref `window.titlebarHeight`): the capsule (R-4.1.3, R-4.1.6) and the horizon line while key, on the paper. The capsule's close is the memo's Close (MM10); minimize and zoom are every window's. A memo is paper, light in both appearances: its window takes the light appearance (`Theme.paper`) so the capsule, ring and selection read on it (A2). The UI audit of 2026-12-09 (5.13) retired the 18-pt strip with its two square boxes | built |
 | MM2 | Drag the strip to move (`startSystemMove`); the bottom-right grip resizes (`startSystemResize`) | built (compositor side NOT VERIFIED) |
-| MM3 | Double-click on the strip, the collapse box or Note > Collapse: the window becomes the strip, with the first line; again expands to the stored height. The window really resizes: the tag is sent again with `!<w>x<h>` and `placement.lua` `memo_resize` applies it (ADR-0051 D-6) | built, proved in nested at 1.25 |
+| MM3 | Double-click on the titlebar's empty space (`UnifiedToolbar.emptyDoubleClicked`, `doubleClickAction: "none"`), Note > Collapse or Ctrl+Alt+C: the window becomes its titlebar, with the first line as its title ("Not saved" while a write fails); again expands to the stored height. The window really resizes: the tag is sent again with `!<w>x<h>` and `placement.lua` `memo_resize` applies it (ADR-0051 D-6) | built, proved in nested at 1.25 |
 | MM4 | Six colours, paper and strip tokens, ink 4.5:1 or more on each (`tests/visual/test_contrast_tokens.py`) | built |
 | MM5 | Rich text: Bold, Italic, Underline, Bigger, Smaller, Bulleted List (`MemoFormatter`, `QTextCursor`) | built |
 | MM6 | Every paste and drop is plain text; stored HTML is cleaned of images, links and background images on load (ADR-0051 D-4) | built |
-| MM7 | Translucent per memo, with a check mark (Note menu). Float on Top is not shipped (ADR-0051 D-6) | built |
+| MM7 | Translucent per memo, with a check mark (Note menu): the paper alone lets the desktop through (`memos.translucentOpacity`), never the text, the capsule or the alerts (R-5.2.1); Reduce Transparency makes it opaque. Float on Top is not shipped (ADR-0051 D-6) | built |
 | MM8 | Memos restored at launch with size, colour, collapsed state, flags; position through the tag and `placement.lua` | built (positions NOT VERIFIED) |
 | MM9 | A new memo opens `memos.cascadeStep` down and right of the front memo (when its position is known) | built (NOT VERIFIED on screen) |
-| MM10 | Close on an empty memo deletes it; with text, the in-memo alert "Delete this memo?" (Cancel, Delete) | built |
+| MM10 | Close on an empty memo deletes it; with text, the in-memo alert "Delete this memo?" (Cancel, Delete: the destructive default; the buttons share the alert's width, design-system 12.10). "Quit Anyway" is destructive too | built |
 | MM11 | Quit keeps every memo; the last memo deleted quits the app; a compositor close (the Dock's Quit) keeps the memo; SIGTERM and SIGINT save first. Quit (Ctrl+Q, the last window closed) waits for a write that passes: while it fails the memos come back if the compositor had closed them and the front one shows "Quit without saving?" with the reason (Cancel, Quit Anyway); a later write that passes lets Quit go on by itself. With no memo left (only a deletion unsaved) it quits | built, gtest + tst_memos.qml |
 | MM12 | Global menus T1 (File, Edit, Font, Color, Note) while the registrar exists, the same keys without it | built (export NOT VERIFIED) |
 | MM13 | One instance per user (D-Bus name); a second launch brings the memos forward, or opens a new memo when none is open. Without a session bus the store's lock file (`memos.lock`, `QLockFile`, stale when its process is gone) keeps a second process out | built, gtest |

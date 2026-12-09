@@ -1,19 +1,27 @@
 import QtQuick
 import Grassfield.Ui
 
-// Feeds the shared appearance from the backend (grassfield.json, read only), as every app (Preview's Theme.qml). The memos'
-// paper keeps its own colours in both appearances; the alert's buttons and the menus follow the appearance.
+// Feeds the shared appearance from the backend (grassfield.json, read only), as every app (Preview's Theme.qml). A memo is
+// paper, light in both appearances (`paper`): its window controls, focus ring, selection and alert buttons take the light
+// appearance so they read on it (A2); the app's other windows follow the setting.
 Item {
     id: root
 
     required property var backend
+    property bool paper: false
 
     visible: false
 
     Binding {
         target: Appearance
         property: "dark"
-        value: root.backend.dark
+        value: root.backend.dark && !root.paper
+    }
+
+    Binding {
+        target: Appearance
+        property: "reduceTransparency"
+        value: root.backend.reduceTransparency === true
     }
 
     Binding {

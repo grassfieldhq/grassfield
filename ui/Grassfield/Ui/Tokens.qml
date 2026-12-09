@@ -4347,19 +4347,15 @@ QtObject {
     readonly property int memosWindowHeight: 200
     // estimate: the narrowest memo, room for both boxes and a few words of the collapsed first line [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosWindowMinWidth: 120
-    // estimate: the shortest expanded memo, the strip and two lines of text [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property int memosWindowMinHeight: 72
+    // estimate: the shortest expanded memo, its titlebar row and two lines of text with their margins [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int memosWindowMinHeight: 80
     // estimate: the tallest memo, the store's own bound on a side (apps/memos/src/memostore.h kMaxSide) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosWindowMaxSide: 16384
-    // estimate: the memo's title strip, thinner than a window titlebar as on macOS's desktop notes [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property int memosStripHeight: 18
-    // estimate: the side of the close box and the collapse box drawn in the strip [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property int memosBoxSize: 9
-    // estimate: the boxes' distance from the strip's left and right edges [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property int memosBoxInset: 5
-    // estimate: the boxes' outline width, one point like the strip's own fine lines [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    // a memo's titlebar row, the 32-pt titlebar of every window with its capsule (R-4.1.3, R-4.1.6); collapsed, the memo is this tall (the UI audit of 2026-12-09, 5.13: an 18-pt strip with two square boxes was another system's desktop notes) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int memosStripHeight: windowTitlebarHeight
+    // estimate: the resize grip's lines, one point like the memo's own fine lines [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int memosBoxStroke: 1
-    // estimate: the boxes' and the collapsed line's ink, the memo ink at this opacity on the strip [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    // estimate: the resize grip's ink, the memo ink at this opacity on the paper [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real memosBoxOpacity: 0.6
     // estimate: the resize grip in the memo's bottom-right corner, its three diagonal lines [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosGripSize: 12
@@ -4375,8 +4371,6 @@ QtObject {
     readonly property int memosTextSizeStep: 1
     // estimate: the text's inset from the memo's edges below the strip [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosTextMargin: 8
-    // estimate: the first line shown in a collapsed memo's strip [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property int memosCollapsedTextSize: Math.round(11 * Appearance.textScale)
     // estimate: a new memo opens down and to the right of the front memo by this much (ADR-0051 D-5) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosCascadeStep: 22
     // estimate: a Translucent memo's paper and strip opacity, the desktop showing through (ADR-0051 D-7) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]

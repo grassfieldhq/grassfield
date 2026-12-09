@@ -837,6 +837,10 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `groupButtonWidth` 32, `buttonInset` 2), `searchHeight` 28 → 26, `dividerHeight` 20 → 14; `toolbar.shadow*` and Files'
   view-switcher tokens retired. The tests that pinned 36, 34, 28 and the bare glyphs (`tst_previewtoolbar`,
   `tst_visualaudit`, `tst_filesfinish`, `tst_previewviewer`, `tst_toolbarsearch`) now assert the grammar.
+- Memos' chrome (audit 5.13; ADR-0051 amendment 2026-12-09): the 32-pt titlebar row with the capsule and the horizon line
+  replaces the 18-pt strip and its square boxes (`memos.stripHeight` ref `window.titlebarHeight`; `memos.boxSize`,
+  `boxInset`, `collapsedTextSize` and `MemoBox.qml` retired; `windowMinHeight` 72 → 80); Translucent on the paper alone,
+  opaque under Reduce Transparency; Delete and Quit Anyway destructive with full-width buttons (`tst_memos` updated).
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -916,7 +920,7 @@ Hyprland session are still to be made for every one.
 | Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
-| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles (2026-12-09) | 5.13: Memos' chrome and paper, Activity's own layout, the shared symbol set |
+| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: Memos' paper colours from the palette, Activity's own layout, the shared symbol set |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
