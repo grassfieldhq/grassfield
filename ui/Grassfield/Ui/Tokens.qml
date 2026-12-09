@@ -285,33 +285,39 @@ QtObject {
     // R-5.1.3, R-5.4: a primitive of the spacing scale, scaled by density like the others [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int spacingXxl: Math.round(32 * Appearance.densityScale)
 
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers)
+    // R-4.5.1 (owner decision Q-11): controls 6 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusControl: 6
-    // F1 gap 4: Dock radius ~24 +-3 [ref: docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers; docs/specs/ui.md]
+    // the small role (docs/design-system.md section 6.1): half the control's corner, for a check box, a selected line of text in a picture, a bar's segments [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int radiusSmall: (radiusControl) * 0.5
+    // R-4.5.1 (owner decision Q-11): the Dock 24 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusDock: 24
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers)
+    // the tile role (docs/design-system.md section 6.1) at the Dock's 48 px icon: radius.tileRatio 0.225 of the edge, 10.8, rounded [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusDockIcon: 11
+    // the tile role (docs/design-system.md section 6.1; cahier des charges R-4.9.1, icon tiles in rounded squares): an icon tile's corner over its edge, 11 at the Dock's 48 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real radiusTileRatio: 0.225
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers)
     readonly property int radiusMenuBar: 0
-    // F1 gap 5: menu radius 12 +-1.5 (reference 2x captures) [ref: docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers; docs/specs/ui.md]
+    // R-4.5.1 (owner decision Q-11): menus and groups 12 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusMenu: 12
-    // estimate of macOS 26/27 popovers (rounder than a menu's 12): the Emoji & Symbols popover and the Weather widget's Edit Location popover, one radius for the role (ADR-0039 rule 2; design review of ADR-0045, M2); no capture of either in design/reference yet, F1 pending [ref: docs/specs/clipboard.md § Emoji & Symbols; docs/specs/widgets.md]
+    // R-4.5.1 (owner decision Q-11): the menus' highlight 7; the row role (docs/design-system.md section 6.1): every selected or hovered row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int radiusHighlight: 7
+    // R-4.5.1 (owner decision Q-11): popovers, panels and banners 18 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusPopover: 18
-    // a Settings group, its rows' rings and the boxes that sit with the groups (banners, the hero, a sheet's list well): macOS 27 measures 11.9 at the 45-degree point (Desktop & Dock's groups, 512 Pixels release capture); its own role, no longer the menus' radius (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
+    // R-4.5.1 (owner decision Q-11): menus and groups 12 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusGroup: 12
-    // a cover art's corner in Now Playing (Control Center's module and the widget): macOS 27's Control Center measures 10.2 at the 45-degree point on its 40-pt artwork; the widget's is concentric with its tile (widget.radius 26 less its 16 padding); was radius.control 6 (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
+    // the picture role (docs/design-system.md section 6.1): thumbnails, previews, wallpapers, screenshots and cover art inside a window or a panel, between the control's 6 and the group's 12 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusArtwork: 10
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers)
+    // R-4.5.1 (owner decision Q-11): popovers, panels and banners 18 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusPanel: 18
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers)
     readonly property int radiusDialog: 14
-    // design/reference/macos (gap 7): notification banner radius 18 pt [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // R-4.5.1 (owner decision Q-11): popovers, panels and banners 18 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusBanner: 18
-    // docs/specs/search.md: rounded about 26 pt
+    // R-4.5.1 (owner decision Q-11): alerts and the search field 26 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusSearch: 26
-    // macOS 27 alerts: 25.6-27.3 at the 45-degree point (Mail's Save this message as a draft?, Finder's Empty Trash; 512 Pixels release captures), rounder than the window; the owner's choice of 2026-10-31 over ADR-0039 Q2 (a), which gave alerts the window's 16 when no macOS 27 alert was measured; was 24, the macOS 26 value (Dialog frame: confirm, notice) [ref: docs/audits/design-polish-2026-10-29.md § 3.8 macOS 27 sheets and alerts]
+    // R-4.5.1 (owner decision Q-11): alerts and the search field 26 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusAlert: 26
-    // the window's corner, the circle through its 45-degree point: Hyprland rounding 17 at power 2.6 measures 16.7 on GF-REF at 1.25 (ADR-0024 C-1, note 2026-11-04; 16 when 20 was believed to measure 16.0), the owner's answer to ADR-0039 Q2 (a) of 2026-10-29; macOS 27 sheets measure 15.4-17.1 (Print, TextEdit's Open); was 26, the macOS 26 value (the shared Sheet, the shell's Force Quit and About) [ref: docs/audits/design-polish-2026-10-29.md § 3.8 macOS 27 sheets and alerts]
+    // R-4.5.1 (owner decision Q-11): windows and sheets 16.7 (Hyprland rounding 17, rounding_power 2.6), one window radius everywhere [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusSheet: 17
 
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 measurement of a shadow exists]
@@ -652,8 +658,8 @@ QtObject {
     readonly property real dockMinimizedOpacity: 0.45
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockVeilInset: 14
-    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int dockVeilRadius: 24
+    // the Dock's role (docs/design-system.md section 6.1): the hover veil behind an icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int dockVeilRadius: radiusDock
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real dockVeilOpacity: 0.6
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -767,8 +773,8 @@ QtObject {
     readonly property int controlCloseSpanField: 6
     // macOS 27 push button (24 tall capsule): the label 12 from each end, no minimum width (Wi-Fi's Details… 76 x 24; macOS 15 Date & Time's Set… 49 x 22) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi; docs/audits/settings-parity-2026-10-26.md § Controls]
     readonly property int controlPushPadding: 12
-    // macOS 27 sheet button (Button.sheet): a 24-tall rounded rectangle, not a capsule, its corner's 45-degree point that of a 6.8-pt circle (+-0.9; Print, TextEdit's Open, Finder's Connect to Server), its label pushPadding from each end [ref: docs/audits/design-polish-2026-10-29.md § 3.8 macOS 27 sheets and alerts]
-    readonly property int controlSheetButtonRadius: 7
+    // the control role (docs/design-system.md section 6.1): a sheet's buttons are push buttons, one corner with every button [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int controlSheetButtonRadius: radiusControl
     // the switch knob's drop shadow, the shadow colour at this opacity (macOS 27 Settings, an off switch at 2 px/pt: the shadow darkens the track by 0.077 of its value under the knob, 0.050 at its side, 0.027 above it; this token, the blur and the offset give 0.077, 0.051 and 0.034 in a 2x render) [ref: docs/audits/design-polish-2026-10-29.md § 3.24 The switch knob's shadow]
     readonly property real controlKnobShadowOpacity: 0.22
     // its blur (the measured shadow fades into the track over about 5 pt; 3 matches its first three device pixels) [ref: docs/audits/design-polish-2026-10-29.md § 3.24 The switch knob's shadow]
@@ -795,8 +801,8 @@ QtObject {
     readonly property int controlToolIconSize: 18
     // a toolbar glyph is a dark grey, not the full text colour: ss-004-005 back chevron #4C4C4C and gs-010-011 glyphs #393939 to #404040 on white, the text colour #1D1B18 at about 0.85 (so a disabled glyph at 0.38 of it reads about #B6B6B6, the 181 to 190 measured) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlToolGlyphOpacity: 0.85
-    // GF-085: check box corner radius [ref: docs/specs/ui.md § Controls on QtQuick.Templates; docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets]
-    readonly property int controlCheckRadius: 4
+    // the small role (docs/design-system.md section 6.1): a check box's 14 px box [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int controlCheckRadius: radiusSmall
     // macOS 27 Settings check box (Desktop & Dock, Show items): 16 x 16, and the radio button disc (one size for both; control.checkSize 14 removed, UI audit 2026-11-05 LOW) [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
     readonly property int controlCheckBoxSize: 16
     // macOS 27: a check box's name 5.5 after its box [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
@@ -857,7 +863,7 @@ QtObject {
     readonly property int controlProgressRingTurnMs: 1100
     // moved from store.ringStopSize, the determinate ring shared by every app (ADR-0039 D4, step 24): estimate: macOS 27 App Store's download ring in an app's button place [ref: docs/audits/store-2026-10-27/parity.md]: the square inside it, removing a waiting operation from the queue
     readonly property int controlProgressRingStopSize: 8
-    // moved from store.ringStopRadius, the determinate ring shared by every app (ADR-0039 D4, step 24): estimate: that square's corner [ref: docs/audits/store-2026-10-27/parity.md]
+    // the drawing role (docs/design-system.md section 6.1): the stop square inside the determinate ring, a glyph's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int controlProgressRingStopRadius: 2
 
     // F1 gap 6: Quick Settings column 291 +-1 (4 x 63 cells + 3 x 13 gaps) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
@@ -988,10 +994,10 @@ QtObject {
     readonly property int quicksettingsTopGap: 16
     // docs/design-system.md 12.12: the disk of a toggle tile, centred in its 63 cell (13.5 from the tile's edges); filled with the selection colour while the toggle is on (R-8.4: the state is a shape as well as a colour) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsIconDisk: 36
-    // docs/design-system.md 12.12: the corner of a Quick Settings tile (the toggles, Now Playing; the Now Playing popover takes it too) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int quicksettingsRadiusTile: 30
-    // docs/design-system.md 12.12: the corner of the Quick Settings levels tile (the display, keyboard and sound sliders) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int quicksettingsRadiusSlider: 20
+    // the card role (docs/design-system.md section 6.1): a Quick Settings tile (toggles, Now Playing) is a box in the panel, rounded as a group, not a pill [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int quicksettingsRadiusTile: radiusGroup
+    // the card role (docs/design-system.md section 6.1): the levels tile, as the other tiles [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int quicksettingsRadiusSlider: radiusGroup
     // docs/design-system.md 12.12: the inset of the content inside a Quick Settings tile (Now Playing's artwork and transport, the levels' rows) and of the battery line, kept from the earlier layout as the Grassfield layout's own [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsPadding: 14
     // estimate: back button of an opened detail module [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
@@ -1030,8 +1036,8 @@ QtObject {
     readonly property int notificationBannerGap: 6
     // design/reference/macos (gap 7): app icon 32 pt in banners and cards [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
     readonly property int notificationBannerIconSize: 32
-    // the app icon tile of a notification while its image loads: an app icon's corner at notification.bannerIconSize 32 (0.225 of its side, as an app icon); it borrowed the Dock's radius.dockIcon 11 (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
-    readonly property int notificationIconRadius: 7
+    // the tile role (docs/design-system.md section 6.1): a notification's 32 px app icon tile while its image loads [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real notificationIconRadius: (radiusTileRatio) * notificationBannerIconSize
     // F1 gap 7 (meas-A): icon 13-15 from the card edge; added to the 12-pt card padding [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
     readonly property int notificationIconInset: 2
     // F1 gap 7 (meas-A): text column 57-58 from the card edge = 14 + 32 icon + 11 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
@@ -1084,8 +1090,8 @@ QtObject {
     readonly property int notificationActionHeight: 22
     // estimate: the picture a notification attaches, shown as a trailing thumbnail beside its text (UI audit 2026-11-05 U27: macOS keeps the app icon at the leading edge and shows the image at the trailing one)
     readonly property int notificationThumbnailSize: 40
-    // estimate: the rounded corner of a notification thumbnail, a photo corner at 40 pt between notification.iconRadius 7 at 32 and radius.artwork (UI audit 2026-11-05 U27)
-    readonly property int notificationThumbnailRadius: 8
+    // the picture role (docs/design-system.md section 6.1): a notification's thumbnail is under 64 px [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int notificationThumbnailRadius: radiusControl
     // estimate: room between the text column of a notification and its trailing thumbnail (UI audit 2026-11-05 U27)
     readonly property int notificationThumbnailGap: 8
 
@@ -1112,8 +1118,8 @@ QtObject {
     readonly property int searchRowIconSize: 36
     // the selected row 12 from the panel sides [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
     readonly property int searchRowInset: 12
-    // selected row radius 17.8 (the panel's 26 less the 10 inset is 16; macOS draws it rounder) [ref: docs/audits/visual-tahoe-2026-10-25.md § Search — partly close, 6/10; docs/audits/ui-finesse-2026-10-25.md § F9. Concentric radii — side by side]
-    readonly property int searchRowRadius: 18
+    // the nested role (docs/design-system.md section 6.1): the selected row hugs the 26 panel at its 12 inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int searchRowRadius: radiusSearch - searchRowInset
     // result title and subtitle 80 from the panel edge in the 520-wide panel [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
     readonly property int searchRowTextInset: 80
     // result title: macOS 27 cap height 12.5 pt (about 17.7-pt SF), Inter 17 has the same cap height (cap 0.727 em against SF's 0.705) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; docs/audits/visual-tahoe-2026-10-25.md § Search — partly close, 6/10]
@@ -1209,8 +1215,8 @@ QtObject {
     readonly property int emojiGlyphSize: Math.round(26 * Appearance.textScale)
     // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): the selection square inside its cell (a 32-pt square at the 36 pitch) [ref: docs/specs/clipboard.md § Emoji & Symbols]
     readonly property int emojiCellInset: 2
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): the corner of the selection square; the popover's 18 less its 10 inset, concentric [ref: docs/specs/clipboard.md § Emoji & Symbols]
-    readonly property int emojiCellRadius: 8
+    // the row role (docs/design-system.md section 6.1): a selected or hovered emoji cell [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int emojiCellRadius: radiusHighlight
     // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): a section title row (Recently Used, Smileys & People, ...), caption size in the secondary colour [ref: docs/specs/clipboard.md § Emoji & Symbols]
     readonly property int emojiHeaderHeight: 24
     // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): between the search field and the grid [ref: docs/specs/clipboard.md § Emoji & Symbols]
@@ -1278,8 +1284,8 @@ QtObject {
     readonly property real lockMistBandAlpha: 0.68
     // R-8 and A2 (3:1 for glyphs) on the lock screen (cahier des charges 6.8): the disc of the return arrow in the lock's password field, the text colour at this alpha (twice when hovered), the chevron 3.1:1 or more on it over any wallpaper; it replaces the glass rim's material.highlightOpacity, retired with the glass (docs/design-system.md section 15); tested in tests/visual/test_contrast_tokens.py [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/security.md]
     readonly property real lockSubmitFillOpacity: 0.22
-    // R-4.5.1 (alerts and the search field: 26) and docs/design-system.md section 12.16 (the lock's password field, radius 26): on the 32 px field (lock.fieldHeight) it draws a capsule [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int lockFieldRadius: 26
+    // the alert and search field's role (docs/design-system.md section 6.1): the lock's password field (docs/design-system.md section 12.16) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int lockFieldRadius: radiusAlert
     // cahier des charges 6.8 and docs/design-system.md section 12.16 (Lock and login): the one size of the line under the lock face's password field, the error, the Caps Lock hint, a notice and what PAM says, on the lock screen and on the login screen alike (Grassfield.Ui LockMessage); the size of the caption role, so the line keeps the place it had on the lock, and it follows Text size as all text does (section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0071]
     readonly property int lockMessageSize: Math.round(11 * Appearance.textScale)
     // R-7.3 (every animation has a fade of at most 100 ms under Reduce Motion) and docs/design-system.md section 8 (Wrong password): the Reduce Motion form of the password field's wrong-password shake, the field dims to this opacity and back within motion.reducedMax, a cue that does not rest on colour; the login screen always draws it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0071]
@@ -1368,8 +1374,8 @@ QtObject {
     readonly property int overviewSelectionWidth: 3
     // the selection ring sits 1 clear of the thumbnail, outside it [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission Control]
     readonly property int overviewRingGap: 1
-    // estimate: thumbnail corner radius [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
-    readonly property int overviewThumbRadius: 10
+    // the picture role (docs/design-system.md section 6.1): a window's thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int overviewThumbRadius: radiusArtwork
     // estimate: px before a press becomes a drag [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
     readonly property int overviewDragThreshold: 8
     // estimate: dragged thumbnail [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
@@ -1402,7 +1408,7 @@ QtObject {
     readonly property real overviewAddFillOpacityDark: 0.18
     // Windows drawn in a desktop miniature (the topmost ones); audit 2026-10-25 priority 12 (Overview; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
     readonly property int overviewMiniMaxWindows: 6
-    // Corner radius of a window in a desktop miniature; audit 2026-10-25 priority 12 (Overview; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the drawing role (docs/design-system.md section 6.1): a window in a desktop miniature, a few pixels tall [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int overviewMiniWindowRadius: 2
     // App icon of a miniature window that has no captured frame yet, as a share of its smaller side; audit 2026-10-25 priority 12 (Overview; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
     readonly property real overviewMiniIconScale: 0.5
@@ -1442,10 +1448,10 @@ QtObject {
     readonly property int settingsRowInset: 10
     // macOS 27 System Settings: the selection and the search field 10 pt from both sidebar edges (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
     readonly property int settingsSidebarInset: 10
-    // macOS 26/27 System Settings: sidebar selection radius 8 (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
-    readonly property int settingsSidebarItemRadius: 8
-    // estimate: radius of the 20-pt coloured icon tile of a sidebar row (macOS 26/27 about 5) [ref: macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
-    readonly property int settingsSidebarTileRadius: 5
+    // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsSidebarItemRadius: radiusHighlight
+    // the tile role (docs/design-system.md section 6.1): the sidebar's 20 px tiles [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real settingsSidebarTileRadius: (radiusTileRatio) * settingsSidebarIconSize
     // white glyph on the coloured sidebar tile: 3:1 or more on the lightest point of every color.tile gradient (3.05 to 12.95:1; computed, 3:1 needed for a graphic) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
     readonly property string settingsSidebarTileGlyph: "#FFFFFF"
     // the sidebar tile of a window that is not key, light appearance: macOS turns the coloured tiles a mid grey (systemGray, about #8E8E93) and keeps the white glyph; warm, 3.03:1 under the white glyph (the 3:1 icon floor, as close to it as the lit tiles' lightest points, 3.05:1 to 3.9:1) and never stronger against the panel than any lit tile (tests/visual/test_contrast_tokens.py) [ref: docs/audits/refinement-2026-11-02.md § 05-windows-getinfo-titlebar, 06-windows-inactive, 07-windows-under-menubar]
@@ -1468,7 +1474,7 @@ QtObject {
     readonly property int settingsDisplayPreviewHeight: 150
     // estimate: Displays pane, smallest edge of an output rectangle in the preview [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
     readonly property int settingsDisplayMinSide: 24
-    // estimate: Displays pane, corner radius of an output rectangle [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the drawing role (docs/design-system.md section 6.1): a display drawn in the Displays band and the Arrange sheet [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsDisplayRadius: 4
     // estimate: Settings device and network rows, leading glyph [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
     readonly property int settingsListIconSize: 18
@@ -1490,16 +1496,16 @@ QtObject {
     readonly property int settingsPointerBuildKillMs: 3000
     // macOS 27: between two wallpaper thumbnails (117.5 apart) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property int settingsWallpaperTileGap: 10
-    // macOS 27: a wallpaper thumbnail's corner radius [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property int settingsWallpaperTileRadius: 4
+    // the picture role (docs/design-system.md section 6.1): a wallpaper tile (107.5 x 71) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperTileRadius: radiusArtwork
     // macOS 27: the current wallpaper's preview, top left of the pane [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property int settingsWallpaperPreviewHeight: 100
     // ADR-0016: width in pixels of the cached thumbnails the helper writes (about 2.6 times the tile width, sharp on a 2x display)
     readonly property int settingsWallpaperThumbWidth: 320
     // macOS 27: the current wallpaper's preview [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property int settingsWallpaperPreviewWidth: 160
-    // macOS 27: the preview's corner radius [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property int settingsWallpaperPreviewRadius: 6
+    // the picture role (docs/design-system.md section 6.1): the wallpaper preview (160 x 100) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperPreviewRadius: radiusArtwork
     // macOS 27: a wallpaper thumbnail [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property real settingsWallpaperTileWidth: 107.5
     // macOS 27: a wallpaper thumbnail [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
@@ -1558,8 +1564,8 @@ QtObject {
     readonly property int settingsScreenCornersPictureWidth: 200
     // estimate, no capture of macOS's Hot Corners sheet (Grassfield: Screen Corners): the screen's picture, 16:10 [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
     readonly property int settingsScreenCornersPictureHeight: 125
-    // estimate, no capture of macOS's Hot Corners sheet (Grassfield: Screen Corners): as the Wallpaper preview [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
-    readonly property int settingsScreenCornersPictureRadius: 6
+    // the picture role (docs/design-system.md section 6.1): the screen picture of Screen Corners (200 x 125) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsScreenCornersPictureRadius: radiusArtwork
     // macOS 27: the rows of the Menu Bar controls, 43 apart [ref: docs/audits/settings-parity-2026-10-26.md § Menu Bar]
     readonly property int settingsMenuBarControlRowHeight: 43
     // macOS 27: a control row's check box from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Menu Bar]
@@ -1642,8 +1648,8 @@ QtObject {
     readonly property int settingsHeroIconSize: 48
     // the header tile 26 below the card top [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsHeroIconTop: 26
-    // estimate: the header tile's corner, the sidebar tiles' proportion (5 on 20) on 48 [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroIconRadius: 11
+    // the tile role (docs/design-system.md section 6.1): the hero's 48 px tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real settingsHeroIconRadius: (radiusTileRatio) * settingsHeroIconSize
     // header title, bold: cap height 16.5 (SF about 23 pt); Inter's cap height 0.727 gives 22 (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsHeroTitleSize: Math.round(22 * Appearance.textScale)
     // the header title's baseline below the card top [ref: docs/audits/settings-parity-2026-10-26.md § General]
@@ -1664,8 +1670,8 @@ QtObject {
     readonly property int settingsNavTileSize: 24
     // the navigation row's tile 12 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavTileInset: 12
-    // estimate: the row tile's corner, the sidebar tiles' proportion (5 on 20) on 24 [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsNavTileRadius: 6
+    // the tile role (docs/design-system.md section 6.1): a row's 24 px tile; the other tile sizes keep this proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real settingsNavTileRadius: (radiusTileRatio) * settingsNavTileSize
     // estimate: the glyph inside a 24-pt row tile, the sidebar's 14 on 20 scaled [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavGlyphSize: 15
     // the navigation row's label 48 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § General]
@@ -1770,8 +1776,8 @@ QtObject {
     readonly property int settingsStorageBarTop: 40
     // the bar: 21 tall [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
     readonly property int settingsStorageBarHeight: 21
-    // the bar's corners: radius 3 [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
-    readonly property int settingsStorageBarRadius: 3
+    // the small role (docs/design-system.md section 6.1): the storage bar's segments [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsStorageBarRadius: radiusSmall
     // the bar: 1 between two segments, in the separator colour [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
     readonly property int settingsStorageSegmentGap: 1
     // the bar: a category of a few bytes still shows 1 wide (macOS: the 1-wide orange Applications) [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
@@ -2006,8 +2012,8 @@ QtObject {
     readonly property int settingsDisplayChoiceSize: 47
     // a choice's picture 21.5 below the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property real settingsDisplayChoiceTop: 21.5
-    // estimate: a choice's window picture's corners (the capture's are about 5) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceRadius: 5
+    // the picture role (docs/design-system.md section 6.1): a resolution choice's 47 px window picture is under 64 px [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsDisplayChoiceRadius: radiusControl
     // the choice in use ringed in the accent, 2.5 wide, 1 outside the picture [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property real settingsDisplayChoiceRing: 2.5
     // a choice's label (13 pt): baseline 86.5 below the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
@@ -2050,8 +2056,8 @@ QtObject {
     readonly property int settingsAppearanceThumbWidth: 67
     // macOS 27: an appearance thumbnail's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property int settingsAppearanceThumbHeight: 44
-    // macOS 27: an appearance thumbnail's corner radius [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
-    readonly property int settingsAppearanceThumbRadius: 4
+    // the picture role (docs/design-system.md section 6.1): an appearance thumbnail (67 x 44) is under 64 px tall [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsAppearanceThumbRadius: radiusControl
     // macOS 27: the thumbnails' top below the row's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsAppearanceThumbTop: 13.5
     // macOS 27: from one thumbnail's left edge to the next one's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
@@ -2072,7 +2078,7 @@ QtObject {
     readonly property real settingsAppearanceThumbMenuWidth: 0.57
     // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's height, a fraction of the picture's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsAppearanceThumbMenuHeight: 0.3
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's corners, a fraction of the picture's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // the drawing role (docs/design-system.md section 6.1): the tiny menu drawn in an appearance thumbnail, a share of its height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real settingsAppearanceThumbMenuRadius: 0.06
     // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu bar and the menu: the appearance's material tint at this opacity [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsAppearanceThumbMenuOpacity: 0.72
@@ -2084,7 +2090,7 @@ QtObject {
     readonly property real settingsAppearanceThumbWindowX: 0.26
     // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the window's top, a fraction of the picture's height (it runs off the bottom edge) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsAppearanceThumbWindowY: 0.56
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the window's corners, a fraction of the picture's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // the drawing role (docs/design-system.md section 6.1): the tiny window drawn in an appearance thumbnail, a share of its height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real settingsAppearanceThumbWindowRadius: 0.12
     // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the window buttons' centres, a fraction of the picture's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsAppearanceThumbLightY: 0.8
@@ -2118,8 +2124,8 @@ QtObject {
     readonly property int settingsGlassPreviewHeight: 180
     // macOS 27: the glass preview's top below the row's separator [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property int settingsGlassPreviewTop: 10
-    // macOS 27: the glass preview's corner radius [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
-    readonly property int settingsGlassPreviewRadius: 16
+    // the picture role (docs/design-system.md section 6.1): the Transparency preview of the artwork [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsGlassPreviewRadius: radiusArtwork
     // macOS 27: the glass controls on the preview (a pill, a round button, a search capsule) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property int settingsGlassControlHeight: 35
     // macOS 27: the glass controls' distance from the preview's top and sides [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
@@ -2208,8 +2214,8 @@ QtObject {
     readonly property int settingsGestureCardInset: 4
     // the device card and the gesture's picture 10 apart [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardGap: 10
-    // the gesture's picture: corner 3 (circle-equivalent 2.3-3.6) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property int settingsGesturePreviewRadius: 3
+    // the picture role (docs/design-system.md section 6.1): a gesture's small picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsGesturePreviewRadius: radiusControl
     // the tabs' top 158 below the pane's top (window 210) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureTabsY: 158
     // the first group's top 200 below the pane's top (window 252), 18 under the tabs [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
@@ -2240,7 +2246,7 @@ QtObject {
     readonly property real settingsTrackpadHeight: 73.5
     // the trackpad drawing's top 35.5 below the card's top [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property real settingsTrackpadTop: 35.5
-    // the trackpad drawing's corner, about 9 [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
+    // the drawing role (docs/design-system.md section 6.1): the trackpad's illustration [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsTrackpadRadius: 9
     // the mouse drawing 46 wide, a capsule [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsMouseWidth: 46
@@ -2300,8 +2306,8 @@ QtObject {
     readonly property string settingsQrDark: "#000000"
     // a QR code's light modules and quiet zone are white whatever the appearance (ADR-0045 OC-10)
     readonly property string settingsQrLight: "#ffffff"
-    // estimate: the white card of Share Network's QR code, the corner of the wallpaper preview's picture (ADR-0045 OC-10)
-    readonly property int settingsQrRadius: 6
+    // the picture role (docs/design-system.md section 6.1): the QR code's small white card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsQrRadius: radiusControl
     // estimate: how long omarchy-network-qr may take (three nmcli reads and qrencode) before the sheet says it timed out (ADR-0045 OC-10)
     readonly property int settingsQrQueryMs: 15000
     // estimate: the fingerprint enrolment sheet's ring around the fingerprint glyph, as large as the sheet's picture of macOS 27's enrolment (ADR-0045 OC-0.7)
@@ -2320,8 +2326,8 @@ QtObject {
     readonly property int widgetCell: 164
     // estimate: widgets v1, px between widgets [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetGap: 16
-    // F1 gap 16: widget radius ~26 +-2 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
-    readonly property int widgetRadius: 26
+    // the floating role (docs/design-system.md section 6.1): widgets share the Feed's column with the banners, and float on the desktop [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int widgetRadius: radiusBanner
     // F1 gap 16: 16 +-1 from the left, top aligned with the notification column [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetDesktopMargin: 16
     // estimate: widgets v1, saturation shift while a window has focus [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
@@ -2415,8 +2421,8 @@ QtObject {
     readonly property int desktopIconLabelSize: 12
     // task spec: labels wrap to at most 2 lines [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
     readonly property int desktopIconLabelMaxLines: 2
-    // estimate: desktop icons v1, label highlight and icon selection radius [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
-    readonly property int desktopIconSelectionRadius: 6
+    // the control role (docs/design-system.md section 6.1): a desktop icon's selection plate and label highlight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int desktopIconSelectionRadius: radiusControl
     // estimate: desktop icons v1, icon selection tint alpha [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
     readonly property real desktopIconSelectionOpacity: 0.35
     // A2: alpha of the label drop shadow (three stacked passes); white label text over the shadow core is tested over white and black wallpapers, and measured on the nested screenshots (4.8:1 on white) [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
@@ -2460,8 +2466,8 @@ QtObject {
     readonly property int filesSidebarHeaderHeight: 34
     // macOS 27 Finder: the selected row 10 pt from both sidebar edges (release capture at 2 px/pt) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
     readonly property int filesSidebarInset: 10
-    // macOS 27 Finder: sidebar selection radius 7-8 (release capture at 2 px/pt) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
-    readonly property int filesSidebarItemRadius: 8
+    // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int filesSidebarItemRadius: radiusHighlight
     // macOS 27 Finder: the selected sidebar row is a neutral fill, 213 on the 235 sidebar (black at about 0.09), not the accent; the same alpha of white in the dark appearance (no dark capture) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
     readonly property real filesSidebarSelectionOpacity: 0.09
     // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
@@ -2598,8 +2604,8 @@ QtObject {
     readonly property int filesPreviewThumb: 42
     // macOS 27 Finder gallery: the small preview centred in a 48 box at the content edge (the picture 13 from the pane edge) [ref: docs/specs/files.md § Preview pane]
     readonly property int filesPreviewThumbBox: 48
-    // macOS 27 Finder gallery: the small preview's corners, about 3 [ref: docs/specs/files.md § Preview pane]
-    readonly property int filesPreviewThumbRadius: 3
+    // the picture role (docs/design-system.md section 6.1): the gallery's 42 px preview is under 64 px [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int filesPreviewThumbRadius: radiusControl
     // macOS 27 Finder gallery: a soft shadow about 2 around the small preview [ref: docs/specs/files.md § Preview pane]
     readonly property int filesPreviewThumbShadowBlur: 2
     // macOS 27 Finder gallery: the shadow 0.5 lower than the picture [ref: docs/specs/files.md § Preview pane]
@@ -2728,9 +2734,9 @@ QtObject {
     readonly property real filesViewSeparatorOpacity: 0.22
     // macOS 27 Finder: the view glyphs' outlines 1.5 thick [ref: docs/specs/files.md § Views and selection]
     readonly property real filesViewGlyphStroke: 1.5
-    // macOS 27 Finder: the icon glyph's squares rounded 2 [ref: docs/specs/files.md § Views and selection]
+    // the drawing role (docs/design-system.md section 6.1): the squares of the view switcher's icon glyph [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesViewGlyphRadius: 2
-    // macOS 27 Finder: the column and gallery glyphs' frames rounded 2.5 [ref: docs/specs/files.md § Views and selection]
+    // the drawing role (docs/design-system.md section 6.1): the frames of the view switcher's column and gallery glyphs [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real filesViewGlyphFrameRadius: 2.5
     // macOS 27 Finder: the icon glyph four 7 squares, the glyph 15 x 15 [ref: docs/specs/files.md § Views and selection]
     readonly property int filesViewIconsSquare: 7
@@ -2780,8 +2786,8 @@ QtObject {
     readonly property int filesScopePillHeight: 20
     // macOS 27 Finder-Search: the pill's text 26 to 29 px inside its edges at 2x [ref: docs/specs/files.md § Search]
     readonly property int filesScopePillPadding: 13
-    // macOS 27 Finder-Search: the pill's and buttons' corners round over 6 to 7 px at 2x [ref: docs/specs/files.md § Search]
-    readonly property real filesScopePillRadius: 3.5
+    // the control role (docs/design-system.md section 6.1): the search scope's buttons are controls [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int filesScopePillRadius: radiusControl
     // macOS 27 Finder-Search: "Search:" to the first pill and pill to pill, 16 px at 2x (+-1) [ref: docs/specs/files.md § Search]
     readonly property int filesScopePillGap: 8
     // macOS 27 Finder-Search: the chosen pill 223 on the white window (the text colour at 12.5%) [ref: docs/specs/files.md § Search]
@@ -2806,8 +2812,8 @@ QtObject {
     readonly property int filesGoPanelWidth: 460
     // macOS 27 Finder-Go-To-Folder: the panel, 366 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
     readonly property int filesGoPanelHeight: 183
-    // macOS 27 Finder-Go-To-Folder: the corner rounds over about 33 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
-    readonly property int filesGoPanelRadius: 17
+    // the window and sheet's role (docs/design-system.md section 6.1): Go to Folder drops as a sheet [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int filesGoPanelRadius: radiusSheet
     // macOS 27 Finder-Go-To-Folder: the field row to its hairline, 69 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
     readonly property int filesGoFieldHeight: 35
     // macOS 27 Finder-Go-To-Folder: the typed text and the clear button 33 px inside the panel at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
@@ -2905,8 +2911,8 @@ QtObject {
     readonly property int previewPlatePad: 6
     // gs-092-232: the page number sits in a 19-pt strip under the page, inside the plate (20 px at 1.0585 px/pt from the page's bottom to the plate's) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md; docs/audits/refinement-2026-11-02.md § 15-preview-window]
     readonly property int previewPlateCaption: 19
-    // gs-092-232: the plate's corner, a circle fit of about 10 px, 9 pt [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md; docs/audits/refinement-2026-11-02.md § 15-preview-window]
-    readonly property int previewPlateRadius: 9
+    // the row role (docs/design-system.md section 6.1): the selected page's plate in the sidebar [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int previewPlateRadius: radiusHighlight
     // estimate: Preview app (docs/specs/preview.md); a PDF's file-name row, which grows with Text size so the selection ring keeps clear of its descenders (ADR-0039 step 4) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
     readonly property int previewSidebarItemHeight: Math.round(28 * Appearance.textScale)
     // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
@@ -2977,8 +2983,8 @@ QtObject {
     readonly property int previewSlideshowInterval: 3000
     // estimate (no capture): Select Text in Images, the text highlight colour over the words of a picture, translucent as macOS Live Text's selection so that the text stays readable under it [ref: docs/specs/preview.md]
     readonly property real previewTextSelectionOpacity: 0.4
-    // estimate (no capture): Select Text in Images, the corner of a selected line's highlight, macOS Live Text's softly rounded boxes [ref: docs/specs/preview.md]
-    readonly property int previewTextSelectionRadius: 4
+    // the small role (docs/design-system.md section 6.1): a selected line of text in a picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int previewTextSelectionRadius: radiusSmall
     // estimate (no capture): Select Text in Images, the highlight reaches this far past the ink boxes tesseract gives, so that it covers the letters as macOS Live Text's does [ref: docs/specs/preview.md]
     readonly property int previewTextSelectionOutset: 2
     // estimate (no capture): Select Text in Images, the widest host name a QR code chip shows before eliding it in the middle [ref: docs/specs/preview.md]
@@ -3089,8 +3095,8 @@ QtObject {
     readonly property int launcherChipPadding: 12
     // chip labels about 15 pt (cap 11) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
     readonly property int launcherChipTextSize: Math.round(15 * Appearance.textScale)
-    // estimate: hover and focus ring corner radius relative to the icon [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
-    readonly property real launcherHighlightRadiusScale: 0.22
+    // the tile role (docs/design-system.md section 6.1): the hover and focus plate round an app icon keeps the icon tile's proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real launcherHighlightRadiusScale: radiusTileRatio
     // estimate: overlay scroll indicator [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property int launcherScrollbarWidth: 4
     // estimate: overlay scroll indicator, fill colour at this opacity [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
@@ -3118,8 +3124,8 @@ QtObject {
     readonly property int iconModeMinSize: 24
     // ADR-0014 Dark/Clear/Tinted: the system plate every icon sits on is inset by this fraction of the icon box on each side (macOS 26 plates leave a small margin)
     readonly property real iconModeSysPlateInset: 0.04
-    // ADR-0014 Dark/Clear/Tinted: corner radius of the system plate over its side (macOS squircle proportion, about 22.5 percent)
-    readonly property real iconModeSysPlateRadius: 0.225
+    // the tile role (docs/design-system.md section 6.1): the system plate under an icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real iconModeSysPlateRadius: radiusTileRatio
     // ADR-0014 Dark/Clear/Tinted: scale of the artwork of every icon sitting on the system plate (macOS 26 shrinks artwork into the plate)
     readonly property real iconModeSysGlyphScale: 0.72
     // the initial on the tile of an app without an icon (TintedIcon fallback): its size over the tile's edge, so the letter's cap height is about a third of the tile, the share of the system plate a glyph fills (iconMode.sysGlyphScale 0.72 of the box, less its padding) (R-4.9.1: no blank slot; UI audit 2026-12-09 priority 12) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -3262,8 +3268,8 @@ QtObject {
     readonly property int iconModePreviewTileWidth: 96
     // estimate: Settings icon mode picker, tile height [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
     readonly property int iconModePreviewTileHeight: 96
-    // estimate: Settings icon mode picker, tile corner radius [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
-    readonly property int iconModePreviewRadius: 10
+    // the picture role (docs/design-system.md section 6.1): the icon mode picker's sample pictures [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int iconModePreviewRadius: radiusArtwork
     // estimate: Settings icon mode picker, gap between tiles [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
     readonly property int iconModePreviewGap: 12
     // estimate: Settings icon mode picker, gap between a tile and its keyboard focus ring (the selection ring is the tile border, so the two stay distinct) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
@@ -3322,10 +3328,10 @@ QtObject {
     readonly property int switcherPitch: 134
     // F1 gap 19: selection square about 123 pt [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
     readonly property int switcherSelectionSize: 123
-    // corner of the selection square: macOS 27's App Switcher measures 32.4-34.1 at the 45-degree point, concentric with its panel (60 less its 27.5-pt inset: switcher.padding and the pitch's margin round the 123 square); was 26, an estimate (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
-    readonly property int switcherSelectionRadius: 33
-    // the panel's corner: macOS 27's App Switcher measures 59.7 at the 45-degree point (512 Pixels release capture Finder-App-Switcher), concentric with its selection; was 30, the F1 value of the macOS 26 captures (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
-    readonly property int switcherPanelRadius: 60
+    // the card role (docs/design-system.md section 6.1): the selection square round an app's icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int switcherSelectionRadius: radiusGroup
+    // the floating role (docs/design-system.md section 6.1): the Switcher is a panel over the desktop [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int switcherPanelRadius: radiusPanel
     // panel inner margin around the tile grid: macOS 27's App Switcher sets its first tile 21.5 in (its selection 29 from the panel's edge), so the selection square sits concentric in the 60 corner; was 14, an estimate (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
     readonly property int switcherPadding: 22
     // estimate: app name under the selected icon [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
@@ -3584,8 +3590,8 @@ QtObject {
     readonly property int windowCapsulePadding: 2
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int windowCapsuleGap: 1
-    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int windowCapsuleRadius: 13
+    // the full role (docs/design-system.md section 6.1): the window capsule (R-4.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int windowCapsuleRadius: (windowCapsuleHeight) * 0.5
     // the box of each symbol; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int windowCapsuleGlyphSize: 10
     // one stroke for the three symbols, a chrome weight of its own at this size (the symbol grid's 1.75/24 would be 0.7 px); R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -3677,8 +3683,8 @@ QtObject {
     readonly property int plateausRetryMax: 6
     // the hover and drop-target ring round a tier, as wide as the keyboard focus ring (control.focusOutline 3, docs/design-system.md section 11) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int plateausRingWidth: 3
-    // the corner of the ring round a tier: the group radius (radius.group 12, docs/design-system.md section 6, owner decision Q-11) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int plateausRingRadius: 12
+    // the card role (docs/design-system.md section 6.1): the ring round a tier [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int plateausRingRadius: radiusGroup
     // UI audit 2026-11-05 (LOW): the hover and drop-target ring sits outside the tier, this far clear of it, as the Overview's selection rings (overview.ringGap): one ring model for the Overview's windows and Desktops and for Plateaus [ref: docs/audits/ui-audit-2026-11-05.md]
     readonly property int plateausRingGap: 1
     // estimate: pointer travel (px) before a press on a tier becomes a drag
@@ -3756,8 +3762,8 @@ QtObject {
     readonly property int storeSidebarListTop: 106
     // UI audit 2026-11-05 U38: 40, the multiple of 4 next to the 38 measured, so that every row lands on a whole device pixel at 1.25 (38 drew 47.5 px; 40 draws 50); measured: rows 38 pt apart, the selected one a 38-pt pill (macOS 27 Discover, the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed)) [ref: docs/audits/ui-audit-2026-11-05.md; docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture]
     readonly property int storeSidebarRowHeight: 40
-    // the pill's corner (circle fit on its top-left corner) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeSidebarRowRadius: 9
+    // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeSidebarRowRadius: radiusHighlight
     // the pill #D7D7D6 on the sidebar's #EDEDEC: the text colour at 10 % (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property real storeSidebarSelectionOpacity: 0.1
     // estimate: the reference's glyph ink is 17 to 20 pt (Discover's 17.5); ours fills about 4/5 of its box (the sparkle's ink 17.4 at 22) [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3794,8 +3800,8 @@ QtObject {
     readonly property int storeHeroTop: 108
     // the hero card 340 pt tall (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeHeroHeight: 340
-    // the hero's corner (circle fit on its top-left corner) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeHeroRadius: 12
+    // the card role (docs/design-system.md section 6.1): the hero card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeHeroRadius: radiusGroup
     // 20 pt between hero cards: the next one peeks 20 pt in the right margin (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeHeroGap: 20
     // the hero's texts 27.5 pt in from its left edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
@@ -3836,8 +3842,8 @@ QtObject {
     readonly property int storeCardHeight: 230
     // cards 20 pt apart (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeCardGap: 20
-    // the card's corner (circle fit on its top-left corner) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeCardRadius: 14
+    // the card role (docs/design-system.md section 6.1): a story card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeCardRadius: radiusGroup
     // the card's texts 33 pt in from its left edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeCardTextInset: 33
     // the text column ends 15 pt before the artwork (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
@@ -3894,8 +3900,8 @@ QtObject {
     readonly property int storeLockupMinWidth: 280
     // estimate: a row item's hover outside its content [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeLockupHoverInset: 8
-    // estimate: a row item's hover corner [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeLockupHoverRadius: 10
+    // the card role (docs/design-system.md section 6.1): the hover plate of an app's lockup [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeLockupHoverRadius: radiusGroup
     // estimate: between columns of row items [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeGridColumnGap: 24
     // estimate: under a row block's title [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3944,8 +3950,8 @@ QtObject {
     readonly property int storeCategoryMinWidth: 240
     // estimate: between category tiles [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeCategoryGap: 16
-    // estimate: a category tile's corner [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryRadius: 12
+    // the card role (docs/design-system.md section 6.1): a category tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeCategoryRadius: radiusGroup
     // estimate: a category tile's glyph and name inset [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeCategoryInset: 16
     // estimate: a category tile's glyph [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3972,8 +3978,8 @@ QtObject {
     readonly property int storeScreenshotHeight: 300
     // estimate: between screenshots [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeScreenshotGap: 16
-    // estimate: a screenshot placeholder's corner [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeScreenshotRadius: 10
+    // the picture role (docs/design-system.md section 6.1): a screenshot [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeScreenshotRadius: radiusArtwork
     // estimate: a screenshot's width while it loads, for its height [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property real storeScreenshotPlaceholderRatio: 1.6
     // estimate: a column of Information: four at the reference width [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3992,8 +3998,8 @@ QtObject {
     readonly property int storePermissionCardMinWidth: 260
     // estimate: between permission cards, as between category tiles [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
     readonly property int storePermissionCardGap: 16
-    // estimate: a permission card's corner, as a category tile's [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
-    readonly property int storePermissionCardRadius: 12
+    // the card role (docs/design-system.md section 6.1): a permission card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storePermissionCardRadius: radiusGroup
     // estimate: a permission card's inset [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
     readonly property int storePermissionCardPadding: 16
     // estimate: a permission card's glyph above its title [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
@@ -4004,8 +4010,8 @@ QtObject {
     readonly property int storePermissionItemGap: 6
     // estimate: the offline notice's inset [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeNoticePadding: 10
-    // estimate: the offline notice's corner [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeNoticeRadius: 10
+    // the card role (docs/design-system.md section 6.1): the offline notice [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeNoticeRadius: radiusGroup
     // estimate: the notice's hairline rim, so that it stands out from cards and tiles [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeNoticeRimWidth: 1
     // estimate: the rim at twice a separator's opacity (Appearance.separatorOpacity) [ref: docs/audits/store-2026-10-27/parity.md]
@@ -4014,8 +4020,8 @@ QtObject {
     readonly property int storeNoticeIconSize: 16
     // estimate: the offline notice above the window's bottom [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeNoticeBottom: 16
-    // estimate: the generic icon's tile corner for its size (the app icon shape) [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property real storeIconRadiusRatio: 0.225
+    // the tile role (docs/design-system.md section 6.1): the generic app icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real storeIconRadiusRatio: radiusTileRatio
     // estimate: the generic icon's glyph for the tile's size, while an app's icon is missing or loading [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property real storeIconPlaceholderGlyphRatio: 0.45
     // estimate: the search field's longest query [ref: docs/audits/store-2026-10-27/parity.md]
@@ -4065,8 +4071,8 @@ QtObject {
     readonly property int captureToolbarBottomGap: 24
     // estimate: the timer's countdown, a round plate of the controls' glass (the OSD's class) centred on what is captured (the display, the window or the area), as macOS shows the seconds left [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureCountdownSize: 112
-    // estimate: the countdown plate is a circle of the system HUD glass, its corner half its size, as the OSD pill's is half its height [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureCountdownRadius: 56
+    // the full role (docs/design-system.md section 6.1): the countdown disc [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int captureCountdownRadius: (captureCountdownSize) * 0.5
     // estimate: the seconds left, large digits on the countdown plate [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureCountdownTextSize: 64
     // estimate: the smallest frame of the Selected Portion modes, each way (logical px): a drag or a handle never makes it thinner, so it stays a frame with handles [ref: docs/specs/system-dialogs.md § Capture toolbar]
@@ -4081,22 +4087,22 @@ QtObject {
     readonly property int captureReadoutPaddingX: 6
     // estimate: the readout's top and bottom padding [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutPaddingY: 3
-    // estimate: the readout plate's corner, a small capsule-like plate [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureReadoutRadius: 6
+    // the control role (docs/design-system.md section 6.1): the size readout's plate [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int captureReadoutRadius: radiusControl
     // estimate: the readout sits this far right of and below the pointer, as macOS shows the dimensions beside the crosshair [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutOffset: 14
     // estimate: Capture Selected Window lays the accent colour at this opacity over the window under the pointer, as macOS 27 tints the window it will capture [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightOpacity: 0.3
-    // the window highlight's corner follows the window's own: Hyprland rounding 17 at power 2.6, measured 16.7 (ADR-0024 section 1, Window corners) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureWindowHighlightRadius: 17
+    // the window and sheet's role (docs/design-system.md section 6.1): the highlight follows the window's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int captureWindowHighlightRadius: radiusSheet
     // the window highlight's corner is the window's own superellipse: Hyprland draws a corner of rounding x power / 2 points at decoration.rounding_power 2.6 (config/hypr/grassfield/looknfeel.lua), so a circular radius leaves notches at the title bar [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightPower: 2.6
     // estimate: the floating thumbnail's width (the picture itself, no plate), about the width of macOS 27's screenshot thumbnail [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailWidth: 216
     // estimate: the tallest the card gets (a 3:2 picture at the full card width), so a tall capture does not fill the corner; the picture is fitted inside the card width and this height [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailPictureHeight: 144
-    // estimate: the corner of the floating thumbnail, the picture's own rounded clip (macOS 27's thumbnail is the picture itself, no plate) [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
-    readonly property int captureThumbnailRadius: 16
+    // the floating role (docs/design-system.md section 6.1): the floating thumbnail at the screen's corner, where a banner floats [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int captureThumbnailRadius: radiusBanner
     // estimate: the room between the card's edge and its hover buttons, and around the text of a Capture Text card [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailInset: 6
     // estimate: the most lines of the recognised text a Capture Text card shows, the card is as tall as they are (a compact card, as macOS's)
@@ -4170,7 +4176,7 @@ QtObject {
     readonly property real tilingGlyphInset: 1.5
     // estimate until measured: the space between two zones of an arrangement glyph (pt, at the popover size) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property int tilingGlyphGap: 1
-    // estimate until measured: the miniature screen's corner radius (pt, at the popover size) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the drawing role (docs/design-system.md section 6.1): the miniature screen of the layout menu [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int tilingGlyphRadius: 4
     // the zones of an arrangement glyph other than the window's own (the window's own area dark, the others light: parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property real tilingGlyphOtherOpacity: 0.35
@@ -4186,8 +4192,8 @@ QtObject {
     readonly property int tilingSuggestTileWidth: 240
     // own value: a suggestion thumbnail's box, width over height (16:10; the window is fitted inside it with its own aspect, TL28) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property real tilingSuggestThumbAspect: 1.6
-    // a tiling suggestion's window thumbnail rounded as the Overview's (overview.thumbRadius 10); it was square (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
-    readonly property int tilingSuggestThumbRadius: 10
+    // the picture role (docs/design-system.md section 6.1): a suggestion's window thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int tilingSuggestThumbRadius: radiusArtwork
     // estimate until measured in nested against the owner's captures: the middle of the stretch two windows of a tile group share along an edge where a drag resizes every window along it (pt; outside it the edge resizes one window, TL30; parity rows M43 and W18) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property int tilingHandleLength: 120
     // own value: the shared-edge handle is at least this wide across the edge (pt; the margin between tiled windows is 8; without margins the band takes half from each window, as Hyprland's border grab does, TL30) [ref: docs/specs/tiling.md § Functional requirements]

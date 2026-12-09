@@ -21,7 +21,7 @@ TestCase {
         compare(Tokens.searchTitleSize, 17);
         compare(Tokens.searchSubtitleSize, 15);
         compare(Tokens.searchRowTextInset, 80);
-        compare(Tokens.searchRowRadius, 18);
+        compare(Tokens.searchRowRadius, Tokens.radiusSearch - Tokens.searchRowInset, "nested in the panel");
         compare(Tokens.searchRowInset, 12);
         compare(Tokens.searchRowHeight, 63);
         // Two lines of the row type fit the row.

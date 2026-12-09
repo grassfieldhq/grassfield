@@ -63,7 +63,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.tileSize
         height: width
-        radius: Math.round(root.tileSize * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+        radius: Math.round(root.tileSize * Tokens.radiusTileRatio)
         // The brand green stays flat; the other tiles are the vivid gradient.
         color: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
         gradient: root.tileColor === "grassfield" ? null : tileGradient

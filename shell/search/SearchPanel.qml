@@ -984,7 +984,7 @@ Variants {
                                 width: Tokens.searchClipPageWidth
                                 height: Tokens.searchRowIconSize
                                 visible: row.entry !== null && row.entry.kind === "text"
-                                radius: Tokens.radiusControl / 2
+                                radius: Tokens.radiusSmall
                                 color: Appearance.colors.windowBackground
                                 border.width: Tokens.searchClipPageBorder
                                 border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialFillOpacity)

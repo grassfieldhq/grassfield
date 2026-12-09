@@ -32,7 +32,7 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
      Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles. A toggle with nothing behind it (no Wi-Fi device or
      NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
-  2. The levels: one tile (corner `quicksettings.radiusSlider` 20) with a row each (`quicksettings.levelRowHeight` 32, at least
+  2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
      `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,
      whose glyph is its mute button and whose chevron opens the sound devices. Each row: its glyph (`quicksettings.levelGlyph`
      18), the knobless slider shared with the sound menu (`Slider.knobless`, `control.sliderTrackCompact`), named by its

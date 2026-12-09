@@ -18,7 +18,7 @@ Rectangle {
     signal canceled
 
     implicitHeight: input.implicitHeight + 2 * Tokens.spacingXs / 2
-    radius: Tokens.radiusControl / 2
+    radius: Tokens.radiusSmall
     color: Appearance.windowFill
     border.width: Tokens.controlFocusOutline
     border.color: Appearance.focusRingColor

@@ -114,8 +114,9 @@ TestCase {
     function test_theGridIsTheDesignSystems() {
         compare(Tokens.quicksettingsCell, 63);
         compare(Tokens.quicksettingsGap, 13);
-        compare(Tokens.quicksettingsRadiusTile, 30);
-        compare(Tokens.quicksettingsRadiusSlider, 20);
+        // Tiles and the levels are cards in the panel (docs/design-system.md section 6.1), not pills.
+        compare(Tokens.quicksettingsRadiusTile, Tokens.radiusGroup);
+        compare(Tokens.quicksettingsRadiusSlider, Tokens.radiusGroup);
         compare(Tokens.panelControlCenterWidth, 4 * Tokens.quicksettingsCell + 3 * Tokens.quicksettingsGap);
         // The panel's padding is one gap: a tile is as far from the panel's edge as from the next tile.
         compare(Tokens.quicksettingsPanelPadding, Tokens.quicksettingsGap);

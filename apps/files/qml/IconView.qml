@@ -683,7 +683,7 @@ FocusScope {
             y: label.y - Tokens.spacingXs / 2
             width: Math.min(label.paintedWidth + 2 * Tokens.spacingXs, cell.width - Tokens.spacingXs)
             height: label.paintedHeight + Tokens.spacingXs
-            radius: Tokens.radiusControl / 2
+            radius: Tokens.radiusSmall
             color: cell.focused ? Appearance.colors.selection : Appearance.unemphasizedSelection
         }
 

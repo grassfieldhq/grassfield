@@ -369,7 +369,7 @@ FocusScope {
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: Tokens.menuPadding
-                                radius: Tokens.radiusMenu - Tokens.menuPadding
+                                radius: Tokens.radiusHighlight
                                 color: Appearance.colors.accent
                                 visible: glyphButton.highlighted && glyphButton.enabledHere
                             }
@@ -487,7 +487,7 @@ FocusScope {
                 // (docs/specs/tiling.md; docs/design-system.md section 12.6).
                 Rectangle {
                     anchors.fill: parent
-                    radius: Tokens.radiusMenu - Tokens.menuPadding
+                    radius: Tokens.radiusHighlight
                     color: Appearance.colors.accent
                     visible: row.highlighted && row.enabledHere
                 }

@@ -60,7 +60,7 @@ Item {
         y: Tokens.menubarHoverInsetTop
         width: contentBox.width + 2 * Tokens.menubarHighlightPad
         height: root.height - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
-        radius: Tokens.radiusMenu - Tokens.menuPadding
+        radius: Tokens.radiusHighlight
         color: Appearance.withAlpha(root.tint, root.active ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : Tokens.materialHoverOpacity)
         opacity: tap.pressed || root.active ? 1 : 0
 

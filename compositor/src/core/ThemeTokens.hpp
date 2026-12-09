@@ -99,7 +99,7 @@ namespace gf::theme::tokens {
     inline constexpr int kWindowCapsulePadding = 2;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr int kWindowCapsuleGap = 1;
-    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // the full role (docs/design-system.md section 6.1): the window capsule (R-4.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kWindowCapsuleRadius = 13;
     // the box of each symbol; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kWindowCapsuleGlyphSize = 10;
@@ -187,7 +187,7 @@ namespace gf::theme::tokens {
     inline constexpr double kTilingGlyphInset = 1.5;
     // estimate until measured: the space between two zones of an arrangement glyph (pt, at the popover size) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphGap = 1;
-    // estimate until measured: the miniature screen's corner radius (pt, at the popover size) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the drawing role (docs/design-system.md section 6.1): the miniature screen of the layout menu [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kTilingGlyphRadius = 4;
     // the zones of an arrangement glyph other than the window's own (the window's own area dark, the others light: parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr double kTilingGlyphOtherOpacity = 0.35;
@@ -203,7 +203,7 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingSuggestTileWidth = 240;
     // own value: a suggestion thumbnail's box, width over height (16:10; the window is fitted inside it with its own aspect, TL28) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr double kTilingSuggestThumbAspect = 1.6;
-    // a tiling suggestion's window thumbnail rounded as the Overview's (overview.thumbRadius 10); it was square (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
+    // the picture role (docs/design-system.md section 6.1): a suggestion's window thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kTilingSuggestThumbRadius = 10;
     // estimate until measured in nested against the owner's captures: the middle of the stretch two windows of a tile group share along an edge where a drag resizes every window along it (pt; outside it the edge resizes one window, TL30; parity rows M43 and W18) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingHandleLength = 120;

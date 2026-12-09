@@ -56,7 +56,7 @@ Item {
     // the accent with the accent's text (docs/design-system.md section 12.6).
     Rectangle {
         anchors.fill: parent
-        radius: Tokens.radiusMenu - Tokens.menuPadding
+        radius: Tokens.radiusHighlight
         color: Appearance.colors.accent
         visible: root.highlighted && root.enabled
     }

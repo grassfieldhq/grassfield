@@ -31,7 +31,7 @@ Rectangle {
         y: Tokens.settingsBannerTileTop
         width: Tokens.settingsBannerTileSize
         height: width
-        radius: Math.round(width * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+        radius: Math.round(width * Tokens.radiusTileRatio)
         gradient: TileGradient {
             name: root.tileColor
         }

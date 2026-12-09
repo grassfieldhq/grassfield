@@ -310,7 +310,7 @@ TestCase {
         compare(plate, 164);
         compare(Tokens.previewThumbnailWidth, plate - 2 * Tokens.previewPlatePad, "the page fills the plate less its padding");
         compare(Tokens.previewPlateCaption, 19);
-        compare(Tokens.previewPlateRadius, 9);
+        compare(Tokens.previewPlateRadius, Tokens.radiusHighlight, "the row role: a selected page");
     }
 
     // The toolbar's items never overlap at the minimum width, with the sidebar open or not, for both tool sets (a folder of images

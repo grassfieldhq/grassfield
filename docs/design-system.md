@@ -215,6 +215,27 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 
 Their `source` cites Q-11, never a measurement. D1a does not check radii.
 
+### 6.1 Roles: every other corner comes from the scale
+
+The scale above is fixed (R-4.5.1). Every other corner takes one of these roles, and its token refers to the scale
+(`"ref"` in `tokens.json`, R-5.1.3), so no component invents a radius (the UI audit of 2026-12-09 counted 44 off-scale
+values: 2, 3, 4, 5, 8, 9, 14, 16, 20, 30, 33, 60…):
+
+| Role | Corner | Primitive | Where |
+|---|---|---|---|
+| Row | 7 | `radius.highlight` | a selected or hovered row: menus, sidebars (Settings, Files, the Store, Preview's pages), Emoji cells, the menu bar's open plate |
+| Nested | outer radius less the inset | `ref` + `minus` | a plate that hugs its container's edge: Search's selected row (26 − 12 = 14), the menu highlight (12 − 5 = 7), a focus ring outside a shape (radius + outline) |
+| Card | 12 | `radius.group` | a box inside a window or a panel: Settings groups, Quick Settings tiles and levels, Store cards, hero, categories, notices and hover plates, the Switcher's selection, Plateaus' ring |
+| Picture | 10, or 6 under 64 px | `radius.artwork`, `radius.control` | thumbnails, previews, wallpapers, screenshots, cover art; a small picture (appearance thumbnails, a notification's thumbnail, Files' small previews) takes the control corner |
+| Floating | 18 | `radius.panel`, `radius.banner` | a surface that floats over the desktop: panels, popovers, banners, widgets (they share the Feed's column with the banners), the capture's floating thumbnail, the Switcher |
+| Tile | 0.225 of its edge | `radius.tileRatio` | an icon tile: app icons and their plate, Settings' sidebar, row and header tiles, a notification's icon, the Store's generic icon |
+| Full | half the height | `ref` + `times` 0.5 | capsules, pills, discs, bars: the window capsule, the countdown disc, sliders |
+| Small | 3 | `radius.small` (control ÷ 2) | a check box, a selected line of text in a picture, a storage bar's segments |
+| Drawing | its own | none | the shapes inside a glyph or an illustration: view glyphs, the tiling miniature, mini windows, the trackpad and display drawings, appearance thumbnails' tiny menus |
+
+A role is chosen by what the shape is, never by matching another system. A token with a `ref` keeps its `value` (the
+generator checks they agree) and its `source` names the role.
+
 ---
 
 ## 7. Elevation and shadow
@@ -392,7 +413,7 @@ from the right edge; groups by app; Silence and Calm toggles at its top. Calm ha
 head (a Mist plate with "The Feed" in Fraunces and Clear All); a collapsed group shows its newest card and "N more".
 
 ### 12.12 Quick Settings
-Cells of 63, gap 13, Mist panel class; tile radius 30, slider radius 20; details open in place. One panel (radius 18)
+Cells of 63, gap 13, Mist panel class; tiles and the levels are cards (radius 12, section 6.1); details open in place. One panel (radius 18)
 with the tiles on it as its near plane; the toggle disk is concentric with the tile's rounded end; an on tile takes the
 accent tint and outline, its state also in words. It comes in from the right edge on `motion.panel` (650 ms).
 
@@ -756,6 +777,14 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   and end on one vertical; the Now Playing strip shows only while something plays or a track is paused; the tiles' names and
   the disks answer the pointer with the shared hover in `motion.fast`; the Appearance tile is a button (role Button), not a
   switch; `quicksettings.edgeMargin` 14 → 16 and `quicksettings.topGap` 13 → 16, the Feed's inset (`tst_quicksettings`).
+- Corners by role (section 6.1; lot B, R-5.1.3): `tokens.json` gains references (`"ref"`, `"minus"`, `"times"`, checked by
+  `gen-tokens.py`, bound in `Tokens.qml`) and the primitives `radius.highlight` 7, `radius.small` 3 and `radius.tileRatio`
+  0.225; every radius token takes a role. Changed values: Quick Settings tiles 30 and levels 20 → 12; the Switcher's panel 60
+  and selection 33 → 18 and 12; widgets 26 → 18; the capture thumbnail 16 → 18; Search's row 18 → 14 (nested); sidebar rows
+  8 or 9 → 7 (Settings, Files, the Store, Preview's pages 9); Emoji cells 8 → 7; Store cards 14, notices and hover plates 10
+  → 12; pictures 3, 4, 5, 8 or 16 → 6 or 10; sheet buttons 7 → 6; check boxes 4 → 3; Settings' tiles take 0.225 of their
+  edge (they took 0.25). `tst_radiusroles` asserts the roles. Not changed: `radius.dialog` 14 (the prompter and the secret
+  sheets, R12: their corner moves only with the security review) and the drawings' own corners.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -836,7 +865,7 @@ Hyprland session are still to be made for every one.
 | Files | One close symbol (2026-12-09) | 5.11, 8.2; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings in Fraunces (2026-12-09) | 5.12 (owner decisions 4, 5) |
 | Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
-| Grassfield.Ui and tokens | Gaps | T3, T4, 5.14 (lot B) |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | Gaps | T5 (lot D) |
 | Third-party apps | Gaps (audited 2026-12-09) | 9 (lot G; owner decision 7) |

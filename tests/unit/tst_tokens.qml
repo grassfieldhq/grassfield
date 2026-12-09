@@ -130,7 +130,7 @@ TestCase {
         compare(Tokens.panelAlertWidth, 260);
         compare(Tokens.searchWidth, 520);
         compare(Tokens.searchRowHeight, 63);
-        compare(Tokens.widgetRadius, 26);
+        compare(Tokens.widgetRadius, Tokens.radiusBanner, "widgets float in the Feed's column, with the banners");
         compare(Tokens.widgetDesktopMargin, 16);
         compare(Tokens.overviewTileWidth, 138);
         compare(Tokens.filesIconCellWidth, 112);

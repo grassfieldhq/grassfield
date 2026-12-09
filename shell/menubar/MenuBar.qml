@@ -1753,7 +1753,7 @@ Scope {
                 y: Tokens.menubarHoverInsetTop
                 width: win.statusIconWidth
                 height: Tokens.menubarHeight - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
-                radius: Tokens.radiusMenu - Tokens.menuPadding
+                radius: Tokens.radiusHighlight
                 opacity: win.pinnedShareOpacity
                 visible: win.pinnedShareOpacity > 0
                 mistClass: "bar"

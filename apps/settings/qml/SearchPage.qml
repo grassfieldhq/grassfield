@@ -65,7 +65,7 @@ SettingsPage {
             y: result.middle - height / 2
             width: Tokens.settingsResultIconSize
             height: width
-            radius: Math.round(width * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+            radius: Math.round(width * Tokens.radiusTileRatio)
             gradient: TileGradient {
                 name: result.tileColor
             }

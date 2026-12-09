@@ -96,7 +96,7 @@ T.SpinBox {
         Rectangle {
             anchors.fill: parent
             anchors.margins: Tokens.controlStepperInset
-            radius: Tokens.radiusControl / 2
+            radius: Tokens.radiusSmall
             color: Appearance.withAlpha(Appearance.colors.hover, root.up.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
             visible: root.up.hovered || root.up.pressed
         }
@@ -120,7 +120,7 @@ T.SpinBox {
         Rectangle {
             anchors.fill: parent
             anchors.margins: Tokens.controlStepperInset
-            radius: Tokens.radiusControl / 2
+            radius: Tokens.radiusSmall
             color: Appearance.withAlpha(Appearance.colors.hover, root.down.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
             visible: root.down.hovered || root.down.pressed
         }

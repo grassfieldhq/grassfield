@@ -20,7 +20,7 @@ TestCase {
         const src = read("../../shell/menubar/BarButton.qml");
         verify(src.length > 0);
         verify(/objectName: "barHighlight"/.test(src));
-        verify(/radius: Tokens\.radiusMenu - Tokens\.menuPadding/.test(src), "the menus' highlight radius");
+        verify(/radius: Tokens\.radiusHighlight/.test(src), "the menus' highlight radius");
         verify(!/radius: height \/ 2/.test(src), "no capsule");
         verify(/x: contentBox\.x - Tokens\.menubarHighlightPad/.test(src) && /width: contentBox\.width \+ 2 \* Tokens\.menubarHighlightPad/.test(src),
             "one margin beyond the content");

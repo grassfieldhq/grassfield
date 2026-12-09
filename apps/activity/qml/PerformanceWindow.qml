@@ -103,7 +103,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Tokens.activityPerformanceSidebarGraphWidth
                 height: parent.height - 2 * Tokens.spacingSm
-                radius: Tokens.radiusControl / 2
+                radius: Tokens.radiusSmall
                 color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                 border.width: root.hairline
                 border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)

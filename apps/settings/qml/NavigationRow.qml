@@ -79,7 +79,7 @@ T.AbstractButton {
             width: root.tileSize
             height: width
             // The compact tile keeps the large one's proportions.
-            radius: Math.round(root.tileSize * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+            radius: Math.round(root.tileSize * Tokens.radiusTileRatio)
             gradient: TileGradient {
                 name: root.tileColor
             }
