@@ -285,4 +285,21 @@ TestCase {
         verify(code("shell/overlay/Overlay.qml").indexOf("ControlCenter") < 0);
         verify(code("shell/overlay/Overlay.qml").indexOf("case \"controlcenter\":") > 0, "the popup kind keeps its name");
     }
+
+    // The UI audit of 2026-12-09, 5.4: the levels' tracks on one vertical, the media strip only while something plays, the
+    // Appearance tile a button, the pointer answered on the tiles and the disks, one inset with the Feed.
+    function test_theFinish() {
+        const qs = code("shell/overlay/QuickSettings.qml");
+        compare((qs.match(/width: (displayRow|keyboardRow|soundRow)\.trackWidth/g) || []).length, 3, "every track takes the row's track width");
+        compare((qs.match(/LevelTrail \{\}/g) || []).length, 2, "the rows without a chevron keep its column");
+        verify(/NowPlaying \{[^}]*visible: root\.expanded === "" && StatusLogic\.nowPlayingShown\(true, Media\.available, Media\.playing, Media\.title\)/.test(qs));
+        verify(/iconName: "appearance"\s*switches: false/.test(qs), "Appearance is a button");
+        const row = code("shell/overlay/controlcenter/RadioRow.qml");
+        verify(row.indexOf("checkable: root.switches") > 0);
+        verify(row.indexOf("objectName: \"diskHover\"") > 0 && (row.match(/hoverEnabled: true/g) || []).length === 3, "the disk and the name answer the pointer");
+        const tile = code("shell/overlay/controlcenter/Tile.qml");
+        verify(tile.indexOf("objectName: \"tileHover\"") > 0 && tile.indexOf("duration: Appearance.duration(Tokens.motionFast)") > 0);
+        compare(Tokens.quicksettingsEdgeMargin, Tokens.notificationCenterInset);
+        compare(Tokens.quicksettingsTopGap, Tokens.notificationCenterInset);
+    }
 }

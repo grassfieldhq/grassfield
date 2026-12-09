@@ -752,6 +752,10 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   switches); the Wi-Fi as stroked arcs and the speaker redrawn to fill the grid, so `menubar.wifiIconScale` (1.3) and
   `menubar.volumeIconScale` (1.25) are retired; the open item's plate takes the menus' radius and `menubar.highlightPad` (8)
   replaces `menubar.highlightOutset` (`tst_visualaudit` updated, `tst_menubarforms`).
+- Quick Settings' finish (section 12.12; audit 5.4): the levels keep one leading and one trailing column so their tracks start
+  and end on one vertical; the Now Playing strip shows only while something plays or a track is paused; the tiles' names and
+  the disks answer the pointer with the shared hover in `motion.fast`; the Appearance tile is a button (role Button), not a
+  switch; `quicksettings.edgeMargin` 14 → 16 and `quicksettings.topGap` 13 → 16, the Feed's inset (`tst_quicksettings`).
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -822,7 +826,7 @@ Hyprland session are still to be made for every one.
 | Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
 | Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
-| Quick Settings | Appearance symbol (2026-12-09) | 5.4 |
+| Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
 | Search and Apps | Gaps | 5.7 |

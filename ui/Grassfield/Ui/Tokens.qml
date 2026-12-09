@@ -982,10 +982,10 @@ QtObject {
     readonly property int quicksettingsLevelRowHeight: 32
     // docs/design-system.md 12.12: the glyph that names a level in the levels tile (sun, keyboard, the sound's mute button), between the menu icon (14) and the disk glyph (20) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsLevelGlyph: 18
-    // F1 gap 6: 14 +-1 from the right edge of the screen [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
-    readonly property int quicksettingsEdgeMargin: 14
-    // F1 gap 6: about 13 below the menu bar [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
-    readonly property int quicksettingsTopGap: 13
+    // from the screen's right edge: one inset for every panel that hangs from the bar's right side, the Feed's and the banners' (notification.centerInset 16) (UI audit 2026-12-09, 5.4: 14 here, 16 there) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int quicksettingsEdgeMargin: 16
+    // below the menu bar: the same inset as from the edge and as the Feed and the banners (notification.centerInset 16) (UI audit 2026-12-09, 5.4: 13 here, 16 there) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int quicksettingsTopGap: 16
     // docs/design-system.md 12.12: the disk of a toggle tile, centred in its 63 cell (13.5 from the tile's edges); filled with the selection colour while the toggle is on (R-8.4: the state is a shape as well as a colour) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsIconDisk: 36
     // docs/design-system.md 12.12: the corner of a Quick Settings tile (the toggles, Now Playing; the Now Playing popover takes it too) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

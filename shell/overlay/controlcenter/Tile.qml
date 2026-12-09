@@ -20,6 +20,8 @@ Item {
     property bool on: false
     // False: the tile draws no plate (it stands alone on a Mist of its own: the Now Playing popover).
     property bool plateShown: true
+    // The pointer is over a part of the tile that acts (its name and state): the shared hover over the plate, in motion.fast.
+    property bool hovered: false
 
     readonly property real spanWidth: cols * Tokens.quicksettingsCell + (cols - 1) * Tokens.quicksettingsGap
     readonly property real spanHeight: rows * Tokens.quicksettingsCell + (rows - 1) * Tokens.quicksettingsGap
@@ -50,6 +52,22 @@ Item {
 
         Behavior on color {
             ColorAnimation {
+                duration: Appearance.duration(Tokens.motionFast)
+            }
+        }
+    }
+
+    Rectangle {
+        objectName: "tileHover"
+        visible: root.plateShown
+        anchors.fill: parent
+        radius: plate.radius
+        antialiasing: true
+        color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+        opacity: root.hovered ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
             }
         }
