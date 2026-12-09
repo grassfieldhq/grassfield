@@ -545,6 +545,13 @@
     </message>
 </context>
 <context>
+    <name>AccountPicture</name>
+    <message>
+        <source>Picture of %1</source>
+        <translation>Photo de %1</translation>
+    </message>
+</context>
+<context>
     <name>ActionSheets</name>
     <message>
         <source>This app can&apos;t send a signal to itself.</source>
@@ -8264,12 +8271,24 @@
         <translation>Compte&#xa0;: %1</translation>
     </message>
     <message>
-        <source>Password</source>
-        <translation>Mot de passe</translation>
+        <source>Log In</source>
+        <translation>Se connecter</translation>
     </message>
     <message>
-        <source>Enter Password</source>
-        <translation>Saisir le mot de passe</translation>
+        <source>Restart</source>
+        <translation>Redémarrer</translation>
+    </message>
+    <message>
+        <source>Restart the computer</source>
+        <translation>Redémarrer l’ordinateur</translation>
+    </message>
+    <message>
+        <source>Shut Down</source>
+        <translation>Éteindre</translation>
+    </message>
+    <message>
+        <source>Shut down the computer</source>
+        <translation>Éteindre l’ordinateur</translation>
     </message>
     <message>
         <source>Keyboard layout: %1. Press to switch.</source>
@@ -9517,6 +9536,17 @@
     </message>
 </context>
 <context>
+    <name>LockClock</name>
+    <message>
+        <source>dddd d MMMM</source>
+        <translation>dddd d MMMM</translation>
+    </message>
+    <message>
+        <source>Time: %1</source>
+        <translation>Heure&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
     <name>LockController</name>
     <message>
         <source>The computer is going to sleep. Try again after it wakes.</source>
@@ -9537,6 +9567,13 @@
     <message>
         <source>Authentication error</source>
         <translation>Erreur d’authentification</translation>
+    </message>
+</context>
+<context>
+    <name>LockMessage</name>
+    <message>
+        <source>Caps Lock is on</source>
+        <translation>Le verrouillage des majuscules est activé</translation>
     </message>
 </context>
 <context>
@@ -9678,25 +9715,6 @@
     </message>
 </context>
 <context>
-    <name>LockView</name>
-    <message>
-        <source>dddd d MMMM</source>
-        <translation>dddd d MMMM</translation>
-    </message>
-    <message>
-        <source>Time: %1</source>
-        <translation>Heure&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Picture of %1</source>
-        <translation>Photo de %1</translation>
-    </message>
-    <message>
-        <source>Caps Lock is on</source>
-        <translation>Le verrouillage des majuscules est activé</translation>
-    </message>
-</context>
-<context>
     <name>Login</name>
     <message>
         <source>Wrong password</source>
@@ -9717,6 +9735,10 @@
     <message>
         <source>The login service asked for something other than the password. This screen cannot answer that.</source>
         <translation>Le service de connexion a demandé autre chose que le mot de passe. Cet écran ne peut pas y répondre.</translation>
+    </message>
+    <message>
+        <source>No account was given to this screen. Nothing can be signed in.</source>
+        <translation>Aucun compte n’a été donné à cet écran. Aucune session ne peut être ouverte.</translation>
     </message>
     <message>
         <source>The login service reported an error: %1</source>

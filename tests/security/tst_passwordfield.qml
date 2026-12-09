@@ -1,8 +1,9 @@
 import QtQuick
 import QtTest
-import "../../shell/security"
+import Grassfield.Ui
 
-// PasswordField's copy rules (shell/security/PasswordField.qml; the opus review of step 9c, MINOR, from its reviewer's probe):
+// PasswordField's copy rules (ui/Grassfield/Ui/PasswordField.qml, in Grassfield.Ui since the login screen shares it, ADR-0071;
+// the opus review of step 9c, MINOR, from its reviewer's probe):
 // hidden, Qt's password echo copies nothing; shown (reveal) with copyable false (a secret sheet's Show password), nothing
 // can be selected, copied or cut, by keys or the mouse; shown with the default copyable true (the polkit sheet's visible
 // answers), the field keeps Qt's own behaviour.

@@ -61,7 +61,18 @@ TestCase {
     }
 
     function test_theMistIsTheLockClass() {
-        const v = source("shell/security/lock/LockView.qml");
+        // The Mist is Grassfield.Ui's LockMist since the login screen shares the lock face (ADR-0071): the lock draws exactly one,
+        // banded on its two text columns, faded with the content, and no Mist or grain of its own.
+        const view = source("shell/security/lock/LockView.qml");
+        compare((view.match(/\bLockMist \{/g) || []).length, 1);
+        const inst = block(view, "LockMist {");
+        verify(/id: scrim\n/.test(inst) && /anchors\.fill: parent\n/.test(inst) && /opacity: root\.contentOpacity\n/.test(inst), inst);
+        verify(/upperY: dateClock\.y \+ dateClock\.height\n/.test(inst) && /lowerY: account\.y\n/.test(inst), inst);
+        verify(!/\bMistGrain \{|gradient:|GradientStop/.test(view), "no Mist of the view's own");
+        const v = source("ui/Grassfield/Ui/LockMist.qml");
+        verify(/readonly property var colors: Appearance\.darkColors\n/.test(v), "the dark Mist whatever the appearance");
+        verify(/readonly property real upperEdge: root\.upperY \/ Math\.max\(1, height\)\n/.test(v));
+        verify(/readonly property real lowerEdge: root\.lowerY \/ Math\.max\(1, height\)\n/.test(v));
         const mist = block(v, "Rectangle {\n        id: scrim");
         verify(/readonly property real transparency: Appearance\.effectiveTransparency\n/.test(mist));
         verify(/readonly property real density: Appearance\.mistDensity\("lock", scrim\.transparency, true\)\n/.test(mist));
@@ -126,32 +137,48 @@ TestCase {
 
     function test_theMistIsDecorationOnly() {
         const v = source("shell/security/lock/LockView.qml");
-        const mist = block(v, "Rectangle {\n        id: scrim");
+        const mist = block(source("ui/Grassfield/Ui/LockMist.qml"), "Rectangle {\n        id: scrim");
         // Nothing of the field, its focus or its input in the Mist, and no handler there.
         verify(!/field|focus|submitted|edited|on[A-Z]\w*\s*:/.test(mist), mist);
+        verify(!/field|focus|submitted|edited|on[A-Z]\w*\s*:/.test(block(v, "LockMist {")));
         // The fade is unchanged: the Mist, the date and clock, the account column.
         compare((v.match(/opacity: root\.contentOpacity/g) || []).length, 3);
         // The field and the two alert lines keep no layer or effect.
         const field = block(v, "PasswordField {");
         verify(!/layer\.|MultiEffect/.test(field));
         verify(/radius: Tokens\.lockFieldRadius\n/.test(field), "radius 26 (docs/design-system.md 12.16)");
-        const passwordField = source("shell/security/PasswordField.qml");
+        const passwordField = source("ui/Grassfield/Ui/PasswordField.qml");
         verify(/Tokens\.lockSubmitFillOpacity \* 2 : Tokens\.lockSubmitFillOpacity\)/.test(passwordField));
         verify(passwordField.indexOf("materialHighlightOpacity") < 0, "the glass rim's opacity is gone from the field");
+        // The two lines under the field are LockMessage (Grassfield.Ui), which has no layer or effect, at lock.messageSize.
+        compare((v.match(/\bLockMessage \{/g) || []).length, 2);
+        for (const b of v.split(/\bLockMessage \{/).slice(1))
+            verify(!/layer\.|MultiEffect/.test(b.substring(0, b.indexOf("}"))));
+        const line = source("ui/Grassfield/Ui/LockMessage.qml");
+        verify(!/layer\.|MultiEffect|opacity/.test(line), "nothing can hide an error");
+        verify(/font\.pixelSize: Tokens\.lockMessageSize\n/.test(line) && /Accessible\.role: Accessible\.AlertMessage\n/.test(line));
     }
 
     function test_theClockIsTheHeadingFacesClockRole() {
+        // The date and the clock are Grassfield.Ui's LockClock since the login screen shares the lock face (ADR-0071): the lock
+        // gives it its wall clock (through the visual fixtures' FixedTime) and its palette's text colour.
         const v = source("shell/security/lock/LockView.qml");
-        const top = block(v, "Column {\n        id: dateClock");
+        compare((v.match(/\bLockClock \{/g) || []).length, 1);
+        const inst = block(v, "LockClock {");
+        verify(/id: dateClock\n/.test(inst) && /date: FixedTime\.date\(clock\.date\)\n/.test(inst) && /textColor: root\.colors\.text\n/.test(inst), inst);
+        verify(/y: Tokens\.lockTopMargin\n/.test(inst) && /layer\.effect: TextShadow \{\}/.test(inst), inst);
+        const top = source("ui/Grassfield/Ui/LockClock.qml");
         const clock = block(top, "ClockText {");
-        verify(/text: Qt\.formatTime\(FixedTime\.date\(clock\.date\), Machine\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\)\)\)\n/.test(clock));
-        verify(/color: root\.colors\.text\n/.test(clock));
-        verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string, in the same context: its French stays");
-        // The former Inter clock tokens are not the lock's any more (the login greeter still reads them: ADR-0042).
+        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\)\)\)\n/.test(clock));
+        verify(/color: root\.textColor\n/.test(clock));
+        verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string (its context is LockClock now)");
+        // The former Inter clock tokens are not the lock's any more (the SDDM greeter still reads them: ADR-0042).
         verify(v.indexOf("lockClockSize") < 0 && v.indexOf("lockClockWeight") < 0);
-        // The date stays Inter (fontFamilyFor), the clock the heading face.
+        verify(top.indexOf("lockClockSize") < 0 && top.indexOf("lockClockWeight") < 0);
+        // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.
         const date = block(top, "Text {");
         verify(/font\.family: Appearance\.fontFamilyFor\(Tokens\.lockDateSize\)/.test(date));
+        verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.ShortFormat\)\)\)\n/.test(date));
         const ct = source("ui/Grassfield/Ui/ClockText.qml");
         verify(/readonly property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
         verify(/font\.family: HeadingFont\.family\n/.test(ct) && /font\.weight: Tokens\.typographyClockWeight\n/.test(ct));
@@ -168,7 +195,8 @@ TestCase {
             const s = source("shell/security/lock/" + f);
             verify(!/switch.?user|change.?user|other.?user|SwitchToGreeter|switch-to-greeter|dm-tool|userModel|loginctl/i.test(s), f);
         }
-        verify(!/switch.?user|change.?user/i.test(source("shell/security/PasswordField.qml")));
+        for (const f of ["PasswordField.qml", "LockMist.qml", "LockClock.qml", "AccountPicture.qml", "LockMessage.qml", "ShakeCue.qml", "LockFace.js"])
+            verify(!/switch.?user|change.?user/i.test(source("ui/Grassfield/Ui/" + f)), f);
     }
 
     // The security process's other surfaces: Mist of the panel class with an alert's elevation; no glass left in shell/security.

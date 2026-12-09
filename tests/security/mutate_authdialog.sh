@@ -134,7 +134,7 @@ check "M1 the model answers twice (no canSubmit check)" shell/security/polkit/Au
   "if (!active || !canSubmit || password.length === 0) {" "if (!active || password.length === 0) {"
 # The field's busy check alone is backed by the model's canSubmit (defence in depth, by design): only both together send twice.
 check "F1+M1 the field ignores busy and the model ignores canSubmit" \
-  shell/security/PasswordField.qml "        if (!root.enabled || root.busy)
+  ui/Grassfield/Ui/PasswordField.qml "        if (!root.enabled || root.busy)
             return;" "        if (!root.enabled)
             return;" \
   shell/security/polkit/AuthDialogModel.qml "if (!active || !canSubmit || password.length === 0) {" "if (!active || password.length === 0) {"

@@ -1282,6 +1282,10 @@ QtObject {
     readonly property real lockSubmitFillOpacity: 0.22
     // R-4.5.1 (alerts and the search field: 26) and docs/design-system.md section 12.16 (the lock's password field, radius 26): on the 32 px field (lock.fieldHeight) it draws a capsule [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int lockFieldRadius: 26
+    // cahier des charges 6.8 and docs/design-system.md section 12.16 (Lock and login): the one size of the line under the lock face's password field, the error, the Caps Lock hint, a notice and what PAM says, on the lock screen and on the login screen alike (Grassfield.Ui LockMessage); the size of the caption role, so the line keeps the place it had on the lock, and it follows Text size as all text does (section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0071]
+    readonly property int lockMessageSize: Math.round(11 * Appearance.textScale)
+    // R-7.3 (every animation has a fade of at most 100 ms under Reduce Motion) and docs/design-system.md section 8 (Wrong password): the Reduce Motion form of the password field's wrong-password shake, the field dims to this opacity and back within motion.reducedMax, a cue that does not rest on colour; the login screen always draws it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0071]
+    readonly property real lockFailureFadeOpacity: 0.4
 
     // estimate: idle dim before the lock [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property real idleDimOpacity: 0.55

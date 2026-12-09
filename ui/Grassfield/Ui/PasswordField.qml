@@ -1,17 +1,23 @@
 import QtQuick
-import Grassfield.Ui
-import "LockMachine.js" as Machine
+import "LockFace.js" as Face
 
-// Password entry shared by the lock screen and the authorization dialog. The text lives only in
-// the TextInput: submit() hands it over once and empties the field in the same step. Copy,
-// undo history and input-method prediction are off (Password echo, sensitive-data hints). A field
+// Password entry shared by the lock screen, the authorization dialog, the secret sheets (shell/security) and the login screen
+// (packaging/greetd/ui, ADR-0071). The text lives only in the TextInput: submit() hands it over once and empties the field in
+// the same step. Copy, undo history and input-method prediction are off (Password echo, sensitive-data hints). A field
 // shown as typed (reveal) keeps Qt's normal-echo behaviour, copy included, unless `copyable` is false
 // (a secret sheet's Show password: opus review of step 9c).
+// In Grassfield.Ui since the login screen shares it (ADR-0071, amendment of the shared lock face): moved from
+// shell/security unchanged, the two words below added (busyText, submitName). What the host does with the password it is handed
+// (PAM, polkit, greetd) stays with the host. R12: a change here is a change of every password entry of the session.
 FocusScope {
     id: root
 
     property string placeholder: qsTr("Enter Password")
+    // The placeholder while an attempt is checked (busy).
+    property string busyText: qsTr("Checking…")
     property string accessibleName: qsTr("Password")
+    // The name of the return arrow for assistive technologies (showSubmit): what the arrow does.
+    property string submitName: qsTr("Unlock")
     property color textColor: Appearance.colors.text
     property color placeholderColor: Appearance.colors.textSecondary
     property color fillColor: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
@@ -49,7 +55,7 @@ FocusScope {
     readonly property bool empty: input.length === 0
     // How many characters are typed (a new password's strength meter reads only this, never the text).
     readonly property int length: input.length
-    // Inferred from typed letters (see LockMachine.capsLockFromKey); false until known.
+    // Inferred from typed letters (see LockFace.capsLockFromKey); false until known.
     readonly property bool capsLock: priv.caps
 
     signal submitted(string password)
@@ -146,7 +152,7 @@ FocusScope {
                 priv.caps = !priv.caps;
                 return;
             }
-            const caps = Machine.capsLockFromKey(event.text, (event.modifiers & Qt.ShiftModifier) !== 0);
+            const caps = Face.capsLockFromKey(event.text, (event.modifiers & Qt.ShiftModifier) !== 0);
             if (caps !== null)
                 priv.caps = caps;
         }
@@ -155,7 +161,7 @@ FocusScope {
     Text {
         textFormat: Text.PlainText
         anchors.fill: input
-        text: root.busy ? qsTr("Checking…") : root.placeholder
+        text: root.busy ? root.busyText : root.placeholder
         visible: root.empty
         color: root.placeholderColor
         font.family: Appearance.fontFamily
@@ -178,7 +184,7 @@ FocusScope {
             verticalCenter: parent.verticalCenter
         }
         Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Unlock")
+        Accessible.name: root.submitName
         Accessible.onPressAction: root.submit()
 
         Rectangle {

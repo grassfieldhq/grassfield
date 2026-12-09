@@ -5,8 +5,8 @@ and of 0edece99, MINOR-1 and NITs 1-3).
 Since S4 the security host binds Appearance.dark to Settings.dark, so the polkit sheet, the secret sheets and the safe-mode
 alert follow light and dark. The lock must not: on macOS the lock screen is the same dark one in both appearances, and its
 white text is what gate A2 measures over the wallpaper. This check is an allowlist over every file that can draw on the lock
-or compute what it draws: the closure of the roots (shell/security/lock/*.qml, the shared shell/security/PasswordField.qml
-and idle's dim, shell/security/idle/IdleDim.qml) under
+or compute what it draws: the closure of the roots (shell/security/lock/*.qml, the shared password field
+ui/Grassfield/Ui/PasswordField.qml and idle's dim, shell/security/idle/IdleDim.qml) under
   - their file imports, QML (`import "x.js" as X`, `import "dir"`) and JavaScript (`.import "x.js" as X`), transitively;
   - the types they instantiate that are files of this tree (same directory, a quoted directory, or a qs.* or Grassfield.Ui
     module's qmldir: GrassfieldArtwork, WallClock, LockController, ...), transitively;
@@ -34,6 +34,11 @@ code read with comments removed and string contents blanked:
      dark Mist (the palette's materialTint, the lock class's dark density: every Appearance.mistDensity names it, `true`), its
      grain the dark Mist's (MistGrain given Tokens.mistGrainDark and mistGrainStrengthDark), and its clock (ClockText, which
      has no colour of its own) the palette's text colour.
+     Since the login screen shares the lock face (ADR-0071, its amendment), the Mist, the date and clock, the picture, the line
+     under the field and the wrong-password cue are Grassfield.Ui's LockMist, LockClock, AccountPicture, LockMessage and
+     ShakeCue: LockView draws exactly one LockMist (no Mist or grain of its own) and gives LockClock, AccountPicture and each
+     LockMessage its palette's text colour; LockMist reads its palette from Appearance.darkColors and holds the Mist rules
+     above; LockClock's ClockText takes the colour its host gives.
 
   python3 -I tests/security/lock_palette.py <repo>              "ok", or one line per finding and exit 1
   python3 -I tests/security/lock_palette.py --selftest <repo>   the tree is clean and each planted mutant is found
@@ -44,7 +49,13 @@ import re
 import sys
 
 LOCK_DIR = "shell/security/lock"
-FIELD = "shell/security/PasswordField.qml"
+FIELD = "ui/Grassfield/Ui/PasswordField.qml"
+# The lock face the login screen shares (ADR-0071, its amendment): Grassfield.Ui's parts LockView draws.
+MIST = "ui/Grassfield/Ui/LockMist.qml"
+CLOCK = "ui/Grassfield/Ui/LockClock.qml"
+AVATAR = "ui/Grassfield/Ui/AccountPicture.qml"
+MESSAGE = "ui/Grassfield/Ui/LockMessage.qml"
+CUE = "ui/Grassfield/Ui/ShakeCue.qml"
 VIEW = "shell/security/lock/LockView.qml"
 DIM = "shell/security/idle/IdleDim.qml"
 LOCK = "shell/security/lock/Lock.qml"
@@ -62,8 +73,14 @@ ALLOWED_CREATE = {LOCK: ('Qt.createComponent(Qt.resolvedUrl("LockStills.qml"))',
 ALLOWED_TYPES = {
     LOCK: {"Connections", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockPublisher", "LockView",
            "LockViewLoader", "PamContext", "PersistentProperties", "Singleton", "Timer", "WlSessionLock", "WlSessionLockSurface"},
-    VIEW: {"ClockText", "Column", "Gradient", "GradientStop", "GrassfieldArtwork", "Image", "Item", "MistGrain", "MouseArea", "MultiEffect",
-           "NumberAnimation", "PasswordField", "Rectangle", "SequentialAnimation", "Text", "TextShadow", "Timer", "WallClock"},
+    VIEW: {"AccountPicture", "Column", "GrassfieldArtwork", "Image", "Item", "LockClock", "LockMessage", "LockMist", "MouseArea", "MultiEffect",
+           "NumberAnimation", "PasswordField", "Rectangle", "ShakeCue", "Text", "TextShadow", "Timer", "WallClock"},
+    # The lock face the login screen shares (ADR-0071, its amendment): palette-free but for LockMist's own dark palette.
+    MIST: {"Gradient", "GradientStop", "Item", "MistGrain", "Rectangle"},
+    CLOCK: {"ClockText", "Column", "Text"},
+    AVATAR: {"Image", "Item", "MultiEffect", "Rectangle", "Text"},
+    MESSAGE: {"Text"},
+    CUE: {"NumberAnimation", "QtObject", "SequentialAnimation"},
     "shell/security/lock/LockViewLoader.qml": {"Loader", "Timer"},
     "shell/security/lock/LockStills.qml": {"Image", "Item", "LockStill", "LockWallpaper", "Variants"},
     "shell/security/lock/LockStill.qml": {"Component", "Image", "Item", "Process", "StdioCollector", "Timer"},
@@ -458,22 +475,37 @@ def findings(files, writers=None):
         for prop, value in wanted.items():
             if not re.search(r"^\s*" + prop + r":\s*" + value + r"\s*$", body, re.M):
                 out.append(f"{VIEW}: its PasswordField does not set {prop} to {value.replace(chr(92), '')} (the field's default follows the appearance)")
-    # Lot 6 (ADR-0068): the dark Mist. Its tint is the palette's own (no other tint is read anywhere in the view), every density
-    # is the lock class's dark one, the grain is given the dark Mist's colour and strength, and the clock the palette's text.
-    for m in re.finditer(r"\bmaterialTint\b", view):
-        if not re.search(r"root\.colors\.materialTint$", view[:m.end()]):
-            out.append(f"{VIEW}: a Mist tint that is not its palette's (root.colors.materialTint)")
-    view_strings = code_of(files.get(VIEW) or "", keep_strings=True)
-    densities = [call_args(view_strings, m.end()) for m in re.finditer(r"\bAppearance\s*\.\s*mistDensity\s*\(", view_strings)]
+    # Lot 6 (ADR-0068): the dark Mist. Its tint is the palette's own (no other tint is read anywhere in the view or in LockMist),
+    # every density is the lock class's dark one, the grain is given the dark Mist's colour and strength, and the clock the
+    # palette's text. Since ADR-0071's amendment the Mist is LockMist (one, in the view, with no Mist of the view's own), the
+    # clock LockClock's ClockText (the colour LockView gives it).
+    mist = code_of(files.get(MIST) or "")
+    if not re.search(r"^\s*readonly property var colors: Appearance\.darkColors\s*$", mist, re.M):
+        out.append(f"{MIST}: its palette is not Appearance.darkColors")
+    if len(blocks(view, "LockMist")) != 1:
+        out.append(f"{VIEW}: not exactly one LockMist")
+    for path, code in ((VIEW, view), (MIST, mist)):
+        for m in re.finditer(r"\bmaterialTint\b", code):
+            if not re.search(r"root\.colors\.materialTint$", code[:m.end()]):
+                out.append(f"{path}: a Mist tint that is not its palette's (root.colors.materialTint)")
+    densities = []
+    for path in (VIEW, MIST):
+        strings = code_of(files.get(path) or "", keep_strings=True)
+        densities += [call_args(strings, m.end()) for m in re.finditer(r"\bAppearance\s*\.\s*mistDensity\s*\(", strings)]
     if not densities or any(len(d) != 3 or d[0] != '"lock"' or d[2] != "true" for d in densities):
-        out.append(f"{VIEW}: its Mist's density is not the lock class's dark one (Appearance.mistDensity(\"lock\", t, true))")
-    grains = blocks(view, "MistGrain")
-    if len(grains) != 1 or not re.search(r"^\s*grainColor:\s*Tokens\.mistGrainDark\s*$", grains[0][1], re.M) \
+        out.append(f"{MIST}: its Mist's density is not the lock class's dark one (Appearance.mistDensity(\"lock\", t, true))")
+    grains = blocks(mist, "MistGrain")
+    if blocks(view, "MistGrain") or len(grains) != 1 or not re.search(r"^\s*grainColor:\s*Tokens\.mistGrainDark\s*$", grains[0][1], re.M) \
             or not re.search(r"^\s*strength:\s*Tokens\.mistGrainStrengthDark\s*$", grains[0][1], re.M):
-        out.append(f"{VIEW}: not exactly one MistGrain, in the dark Mist's colour and strength")
-    clocks = blocks(view, "ClockText")
-    if len(clocks) != 1 or not re.search(r"^\s*color:\s*root\.colors\.text\s*$", clocks[0][1], re.M):
-        out.append(f"{VIEW}: not exactly one ClockText, in the palette's text colour")
+        out.append(f"{MIST}: not exactly one MistGrain (and none in the view), in the dark Mist's colour and strength")
+    clock = code_of(files.get(CLOCK) or "")
+    clocks = blocks(clock, "ClockText")
+    if blocks(view, "ClockText") or len(clocks) != 1 or not re.search(r"^\s*color:\s*root\.textColor\s*$", clocks[0][1], re.M):
+        out.append(f"{CLOCK}: not exactly one ClockText (and none in the view), in the colour its host gives")
+    for part in ("LockClock", "AccountPicture", "LockMessage"):
+        found = blocks(view, part)
+        if not found or any(not re.search(r"^\s*textColor:\s*root\.colors\.text\s*$", b[1], re.M) for b in found):
+            out.append(f"{VIEW}: a {part} without the palette's text colour (textColor: root.colors.text)")
     fcode = code_of(files.get(FIELD) or "")
     icons = blocks(fcode, "Icon")
     if len(icons) != 1 or not re.search(r"^\s*color:\s*root\.textColor\s*$", icons[0][1], re.M):
@@ -581,19 +613,29 @@ def main(argv):
             ("NIT-3: a second statement on the field's default line", {FIELD: lambda s: s.replace("property color textColor: Appearance.colors.text", "property color textColor: Appearance.colors.text; property color probe: Appearance.colors.danger", 1)}),
             # Lot 6 (ADR-0068): the lock in Highland Mist, its clock in the heading face.
             ("lot 6: the Mist's alpha read for the appearance (Appearance.mistAlpha follows it)", {VIEW: lambda s: s.replace(anchor, "    readonly property real probe: Appearance.mistAlpha(\"lock\", 0.25, \"\", Qt.rect(0, 0, 0, 0))\n" + anchor, 1)}),
-            ("lot 6: the Mist's density of the appearance (Appearance.dark)", {VIEW: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, Appearance.dark)", 1)}),
-            ("lot 6: the Mist's density of the light appearance", {VIEW: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, false)", 1)}),
-            ("lot 6: another class's density on the lock", {VIEW: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"panel\", scrim.transparency, true)", 1)}),
-            ("lot 6: the Mist's tint of the appearance", {VIEW: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)", "Appearance.withAlpha(Appearance.colors.materialTint, scrim.nearAlpha)", 1)}),
-            ("lot 6: the Mist's tint from the light tokens", {VIEW: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)", "Appearance.withAlpha(Tokens.mistTintLight, scrim.farAlpha)", 1)}),
-            ("lot 6: the grain in the light Mist's colour", {VIEW: lambda s: s.replace("grainColor: Tokens.mistGrainDark", "grainColor: Tokens.mistGrainLight", 1)}),
-            ("lot 6: the grain at the light Mist's strength", {VIEW: lambda s: s.replace("strength: Tokens.mistGrainStrengthDark", "strength: Tokens.mistGrainStrengthLight", 1)}),
-            ("lot 6: the clock in the appearance's text colour", {VIEW: lambda s: s.replace("        ClockText {\n            anchors.horizontalCenter: parent.horizontalCenter\n            text: Qt.formatTime", "        ClockText {\n            anchors.horizontalCenter: parent.horizontalCenter\n            color: Appearance.colors.text\n            text: Qt.formatTime", 1).replace("            color: root.colors.text\n            Accessible.role: Accessible.StaticText\n            Accessible.name: qsTr(\"Time: %1\")", "            Accessible.role: Accessible.StaticText\n            Accessible.name: qsTr(\"Time: %1\")", 1)}),
+            ("lot 6: the Mist's density of the appearance (Appearance.dark)", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, Appearance.dark)", 1)}),
+            ("lot 6: the Mist's density of the light appearance", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, false)", 1)}),
+            ("lot 6: another class's density on the lock", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"panel\", scrim.transparency, true)", 1)}),
+            ("lot 6: the Mist's tint of the appearance", {MIST: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)", "Appearance.withAlpha(Appearance.colors.materialTint, scrim.nearAlpha)", 1)}),
+            ("lot 6: the Mist's tint from the light tokens", {MIST: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)", "Appearance.withAlpha(Tokens.mistTintLight, scrim.farAlpha)", 1)}),
+            ("lot 6: the grain in the light Mist's colour", {MIST: lambda s: s.replace("grainColor: Tokens.mistGrainDark", "grainColor: Tokens.mistGrainLight", 1)}),
+            ("lot 6: the grain at the light Mist's strength", {MIST: lambda s: s.replace("strength: Tokens.mistGrainStrengthDark", "strength: Tokens.mistGrainStrengthLight", 1)}),
+            ("lot 6: the clock in the appearance's text colour", {VIEW: lambda s: s.replace("        date: FixedTime.date(clock.date)\n        textColor: root.colors.text\n", "        date: FixedTime.date(clock.date)\n        textColor: Appearance.colors.text\n", 1)}),
+            ("ADR-0071: the clock left to LockClock's default colour", {VIEW: lambda s: s.replace("        date: FixedTime.date(clock.date)\n        textColor: root.colors.text\n", "        date: FixedTime.date(clock.date)\n", 1)}),
+            ("ADR-0071: LockClock's ClockText in the appearance's text colour", {CLOCK: lambda s: s.replace("        color: root.textColor\n        Accessible.role: Accessible.StaticText\n        Accessible.name: qsTr(\"Time", "        color: Appearance.colors.text\n        Accessible.role: Accessible.StaticText\n        Accessible.name: qsTr(\"Time", 1)}),
+            ("ADR-0071: a ClockText of the view's own", {VIEW: lambda s: s.replace(anchor, "    ClockText {\n        color: root.colors.text\n    }\n" + anchor, 1)}),
+            ("ADR-0071: no Mist on the lock", {VIEW: lambda s: s.replace("    LockMist {\n        id: scrim\n", "    Item {\n        id: scrim\n", 1)}),
+            ("ADR-0071: LockMist's palette following the appearance", {MIST: lambda s: s.replace("readonly property var colors: Appearance.darkColors", "readonly property var colors: Appearance.colors", 1)}),
+            ("ADR-0071: the error line in its default colour, not the palette's", {VIEW: lambda s: s.replace("            message: root.message\n            capsLock: field.capsLock\n            textColor: root.colors.text\n", "            message: root.message\n            capsLock: field.capsLock\n", 1)}),
+            ("ADR-0071: the initials disc reading the palette", {AVATAR: lambda s: s.replace("    property color fillColor: Tokens.colorDark.fill\n", "    property color fillColor: Appearance.colors.fill\n", 1)}),
+            ("ADR-0071: LockMessage reading a light Tokens colour", {MESSAGE: lambda s: s.replace("Tokens.colorDark.text", "Tokens.colorLight.text", 1)}),
+            ("ADR-0071: the cue instantiating an Icon", {CUE: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property Item probe: Icon {\n    }\n}\n"}),
             ("lot 6: ClockText reading the palette", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
             ("lot 6: ClockText's glyphs left to a default colour of the appearance", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("                color: root.color\n", "                color: Appearance.colors.text\n", 1)}),
             ("lot 6: ClockText instantiating an Icon", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    Icon {\n    }\n}\n"}),
             ("lot 6: MistGrain reading the appearance", {"ui/Grassfield/Ui/MistGrain.qml": lambda s: s.replace("    property real radius: 0\n", "    property real radius: 0\n    readonly property bool probe: Appearance.dark\n", 1)}),
             ("lot 6: a second MistGrain in the light Mist's colour", {VIEW: lambda s: s.replace(anchor, "    MistGrain {\n        grainColor: Tokens.mistGrainLight\n        strength: Tokens.mistGrainStrengthLight\n    }\n" + anchor, 1)}),
+            ("ADR-0071: a second MistGrain in LockMist", {MIST: lambda s: s.replace("        MistGrain {\n", "        MistGrain {\n            grainColor: Tokens.mistGrainDark\n            strength: Tokens.mistGrainStrengthDark\n        }\n        MistGrain {\n", 1)}),
         ]
         for what, changes in mutants:
             mutated = dict(base_files)

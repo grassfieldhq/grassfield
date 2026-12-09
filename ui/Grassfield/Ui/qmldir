@@ -6,6 +6,13 @@ MistGrain 1.0 MistGrain.qml
 singleton HeadingFont 1.0 HeadingFont.qml
 Heading 1.0 Heading.qml
 ClockText 1.0 ClockText.qml
+LockMist 1.0 LockMist.qml
+LockClock 1.0 LockClock.qml
+AccountPicture 1.0 AccountPicture.qml
+PasswordField 1.0 PasswordField.qml
+LockMessage 1.0 LockMessage.qml
+ShakeCue 1.0 ShakeCue.qml
+LockFace 1.0 LockFace.js
 Icon 1.0 Icon.qml
 Glide 1.0 Glide.qml
 NavChevron 1.0 NavChevron.qml

@@ -90,6 +90,13 @@ add HeadingFont singleton
 add Heading
 add MistGrain
 add ClockText
+add LockMist
+add LockClock
+add AccountPicture
+add PasswordField
+add LockMessage
+add ShakeCue
+add LockFace
 ```
 
 ## Property changes of public types
@@ -158,6 +165,22 @@ Properties added to a public type (not machine-checked: the block above tracks t
   window coordinates from the fragment's position (`gl_FragCoord`), so a surface that moves no longer drags its grain a
   frame behind (ADR-0068 lot 4 review; docs/specs/ui.md "Highland Mist"). `Material.windowOrigin` stays (the blur region
   reads it). Only user: `Material`. Test: `tests/unit/tst_mist.qml` `test_theGrainIsLaidInWindowCoordinates`.
+
+- 2026-12-09 The shared lock face (ADR-0071, its amendment; cahier des charges § 6.8, R-7.3; docs/design-system.md sections 8 and
+  12.16): the presentation the lock screen (shell/security/lock) and the login screen (packaging/greetd/ui) both draw, in one
+  place. `PasswordField` moved here from `qs.security` unchanged (same text discipline: `submit()` copies the text once, empties
+  the field, hands the copy over; same properties), with two words added: `busyText` (default "Checking…") and `submitName` (the
+  return arrow's accessible name, default "Unlock"); its users (the lock, the polkit and secret sheets) are unchanged.
+  `LockMist`: Highland Mist of the lock class in two reliefs with its grain, as the lock drew it since lot 6 (`upperY`, `lowerY`:
+  the two text bands' edges). `LockClock`: the date (region order) and the clock (`ClockText`), `date` and `textColor` given by
+  the host. `AccountPicture`:
+  the picture or the initials disc (`name`, `source`, `textColor`, `fillColor`). `LockMessage`: the line under the field
+  (`message`, the Caps Lock hint from `capsLock`, `wrapWidth`, `textColor`; size `lock.messageSize`). `ShakeCue`: the
+  wrong-password shake of `target`, or under Reduce Motion a fade of `fadeTarget` within `motion.reducedMax` (`restart()`).
+  `LockFace` (JS): `initials`, `capsLockFromKey`, `clockFormat`, `datePattern`, moved from `shell/security/LockMachine.js`
+  (unchanged). All palette-free but `PasswordField`'s five colour defaults
+  (`tests/security/lock_palette.py`). Tests: `tests/security/tst_lockmachine.qml`, `tst_lockmist.qml`, `tst_passwordfield.qml`,
+  `tests/security/lock_palette.py`, `tests/visual/test_contrast_tokens.py`, `tests/ci/greeter_ui.py`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

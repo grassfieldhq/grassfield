@@ -255,6 +255,7 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
 | Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |
 | Remove from Dock | The icon dissolves into Mist | 220 ms, exit | fade |
+| Wrong password (lock, login) | The password field shakes sideways (`lock.shakeDistance` 12, four legs) | `lock.shakeDuration` 60 a leg, the outer ones half | no movement: the field dims to `lock.failureFadeOpacity` and back within `reducedMax` (the login screen always) |
 
 Rules: no motion longer than 650 ms; nothing moves under the pointer during a click; the Mist grain never moves; every row
 has its Reduce Motion form, at most `reducedMax`. No Genie, no bounce, no poof, no magnification, no fan.
@@ -391,6 +392,12 @@ tiles.
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
 radius 26. "Change user" only when the machine has more than one account (security.md). Security code (`WlSessionLock`,
 PAM) is untouched; any visual change gets the security review (R12).
+Login (greetd, ADR-0071): the same lock face on the default artwork, from the same Grassfield.Ui parts the lock draws:
+`LockMist` (Mist of the lock class in two reliefs), `LockClock` (date in the region's order, the clock), `AccountPicture`
+(the picture or the initials), `PasswordField` (the dark inset, radius 26, the return arrow, no ring: U23), `LockMessage`
+(the line under the field, the Caps Lock hint, `lock.messageSize`) and `ShakeCue` (the wrong-password cue, section 8). At
+the foot: the keyboard layout by its XKB name, Restart and Shut Down, capsules in the field's dark inset. What the lock
+or the login screen does with the password stays with each (PAM in shell/security, greetd in packaging/greetd).
 
 ### 12.17 First run and Quoi de neuf
 First run belongs to the ISO (ADR-0045); the seven-step board is the reference for that work. Quoi de neuf shows the signed

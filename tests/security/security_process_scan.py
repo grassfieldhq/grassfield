@@ -77,7 +77,9 @@ SAFE_MODE = "shell/security/safemode/SafeMode.qml"
 SAFE_MODE_INPUTS = {"locked": "Lock.locked || Lock.strandedProbing || Lock.publicState !== \"unlocked\"",
                     "sheetUp": "root.sheets !== null && (root.sheets.authorizing === true || root.sheets.securityKeyboard === true)",
                     "displaysOff": "idle.displayOff"}
-SECURITY_SHARED = ("shell/security/SheetQueue.qml", "shell/security/SheetSession.qml", "shell/security/PasswordField.qml",
+# The password field is Grassfield.Ui's PasswordField since the login screen shares it (ADR-0071): it is held to Grassfield.Ui's
+# rules (no qs module, no process, no file) with the rest of ui/.
+SECURITY_SHARED = ("shell/security/SheetQueue.qml", "shell/security/SheetSession.qml",
                    "shell/security/LockController.qml")
 AGENT = "shell/security/polkit/AuthAgent.qml"
 # Named nowhere in the UI (rule 1).
@@ -610,7 +612,7 @@ def main(argv):
             ("a Loader of Qt.resolvedUrl of a path out of the tree in the UI", "shell/shell.qml", lambda s: s.replace("    Saver {\n", "    Loader {\n        source: Qt.resolvedUrl(\"../../../../tmp/x.qml\")\n    }\n    Saver {\n", 1)),
             ("a remote import in the UI", "shell/shell.qml", lambda s: s.replace("import qs.services\n", "import qs.services\nimport \"https://example.invalid/mod\"\n", 1)),
             ("a remote .import in a UI script", "shell/dock/Geometry.js", lambda s: s.replace(".import \"Magnify.js\" as Magnify\n", ".import \"Magnify.js\" as Magnify\n.import \"https://example.invalid/x.js\" as X\n", 1)),
-            ("an import of /tmp in the lock view", "shell/security/lock/LockView.qml", lambda s: s.replace("import \"../LockMachine.js\" as Machine\n", "import \"../LockMachine.js\" as Machine\nimport \"/tmp/mod\"\n", 1)),
+            ("an import of /tmp in the lock view", "shell/security/lock/LockView.qml", lambda s: s.replace("import qs.services\n", "import qs.services\nimport \"/tmp/mod\"\n", 1)),
             ("a Loader of file:///tmp in the lock view", "shell/security/lock/LockView.qml", lambda s: s.rstrip("\n").rstrip("}") + "    Loader {\n        source: \"file:///tmp/x.qml\"\n    }\n}\n"),
             ("a security path in \\x escapes in a UI string", "shell/shell.qml", lambda s: s.replace("    Saver {\n", "    property string m: \"secu\\x72ity/polkit/AuthAgent.qml\"\n    Saver {\n", 1)),
             ("a file: address of the agent in the UI", "shell/shell.qml", lambda s: s.replace("    Saver {\n", "    property string f: \"file:///usr/share/grassfield/shell/security/polkit/AuthAgent.qml\"\n    Saver {\n", 1)),
@@ -654,7 +656,7 @@ def main(argv):
             ("WallpaperState in the stills", "shell/security/lock/LockStill.qml", lambda s: s.replace("root.wallpaper ? root.wallpaper.lockBackdrop(root.output) : null", "WallpaperState.lockBackdrop(root.output)", 1)),
             ("Battery in idle", "shell/security/idle/Idle.qml", lambda s: s.replace("UPower.onBattery)", "Battery.onBattery)", 1)),
             ("the notification server in the inhibitor", "shell/security/idle/SleepInhibitor.qml", lambda s: s.replace("import qs.security.lock\n", "import qs.security.lock\nimport qs.notifications\n", 1)),
-            ("the desktop in the lock view", "shell/security/lock/LockView.qml", lambda s: s.replace("import qs.security\n", "import qs.security\nimport qs.desktop\n", 1)),
+            ("the desktop in the lock view", "shell/security/lock/LockView.qml", lambda s: s.replace("import qs.services\n", "import qs.services\nimport qs.desktop\n", 1)),
             ("the state file's name spelled in the UI", "shell/services/LockClient.qml", lambda s: s.replace("readonly property string path:", "readonly property string other: \"grassfield-lock-state-x\"\n    readonly property string path:", 1)),
             ("the client not importing LockState.js", "shell/services/LockClient.qml", lambda s: s.replace('"../lib/LockState.js" as LockState', '"LockState.js" as LockState', 1)),
             ("the client writing the state file (setText)", CLIENT, lambda s: s.replace("        file.reload();\n", "        file.setText(\"{}\");\n        file.reload();\n", 1)),

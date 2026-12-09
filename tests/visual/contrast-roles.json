@@ -22,8 +22,6 @@
  ],
  "roles": [
   {"id": "text on material", "fg": "colors.text", "backdrop": "material", "kind": "text", "sites": [
-   {"file": "shell/security/PasswordField.qml", "class": "primary", "count": 1},
-   {"file": "shell/security/PasswordField.qml", "class": "backdrop", "count": 1},
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "primary", "count": 6},
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "backdrop", "count": 2},
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "backdrop", "count": 1},
@@ -52,7 +50,7 @@
    {"file": "shell/overlay/controlcenter/RadioRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 8},
-   {"file": "shell/security/PasswordField.qml", "class": "secondary", "count": 1},
+   {"file": "ui/Grassfield/Ui/PasswordField.qml", "class": "secondary", "count": 1},
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "secondary", "count": 4},
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "secondary", "count": 1},
    {"file": "shell/security/secret/SecretSheet.qml", "class": "secondary", "count": 9},
@@ -89,10 +87,7 @@
    {"file": "shell/widgets/builtin/system/System.qml", "class": "danger", "count": 1}
   ]},
   {"id": "switcher app name on material", "fg": "colors.text", "backdrop": "material", "kind": "text", "sites": [{"file": "shell/switcher/SwitcherWindow.qml", "class": "opacity-dynamic", "count": 1}]},
-  {"id": "accent text on accent", "fg": "colors.accentText", "backdrop": "accent", "kind": "text", "sites": [
-   {"file": "shell/security/PasswordField.qml", "class": "primary", "count": 1},
-   {"file": "shell/security/PasswordField.qml", "class": "backdrop", "count": 1}
-  ]},
+  {"id": "accent text on accent", "fg": "colors.accentText", "backdrop": "accent", "kind": "text", "sites": []},
   {"id": "desktop label (white on opaque shadow core: ceiling)", "fg": "darkColors.text", "backdrop": "desktop-label", "kind": "text", "sites": []},
   {"id": "menu bar text and glyphs, light foreground (bare bar over a dark wallpaper)", "fg": "darkColors.barText", "backdrop": "bar-light-tone", "kind": "text", "sites": []},
   {"id": "menu bar text and glyphs, dark foreground (bare bar over a light wallpaper)", "fg": "lightColors.barText", "backdrop": "bar-dark-tone", "kind": "text", "sites": []},
@@ -110,7 +105,7 @@
    "sites": [
     {"file": "shell/launchpad/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 2},
-    {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 8},
+    {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/security/polkit/AuthAgent.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "opacity-dynamic", "count": 7},
@@ -130,8 +125,8 @@
     {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}
   ]},
   {"id": "lock text on the Mist (date, clock, the user's message, name, error and notice lines; the near plane of the lock's Mist under its two text bands at lock.mistBandAlpha, the far plane between them holds no text, ADR-0068 lot 6 over ADR-0040 step 4a's bands; the idle dim carried under them while they fade in, ADR-0040 step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
-   {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 6},
-   {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 4},
+   {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 5},
+   {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 2},
    {"file": "shell/security/lock/Lock.qml", "class": "backdrop", "count": 1}
   ]},
   {"id": "screen saver date and time over the dimmed wallpaper (ADR-0032: saver.wallpaperDimOpacity is lock.dimOpacity, the scrim the lock had before lot 6; the clock alone is the same text at saver.clockOnlyOpacity on black, far above 4.5:1)", "fg": "darkColors.text", "backdrop": "scrim", "kind": "text", "sites": [
@@ -150,6 +145,12 @@
   ]},
   {"id": "lock return arrow (rest and hover)", "fg": "darkColors.text", "backdrop": "lock-submit", "kind": "icon", "sites": []},
   {"id": "login password field focus ring", "fg": "darkColors.text", "opacity": ["lock.focusRingOpacity"], "backdrop": "scrim", "kind": "icon", "note": "drawn only by the SDDM greeter (packaging/sddm/theme/Main.qml, border at lockFocusRingOpacity, over the shadow-colour scrim it keeps), outside the scanned QML trees; the shell lock draws no ring since UI audit 2026-11-05 U23", "sites": []},
+  {"id": "login screen text on the Mist (the greetd login screen, ADR-0071: date, clock, name and the line under the field, Grassfield.Ui's lock face on LockMist's near plane, as on the lock)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees; held to the lock's parts and settings by test_login_screen_draws_the_lock_face", "sites": []},
+  {"id": "login screen initials on the disc (AccountPicture, lock.avatarFillOpacity)", "fg": "darkColors.text", "backdrop": "lock-avatar", "kind": "large", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees", "sites": []},
+  {"id": "login screen password placeholder (PasswordField with the lock's settings)", "fg": "darkColors.textSecondary", "backdrop": "lock-field", "kind": "text", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees", "sites": []},
+  {"id": "login screen typed dots and caret", "fg": "darkColors.text", "backdrop": "lock-field", "kind": "text", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees", "sites": []},
+  {"id": "login screen return arrow (rest and hover)", "fg": "darkColors.text", "backdrop": "lock-submit", "kind": "icon", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees", "sites": []},
+  {"id": "login screen foot buttons (the keyboard layout, Restart, Shut Down: push Buttons in the password field's dark inset over the Mist's near plane, at rest, hovered and pressed)", "fg": "darkColors.text", "backdrop": "lock-button", "kind": "text", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees; the greeter is always dark, so the Button's Appearance.colors is the dark palette", "sites": []},
   {"id": "login text on the scrim (the SDDM greeter: date, clock, name, the field's text and the error line over the shadow-colour scrim at lock.dimOpacity, ADR-0042; it keeps the scrim the lock had before lot 6)", "fg": "darkColors.text", "backdrop": "scrim", "kind": "text", "note": "packaging/sddm/theme/Main.qml, outside the scanned QML trees", "sites": []},
   {"id": "lock password selection (dots on the accent band)", "fg": "darkColors.accentText", "backdrop": "lock-selection", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},
@@ -168,7 +169,7 @@
    "sites": [
     {"file": "shell/widgets/builtin/calendar/Calendar.qml", "class": "secondary", "count": 1},
     {"file": "shell/widgets/builtin/calendar/Calendar.qml", "class": "alpha", "count": 1},
-    {"file": "shell/security/PasswordField.qml", "class": "opacity-dynamic", "count": 2},
+    {"file": "ui/Grassfield/Ui/PasswordField.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/Button.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/CheckBox.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "ui/Grassfield/Ui/ComboBox.qml", "class": "opacity-dynamic", "count": 1},

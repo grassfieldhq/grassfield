@@ -355,45 +355,5 @@ function avatarSource(facePath, accountsPath, source, state) {
     return accountsPath ? source(accountsPath) : "";
 }
 
-// Up to two initials for the avatar placeholder.
-function initials(name) {
-    var parts = String(name || "").trim().split(/\s+/).filter(function (p) {
-        return p.length > 0;
-    });
-    if (parts.length === 0)
-        return "";
-    var first = parts[0].charAt(0);
-    var last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
-    return (first + last).toUpperCase();
-}
-
-// Caps Lock inferred from a typed character (Quickshell 0.3.1 exposes no lock-key state):
-// a cased letter that disagrees with Shift means Caps Lock is on. Returns true, false, or null
-// when the character tells nothing (digits, symbols, uncased scripts).
-function capsLockFromKey(text, shift) {
-    var c = String(text || "");
-    if (c.length !== 1 || c.toUpperCase() === c.toLowerCase())
-        return null;
-    var upper = c === c.toUpperCase();
-    return upper !== !!shift;
-}
-
-// Lock-screen clock pattern: hours and minutes without AM/PM, in the locale's 12/24 h style.
-function clockFormat(localeTimeFormat) {
-    return /a/i.test(String(localeTimeFormat || "")) ? "h:mm" : "H:mm";
-}
-
-// Lock-screen date pattern in the region's order (UI audit 2026-11-05 U24): `pattern` is the translated "dddd d MMMM";
-// where the region writes the month first (the first unquoted d or M of its short date format, "M/d/yy" in the US), it
-// becomes "dddd, MMMM d" ("Wednesday, November 5"); a day-first region ("dd/MM/yyyy": the UK, France) and a translated
-// pattern of another shape are left alone. The menu bar's rule (shell/menubar/ClockFormat.js monthFirst and orderDate),
-// repeated here: a security module imports only lib, services and security modules (tests/ci/import_graph.py).
-function datePattern(pattern, localeShortDate) {
-    var p = String(pattern);
-    var bare = String(localeShortDate || "").replace(/'[^']*'/g, "");
-    var m = bare.indexOf("M");
-    var d = bare.indexOf("d");
-    if (m < 0 || (d >= 0 && d < m))
-        return p;
-    return p.replace(/^(d{4}) (d{1,2}) (M{3,4})$/, "$1, $3 $2");
-}
+// The lock face's pure rules (initials, capsLockFromKey, clockFormat, datePattern) live in Grassfield.Ui's LockFace.js since the
+// login screen shares them (ADR-0071, amendment of the shared lock face).

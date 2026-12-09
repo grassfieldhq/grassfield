@@ -158,7 +158,7 @@ mutant template-literal-colour "cfg/$view" @END "    Rectangle {\n        x: 70\
 # Round 5 (the opus review of 39670f1f, MINOR, items 1-5): each path a user sees that only the lint covered.
 mutant focus-ring-left-on "cfg/$view" "                focusRing: false\n" ""
 mutant shadow-colour "cfg/$view" "shadowColor: Appearance.darkColors.shadow" "shadowColor: Appearance.colors.text"
-mutant notice-colour "cfg/$view" "text: root.notice\n            color: root.colors.text" "text: root.notice\n            color: Appearance.colors.text"
+mutant notice-colour "cfg/$view" "message: root.notice\n            textColor: root.colors.text" "message: root.notice\n            textColor: Appearance.colors.text"
 mutant lock-message-colour "cfg/$view" "maximumLineCount: 2\n            elide: Text.ElideRight\n            horizontalAlignment: Text.AlignHCenter\n            color: root.colors.text" \
   "maximumLineCount: 2\n            elide: Text.ElideRight\n            horizontalAlignment: Text.AlignHCenter\n            color: Appearance.colors.text"
 mutant shader-own-tint "cfg/$view" @END "    ShaderEffect {\n        x: 100\n        y: 10\n        width: 24\n        height: 24\n        property color tint: Appearance.colors.text\n    }\n"
@@ -185,7 +185,7 @@ refused() { # <name> <reason> <file> <find> <replace>
   fi
   [[ ${LOCK_RENDER_KEEP:-} == 1 ]] || rm -rf "$dir"
 }
-refused field-left-empty "the password was not typed" cfg/security/PasswordField.qml "        readOnly: root.busy\n" "        readOnly: root.busy\n        maximumLength: 0\n"
+refused field-left-empty "the password was not typed" ui/Grassfield/Ui/PasswordField.qml "        readOnly: root.busy\n" "        readOnly: root.busy\n        maximumLength: 0\n"
 refused focus-elsewhere "does not have the keyboard focus" "cfg/$view" "        focusField();\n        root.shown = true;" "        root.shown = true;"
 refused notice-hidden "is not fully shown" "cfg/$view" "visible: root.notice !== \"\"" "visible: false"
 exit "$fail"

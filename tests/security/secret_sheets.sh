@@ -48,13 +48,21 @@ unset QT_QPA_PLATFORMTHEME
 export QT_QPA_PLATFORM=offscreen
 fail=0
 
-# qs.lib is the real folder; qs.security the real files but PasswordField.qml, which run() takes from the case under test
-# (a mutant may change it: opus review of step 9c, MINOR). No other qs module: the security process's world (ADR-0041 S3).
+# qs.lib is the real folder; qs.security the real files. No other qs module: the security process's world (ADR-0041 S3).
 mkdir -p "$scratch/qsroot/qs/security"
 for entry in "$root"/shell/security/* "$root"/shell/security/qmldir; do
-  [[ $(basename "$entry") == PasswordField.qml ]] || ln -sf "$entry" "$scratch/qsroot/qs/security/$(basename "$entry")"
+  ln -sf "$entry" "$scratch/qsroot/qs/security/$(basename "$entry")"
 done
 ln -s "$root/shell/lib" "$scratch/qsroot/qs/lib"
+# Grassfield.Ui: the real files but PasswordField.qml (Grassfield.Ui's since the login screen shares it, ADR-0071), which run()
+# takes from the case under test (a mutant may change it: opus review of step 9c, MINOR).
+mkdir -p "$scratch/uiroot/Grassfield/Ui"
+for entry in "$root"/ui/Grassfield/*; do
+  [[ $(basename "$entry") == Ui ]] || ln -s "$entry" "$scratch/uiroot/Grassfield/$(basename "$entry")"
+done
+for entry in "$root"/ui/Grassfield/Ui/*; do
+  [[ $(basename "$entry") == PasswordField.qml ]] || ln -s "$entry" "$scratch/uiroot/Grassfield/Ui/$(basename "$entry")"
+done
 
 # run <dir with SecretAgent.qml, SecretSheet.qml, SecretSheetModel.qml, Prompter.js, AuthAgent.qml, AuthDialog.qml,
 # AuthDialogModel.qml>: generates the harness and runs the tests; 0 when every case passed and no QML runtime error was
@@ -68,11 +76,11 @@ run() {
   cp "$src/SecretSheet.qml" "$src/SecretSheetModel.qml" "$src/Prompter.js" "$case_dir/secret/"
   sed 's#^import "../../../shell/security/secret/Prompter.js" as Prompter$#import "Prompter.js" as Prompter#' "$d/FakeClient.qml" >"$case_dir/secret/FakeClient.qml"
   cp "$src/AuthDialog.qml" "$src/AuthDialogModel.qml" "$case_dir/polkit/"
-  cp "$src/PasswordField.qml" "$scratch/qsroot/qs/security/PasswordField.qml"
+  cp "$src/PasswordField.qml" "$scratch/uiroot/Grassfield/Ui/PasswordField.qml"
   cp "$d/sheets.qml" "$case_dir/tst_sheets.qml"
   # The model's unit test against the same (possibly mutated) model.
   sed 's#^import "../../shell/security/secret"$#import "secret"#' "$root/tests/security/tst_secretsheetmodel.qml" >"$case_dir/tst_secretsheetmodel.qml"
-  out=$(cd "$case_dir" && "$runner" -import "$root/ui" -import "$scratch/qsroot" -input . 2>&1)
+  out=$(cd "$case_dir" && "$runner" -import "$scratch/uiroot" -import "$scratch/qsroot" -input . 2>&1)
   echo "$out"
   ! grep -q '^FAIL' <<<"$out" && grep -qE '^Totals: [0-9]+ passed, 0 failed' <<<"$out" &&
     ! grep -qE '^QWARN.*(TypeError|ReferenceError|Binding loop|Unable to assign|is not a function|is not a constructor)' <<<"$out"
@@ -80,7 +88,7 @@ run() {
 
 real=$scratch/real
 mkdir -p "$real"
-cp "$root"/shell/security/secret/{SecretAgent.qml,SecretSheet.qml,SecretSheetModel.qml,Prompter.js} "$root"/shell/security/polkit/{AuthAgent.qml,AuthDialog.qml,AuthDialogModel.qml} "$root"/shell/security/PasswordField.qml "$real/"
+cp "$root"/shell/security/secret/{SecretAgent.qml,SecretSheet.qml,SecretSheetModel.qml,Prompter.js} "$root"/shell/security/polkit/{AuthAgent.qml,AuthDialog.qml,AuthDialogModel.qml} "$root"/ui/Grassfield/Ui/PasswordField.qml "$real/"
 out=$(run "$real")
 rc=$?
 grep -E '^(PASS|FAIL|Totals)' <<<"$out" | grep -vE '^PASS   : qmltestrunner::[A-Za-z]+::(initTestCase|cleanupTestCase)\(\)'

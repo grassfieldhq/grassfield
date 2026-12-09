@@ -2,8 +2,8 @@
 # GF-AUDIT-001 GF-118 (SEC-17): every password field of the tree tells the input method it holds a secret. A QML text
 # input whose echoMode can be TextInput.Password must set inputMethodHints with Qt.ImhSensitiveData (the input method
 # must not learn or store it) and Qt.ImhNoPredictiveText (no prediction or autocorrection), in the same object block.
-# The lock and the polkit sheet use the shared shell/security/PasswordField.qml; the Wi-Fi field of Quick Settings has
-# its own. Static source check (data layer) with a self-test on fixtures (a field without hints fails it).
+# The lock, the polkit sheet and the login screen use the shared ui/Grassfield/Ui/PasswordField.qml (Grassfield.Ui since
+# ADR-0071); the Wi-Fi field of Quick Settings has its own. Static source check (data layer) with a self-test on fixtures (a field without hints fails it).
 # Plain shell test: prints PASS/FAIL, exits non-zero on failure.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -93,7 +93,7 @@ missing=$(grep -c '^MISSING' <<<"$out")
   || bad "self-test: $out"
 
 # The tree.
-out=$(cd "$root" && python3 -I "$tmp/check.py" shell ui apps)
+out=$(cd "$root" && python3 -I "$tmp/check.py" shell ui apps packaging/greetd/ui)
 fields=$(grep -c '^FIELD' <<<"$out")
 if [[ $fields -ge 2 ]]; then pass "tree: $fields password field(s) found"; else bad "tree: only $fields password field(s) found: $out"; fi
 if grep -q '^MISSING' <<<"$out"; then
@@ -102,8 +102,8 @@ else
   pass "tree: every password field sets ImhSensitiveData and ImhNoPredictiveText"
 fi
 grep -q 'shell/overlay/controlcenter/WifiList.qml' <<<"$out" && pass "tree: the Wi-Fi password field is checked" || bad "tree: the Wi-Fi password field was not found"
-grep -q 'shell/security/PasswordField.qml' <<<"$out" && pass "tree: the shared lock/polkit field is checked" || bad "tree: PasswordField.qml was not found"
-for f in shell/security/lock/LockView.qml shell/security/polkit/AuthDialog.qml; do
+grep -q 'ui/Grassfield/Ui/PasswordField.qml' <<<"$out" && pass "tree: the shared lock/polkit/login field is checked" || bad "tree: PasswordField.qml was not found"
+for f in shell/security/lock/LockView.qml shell/security/polkit/AuthDialog.qml packaging/greetd/ui/GreeterScreen.qml; do
   grep -q 'PasswordField {' "$root/$f" && pass "tree: $f uses the shared PasswordField" || bad "tree: $f no longer uses PasswordField"
 done
 

@@ -167,7 +167,7 @@ TestCase {
     }
 
     // Lot 6 (R12): the security process draws Mist too. Its sheets, their notices and the safe mode alert are the panel class
-    // with an alert's elevation (above), the lock screen draws its own Mist (shell/security/lock/LockView.qml, held by
+    // with an alert's elevation (above), the lock screen draws its own Mist (Grassfield.Ui's LockMist in LockView.qml, held by
     // tests/security/lock_palette.py and tst_lockmist.qml), and no file of shell/ names a glass class any more. The safe mode
     // window leaves room for the alert's shadow, whatever its elevation.
     function test_theSecurityModulesDrawMist() {
@@ -175,7 +175,7 @@ TestCase {
         verify(card.indexOf("glassClass") < 0, "the safe mode alert's \"menu\" glass is gone");
         verify(/readonly property int shadowMargin: material\.shadowMargin/.test(card));
         verify(/readonly property int margin: card\.shadowMargin\n/.test(source("shell/security/safemode/SafeModeNotice.qml")));
-        for (const path of ["shell/security/lock/LockView.qml", "shell/security/PasswordField.qml"]) {
+        for (const path of ["shell/security/lock/LockView.qml", "ui/Grassfield/Ui/PasswordField.qml", "ui/Grassfield/Ui/LockMist.qml"]) {
             const text = source(path);
             verify(!/\bMaterial \{/.test(text) && text.indexOf("glassClass") < 0, path);
             verify(text.indexOf("materialHighlightOpacity") < 0, path + ": no specular rim's opacity");
