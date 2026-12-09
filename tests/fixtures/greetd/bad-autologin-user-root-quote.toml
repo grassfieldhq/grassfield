@@ -1,0 +1,17 @@
+# The login screen and autologin, written by omarchy-system-login: run it
+# again to change them rather than editing this file.
+
+[terminal]
+vt = 1
+text_mode = false
+
+[general]
+service = "omarchy-login"
+
+[default_session]
+command = "/usr/share/omarchy/default/splash/greeter alice"
+user = "greeter"
+
+[initial_session]
+command = "/usr/share/omarchy/default/splash/login-session"
+user = "al ice"

@@ -13,6 +13,10 @@ pk=$root/packaging/greetd
 fxd=$root/tests/fixtures/greetd
 start=$pk/grassfield-greetd-start
 derive() { sh "$start" derive "$1"; }
+# The scripts' test hooks act only in a development process that is not root (ADR-0019); the owner's terminal says
+# GRASSFIELD_SESSION=1.
+export GRASSFIELD_DEV=1
+unset GRASSFIELD_SESSION
 
 # ---- derive: the two commands swapped, every other line as it is ----------------------------------------------------
 expect_swapped() { # <fixture>: the derived file is the fixture with the two commands replaced, plus a two-line header
@@ -60,6 +64,11 @@ check refused "$(mk twocmd "$base"'command = "/usr/share/omarchy/default/splash/
 check refused "$(mk twosec "$base$base")"
 check refused "$(mk unknown "$base"'\n[extra]\nkey = 1\n')"
 check refused "$(mk elsewhere '[terminal]\nvt = 1\ncommand = "x"\n[default_session]\ncommand = "/usr/share/omarchy/default/splash/greeter"\n')"
+# The review's cases (R12, 2026-12-09): only what omarchy-system-login writes passes the allowlist.
+for f in "$fxd"/bad-*.toml; do
+  desc="refused (allowlist): ${f##*/}"
+  check refused "$f"
+done
 desc="refused: no vt, or an [initial_session] without its command"
 check refused "$(mk novt '[terminal]\n[default_session]\ncommand = "/usr/share/omarchy/default/splash/greeter"\n')"
 check refused "$(mk nocmd "$base"'\n[initial_session]\nuser = "alice"\n')"
@@ -67,6 +76,8 @@ check refused "$(mk nocmd "$base"'\n[initial_session]\nuser = "alice"\n')"
 # ---- start: a fixture root, stub binaries, the dry run prints the greetd command ------------------------------------
 fx=$tmp/root
 bin=$tmp/bin
+# A greetd that only says it ran (for the runs where the dry-run hook must be ignored).
+mkdir -p "$tmp/stubgreetd"; printf '#!/bin/sh\necho "stub greetd $*"\n' >"$tmp/stubgreetd/greetd"; chmod +x "$tmp/stubgreetd/greetd"
 setup() {
   rm -rf "$fx"
   mkdir -p "$fx/etc/greetd" "$fx/usr/lib/grassfield/greetd" "$fx/usr/share/grassfield/greeter/ui" "$fx/run" "$bin"
@@ -106,7 +117,7 @@ setup; rm "$bin/quickshell"
 desc="fail safe: quickshell not installed: Omarchy's configuration"
 # A PATH with only the tools the script uses (the host's quickshell must not be found).
 mkdir -p "$tmp/minbin"
-for c in sh awk cut mkdir chmod tail mv rm head cat; do ln -sf "$(command -v "$c")" "$tmp/minbin/$c"; done
+for c in sh awk cut mkdir chmod tail mv rm head cat id; do ln -sf "$(command -v "$c")" "$tmp/minbin/$c"; done
 ln -sf "$bin/Hyprland" "$tmp/minbin/Hyprland"; ln -sf "$bin/greetd" "$tmp/minbin/greetd"
 check bash -c 'o=$(GRASSFIELD_GREETD_ROOT=$1 GRASSFIELD_GREETD_DRY_RUN=1 PATH=$2 "$2/sh" "$3" 2>"$4"); [[ $o == "greetd " ]] && grep -q "quickshell is not installed" "$4"' _ "$fx" "$tmp/minbin" "$start" "$tmp/err"
 setup; printf '[terminal]\nvt = 1\n[default_session]\ncommand = "tuigreet"\n' >"$fx/etc/greetd/config.toml"
@@ -118,6 +129,13 @@ check omarchy_start "cannot be taken over"
 setup; ln -s "$tmp/elsewhere" "$fx/run/grassfield-greetd"
 desc="fail safe: the run directory is a link: Omarchy's, nothing written through it"
 check bash -c 'o=$(GRASSFIELD_GREETD_ROOT=$1 GRASSFIELD_GREETD_DRY_RUN=1 PATH="$2:$PATH" sh "$3" 2>/dev/null); [[ $o == "greetd " ]] && [[ ! -e $4/elsewhere ]]' _ "$fx" "$bin" "$start" "$tmp"
+
+# ---- the test hooks never act outside a development process -------------------------------------------------------------
+desc="hooks: without GRASSFIELD_DEV=1 the root prefix and the dry run are ignored (greetd starts as on the machine: Omarchy's)"
+setup
+check bash -c 'o=$(env -u GRASSFIELD_DEV GRASSFIELD_GREETD_ROOT=$1 GRASSFIELD_GREETD_DRY_RUN=1 PATH="$2:$PATH" sh "$3" 2>&1); [[ $o == *"/usr/lib/grassfield/greetd/greeter is missing"* && ! -e $1/run/grassfield-greetd ]]' _ "$fx" "$tmp/stubgreetd" "$start"
+desc="hooks: in the Grassfield session (GRASSFIELD_SESSION=1) they are ignored too"
+check bash -c 'o=$(GRASSFIELD_SESSION=1 GRASSFIELD_GREETD_ROOT=$1 GRASSFIELD_GREETD_DRY_RUN=1 PATH="$2:$PATH" sh "$3" 2>&1); [[ $o == *"/usr/lib/grassfield/greetd/greeter is missing"* && ! -e $1/run/grassfield-greetd ]]' _ "$fx" "$tmp/stubgreetd" "$start"
 
 # ---- the crash fallback: greetd started again and again with Grassfield's login screen --------------------------------
 setup
@@ -176,6 +194,9 @@ desc="greeter: the named user, vconsole.conf's layouts, locale.conf's LANG, Hypr
 out=$(greeter "$me")
 check bash -c 'grep -qx "GRASSFIELD_GREETER_USER=$2" <<<"$1" && grep -qx "GRASSFIELD_GREETER_XKBLAYOUT=fr" <<<"$1" && grep -qx "LANG=fr_FR.UTF-8" <<<"$1" &&
   [[ $(tail -n 1 <<<"$1") == "Hyprland --config /usr/share/grassfield/greeter/greeter.lua" ]]' _ "$out" "$me"
+desc="greeter: the boot splash's frame is adopted only while Omarchy's splash hold says so"
+o1=$(greeter "$me"); mkdir -p "$g/run/omarchy-splash-hold"; : >"$g/run/omarchy-splash-hold/adopt"; o2=$(greeter "$me"); rm -r "$g/run"
+check bash -c '! grep -q AQ_SPLASH_ADOPT <<<"$1" && grep -qx "AQ_SPLASH_ADOPT=1" <<<"$2"' _ "$o1" "$o2"
 desc="greeter: Omarchy's layout helper, when present, orders the layouts (a Latin one first)"
 printf '#!/bin/sh\necho XKBLAYOUT=us,ru\necho XKBVARIANT=,phonetic\n' >"$g/usr/share/omarchy/default/splash/layouts"; chmod +x "$g/usr/share/omarchy/default/splash/layouts"
 out=$(greeter "$me")
@@ -184,6 +205,9 @@ desc="greeter: a layout value that is not an XKB name never reaches Hyprland or 
 printf '#!/bin/sh\necho "XKBLAYOUT=us\\";os.execute(\\"x\\")--"\n' >"$g/usr/share/omarchy/default/splash/layouts"
 out=$(greeter "$me")
 check bash -c 'grep -qx "GRASSFIELD_GREETER_XKBLAYOUT=" <<<"$1"' _ "$out"
+desc="greeter: without GRASSFIELD_DEV=1 the fixture root and the dry run are ignored (it would start Hyprland: a stub here)"
+mkdir -p "$tmp/hbin"; printf '#!/bin/sh\necho "stub Hyprland $*"\n' >"$tmp/hbin/Hyprland"; printf '#!/bin/sh\nshift; exec "$@"\n' >"$tmp/hbin/systemd-cat"; chmod +x "$tmp/hbin/Hyprland" "$tmp/hbin/systemd-cat"
+check bash -c '[[ $(env -u GRASSFIELD_DEV GRASSFIELD_GREETER_ROOT=$1 GRASSFIELD_GREETER_DRY_RUN=1 XDG_RUNTIME_DIR=$2/rt PATH="$3:$PATH" bash "$4" "$5") == "stub Hyprland --config /usr/share/grassfield/greeter/greeter.lua" ]]' _ "$g" "$tmp" "$tmp/hbin" "$pk/greeter" "$me"
 desc="greeter: a user name that is no account, or no name at all, gives the first person's account (as Omarchy's greeter)"
 first=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }')
 o1=$(greeter 'nobody-here-x'); o2=$(greeter 'a;b'); o3=$(greeter)
@@ -196,6 +220,12 @@ if command -v Hyprland >/dev/null 2>&1; then
   printf 'hl.config({ misc = { grassfield_no_such_key = true } })\n' >"$tmp/neg.lua"
   bad_out=$(timeout 60 Hyprland --verify-config --config "$tmp/neg.lua" 2>&1 || true)
   check bash -c 'grep -qx "config ok" <<<"$1" && ! grep -qx "config ok" <<<"$2"' _ "$ok_out" "$bad_out"
+  desc="greeter.lua: the greeter is registered before any setting, and every setting block is protected (pcall)"
+  check bash -c 'on=$(grep -n "^hl.on(\"hyprland.start\"" "$1" | cut -d: -f1); first=$(grep -n "hl.config\|^set(" "$1" | head -n 1 | cut -d: -f1); [[ -n $on && $on -lt $first ]] && ! grep -v "^ *--" "$1" | grep -q "^hl.config"' _ "$pk/greeter.lua"
+  desc="greeter.lua: a refused setting does not keep the greeter from starting (a bad key next to it, --verify-config still sees hl.on)"
+  sed 's/disable_hyprland_logo = true,/disable_hyprland_logo = true, grassfield_no_such_key = true,/' "$pk/greeter.lua" >"$tmp/bad-greeter.lua"
+  bad2=$(timeout 60 Hyprland --verify-config --config "$tmp/bad-greeter.lua" 2>&1 || true)
+  check bash -c 'grep -q "grassfield_no_such_key" <<<"$1" && ! grep -qi "hl.on\|exec_cmd" <<<"$1"' _ "$bad2"
   desc="greeter.lua: runs only the greeter UI by its installed path, then ends Hyprland"
   check grep -qF "hl.exec_cmd(\"quickshell --path /usr/share/grassfield/greeter/ui/shell.qml; hyprctl dispatch 'hl.dsp.exit()'\")" "$pk/greeter.lua"
 else
