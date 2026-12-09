@@ -2,6 +2,10 @@
 # GF-015 / D-2: the login screen leads into Grassfield, Omarchy stays reachable, and a check reports when that stops
 # being true. packaging/bin/grassfield-login and grassfield-login-check against a fixture root (no SDDM, no session).
 set -euo pipefail
+# grassfield-login-check's test hooks act only in a development process that is not root (ADR-0019); the owner's terminal
+# says GRASSFIELD_SESSION=1.
+export GRASSFIELD_DEV=1
+unset GRASSFIELD_SESSION
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/login.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -260,6 +264,20 @@ rm "$fx/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
 out=$(PATH="$tmp/fakebin:$PATH" chk)
 check bash -c 'grep -q "^WARN: /usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf is missing" <<<"$1"' _ "$out"
 rm "$fx/etc/systemd/system/display-manager.service"
+
+desc="login-check: the fixture prefix acts only in a development run (R12 review, round 2): without it the prefix's greetd script never runs"
+hk=$tmp/hookroot
+mkdir -p "$hk/etc/systemd/system" "$hk/etc/greetd" "$hk/usr/lib/grassfield/greetd"
+ln -sf /usr/lib/systemd/system/greetd.service "$hk/etc/systemd/system/display-manager.service"
+cp "$root/tests/fixtures/greetd/omarchy-autologin.toml" "$hk/etc/greetd/config.toml"
+printf '#!/bin/sh\n: >"%s/ran"\nexit 1\n' "$hk" >"$hk/usr/lib/grassfield/greetd/grassfield-greetd-start"
+chmod +x "$hk/usr/lib/grassfield/greetd/grassfield-greetd-start"
+env -u GRASSFIELD_DEV GRASSFIELD_LOGIN_ROOT=$hk PATH="$tmp/fakebin:$PATH" sh "$pk/bin/grassfield-login-check" >/dev/null 2>&1 || true
+GRASSFIELD_SESSION=1 GRASSFIELD_LOGIN_ROOT=$hk PATH="$tmp/fakebin:$PATH" sh "$pk/bin/grassfield-login-check" >/dev/null 2>&1 || true
+check test ! -e "$hk/ran"
+desc="login-check: in a development run the prefix is used (control: the prefix's script runs)"
+GRASSFIELD_LOGIN_ROOT=$hk PATH="$tmp/fakebin:$PATH" sh "$pk/bin/grassfield-login-check" >/dev/null 2>&1 || true
+check test -e "$hk/ran"
 
 if [[ -r /usr/share/sddm/themes/omarchy/Main.qml ]]; then
   desc="the installed Omarchy theme still uses the heuristic Grassfield relies on (indexOf uwsm)"

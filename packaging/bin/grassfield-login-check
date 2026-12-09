@@ -8,8 +8,14 @@
 #
 # Test hooks: GRASSFIELD_LOGIN_ROOT (prefix of /usr and /etc), GRASSFIELD_LOGIN_SDDM_START (epoch seconds when the SDDM daemon
 # started, instead of asking the process table; empty or 0 means no daemon to compare), GRASSFIELD_LOGIN_GREETD_START (the same
-# for greetd). The login manager is the one display-manager.service names: greetd (Omarchy 4.6 and later, ADR-0071) or SDDM.
+# for greetd). They act only in a development process (ADR-0019: GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is not
+# root: the package's scriptlet runs this as root and must check the real system, where grassfield-greetd-start runs under
+# the prefix (R12 review, round 2). The login manager is the one display-manager.service names: greetd (Omarchy 4.6 and
+# later, ADR-0071) or SDDM.
 
+if [ "$(id -u)" = 0 ] || [ "${GRASSFIELD_DEV:-}" != 1 ] || [ "${GRASSFIELD_SESSION:-}" = 1 ]; then
+  unset GRASSFIELD_LOGIN_ROOT GRASSFIELD_LOGIN_SDDM_START GRASSFIELD_LOGIN_GREETD_START
+fi
 root=${GRASSFIELD_LOGIN_ROOT:-}
 warned=0
 ok() { echo "ok: $*"; }
