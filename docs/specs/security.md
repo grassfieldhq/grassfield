@@ -1759,8 +1759,22 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   `misc.startup_hold_layer` (absent from Hyprland 0.56.2; a hold whose layer never appears would leave the splash on
   screen), so the ground colour may show for a frame. Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
   in a development process that is not root (ADR-0019); greetd's start and its greeter never read them.
+- **No emergency config** (R12 review, round 2). A Hyprland config that fails at its top level (a syntax error, an API a
+  later Hyprland renamed) and so registers no bind gets Hyprland's emergency binds (`Config::Lua::EMERGENCY_PCALL`:
+  SUPER+Q a terminal, SUPER+R `hyprland-run`): a shell as `greeter` at the login screen. Two guards: `greeter.lua` binds a
+  key no keyboard sends in practice (SUPER+CTRL+ALT+SHIFT+F24, running `true`) as its first statement, so an error further
+  down leaves a bind registered; and `grassfield-greetd-start` runs the installed Hyprland's `--verify-config` on
+  `greeter.lua` before it chooses Grassfield's login screen (as the `greeter` user through `setpriv`, no PAM, in a private
+  runtime directory removed after; about 0.1 s): anything but "config ok" with exit 0, or no `greeter` user, starts
+  Omarchy's login screen (tests/fixtures/greetd/broken-greeter-*.lua). Hyprland offers no switch that turns the emergency
+  binds off (its headers name only that one code path).
 - **Its form.** Dark only: the greeter user has no settings, and the lock screen and the SDDM theme draw the dark palette
-  on the default artwork. Reduce Motion is forced (the greeter cannot know the user's choice): every motion takes its
+  on the default artwork. **Increase Contrast and Reduce Transparency** are not read: before a login no user preference
+  exists that the greeter may read (the settings are the user's own, in their home, which the `greeter` user cannot and
+  must not read), and Grassfield has no machine-wide accessibility file. What the default guarantees instead: every role
+  of the login screen meets A2 at default contrast over every Mist level and backdrop (`tests/visual/contrast-roles.json`,
+  `just check-contrast`, each role measured over the backdrops it names). Reduce Motion is forced (the greeter cannot know
+  the user's choice): every motion takes its
   Reduce Motion form, so a wrong password dims the field within 100 ms instead of shaking it (the cue that does not rely
   on colour). Highland Mist of the lock class and the lock's own face from Grassfield.Ui (`LockMist`, `LockClock`,
   `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button names
@@ -1768,7 +1782,11 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
   development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
-  `systemctl reboot` and `systemctl poweroff`. logind allows them without a password to an active local session
+  `systemctl reboot` and `systemctl poweroff`, after two presses within `lock.powerConfirmMs` (the first arms and relabels
+  the button, "Restart now?"; Escape, Tab away, a click, typing or the end of the window disarms it); only the confirmed
+  press runs the argv (tests/ci/greeter_ui.py, greeter_nested.sh scenario 8). The foot buttons never take the keyboard on
+  a click, and any click on the screen focuses the password field (scenario 10). Their focus ring is the lock face's white
+  ring (3:1 over the Mist on any wallpaper). Busy is said once, by the field's placeholder. logind allows them without a password to an active local session
   (`org.freedesktop.login1.reboot` and `power-off`, and their `-multiple-sessions` forms: `allow_active` yes in systemd
   262.1's policy, read 2026-12-09); greetd's greeter session is the seat's active session. No other process than these two
   and `hyprctl switchxkblayout all <index>`.
@@ -1781,7 +1799,9 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
   when `HOME` is unset; its Omarchy session on 4.6 is Omarchy's `default/splash/login-session`, then 4.6's
   `default/wayland-sessions/omarchy.desktop`, then 4.5's and the stock session files. SS-11 is unchanged.
-- **Checks.** `grassfield-login-check` follows `display-manager.service`: on greetd it reports the drop-in (missing or
+- **Checks.** `grassfield-login-check`'s test hooks (`GRASSFIELD_LOGIN_ROOT`, the daemon start times) act only in a
+  development process that is not root; the package's scriptlet (root) always checks the real system. It follows
+  `display-manager.service`: on greetd it reports the drop-in (missing or
   masked), a later drop-in that sets ExecStart, the greeter's files, whether the configuration can be taken over, this
   boot's fallback, and a greetd older than the drop-in (restart once).
 - **Way out when the login screen draws but cannot be used** (no fallback: greetd sees nothing wrong): Ctrl+Alt+F2 for a

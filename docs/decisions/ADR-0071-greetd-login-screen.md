@@ -239,6 +239,39 @@ that started before the drop-in was installed (restart once).
   one token (`lock.messageSize`) for both. The keyboard button names the layout from xkeyboard-config's `evdev.lst`
   (English names), the code when it has none.
 
+## Amendment 2026-12-09 (review round 2: both reviews passed; the last findings)
+
+- **A-8. No emergency config** (R12). A Hyprland config that fails at its top level and registers no bind gets Hyprland's
+  emergency binds (`Config::Lua::EMERGENCY_PCALL` in `/usr/include/hyprland/src/config/lua/Emergency.hpp`: SUPER+Q a
+  terminal, SUPER+R `hyprland-run`, SUPER+M exit), which would give a shell as `greeter` at the login screen. The binary
+  says when: "A lua config error resulted in no binds being registered"; the headers offer no switch to turn it off.
+  Two guards: `greeter.lua`'s first statement binds SUPER+CTRL+ALT+SHIFT+F24 to `true` (a bind is registered before any
+  later error), and `grassfield-greetd-start` runs the installed Hyprland's `--verify-config` on `greeter.lua` before it
+  chooses Grassfield's login screen: as the `greeter` user through `setpriv` (no PAM) in a private runtime directory removed
+  after, about 0.1 s; anything but "config ok" with exit 0 starts Omarchy's login screen. Verified on 0.56.2: a syntax error
+  and a call to a missing API both exit 1 (tests/fixtures/greetd/broken-greeter-*.lua).
+- **A-9. grassfield-login-check's hooks** (R12). `GRASSFIELD_LOGIN_ROOT` and the daemon start times act only in a
+  development process that is not root (A-3's rule): the root scriptlet always checks the real system.
+- **A-10. The release rule is run.** Nothing in this repository runs on a tag (ci.yml does not), so `just release-check`,
+  the documented gate before tagging (docs/testing/gates.md), runs `scripts/dev/check-version.sh --release` as its step 1b.
+- **A-11. Restart and Shut Down ask twice** (design; the cahier rule: the habit of power actions at the foot of a login
+  screen, Grassfield's form). The first press only arms the button, which then states what a second press will do
+  ("Restart now?", also its accessible name, with "Press again to restart the computer."); a second press within
+  `lock.powerConfirmMs` confirms, and only that confirmed press reaches the fixed `systemctl` argv. Escape, moving the
+  keyboard away, a click elsewhere, typing in the field, the other button and the end of the window each disarm it; the new
+  word fades in (`motion.fast`, capped at `motion.reducedMax`). The foot's capsules take the keyboard only by Tab; a click
+  acts without taking the keyboard from the password field, and any click on the screen gives the keyboard back to the
+  field, as on the lock. Their focus ring is the lock face's white ring at `lock.focusRingOpacity`, which holds 3:1 over the
+  Mist on any wallpaper (3.48:1 at worst) where the accent ring did not (2.06:1). A stray Return is harmless and the screen
+  stays keyboard-first. Busy is said once, by the field's placeholder.
+- **A-12. Increase Contrast and Reduce Transparency** (accessibility under the cahier rule). Before a login no user
+  preference exists that the greeter may read: the settings are the user's own, in a home the `greeter` user cannot and must
+  not read, and Grassfield has no machine-wide accessibility file (a new one, written from the user's session as root, would
+  be a new privileged surface for a preference the default already meets). So the greeter reads neither and guarantees the
+  floor instead: every role of the login screen meets A2 at default contrast over the backdrops it names
+  (`tests/visual/contrast-roles.json`, `just check-contrast`), dark only and Reduce Motion forced as before. The session
+  honours the user's own settings from the first frame after login.
+
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 
 A real boot of greetd with the drop-in on Omarchy 4.6: the merged unit, the derived file read by greetd 0.10.x, PAM through
