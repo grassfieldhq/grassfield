@@ -43,7 +43,8 @@ Window {
                 title: s.builtIn ? qsTr("Discover") : s.title,
                 icon: Store.symbolIcon(s.symbol)
             })).concat([{key: "categories", page: "categories", id: "", title: qsTr("Categories"), icon: "grid"},
-                {key: "updates", page: "updates", id: "", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0}])
+                {key: "updates", page: "updates", id: "", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0},
+                {key: "installed", page: "installed", id: "", title: qsTr("Installed"), icon: "checkmark"}])
 
     // A new snapshot (SU-06): the page shown is not made again; its data bindings read the backend again (dataRevision),
     // and its lists change in place (AppGrid's keyed model), so nothing under the pointer is re-created and the scroll stays.
@@ -106,7 +107,7 @@ Window {
 
     function openInstalled(): void {
         sidebar.search.text = "";
-        root.visit({page: "installed", id: "", tab: ""});
+        root.visit({page: "installed", id: "", tab: "installed"});
     }
 
     function goBack(): void {
@@ -515,10 +516,7 @@ Window {
         win: root
         items: root.sidebarItems
         selectedKey: root.current.tab || ""
-        user: root.backend.user
-        installedShown: root.current.page === "installed"
         onPicked: key => root.pick(key)
-        onAccountPicked: root.openInstalled()
         onQueryEdited: text => root.search(text)
         onQueryAccepted: {
             if (pageLoader.page === "search" && pageLoader.item) {

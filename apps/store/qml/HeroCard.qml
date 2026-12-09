@@ -2,8 +2,9 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// One card of the hero carousel (spec SR4, macOS 27 Discover: 880 x 340 at the reference width, radius 12, the eyebrow in
-// capitals, a title of two lines and one line of text in white). The artwork is Grassfield's own (ADR-0037 e.10): the
+// One card of the hero carousel (spec SR4): the card role's corner (radius.group), the eyebrow in sentence case at the title
+// weight, a title of two lines in Fraunces and one line of text in white (the UI audit of 2026-12-09, 5.12: the eyebrow in
+// capitals was another store's). The artwork is Grassfield's own (ADR-0037 e.10): the
 // app's icon large on a tint taken from it, darkened until white text on it holds A2 (StoreView::heroTint), lighter
 // towards the icon; an app whose icon gives no colour gets the neutral tint.
 FocusScope {
@@ -49,6 +50,7 @@ FocusScope {
 
     Text {
         id: eyebrow
+        objectName: "eyebrow"
         x: Tokens.storeHeroTextInset
         y: Tokens.storeHeroEyebrowBaseline - baselineOffset
         width: Tokens.storeHeroTextWidth
@@ -59,7 +61,6 @@ FocusScope {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeHeroEyebrowSize
         font.weight: Tokens.storeEyebrowWeight
-        font.capitalization: Font.AllUppercase
         font.letterSpacing: Appearance.tracking(Tokens.storeHeroEyebrowSize)
     }
 

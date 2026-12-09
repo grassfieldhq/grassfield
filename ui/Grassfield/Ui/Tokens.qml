@@ -3776,22 +3776,6 @@ QtObject {
     readonly property int storeSidebarLabelX: 49
     // label cap height 10 (Inter's cap 0.727) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeSidebarLabelSize: Math.round(14 * Appearance.textScale)
-    // the account circle 36 pt across (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeAccountCircle: 36
-    // the circle 18 pt from the window's left edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeAccountInset: 18
-    // the circle 18 pt above the window's bottom edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeAccountBottom: 18
-    // estimate: the account row's hover and focus area around the 36-pt circle [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeAccountRowHeight: 44
-    // the name 8 pt after the circle (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeAccountNameGap: 8
-    // estimate: the initials in the circle [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeAccountInitialsSize: Math.round(14 * Appearance.textScale)
-    // A2: the capture's grey (about #9EA4AE) darkened until white initials hold 4.5:1 (computed 4.67:1 since the warm neutrals, 4.69:1 before); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #6E7480 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property string storeAccountCircleFill: "#76746F"
-    // white initials on the account circle (4.67:1 on accountCircleFill, computed) [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property string storeAccountInitials: "#FFFFFF"
     // the page's content 40 pt from the sidebar edge and from the window's right edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeContentMargin: 40
     // the content's width at the reference window: two cards per row from there (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
@@ -3874,16 +3858,14 @@ QtObject {
     readonly property real storeCardArtworkWash: 0.22
     // estimate: the app's icon in the artwork's disc [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeCardIconSize: 104
-    // estimate: a carousel's round arrow [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCarouselArrowSize: 32
-    // estimate: the arrows 12 pt in from the carousel's edges [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCarouselArrowInset: 12
-    // the carousel arrow's chevron keeps its pre-batch-6 size, 16 (the toolbar glyphs grew to 18 in a 36-pt capsule; this one sits in a 32-pt disc) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property int storeCarouselArrowGlyphSize: 16
-    // estimate: the arrow's disc over the cards [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property real storeCarouselArrowFillOpacity: 0.85
     // a carousel's turn is a horizontal slide, as a desktop switch: the scale's slow step (UI audit 2026-12-09, T5: 250 off the scale) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeCarouselMoveMs: motionSlow
+    // a carousel's page as a short line (CarouselPager): Grassfield's line indicator under the Dock's icons, in place of round arrows over the cards (UI audit 2026-12-09, 5.12; cahier des charges R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storePagerLine: spacingMd
+    // the shown page's line, twice as long: told by its length and the accent, never by colour alone [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storePagerShown: spacingXl
+    // the pager's lines as thick as the Dock's line indicator [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storePagerThickness: dockIndicatorThickness
     // estimate: an app's icon in a row or a list [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeLockupIconSize: 64
     // estimate: a row item's space above and below [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3926,20 +3908,20 @@ QtObject {
     readonly property int storeKeyScrollStep: 40
     // estimate: the room kept above or below an item the keyboard brings into view [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeFocusScrollMargin: 20
-    // estimate: an app's Get or Open capsule [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeButtonHeight: 28
-    // estimate: the narrowest Get capsule [ref: docs/audits/store-2026-10-27/parity.md]
+    // an app's Install, Open or Update button is Grassfield's push button: its height, never under density.minHit (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeButtonHeight: controlButtonHeight
+    // estimate: the narrowest button, so Open, Install and Update line up in a list (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeButtonMinWidth: 72
-    // estimate: the capsule's label inset [ref: docs/audits/store-2026-10-27/parity.md]
+    // estimate: the label's inset in the button (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeButtonPadding: 14
-    // estimate: the capsule's bold label [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeButtonTextSize: Math.round(13 * Appearance.textScale)
-    // estimate: the product page's button [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeButtonLargeHeight: 30
+    // the push button's label size (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeButtonTextSize: typographyMenuSize
+    // the product page's button: the alert buttons' height, the window's main action (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeButtonLargeHeight: controlAlertButtonHeight
     // estimate: the product page's narrowest button [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeButtonLargeMinWidth: 80
-    // estimate: the product page's button label [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeButtonLargeTextSize: Math.round(14 * Appearance.textScale)
+    // the product page's button keeps the push button's label size; its height says it is the main action (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeButtonLargeTextSize: typographyMenuSize
     // estimate: the package rows an install or uninstall sheet shows before it scrolls [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeSheetListMaxRows: 8
     // estimate: one package row of that list [ref: docs/audits/store-2026-10-27/parity.md]

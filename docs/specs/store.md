@@ -10,7 +10,7 @@ Status: step 0 (this spec, ADR-0037 and the parity matrix), revised after the fi
 list, the settings window without its switches; ADR-0037 SD6 to SD10) is built and measured
 (`docs/audits/store-2026-10-27/step2.md`); install, open and uninstall are step 3 (3a repository packages and web apps,
 3b1 Omarchy's setups, and 3b2 the AUR, merged; 3c Flathub: part 1 merged, part 2, the Flathub source, built
-(`docs/audits/store-2026-10-27/step3c.md`), part 3 "Get Flatpak…" merged); step 4 (the Updates page with Flatpak updates, the
+(`docs/audits/store-2026-10-27/step3c.md`), part 3 "Install Flatpak…" merged); step 4 (the Updates page with Flatpak updates, the
 sidebar's count, the search by document type for Files, one Store per user; ADR-0037 SD32 to SD35) is built
 (`docs/audits/store-2026-10-27/step4.md`). The owner answered ADR-0037 ST1 to ST10 on 2026-10-27 (in the owner's own words in the ADR): §4 amended; AUR and Flathub both
 off until turned on; the sheet alone for per-user installs; repository packages through the Store's root helper behind
@@ -25,8 +25,8 @@ sidebar's structure need legal review (ADR-0037 e.10).
 ## macOS reference behavior (described in words; no Apple image committed)
 - One window with the macOS 27 unified sidebar: the search field at the top of the sidebar, then Discover, Arcade, Create,
   Work, Play, Develop, Categories, Updates; the account (initials circle, name, a red count badge) at the bottom.
-- Discover: a large title, a carousel of large artwork cards (eyebrow in capitals, title, one line), then rows of
-  smaller cards two by two with an eyebrow, a title, a grey subtitle and a round artwork (measures in the parity matrix).
+- Discover: a large title, a carousel of large artwork cards (eyebrow, title, one line), then rows of smaller cards two by
+  two with an eyebrow, a title, a grey subtitle and an artwork (Grassfield's forms: SR4).
 - Search: words in the sidebar field and Return; results with their buttons.
 - An app's page: screenshots, ratings and reviews, events, developer, size, compatibility, languages, age rating,
   accessibility, privacy. The price or "Get" button starts the download after the account's authentication; progress shows
@@ -52,9 +52,9 @@ Non-goals:
 
 ## Functional requirements
 Window and navigation (step 2)
-- SR1. One window `org.grassfield.Store`, the macOS 27 structure of the parity matrix: sidebar flush with the window, the
-  search field at its top, the sections, then Categories and Updates; at the bottom the local user's row (initials or the
-  user's picture from AccountsService, the full name) that opens **Installed**. Tokens only (`ui/Grassfield/Ui/Tokens.qml`,
+- SR1. One window `org.grassfield.Store`: the sidebar edge to edge in Mist, the search field at its top, the sections, then
+  Categories, Updates and **Installed**, a row like the others (there is no account: the user's picture and name at the
+  bottom, which opened Installed, were another store's form; the UI audit of 2026-12-09, 5.12). Tokens only (`ui/Grassfield/Ui/Tokens.qml`,
   new `store.*` tokens with their source note); the shared components first (`SearchField`, `Material`, `Button`,
   `ProgressBar`, `Sheet`, `PopupMenu`, `ScrollBar`, `Tooltip`, the sidebar rows of Settings and Files); light and dark;
   Reduce Transparency and Reduce Motion honoured. F1 strict (ADR-0024): geometry ±1 pt, tints ±0.1, A2 contrast.
@@ -72,9 +72,11 @@ Window and navigation (step 2)
   stay in Inter.
 
 Discover and sections (step 2)
-- SR4. Blocks: `hero` (the carousel: 880 x 340 at the reference width, radius 12, the next card peeking 20; arrows on hover;
-  the artwork is Grassfield's: the app's icon large on a tint derived from its colours), `cards` (two per row, 430 x 230,
-  fill and type per the matrix, the app's icon in the round artwork place), `row` (a titled horizontal list of apps: icon,
+- SR4. Blocks: `hero` (the carousel: one card in the content's width, 340 tall, the card role's corner (radius.group); its
+  pages as Grassfield's line indicator under it, `CarouselPager`: the shown page's line longer and in the accent, a click on a
+  line shows its page; no card peeks into the margin and there are no round arrows (the UI audit of 2026-12-09, 5.12); the
+  eyebrow in sentence case; the artwork is Grassfield's: the app's icon large on a tint derived from its colours), `cards`
+  (two per row, the same pager, the app's icon on a tile of its tint with the icon tile's corner, never a disc), `row` (a titled horizontal list of apps: icon,
   name, summary, button). Widths follow the window: the content keeps 40 pt margins; below the reference width the cards
   become one per row.
 - SR5. Every card and list item shows the app's source badge; a click opens the product page; the item's button acts as on
@@ -129,8 +131,10 @@ Product page (step 2)
 - SR12. An app with several launchers names the one "Open" uses; an app with none (a command-line tool) says so and has no
   "Open".
 
-Get, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
-- SR13. The button: "Get" (« Obtenir ») when not installed; "Open" (« Ouvrir ») when installed with a launcher ("Update"
+Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
+- SR13. The button (Grassfield's push button: `radius.control`, `control.buttonHeight`, the secondary fill, the label in the
+  accent ink at the title weight, the shared hover fade; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent
+  label and its word "Get" were another store's): "Install" (« Installer ») when not installed; "Open" (« Ouvrir ») when installed with a launcher ("Update"
   « Mettre à jour » for a Flatpak with an update; never for a repository or AUR app); a progress
   ring while its operation runs or waits in the queue ("Waiting" « En attente »); "Installed" (« Installée ») when installed
   without a launcher. Disabled with a tooltip when offline, while an update or another package manager runs, or when the source
@@ -149,7 +153,7 @@ Get, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   finished stays; an update's later commands do not run; nothing is said). Any Flatpak operation (a removal and its
   `--unused` included) that prints nothing for 30 minutes is stopped the same way and ends "did not finish" (its reason in
   Details), so the queue behind it moves on.
-- SR14. "Get" opens the confirmation sheet; its default button is "Install" (« Installer »). For the AUR the button is
+- SR14. "Install" opens the confirmation sheet; its default button is "Install" (« Installer »). For the AUR the button is
   "Install from the AUR" (« Installer depuis l'AUR ») and the default is Cancel: Return and Esc close the sheet, the
   install takes a click or Tab and Space (common rule 3: the build runs the package's script before any password; the
   integrator's decision at 3b2's review). It lists: source, licence, sizes, every package the plan adds (from `pacman -S
@@ -322,7 +326,7 @@ Catalog and network (step 1)
 Settings window (Ctrl+, ; step 2 reads, step 3 writes)
 - SR28. "Sources": switches for the optional sources, both off until turned on, each with one line saying what it means: AUR;
   Flathub, shown only when the `flatpak` package is installed. Without it, the line "Flathub needs Flatpak, which installs
-  its apps in your own folder." and "Get Flatpak…" (ADR-0037 SD24): its sheet, over the settings window, says what Flatpak
+  its apps in your own folder." and "Install Flatpak…" (ADR-0037 SD24): its sheet, over the settings window, says what Flatpak
   is, that Omarchy installs it in a Terminal window that asks for the password, and that the apps reach the launcher after
   the next login, then pacman's plan; Install runs Omarchy's `omarchy-pkg-add flatpak` in its terminal (b.2), the line says
   so while it runs and how it ended when it did not install it; dimmed, with why, while the catalog does not pin the

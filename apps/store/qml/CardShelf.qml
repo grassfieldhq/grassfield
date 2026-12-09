@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A cards block (spec SR4): two cards per row at the reference width and more beyond the right edge, the next one peeking
-// in the page's margin; one per row when the content is narrower than the reference. Arrows on hover, Left and Right keys.
+// A cards block (spec SR4): two cards per row at the reference width, one when the content is narrower; the pages as lines
+// under them (CarouselPager), Left and Right keys. Nothing peeks into the margin.
 FocusScope {
     id: root
 
@@ -14,7 +14,14 @@ FocusScope {
     readonly property int perPage: root.width >= Tokens.storeContentReferenceWidth ? 2 : 1
     readonly property real cardWidth: (root.width - (root.perPage - 1) * Tokens.storeCardGap) / root.perPage
 
-    implicitHeight: Tokens.storeCardHeight
+    implicitHeight: Tokens.storeCardHeight + (pager.visible ? pager.height : 0)
+    readonly property int pages: Math.max(1, Math.ceil(view.count / root.perPage))
+    readonly property real pageWidth: root.width + Tokens.storeCardGap
+    readonly property int page: Math.round((view.contentX - view.originX) / root.pageWidth)
+
+    function showPage(index: int): void {
+        view.contentX = Math.max(view.originX, Math.min(view.contentWidth - view.width + view.originX, view.originX + index * root.pageWidth));
+    }
     activeFocusOnTab: true
     Accessible.role: Accessible.List
     Accessible.name: qsTr("Stories")
@@ -40,8 +47,9 @@ FocusScope {
 
     ListView {
         id: view
-        width: root.width + Tokens.storeContentMargin
-        height: root.height
+        width: root.width
+        height: Tokens.storeCardHeight
+        clip: true
         orientation: ListView.Horizontal
         spacing: Tokens.storeCardGap
         model: root.items
@@ -67,22 +75,13 @@ FocusScope {
         }
     }
 
-    HoverHandler {
-        id: hover
-    }
-
-    CarouselArrow {
-        x: Tokens.storeCarouselArrowInset
-        anchors.verticalCenter: parent.verticalCenter
-        back: true
-        shown: hover.hovered && !view.atXBeginning
-        onClicked: view.contentX = Math.max(view.originX, view.contentX - root.width - Tokens.storeCardGap)
-    }
-
-    CarouselArrow {
-        x: root.width - width - Tokens.storeCarouselArrowInset
-        anchors.verticalCenter: parent.verticalCenter
-        shown: hover.hovered && !view.atXEnd && view.count > root.perPage
-        onClicked: view.contentX = Math.min(view.contentWidth - view.width + view.originX, view.contentX + root.width + Tokens.storeCardGap)
+    CarouselPager {
+        id: pager
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Tokens.storeCardHeight
+        count: root.pages
+        current: root.page
+        label: qsTr("Stories")
+        onPicked: index => root.showPage(index)
     }
 }

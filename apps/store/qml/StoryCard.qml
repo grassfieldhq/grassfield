@@ -2,9 +2,10 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// One card of a cards block (spec SR4, macOS 27 Discover: 430 x 230, radius 14, on the group fill; the eyebrow in grey
-// capitals, a title of up to three lines, a grey line of text, and a round artwork 15 pt from the right edge). The artwork
-// is Grassfield's own: the app's icon on a light wash of its tint.
+// One card of a cards block (spec SR4): the card role's corner (radius.group) on the group fill; the eyebrow in grey in
+// sentence case, a title of up to three lines, a grey line of text, and the app's icon on a tile of a light wash of its tint
+// (the icon tile's corner, radius.tileRatio: app icons keep the rounded square, R-4.9.1; the UI audit of 2026-12-09, 5.12:
+// the capitals and the round artwork were another store's).
 FocusScope {
     id: root
 
@@ -26,6 +27,7 @@ FocusScope {
 
     Text {
         id: eyebrow
+        objectName: "eyebrow"
         x: Tokens.storeCardTextInset
         y: Tokens.storeCardEyebrowBaseline - baselineOffset
         width: art.x - x - Tokens.storeCardTextGap
@@ -36,7 +38,6 @@ FocusScope {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeCardEyebrowSize
         font.weight: Tokens.storeEyebrowWeight
-        font.capitalization: Font.AllUppercase
         font.letterSpacing: Appearance.tracking(Tokens.storeCardEyebrowSize)
     }
 
@@ -78,7 +79,7 @@ FocusScope {
         id: art
         width: Tokens.storeCardArtwork
         height: width
-        radius: width / 2
+        radius: width * Tokens.radiusTileRatio
         x: root.width - width - Tokens.storeCardArtworkInset
         anchors.verticalCenter: parent.verticalCenter
         color: Qt.tint(Appearance.colors.windowBackground, Appearance.withAlpha(root.tint, Tokens.storeCardArtworkWash))

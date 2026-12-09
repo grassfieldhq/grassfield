@@ -92,8 +92,8 @@ TestCase {
     // Get: the sheet checks first (its button waits), then lists the plan; Install queues the operation and closes it.
     function test_getShowsThePlanThenInstalls() {
         const t = make({startPage: "app:org.example.Paint"});
-        tryVerify(() => button(t, "Get Paint") !== null);
-        mouseClick(button(t, "Get Paint"));
+        tryVerify(() => button(t, "Install Paint") !== null);
+        mouseClick(button(t, "Install Paint"));
         const s = sheet(t);
         verify(s.visible);
         compare(s.title, "Install “Paint”?");
@@ -122,7 +122,7 @@ TestCase {
     // Cancel (Esc) closes it and nothing runs (SR14).
     function test_cancelRunsNothing() {
         const t = make({startPage: "app:org.example.Paint"});
-        tryVerify(() => button(t, "Get Paint") !== null);
+        tryVerify(() => button(t, "Install Paint") !== null);
         t.win.requestGet(t.backend.find("org.example.Paint"));
         const s = sheet(t);
         t.backend.planReady("org.example.Paint", "install", {refusal: "", packages: [{name: "paint", version: "1-1", repo: "extra", size: ""}]});
@@ -365,7 +365,7 @@ TestCase {
     // A Flatpak install that runs can stop (SD26): the ring's square, and the queue's menu.
     function test_flatpakStop() {
         const t = make({startPage: "app:org.example.Notes"});
-        tryVerify(() => button(t, "Get Notes") !== null);
+        tryVerify(() => button(t, "Install Notes") !== null);
         t.backend.operations = [{id: "op5", app: "org.example.Notes", name: "Notes", kind: "install", path: "flatpak", state: "running", blocked: false,
                                  done: 1, total: 3, stoppable: true}];
         const ring = find(t.win.page, i => i.stop !== undefined && i.indeterminate !== undefined && i.visible);
@@ -406,11 +406,11 @@ TestCase {
         verify(queue);
         verify(!queue.visible);
         t.win.openPage("app:org.example.Paint");
-        tryVerify(() => button(t, "Get Paint") !== null);
+        tryVerify(() => button(t, "Install Paint") !== null);
         t.backend.operations = [{id: "op0", app: "org.example.Photo", name: "Photo Lab", kind: "remove", state: "running", blocked: false, done: 0, total: 1},
                                 {id: "op1", app: "org.example.Paint", name: "Paint", kind: "install", state: "waiting", blocked: false, done: 0, total: 3}];
         verify(queue.visible);
-        verify(button(t, "Get Paint") === null || !button(t, "Get Paint").visible, "the ring in the button's place");
+        verify(button(t, "Install Paint") === null || !button(t, "Install Paint").visible, "the ring in the button's place");
         const ring = find(t.win.page, i => i.stop !== undefined && i.indeterminate !== undefined && i.visible);
         verify(ring);
         verify(ring.stop);

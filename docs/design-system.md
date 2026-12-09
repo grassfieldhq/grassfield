@@ -807,6 +807,11 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
 - The shell's centred dialogs (About, Force Quit, confirmations) enter as alerts: from `motion.alertFrom` (96 %, new) with a
   fade, in `motion.normal` on the enter curve (`Overlay.qml`); Button's and ToolButton's hover fill fades in and out in
   `motion.fast`, a press shows at once.
+- The Store in Grassfield's forms (audit 5.12): its button is the push button (`radius.control`, `control.buttonHeight`, the
+  title weight) and says "Install" (the grey capsule and "Get" were another store's); Installed is a sidebar row (no account
+  row); the carousels show their pages as the line indicator (`CarouselPager`, new `store.pagerLine`, `pagerShown`,
+  `pagerThickness`), with no card peeking and no round arrows; eyebrows in sentence case; story cards' art on an icon tile,
+  not a disc. Retired: `store.account*`, `store.carouselArrow*` and `CarouselArrow.qml`.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -885,7 +890,7 @@ Hyprland session are still to be made for every one.
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol (2026-12-09) | 5.11, 8.2; the tab close target is 16 px (R-5.4.3) |
-| Store | Headings in Fraunces (2026-12-09) | 5.12 (owner decisions 4, 5) |
+| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |

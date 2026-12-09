@@ -4134,14 +4134,10 @@
     </message>
 </context>
 <context>
-    <name>CarouselArrow</name>
+    <name>CarouselPager</name>
     <message>
-        <source>Previous</source>
-        <translation>Précédent</translation>
-    </message>
-    <message>
-        <source>Next</source>
-        <translation>Suivant</translation>
+        <source>%1 %2 of %3</source>
+        <translation>%1 %2 sur %3</translation>
     </message>
 </context>
 <context>
@@ -5644,7 +5640,7 @@
     </message>
     <message>
         <source>Do you want to keep the changes to “%1”?</source>
-        <translation>Voulez-vous conserver les modifications de « %1 » ?</translation>
+        <translation>Voulez-vous conserver les modifications de « %1 »&#xa0;?</translation>
     </message>
     <message>
         <source>Your changes are lost if you do not keep them.</source>
@@ -8720,7 +8716,7 @@
     </message>
     <message>
         <source>Apply these permissions to the items in “%1”?</source>
-        <translation>Appliquer ces autorisations aux éléments de « %1 » ?</translation>
+        <translation>Appliquer ces autorisations aux éléments de « %1 »&#xa0;?</translation>
     </message>
     <message>
         <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
@@ -10176,7 +10172,7 @@
     </message>
     <message>
         <source>Delete your search history?</source>
-        <translation>Supprimer votre historique de recherche ?</translation>
+        <translation>Supprimer votre historique de recherche&#xa0;?</translation>
     </message>
     <message>
         <source>Search forgets the results you picked, so it no longer puts them first.</source>
@@ -10341,6 +10337,10 @@
     <message>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Installées</translation>
     </message>
     <message>
         <source>A package manager stopped mid-way</source>
@@ -11408,12 +11408,8 @@
         <translation>Impossible de mettre à jour «&#xa0;%1&#xa0;» maintenant</translation>
     </message>
     <message>
-        <source>Get Flatpak?</source>
-        <translation>Obtenir Flatpak&#xa0;?</translation>
-    </message>
-    <message>
         <source>Delete “%1”?</source>
-        <translation>Supprimer « %1 » ?</translation>
+        <translation>Supprimer « %1 »&#xa0;?</translation>
     </message>
     <message>
         <source>“%1” can&apos;t be installed from the AUR</source>
@@ -11538,6 +11534,10 @@
     <message>
         <source>The Store could not read what this would change.</source>
         <translation>Le Store n’a pas pu lire ce que cela changerait.</translation>
+    </message>
+    <message>
+        <source>Install Flatpak?</source>
+        <translation>Installer Flatpak&#xa0;?</translation>
     </message>
     <message>
         <source>Each of these apps asks for more than before. Update them one by one to see what they ask for.</source>
@@ -12806,6 +12806,10 @@
     <message>
         <source>This screenshot could not be loaded.</source>
         <translation>Cette capture d’écran n’a pas pu être chargée.</translation>
+    </message>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
     </message>
     <message>
         <source>What&apos;s New</source>
@@ -15065,6 +15069,10 @@
         <translation>Des apps de Flathub, installées dans votre propre dossier, sans droits d’administrateur.</translation>
     </message>
     <message>
+        <source>Install Flatpak…</source>
+        <translation>Installer Flatpak…</translation>
+    </message>
+    <message>
         <source>Open Updates</source>
         <translation>Ouvrir Mises à jour</translation>
     </message>
@@ -15091,10 +15099,6 @@
     <message>
         <source>The apps you get from Flathub show in your app launcher after you log in again.</source>
         <translation>Les apps obtenues sur Flathub apparaissent dans votre lanceur d’apps après votre prochaine connexion.</translation>
-    </message>
-    <message>
-        <source>Get Flatpak…</source>
-        <translation>Obtenir Flatpak…</translation>
     </message>
     <message>
         <source>Screenshots</source>
@@ -15384,10 +15388,6 @@
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>%1: Installed apps</source>
-        <translation>%1&#xa0;: apps installées</translation>
     </message>
 </context>
 <context>
@@ -16649,10 +16649,6 @@
         <translation>Installée</translation>
     </message>
     <message>
-        <source>Get</source>
-        <translation>Obtenir</translation>
-    </message>
-    <message>
         <source>Update</source>
         <translation>Mettre à jour</translation>
     </message>
@@ -17049,6 +17045,10 @@
         <translation>lecture seule</translation>
     </message>
     <message>
+        <source>Install</source>
+        <translation>Installer</translation>
+    </message>
+    <message>
         <source>System updates are blocked. Open Updates in Settings to see why.</source>
         <translation>Les mises à jour du système sont bloquées. Ouvrez Mises à jour dans les Réglages pour en connaître la raison.</translation>
     </message>
@@ -17187,12 +17187,12 @@
         <translation>%1 est installée</translation>
     </message>
     <message>
-        <source>Get %1</source>
-        <translation>Obtenir %1</translation>
-    </message>
-    <message>
         <source>Update %1</source>
         <translation>Mettre à jour %1</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>Installer %1</translation>
     </message>
     <message>
         <source>Remove %1 from the queue</source>
