@@ -471,14 +471,14 @@ QtObject {
     readonly property int menubarRevealZone: 2
     // estimate: an auto-hidden bar waits this long, pointer off the bar and no menu open, before it slides away (ms) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
     readonly property int menubarHideGrace: 350
-    // estimate: slide away, ms (Reduce Motion: no slide) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
-    readonly property int menubarHideDuration: 250
+    // the bar slides away on the motion scale (UI audit 2026-12-09, T5: 250 off the scale); under Reduce Motion it fades within motion.reducedMax (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int menubarHideDuration: motionNormal
     // estimate: the pointer must stay on the top edge this long before a hidden bar slides in (ms) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
     readonly property int menubarRevealDwell: 120
     // macOS: the menu bar of a display that is not the active one is dimmed (its titles and status items at this opacity, the band too); a single output is always active. A2: 0.65 keeps the dimmed foreground at 3:1 or more (tested for both tones in test_contrast_tokens.py; 0.5 gave 1.2 to 2.6) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
     readonly property real menubarInactiveOpacity: 0.65
-    // estimate: slide in, ms (Reduce Motion: shown at once) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
-    readonly property int menubarRevealDuration: 200
+    // the bar slides in on the motion scale (UI audit 2026-12-09, T5: 200 off the scale); under Reduce Motion it fades within motion.reducedMax (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int menubarRevealDuration: motionNormal
     // Between the clock's date and time: an en space and a space, about 10 pt against 5 before (macOS 9.5); visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/unit/tst_visualaudit.qml)
     readonly property string menubarClockGap: "\u2002 "
     // cahier des charges section 6.4 (the desktop's name in the menu bar) and R-8.5; docs/design-system.md section 12.5 (on the right, the named desktop in Inter 13 with a small desktop glyph): the name is elided past this width, the full name in its tooltip (px) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -518,12 +518,12 @@ QtObject {
     readonly property int dockTooltipWarm: 400
     // estimate: auto-hide waits this long with no inhibitor before the Dock starts to slide away (ms); replaces the single 450 ms dock.hideDelay [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockHideGrace: 250
-    // estimate: auto-hide slide away, ms (Reduce Motion caps it) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockHideDuration: 300
+    // the Dock slides away on the motion scale (UI audit 2026-12-09, T5: 300 off the scale); under Reduce Motion it fades (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int dockHideDuration: motionNormal
     // estimate: the pointer must stay on the edge strip this long before a hidden Dock slides in (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockRevealDwell: 120
-    // estimate: auto-hide slide in, ms (Reduce Motion caps it) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockRevealDuration: 240
+    // the Dock slides in on the motion scale (UI audit 2026-12-09, T5: 240 off the scale); under Reduce Motion it fades (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int dockRevealDuration: motionNormal
     // the separator hairline, 1 wide [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
     readonly property int dockSeparatorWidth: 1
     // F1 gap 4: shelf height minus 18 for a 48 tile with 9.5 padding [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -2334,8 +2334,8 @@ QtObject {
     readonly property real widgetDimSaturation: -0.75
     // estimate: widgets v1, brightness shift while a window has focus [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property real widgetDimBrightness: -0.12
-    // estimate: widgets v1, dim transition [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
-    readonly property int widgetDimMs: 300
+    // the widgets dim on the motion scale (UI audit 2026-12-09, T5: 300 off the scale) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int widgetDimMs: motionNormal
     // F1 gap 16 (gs-017-032): gallery panel left 41 from the screen edge, anchored bottom-left [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetGalleryInsetLeft: 41
     // estimate: the single-column gallery (sidebar 241 + previews of the reference do not fit a one-column list); 344 column + room for the size picker [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
@@ -3519,12 +3519,12 @@ QtObject {
     readonly property int sessionSettingsWaitMs: 500
     // ADR-0040 section 6 (P-6, ID-20): the longest the menu bar, the Dock and the desktop icons wait for each other and for the wallpaper's first frame at the session's entrance (shell/services/Entrance.qml)
     readonly property int sessionRevealTimeoutMs: 1500
-    // ADR-0040 section 6 (ID-20; ASSUMPTION for macOS, no capture): the one fade in which the menu bar, the Dock and the desktop icons appear together at the session's entrance; Reduce Motion caps it (Appearance.duration)
-    readonly property int sessionRevealMs: 250
+    // the entrance's one fade of the desktop, the scale's slow step (UI audit 2026-12-09, T5: 250 off the scale; ADR-0040 ID-20) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int sessionRevealMs: motionSlow
     // ADR-0040 ID-21 (section 5): Log Out, Restart and Shut Down proceed by themselves when their confirmation is left alone this many seconds, as macOS's (“… automatically in 60 seconds”, ASSUMPTION from memory)
     readonly property int sessionExitCountdownSeconds: 60
-    // ADR-0040 section 6 (ID-10): the exit cover's one fade of the whole screen to the ground once the windows have closed; an estimate until P3 (Reduce Motion: motion.reducedMax)
-    readonly property int sessionExitFadeMs: 400
+    // the exit cover's one fade of the whole screen, the scale's slow step (UI audit 2026-12-09, T5: 400 off the scale; ADR-0040 ID-10) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int sessionExitFadeMs: motionSlow
     // ADR-0040 section 6 (ID-10): the longest packaging/bin/grassfield-session-end waits for the shell's exit cover, the ask included, before it ends the session (P-6 bounded waits; tests/shell/session_end.sh holds the helper's own bound to it)
     readonly property int sessionExitWaitMs: 1000
     // estimate: the exit cover lifts by itself when the session is still there this long after it came up (the helper that asked was killed before ending the session), so an exit that did not happen never leaves an opaque screen over the desktop (ADR-0040 ID-10, P-6 bounded waits)
@@ -3880,8 +3880,8 @@ QtObject {
     readonly property int storeCarouselArrowGlyphSize: 16
     // estimate: the arrow's disc over the cards [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property real storeCarouselArrowFillOpacity: 0.85
-    // estimate: a carousel's turn (none with Reduce Motion) [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCarouselMoveMs: 250
+    // a carousel's turn is a horizontal slide, as a desktop switch: the scale's slow step (UI audit 2026-12-09, T5: 250 off the scale) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storeCarouselMoveMs: motionSlow
     // estimate: an app's icon in a row or a list [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeLockupIconSize: 64
     // estimate: a row item's space above and below [ref: docs/audits/store-2026-10-27/parity.md]

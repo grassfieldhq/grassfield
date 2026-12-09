@@ -76,6 +76,8 @@ NavItem {
         Behavior on color {
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
@@ -91,6 +93,8 @@ NavItem {
             Behavior on opacity {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
         }

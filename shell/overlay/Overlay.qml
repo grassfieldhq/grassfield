@@ -374,6 +374,8 @@ Variants {
 
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 

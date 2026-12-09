@@ -725,6 +725,7 @@
  {"path": "tests/ci/mark_places.py", "layer": "logic"},
  {"path": "tests/ci/wallpaper_photos.py", "layer": "logic"},
  {"path": "tests/ci/qml_literals.py", "layer": "logic"},
+ {"path": "tests/ci/motion_curves.py", "layer": "logic"},
  {"path": "tests/ci/token_sources.py", "layer": "logic"},
  {"path": "tests/ci/socket_errors.py", "layer": "logic"},
  {"path": "tests/ci/no_privileged_containers.py", "layer": "logic"},

@@ -409,6 +409,8 @@ Item {
             from: 0
             to: 1
             duration: Appearance.duration(Tokens.motionFast)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
         NumberAnimation {
             target: entering
@@ -426,6 +428,8 @@ Item {
             from: Appearance.reduceMotion ? 0 : 1
             to: 1
             duration: Appearance.duration(Tokens.motionFast)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
     }
 
@@ -472,6 +476,8 @@ Item {
                     property: "opacity"
                     to: 0
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
                 NumberAnimation {
                     target: still
@@ -486,6 +492,8 @@ Item {
                     property: "opacity"
                     to: Appearance.reduceMotion ? 0 : 1
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
         }

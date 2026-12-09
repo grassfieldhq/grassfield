@@ -257,4 +257,6 @@ namespace gf::theme::tokens {
     inline constexpr double kMotionCurveEnter[] = {0.32, 0.72, 0.0, 1.0, 1.0, 1.0};
     // estimate: an element leaving (accelerating), one curve for the role: the compositor's windows and layers close on it (looknfeel.lua gfAccelerate) (ADR-0039 step 20) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]
     inline constexpr double kMotionCurveExit[] = {0.4, 0.0, 1.0, 1.0, 1.0, 1.0};
+    // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
+    inline constexpr int kMotionSlow = 350;
 } // namespace gf::theme::tokens

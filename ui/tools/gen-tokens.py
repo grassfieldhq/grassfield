@@ -24,7 +24,7 @@ PLUGIN_DST = UI.parent / "compositor" / "src" / "core" / "ThemeTokens.hpp"
 PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the capsule the apps draw (ADR-0015 P7, R-4.1.6); tiling: ADR-0036
 # Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp).
 PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDuration", "motion.reducedMax", "motion.curveEnter",
-                 "motion.curveExit")
+                 "motion.curveExit", "motion.slow")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
 
 

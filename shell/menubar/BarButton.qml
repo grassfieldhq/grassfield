@@ -70,6 +70,8 @@ Item {
 
             NumberAnimation {
                 duration: highlightFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
     }

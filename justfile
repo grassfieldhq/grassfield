@@ -120,6 +120,8 @@ check-contrast:
 check-literals:
     python3 -I tests/ci/qml_literals.py --selftest
     python3 -I tests/ci/qml_literals.py
+    python3 -I tests/ci/motion_curves.py --selftest
+    python3 -I tests/ci/motion_curves.py
 
 # The upstream Omarchy files the security forks derive from are unchanged (docs/upstream/omarchy.lock, GF-031); after a
 # review of an upstream change: scripts/dev/upstream-drift.sh --update.

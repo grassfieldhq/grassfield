@@ -1721,6 +1721,8 @@ Scope {
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Appearance.duration(Tokens.sessionRevealMs)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
                     }
                 }
 
@@ -2162,6 +2164,8 @@ Scope {
                                 Behavior on veilAmount {
                                     NumberAnimation {
                                         duration: Appearance.duration(Tokens.motionFast)
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: Appearance.curve
                                     }
                                 }
 

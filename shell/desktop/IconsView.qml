@@ -127,6 +127,8 @@ FocusScope {
     Behavior on entrance {
         NumberAnimation {
             duration: Appearance.duration(Tokens.sessionRevealMs)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
     }
     opacity: entrance

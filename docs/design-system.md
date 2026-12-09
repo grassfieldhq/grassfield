@@ -281,6 +281,17 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 Rules: no motion longer than 650 ms; nothing moves under the pointer during a click; the Mist grain never moves; every row
 has its Reduce Motion form, at most `reducedMax`. No Genie, no bounce, no poof, no magnification, no fan.
 
+**One scale.** Every interface motion lasts one of 0, 100 (`reducedMax`, always a fade), 120 (`fast`: hover, a tint, a menu
+leaving), 220 (`normal`: a fade, a slide of the bar or the Dock, a move), 350 (`slow`: a desktop switch, a carousel's turn,
+the entrance and the exit cover, the shrink) and 650 (`panel`), or one of the named gestures of the table (sprout, fold,
+restore, the Overview's stagger). A module token that times a motion refers to the scale (`"ref": "motion.normal"`). The
+compositor's leaves are on the same scale (`looknfeel.lua`: 1.2, 2.2, 3.5; what is not named moves in `normal` on the
+standard curve). **One vocabulary of curves:** every animation names one of `curveStandard` (moves and fades), `curveEnter`,
+`curveExit`, `curvePanel` or `curveSprout`; never Qt's linear fallback or a named Qt curve (`tests/ci/motion_curves.py`, run
+by `just check-literals`). **Ambient** motions are not interface motion and keep their own pace: a wallpaper or phase
+crossfade, the saver's drift and fade, a video settling, the idle dim (they happen while nobody acts). Under Reduce Motion a
+surface that slides (the menu bar, the Dock) fades where it stands instead, within `reducedMax`.
+
 ---
 
 ## 9. Sound
@@ -785,6 +796,14 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   → 12; pictures 3, 4, 5, 8 or 16 → 6 or 10; sheet buttons 7 → 6; check boxes 4 → 3; Settings' tiles take 0.225 of their
   edge (they took 0.25). `tst_radiusroles` asserts the roles. Not changed: `radius.dialog` 14 (the prompter and the secret
   sheets, R12: their corner moves only with the security review) and the drawings' own corners.
+- One motion scale (section 8; audit T5): 47 animations that fell back to Qt's linear curve and three named Qt curves take
+  the standard curve, held by `tests/ci/motion_curves.py`; `menubar.hideDuration` 250 and `revealDuration` 200,
+  `dock.hideDuration` 300 and `revealDuration` 240, `widget.dimMs` 300 → `motion.normal`; `session.revealMs` 250,
+  `session.exitFadeMs` 400 and `store.carouselMoveMs` 250 → `motion.slow`; the compositor's global 300 → 220, border 200 →
+  120, window moves and zoom 300 → 220 on the standard curve, desktops 400 on the decelerating curve → 350 on the standard
+  curve, the scratchpad 300 → 220; the shrink's literal 300 → `motion.slow` (`kMotionSlow`); Shift's slow motion works in a
+  development run only. Under Reduce Motion the menu bar fades instead of cutting (`tst_entrance`, `MinimizeTest` updated).
+  Not changed: the lock and login motions (R12) and the ambient ones.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -867,5 +886,5 @@ Hyprland session are still to be made for every one.
 | Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
-| Motion, system-wide | Gaps | T5 (lot D) |
+| Motion, system-wide | One scale and one set of curves (2026-12-09) | T5: the alert's 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | Gaps (audited 2026-12-09) | 9 (lot G; owner decision 7) |

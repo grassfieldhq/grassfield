@@ -230,6 +230,8 @@ Item {
             Behavior on color {
                 ColorAnimation {
                     duration: Appearance.duration(Tokens.motionNormal)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
         }

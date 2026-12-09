@@ -365,6 +365,8 @@ Item {
                             property: "opacity"
                             to: 0
                             duration: stack.fadeDuration
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
                         }
 
                         SequentialAnimation {
@@ -408,6 +410,8 @@ Item {
                             property: "opacity"
                             to: 0
                             duration: stack.fadeDuration
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
                         }
 
                         SequentialAnimation {

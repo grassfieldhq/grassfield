@@ -22,6 +22,8 @@ ToolButton {
         enabled: !Appearance.reduceMotion
         NumberAnimation {
             duration: Tokens.motionFast
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
     }
 

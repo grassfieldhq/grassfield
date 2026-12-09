@@ -455,6 +455,8 @@ Variants {
                     enabled: Appearance.reduceMotion
                     NumberAnimation {
                         duration: Appearance.duration(Tokens.motionNormal)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
                     }
                 }
 

@@ -254,11 +254,11 @@ var motionLeaves = {
     normal: [
         {leaf: "windowsIn", speed: 3.5, bezier: "gfSprout", style: "popin 85%"},
         {leaf: "windowsOut", speed: 1.2, bezier: "gfAccelerate", style: "popin 96%"},
-        {leaf: "fadeIn", speed: 2, bezier: "gfDecelerate"},
+        {leaf: "fadeIn", speed: 2.2, bezier: "gfDecelerate"},
         {leaf: "fadeOut", speed: 1.2, bezier: "gfAccelerate"},
-        {leaf: "windowsMove", speed: 3, bezier: "gfDecelerate"},
-        {leaf: "zoomFactor", speed: 3, bezier: "gfDecelerate"},
-        {leaf: "workspaces", speed: 4, bezier: "gfDecelerate", style: "slide"},
+        {leaf: "windowsMove", speed: 2.2, bezier: "gfStandard"},
+        {leaf: "zoomFactor", speed: 2.2, bezier: "gfStandard"},
+        {leaf: "workspaces", speed: 3.5, bezier: "gfStandard", style: "slide"},
         // The shell's layers appear at once and leave in motion.fast (looknfeel.lua; menus are instant, R-7.7).
         {leaf: "layersIn", speed: 1, bezier: "gfStandard", style: "fade", enabled: false},
         {leaf: "fadeLayersIn", speed: 1, bezier: "gfStandard", enabled: false},

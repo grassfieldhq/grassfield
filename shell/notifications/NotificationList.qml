@@ -92,6 +92,8 @@ ListView {
         Behavior on opacity {
             NumberAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
@@ -184,6 +186,8 @@ ListView {
                 property: "opacity"
                 to: 0
                 duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
     }
@@ -762,6 +766,8 @@ ListView {
                 from: 0
                 to: 1
                 duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
@@ -864,6 +870,8 @@ ListView {
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Appearance.duration(Tokens.motionFast)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
                     }
                 }
 
@@ -1042,6 +1050,8 @@ ListView {
                                     Behavior on opacity {
                                         NumberAnimation {
                                             duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
                                         }
                                     }
                                 }

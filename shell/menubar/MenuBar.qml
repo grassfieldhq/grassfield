@@ -571,12 +571,15 @@ Scope {
                 })
             readonly property var hideTiming: ({
                     hideGrace: Tokens.menubarHideGrace,
-                    hideDuration: Appearance.reduceMotion ? 0 : Tokens.menubarHideDuration,
+                    hideDuration: Appearance.duration(Tokens.menubarHideDuration),
                     revealDwell: Tokens.menubarRevealDwell,
-                    revealDuration: Appearance.reduceMotion ? 0 : Tokens.menubarRevealDuration
+                    revealDuration: Appearance.duration(Tokens.menubarRevealDuration)
                 })
             readonly property bool away: autoHides && hideMachine.state === "hidden" && !AutoHide.forcing(hideInhibitors)
-            readonly property real slideY: BarHide.slideOffset(Tokens.menubarHeight, AutoHide.ease(hideMachine.visible))
+            // Under Reduce Motion the bar does not slide: it fades within motion.reducedMax where it stands (cahier des charges
+            // R-7.3; it was cut at once), as the Dock does.
+            readonly property real slideY: Appearance.reduceMotion ? (hideMachine.visible > 0 ? 0 : -Tokens.menubarHeight) : BarHide.slideOffset(Tokens.menubarHeight, AutoHide.ease(hideMachine.visible))
+            readonly property real hideFade: Appearance.reduceMotion ? AutoHide.ease(hideMachine.visible) : 1
             // The screen-sharing indicator stays in view when the bar goes (ADR-0035 7-14): over a full-screen window, or on the
             // desktop with a bar that hides there, its own piece of the band at the bar's right end comes as the bar leaves and
             // goes as it comes back with its status item, as macOS keeps its privacy indicator in the corner of a full-screen app.
@@ -841,6 +844,8 @@ Scope {
             Behavior on entrance {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.sessionRevealMs)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
@@ -1079,6 +1084,8 @@ Scope {
             Behavior on dimOpacity {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
@@ -1089,7 +1096,7 @@ Scope {
                 height: parent.height
                 // Dimmed with the bar on a display that is not the active one, but never made see-through under Reduce
                 // Transparency (ADR-0039 step 25): the opaque band stays opaque, its content dims. It comes in with the bar.
-                opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance
+                opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance * win.hideFade
                 visible: win.showBackground
                 // The band is Mist of the bar class (cahier des charges § 6.1, docs/design-system.md sections 4.3 and 12.5): its density,
                 // raised to keep the text at 4.5:1 over the wallpaper strip; the strip under the bar is what lies behind it.
@@ -1124,7 +1131,7 @@ Scope {
                 y: win.slideY
                 width: parent.width
                 height: parent.height
-                opacity: win.dimOpacity * win.entrance
+                opacity: win.dimOpacity * win.entrance * win.hideFade
 
                     Row {
                         id: leftRow
