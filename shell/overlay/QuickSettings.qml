@@ -319,10 +319,12 @@ FocusScope {
                     onToggled: Notifications.setDnd(!Notifications.dnd)
                 }
 
+                // Its own symbol, a sun on the horizon line (light and dark at once): the moon is Quiet's, and one symbol has one
+                // meaning (UI audit 2026-12-09, 5.4).
                 ToggleTile {
                     id: appearance
                     cols: 2
-                    iconName: Appearance.dark ? "moon" : "sun"
+                    iconName: "appearance"
                     title: qsTr("Appearance")
                     subtitle: Model.appearanceLabel(Settings.appearance, {light: qsTr("Light"), dark: qsTr("Dark"), auto: qsTr("Auto")})
                     // Not a switch: the disk and the text open the Appearance detail.

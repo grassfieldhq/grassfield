@@ -33,6 +33,13 @@ Item {
     property bool recolor: false
     property color recolorTint: "#000000"
     property alias status: image.status
+    // "app": when the source gives no picture (none, or it failed to load), Grassfield's tile for an app without an icon instead
+    // of a blank slot (UI audit 2026-12-09, priority 12): a rounded square in Sauge (color.brand.sage) at the system plate's
+    // inset and radius, with the first letter of `fallbackLabel` in the brand ink (5.4:1) from iconMode.minSize up. "" draws
+    // nothing (file icons, folders).
+    property string fallback: ""
+    property string fallbackLabel: ""
+    readonly property bool fallbackShown: root.fallback === "app" && (String(root.source) === "" || image.status === Image.Error)
     property alias asynchronous: image.asynchronous
     property alias paintedWidth: image.paintedWidth
     property alias paintedHeight: image.paintedHeight
@@ -95,6 +102,17 @@ Item {
         mipmap: true
         // Hidden while the effect draws it: the image only provides the texture.
         visible: !root.modeActive || root.effectFailed
+    }
+
+    // The tile of an app without an icon (`fallback`), built only while it shows.
+    Loader {
+        id: fallbackLoader
+        anchors.fill: parent
+        active: root.fallbackShown
+        sourceComponent: AppIconFallback {
+            label: root.fallbackLabel
+            size: root.size
+        }
     }
 
     // Effect modes: one shader effect per icon that is shown. `root.visible` is the effective visibility, so an icon

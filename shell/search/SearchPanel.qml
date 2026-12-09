@@ -947,6 +947,8 @@ Variants {
                                 oversample: Tokens.searchIconOversample
                                 visible: row.info.iconSource !== undefined
                                 source: row.info.iconSource === undefined ? "" : (row.info.appIcon !== undefined ? ThemeIcons.appIcon(row.info.appIcon, "application-x-executable") : row.info.iconSource)
+                                fallback: row.info.appIcon !== undefined ? "app" : ""
+                                fallbackLabel: row.info.title ?? ""
                                 asynchronous: true
                             }
 

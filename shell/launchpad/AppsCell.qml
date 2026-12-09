@@ -83,6 +83,8 @@ Item {
         y: root.iconTop
         size: Tokens.launcherIconSize
         source: ThemeIcons.appIcon(root.info.rec.icon, "application-x-executable")
+        fallback: "app"
+        fallbackLabel: root.info.name
         asynchronous: true
         rotation: root.jiggling ? UninstallLogic.jiggleAngle(root.jiggleClock * Tokens.launcherJigglePeriod, root.position, Tokens.launcherJiggleAngle, Tokens.launcherJigglePeriod) : 0
     }

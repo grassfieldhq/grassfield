@@ -744,6 +744,9 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   capture toolbar and card, and Activity's Stop; the close targets reach `density.minHit`. Retired: `xmark-circle-fill.svg`,
   `xmark-octagon.svg`, `notification.closeGlyphInset`, `launcher.deleteBadgeGlyphScale`, `capture.toolbarCloseIconSize`
   (`tst_closeglyph`). Files' tab close button keeps its 16 px disc and target (a 24 px disc does not fit the 28 px tab).
+- No blank slot for an app without an icon: `TintedIcon.fallback` "app" draws a Sauge tile with the app's initial in the brand
+  ink (Dock, Apps, Search; new `iconMode.fallbackInitialScale`; `tst_iconfallback`). Appearance has its own symbol,
+  `appearance` (a sun on the horizon line), in Quick Settings, its Auto choice and Settings' sidebar: the moon stays Quiet's.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -814,7 +817,7 @@ Hyprland session are still to be made for every one.
 | Menu bar and menus | Menu motion fixed (2026-12-09) | 5.1 |
 | Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
-| Quick Settings | Gaps | 5.4 |
+| Quick Settings | Appearance symbol (2026-12-09) | 5.4 |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
 | Search and Apps | Gaps | 5.7 |
@@ -825,6 +828,6 @@ Hyprland session are still to be made for every one.
 | Store | Headings in Fraunces (2026-12-09) | 5.12 (owner decisions 4, 5) |
 | Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
 | Grassfield.Ui and tokens | Gaps | T3, T4, 5.14 (lot B) |
-| Icons | Gaps | 5.15 (owner decision 1) |
+| Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | Gaps | T5 (lot D) |
 | Third-party apps | Gaps (audited 2026-12-09) | 9 (lot G; owner decision 7) |

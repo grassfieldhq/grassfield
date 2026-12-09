@@ -25,7 +25,9 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
   Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`).
 - **The grid** (12.12): 4 columns of `quicksettings.cell` 63, `quicksettings.gap` 13 (`panel.controlCenterWidth` 291). From the
   top:
-  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Quiet and Appearance as 2x1 tiles, then
+  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Quiet (the moon) and Appearance (its
+     own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too)
+     as 2x1 tiles, then
      Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles. A toggle with nothing behind it (no Wi-Fi device or
      NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.

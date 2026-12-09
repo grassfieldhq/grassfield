@@ -3126,6 +3126,8 @@ QtObject {
     readonly property real iconModeSysPlateRadius: 0.225
     // ADR-0014 Dark/Clear/Tinted: scale of the artwork of every icon sitting on the system plate (macOS 26 shrinks artwork into the plate)
     readonly property real iconModeSysGlyphScale: 0.72
+    // the initial on the tile of an app without an icon (TintedIcon fallback): its size over the tile's edge, so the letter's cap height is about a third of the tile, the share of the system plate a glyph fills (iconMode.sysGlyphScale 0.72 of the box, less its padding) (R-4.9.1: no blank slot; UI audit 2026-12-09 priority 12) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real iconModeFallbackInitialScale: 0.44
     // ADR-0014 own-tile rule: alpha from which a pixel is part of an icon's shape (a shadow or a soft glow is below it and never counts)
     readonly property real iconModeOwnTileAlpha: 0.5
     // ADR-0014 own-tile rule: edge in pixels the icon file is drawn at for the shape test (one read per icon file; an edge is measured to about 1 percent)

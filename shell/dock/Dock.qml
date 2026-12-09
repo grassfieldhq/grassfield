@@ -2291,6 +2291,8 @@ Scope {
                                             oversample: appIcon.modeActive ? Tokens.dockIconOversample : appIcon.defaultOversample
                                             anchors.fill: parent
                                             source: tile.isApp ? ThemeIcons.appIcon(tile.modelData.icon, "application-x-executable") : ""
+                                            fallback: tile.isApp ? "app" : ""
+                                            fallbackLabel: tile.label
                                             asynchronous: true
 
                                             // Held button: darker by Tokens.dockPressDim (an offscreen layer only while pressed).
@@ -2422,6 +2424,8 @@ Scope {
                                             anchors.right: parent.right
                                             anchors.bottom: parent.bottom
                                             source: minimizedTile.iconSource
+                                            fallback: "app"
+                                            fallbackLabel: tile.label
                                             asynchronous: true
                                         }
                                     }
