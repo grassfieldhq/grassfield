@@ -1008,7 +1008,9 @@ restart kernel
         verify(row(t.page, "No one answered the password request."));
         // The helper never started after the password; Omarchy's steps for the user past their limits.
         files[testCase.runFile] = runState("installing", "", {phaseAt: Date.now() - Tokens.softwareUpdateRunHelperStartStallMs - 1000});
-        verify(row(make(available(), {runner: true, files: files}).page, "The update is not responding."));
+        // polkit said yes: the helper's unit may still start, so "Nothing was changed" is not said (R12 review of 26944e65).
+        compare(row(make(available(), {runner: true, files: files}).page, "The update is not responding.").subtitle,
+            "It may still start in the background. Log out and back in, then check for updates before you try again.");
         files[testCase.runFile] = runState("configuring", "", {phaseAt: Date.now() - Tokens.softwareUpdateRunConfigureStallMs - 1000});
         const c = make(available(), {runner: true, files: files});
         compare(row(c.page, "Omarchy's last steps are not responding.").subtitle, "The updates are installed. Log out and back in to finish.");

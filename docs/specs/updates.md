@@ -332,7 +332,12 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
     yes) or the helper's files appear, the runner's phase is `installing` (with `phaseAt`, when each phase began) and it
     waits for the helper, whose steps are bounded below. `omarchy-migrate --pending` and `pacman -Qqem` get 60 s each.
   - The helper's pacman before its hooks (the copy's `-Sy`, the downloads read for the checks, the keyring's and `-Su`'s
-    resolving, downloading and checking): a no-progress watchdog, never a wall clock, so a slow download is never cut.
+    resolving and downloading, until pacman's first line after its downloads: its keyring, integrity, file, conflict or
+    disk space check, or its hooks): a no-progress watchdog, never a wall clock, so a slow download is never cut, and from
+    that line on pacman is never signalled again (a long check on a slow disk is waited for, never called a stalled
+    download). pacman runs line-buffered (`stdbuf -oL`) so its phase lines arrive when they are printed, and the watchdog
+    reads what pacman already wrote and looks at its phase again right before each signal; a pacman that went past its
+    downloads after the SIGINT gets no SIGTERM or SIGKILL and its run is not called stalled.
     No line from pacman and no byte written under its cache folders or the operation's databases for 600 s (libalpm's
     own limit ends a dead transfer after 10 s below 1 byte/s; this covers `DisableDownloadTimeout`, a key or name lookup
     that never returns): SIGINT (pacman's own interruption, which unlocks), then SIGTERM and SIGKILL 60 s apart; its
@@ -353,8 +358,10 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
     terminal.", "Update in Terminal…"); a runner that ended without its last state while no helper runs ended without
     saying how ("The update ended without saying how it went." / "Check for updates to see what is left to install.");
     a runner alive past the bound of its own phase is stuck: `authorizing` 360 s with no helper ("The password request is
-    not responding."), `installing` 180 s with no helper ("The update is not responding."), both with "Nothing was
-    changed. Log out and back in, then try Update Now again."; `configuring` 2400 s, the sum of Omarchy's steps' limits
+    not responding." / "Nothing was changed. Log out and back in, then try Update Now again."), `installing` 180 s with
+    no helper ("The update is not responding." / "It may still start in the background. Log out and back in, then check
+    for updates before you try again.": polkit said yes, so the helper's root unit may still start, and nothing is said
+    to be unchanged); `configuring` 2400 s, the sum of Omarchy's steps' limits
     and a margin ("Omarchy's last steps are not responding." / "The updates are installed. Log out and back in to
     finish."). A stuck run is still read: its end replaces the sentence. While the helper runs, only its own watchdogs
     decide. The pane never stops a process.

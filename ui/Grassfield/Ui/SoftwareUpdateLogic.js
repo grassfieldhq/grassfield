@@ -570,7 +570,8 @@ function runView(run, alive, progress, helperAlive, watch) {
 // Where a run that still goes on is stuck (U41), "" when it is not. The helper's marker: its transaction has been silent past
 // its bound (it is never stopped there: "transaction"). The runner's own phases, each past the bound of what the runner
 // itself waits for there: "authorization" (no answer to the password request and no helper, past the runner's bound and a
-// margin), "start" (polkit said yes but no helper started), "configure" (Omarchy's steps for the user past the sum of their
+// margin), "start" (polkit said yes but no helper started: its root unit may still start, so nothing is said to be unchanged),
+// "configure" (Omarchy's steps for the user past the sum of their
 // time limits). While the helper runs, its own watchdogs decide (a slow download is never called stuck here).
 function runStall(run, alive, progress, helperAlive, watch) {
     if (run === null || run.phase === "done")

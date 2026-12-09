@@ -15598,6 +15598,10 @@
         <translation>La mise à jour ne répond pas.</translation>
     </message>
     <message>
+        <source>It may still start in the background. Log out and back in, then check for updates before you try again.</source>
+        <translation>Elle peut encore démarrer en arrière-plan. Fermez la session puis rouvrez-la, puis recherchez les mises à jour avant de réessayer.</translation>
+    </message>
+    <message>
         <source>The update was cancelled.</source>
         <translation>La mise à jour a été annulée.</translation>
     </message>

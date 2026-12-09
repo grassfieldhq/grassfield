@@ -90,8 +90,10 @@ SettingsPage {
                 return { title: qsTr("The password request is not responding."),
                     subtitle: qsTr("Nothing was changed. Log out and back in, then try Update Now again."), action: "" };
             }
+            // "start": polkit said yes but no helper started in time; its root unit may still start, so the pane does not
+            // claim that nothing changed (R12 review of 26944e65).
             return { title: qsTr("The update is not responding."),
-                subtitle: qsTr("Nothing was changed. Log out and back in, then try Update Now again."), action: "" };
+                subtitle: qsTr("It may still start in the background. Log out and back in, then check for updates before you try again."), action: "" };
         }
         if (root.run.state !== "done")
             return null;
