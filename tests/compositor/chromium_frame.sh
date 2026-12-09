@@ -24,8 +24,9 @@
 #   S  PLUGIN    the plugin's strip above the window: present on the system title bar, absent on its own frame
 #   V  visual    a capture of the top band (<shots>/chromium-<mode>-<look>-<scale>.png). The script cannot judge a picture:
 #                it prints "visual NOT verified" with the path.
-# Picture in picture, per mode (rule gf-csd-chrome-pip): W set_mode(1) for its own toplevel, K no app id and the mark, K0,
-# T the client-chrome tag, S no plugin strip (its own close and back-to-tab buttons are its one set), V a capture.
+# Picture in picture (P9c, core csdChrome: no app id, the browser's connection), in English in both modes and in French: W
+# set_mode(1) for its own toplevel, K no app id and no rule's mark, its title localized in French, K0, T the client-chrome tag,
+# S no plugin strip (its own close and back-to-tab buttons are its one set), V a capture.
 # Not pinned here, measured once by hand (ADR-0015 amendment 2026-12-09): a window.open popup, detached DevTools and the Task
 # Manager ask server_side in both modes and get the capsule, one set.
 # Negative control (the checks can fail): a Chromium --app window (class chrome-<site>-<profile>) is not marked and keeps
@@ -246,10 +247,11 @@ for look in ${looks:-session}; do
   done
 done
 
-# Picture in picture (rule gf-csd-chrome-pip): no app id (class ""), the title "Picture in picture", client_side in both modes,
-# its own close and back-to-tab buttons over the video. It carries the mark, so the plugin tags it and draws no capsule on it
-# (before the rule it had both). A page with one button over the whole view plays a canvas stream; the click is the user
-# gesture requestPictureInPicture needs.
+# Picture in picture (P9c, core csdChrome): no app id (class ""), a localized title, client_side in both modes, its own close
+# and back-to-tab buttons over the video. No rule names it: the plugin counts it as marked because the browser's window on the
+# same Wayland connection carries the mark, so it tags it and draws no capsule on it (before, it had both). Run in English in
+# both modes and in French (--lang=fr, LANGUAGE=fr: title "Mode PIP (Picture-in-Picture)"). A page with one button over the
+# whole view plays a canvas stream; the click is the user gesture requestPictureInPicture needs.
 cat >"$work/pip.html" <<'HTML'
 <!doctype html><title>gf pip</title>
 <style>html,body{margin:0;height:100%}button{width:100%;height:100%}video{position:fixed;left:0;top:0;width:96px;height:54px}</style>
@@ -262,14 +264,17 @@ const v = document.getElementById('v'); v.srcObject = c.captureStream(20); v.pla
 document.getElementById('b').onclick = () => v.requestPictureInPicture().catch(e => { document.title = 'pip failed ' + e; });
 </script>
 HTML
-pip_q='[.[] | select(.title == "Picture in picture")][0]'
-for mode in false true; do
-  prof=$work/profile-pip-$mode
+# The window without an app id (the browser's own windows have "chromium").
+pip_q='[.[] | select(.class == "")][0]'
+for run in "false en-US" "true en-US" "false fr"; do
+  read -r mode lang <<<"$run"
+  prof=$work/profile-pip-$mode-$lang
   mkdir -p "$prof/Default"; printf '{"browser":{"custom_chrome_frame":%s}}\n' "$mode" >"$prof/Default/Preferences"; : >"$prof/First Run"
-  clog=$work/pip-$mode.wayland.log
-  say "Picture in picture, custom_chrome_frame $mode"
-  p=$(client_run chromium "$clog" chromium --user-data-dir="$prof" "${cargs[@]}" --autoplay-policy=no-user-gesture-required \
-    "file://$work/pip.html"); pids+=("$p")
+  clog=$work/pip-$mode-$lang.wayland.log
+  say "Picture in picture, custom_chrome_frame $mode, $lang"
+  p=$(client_run chromium "$clog" env LANGUAGE="$lang" chromium --lang="$lang" --user-data-dir="$prof" "${cargs[@]}" \
+    --autoplay-policy=no-user-gesture-required "file://$work/pip.html"); pids+=("$p")
+  mode="$mode $lang" # the label of this run's checks
   if ! wait_mapped '^chromium$' 80; then
     check "pip $mode: the browser mapped" 1 "$(ctl clients -j | jq -c '[.[].class]')"
     stop_app "$p" '^chromium$'; continue
@@ -294,24 +299,31 @@ for mode in false true; do
   sleep 1.5
   read -r px py pw ph pcls ptags < <(ctl clients -j | jq -r --argjson mx "$mon_x" --argjson my "$mon_y" \
     "$pip_q | \"\(.at[0] - \$mx) \(.at[1] - \$my) \(.size[0]) \(.size[1]) [\(.class)] \(.tags | map(sub(\"\\\\*$\"; \"\")) | join(\",\"))\"")
-  # Its toplevel on the wire: the one titled "Picture in picture", and the request of its decoration object.
-  got=$(awk '
-    match($0, /xdg_toplevel#([0-9]+)\.set_title\("Picture in picture"\)/, m) { pip = m[1] }
+  ptitle=$(ctl clients -j | jq -r "$pip_q.title")
+  say "  pip $mode: title \"$ptitle\""
+  # Its toplevel on the wire: the one with that title, and the request of its decoration object.
+  got=$(awk -v want="set_title(\"$ptitle\")" '
+    index($0, want) && match($0, /xdg_toplevel#([0-9]+)\.set_title/, m) { pip = m[1] }
     match($0, /get_toplevel_decoration\(new id zxdg_toplevel_decoration_v1#([0-9]+), xdg_toplevel#([0-9]+)\)/, m) { deco[m[2]] = m[1] }
     match($0, /zxdg_toplevel_decoration_v1#([0-9]+)\.set_mode\(([0-9])\)/, m) { mode[m[1]] = m[2] }
     END { if (pip != "" && deco[pip] != "") print mode[deco[pip]] }' "$clog")
   [[ $got == 1 ]]
   check "pip $mode: W its xdg-decoration request" $? "set_mode(${got:-none}), expected set_mode(1)"
-  [[ $pcls == "[]" && ,$ptags, == *,grassfield-csd-chrome,* ]]
-  check "pip $mode: K no app id, marked grassfield-csd-chrome (SESSION, gf-csd-chrome-pip)" $? "class $pcls, tags '$ptags'"
+  [[ $pcls == "[]" && ,$ptags, != *,grassfield-csd-chrome,* ]]
+  check "pip $mode: K no app id and no rule's mark (the plugin's sibling rule decides, not a title)" $? "class $pcls, tags '$ptags'"
+  if [[ $lang == fr ]]; then
+    [[ $ptitle != "Picture in picture" ]]
+    check "pip $mode: its title is localized (no English title to match)" $? "\"$ptitle\""
+  fi
   order_check "pip $mode: K0 the mark was there at the plugin's first read" "$pa"
   [[ ,$ptags, == *,grassfield-client-chrome,* ]]
   check "pip $mode: T grassfield-client-chrome present (PLUGIN)" $?
-  capture "pip-$([[ $mode == true ]] && echo own-frame || echo system-title-bar)-$mon_scale.png" "$px" "$py" "$pw"
+  pshot=pip-${run// /-}-$mon_scale.png
+  capture "$pshot" "$px" "$py" "$pw"
   strip=$(strip_above "$work/last-full.png" "$px" "$py" "$pw")
   [[ $strip == 0 ]]
   check "pip $mode: S no plugin strip above it (one set: its own buttons)" $? "strip above ${pw}x${ph} at ($px,$py): $strip"
-  visual+=("Picture in picture, custom_chrome_frame $mode: its own close and back-to-tab buttons only, no capsule: $shots/pip-$([[ $mode == true ]] && echo own-frame || echo system-title-bar)-$mon_scale.png")
+  visual+=("Picture in picture, custom_chrome_frame $mode: its own close and back-to-tab buttons only, no capsule: $shots/$pshot")
   stop_app "$p" '^chromium$'
   pkill -f -- "--user-data-dir=$prof" 2>/dev/null
   sleep 1

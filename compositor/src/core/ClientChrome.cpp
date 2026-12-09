@@ -17,6 +17,10 @@ namespace gf::chrome {
         return hasTag(tags, kTag);
     }
 
+    bool csdChrome(bool marked, bool noAppId, bool clientHasMarkedWindow) {
+        return marked || (noAppId && clientHasMarkedWindow);
+    }
+
     double band(bool clientChrome) {
         return clientChrome ? 0.0 : theme::kTitlebarHeight;
     }

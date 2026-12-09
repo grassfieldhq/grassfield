@@ -31,6 +31,14 @@ namespace gf::chrome {
     // it opened with until it is reopened (the amendment's known limit).
     inline constexpr std::string_view kCsdTag = "grassfield-csd-chrome";
 
+    // P9c: whether a window's xdg request alone decides (DecorationRequest::csdChrome). `marked`: it carries kCsdTag.
+    // Otherwise a window with no app id (`noAppId`) whose Wayland client also holds a mapped window that carries kCsdTag
+    // (`clientHasMarkedWindow`): Chromium's Picture in picture sets no app id, and its title is localized ("Picture in
+    // picture", "Mode PIP (Picture-in-Picture)", "Bild im Bild", "Imagen en imagen", measured), so no rule can name it; it
+    // shares the browser's connection. A window with an app id is never marked this way, and neither is a client's window
+    // without one when no window of that client is marked (another program cannot borrow the browser's connection).
+    bool csdChrome(bool marked, bool noAppId, bool clientHasMarkedWindow);
+
     // P1: Hyprland's tags of a window (CTagKeeper::getTags) hold `name`. A dynamic tag, one a window rule set, is kept with a
     // trailing '*'; the name is what counts. Nothing else matches (no prefix, no case folding).
     bool hasTag(const std::set<std::string>& tags, std::string_view name);

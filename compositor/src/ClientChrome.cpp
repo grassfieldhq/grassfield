@@ -386,8 +386,26 @@ namespace gf::chrome {
             r.managerBound    = e.managerBound;
             r.clientHasObject = e.clientHasObject;
             r.framed          = e.frame.framed();
-            // P9c: the session rule gf-csd-chrome (Chromium, Google Chrome) says the xdg request alone tells which frame it draws.
-            r.csdChrome = w->m_ruleApplicator && hasTag(w->m_ruleApplicator->m_tagKeeper.getTags(), kCsdTag);
+            // P9c: the session rule gf-csd-chrome (Chromium, Google Chrome) says the xdg request alone tells which frame it draws;
+            // so does a window without an app id of the same client as a marked window (Chromium's Picture in picture, core
+            // csdChrome). The other windows are compared by their surface's client only, nothing is dereferenced past it.
+            const bool marked  = w->m_ruleApplicator && hasTag(w->m_ruleApplicator->m_tagKeeper.getTags(), kCsdTag);
+            const bool noAppId = gf::compat::appClass(w).empty();
+            bool       sibling = false;
+            if (!marked && noAppId && Desktop::windowState()) {
+                const auto surface = w->resource();
+                wl_client* client  = surface ? surface->client() : nullptr;
+                for (const auto& other : Desktop::windowState()->windows()) {
+                    if (!client || !other || other == w || !gf::compat::mapped(other) || !other->m_ruleApplicator)
+                        continue;
+                    const auto otherSurface = other->resource();
+                    if (otherSurface && otherSurface->client() == client && hasTag(other->m_ruleApplicator->m_tagKeeper.getTags(), kCsdTag)) {
+                        sibling = true;
+                        break;
+                    }
+                }
+            }
+            r.csdChrome = csdChrome(marked, noAppId, sibling);
             if (PROTO::xdgDecoration && e.toplevelResource) {
                 const auto& all = (*PROTO::xdgDecoration).*memberOf(SXdgDecorations{});
                 if (const auto it = all.find(e.toplevelResource); it != all.end() && it->second) {

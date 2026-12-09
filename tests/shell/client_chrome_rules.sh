@@ -50,10 +50,16 @@ if grep -v "^ *--" "$rules" | grep "gf-csd-chrome" | grep -q "tag = \"+$tag\""; 
 else
   check "gf-csd-chrome never sets the client-chrome tag itself (it would withhold the capsule)" 0
 fi
-# Chromium's Picture in picture sets no app id and asks client_side in both modes (its own close and back-to-tab buttons):
-# the mark, matched by an empty class and its exact title only (ADR-0015 amendment 2026-12-09, measured nested).
-grep -qF "hl.window_rule({ name = \"gf-csd-chrome-pip\", match = { class = \"^\$\", title = \"^Picture in picture\$\" }, tag = \"+$csd_tag\" })" "$rules"
-check "gf-csd-chrome-pip marks Chromium's Picture in picture: no app id and its exact title, the mark only" $?
+# Chromium's Picture in picture sets no app id and a localized title (ADR-0015 amendment 2026-12-09, measured nested in en,
+# fr, de, es): no rule names it (a title list would miss every other language); the plugin marks it through the browser's
+# connection (core csdChrome).
+if grep -v "^ *--" "$rules" | grep -qiE "picture.?in.?picture|Bild im Bild|Imagen en imagen"; then
+  check "no window rule names Picture in picture by its (localized) title" 1
+else
+  check "no window rule names Picture in picture by its (localized) title" 0
+fi
+grep -q "bool csdChrome(bool marked, bool noAppId, bool clientHasMarkedWindow);" "$root/compositor/src/core/ClientChrome.hpp"
+check "the plugin marks a window without an app id of a marked client (core csdChrome)" $?
 grep -q "$csd_tag" "$root/docs/specs/compositor.md"
 check "the spec (plugin work item P9c) uses the same mark" $?
 # Firefox keeps the maximize exemption (its own zoom control, when it draws its own frame), outside the tag list.

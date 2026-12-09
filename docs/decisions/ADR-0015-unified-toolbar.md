@@ -1082,13 +1082,25 @@ Omarchy 4.6 (`omarchy 4.6.0-1`) made two changes that left windows of the Grassf
      | `window.open` popup | `chromium` | server_side / server_side | none | the capsule, one set |
      | detached DevTools | `chromium` | server_side / server_side | none | the capsule, one set |
      | Task Manager (Shift+Esc) | `chromium` | server_side / server_side | none | the capsule, one set |
-     | Picture in picture | `""` (no app id), title "Picture in picture" | client_side / client_side | close, back to tab | two sets before the fix (the capsule too: no rule matched it, under S1b either) |
+     | Picture in picture | `""` (no app id), a localized title | client_side / client_side | close, back to tab | two sets before the fix (the capsule too: no rule matched it, under S1b either) |
 
-     Picture in picture gets the mark through `gf-csd-chrome-pip` (empty class and that exact title), so the plugin tags it
-     while it asks client_side: its own buttons, one set, in both modes. Pinned by `chromium_frame.sh` (W, K, K0, T, S in
-     both modes). Anyone can make a window with no app id and that title: one that also asked client_side and drew nothing
-     would lose the capsule (keyboard close and Force Quit remain); a title alone never gives the mark to a window that has an
-     app id.
+     Picture in picture's title follows the browser's language (measured with `--lang` and `LANGUAGE`: en-US "Picture in
+     picture", fr "Mode PIP (Picture-in-Picture)", de "Bild im Bild", es "Imagen en imagen"), so a title rule (the first fix,
+     `gf-csd-chrome-pip`, English only) left every other language with two sets. A list of translations was rejected: it
+     would miss every language not measured and change with Chromium's strings. Candidates examined:
+     - an empty class with a client_side request alone: too broad. Any client without an app id that asks client_side and
+       draws nothing (P9's foot `csd.preferred=client` case, without its app id) would lose the capsule: the invariant breaks.
+     - Chromium's pid or initial title in a rule: Hyprland 0.57.2 rules match a window's own properties (`Rule.hpp`: class,
+       title, initial class and title, tag, xdg tag, content, exec token and pid of its launch), nothing that ties it to
+       another window's process, and the initial title is the same localized string.
+     - **chosen: the browser's Wayland connection.** The plugin counts a window without an app id as marked when a mapped
+       window of the same `wl_client` carries the mark (core `csdChrome`). Picture in picture is made on the browser's own
+       connection, whatever the language; another program cannot use that connection, and a window with an app id (a
+       `--app` web app of the same browser) is never marked this way. Its request then decides as for the browser window:
+       tagged while client_side, its own buttons, one set, in both modes and in French (`chromium_frame.sh`: en-US in both
+       modes and fr; no window rule names Picture in picture, `client_chrome_rules.sh`). Limit: a Picture in picture left
+       open after every marked window of its browser closed is read again only at its next size change, and then gets the
+       capsule as well (not observed: the browser keeps a window while the video plays).
    - Order: the session rule's mark is on the window at the plugin's first read (window.open), so no bar is shown first and
      then taken back: the plugin's DEBUG line written right after Hyprland's "Newly mapped window" line already says "csd
      rule" for the browser window in both modes and for Picture in picture (`chromium_frame.sh` K0; a line held back by the

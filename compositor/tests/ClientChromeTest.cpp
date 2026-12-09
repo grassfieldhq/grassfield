@@ -393,6 +393,19 @@ TEST(ClientChromeDecoration, AMarkedBrowserDrawsItsOwnBarExactlyWhileItAsksClien
         << "an unknown mode proves nothing: the capsule";
 }
 
+// Chromium's Picture in picture: no app id, a localized title (measured: "Picture in picture", "Mode PIP
+// (Picture-in-Picture)", "Bild im Bild", "Imagen en imagen"), client_side in both modes, its own buttons. It shares the
+// browser's Wayland connection, whose windows carry the mark.
+TEST(ClientChromeDecoration, AWindowWithoutAppIdOfAMarkedBrowsersClientIsMarkedToo) {
+    using gf::chrome::csdChrome;
+    EXPECT_TRUE(csdChrome(true, false, false)) << "the session rule's mark";
+    EXPECT_TRUE(csdChrome(true, true, false)) << "the mark on a window without an app id";
+    EXPECT_TRUE(csdChrome(false, true, true)) << "Picture in picture: no app id, its browser's window is marked, whatever its title";
+    EXPECT_FALSE(csdChrome(false, false, true)) << "an app id of its own (a --app web app of the same browser): not marked";
+    EXPECT_FALSE(csdChrome(false, true, false)) << "no app id, no marked window in its client (another program): not marked";
+    EXPECT_FALSE(csdChrome(false, false, false));
+}
+
 // Negative controls: the mark changes nothing else, and nothing but the mark turns client_side into a bar of its own.
 TEST(ClientChromeDecoration, TheCsdMarkDecidesOnlyForAMarkedWindowWithAnXdgObject) {
     using gf::chrome::DecorationRequest;
