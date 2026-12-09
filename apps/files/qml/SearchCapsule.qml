@@ -122,10 +122,12 @@ RimmedCapsule {
             search.forceActiveFocus();
         }
 
-        contentItem: Icon {
-            name: "close-glyph"
-            size: Tokens.menuIconSize - Tokens.spacingXs
-            color: clearButton.hovered ? Appearance.colors.text : Appearance.windowSecondary
+        contentItem: Item {
+            CloseGlyph {
+                anchors.centerIn: parent
+                variant: "field"
+                ink: clearButton.hovered ? Appearance.colors.text : Appearance.windowSecondary
+            }
         }
     }
 }

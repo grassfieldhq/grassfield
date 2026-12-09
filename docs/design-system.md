@@ -367,6 +367,12 @@ Height 24, radius 6. Primary: `accent` fill, `accentText`. Secondary: `text` at 
 Switch, segmented control, slider, checkbox and radio keep their components (`ui/Grassfield/Ui/`) with the new colours.
 Focus ring as section 11.
 
+**Close and dismiss** (R-4.9.2, R-5.4.3): one symbol, `CloseGlyph`, the capsule's cross (section 12.3) at
+`control.closeSpan` (7: banners, cards, the Feed, tabs, the Apps delete badge, a toolbar's Close) or `control.closeSpanField`
+(6: inside a field, a chip or a small filled disc), stroke `window.capsuleGlyphStroke`, round caps. A `ToolButton` with
+`iconName: "close-glyph"` draws it. No filled disc with a knocked-out cross, no octagon. The click target is at least
+`density.minHit` around it, even when the disc drawn is smaller.
+
 ### 12.8 Fields and search
 Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`. Search field: radius 26. Search panel: width 520, Mist
 overlay class, group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
@@ -733,6 +739,11 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `settings.aboutWindowArtHeight`, `settings.aboutWindowMarkSize` 14 → 30 (`tst_settingsabout` updated: no Software line, the
   Computer line, `test_grassfieldFirst`). The clock widget and the screen saver draw their time with `ClockText` (Fraunces,
   digits in cells of one width), which gains `pixelSize` and `fitWidth`; retired: `saver.clockWeight`.
+- One close symbol (section 12.7; audit section 8.3): `CloseGlyph` with `control.closeSpan` and `control.closeSpanField` in the
+  Feed, banners, cards, the Apps delete badge, the search fields, Files' tabs, chips, Go to Folder and copy progress, the
+  capture toolbar and card, and Activity's Stop; the close targets reach `density.minHit`. Retired: `xmark-circle-fill.svg`,
+  `xmark-octagon.svg`, `notification.closeGlyphInset`, `launcher.deleteBadgeGlyphScale`, `capture.toolbarCloseIconSize`
+  (`tst_closeglyph`). Files' tab close button keeps its 16 px disc and target (a 24 px disc does not fit the 28 px tab).
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -804,13 +815,13 @@ Hyprland session are still to be made for every one.
 | Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
 | Quick Settings | Gaps | 5.4 |
-| The Feed and banners | Gaps | 5.5; close glyphs (8.3) |
+| The Feed and banners | One close symbol (2026-12-09) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
 | Search and Apps | Gaps | 5.7 |
 | Switcher, OSD, capture, What's New | Gaps | 5.8 (forms to recompose: owner decision 4) |
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
-| Files | Gaps | 5.11, 8.2 |
+| Files | One close symbol (2026-12-09) | 5.11, 8.2; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings in Fraunces (2026-12-09) | 5.12 (owner decisions 4, 5) |
 | Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
 | Grassfield.Ui and tokens | Gaps | T3, T4, 5.14 (lot B) |

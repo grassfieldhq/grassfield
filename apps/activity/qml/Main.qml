@@ -277,7 +277,8 @@ Window {
                         objectName: "stopButton"
                         capsule: true
                         buttonSize: Tokens.toolbarGroupButton
-                        iconName: "xmark-octagon"
+                        // The one close symbol (R-4.9.2): ends the selected process; the tooltip says so.
+                        iconName: "close-glyph"
                         enabled: root.backend.actions.canQuit
                         accessibleName: qsTr("Quit Process")
                         onClicked: sheetsItem.openQuit()

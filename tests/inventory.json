@@ -95,6 +95,7 @@
  {"path": "tests/unit/tst_mist.qml", "layer": "headless"},
  {"path": "tests/unit/tst_heading.qml", "layer": "headless"},
  {"path": "tests/unit/tst_clocktext.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_closeglyph.qml", "layer": "headless"},
  {"path": "tests/unit/tst_desktopicons.qml", "layer": "headless"},
  {"path": "tests/unit/tst_activitylink.qml", "layer": "headless"},
  {"path": "tests/unit/tst_dockattention.qml", "layer": "headless"},

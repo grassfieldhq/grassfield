@@ -77,7 +77,7 @@ items (Settings does it); a background collector; any network access.
   the token size `activity.windowWidth` × `activity.windowHeight`, never smaller than `activity.windowMinWidth` ×
   `activity.windowMinHeight`. Opaque window, ADR-0024 radius, unified toolbar (ADR-0015).
 - **AM3** Toolbar, left to right: the traffic lights; the title (the app's name) with the current view as subtitle; the
-  Stop button (Quit Process, enabled with a selection of own processes); the Info button (Inspect, enabled with one row);
+  Stop button (Quit Process, the one close symbol `CloseGlyph` (R-4.9.2) since the UI audit of 2026-12-09, enabled with a selection of own processes); the Info button (Inspect, enabled with one row);
   the action menu (…: Quit Process, Inspect Process, Send Signal to Process…, Efficiency Mode, Copy); the segmented control
   CPU, Memory, Energy, Disk, Network; the search field. Every control has a tooltip, an accessible name and keyboard
   focus. Step 2d: the Info button sits between Stop and the action menu, in their glass capsule (macOS 27).

@@ -765,6 +765,10 @@ QtObject {
     readonly property int controlSegmentPillInset: 2
     // R-5.4.3: a push button is a hit target, never under density.minHit at any density (buttons 24, the design system's section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int controlButtonHeight: Math.max(densityMinHit, Math.round(24 * Appearance.densityScale))
+    // the close symbol's span, one for every close and dismiss (CloseGlyph): the capsule's cross (window.capsuleCloseSpan) reused, so the action has one form and one size (R-4.9.2: each symbol drawn once; R-4.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int controlCloseSpan: 7
+    // the close symbol inside a field or a chip: one pixel under control.closeSpan so it sits in a 22 px field's height with the text's weight (R-4.9.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int controlCloseSpanField: 6
     // macOS 27 push button (24 tall capsule): the label 12 from each end, no minimum width (Wi-Fi's Details… 76 x 24; macOS 15 Date & Time's Set… 49 x 22) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi; docs/audits/settings-parity-2026-10-26.md § Controls]
     readonly property int controlPushPadding: 12
     // macOS 27 sheet button (Button.sheet): a 24-tall rounded rectangle, not a capsule, its corner's 45-degree point that of a 6.8-pt circle (+-0.9; Print, TextEdit's Open, Finder's Connect to Server), its label pushPadding from each end [ref: docs/audits/design-polish-2026-10-29.md § 3.8 macOS 27 sheets and alerts]
@@ -1052,8 +1056,6 @@ QtObject {
     readonly property int notificationTitleCloseSize: 20
     // docs/design-system.md 12.11 (cahier des charges 6.7: the title line is redrawn): the head of Le Fil, one Mist plate of the notification class holding its name (Fraunces, the small heading), Calm's switch and Clear All; it grows with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationHeadHeight: 48
-    // estimate: close glyph is this much smaller than its button [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
-    readonly property int notificationCloseGlyphInset: 8
     // estimate: bell glyph is this much larger than a menu icon [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
     readonly property int notificationIconGlyphExtra: 4
     // estimate: banner close button backing [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
@@ -3103,8 +3105,6 @@ QtObject {
     readonly property int launcherJigglePeriod: 190
     // estimate: the delete badge (x) on a jiggling icon, about 22 pt (macOS Launchpad, ADR-0046)
     readonly property int launcherDeleteBadgeSize: 22
-    // estimate: the badge's cross relative to its size (ADR-0046)
-    readonly property real launcherDeleteBadgeGlyphScale: 0.62
     // estimate: how long a press holds before the icons jiggle, ms (macOS: a long press, ADR-0046)
     readonly property int launcherHoldDelay: 650
     // estimate: time the scroll indicator stays after the last scroll [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
@@ -4065,8 +4065,6 @@ QtObject {
     readonly property int captureToolbarChevronGap: 4
     // estimate: the toolbar floats this far above the Dock's band (or the bottom edge of a display without the Dock), centred, as macOS places it over the Dock [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureToolbarBottomGap: 24
-    // estimate: the Close glyph of the toolbar, a cross in a circle at the left end [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarCloseIconSize: 18
     // estimate: the timer's countdown, a round plate of the controls' glass (the OSD's class) centred on what is captured (the display, the window or the area), as macOS shows the seconds left [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureCountdownSize: 112
     // estimate: the countdown plate is a circle of the system HUD glass, its corner half its size, as the OSD pill's is half its height [ref: docs/specs/system-dialogs.md § Capture toolbar]

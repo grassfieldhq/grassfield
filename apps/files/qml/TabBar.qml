@@ -240,7 +240,6 @@ Item {
                     anchors.leftMargin: Tokens.filesTabPillInset + Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter
                     buttonSize: Tokens.filesTabCloseSize
-                    glyphSize: Tokens.filesTabCloseSize - Tokens.spacingXs
                     capsule: true
                     iconName: "close-glyph"
                     tint: Appearance.windowSecondary

@@ -679,13 +679,12 @@ Variants {
 
                 anchors.centerIn: parent
 
-                // Close: a grey filled disc with the cross knocked out (macOS 27), in the secondary text colour.
+                // Close: the one close symbol (CloseGlyph, R-4.9.2) on the button's own hover disc, in the secondary text colour.
                 ToolButton {
                     width: Tokens.captureToolbarButtonHeight
                     height: Tokens.captureToolbarButtonHeight
                     capsule: true
-                    iconName: "xmark-circle-fill"
-                    glyphSize: Tokens.captureToolbarCloseIconSize
+                    iconName: "close-glyph"
                     tint: Appearance.colors.textSecondary
                     accessibleName: qsTr("Close")
                     onClicked: root.controller.hide()

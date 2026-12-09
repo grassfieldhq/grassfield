@@ -106,16 +106,17 @@ Window {
                     Accessible.name: qsTr("Stop")
                     Accessible.onPressAction: root.app.cancelJob(row.modelData.id)
 
-                    Icon {
+                    CloseGlyph {
                         anchors.centerIn: parent
-                        name: "close-glyph"
-                        size: parent.width - Tokens.spacingXs
-                        color: Appearance.colors.windowBackground
+                        variant: "field"
+                        ink: Appearance.colors.windowBackground
                     }
 
+                    // The click target reaches density.minHit around the disc (R-5.4.3).
                     MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -Tokens.spacingXs
+                        anchors.centerIn: parent
+                        width: Tokens.densityMinHit
+                        height: Tokens.densityMinHit
                         onClicked: root.app.cancelJob(row.modelData.id)
                     }
                 }

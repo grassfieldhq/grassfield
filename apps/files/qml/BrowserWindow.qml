@@ -1262,15 +1262,16 @@ Window {
                                 font.pixelSize: Tokens.typographyCaptionSize
                             }
 
-                            Icon {
+                            CloseGlyph {
                                 anchors.verticalCenter: parent.verticalCenter
-                                name: "close-glyph"
-                                size: Tokens.menuIconSize - Tokens.spacingXs
-                                color: Appearance.windowSecondary
+                                variant: "field"
+                                ink: Appearance.windowSecondary
 
+                                // The click target reaches density.minHit around the symbol (R-5.4.3).
                                 MouseArea {
-                                    anchors.fill: parent
-                                    anchors.margins: -Tokens.spacingXs
+                                    anchors.centerIn: parent
+                                    width: Tokens.densityMinHit
+                                    height: Tokens.densityMinHit
                                     onClicked: browserWin.app.removeTag(browserWin.tagUrls, chip.modelData)
                                 }
                             }

@@ -10,7 +10,9 @@ import QtQuick.Window
 T.ToolButton {
     id: root
 
+    // A symbolic icon's name; "close-glyph" draws the one close symbol (CloseGlyph, R-4.9.2) at `closeVariant`.
     property string iconName: ""
+    property string closeVariant: "regular"
     property real iconRotation: 0
     // "back" or "forward": the toolbar's navigation chevron (8 x 14 pt, drawn; the Back and Forward of a capsule) instead of an icon.
     property string navigation: ""
@@ -105,12 +107,19 @@ T.ToolButton {
 
     contentItem: Item {
         Icon {
-            visible: root.iconName !== "" && root.navigation === ""
+            visible: root.iconName !== "" && root.iconName !== "close-glyph" && root.navigation === ""
             anchors.centerIn: parent
             name: root.iconName
             size: root.glyphSize
             color: root.glyphColor
             rotation: root.iconRotation
+        }
+
+        CloseGlyph {
+            visible: root.iconName === "close-glyph" && root.navigation === ""
+            anchors.centerIn: parent
+            variant: root.closeVariant
+            ink: root.glyphColor
         }
 
         NavChevron {

@@ -182,15 +182,18 @@ Item {
                 visible: closeArea.pressed
             }
 
-            Icon {
+            CloseGlyph {
+
                 anchors.centerIn: parent
-                size: parent.width - Tokens.notificationCloseGlyphInset
-                name: "close-glyph"
+
             }
 
             MouseArea {
                 id: closeArea
-                anchors.fill: parent
+                anchors.centerIn: parent
+                // The click target reaches density.minHit around the symbol (R-5.4.3).
+                width: Math.max(parent.width, Tokens.densityMinHit)
+                height: Math.max(parent.height, Tokens.densityMinHit)
                 enabled: close.opacity > 0
                 cursorShape: Qt.ArrowCursor
                 onClicked: Notifications.dismissBanner(root.key)

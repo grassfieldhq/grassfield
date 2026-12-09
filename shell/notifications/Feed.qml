@@ -606,10 +606,10 @@ Variants {
                             Component.onCompleted: hostItem.addSurface(closeSurface, false, Math.floor(width / 2), null)
                         }
 
-                        Icon {
+                        CloseGlyph {
+
                             anchors.centerIn: parent
-                            size: parent.width - Tokens.notificationCloseGlyphInset
-                            name: "close-glyph"
+
                         }
 
                         // The shared ring outside the disc, after a key only (ADR-0039 step 7).
@@ -623,7 +623,10 @@ Variants {
                         }
 
                         MouseArea {
-                            anchors.fill: parent
+                            anchors.centerIn: parent
+                            // The click target reaches density.minHit around the symbol (R-5.4.3).
+                            width: Math.max(parent.width, Tokens.densityMinHit)
+                            height: Math.max(parent.height, Tokens.densityMinHit)
                             cursorShape: Qt.ArrowCursor
                             onClicked: Notifications.closeCenter()
                         }

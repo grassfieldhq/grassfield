@@ -275,15 +275,17 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear")
 
-                Icon {
+                CloseGlyph {
                     anchors.centerIn: parent
-                    name: "close-glyph"
-                    size: parent.width - Tokens.spacingXs
-                    color: Appearance.colors.windowBackground
+                    variant: "field"
+                    ink: Appearance.colors.windowBackground
                 }
 
                 MouseArea {
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    // The click target reaches density.minHit around the symbol (R-5.4.3).
+                    width: Math.max(parent.width, Tokens.densityMinHit)
+                    height: Math.max(parent.height, Tokens.densityMinHit)
                     onClicked: {
                         field.text = "";
                         root.matches = [];

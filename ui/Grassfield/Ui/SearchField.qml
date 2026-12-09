@@ -71,10 +71,12 @@ TextField {
         Accessible.name: qsTr("Clear search")
         onClicked: root.clear()
 
-        contentItem: Icon {
-            name: "close-glyph"
-            size: Tokens.menuIconSize - Tokens.spacingXs
-            color: clearButton.hovered ? Appearance.colors.text : Appearance.colors.textSecondary
+        contentItem: Item {
+            CloseGlyph {
+                anchors.centerIn: parent
+                variant: "field"
+                ink: clearButton.hovered ? Appearance.colors.text : Appearance.colors.textSecondary
+            }
         }
     }
 }
