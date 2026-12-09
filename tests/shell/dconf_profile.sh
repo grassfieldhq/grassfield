@@ -39,9 +39,37 @@ check test "$(g "$tmp/profile" get $KEY color-scheme)" = "'prefer-dark'" -a "$(g
 desc="with the profile, the GTK font defaults are Inter 10, grayscale and slight"
 check test "$(g "$tmp/profile" get $KEY font-name)" = "'Inter 10'" -a "$(g "$tmp/profile" get $KEY document-font-name)" = "'Inter 10'" \
   -a "$(g "$tmp/profile" get $KEY font-antialiasing)" = "'grayscale'" -a "$(g "$tmp/profile" get $KEY font-hinting)" = "'slight'"
-desc="with the profile, the window buttons are close, minimize, zoom on the left (ADR-0002), a default the user can change"
-check test "$(g "$tmp/profile" get org.gnome.desktop.wm.preferences button-layout)" = "'close,minimize,maximize:'" \
-  -a "$(g "$tmp/profile" writable org.gnome.desktop.wm.preferences button-layout)" = true
+WM=org.gnome.desktop.wm.preferences
+desc="with the profile, the window buttons are close, minimize, zoom on the left (ADR-0002), locked (ADR-0015 amendment 2026-12-09)"
+check test "$(g "$tmp/profile" get $WM button-layout)" = "'close,minimize,maximize:'" \
+  -a "$(g "$tmp/profile" writable $WM button-layout)" = false
+# Omarchy 4.6 writes ':' (no buttons) to the user's database (install/user/first-run/gtk-window-buttons.sh, migration
+# 1795967957): a second scratch user database holds it.
+mkdir -p "$tmp/xdg46/dconf" "$tmp/userkf46"
+printf '[org/gnome/desktop/wm/preferences]\nbutton-layout='"'"':'"'"'\n' >"$tmp/userkf46/00.conf"
+dconf compile "$tmp/xdg46/dconf/user" "$tmp/userkf46"
+g46() { # like g, with the Omarchy 4.6 user database
+  local p=$1; shift
+  case $p in "$tmp"/* | "") ;; *) echo "refusing a profile outside the scratch dir: $p" >&2; return 99 ;; esac
+  local pe=(); [[ -n $p ]] && pe=(DCONF_PROFILE="$p")
+  env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg46" XDG_RUNTIME_DIR="$tmp" XDG_DATA_DIRS=/usr/share \
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent "${pe[@]}" gsettings "$@" 2>/dev/null
+}
+desc="Omarchy 4.6's ':' in the user database: the Grassfield profile still reads close, minimize, zoom on the left"
+check test "$(g46 "$tmp/profile" get $WM button-layout)" = "'close,minimize,maximize:'"
+desc="Omarchy 4.6's ':' in the user database: without DCONF_PROFILE (the Omarchy session) ':' is read, untouched"
+check test "$(g46 "" get $WM button-layout)" = "':'"
+desc="setting button-layout with the profile fails (nothing reaches the user database Omarchy reads)"
+check bash -c '! "$@"' _ env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg46" XDG_RUNTIME_DIR="$tmp" \
+  XDG_DATA_DIRS=/usr/share DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DCONF_PROFILE="$tmp/profile" gsettings set $WM button-layout ':'
+# Negative control: the lock is what makes the difference (the same database compiled without locks/window-buttons reads ':').
+mkdir -p "$tmp/nolock.d"
+cp -r "$root/packaging/dconf/grassfield.d/." "$tmp/nolock.d/"
+rm -f "$tmp/nolock.d/locks/window-buttons"
+dconf compile "$tmp/nolock.db" "$tmp/nolock.d"
+sed "s|/usr/share/grassfield/dconf/grassfield.db|$tmp/nolock.db|" "$root/packaging/dconf/profile" >"$tmp/profile.nolock"
+desc="negative control: without the lock the user's ':' wins over the Grassfield default (the check above can fail)"
+check test "$(g46 "$tmp/profile.nolock" get $WM button-layout)" = "':'"
 desc="the dev environment (scripts/dev/devenv.sh) compiles the same defaults and exports a profile under .dev/dconf"
 check bash -c 'grep -q "dconf compile \"\$_gf_dconf_tmp\" \"\$_gf_dev_root/packaging/dconf/grassfield.d\"" "$1" && grep -q "export DCONF_PROFILE=\$_gf_dconf/profile" "$1"' _ "$root/scripts/dev/devenv.sh"
 desc="the font keys are defaults, not locks: still writable with the profile; monospace-font-name keeps the user value"
@@ -55,8 +83,9 @@ desc="a missing profile gives the null configuration (GTK defaults), hence the g
 check test "$(g /nonexistent/profile get $KEY color-scheme)" = "'default'"
 desc="env-grassfield exports DCONF_PROFILE only behind a readability test of the profile and its database"
 check bash -c 'grep -q "^if \[ -r /usr/share/grassfield/dconf/profile \] && \[ -r /usr/share/grassfield/dconf/grassfield.db \]; then" "$1" && grep -q "DCONF_PROFILE=/usr/share/grassfield/dconf/profile" "$1"' _ "$root/packaging/uwsm/env-grassfield"
-desc="the icon database (00-icons.conf) holds only icon-theme, and only that key is locked (10-fonts.conf holds unlocked defaults)"
-check bash -c '[ "$(grep -vc "^\[\|^$" "$1/00-icons.conf")" = 1 ] && [ "$(cat "$1/locks/icon-theme")" = /org/gnome/desktop/interface/icon-theme ]' _ "$root/packaging/dconf/grassfield.d"
+desc="the icon database (00-icons.conf) holds only icon-theme; only icon-theme and button-layout are locked (10-fonts.conf holds unlocked defaults)"
+check bash -c '[ "$(grep -vc "^\[\|^$" "$1/00-icons.conf")" = 1 ] && [ "$(cat "$1/locks/icon-theme")" = /org/gnome/desktop/interface/icon-theme ] \
+  && [ "$(cat "$1/locks/window-buttons")" = /org/gnome/desktop/wm/preferences/button-layout ] && [ "$(ls "$1/locks" | wc -l)" = 2 ]' _ "$root/packaging/dconf/grassfield.d"
 desc="the packaged profile lists no system database (no dconf warning on a machine without /etc/dconf/db/local)"
 check test "$(grep -v '^#' "$root/packaging/dconf/profile" | tr '\n' ' ')" = "user-db:user file-db:/usr/share/grassfield/dconf/grassfield.db "
 desc="profile-local lists system-db:local between the user database and Grassfield's defaults (admin locks, GF-117)"
