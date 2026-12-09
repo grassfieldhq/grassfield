@@ -1,0 +1,357 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Wayland
+import Grassfield.Ui
+import "Login.js" as Logic
+
+// One output of the login screen (ADR-0071): the lock face of the lock screen on the default Grassfield artwork. The face is
+// Grassfield.Ui's (ADR-0071, amendment of the shared lock face), the very components the lock screen draws: Highland Mist of the
+// lock class in two reliefs (LockMist), the date and the clock (LockClock), the initials (AccountPicture), the password field
+// (PasswordField with the lock's settings), the line under it with the Caps Lock hint (LockMessage) and the wrong-password cue
+// (ShakeCue). Only the primary output carries the account and the field (one keyboard focus, one field); the others show the
+// artwork, the Mist and the clock. At the foot: the keyboard layout (by name), Restart and Shut Down.
+// A greeter, not a theme: it runs as the `greeter` user, which has no home and no settings, so it draws the dark palette (the lock
+// face's, whatever the appearance) in the Reduce Motion form (a fade, no shake), reads no wallpaper and no account picture
+// (Grassfield.Ui's artwork and the initials), and runs no process of its own: its parent's three fixed commands (shell.qml) are
+// asked for through signals.
+//
+// The typed password: PasswordField holds it (Grassfield.Ui, the lock's own field and discipline: on Return, submit() copies the
+// text once, empties the field and hands the copy over); this screen gives the copy to Login.begin() and reads nothing else of the
+// field (tests/ci/greeter_ui.py).
+// qmllint disable uncreatable-type
+PanelWindow {
+    // qmllint enable uncreatable-type
+    id: root
+
+    required property var login
+    // The output's own account line and keyboard layouts (shell.qml).
+    property string shownName: ""
+    property bool primary: false
+    property var layoutEntries: []
+    property int layoutIndex: 0
+    // XKB's names of the layouts (Logic.xkbNames), {} until read.
+    property var layoutNames: ({})
+    signal cycleLayout
+    signal restart
+    signal shutDown
+
+    // The lock face's palette: the dark one, through Appearance as the lock reads it (outside dev it is Tokens.colorDark).
+    readonly property var colors: Appearance.darkColors
+    readonly property bool unavailable: !root.login.available
+    // The foot's capsules: the password field's dark inset.
+    readonly property color footFill: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
+    // Their keyboard ring: the lock face's white ring.
+    readonly property color footRing: Appearance.withAlpha(root.colors.text, Tokens.lockFocusRingOpacity)
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    exclusionMode: ExclusionMode.Ignore
+    color: Tokens.sessionGround
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "grassfield-greeter"
+    WlrLayershell.keyboardFocus: root.primary ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // The clock refreshes every second (the greeter has no wall clock service and no settings).
+    property date now: new Date()
+    Timer {
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: root.now = new Date()
+    }
+
+    Connections {
+        target: root.login
+
+        function onClearCountChanged(): void {
+            field.clear();
+            if (root.primary)
+                field.forceActiveFocus();
+        }
+
+        // A refused password: the field's cue that does not rest on colour (here its Reduce Motion form, a fade).
+        function onFailed(): void {
+            if (root.primary)
+                cue.restart();
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.primary)
+            field.forceActiveFocus();
+    }
+
+    // Restart and Shut Down ask twice (ADR-0071): neither is armed any more.
+    function disarmPower(): void {
+        restartButton.armed = false;
+        shutDownButton.armed = false;
+    }
+
+    // Escape: an armed Restart or Shut Down goes back to rest first; otherwise the attempt is cancelled and the field emptied.
+    function backOut(): void {
+        if (restartButton.armed || shutDownButton.armed)
+            root.disarmPower();
+        else
+            root.login.cancel();
+    }
+
+    // A capsule of the foot: the password field's dark inset, the lock face's white ring (lock.focusRingOpacity: 3:1 over the
+    // Mist on any wallpaper; the accent ring is not). Reached with Tab; a click never takes the keyboard from the field.
+    component FootButton: Button {
+        push: true
+        fillColor: root.footFill
+        focusRingColor: root.footRing
+        focusPolicy: Qt.TabFocus
+    }
+
+    // Restart or Shut Down, asked twice: the first press arms the button, which then says what a second press does ("Restart
+    // now?", announced to assistive technologies as its new name); a second press within lock.powerConfirmMs confirms. Escape,
+    // the keyboard leaving it, a click elsewhere, typing, the other button or the window's end disarm it. The new word fades in
+    // (motion.fast, a fade at most motion.reducedMax under Reduce Motion, which the greeter always draws).
+    component PowerButton: FootButton {
+        id: power
+
+        property string restText: ""
+        property string armedText: ""
+        property string restName: ""
+        property string armedName: ""
+        property bool armed: false
+        // The second press, within the window: the one way to the command (shell.qml's fixed argv).
+        signal confirmed
+
+        text: power.armed ? power.armedText : power.restText
+        Accessible.name: power.armed ? power.armedName : power.restName
+        onClicked: {
+            if (power.armed) {
+                power.armed = false;
+                power.confirmed();
+            } else {
+                root.disarmPower();
+                power.armed = true;
+            }
+        }
+        onActiveFocusChanged: {
+            if (!power.activeFocus)
+                power.armed = false;
+        }
+        onArmedChanged: {
+            if (power.armed)
+                armedWindow.restart();
+            else
+                armedWindow.stop();
+            wordFade.restart();
+        }
+
+        Timer {
+            id: armedWindow
+            interval: Tokens.lockPowerConfirmMs
+            onTriggered: power.armed = false
+        }
+
+        NumberAnimation {
+            id: wordFade
+            target: power.contentItem
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Appearance.duration(Tokens.motionFast)
+        }
+    }
+
+    // Soft drop shadow under the white text, as the lock draws it (decoration only: the Mist carries the contrast).
+    component TextShadow: MultiEffect {
+        shadowEnabled: true
+        shadowColor: root.colors.shadow
+        shadowOpacity: Tokens.lockTextShadowOpacity
+        shadowBlur: Tokens.lockTextShadowBlur
+        shadowVerticalOffset: Tokens.lockTextShadowOffsetY
+    }
+
+    // Everything fades in once (Reduce Motion's form: at most motion.reducedMax; the greeter has no setting to turn it off).
+    FocusScope {
+        id: content
+        anchors.fill: parent
+        focus: true
+        opacity: 0
+        Component.onCompleted: opacity = 1
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Appearance.duration(Tokens.lockFadeInMs)
+            }
+        }
+
+        // Escape disarms Restart or Shut Down, else cancels whatever runs and empties the field (the field takes the first Escape
+        // while it holds text).
+        Keys.onEscapePressed: root.backOut()
+
+        GrassfieldArtwork {
+            anchors.fill: parent
+        }
+
+        // Highland Mist of the lock class, banded under the two text columns as on the lock (the whole surface is the near plane
+        // above the clock; on an output without the account, down to the bottom edge).
+        LockMist {
+            anchors.fill: parent
+            upperY: dateClock.y + dateClock.height
+            lowerY: root.primary ? account.y : height
+        }
+
+        // Any click focuses the password field, as on the lock (and leaves an armed Restart or Shut Down).
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.primary
+            onPressed: {
+                root.disarmPower();
+                field.forceActiveFocus();
+            }
+        }
+
+        LockClock {
+            id: dateClock
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Tokens.lockTopMargin
+            layer.enabled: true
+            layer.effect: TextShadow {}
+            date: root.now
+            textColor: root.colors.text
+        }
+
+        Column {
+            id: account
+            visible: root.primary
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                bottom: parent.bottom
+                bottomMargin: Tokens.lockBottomMargin
+            }
+            spacing: Tokens.spacingSm
+
+            // The account's initials: the greeter user cannot read a picture from a home.
+            AccountPicture {
+                anchors.horizontalCenter: parent.horizontalCenter
+                name: root.shownName
+                textColor: root.colors.text
+                fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                textFormat: Text.PlainText
+                text: root.shownName
+                color: root.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyTitleSize
+                font.weight: Tokens.lockNameWeight
+                layer.enabled: true
+                layer.effect: TextShadow {}
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Account: %1").arg(root.shownName)
+            }
+
+            Item {
+                id: fieldBox
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Tokens.lockFieldWidth
+                height: Tokens.lockFieldHeight
+
+                // The lock's field, with the lock's settings: the dark inset, white dots and caret, the secondary placeholder
+                // centred, the return arrow, no focus ring (it holds the keyboard; its caret is the cue, UI audit U23).
+                // Read-only while greetd works; disabled without greetd (nothing to log in with; Escape still reaches the screen).
+                PasswordField {
+                    id: field
+                    x: 0
+                    width: parent.width
+                    height: parent.height
+                    enabled: !root.unavailable
+                    busy: root.login.busy
+                    busyText: root.login.signingIn
+                    submitName: qsTr("Log In")
+                    showSubmit: true
+                    radius: Tokens.lockFieldRadius
+                    fontSize: Tokens.typographyBodySize
+                    textColor: root.colors.text
+                    placeholderColor: root.colors.textSecondary
+                    placeholderAlignment: Text.AlignHCenter
+                    fillColor: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
+                    focusRing: false
+                    selectionColor: root.colors.accent
+                    selectedTextColor: root.colors.accentText
+                    KeyNavigation.tab: layoutButton.visible ? layoutButton : restartButton
+                    onEdited: root.disarmPower()
+                    onSubmitted: password => root.login.begin(password)
+                }
+
+                ShakeCue {
+                    id: cue
+                    target: field
+                    fadeTarget: fieldBox
+                }
+            }
+
+            // What PAM or greetd said, else the Caps Lock hint; wrapped at lock.messageMaxWidth. The busy state is the field's own
+            // placeholder ("Signing in…"), said once, as the lock says "Checking…".
+            LockMessage {
+                anchors.horizontalCenter: parent.horizontalCenter
+                message: root.login.message
+                capsLock: field.capsLock
+                wrapWidth: Tokens.lockMessageMaxWidth
+                textColor: root.colors.text
+            }
+        }
+
+        // The foot: the keyboard layout by name (a button that cycles through the machine's layouts), Restart and Shut Down.
+        // Capsules in the password field's dark inset (the lock face's one control form; a Button's own light fill would not
+        // hold A2 over a light wallpaper), named, reached with Tab, pressed with Return or Space.
+        Row {
+            visible: root.primary
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                bottom: parent.bottom
+                bottomMargin: Tokens.spacingLg
+            }
+            spacing: Tokens.spacingLg
+
+            FootButton {
+                id: layoutButton
+                visible: root.layoutEntries.length > 1
+                text: Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
+                Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(layoutButton.text)
+                KeyNavigation.tab: restartButton
+                KeyNavigation.backtab: field
+                onClicked: {
+                    root.disarmPower();
+                    root.cycleLayout();
+                }
+            }
+
+            PowerButton {
+                id: restartButton
+                restText: qsTr("Restart")
+                armedText: qsTr("Restart now?")
+                restName: qsTr("Restart the computer")
+                armedName: qsTr("Restart now? Press again to restart the computer.")
+                KeyNavigation.tab: shutDownButton
+                KeyNavigation.backtab: layoutButton.visible ? layoutButton : field
+                onConfirmed: root.restart()
+            }
+
+            PowerButton {
+                id: shutDownButton
+                restText: qsTr("Shut Down")
+                armedText: qsTr("Shut down now?")
+                restName: qsTr("Shut down the computer")
+                armedName: qsTr("Shut down now? Press again to shut down the computer.")
+                KeyNavigation.tab: field
+                KeyNavigation.backtab: restartButton
+                onConfirmed: root.shutDown()
+            }
+        }
+    }
+}

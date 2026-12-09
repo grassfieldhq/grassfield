@@ -5,6 +5,9 @@
 #
 #   1 check      `just check` of the snapshot: config, schema, qmllint, shaders, i18n, scripts, inventory, version
 #                coherence, clang-tidy (full run, no stamp), gitleaks of the snapshot
+#   1b release-version  scripts/dev/check-version.sh --release: what a release tag needs beyond `just check`'s version
+#                coherence (no notes left under CHANGELOG.md's "## Unreleased": they belong under the version's heading).
+#                The snapshot has no tags, so the release rule is asked for explicitly; run this gate before tagging
 #   2 plugin     the compositor plugin and its unit-test binary built with CMake/Ninja against the INSTALLED Hyprland headers
 #   3 comp-tests the compositor unit tests (compositor/build/grassfield-compositor-tests) run as their own step: in a clean
 #                tree `just test` finds no binary and records them as a silent skip, so they are not left to it
@@ -89,6 +92,7 @@ step() { # <name> <command...>: runs in the snapshot, logs to $logs/<name>.log
 note() { notes[${#notes[@]} - 1]=$1; }
 
 step check just check
+step release-version scripts/dev/check-version.sh --release
 step plugin just plugin-build
 step comp-tests compositor/build/grassfield-compositor-tests
 if want comp-tests && [[ ${names[${#names[@]} - 1]:-} == comp-tests ]]; then

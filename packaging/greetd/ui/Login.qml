@@ -1,0 +1,112 @@
+import QtQuick
+import Quickshell.Services.Greetd
+import "Login.js" as Logic
+
+// The conversation with greetd (ADR-0071): the one account, the password handed to greetd once, the one fixed session command.
+// It holds no field and draws nothing; GreeterScreen.qml hands it the typed password through begin().
+//
+// The password's life: begin() keeps the copy in `held`, greetd asks (the first secret prompt), the copy is answered and
+// emptied in the same step. Any other end (a failure, an error, a cancel, a second secret prompt, a visible prompt) empties
+// it, cancels the session and says why. It is never logged, never written, never compared.
+QtObject {
+    id: root
+
+    // The account greetd authenticates (the launcher validated it) and the name drawn for it.
+    property string user: ""
+    // The greeter's window waits for greetd: busy while the password is checked and the session starts.
+    property bool busy: false
+    // The line under the field: what PAM said, or why the attempt ended. "" when there is nothing to say.
+    property string message: ""
+    // The text typed in the field is gone whenever this changes (the screens empty their field on it).
+    property int clearCount: 0
+    // No greetd socket (GREETD_SOCK unset): there is nothing to log in with.
+    readonly property bool available: Greetd.available
+    // The typed password, held between begin() and the first secret prompt. "" otherwise.
+    property string held: ""
+    // The last error line PAM printed during this attempt (a locked account says so before it fails).
+    property string lastError: ""
+    // PAM refused the password: the screens play the field's wrong-password cue.
+    signal failed
+
+    // The words, translated (the strings the Connections below show).
+    readonly property string wrongPassword: qsTr("Wrong password")
+    readonly property string signingIn: qsTr("Signing in…")
+    readonly property string unavailable: qsTr("The login service is not available.")
+    readonly property string needsMore: qsTr("This account asks for more than a password. This screen cannot answer that.")
+    readonly property string needsName: qsTr("The login service asked for something other than the password. This screen cannot answer that.")
+    readonly property string noAccount: qsTr("No account was given to this screen. Nothing can be signed in.")
+
+    // The session greetd starts once PAM has accepted: this exact command, never anything given by the user or the environment.
+    function launchSession(): void {
+        Greetd.launch(["/usr/lib/grassfield/greetd/login-session"], [], true);
+    }
+
+    // The screens' one way in: the password the field handed over once (and emptied). Without an account (the launcher exported
+    // none) nothing is asked of greetd: the password is dropped, the field emptied, and the screen says why.
+    function begin(secret: string): void {
+        if (root.busy || !Greetd.available || secret.length === 0)
+            return;
+        if (root.user === "") {
+            root.end(root.noAccount);
+            return;
+        }
+        root.held = secret;
+        root.lastError = "";
+        root.message = "";
+        root.busy = true;
+        Greetd.createSession(root.user);
+    }
+
+    // The attempt is over without a session: nothing of the password stays, the session is cancelled, the field is emptied.
+    function end(text: string): void {
+        root.held = "";
+        root.lastError = "";
+        if (Greetd.state !== GreetdState.Inactive)
+            Greetd.cancelSession();
+        root.busy = false;
+        root.message = text;
+        root.clearCount++;
+    }
+
+    // Escape: cancel whatever runs and empty the field.
+    function cancel(): void {
+        root.end(Greetd.available ? "" : root.unavailable);
+    }
+
+    Component.onCompleted: {
+        if (!Greetd.available)
+            root.message = root.unavailable;
+    }
+
+    readonly property Connections greetd: Connections {
+        target: Greetd
+
+        function onAuthMessage(message: string, error: bool, responseRequired: bool, echoResponse: bool): void {
+            const action = Logic.promptAction(responseRequired, echoResponse, root.held !== "");
+            if (action === "show") {
+                root.message = Logic.clean(message);
+                if (error)
+                    root.lastError = message;
+            } else if (action === "answer") {
+                Greetd.respond(root.held);
+                root.held = "";
+            } else {
+                root.end(action === "refuse-secret" ? root.needsMore : root.needsName);
+            }
+        }
+
+        function onReadyToLaunch(): void {
+            root.held = "";
+            root.launchSession();
+        }
+
+        function onAuthFailure(message: string): void {
+            root.end(Logic.failureText(message, root.lastError, root.wrongPassword));
+            root.failed();
+        }
+
+        function onError(error: string): void {
+            root.end(qsTr("The login service reported an error: %1").arg(Logic.clean(error)));
+        }
+    }
+}

@@ -425,6 +425,20 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/xdg/applications/google-chrome.desktop" \
     "$pkgdir/usr/share/grassfield/xdg/applications/google-chrome.desktop"
   install -Dm644 "$root/packaging/sddm/grassfield-login.desktop" "$pkgdir/usr/share/grassfield/sddm/wayland-sessions/grassfield-login.desktop"
+  # ADR-0071 (R12: root at boot, the login screen): Grassfield's login screen on greetd (Omarchy 4.6 and later; SDDM stays for
+  # 4.5 above). The drop-in makes greetd start through grassfield-greetd-start, which derives greetd's configuration from
+  # Omarchy's /etc/greetd/config.toml at each start (never edits it) and falls back to it; the greeter (Hyprland + Quickshell,
+  # run by greetd as the greeter user) starts only login-session, which runs grassfield-login. Nothing here is in /etc, so no
+  # backup= entry: an administrator overrides the drop-in with a file of the same name in /etc/systemd/system/greetd.service.d,
+  # and removing the package restores Omarchy's login exactly. No greetd dependency: an SDDM system never reads these files.
+  install -Dm644 "$root/packaging/greetd/zz-grassfield.conf" "$pkgdir/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
+  install -Dm755 -t "$pkgdir/usr/lib/grassfield/greetd/" "$root/packaging/greetd/grassfield-greetd-start" \
+    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session"
+  install -Dm644 "$root/packaging/greetd/greeter.lua" "$pkgdir/usr/share/grassfield/greeter/greeter.lua"
+  install -d "$pkgdir/usr/share/grassfield/greeter/ui"
+  find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \
+    -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
+  _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
   for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal shell-failed security pacman-watch shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done

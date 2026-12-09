@@ -2,9 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
-import qs.security
 import qs.services
-import "../LockMachine.js" as Machine
 
 // Content of one lock surface (one per screen): the output's wallpaper, sharp, under Highland Mist of the lock class, date and
 // clock (Fraunces) at the top centre, avatar, user name and password field near the bottom centre. Nothing else is
@@ -29,6 +27,10 @@ import "../LockMachine.js" as Machine
 // profile of § 5.2), over the sharp backdrop (ADR-0040 IQ-W4 A). The band edges (lock.scrimFeather) lie outside every text
 // line at every text scale: they follow the two columns' geometry. The clock is the heading face's clock role (ClockText:
 // Fraunces 96/400, digits in fixed cells), the date and the name are Inter.
+// The lock face (the date and clock, the picture or initials, the password field, the line under it and the wrong-password
+// cue) is Grassfield.Ui's LockClock, AccountPicture, PasswordField, LockMessage and ShakeCue, which the login screen draws too
+// (ADR-0071, amendment of the shared lock face): presentation only; what the lock does with the password (Lock.qml, PAM,
+// LockController) stays in shell/security.
 // Contrast (gate A2, both appearances, every Mist level, any wallpaper): white text with a soft shadow on the near plane and a
 // dark password field (lock.fieldFillOpacity, the shadow colour). The Mist alone carries the contrast (the shadow and the
 // grain are decoration): every role is computed in tests/visual/test_contrast_tokens.py ("lock ..." roles) and measured by
@@ -258,67 +260,15 @@ Item {
         opacity: root.releasing ? 0 : root.frozenDim * (1 - root.contentOpacity)
     }
 
-    // Highland Mist of the lock class, banded (two reliefs, IQ-W4 A's bands): the near plane from the top to the bottom of the
-    // date and clock and from the top of the account column to the bottom, the far plane between them, each edge a
-    // lock.scrimFeather ramp on the far side, so that every text line lies on the near plane. Without room for the far plane
-    // (a short screen, a large text scale), the whole surface is the near plane. The tint is the dark Mist's (the lock's
-    // palette); the level is the Mist's: Opaque at transparency 0 (Reduce Transparency: mist.levelOpaque, 0.97, over the
-    // lock's own opaque backdrop, never the session), else the lock class's density at the level (the far plane) and, under
-    // the text, that density raised to lock.mistBandAlpha (the near plane); Increase Contrast raises both
-    // (Appearance.mistRaised). The security host (pinned) binds neither the transparency slider nor the Mist level: the lock
-    // draws at their defaults, or Opaque under Reduce Transparency. Display only: nothing here reaches the field, its focus or its input.
-    Rectangle {
+    // Highland Mist of the lock class, banded (LockMist: two reliefs, the near plane under the date and clock and under the
+    // account column, the far plane between them; the dark Mist's tint and grain). Display only: nothing here reaches the field,
+    // its focus or its input.
+    LockMist {
         id: scrim
         anchors.fill: parent
         opacity: root.contentOpacity
-        readonly property real transparency: Appearance.effectiveTransparency
-        readonly property real density: Appearance.mistDensity("lock", scrim.transparency, true)
-        readonly property real farAlpha: Appearance.mistRaised(scrim.density, scrim.transparency)
-        readonly property real nearAlpha: Appearance.mistRaised(Math.max(Tokens.lockMistBandAlpha, scrim.density), scrim.transparency)
-        readonly property color near: Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)
-        readonly property color far: Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)
-        // The grain shows at the Mist levels, not at Opaque, not with Increase Contrast.
-        readonly property bool grainShown: scrim.transparency > 0 && !Appearance.increaseContrast
-        readonly property real upperEdge: (dateClock.y + dateClock.height) / Math.max(1, height)
-        readonly property real lowerEdge: account.y / Math.max(1, height)
-        readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)
-        readonly property bool banded: lowerEdge - upperEdge > 2 * feather
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: scrim.near
-            }
-            GradientStop {
-                position: scrim.banded ? scrim.upperEdge : 0
-                color: scrim.near
-            }
-            GradientStop {
-                position: scrim.banded ? scrim.upperEdge + scrim.feather : 0
-                color: scrim.banded ? scrim.far : scrim.near
-            }
-            GradientStop {
-                position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1
-                color: scrim.banded ? scrim.far : scrim.near
-            }
-            GradientStop {
-                position: scrim.banded ? scrim.lowerEdge : 1
-                color: scrim.near
-            }
-            GradientStop {
-                position: 1
-                color: scrim.near
-            }
-        }
-
-        // The Mist's grain over both planes, fixed to the screen (the surface fills its output: its window's origin is the
-        // screen's), in the dark Mist's colour and strength; it fades with the Mist (a child of it).
-        MistGrain {
-            objectName: "lockMistGrain"
-            anchors.fill: parent
-            visible: scrim.grainShown
-            grainColor: Tokens.mistGrainDark
-            strength: Tokens.mistGrainStrengthDark
-        }
+        upperY: dateClock.y + dateClock.height
+        lowerY: account.y
     }
 
     // Any click focuses the password field.
@@ -327,38 +277,16 @@ Item {
         onPressed: root.focusField()
     }
 
-    Column {
+    // The date in the region's order and the clock in the heading face (LockClock: Inter Display, ClockText).
+    LockClock {
         id: dateClock
+        date: FixedTime.date(clock.date)
+        textColor: root.colors.text
         anchors.horizontalCenter: parent.horizontalCenter
         y: Tokens.lockTopMargin
         opacity: root.contentOpacity
         layer.enabled: true
         layer.effect: TextShadow {}
-
-        Text {
-            textFormat: Text.PlainText
-            anchors.horizontalCenter: parent.horizontalCenter
-            // The region's order: "Wednesday, November 5" where the month comes first (LockMachine.datePattern).
-            text: Qt.locale().toString(FixedTime.date(clock.date), Machine.datePattern(qsTr("dddd d MMMM"), Qt.locale().dateFormat(Locale.ShortFormat)))
-            color: root.colors.text
-            // Inter Display at display sizes, with its tracking, as every display text (Appearance.fontFamilyFor; U24).
-            font.family: Appearance.fontFamilyFor(Tokens.lockDateSize)
-            font.pixelSize: Tokens.lockDateSize
-            font.weight: Tokens.lockDateWeight
-            font.letterSpacing: Appearance.trackingFor(Tokens.lockDateSize)
-            Accessible.role: Accessible.StaticText
-            Accessible.name: text
-        }
-
-        // The clock role of the heading face (R-5.3.2, R-5.3.5: Fraunces 96/400, following Text Size): ClockText sets its digits
-        // in cells of one width, so the time never moves sideways as it changes (R-5.3.4).
-        ClockText {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(FixedTime.date(clock.date), Machine.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat)))
-            color: root.colors.text
-            Accessible.role: Accessible.StaticText
-            Accessible.name: qsTr("Time: %1").arg(text)
-        }
     }
 
     Column {
@@ -392,62 +320,14 @@ Item {
         }
 
         // Avatar: the account picture (resolved by Lock), else the initials on a disc.
-        Item {
+        AccountPicture {
             id: avatar
-
             visible: root.showUser
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Tokens.lockAvatarSize
-            height: Tokens.lockAvatarSize
-            Accessible.role: Accessible.Graphic
-            Accessible.name: qsTr("Picture of %1").arg(root.shownName)
-
-            Rectangle {
-                id: disc
-                anchors.fill: parent
-                radius: width / 2
-                color: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)
-                visible: picture.status !== Image.Ready
-
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.centerIn: parent
-                    text: Machine.initials(root.shownName)
-                    color: root.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.lockInitialsSize
-                    font.weight: Tokens.lockNameWeight
-                }
-            }
-
-            Image {
-                id: picture
-                anchors.fill: parent
-                visible: false
-                // Decoded already (Lock.qml's avatarPreload, same options: the pixmap cache key must match): no sourceSize, the
-                // picture is the shell's own copy of at most 256 x 256 pixels (services/image-copy.py).
-                source: VisualFixtures.active ? "" : root.frozenAvatar
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-            }
-
-            Rectangle {
-                id: circleMask
-                anchors.fill: parent
-                radius: width / 2
-                visible: false
-                layer.enabled: true
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: picture
-                visible: picture.status === Image.Ready
-                maskEnabled: true
-                maskSource: circleMask
-                autoPaddingEnabled: false
-            }
+            name: root.shownName
+            source: VisualFixtures.active ? "" : root.frozenAvatar
+            textColor: root.colors.text
+            fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)
         }
 
         Text {
@@ -466,6 +346,7 @@ Item {
         }
 
         Item {
+            id: fieldBox
             anchors.horizontalCenter: parent.horizontalCenter
             width: Tokens.lockFieldWidth
             height: Tokens.lockFieldHeight
@@ -497,72 +378,29 @@ Item {
                 onEdited: root.edited()
             }
 
-            SequentialAnimation {
+            // The wrong-password cue: the field shakes, or under Reduce Motion its box dims and comes back (ShakeCue).
+            ShakeCue {
                 id: shakeAnimation
-
-                readonly property int leg: Appearance.reduceMotion ? 0 : Tokens.lockShakeDuration
-
-                NumberAnimation {
-                    target: field
-                    property: "x"
-                    to: -Tokens.lockShakeDistance
-                    duration: shakeAnimation.leg / 2
-                    easing.type: Easing.OutQuad
-                }
-                NumberAnimation {
-                    target: field
-                    property: "x"
-                    to: Tokens.lockShakeDistance
-                    duration: shakeAnimation.leg
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: field
-                    property: "x"
-                    to: -Tokens.lockShakeDistance / 2
-                    duration: shakeAnimation.leg
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: field
-                    property: "x"
-                    to: 0
-                    duration: shakeAnimation.leg / 2
-                    easing.type: Easing.OutQuad
-                }
+                target: field
+                fadeTarget: fieldBox
             }
         }
 
-        // One line under the field: the last error, else the Caps Lock hint.
-        Text {
-            textFormat: Text.PlainText
+        // One line under the field: the last error, else the Caps Lock hint (LockMessage: lock.messageSize; no layer or effect:
+        // a failed shadow effect must never hide an error, R12 review; the Mist carries A2).
+        LockMessage {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.max(Tokens.lockFieldWidth, implicitWidth)
-            horizontalAlignment: Text.AlignHCenter
-            text: root.message !== "" ? root.message : (field.capsLock ? qsTr("Caps Lock is on") : " ")
-            color: root.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyCaptionSize
-            font.weight: Tokens.typographyMenuWeight
-            // No layer/effect: a failed shadow effect must never hide an error (R12 review); the scrim carries A2.
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: text
+            message: root.message
+            capsLock: field.capsLock
+            textColor: root.colors.text
         }
 
-        Text {
-            textFormat: Text.PlainText
+        // A notice such as "Crash recovery unavailable": the same line, never replaced, no layer or effect either.
+        LockMessage {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.max(Tokens.lockFieldWidth, implicitWidth)
-            horizontalAlignment: Text.AlignHCenter
             visible: root.notice !== ""
-            text: root.notice
-            color: root.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyCaptionSize
-            font.weight: Tokens.typographyMenuWeight
-            // No layer/effect: a failed shadow effect must never hide a notice such as "Crash recovery unavailable".
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: text
+            message: root.notice
+            textColor: root.colors.text
         }
     }
 }

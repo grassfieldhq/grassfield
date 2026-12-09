@@ -1,6 +1,8 @@
 import QtQuick
 import QtTest
 import "../../shell/security/LockMachine.js" as Machine
+// The lock face's pure rules, shared with the login screen (ADR-0071, amendment of the shared lock face).
+import "../../ui/Grassfield/Ui/LockFace.js" as Face
 
 // Lock state machine (ADR-0010): only a PAM success reaches "unlocked".
 TestCase {
@@ -306,9 +308,11 @@ TestCase {
         compare(Machine.displayName(passwd, "ada"), "Ada Lovelace");
         compare(Machine.displayName(passwd, "bob"), "bob");
         compare(Machine.displayName(passwd, "eve"), "eve");
-        compare(Machine.initials("Ada Lovelace"), "AL");
-        compare(Machine.initials("alex"), "A");
-        compare(Machine.initials("  "), "");
+        compare(Face.initials("Ada Lovelace"), "AL");
+        compare(Face.initials("alex"), "A");
+        compare(Face.initials("  "), "");
+        // The login screen's case (ADR-0071): extra spaces between the names.
+        compare(Face.initials("  grace  brewster  hopper "), "GH");
     }
 
     // Review of 423766f: the account picture is only ever a PNG the shell made (ThemeIcons), ~/.face first.
@@ -337,29 +341,29 @@ TestCase {
     }
 
     function test_capsLockInference() {
-        compare(Machine.capsLockFromKey("A", false), true);
-        compare(Machine.capsLockFromKey("a", false), false);
-        compare(Machine.capsLockFromKey("a", true), true);
-        compare(Machine.capsLockFromKey("A", true), false);
-        compare(Machine.capsLockFromKey("1", false), null);
-        compare(Machine.capsLockFromKey("", false), null);
+        compare(Face.capsLockFromKey("A", false), true);
+        compare(Face.capsLockFromKey("a", false), false);
+        compare(Face.capsLockFromKey("a", true), true);
+        compare(Face.capsLockFromKey("A", true), false);
+        compare(Face.capsLockFromKey("1", false), null);
+        compare(Face.capsLockFromKey("", false), null);
     }
 
     function test_clockFormat() {
-        compare(Machine.clockFormat("h:mm AP"), "h:mm");
-        compare(Machine.clockFormat("HH:mm"), "H:mm");
+        compare(Face.clockFormat("h:mm AP"), "h:mm");
+        compare(Face.clockFormat("HH:mm"), "H:mm");
     }
 
     // UI audit 2026-11-05 U24: the month first where the region writes it first, else the pattern as translated.
     function test_datePattern() {
-        compare(Machine.datePattern("dddd d MMMM", "M/d/yy"), "dddd, MMMM d");
-        compare(Machine.datePattern("dddd d MMMM", "dd/MM/yyyy"), "dddd d MMMM");
-        compare(Machine.datePattern("dddd d MMMM", "yyyy-MM-dd"), "dddd, MMMM d");
-        compare(Machine.datePattern("dddd d MMMM", "'d' M/d"), "dddd, MMMM d");
-        compare(Machine.datePattern("dddd d MMMM", ""), "dddd d MMMM");
-        compare(Machine.datePattern("dddd d MMMM", undefined), "dddd d MMMM");
+        compare(Face.datePattern("dddd d MMMM", "M/d/yy"), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "dd/MM/yyyy"), "dddd d MMMM");
+        compare(Face.datePattern("dddd d MMMM", "yyyy-MM-dd"), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "'d' M/d"), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", ""), "dddd d MMMM");
+        compare(Face.datePattern("dddd d MMMM", undefined), "dddd d MMMM");
         // A translated pattern of another shape is left alone.
-        compare(Machine.datePattern("dddd, d. MMMM", "M/d/yy"), "dddd, d. MMMM");
+        compare(Face.datePattern("dddd, d. MMMM", "M/d/yy"), "dddd, d. MMMM");
     }
 
     // Lock.currentlySecure() (Omarchy 4.0.6 port): only locked/authenticating hold a lock; anything else waits.

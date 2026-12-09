@@ -1,0 +1,221 @@
+#!/bin/sh
+# greetd's start on Omarchy 4.6 and later (ADR-0071; GF-015, owner decision D-2 and "Écran Grassfield" of 2026-12-08).
+# R12: runs as root, as greetd.service's ExecStart (packaging/greetd/zz-grassfield.conf). Security review required for any change.
+#
+#   grassfield-greetd-start                  exec greetd on the configuration derived from Omarchy's, or on Omarchy's own
+#   grassfield-greetd-start derive FILE      print the configuration derived from FILE; exit 0, or non-zero and print nothing
+#
+# Omarchy's omarchy-system-login owns /etc/greetd/config.toml and rewrites it whole (the user, autologin): Grassfield never
+# edits it. At every start of greetd this derives /run/grassfield-greetd/config.toml from it, line for line, with two commands
+# swapped: the login screen (Omarchy's splash/greeter -> Grassfield's greeter, same user argument) and the autologin session
+# (Omarchy's splash/login-session -> Grassfield's login-session, which runs grassfield-login). Everything else (vt, text_mode,
+# [general] service, the greeter user, the autologin user, keys this script does not know) is copied as it is, so a change
+# Omarchy makes carries over at the next start. Then greetd runs with --config on that file.
+#
+# Fail safe: greetd runs Omarchy's configuration unchanged (no --config, as greetd.service would) when
+#   - the configuration is not one Omarchy wrote (another greeter or autologin command, an unknown section, a second command);
+#   - a Grassfield file the login screen needs is missing (the greeter, its Hyprland config, its UI, grassfield-login);
+#   - /run/grassfield-greetd cannot be written safely;
+#   - greetd was already started twice with Grassfield's login screen in the last WINDOW seconds: the login screen did not
+#     come up (greetd exits when its greeter ends without a session, and systemd restarts it). From then on, until the next
+#     boot, greetd runs Omarchy's login screen ($run/fallback), and the journal says why.
+# Every path ends in `exec greetd`: nothing here can keep greetd from starting.
+#
+# Test hooks: GRASSFIELD_GREETD_ROOT (prefix of /etc, /usr, /run), GRASSFIELD_GREETD_DRY_RUN=1 (print the greetd command
+# instead of running it), GRASSFIELD_GREETD_UPTIME (seconds, instead of /proc/uptime). They act only in a development process
+# (ADR-0019: GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is not root: greetd's start (root, systemd's environment)
+# never reads them.
+
+set -u
+umask 022
+if [ "$(id -u)" = 0 ] || [ "${GRASSFIELD_DEV:-}" != 1 ] || [ "${GRASSFIELD_SESSION:-}" = 1 ]; then
+  unset GRASSFIELD_GREETD_ROOT GRASSFIELD_GREETD_DRY_RUN GRASSFIELD_GREETD_UPTIME
+fi
+
+root=${GRASSFIELD_GREETD_ROOT:-}
+lib=/usr/lib/grassfield/greetd
+share=/usr/share/grassfield/greeter
+omarchy_greeter=/usr/share/omarchy/default/splash/greeter
+omarchy_session=/usr/share/omarchy/default/splash/login-session
+gf_greeter=$lib/greeter
+gf_session=$lib/login-session
+run=$root/run/grassfield-greetd
+WINDOW=300
+
+say() { echo "grassfield-greetd: $*" >&2; }
+
+run_greetd() {
+  if [ "${GRASSFIELD_GREETD_DRY_RUN:-}" = 1 ]; then
+    echo "greetd $*"
+    exit 0
+  fi
+  exec greetd "$@"
+}
+
+omarchy() {
+  say "$1: greetd runs Omarchy's login screen (its own configuration, unchanged)"
+  run_greetd
+}
+
+# The configuration greetd reads without --config: greetd.conf first, then config.toml (greetd/src/config/mod.rs).
+source_config() {
+  if [ -r "$root/etc/greetd/greetd.conf" ]; then
+    echo "$root/etc/greetd/greetd.conf"
+  else
+    echo "$root/etc/greetd/config.toml"
+  fi
+}
+
+# derive FILE: Omarchy's configuration with Grassfield's two commands, through an allowlist. Only what omarchy-system-login
+# writes passes: blank lines, `#` comments, the four section headers exactly, and bare `key = value` lines with the keys
+# greetd reads there (vt, text_mode in [terminal]; service in [general]; command, user in the two sessions), each once per
+# section, with a plain value (a "string" without quote or backslash inside, a number, true or false). Anything else (a quoted
+# or dotted key, an inline table, an array of tables, an unknown key or section, a key before any section) refuses the file.
+# [default_session] must run as user "greeter"; [initial_session] needs its user. awk exits 2 (not Omarchy's) or 3 (malformed).
+derive() {
+  [ -f "$1" ] && [ -r "$1" ] || return 1
+  awk -v og="$omarchy_greeter" -v os="$omarchy_session" -v gg="$gf_greeter" -v gs="$gf_session" '
+    function fail(code, why) { print why > "/dev/stderr"; bad = code; exit code }
+    BEGIN {
+      bad = 0; section = ""
+      allowed["terminal", "vt"] = 1; allowed["terminal", "text_mode"] = 1; allowed["general", "service"] = 1
+      allowed["default_session", "command"] = 1; allowed["default_session", "user"] = 1
+      allowed["initial_session", "command"] = 1; allowed["initial_session", "user"] = 1
+      out = "# Written by grassfield-greetd-start at each start of greetd from Omarchy'"'"'s configuration (ADR-0071):\n"
+      out = out "# only the two commands differ. Edit Omarchy'"'"'s (omarchy-system-login), never this file.\n"
+    }
+    /^[ \t]*$/ || /^[ \t]*#/ { out = out $0 "\n"; next }
+    /^\[(terminal|general|default_session|initial_session)\]$/ {
+      section = substr($0, 2, length($0) - 2)
+      if (seen[section]++) fail(3, "a second [" section "]")
+      out = out $0 "\n"; next
+    }
+    /^[a-z_]+ = / {
+      key = $0; sub(/ = .*$/, "", key)
+      value = substr($0, length(key) + 4)
+      if (section == "") fail(2, "a key before any section")
+      if (!((section, key) in allowed)) fail(2, "the key " key " in [" section "]")
+      if (have[section, key]++) fail(3, "a second " key " in [" section "]")
+      if (value !~ /^("[^"\\]*"|[0-9]+|true|false)$/) fail(2, "the value of " key " in [" section "]")
+      if (section == "default_session" && key == "command") {
+        if (value == "\"" og "\"") { out = out "command = \"" gg "\"\n"; next }
+        prefix = "\"" og " "
+        if (substr(value, 1, length(prefix)) == prefix) {
+          user = substr(value, length(prefix) + 1, length(value) - length(prefix) - 1)
+          if (user !~ /^[a-z_][a-z0-9_-]*[$]?$/) fail(2, "a greeter user Omarchy would not write")
+          out = out "command = \"" gg " " user "\"\n"; next
+        }
+        fail(2, "the login screen is not Omarchy'"'"'s greeter")
+      }
+      if (section == "default_session" && key == "user" && value != "\"greeter\"") fail(2, "the login screen does not run as the greeter user")
+      if (section == "initial_session" && key == "command") {
+        if (value == "\"" os "\"") { out = out "command = \"" gs "\"\n"; next }
+        fail(2, "the autologin session is not Omarchy'"'"'s login-session")
+      }
+      if (section == "initial_session" && key == "user" && value !~ /^"[a-z_][a-z0-9_-]*[$]?"$/) fail(2, "an autologin user Omarchy would not write")
+      out = out $0 "\n"; next
+    }
+    { fail(2, "a line omarchy-system-login does not write (line " NR ")") }
+    END {
+      if (bad) exit bad
+      if (!have["terminal", "vt"]) fail(3, "no vt in [terminal]")
+      if (!have["default_session", "command"]) fail(3, "no command in [default_session]")
+      if (!have["default_session", "user"]) fail(3, "no user in [default_session]")
+      if (seen["initial_session"] && !(have["initial_session", "command"] && have["initial_session", "user"])) fail(3, "no command and user in [initial_session]")
+      printf "%s", out
+    }
+  ' "$1"
+}
+
+# The greeter's Hyprland configuration loads on this Hyprland (R12 review, round 2). A config that fails at its top level
+# (a syntax error, an API Hyprland renamed) makes Hyprland add its emergency binds when no bind was registered
+# (Config::Lua::EMERGENCY_PCALL: SUPER+Q a terminal, SUPER+R hyprland-run), which would give a shell as the greeter user at
+# the login screen. greeter.lua binds a harmless key first, so an error after its first line keeps a bind; this catches the
+# rest: Hyprland's own --verify-config ("config ok", exit 0), run as the greeter user when started as root (setpriv, no
+# PAM, no new privileges, no capabilities, the greeter user's own primary group), in a private runtime directory removed
+# after. --verify-config runs the config's top-level code, so it must never run as root. Any other answer, a check that
+# does not end within 30 s, or no greeter user: Omarchy's login screen.
+verify_greeter() {
+  vdir=$run/verify
+  rm -rf "$vdir" 2>/dev/null
+  mkdir -m 0700 "$vdir" 2>/dev/null || return 1
+  if [ "$(id -u)" = 0 ]; then
+    vgid=$(id -g greeter 2>/dev/null) && chown "greeter:$vgid" "$vdir" 2>/dev/null || { rm -rf "$vdir"; return 1; }
+    vout=$(timeout -k 5 30 setpriv --reuid=greeter --regid="$vgid" --clear-groups --no-new-privs \
+      --inh-caps=-all --bounding-set=-all \
+      env -i PATH=/usr/local/bin:/usr/bin HOME=/ XDG_RUNTIME_DIR="$vdir" \
+      Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
+  else
+    vout=$(timeout -k 5 30 env -i PATH="$PATH" HOME=/ XDG_RUNTIME_DIR="$vdir" Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
+  fi
+  vrc=$?
+  rm -rf "$vdir"
+  [ "$vrc" = 0 ] && printf '%s\n' "$vout" | grep -qx 'config ok'
+}
+
+uptime_seconds() {
+  up=${GRASSFIELD_GREETD_UPTIME:-}
+  [ -n "$up" ] || up=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
+  up=${up%%.*}
+  case $up in '' | *[!0-9]*) echo "" ;; *) echo "$up" ;; esac
+}
+
+case ${1:-start} in
+  derive)
+    [ $# -eq 2 ] || { echo "usage: grassfield-greetd-start derive FILE" >&2; exit 2; }
+    out=$(derive "$2") || exit 1
+    printf '%s\n' "$out"
+    exit 0
+    ;;
+  start) ;;
+  *)
+    echo "usage: grassfield-greetd-start [derive FILE]" >&2
+    exit 2
+    ;;
+esac
+
+# --- start (root, from greetd.service) ---
+for f in "$gf_greeter" "$gf_session" /usr/lib/grassfield/grassfield-login; do
+  [ -x "$root$f" ] || omarchy "$f is missing"
+done
+for f in "$share/greeter.lua" "$share/ui/shell.qml"; do
+  [ -r "$root$f" ] || omarchy "$f is missing"
+done
+for c in Hyprland quickshell; do
+  command -v "$c" >/dev/null 2>&1 || omarchy "$c is not installed"
+done
+
+# /run is root's; still, never follow a link or write into a directory someone else owns.
+if [ -L "$run" ] || { [ -e "$run" ] && [ ! -d "$run" ]; }; then omarchy "$run is not a directory"; fi
+mkdir -p "$run" 2>/dev/null && chmod 0755 "$run" 2>/dev/null || omarchy "$run cannot be made"
+[ -O "$run" ] || omarchy "$run is not root's"
+[ -e "$run/fallback" ] && omarchy "the Grassfield login screen did not come up earlier in this boot"
+verify_greeter || omarchy "$share/greeter.lua does not load on this Hyprland (--verify-config)"
+
+src=$(source_config)
+cfg=$(derive "$src" 2>"$run/derive.err")
+if [ $? -ne 0 ] || [ -z "$cfg" ]; then
+  why=$(head -n 1 "$run/derive.err" 2>/dev/null)
+  rm -f "$run/derive.err"
+  omarchy "$src cannot be taken over (${why:-unreadable})"
+fi
+rm -f "$run/derive.err"
+# The login screen that does not come up: greetd exits each time its greeter ends without a session.
+now=$(uptime_seconds)
+if [ -n "$now" ]; then
+  recent=0
+  if [ -f "$run/starts" ] && [ ! -L "$run/starts" ]; then
+    recent=$(awk -v now="$now" -v w="$WINDOW" '$1 ~ /^[0-9]+$/ && now - $1 < w { n++ } END { print n + 0 }' "$run/starts")
+  fi
+  if [ "$recent" -ge 2 ]; then
+    : >"$run/fallback" 2>/dev/null
+    omarchy "greetd started $((recent + 1)) times in $WINDOW s with the Grassfield login screen"
+  fi
+  { tail -n 4 "$run/starts" 2>/dev/null; echo "$now"; } >"$run/starts.new" 2>/dev/null &&
+    mv -f "$run/starts.new" "$run/starts" 2>/dev/null || omarchy "$run/starts cannot be written"
+fi
+
+printf '%s\n' "$cfg" >"$run/config.toml.new" 2>/dev/null && mv -f "$run/config.toml.new" "$run/config.toml" 2>/dev/null ||
+  omarchy "$run/config.toml cannot be written"
+say "the login screen is Grassfield's ($run/config.toml, from $src)"
+run_greetd --config "$run/config.toml"

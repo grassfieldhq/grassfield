@@ -5,7 +5,7 @@
   python3 -I tests/ci/ui_names.py --selftest the scanner on fixed samples
 
 A string is user-visible when it is the argument of qsTr/qsTranslate/QT_TR_NOOP/QT_TRANSLATE_NOOP/tr/translate in
-shell/, ui/, apps/ (qml, js, cpp, h), a <source> or <translation> of translations/*.ts, or a Name/GenericName/Comment/
+shell/, ui/, apps/, packaging/greetd/ (qml, js, cpp, h; the greetd login screen, ADR-0071), a <source> or <translation> of translations/*.ts, or a Name/GenericName/Comment/
 Keywords line of a .desktop file. Comments and internal identifiers are not scanned (D-13 renames those later).
 Owner decisions of 2026-10-27: "Night Shift" and "Notification Center" never come back (the UI says "Night Light" and
 "Notifications", "The Feed" since lot 6); "Focus" stays allowed (owner decision, same day), so it is not in the list.
@@ -81,7 +81,7 @@ def repo_root():
 def classify(files):
     """(path, kind) of the files this check scans; paths are relative to the repository root."""
     for f in files:
-        if f.startswith(("shell/", "ui/", "apps/")) and f.endswith((".qml", ".js", ".cpp", ".h")):
+        if f.startswith(("shell/", "ui/", "apps/", "packaging/greetd/")) and f.endswith((".qml", ".js", ".cpp", ".h")):
             yield f, "code"
         elif f.startswith("translations/") and f.endswith(".ts"):
             yield f, "ts"

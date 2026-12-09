@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate translations/grassfield_fr.ts from shell/, ui/, apps/ and bridges/ (QML, JS, C++ tr(); bridges/: grassfield-askpass's
+# Regenerate translations/grassfield_fr.ts from shell/, ui/, apps/, packaging/greetd/ui/ (the login greeter, ADR-0071) and bridges/ (QML, JS, C++ tr(); bridges/: grassfield-askpass's
 # message, ADR-0035 step 9c).
 # Stable options: -no-obsolete (dropped strings vanish), -locations none (no line numbers: unrelated code edits never stale the catalog).
 # English is the source language: no catalog is needed for it. Existing translations are kept.
@@ -13,7 +13,7 @@ ts=translations/grassfield_fr.ts
 
 run() {
   "$lupdate" -no-obsolete -locations none -source-language en -target-language fr \
-    shell ui apps bridges -ts "$ts" >/dev/null
+    shell ui apps bridges packaging/greetd/ui -ts "$ts" >/dev/null
 }
 
 if [[ ${1:-} == "--check" ]]; then

@@ -38,8 +38,13 @@ sRGB, as Qt does. Backdrops:
   lock-submit    lock-field + the return arrow disc (text colour at lock.submitFillOpacity, and x2 when hovered: worst of the two)
   lock-selection the opaque dark-palette accent band behind selected dots in the password field (Shift+arrows, Ctrl+A); the band
                  itself is checked against lock-field as a graphic (3:1)
-                 The lock model is checked against LockView.qml and PasswordField.qml (test_lock_model_matches_the_qml); the text
-                 shadow and the Mist's grain are decoration and not counted.
+  lock-button    lock-field (a push Button given the password field's dark inset) bare and under the Button's hover or pressed
+                 veil (colors.hover at material.hoverOpacity or control.pressedOpacity): the login screen's foot (the keyboard
+                 layout, Restart, Shut Down; packaging/greetd/ui, ADR-0071), which always draws the dark palette
+                 The lock model is checked against LockView.qml, Grassfield.Ui's lock face (LockMist.qml, LockClock.qml,
+                 AccountPicture.qml, LockMessage.qml) and PasswordField.qml (test_lock_model_matches_the_qml), and the login
+                 screen's against the same parts (test_login_screen_draws_the_lock_face); the text shadow and the Mist's grain are
+                 decoration and not counted.
   scrim          the shadow-colour scrim at lock.dimOpacity (saver.wallpaperDimOpacity) over the wallpaper: the screen saver's dimmed
                  wallpaper and the login greeter's bands (packaging/sddm/theme/Main.qml, ADR-0042), which keep it
 The role table is cross-checked against the QML (tests/visual/qml_scan.py, a structural scan: palette aliases, colors["textSecondary"],
@@ -66,7 +71,7 @@ contrast = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(contrast)
 
 TRANSPARENCIES = (0.0, 0.25, 0.4, 0.6)
-LOCK_BACKDROPS = ("lock", "lock-field", "lock-avatar", "lock-submit", "lock-selection")
+LOCK_BACKDROPS = ("lock", "lock-field", "lock-avatar", "lock-submit", "lock-selection", "lock-button")
 BAR_TONES = ("bar-light-tone", "bar-dark-tone")
 APPEARANCES = ("dark", "light")
 THRESHOLD = {"text": 4.5, "large": 3.0, "icon": 3.0}
@@ -333,6 +338,10 @@ def backdrops(tok, role, appearance, t, wallpaper):
             return bases
         if kind == "lock-avatar":
             return [over(tok.color("darkColors", appearance, "fill"), tok.path("lock.avatarFillOpacity"), base) for base in bases]
+        if kind == "lock-button":
+            fills = [over(shadow, tok.path("lock.fieldFillOpacity"), base) for base in bases]
+            hover = tok.color("darkColors", appearance, "hover")
+            return fills + [over(hover, tok.path(a), f) for f in fills for a in ("material.hoverOpacity", "control.pressedOpacity")]
         fields = [over(shadow, tok.path("lock.fieldFillOpacity"), base) for base in bases]
         if kind == "lock-field":
             return fields
@@ -575,8 +584,9 @@ class ContrastTokens(unittest.TestCase):
                          {("shell/security/Sample.qml", "alpha"): 1, ("shell/security/Sample.qml", "secondary"): 1})
 
     def test_lock_roles_are_asserted(self):
-        # The lock screen is inside gate A2: its roles exist, none is exempt, and each meets its threshold over every wallpaper colour.
-        lock = [r for r in self.roles if r["id"].startswith("lock ")]
+        # The lock screen and the login screen that draws its face (ADR-0071) are inside gate A2: their roles exist, none is
+        # exempt, and each meets its threshold over every wallpaper colour.
+        lock = [r for r in self.roles if r["id"].startswith(("lock ", "login screen "))]
         self.assertGreaterEqual(len(lock), 6)
         for role in lock:
             self.assertNotIn("exempt", role, role["id"])
@@ -630,28 +640,35 @@ class ContrastTokens(unittest.TestCase):
         # The lock backdrops above mirror these lines; a change in the QML must change the model (and this test) too.
         with open(os.path.join(ROOT, "shell", "security", "lock", "LockView.qml")) as f:
             view = f.read()
-        with open(os.path.join(ROOT, "shell", "security", "PasswordField.qml")) as f:
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "PasswordField.qml")) as f:
             field = f.read()
+        # Since the login screen shares the lock face (ADR-0071), the Mist is LockMist; LockView draws one, on its two columns.
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockMist.qml")) as f:
+            mist_file = f.read()
+        for line in ("LockMist {\n        id: scrim\n", "upperY: dateClock.y + dateClock.height\n", "lowerY: account.y\n"):
+            self.assertIn(line, view)
         for line in ("readonly property var colors: Appearance.darkColors",
-                     # The banded Mist (ADR-0068 lot 6 over ADR-0040 step 4a's bands): the near plane from the top to the bottom
-                     # of the date and clock and from the top of the account column down; the far plane only between them, on
-                     # the far side of each feather; all on the near plane without room for it. The dark Mist's tint, the lock
-                     # class's dark density at the level, Opaque at t = 0 and Increase Contrast's boost (Appearance.mistRaised).
                      "readonly property real transparency: Appearance.effectiveTransparency",
                      "readonly property real density: Appearance.mistDensity(\"lock\", scrim.transparency, true)",
                      "readonly property real farAlpha: Appearance.mistRaised(scrim.density, scrim.transparency)",
                      "readonly property real nearAlpha: Appearance.mistRaised(Math.max(Tokens.lockMistBandAlpha, scrim.density), scrim.transparency)",
                      "readonly property color near: Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)",
                      "readonly property color far: Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)",
-                     "readonly property real upperEdge: (dateClock.y + dateClock.height) / Math.max(1, height)",
-                     "readonly property real lowerEdge: account.y / Math.max(1, height)",
+                     "readonly property real upperEdge: root.upperY / Math.max(1, height)",
+                     "readonly property real lowerEdge: root.lowerY / Math.max(1, height)",
                      "readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)",
                      "readonly property bool banded: lowerEdge - upperEdge > 2 * feather",
                      "position: scrim.banded ? scrim.upperEdge : 0\n                color: scrim.near",
                      "position: scrim.banded ? scrim.upperEdge + scrim.feather : 0\n                color: scrim.banded ? scrim.far : scrim.near",
                      "position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1\n                color: scrim.banded ? scrim.far : scrim.near",
-                     "position: scrim.banded ? scrim.lowerEdge : 1\n                color: scrim.near",
-                     "color: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)",
+                     "position: scrim.banded ? scrim.lowerEdge : 1\n                color: scrim.near"):
+            self.assertIn(line, mist_file)
+        for line in ("readonly property var colors: Appearance.darkColors",
+                     # The banded Mist (ADR-0068 lot 6 over ADR-0040 step 4a's bands; LockMist, above): the near plane from the
+                     # top to the bottom of the date and clock and from the top of the account column down; the far plane only
+                     # between them, on the far side of each feather; all on the near plane without room for it. The dark Mist's
+                     # tint, the lock class's dark density at the level, Opaque at t = 0 and Increase Contrast's boost.
+                     "fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)",
                      "textColor: root.colors.text",
                      "placeholderColor: root.colors.textSecondary",
                      "fillColor: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)",
@@ -669,29 +686,89 @@ class ContrastTokens(unittest.TestCase):
                      "color: root.fillColor",
                      "visible: root.focusRing && input.activeFocus"):
             self.assertIn(line, field)
-        # Every text item on the scrim and the disc uses the primary text colour: date, clock, the user's message, initials,
-        # name, error, notice.
-        self.assertEqual(view.count("color: root.colors.text\n"), 7)
+        # Every text item on the Mist and the disc uses the primary text colour: the date and clock (LockClock), the user's
+        # message, the initials (AccountPicture), the name, the error and notice lines (LockMessage).
+        self.assertEqual(view.count("color: root.colors.text\n"), 2)
+        self.assertEqual(view.count("textColor: root.colors.text\n"), 5)
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockClock.qml")) as f:
+            self.assertEqual(f.read().count("color: root.textColor\n"), 2)
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "AccountPicture.qml")) as f:
+            avatar = f.read()
+        self.assertIn("color: root.textColor\n", avatar)
+        self.assertIn("color: root.fillColor\n", avatar)
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockMessage.qml")) as f:
+            line_file = f.read()
+        self.assertIn("color: root.textColor\n", line_file)
         # The far plane is lighter than the near one (test_lock_mist_band_holds_the_floor), and only the two middle stops use it.
-        self.assertEqual(len(re.findall(r"scrim\.far\b", view)), 2)
-        self.assertEqual(view.count("GradientStop {"), 6)
+        self.assertEqual(len(re.findall(r"scrim\.far\b", mist_file)), 2)
+        self.assertEqual(mist_file.count("GradientStop {"), 6)
+        self.assertNotIn("GradientStop {", view)
         # The grain lies in the Mist (a child of it: it fades with it), only at the Mist levels without Increase Contrast.
-        mist = view[view.index("id: scrim"):view.index("// Any click focuses the password field.")]
+        mist = mist_file[mist_file.index("id: scrim"):]
         self.assertIn("MistGrain {", mist)
         self.assertIn("readonly property bool grainShown: scrim.transparency > 0 && !Appearance.increaseContrast", mist)
         self.assertIn("visible: scrim.grainShown", mist)
-        # The date and the clock (ClockText, the heading face's clock role) are in the top column, every other text in the
-        # account column: the bands' geometry follows the two columns, so no text lies on the far plane.
+        # The date and the clock (LockClock: one Text, one ClockText, the heading face's clock role) are the top column, every
+        # other text the account column: the bands' geometry follows the two columns, so no text lies on the far plane.
         top = view[view.index("id: dateClock"):view.index("id: account")]
-        self.assertEqual(len(re.findall(r"^\s*Text \{", top, re.M)), 1)
-        self.assertEqual(len(re.findall(r"^\s*ClockText \{", top, re.M)), 1)
-        # The error and notice lines (the two AlertMessage items) carry no layer or effect: a failed effect would hide
+        self.assertEqual(len(re.findall(r"^\s*LockClock \{", view[view.index("LockClock {") - 8:view.index("id: account")], re.M)), 1)
+        self.assertEqual(len(re.findall(r"^\s*(Text|ClockText) \{", top, re.M)), 0)
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockClock.qml")) as f:
+            clock_file = f.read()
+        self.assertEqual(len(re.findall(r"^\s*Text \{", clock_file, re.M)), 1)
+        self.assertEqual(len(re.findall(r"^\s*ClockText \{", clock_file, re.M)), 1)
+        # The error and notice lines (LockMessage, an AlertMessage) carry no layer or effect: a failed effect would hide
         # "Authentication service unavailable" / "Crash recovery unavailable" (R12 review of 0513f6e).
-        alerts = [i for i in range(len(view)) if view.startswith("Accessible.role: Accessible.AlertMessage", i)]
-        self.assertEqual(len(alerts), 2)
-        for at in alerts:
-            block = view[view.rfind("Text {", 0, at):at]
-            self.assertNotIn("layer.", block)
+        self.assertEqual(view.count("LockMessage {"), 2)
+        for b in view.split("LockMessage {")[1:]:
+            self.assertNotIn("layer.", b[:b.index("}")])
+        self.assertIn("Accessible.role: Accessible.AlertMessage", line_file)
+        self.assertNotIn("layer.", line_file)
+
+    def test_login_screen_draws_the_lock_face(self):
+        # The login screen (packaging/greetd/ui, ADR-0071) draws Grassfield.Ui's lock face, the parts the lock draws, with the
+        # lock's settings: its roles ("login screen ..." in contrast-roles.json) are then the lock's backdrops.
+        with open(os.path.join(ROOT, "packaging", "greetd", "ui", "GreeterScreen.qml")) as f:
+            screen = f.read()
+        for line in ("readonly property var colors: Appearance.darkColors",
+                     "LockMist {", "upperY: dateClock.y + dateClock.height\n", "lowerY: root.primary ? account.y : height\n",
+                     "LockClock {", "AccountPicture {", "PasswordField {", "LockMessage {",
+                     "fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)",
+                     "textColor: root.colors.text\n",
+                     "placeholderColor: root.colors.textSecondary",
+                     "fillColor: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)",
+                     "focusRing: false\n",
+                     "selectionColor: root.colors.accent\n",
+                     "selectedTextColor: root.colors.accentText\n",
+                     "radius: Tokens.lockFieldRadius\n"):
+            self.assertIn(line, screen)
+        # No scrim of its own, no other material: the Mist alone carries A2.
+        self.assertNotIn("GradientStop", screen)
+        self.assertNotIn("Material {", screen)
+        # The greeter is always dark (its foot's Buttons read Appearance.colors, which is then the dark palette).
+        with open(os.path.join(ROOT, "packaging", "greetd", "ui", "shell.qml")) as f:
+            self.assertIn("Appearance.dark = true;", f.read())
+        # The foot: every Button is a FootButton (the field's dark inset, the lock face's white ring), whose ring the role
+        # "login screen foot buttons' focus ring" measures; FocusRing and Button draw the colour they are given.
+        self.assertIn("readonly property color footFill: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)\n", screen)
+        self.assertIn("readonly property color footRing: Appearance.withAlpha(root.colors.text, Tokens.lockFocusRingOpacity)\n", screen)
+        foot = screen[screen.index("component FootButton: Button {"):]
+        foot = foot[:foot.index("}")]
+        self.assertIn("fillColor: root.footFill\n", foot)
+        self.assertIn("focusRingColor: root.footRing\n", foot)
+        self.assertEqual(len(re.findall(r"^\s*Button \{", screen, re.M)), 0, "no foot button outside FootButton")
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "Button.qml")) as f:
+            self.assertIn("ringColor: root.focusRingColor\n", f.read())
+        with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "FocusRing.qml")) as f:
+            ring = f.read()
+        self.assertIn("border.color: ringColor\n", ring)
+        self.assertIn("opacity: Tokens.controlFocusOutlineOpacity\n", ring)
+        self.assertEqual(self.tok.path("control.focusOutlineOpacity"), 1.0, "the ring's alpha is lock.focusRingOpacity alone")
+        ids = {r["id"] for r in self.roles}
+        for role in ("login screen text on the Mist", "login screen initials on the disc", "login screen password placeholder",
+                     "login screen typed dots and caret", "login screen return arrow", "login screen foot buttons (",
+                     "login screen foot buttons' focus ring"):
+            self.assertTrue(any(i.startswith(role) for i in ids), role)
 
     def test_lock_password_selection(self):
         # R12 review #3 residual: a selection in the lock's password field drew white dots on the focus ring colour (white at

@@ -1,0 +1,125 @@
+.pragma library
+
+// The greeter's pure rules (ADR-0071), tested in tests/unit/tst_greeterlogic.qml. Nothing here touches the password: the
+// functions get what greetd asked (a prompt), never what was typed.
+
+// What to do with one message from greetd's authentication conversation (Quickshell's authMessage):
+//   "show"           a PAM info or error line, no answer wanted: put it on screen;
+//   "answer"         the first secret prompt, and the typed password is still held: answer it (once);
+//   "refuse-secret"  a secret prompt with no password left to give (a second one: an expired password's new one, a
+//                    second factor): cancel, nobody can answer it here;
+//   "refuse-visible" a prompt whose answer is shown as typed (a user name, a one-time code): cancel, this screen asks
+//                    for the account's password only.
+// `held`: the typed password is held and not yet answered.
+function promptAction(responseRequired, echoResponse, held) {
+    if (!responseRequired)
+        return "show";
+    if (echoResponse)
+        return "refuse-visible";
+    return held ? "answer" : "refuse-secret";
+}
+
+// PAM's and greetd's stock wording for a wrong password or a failed conversation: words a person cannot use ("pam_authenticate:
+// AUTH_ERR") or that only say what the screen says already. Anything else PAM reports on its own (a locked account, an
+// expired one) is shown as PAM wrote it.
+var GENERIC = [
+    /^\s*$/,
+    /^pam_\w+\s*:/i,
+    /^(authentication|login|auth)\s+(failure|failed|error|incorrect)\.?$/i,
+    /^(incorrect|wrong|invalid)\s+(password|credentials)\.?$/i,
+    /^permission denied\.?$/i,
+    /^sorry,? try again\.?$/i
+];
+
+function isGeneric(text) {
+    var t = String(text === undefined || text === null ? "" : text);
+    for (var i = 0; i < GENERIC.length; i++) {
+        if (GENERIC[i].test(t))
+            return true;
+    }
+    return false;
+}
+
+// A text from PAM, cut to what fits one line under the field and with no control characters.
+function clean(text) {
+    var t = String(text === undefined || text === null ? "" : text).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+    return t.length > 160 ? t.substring(0, 157) + "..." : t;
+}
+
+// The line after a failed attempt: the last error line PAM printed during the attempt (a locked account), else PAM's failure
+// text when it is not stock wording, else `generic` (the translated "Wrong password").
+function failureText(failure, lastError, generic) {
+    var e = clean(lastError);
+    if (e !== "")
+        return e;
+    return isGeneric(failure) ? generic : clean(failure);
+}
+
+// The keyboard layouts the launcher exported: "us,fr" and ",oss" (variants, same order) -> [{code, variant}], at most 16.
+function layouts(layoutList, variantList) {
+    var codes = String(layoutList || "").split(",");
+    var variants = String(variantList || "").split(",");
+    var out = [];
+    for (var i = 0; i < codes.length && i < 16; i++) {
+        var code = codes[i].trim();
+        var variant = (variants[i] || "").trim();
+        if (/^[A-Za-z0-9_-]{1,16}$/.test(code))
+            out.push({code: code, variant: /^[A-Za-z0-9_-]{1,32}$/.test(variant) ? variant : ""});
+    }
+    return out;
+}
+
+// The names XKB gives the layouts and their variants, from the text of its rules list (xkeyboard-config's evdev.lst, read by
+// shell.qml): the "! layout" section's "  us   English (US)" lines and the "! variant" section's "  oss   fr: French (alt.)"
+// lines -> {layouts: {us: "English (US)"}, variants: {"fr/oss": "French (alt.)"}}. Codes as layouts() accepts them; names cleaned
+// (clean()); anything else is skipped. Empty maps for a text that is not such a list.
+function xkbNames(text) {
+    var out = {layouts: {}, variants: {}};
+    var section = "";
+    var lines = String(text === undefined || text === null ? "" : text).split("\n");
+    for (var i = 0; i < lines.length && i < 20000; i++) {
+        var line = lines[i];
+        var head = /^!\s*(\w+)/.exec(line);
+        if (head) {
+            section = head[1];
+            continue;
+        }
+        var m = /^\s+([A-Za-z0-9_-]{1,32})\s+(.+)$/.exec(line);
+        if (!m)
+            continue;
+        if (section === "layout" && /^[A-Za-z0-9_-]{1,16}$/.test(m[1])) {
+            out.layouts[m[1]] = clean(m[2]);
+        } else if (section === "variant") {
+            var v = /^([A-Za-z0-9_-]{1,16}):\s*(.+)$/.exec(m[2]);
+            if (v)
+                out.variants[v[1] + "/" + m[1]] = clean(v[2]);
+        }
+    }
+    return out;
+}
+
+// The longest layout name the foot shows (characters): it fits its button at 1366 x 768 in French and English alike.
+var LABEL_MAX = 32;
+
+// The label of one layout: XKB's name of the variant, else of the layout ("English (US)", "French (alt.)"), else the code
+// ("fr", "fr (oss)"); cut to LABEL_MAX characters. `names`: what xkbNames() read, or {} (the codes then).
+function layoutLabel(entry, names) {
+    if (!entry)
+        return "";
+    var n = names || {};
+    var variants = n.variants || {};
+    var layouts = n.layouts || {};
+    var label = "";
+    if (entry.variant !== "" && Object.prototype.hasOwnProperty.call(variants, entry.code + "/" + entry.variant))
+        label = variants[entry.code + "/" + entry.variant];
+    else if (Object.prototype.hasOwnProperty.call(layouts, entry.code))
+        label = layouts[entry.code] + (entry.variant !== "" ? " (" + entry.variant + ")" : "");
+    else
+        label = entry.variant !== "" ? entry.code + " (" + entry.variant + ")" : entry.code;
+    var chars = Array.from(label);
+    return chars.length > LABEL_MAX ? chars.slice(0, LABEL_MAX - 1).join("") + "…" : label;
+}
+
+function nextIndex(index, count) {
+    return count > 0 ? (index + 1) % count : 0;
+}

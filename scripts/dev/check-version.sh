@@ -8,8 +8,11 @@
 #     shell and the plugin speak one protocol, ADR-0007), and grassfield-desktop does not depend on the compositor (the
 #     desktop runs without the plugin, gate C2)
 #   - the shell's About reads VERSION (shell/services/SystemInfo.qml)
-#   - CHANGELOG.md has a section for this version as its newest
-# `scripts/dev/check-version.sh --selftest` runs the checks against temporary trees. Exit 0 ok, 1 inconsistent.
+#   - CHANGELOG.md has a section for this version as its newest (one "## Unreleased" section above it is allowed: the
+#     changes merged since, which the release renames); when releasing (`--release`, or HEAD carries the tag v<VERSION>)
+#     that section must be empty or gone: its notes belong under the version's heading
+# `scripts/dev/check-version.sh --selftest` runs the checks against temporary trees; `--release` adds the release rule above.
+# Exit 0 ok, 1 inconsistent.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 
@@ -42,8 +45,8 @@ pkg_pin_problems() { # <PKGBUILD>
   fi
 }
 
-check_tree() { # <tree root>: prints problems, returns 1 when there are any
-  local t=$1 v n=0 f
+check_tree() { # <tree root> [release]: prints problems, returns 1 when there are any
+  local t=$1 release=${2:-0} v n=0 f u
   [[ -f $t/VERSION ]] || { echo "VERSION: missing"; return 1; }
   if [[ $(grep -c '' "$t/VERSION") != 1 ]]; then echo "VERSION: must be exactly one line"; n=$((n + 1)); fi
   v=$(tr -d '[:space:]' <"$t/VERSION")
@@ -64,8 +67,13 @@ check_tree() { # <tree root>: prints problems, returns 1 when there are any
     echo "packaging/arch/PKGBUILD: missing"; n=$((n + 1))
   fi
   grep -q '\.\./VERSION' "$t/shell/services/SystemInfo.qml" 2>/dev/null || { echo "shell/services/SystemInfo.qml: does not read VERSION"; n=$((n + 1)); }
-  first=$(grep -m1 '^## ' "$t/CHANGELOG.md" 2>/dev/null)
+  first=$(grep '^## ' "$t/CHANGELOG.md" 2>/dev/null | awk 'NR == 1 && $0 == "## Unreleased" { next } { print; exit }')
   [[ $first == "## $v"* ]] || { echo "CHANGELOG.md: the newest section is '${first:-none}', expected '## $v'"; n=$((n + 1)); }
+  if ((release)); then
+    # The lines of the Unreleased section (up to the next ## heading) that are not blank.
+    u=$(awk '/^## / { inside = ($0 == "## Unreleased"); next } inside && NF { n++ } END { print n + 0 }' "$t/CHANGELOG.md" 2>/dev/null)
+    ((u == 0)) || { echo "CHANGELOG.md: releasing $v with a non-empty '## Unreleased' section: move its notes under '## $v'"; n=$((n + 1)); }
+  fi
   ((n == 0))
 }
 
@@ -88,6 +96,15 @@ selftest() {
   printf '_v=$(tr -d "[:space:]" <../../VERSION)\npkgver=${_v//-/}\n' >"$d/a/packaging/arch/PKGBUILD"
   printf '# Changelog\n\n## 0.9.0\n' >"$d/a/CHANGELOG.md"
   check_tree "$d/a" >/dev/null && { echo "FAIL: a changelog without this version was accepted"; fails=1; }
+  printf '# Changelog\n\n## Unreleased\n\nx\n\n## 1.2.3-rc1 (x)\n' >"$d/a/CHANGELOG.md"
+  check_tree "$d/a" >/dev/null || { echo "FAIL: an Unreleased section above this version was rejected"; fails=1; }
+  printf '# Changelog\n\n## Unreleased\n\n## 0.9.0\n' >"$d/a/CHANGELOG.md"
+  check_tree "$d/a" >/dev/null && { echo "FAIL: an Unreleased section above another version was accepted"; fails=1; }
+  printf '# Changelog\n\n## Unreleased\n\nx\n\n## 1.2.3-rc1 (x)\n' >"$d/a/CHANGELOG.md"
+  check_tree "$d/a" 1 >/dev/null && { echo "FAIL: a release with a non-empty Unreleased section was accepted"; fails=1; }
+  printf '# Changelog\n\n## Unreleased\n\n## 1.2.3-rc1 (x)\nnotes\n' >"$d/a/CHANGELOG.md"
+  check_tree "$d/a" 1 >/dev/null || { echo "FAIL: a release with an empty Unreleased section was rejected"; fails=1; }
+  printf '# Changelog\n\n## 1.2.3-rc1 (x)\n' >"$d/a/CHANGELOG.md"
   mkdir -p "$d/a/apps/z"
   printf '#define GRASSFIELD_Z_VERSION "0.1.0"\n' >"$d/a/apps/z/main.cpp"
   printf '# Changelog\n\n## 1.2.3-rc1\n' >"$d/a/CHANGELOG.md"
@@ -105,12 +122,17 @@ selftest() {
   check_tree "$d/a" >/dev/null || { echo "FAIL: a pin added with depends+= was rejected"; fails=1; }
   printf '_v=$(tr -d "[:space:]" <../../VERSION)\npkgver=${_v//-/}\npkgrel=1\npackage_grassfield-desktop() {\n  depends=(hyprland)\n}\npackage_grassfield-compositor() {\n  depends=(hyprland "grassfield-desktop=$pkgver-2")\n}\n' >"$d/a/packaging/arch/PKGBUILD"
   check_tree "$d/a" >/dev/null && { echo "FAIL: a pin to another pkgrel was accepted"; fails=1; }
-  ((fails == 0)) && echo "check-version selftest: PASS (11 cases)"
+  ((fails == 0)) && echo "check-version selftest: PASS (15 cases)"
   return "$fails"
 }
 
 if [[ ${1:-} == --selftest ]]; then selftest; exit $?; fi
-if out=$(check_tree "$root"); then
+release=0
+[[ ${1:-} == --release ]] && release=1
+# A HEAD that carries this version's tag is a release whatever the caller passed.
+tags=$(git -C "$root" tag --points-at HEAD 2>/dev/null || true)
+grep -qxF "v$(tr -d '[:space:]' <"$root/VERSION")" <<<"$tags" && release=1
+if out=$(check_tree "$root" "$release"); then
   echo "version: ok ($(tr -d '[:space:]' <"$root/VERSION"))"
 else
   echo "$out"

@@ -4,6 +4,18 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+Login on Omarchy 4.6 and later (ADR-0071, owner decision "Écran Grassfield"; R12 security review): Omarchy 4.6 replaced
+SDDM with greetd, and every login started Omarchy. Grassfield now has its own login screen on greetd, in Grassfield's form,
+which starts `grassfield-login` (Grassfield, or Omarchy by your choice); Omarchy's autologin starts it too. Omarchy's greetd
+configuration is never edited: Grassfield derives its own from it at each start of greetd, keeping Omarchy's user, autologin
+and PAM service, and falls back to Omarchy's login screen whenever its own cannot be used (a configuration Omarchy did not
+write, a missing file, a login screen that does not come up three times in five minutes). Removing grassfield-desktop
+restores Omarchy's login exactly. `grassfield-login set omarchy` starts Omarchy 4.6's own session. The install script
+detects greetd or SDDM and says what it does for each, in English and French; `grassfield-login-check` checks the greetd
+path. SDDM (Omarchy 4.5) is unchanged.
+
 ## 1.0.0-rc10 (release candidate, 2026-12-03)
 
 The direction change (ADR-0068, lots 0 to 7 of the cahier des charges, PR #56): Grassfield keeps the habits people know

@@ -1,0 +1,89 @@
+#!/bin/bash
+# Grassfield's login screen, as greetd runs it for the greeter user (ADR-0071): Hyprland with Grassfield's greeter config
+# (/usr/share/grassfield/greeter/greeter.lua), which runs the Quickshell greeter (ui/shell.qml) for the user named in $1 and
+# exits with it. greetd authenticates (PAM) and starts the one session the greeter names: /usr/lib/grassfield/greetd/login-session.
+#
+# The greeter user has no home: caches and state go to its runtime directory. Nothing here reads a user's files.
+#   GRASSFIELD_GREETER_USER, GRASSFIELD_GREETER_NAME      the login name and its display name (GECOS), for the UI
+#   GRASSFIELD_GREETER_XKBLAYOUT, GRASSFIELD_GREETER_XKBVARIANT   the keyboard layouts of /etc/vconsole.conf, for Hyprland
+#                                                          (greeter.lua) and the UI's layout button, index for index
+#   LANG                                                   /etc/locale.conf's, when greetd gave none (French strings)
+#
+# If this exits, or Hyprland or the UI dies, greetd ends (its greeter ended without a session) and systemd starts it again;
+# grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot.
+#
+# Test hooks: GRASSFIELD_GREETER_DRY_RUN=1 prints the environment it would export and the command, instead of running it;
+# GRASSFIELD_GREETER_ROOT prefixes /etc and /usr/share/omarchy (fixtures). They act only in a development process (ADR-0019:
+# GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is not root; greetd's greeter (PAM's environment) never has them.
+
+set -u
+if [[ $(id -u) == 0 || ${GRASSFIELD_DEV:-} != 1 || ${GRASSFIELD_SESSION:-} == 1 ]]; then
+  unset GRASSFIELD_GREETER_ROOT GRASSFIELD_GREETER_DRY_RUN GRASSFIELD_GREETER_OUTPUT GRASSFIELD_DEV
+fi
+root=${GRASSFIELD_GREETER_ROOT:-}
+name_pattern='^[a-z_][a-z0-9_-]*[$]?$'
+
+user=${1:-}
+if [[ ! $user =~ $name_pattern ]] || ! getent passwd "$user" >/dev/null 2>&1; then
+  # None named (Omarchy's configuration before setup made a user), or an account gone since: the first person's account,
+  # as Omarchy's own greeter does.
+  user=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }')
+fi
+[[ $user =~ $name_pattern ]] || user=
+name=$(getent passwd "$user" 2>/dev/null | cut -d: -f5 | cut -d, -f1)
+export GRASSFIELD_GREETER_USER=$user GRASSFIELD_GREETER_NAME=$name
+
+# The keyboard layouts the password can be typed in. Omarchy's own helper orders them for a password (a Latin layout first,
+# the layout switch options dropped) when it is there; else vconsole.conf's XKB values as they are.
+layout='' variant=''
+read_layouts() {
+  local key value
+  while IFS='=' read -r key value; do
+    value=${value%\"}
+    value=${value#\"}
+    case $key in
+      XKBLAYOUT) layout=$value ;;
+      XKBVARIANT) variant=$value ;;
+    esac
+  done
+}
+helper=$root/usr/share/omarchy/default/splash/layouts
+if [[ -x $helper ]]; then
+  read_layouts < <("$helper" "$root/etc/vconsole.conf" 2>/dev/null)
+elif [[ -r $root/etc/vconsole.conf ]]; then
+  read_layouts <"$root/etc/vconsole.conf"
+fi
+# Only what an XKB name can hold reaches Hyprland's config and the UI.
+[[ $layout =~ ^[A-Za-z0-9_,()-]*$ ]] || layout=''
+[[ $variant =~ ^[A-Za-z0-9_,()-]*$ ]] || variant=''
+export GRASSFIELD_GREETER_XKBLAYOUT=$layout GRASSFIELD_GREETER_XKBVARIANT=$variant
+
+if [[ -z ${LANG:-} && -r $root/etc/locale.conf ]]; then
+  lang=$(sed -n 's/^LANG=["]\{0,1\}\([A-Za-z0-9_.@-]*\)["]\{0,1\}$/\1/p' "$root/etc/locale.conf" | head -n 1)
+  [[ -n $lang ]] && export LANG=$lang
+fi
+
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+export XDG_CACHE_HOME=$runtime/cache XDG_STATE_HOME=$runtime/state XDG_DATA_HOME=$runtime/data
+
+# The boot splash's hand-off (Omarchy 4.6): while omarchy-splash-hold.service says so, aquamarine keeps the mode and the picture
+# the splash left on the displays instead of setting the mode again, as Omarchy's own greeter asks: no black flash or mode
+# change between the splash and this screen. Omarchy's greeter also sets misc.startup_hold_layer to keep the splash's last
+# frame until its own layer is opaque; this one does not (ADR-0071: that option is not in the Hyprland Grassfield is tested on,
+# and a hold whose layer never comes would leave the splash on screen), so the ground colour may show for a frame.
+if [[ -e $root/run/omarchy-splash-hold/adopt ]]; then
+  export AQ_SPLASH_ADOPT=1
+fi
+
+cmd=(Hyprland --config /usr/share/grassfield/greeter/greeter.lua)
+if [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]]; then
+  env | grep -E '^(GRASSFIELD_GREETER_(USER|NAME|XKBLAYOUT|XKBVARIANT)|LANG|AQ_SPLASH_ADOPT)=' | sort
+  echo "${cmd[*]}"
+  exit 0
+fi
+# Hyprland itself, not start-hyprland (whose restart after a crash is a safe mode that ignores --config: no greeter). Its
+# output goes to the journal, not onto the console greetd started it on.
+if command -v systemd-cat >/dev/null 2>&1; then
+  exec systemd-cat --identifier=grassfield-greeter "${cmd[@]}"
+fi
+exec "${cmd[@]}"

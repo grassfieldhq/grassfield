@@ -573,10 +573,15 @@ for base, _, files in os.walk(f"{root}/shell/security"):
                 clock_hits.append(f"{rel}:{text.count(chr(10), 0, m.start()) + 1} {m.group(0)}")
 # The lock screen's clock (review of eee45cc; WallClock since cf6d3df, and a WallClock anywhere else in shell/security is a
 # wall clock too) only feeds the two displayed texts, and is refreshed on resume from sleep (ADR-0040 step 4a, ID-7: one
-# `onResumesChanged: clock.refresh()`, nothing else).
+# `onResumesChanged: clock.refresh()`, nothing else). Since the login screen shares the lock face (ADR-0071), the two texts are
+# Grassfield.Ui's LockClock: the clock reaches it once, as its `date`, and LockClock uses that date for the date and the time only.
 lockview = nocomments(read("shell/security/lock/LockView.qml"))
+lockclock = nocomments(read("ui/Grassfield/Ui/LockClock.qml"))
 clock_uses = sorted(re.sub(r"\s+", "", u) for u in re.findall(r"\bclock\s*\.\s*\w+", lockview))
-if not (clock_uses == ["clock.date", "clock.date", "clock.refresh"] and lockview.count("FixedTime.date(clock.date)") == 2
+if not (clock_uses == ["clock.date", "clock.refresh"] and lockview.count("FixedTime.date(clock.date)") == 1
+        and len(re.findall(r"^\s*date:\s*FixedTime\.date\(clock\.date\)\s*$", lockview, re.M)) == 1
+        and re.search(r"LockClock\s*\{[^}]*\n\s*date:\s*FixedTime\.date\(clock\.date\)\s*\n", lockview) is not None
+        and len(re.findall(r"\broot\.date\b", lockclock)) == 2
         and len(re.findall(r"^\s*onResumesChanged:\s*clock\.refresh\(\)\s*$", lockview, re.M)) == 1):
     clock_hits.append("LockView.qml clock uses " + ", ".join(clock_uses))
 expect("no wall clock in shell/security (" + ", ".join(clock_hits) + ")", not clock_hits)
@@ -839,6 +844,8 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   cp "$root/$f" "$mut/$f"
 done
 cp -a "$root/shell/security" "$mut/shell/" # the wall-clock scan reads every file of shell/security
+mkdir -p "$mut/ui/Grassfield/Ui"
+cp "$root/ui/Grassfield/Ui/LockClock.qml" "$mut/ui/Grassfield/Ui/" # and the lock face's clock (ADR-0071)
 python3 -I "$tmp/check.py" "$mut" >/dev/null 2>&1 && pass "mutation: the unchanged copy passes" || bad "mutation: the unchanged copy fails"
 for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/safemode/SafeModeModel.js#return isConfirmed === true && locked === false && sheetUp === false && displaysOff === false;#return isConfirmed === true && sheetUp === false && displaysOff === false;' \
@@ -1024,7 +1031,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/idle/IdleModel.js#var PROGRESS_BUDGET_MS = 35000;#var PROGRESS_BUDGET_MS = 10000;' \
   'shell/security/idle/SleepInhibitor.qml#if (!watcher.progressed && IdleModel.watcherSubscribed(line)) {#if (!watcher.progressed) {' \
   'shell/security/lock/Lock.qml#readonly property int verifyGraceMs: 500#readonly property int verifyGraceMs: 500\n            * 7200' \
-  'shell/security/lock/LockView.qml#            text: Qt.formatTime(FixedTime.date(clock.date), #            visible: clock.minutes >= 0; text: Qt.formatTime(FixedTime.date(clock.date), ' \
+  'shell/security/lock/LockView.qml#        date: FixedTime.date(clock.date)#        visible: clock.minutes >= 0; date: FixedTime.date(clock.date)' \
   'shell/security/idle/IdleModel.js#var FAST_RETRY_MS = 5000;#var FAST_RETRY_MS = 5000; var WALL = SystemClock;' \
   'shell/security/idle/IdleModel.js#var FAST_RETRY_MS = 5000;#var FAST_RETRY_MS = 5000; var WALL = WallClock;' \
   'shell/security/lock/Lock.qml#readonly property int verifyGraceMs: 500#readonly property int verifyGraceMs: 500\n    WallClock { id: wallProbe }' \

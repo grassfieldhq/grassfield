@@ -81,11 +81,15 @@ TestCase {
         const lock = source("shell/security/lock/Lock.qml");
         const holder = source("shell/security/lock/LockStills.qml");
         const preload = block(holder, "Image {\n        id: avatarPreload");
-        const picture = block(viewText, "Image {\n                id: picture");
+        // The picture is drawn by Grassfield.Ui's AccountPicture (the lock face the login screen shares, ADR-0071): its Image
+        // takes the host's source as it is, and the lock gives it the decoded picture (none in the visual fixture).
+        const picture = block(source("ui/Grassfield/Ui/AccountPicture.qml"), "Image {\n        id: picture");
         for (const b of [preload, picture]) {
             verify(/cache: true/.test(b) && /fillMode: Image\.PreserveAspectCrop/.test(b) && !/sourceSize/.test(b), b);
         }
-        verify(/source: VisualFixtures\.active \? "" : root\.frozenAvatar/.test(picture));
+        verify(/source: root\.source\n/.test(picture));
+        const avatar = block(viewText, "AccountPicture {");
+        verify(/source: VisualFixtures\.active \? "" : root\.frozenAvatar\n/.test(avatar), avatar);
         verify(/readonly property string avatarReady: avatarPreload\.status === Image\.Ready \? String\(avatarPreload\.source\) : ""/.test(holder));
         verify(/readonly property string avatarReady: root\.stills \? root\.stills\.avatarReady : ""/.test(lock));
         verify(/avatarSource: root\.avatarReady/.test(lock));
