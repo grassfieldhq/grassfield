@@ -116,7 +116,17 @@ TestCase {
         compare(Tokens.windowCapsuleButtonSize, 22);
         compare(Tokens.windowCapsulePadding, 2);
         compare(Tokens.windowCapsuleButtonSize + 2 * Tokens.windowCapsulePadding, Tokens.windowCapsuleHeight, "the buttons fill its height");
-        compare(Tokens.windowCapsuleGlyphSize, 12);
+        compare(Tokens.windowCapsuleGlyphSize, 10);
+        compare(Tokens.windowCapsuleGlyphStroke, 1.4);
+        // One optical size (the UI audit of 2026-12-09, section 8.1): the cross, the bar and the square each a share of the box, the
+        // square never wider than the bar, every symbol inside its box with its stroke.
+        compare(Tokens.windowCapsuleCloseSpan, 7);
+        compare(Tokens.windowCapsuleMinimizeSpan, 8);
+        compare(Tokens.windowCapsuleZoomSpan, 7);
+        compare(Tokens.windowCapsuleZoomRadius, 1.25);
+        verify(Tokens.windowCapsuleZoomSpan <= Tokens.windowCapsuleMinimizeSpan, "the square no wider than the bar (both with their stroke)");
+        verify(Tokens.windowCapsuleMinimizeSpan + Tokens.windowCapsuleGlyphStroke <= Tokens.windowCapsuleGlyphSize, "the bar in its box");
+        verify(Tokens.windowCapsuleGlyphSize < Tokens.windowCapsuleButtonSize / 2, "the symbol under half the button: room in the disc");
         compare(Tokens.windowCapsuleMenuDelayMs, 450);
         compare(Tokens.windowActiveLineHeight, 2);
     }
@@ -237,6 +247,11 @@ TestCase {
 
     // States ------------------------------------------------------------------------------------------------------------
 
+    // The capsule's tint and outline change over motion.fast (docs/design-system.md section 8): read them once settled.
+    function settle() {
+        wait(Tokens.motionFast + 60);
+    }
+
     function test_theStatesOfTheCapsule() {
         const c = make(controlsComponent, {});
         const capsule = findChild(c, "capsule");
@@ -246,18 +261,22 @@ TestCase {
         fuzzyCompare(Qt.color(capsule.border.color).a, Tokens.windowCapsuleOutlineOpacity, 0.01);
         win.active = false;
         compare(c.capsuleState, "inactive");
+        settle();
         compare(Qt.color(capsule.color).a, 0, "a window that is not key keeps only the outline");
         fuzzyCompare(Qt.color(findChild(c.closeButton, "glyph").ink).a, Tokens.windowCapsuleInactiveGlyphOpacity, 0.01, "its symbols dimmed");
         c.hovered = true;
         compare(c.capsuleState, "hover");
+        settle();
         fuzzyCompare(Qt.color(capsule.color).a, Tokens.windowCapsuleHoverTintOpacity, 0.01, "the pointer brings the accent");
         compare(Qt.color(capsule.color).g, Qt.color(Appearance.colors.accent).g);
         fuzzyCompare(Qt.color(capsule.border.color).a, Tokens.windowCapsuleHoverOutlineOpacity, 0.01);
         c.hovered = false;
         win.active = true;
         Appearance.increaseContrast = true;
+        settle();
         fuzzyCompare(Qt.color(capsule.border.color).a, 2 * Tokens.windowCapsuleOutlineOpacity, 0.01, "Increase Contrast doubles the outline");
         Appearance.dark = true;
+        settle();
         fuzzyCompare(Qt.color(capsule.color).a, Tokens.windowCapsuleFillOpacityDark, 0.01);
         c.destroy();
     }
@@ -267,6 +286,7 @@ TestCase {
         const p = centre(c.closeButton);
         mousePress(stage, p.x, p.y);
         compare(c.capsuleState, "pressed");
+        settle();
         fuzzyCompare(Qt.color(findChild(c, "capsule").color).a, Tokens.windowCapsulePressedOpacity, 0.01);
         mouseMove(stage, p.x + 300, p.y);
         mouseRelease(stage, p.x + 300, p.y);
@@ -304,8 +324,46 @@ TestCase {
         tryVerify(() => c.minimizeButton.hovered && !c.closeButton.hovered);
         compare(Qt.color(findChild(c.minimizeButton, "disc").color), Qt.color(Appearance.colors.accent));
         compare(Qt.color(findChild(c.minimizeButton, "glyph").ink), Qt.color(Appearance.colors.accentText));
-        verify(!findChild(c.closeButton, "disc").visible);
+        tryVerify(() => !findChild(c.closeButton, "disc").visible, 1000, "the disc of the button left fades out");
         mouseMove(stage, 590, 190);
+        c.destroy();
+    }
+
+    // The disc fades (motion.fast), and a press shows on the button itself: its disc darkens by window.capsulePressedShade.
+    function test_theDiscFadesAndAPressShows() {
+        const c = make(controlsComponent, {});
+        const p = centre(c.closeButton);
+        mouseMove(stage, p.x, p.y);
+        tryVerify(() => c.closeButton.hovered);
+        const disc = findChild(c.closeButton, "disc");
+        verify(disc.visible, "visible as soon as the pointer is on the button");
+        tryCompare(disc, "opacity", 1, 1000);
+        const shade = findChild(c.closeButton, "pressShade");
+        compare(shade.opacity, 0, "no shade at rest");
+        mousePress(stage, p.x, p.y);
+        compare(shade.opacity, Tokens.windowCapsulePressedShade, "the press darkens the disc");
+        compare(Qt.color(shade.color), Qt.color(Appearance.colors.shadow));
+        mouseRelease(stage, p.x, p.y);
+        compare(shade.opacity, 0);
+        mouseMove(stage, 590, 190);
+        tryVerify(() => !disc.visible, 1000);
+        c.destroy();
+    }
+
+    // The symbols: centred in their box, the cross and the bar their spans, the square's sides on the device grid and mirrored.
+    function test_theSymbolsShareOneOpticalSize() {
+        const c = make(controlsComponent, {});
+        const g = findChild(c.minimizeButton, "glyph");
+        compare(g.width, Tokens.windowCapsuleGlyphSize);
+        compare(g.closeHalf * 2, Tokens.windowCapsuleCloseSpan);
+        compare(g.minimizeHalf * 2, Tokens.windowCapsuleMinimizeSpan);
+        const px = 1 / g.dpr;
+        // A straight stroke of an odd device width sits on a pixel's centre, of an even one on a pixel's edge.
+        const off = (v) => Math.abs(v * g.dpr - Math.floor(v * g.dpr));
+        fuzzyCompare(off(g.barY), g.deviceStroke % 2 === 1 ? 0.5 : 0, 0.001, "the bar on the device grid");
+        fuzzyCompare(off(g.zoomLow), g.deviceStroke % 2 === 1 ? 0.5 : 0, 0.001, "the square's side on the device grid");
+        fuzzyCompare(g.zoomLow + g.zoomSide, g.width - g.zoomLow, 0.001, "the square mirrored: centred");
+        verify(Math.abs(g.zoomSide - Tokens.windowCapsuleZoomSpan) <= px, "the square its span, within a device pixel");
         c.destroy();
     }
 

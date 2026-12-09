@@ -101,10 +101,20 @@ namespace gf::theme::tokens {
     inline constexpr int kWindowCapsuleGap = 1;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr int kWindowCapsuleRadius = 13;
-    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    inline constexpr int kWindowCapsuleGlyphSize = 12;
-    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    inline constexpr double kWindowCapsuleGlyphStroke = 1.6;
+    // the box of each symbol; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleGlyphSize = 10;
+    // one stroke for the three symbols, a chrome weight of its own at this size (the symbol grid's 1.75/24 would be 0.7 px); R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr double kWindowCapsuleGlyphStroke = 1.4;
+    // the cross: its diagonals span 7 of the 10 px box, centred; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleCloseSpan = 7;
+    // the bar: 8 of the 10 px box, centred, on the middle row of device pixels; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleMinimizeSpan = 8;
+    // the square: its outline's centre line is 7 across (about 8.4 outside), centred, sides on device pixel centres; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleZoomSpan = 7;
+    // the square's corner, so that no sharp corner stands in a round capsule; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr double kWindowCapsuleZoomRadius = 1.25;
+    // the disc under a pressed button darkens by this share of black (a press shows on the button, not only on the capsule); R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr double kWindowCapsulePressedShade = 0.12;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr double kWindowCapsuleFillOpacityLight = 0.06;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

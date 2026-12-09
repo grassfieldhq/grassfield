@@ -152,38 +152,57 @@ namespace gf::titlebar {
             return {};
         if (button == Button::Zoom && fullScreenArrows)
             return arrowsMask(sizePx);
-        const double n    = sizePx;
-        const double half = std::min(strokePx, n) / 2.0;
-        // Ends inset by half a stroke: the round caps stay inside the square.
-        const double lo  = half;
-        const double hi  = n - half;
-        const double mid = n / 2.0;
-
-        std::array<Segment, 4> segments{};
-        size_t                 count = 0;
-        switch (button) {
-            case Button::Close:
-                segments[count++] = Segment{lo, lo, hi, hi};
-                segments[count++] = Segment{lo, hi, hi, lo};
-                break;
-            case Button::Minimize: segments[count++] = Segment{lo, mid, hi, mid}; break;
-            case Button::Zoom:
-                // The square: its four sides (the round caps meet at the corners).
-                segments[count++] = Segment{lo, lo, hi, lo};
-                segments[count++] = Segment{hi, lo, hi, hi};
-                segments[count++] = Segment{hi, hi, lo, hi};
-                segments[count++] = Segment{lo, hi, lo, lo};
-                break;
-        }
+        // One optical size (docs/design-system.md, the Capsule component): in the box the cross spans kCloseSpan, the bar
+        // kMinimizeSpan, the square's centre line kZoomSpan with a kZoomRadius corner, all centred. The box is sizePx device px,
+        // so every length scales by sizePx / kGlyphSize. A stroke that runs along a row or a column of pixels is centred on
+        // the device grid: on a pixel's centre for an odd stroke width, on a pixel edge for an even one, so the bar and the
+        // square's sides fall on whole pixels instead of greying two rows (the UI audit of 2026-12-09, section 8.1).
+        const double n     = sizePx;
+        const double unit  = n / theme::kGlyphSize;
+        const double half  = std::min(strokePx, n) / 2.0;
+        const double mid   = n / 2.0;
+        const long   width = std::max(1L, std::lround(strokePx));
+        const auto   onGrid = [width](double v) { return width % 2 == 1 ? std::floor(v) + 0.5 : std::round(v); };
 
         std::vector<uint8_t> mask(static_cast<size_t>(sizePx) * static_cast<size_t>(sizePx), 0);
-        for (int y = 0; y < sizePx; ++y) {
-            for (int x = 0; x < sizePx; ++x) {
-                double d = n; // farther than any stroke
-                for (size_t i = 0; i < count; ++i)
-                    d = std::min(d, distanceToSegment(x + 0.5, y + 0.5, segments[i]));
-                const double coverage = std::clamp(half - d + 0.5, 0.0, 1.0); // one-pixel ramp across the stroke edge
-                mask[(static_cast<size_t>(y) * static_cast<size_t>(sizePx)) + static_cast<size_t>(x)] = static_cast<uint8_t>(std::lround(coverage * 255.0));
+        const auto put = [&mask, sizePx, half](int x, int y, double d) {
+            const double coverage = std::clamp(half - d + 0.5, 0.0, 1.0); // one-pixel ramp across the stroke edge
+            mask[(static_cast<size_t>(y) * static_cast<size_t>(sizePx)) + static_cast<size_t>(x)] = static_cast<uint8_t>(std::lround(coverage * 255.0));
+        };
+        switch (button) {
+            case Button::Close: {
+                const double  h = std::min(theme::kCloseSpan * unit, n - (2 * half)) / 2.0;
+                const Segment a{mid - h, mid - h, mid + h, mid + h};
+                const Segment b{mid - h, mid + h, mid + h, mid - h};
+                for (int y = 0; y < sizePx; ++y)
+                    for (int x = 0; x < sizePx; ++x)
+                        put(x, y, std::min(distanceToSegment(x + 0.5, y + 0.5, a), distanceToSegment(x + 0.5, y + 0.5, b)));
+                break;
+            }
+            case Button::Minimize: {
+                const double  h  = std::min(theme::kMinimizeSpan * unit, n - (2 * half)) / 2.0;
+                const double  cy = std::clamp(onGrid(mid), half, n - half);
+                const Segment bar{mid - h, cy, mid + h, cy};
+                for (int y = 0; y < sizePx; ++y)
+                    for (int x = 0; x < sizePx; ++x)
+                        put(x, y, distanceToSegment(x + 0.5, y + 0.5, bar));
+                break;
+            }
+            case Button::Zoom: {
+                // The outline of a rounded square: its sides on the grid, mirrored so that the square stays centred and symmetric.
+                const double lo = std::clamp(onGrid(mid - (theme::kZoomSpan * unit / 2.0)), half, mid);
+                const double a  = mid - lo; // half the side, on the centre line
+                const double r  = std::min(theme::kZoomRadius * unit, a);
+                for (int y = 0; y < sizePx; ++y) {
+                    for (int x = 0; x < sizePx; ++x) {
+                        const double qx = std::abs(x + 0.5 - mid) - (a - r);
+                        const double qy = std::abs(y + 0.5 - mid) - (a - r);
+                        const double outside = std::hypot(std::max(qx, 0.0), std::max(qy, 0.0));
+                        const double sd = outside + std::min(std::max(qx, qy), 0.0) - r;
+                        put(x, y, std::abs(sd));
+                    }
+                }
+                break;
             }
         }
         return mask;
@@ -264,6 +283,12 @@ namespace gf::titlebar {
             const bool   available = state.available[i];
             look.disc[i]           = available && state.under == button;
             look.discColor[i]      = button == Button::Close ? theme::kCloseColor : accent.accent;
+            // A press shows on the button itself: its disc darkens (window.capsulePressedShade).
+            if (look.disc[i] && state.pressed) {
+                const auto&  c     = look.discColor[i];
+                const auto   keep  = static_cast<float>(1.0 - theme::kPressedShade);
+                look.discColor[i]  = theme::Rgba{.r = c.r * keep, .g = c.g * keep, .b = c.b * keep, .a = c.a};
+            }
             if (look.disc[i])
                 look.glyph[i] = button == Button::Close ? theme::kCloseGlyphColor : accent.accentText;
             else

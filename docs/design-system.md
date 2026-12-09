@@ -282,6 +282,8 @@ volume-change. Gestures (sprout, fold, Overview) are silent. Sounds are optional
   only the weight changed. A weight is read in grid units (stroke width × 24 ÷ the side of the square viewBox): 1.75 is
   1.17 px at 16 px and 1.46 px at 20 px; 2.25 is 1.5 px at 16 px. `tests/ci/icon_strokes.py` checks every set and fails on
   a width off the scale or of the other weight, a stroked shape without a width, or caps or joins that are not round.
+- **Chrome weight**: the capsule's symbols are drawn at 10 px, where the grid's weights would be 0.7 and 0.9 px. They take a
+  weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_strokes.py` (they are tokens, not SVG).
 - **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
 
 ---
@@ -315,12 +317,21 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
 - Drawn by `Grassfield.Ui` for apps and by the plugin for third-party titlebars. The line never animates.
 
 ### 12.3 Capsule (window controls, R-4.1)
-- One capsule, 26 px high, radius 13, 2 px padding, three 22 px buttons: close (×), minimize (−), zoom (square). Glyph 12 px,
-  stroke 1.6. Left by default, right as a setting.
+- One capsule, 26 px high, radius 13, 2 px padding, three 22 px buttons: close (×), minimize (−), zoom (rounded square). Left by
+  default, right as a setting.
+- **Symbols, one optical size** (UI audit of 2026-12-09, section 8.1): in a 10 px box (`window.capsuleGlyphSize`) the cross spans 7
+  (`window.capsuleCloseSpan`), the bar 8 (`window.capsuleMinimizeSpan`), the square's centre line 7 with a 1.25 corner
+  (`window.capsuleZoomSpan`, `window.capsuleZoomRadius`), all centred, one stroke of 1.4 (`window.capsuleGlyphStroke`, the chrome
+  weight of section 10). A stroke along a row or a column of pixels (the bar, the square's sides) sits on the device grid: a
+  pixel's centre for an odd width in device pixels, a pixel edge for an even one. The same drawing in the apps (`WindowGlyph`)
+  and in the plugin's titlebar (`glyphMask`); GTK draws its own symbolic icons at the box size.
 - **Rest**: fill `text` at 6 % (dark 10 %), outline 10 %, glyphs visible.
 - **Hover**: the capsule takes the accent tint (14 %, outline 35 %); close fills Terre `#9B4A35` with a white glyph
   (6.1:1); minimize and zoom take the accent.
-- **Pressed**: 28 %. **Inactive window**: outline only, glyphs at 38 %.
+- **Pressed**: 28 %, and the pressed button's disc darkens by 12 % (`window.capsulePressedShade`). **Inactive window**: outline
+  only, glyphs at 38 %.
+- **Motion**: the tint, the outline and the disc come and go on `motion.fast` (120 ms), a fade of at most `reducedMax` under
+  Reduce Motion.
 - **Zoom**: hover 450 ms or long press opens the tiling menu: halves, quarters, full screen, floating, send to desktop.
 - Keyboard: Super+W, Super+M, Super+Alt+F. Accessible names on each button.
 - Tokens: `window.capsule*`, `window.closeColor`, `window.minimizeColor`, `window.zoomColor`.
@@ -697,6 +708,16 @@ Review of lots 2 to 7 (2026-12-03), fixed with them:
 - The Mist's grain is laid in window coordinates from the fragment's position (`MistGrain.dpr`; the `origin` property
   went, it lagged a frame behind a moving surface and its grain swam).
 - The A2 suite's justification for the 3:1 glyph floor cites WCAG 1.4.11 and section 12.3, not another system.
+
+UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
+- The Dock's lines take their ink over the luminance span of the strip they are drawn on (`Indicators.inkOver`, `lineStrip`),
+  the separator over the shelf's: on the default artwork the horizon line had been Forêt over a dark band, 1.05:1.
+- The capsule's symbols share one optical size (section 12.3, the chrome weight of section 10): `window.capsuleGlyphSize` 12 → 10,
+  `window.capsuleGlyphStroke` 1.6 → 1.4, new `window.capsuleCloseSpan`, `MinimizeSpan`, `ZoomSpan`, `ZoomRadius` and
+  `window.capsulePressedShade`; the tint and the disc fade on `motion.fast`. Updated with them: `tst_windowcontrols` (metrics, the
+  fade, the press, the symbols on the device grid), `compositor/tests/TitlebarLayoutTest.cpp` (`GlyphSize`, `GlyphMask` with the
+  crisp bar at scale 1, `CapsuleLook.APressShowsOnTheButton`). Not verified on a Hyprland session: the plugin's titlebar on a
+  real window at 1.25 (rendered from `core/TitlebarLayout` only).
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
