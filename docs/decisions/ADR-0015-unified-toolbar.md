@@ -1074,6 +1074,25 @@ Omarchy 4.6 (`omarchy 4.6.0-1`) made two changes that left windows of the Grassf
      draws nothing (the 2026-11-07 review). The mark goes only to apps measured to tell their modes apart this way.
    - Residual risk: a Chromium build that asked client_side on its system title bar again would have no controls there, as
      every build had under S1b (never worse than before); `tests/compositor/chromium_frame.sh` fails on it (check W).
+   - Secondary windows (measured after the independent review, nested, Chromium 159, both modes, `WAYLAND_DEBUG=client`
+     per toplevel):
+
+     | Window | class | request, `custom_chrome_frame` false / true | its own controls | result |
+     |---|---|---|---|---|
+     | `window.open` popup | `chromium` | server_side / server_side | none | the capsule, one set |
+     | detached DevTools | `chromium` | server_side / server_side | none | the capsule, one set |
+     | Task Manager (Shift+Esc) | `chromium` | server_side / server_side | none | the capsule, one set |
+     | Picture in picture | `""` (no app id), title "Picture in picture" | client_side / client_side | close, back to tab | two sets before the fix (the capsule too: no rule matched it, under S1b either) |
+
+     Picture in picture gets the mark through `gf-csd-chrome-pip` (empty class and that exact title), so the plugin tags it
+     while it asks client_side: its own buttons, one set, in both modes. Pinned by `chromium_frame.sh` (W, K, K0, T, S in
+     both modes). Anyone can make a window with no app id and that title: one that also asked client_side and drew nothing
+     would lose the capsule (keyboard close and Force Quit remain); a title alone never gives the mark to a window that has an
+     app id.
+   - Order: the session rule's mark is on the window at the plugin's first read (window.open), so no bar is shown first and
+     then taken back: the plugin's DEBUG line written right after Hyprland's "Newly mapped window" line already says "csd
+     rule" for the browser window in both modes and for Picture in picture (`chromium_frame.sh` K0; a line held back by the
+     plugin's log budget is counted not verified, never passed; its control on the unmarked `--app` window fails as it must).
 2. **The GTK button layout is locked in Grassfield's database** (`packaging/dconf/grassfield.d/locks/window-buttons`), as the
    icon theme already is (ADR-0017). The lock binds only where `DCONF_PROFILE` names that database, which only
    `env-grassfield` exports in the Grassfield session: the user's own database keeps `':'` (or whatever it holds), the Omarchy

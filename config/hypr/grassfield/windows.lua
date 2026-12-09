@@ -85,6 +85,14 @@ hl.window_rule({ name = "gf-client-chrome-third-party", match = { class = "^(md\
 -- so the mark goes only to apps measured this way. Their --app web apps (class chrome-<site>-<profile>) are not matched: they
 -- draw no frame and keep the plugin's titlebar. Without the plugin there is no capsule for any window, and none is tagged.
 hl.window_rule({ name = "gf-csd-chrome", match = { class = "^(chromium|google-chrome)$" }, tag = "+grassfield-csd-chrome" })
+-- Their secondary windows (measured nested, Chromium 159, both modes): a window.open popup, detached DevTools and the Task
+-- Manager carry the class, ask server_side and draw no controls: the capsule, one set. Picture in picture sets no app id
+-- (class ""), titles itself "Picture in picture", asks client_side in both modes and draws its own close and back-to-tab
+-- buttons over the video: with the capsule as well it had two sets (before this rule too: the class rule never matched it).
+-- It gets the same mark, so the plugin tags it while it asks client_side. Only an exact title on a window without an app id;
+-- a client that copied both and asked client_side while drawing nothing would lose the capsule (keyboard close, Force Quit
+-- remain). Firefox's PiP (title "Picture-in-Picture") is not marked: P9 decides for it (NOT VERIFIED: not installed).
+hl.window_rule({ name = "gf-csd-chrome-pip", match = { class = "^$", title = "^Picture in picture$" }, tag = "+grassfield-csd-chrome" })
 
 -- The Open and Save panels (grassfield-portal, ADR-0035 D-4) draw a sheet's frame and no lights; a panel takes the Wayland app
 -- id of the application it belongs to (its Dock tile, its menu bar), so its xdg tag alone says it is one: no plugin

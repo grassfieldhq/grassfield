@@ -50,6 +50,10 @@ if grep -v "^ *--" "$rules" | grep "gf-csd-chrome" | grep -q "tag = \"+$tag\""; 
 else
   check "gf-csd-chrome never sets the client-chrome tag itself (it would withhold the capsule)" 0
 fi
+# Chromium's Picture in picture sets no app id and asks client_side in both modes (its own close and back-to-tab buttons):
+# the mark, matched by an empty class and its exact title only (ADR-0015 amendment 2026-12-09, measured nested).
+grep -qF "hl.window_rule({ name = \"gf-csd-chrome-pip\", match = { class = \"^\$\", title = \"^Picture in picture\$\" }, tag = \"+$csd_tag\" })" "$rules"
+check "gf-csd-chrome-pip marks Chromium's Picture in picture: no app id and its exact title, the mark only" $?
 grep -q "$csd_tag" "$root/docs/specs/compositor.md"
 check "the spec (plugin work item P9c) uses the same mark" $?
 # Firefox keeps the maximize exemption (its own zoom control, when it draws its own frame), outside the tag list.

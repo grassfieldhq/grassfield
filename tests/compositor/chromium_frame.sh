@@ -18,10 +18,16 @@
 #   W  protocol  the browser's xdg-decoration request (WAYLAND_DEBUG=client): set_mode(2) on its system title bar,
 #                set_mode(1) on its own frame. If this ever fails, the plugin's rule rests on a fact that changed.
 #   K  SESSION   the window carries the mark grassfield-csd-chrome (rule gf-csd-chrome)
+#   K0 order     the plugin's first decoration read (at window.open, its DEBUG line in the nested Hyprland's log) already saw
+#                the mark: the rule runs before the plugin's first read, so no wrong bar is shown first
 #   T  PLUGIN    grassfield-client-chrome: absent on the system title bar, present on its own frame
 #   S  PLUGIN    the plugin's strip above the window: present on the system title bar, absent on its own frame
 #   V  visual    a capture of the top band (<shots>/chromium-<mode>-<look>-<scale>.png). The script cannot judge a picture:
 #                it prints "visual NOT verified" with the path.
+# Picture in picture, per mode (rule gf-csd-chrome-pip): W set_mode(1) for its own toplevel, K no app id and the mark, K0,
+# T the client-chrome tag, S no plugin strip (its own close and back-to-tab buttons are its one set), V a capture.
+# Not pinned here, measured once by hand (ADR-0015 amendment 2026-12-09): a window.open popup, detached DevTools and the Task
+# Manager ask server_side in both modes and get the capsule, one set.
 # Negative control (the checks can fail): a Chromium --app window (class chrome-<site>-<profile>) is not marked and keeps
 # the strip (and the --app window is not given the client-chrome tag).
 # Exit: 0 PASS (every automatic check; the captures still need a look), 1 FAIL, 2 usage or environment error.
@@ -164,6 +170,34 @@ set_appearance() { # <dark|light>: rewrite the dev settings file, wait for the s
 }
 cargs=(--no-first-run --no-default-browser-check --password-store=basic --disable-background-networking
   --disable-component-update --disable-sync --proxy-server="$dead_proxy" --ozone-platform=wayland --window-size=900,520)
+# K0, from the nested Hyprland's log as it is written (scripts/nestctl rollinglog -f, read only; the log file itself is
+# flushed late, up to a minute after a line). Right after Hyprland's "Newly mapped window <address>" the plugin reads the
+# window's decoration (window.open) and writes "client chrome: <address> negotiated ...", once per change of its answer. Each
+# such line of the window, from its map on, must carry ", csd rule": the session rule's mark was there at the first read, so
+# no wrong bar is shown first. An address can be reused by a later window: only lines after the window's last map count.
+follow=$work/hyprland-follow.log
+timeout 1800 stdbuf -oL "$root/scripts/nestctl" rollinglog -f >"$follow" 2>&1 &
+sleep 1 # the follower attaches before the first launch
+pids+=($!)
+# The plugin's lines go through its log budget (20 at once, then one a second, Plugin.hpp logRequest), so a line can be held
+# back: no line proves nothing (counted NOT VERIFIED, not a pass); any line of that window without the mark fails.
+notver=()
+order_check() { # <label> <hyprctl address 0x...>
+  local lines first hex=${2#0x} padded i
+  padded=$(printf '%016x' "$2")
+  for i in $(seq 1 20); do grep -aq "Newly mapped window $padded" "$follow" && break; sleep 0.25; done
+  lines=$(awk -v map="Newly mapped window $padded" -v me="client chrome: $hex negotiated" \
+    'index($0, map) { n = 0; delete keep; next } index($0, me) { keep[++n] = $0 } END { for (i = 1; i <= n; i++) print keep[i] }' "$follow" |
+    sed 's/.*client chrome: //')
+  if [[ -z $lines ]]; then
+    say "  $1: NOT VERIFIED (no plugin line for $hex since its map: held back by the plugin's log budget)"
+    notver+=("$1")
+    return
+  fi
+  first=$(head -1 <<<"$lines")
+  ! grep -qv ", csd rule:" <<<"$lines"
+  check "$1" $? "$first"
+}
 
 say "chromium_frame: nested pid $hypr_pid, output $out ${mon_w}x${mon_h} at scale $mon_scale, $(chromium --version 2>/dev/null)"
 for look in ${looks:-session}; do
@@ -198,6 +232,7 @@ for look in ${looks:-session}; do
     check "$mode: W its xdg-decoration request" $? "set_mode(${got:-none}), expected set_mode($want)"
     has_tag '^chromium$' grassfield-csd-chrome
     check "$mode: K marked grassfield-csd-chrome (SESSION)" $? "tags '$(client '^chromium$' '.tags | join(",")')'"
+    order_check "$mode: K0 the mark was there at the plugin's first read (rule before window.open)" "$(client '^chromium$' .address)"
     if [[ $mode == true ]]; then has_tag '^chromium$' grassfield-client-chrome; else ! has_tag '^chromium$' grassfield-client-chrome; fi
     check "$mode: T grassfield-client-chrome $cc_word (PLUGIN)" $?
     capture "$shot" "$x" "$y" "$w"
@@ -211,6 +246,77 @@ for look in ${looks:-session}; do
   done
 done
 
+# Picture in picture (rule gf-csd-chrome-pip): no app id (class ""), the title "Picture in picture", client_side in both modes,
+# its own close and back-to-tab buttons over the video. It carries the mark, so the plugin tags it and draws no capsule on it
+# (before the rule it had both). A page with one button over the whole view plays a canvas stream; the click is the user
+# gesture requestPictureInPicture needs.
+cat >"$work/pip.html" <<'HTML'
+<!doctype html><title>gf pip</title>
+<style>html,body{margin:0;height:100%}button{width:100%;height:100%}video{position:fixed;left:0;top:0;width:96px;height:54px}</style>
+<button id=b>picture in picture</button><video id=v muted playsinline></video>
+<script>
+const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+const g = c.getContext('2d'); let n = 0;
+setInterval(() => { g.fillStyle = `hsl(${n++ % 360},60%,50%)`; g.fillRect(0, 0, 320, 180); }, 50);
+const v = document.getElementById('v'); v.srcObject = c.captureStream(20); v.play();
+document.getElementById('b').onclick = () => v.requestPictureInPicture().catch(e => { document.title = 'pip failed ' + e; });
+</script>
+HTML
+pip_q='[.[] | select(.title == "Picture in picture")][0]'
+for mode in false true; do
+  prof=$work/profile-pip-$mode
+  mkdir -p "$prof/Default"; printf '{"browser":{"custom_chrome_frame":%s}}\n' "$mode" >"$prof/Default/Preferences"; : >"$prof/First Run"
+  clog=$work/pip-$mode.wayland.log
+  say "Picture in picture, custom_chrome_frame $mode"
+  p=$(client_run chromium "$clog" chromium --user-data-dir="$prof" "${cargs[@]}" --autoplay-policy=no-user-gesture-required \
+    "file://$work/pip.html"); pids+=("$p")
+  if ! wait_mapped '^chromium$' 80; then
+    check "pip $mode: the browser mapped" 1 "$(ctl clients -j | jq -c '[.[].class]')"
+    stop_app "$p" '^chromium$'; continue
+  fi
+  sleep 2
+  place '^chromium$' 160 140
+  read -r x y w h < <(geom '^chromium$')
+  # A click after a fresh motion from the side of the output (a window moved under a resting pointer has no pointer focus,
+  # and a click there is lost); once more if no Picture in picture window came.
+  pa=""
+  for _ in 1 2; do
+    timeout 20 "$root/scripts/dev/pointer.sh" output "$out" abs $((mon_w - 40)) $((mon_h / 2)) sleep 150 >>"$log" 2>&1
+    timeout 20 "$root/scripts/dev/pointer.sh" output "$out" abs $((x + w / 2 - 4)) $((y + h * 2 / 3 - 3)) sleep 120 >>"$log" 2>&1
+    timeout 20 "$root/scripts/dev/pointer.sh" output "$out" abs $((x + w / 2)) $((y + h * 2 / 3)) sleep 300 click >>"$log" 2>&1
+    for _ in $(seq 1 24); do pa=$(ctl clients -j | jq -r "$pip_q.address // empty"); [[ -n $pa ]] && break; sleep 0.25; done
+    [[ -n $pa ]] && break
+  done
+  if [[ -z $pa ]]; then
+    check "pip $mode: a Picture in picture window mapped" 1 "$(ctl clients -j | jq -c '[.[] | [.class, .title]]')"
+    stop_app "$p" '^chromium$'; pkill -f -- "--user-data-dir=$prof" 2>/dev/null; continue
+  fi
+  sleep 1.5
+  read -r px py pw ph pcls ptags < <(ctl clients -j | jq -r --argjson mx "$mon_x" --argjson my "$mon_y" \
+    "$pip_q | \"\(.at[0] - \$mx) \(.at[1] - \$my) \(.size[0]) \(.size[1]) [\(.class)] \(.tags | map(sub(\"\\\\*$\"; \"\")) | join(\",\"))\"")
+  # Its toplevel on the wire: the one titled "Picture in picture", and the request of its decoration object.
+  got=$(awk '
+    match($0, /xdg_toplevel#([0-9]+)\.set_title\("Picture in picture"\)/, m) { pip = m[1] }
+    match($0, /get_toplevel_decoration\(new id zxdg_toplevel_decoration_v1#([0-9]+), xdg_toplevel#([0-9]+)\)/, m) { deco[m[2]] = m[1] }
+    match($0, /zxdg_toplevel_decoration_v1#([0-9]+)\.set_mode\(([0-9])\)/, m) { mode[m[1]] = m[2] }
+    END { if (pip != "" && deco[pip] != "") print mode[deco[pip]] }' "$clog")
+  [[ $got == 1 ]]
+  check "pip $mode: W its xdg-decoration request" $? "set_mode(${got:-none}), expected set_mode(1)"
+  [[ $pcls == "[]" && ,$ptags, == *,grassfield-csd-chrome,* ]]
+  check "pip $mode: K no app id, marked grassfield-csd-chrome (SESSION, gf-csd-chrome-pip)" $? "class $pcls, tags '$ptags'"
+  order_check "pip $mode: K0 the mark was there at the plugin's first read" "$pa"
+  [[ ,$ptags, == *,grassfield-client-chrome,* ]]
+  check "pip $mode: T grassfield-client-chrome present (PLUGIN)" $?
+  capture "pip-$([[ $mode == true ]] && echo own-frame || echo system-title-bar)-$mon_scale.png" "$px" "$py" "$pw"
+  strip=$(strip_above "$work/last-full.png" "$px" "$py" "$pw")
+  [[ $strip == 0 ]]
+  check "pip $mode: S no plugin strip above it (one set: its own buttons)" $? "strip above ${pw}x${ph} at ($px,$py): $strip"
+  visual+=("Picture in picture, custom_chrome_frame $mode: its own close and back-to-tab buttons only, no capsule: $shots/pip-$([[ $mode == true ]] && echo own-frame || echo system-title-bar)-$mon_scale.png")
+  stop_app "$p" '^chromium$'
+  pkill -f -- "--user-data-dir=$prof" 2>/dev/null
+  sleep 1
+done
+
 say "negative control: a Chromium --app window (not marked) keeps the strip"
 printf '<title>gf web app</title><body>web app</body>\n' >"$work/app.html"
 prof=$work/profile-app
@@ -222,6 +328,17 @@ if wait_mapped '^chrome-' 80; then
   read -r x y w h < <(geom '^chrome-')
   ! has_tag '^chrome-' grassfield-csd-chrome && ! has_tag '^chrome-' grassfield-client-chrome
   check "web app: neither the mark nor client chrome" $? "tags '$(client '^chrome-' '.tags | join(",")')'"
+  # K0's negative control: the same reading of the log fails on a window the rule does not mark.
+  nv=${#notver[@]} f0=$fail
+  order_check "web app: K0 control (expected to fail)" "$(client '^chrome-' .address)" >/dev/null
+  if ((${#notver[@]} > nv)); then
+    say "  web app: K0 control NOT VERIFIED (no plugin line)"
+  else
+    ((fail != f0))
+    rc=$?
+    fail=$f0
+    check "web app: K0 control: the order check fails on an unmarked window" $rc
+  fi
   capture webapp.png "$x" "$y" "$w"
   strip=$(strip_above "$work/last-full.png" "$x" "$y" "$w")
   [[ $strip == 1 ]]
@@ -234,5 +351,6 @@ pkill -f -- "--user-data-dir=$prof" 2>/dev/null
 
 say "captures (visual NOT verified by this script: judge each one)"
 for v in "${visual[@]}"; do say "  visual NOT verified: $v"; done
-say "chromium_frame: $([[ $fail == 0 ]] && echo PASS || echo FAIL) (automatic checks)"
+for v in "${notver[@]}"; do say "  NOT VERIFIED: $v"; done
+say "chromium_frame: $([[ $fail == 0 ]] && echo PASS || echo FAIL) (automatic checks; ${#notver[@]} order check(s) not verified)"
 exit "$fail"
