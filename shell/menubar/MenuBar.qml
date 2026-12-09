@@ -329,11 +329,11 @@ Scope {
             readonly property var bridgeMenus: MenuBridge.menus.length > 0 && hasApp && MenuBridge.windowAppId.toLowerCase() === shownAppId.toLowerCase() ? MenuBridge.menus : []
             // T0 File (desktop entry actions) gives way to the app's own menus; the actions stay in the Dock menu.
             readonly property bool hasFileMenu: hasApp && bridgeMenus.length === 0 && AppMenus.model.hasFileMenu(AppMenus.context(shownAppId))
-            // Transparent by default (like macOS 26/27); `menubar.showBackground` restores the frosted band, and so does a wallpaper
-            // strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: shown on that output until the wallpaper changes).
-            // Over a full-screen window the bar is drawn on that window's content, not on the wallpaper the tone was measured on: the frosted band then (macOS does the same).
-            // Reduce Transparency and Increase Contrast show the band too, as macOS does (ADR-0039 step 25): the opaque band under
-            // the first, the frosted one under the second.
+            // Transparent by default (cahier des charges § 6.1, owner decision Q-19 of 2026-12-09); `menubar.showBackground` shows the
+            // Mist band, and so does a wallpaper strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: shown on that
+            // output until the wallpaper changes). Over a full-screen window the bar is drawn on that window's content, not on the
+            // wallpaper the tone was measured on: the band then. Reduce Transparency and Increase Contrast show the band too (A2,
+            // ADR-0039 step 25): the opaque band under the first, the Mist one under the second.
             readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || BarTone.assistOf(win.outputName) || win.fullscreen
                 || Appearance.reduceTransparency || Appearance.increaseContrast
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this

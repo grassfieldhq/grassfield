@@ -150,7 +150,7 @@ The grain is **fixed to the screen**: it never moves with content, never animate
 
 | Class | Light | Dark |
 |---|---|---|
-| Menu bar | 0.66 | 0.62 |
+| Menu bar (its band, when shown: 12.5) | 0.66 | 0.62 |
 | Dock (shelf, veil) | 0.60 | 0.58 |
 | Sidebar | 0.72 | 0.74 |
 | Panel, sheet, popover, Quick Settings | 0.80 | 0.80 |
@@ -340,7 +340,10 @@ Two forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.for
 - Position bottom (default), left or right; autohide; one Dock that follows the active display; desktop-aware filtering.
 
 ### 12.5 Menu bar
-24 px, Mist bar class, adapts to the wallpaper. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
+24 px, transparent by default (owner decision of 2026-12-09, cahier Q-19): text and glyphs take the tone of the wallpaper
+strip under the bar. The band, when one is needed, is the Mist bar class and adapts to the wallpaper: the "Show menu bar
+background" setting, a strip over which neither text tone reaches 4.5:1, a full-screen window, Reduce Transparency (Opaque)
+and Increase Contrast. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
 desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid, the clock. Compact mode follows
 density.
 

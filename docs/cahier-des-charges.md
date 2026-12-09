@@ -23,6 +23,7 @@
   - la palette v2 est retenue ;
   - la fenêtre active porte une ligne d'horizon ;
   - les fichiers de règles et de design sont en anglais.
+- **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -320,7 +321,7 @@ Pour chaque composant : ce qui est construit et conservé, puis ce qui change. L
 
 ### 6.1 Barre de menus globale
 *Conservé* : une barre sur chaque écran, menu de l'app active (pont DBusMenu et appmenu pour Qt, KDE et Chromium), éléments d'état, bande adaptée au fond d'écran, activités en cours.
-*Change* : la Brume (classe barre) remplace le verre ; le nom du bureau s'affiche à droite ; les glyphes d'état sont redessinés sur la grille Grassfield (R-4.9.2) ; un mode compact suit les densités. Le plateau des icônes d'état d'apps tierces reste à construire.
+*Change* : la barre est **transparente par défaut** (décision Q-19) : le texte et les glyphes suivent le ton du fond d'écran sous la barre. Quand une bande est nécessaire, c'est la Brume (classe barre) qui remplace le verre : réglage « Afficher l'arrière-plan de la barre des menus », fond d'écran sur lequel aucun des deux tons de texte ne tient 4,5:1, fenêtre plein écran, Réduire la transparence (bande opaque), Augmenter le contraste. Le nom du bureau s'affiche à droite ; les glyphes d'état sont redessinés sur la grille Grassfield (R-4.9.2) ; un mode compact suit les densités. Le plateau des icônes d'état d'apps tierces reste à construire.
 
 ### 6.2 Dock
 Voir § 4.2. Réglages › Bureau et Dock regroupe :
@@ -532,6 +533,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-16 | 1er déc. | Couleurs finales | **Palette v2** (§ 1, R-5.5.1), qui remplace `#195E3F` et `#26763F`. |
 | Q-17 | 1er déc. | Fenêtre active | **Ligne d'horizon adoptée** (R-4.1.8). |
 | Q-18 | 1er déc. | Langue des fichiers de règles et de design | **Anglais** (R-0.6). |
+| Q-19 | 9 déc. | Matière de la barre de menus | **Transparente par défaut** (§ 6.1) ; la Brume de la classe barre quand une bande est nécessaire. |
 
 Toutes les questions de direction sont tranchées.
 
