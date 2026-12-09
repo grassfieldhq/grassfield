@@ -1734,9 +1734,16 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   argument) for `/usr/lib/grassfield/greetd/greeter` and Omarchy's autologin command for
   `/usr/lib/grassfield/greetd/login-session`, then runs `greetd --config` on it. vt, `text_mode`, the sessions' PAM service
   (`omarchy-login`), the greeter user and the autologin user are Omarchy's.
-- **Fail safe** (greetd runs Omarchy's configuration unchanged, one journal line says why): a configuration Omarchy did not
-  write (another greeter or autologin command, anything but a login name after the greeter, an unknown section, a second
-  command or section, no `vt`, missing, empty or unreadable); a missing greeter file, `grassfield-login`, `Hyprland` or
+- **The allowlist** (R12 review, 2026-12-09). Only what `omarchy-system-login` writes passes: blank lines, `#` comments,
+  the four section headers exactly (`[terminal]`, `[general]`, `[default_session]`, `[initial_session]`), and bare
+  `key = value` lines with the keys greetd reads there (`vt`, `text_mode`; `service`; `command`, `user`), each once per
+  section, with a plain value (a string without quote or backslash inside, a number, `true` or `false`).
+  `[default_session]` must say `user = "greeter"`; the autologin user is a login name. A quoted or dotted key
+  (`initial_session.command = …`), an inline table, an array of tables, a trailing comment, an unknown key or section, or a
+  key before any section refuses the file (tests/fixtures/greetd/bad-*.toml).
+- **Fail safe** (greetd runs Omarchy's configuration unchanged, one journal line says why): a configuration the allowlist
+  refuses (another greeter or autologin command, anything but a login name after the greeter, no `vt`, missing, empty or
+  unreadable); a missing greeter file, `grassfield-login`, `Hyprland` or
   `quickshell`; `/run/grassfield-greetd` a link, not root's or not writable; and **the third start of greetd within 300 s**
   with Grassfield's login screen (greetd ends whenever its greeter ends without a session; systemd restarts it): that start
   writes `/run/grassfield-greetd/fallback` and Omarchy's login screen is used until the next boot. Every path ends in
@@ -1744,14 +1751,32 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
 - **The greeter.** greetd runs `greeter <user>` as the `greeter` user (no home): it validates the user (else the first
   person's account, as Omarchy's), exports the layouts (Omarchy's `default/splash/layouts` helper, else
   `/etc/vconsole.conf`; XKB name characters only), `LANG` from `/etc/locale.conf` when unset, and runs Hyprland on
-  `/usr/share/grassfield/greeter/greeter.lua`, which runs `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`
-  and exits with it. Output goes to the journal (`grassfield-greeter`).
+  `/usr/share/grassfield/greeter/greeter.lua`, which registers `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`
+  (and the exit after it) before any setting, and applies each setting block through `pcall`: a setting this Hyprland
+  refuses never costs the greeter (Hyprland 0.56.2 records an unknown key and goes on; verified). Output goes to the
+  journal (`grassfield-greeter`). While Omarchy's splash hold says so (`/run/omarchy-splash-hold/adopt`), the launcher
+  exports `AQ_SPLASH_ADOPT=1` as Omarchy's greeter does (no mode set again after the boot splash); it does not set
+  `misc.startup_hold_layer` (absent from Hyprland 0.56.2; a hold whose layer never appears would leave the splash on
+  screen), so the ground colour may show for a frame. Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
+  in a development process that is not root (ADR-0019); greetd's start and its greeter never read them.
+- **Its form.** Dark only: the greeter user has no settings, and the lock screen and the SDDM theme draw the dark palette
+  on the default artwork. Reduce Motion is forced (the greeter cannot know the user's choice): every motion takes its
+  Reduce Motion form, so a wrong password dims the field within 100 ms instead of shaking it (the cue that does not rely
+  on colour). Highland Mist of the lock class and the lock's own face from Grassfield.Ui (`LockMist`, `LockClock`,
+  `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button names
+  the layout from `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency; XKB's English names, not
+  translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
+  development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
+- **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
+  `systemctl reboot` and `systemctl poweroff`. logind allows them without a password to an active local session
+  (`org.freedesktop.login1.reboot` and `power-off`, and their `-multiple-sessions` forms: `allow_active` yes in systemd
+  262.1's policy, read 2026-12-09); greetd's greeter session is the seat's active session. No other process than these two
+  and `hyprctl switchxkblayout all <index>`.
 - **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
   PAM's info and error messages and greetd's errors are shown. The UI starts exactly
-  `["/usr/lib/grassfield/greetd/login-session"]` (a constant) and runs no other process than `hyprctl switchxkblayout all
-  <index>`.
+  `["/usr/lib/grassfield/greetd/login-session"]` (a constant). An empty account name is refused before greetd is asked.
 - **The session.** `login-session` runs `/usr/lib/grassfield/grassfield-login` under `systemd-cat`
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
   when `HOME` is unset; its Omarchy session on 4.6 is Omarchy's `default/splash/login-session`, then 4.6's
@@ -1759,9 +1784,10 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
 - **Checks.** `grassfield-login-check` follows `display-manager.service`: on greetd it reports the drop-in (missing or
   masked), a later drop-in that sets ExecStart, the greeter's files, whether the configuration can be taken over, this
   boot's fallback, and a greetd older than the drop-in (restart once).
-- **Way out when the login screen draws but cannot be used** (no fallback: greetd sees nothing wrong): a text console, then
-  a link `/etc/systemd/system/greetd.service.d/zz-grassfield.conf -> /dev/null` (or removing grassfield-desktop) and a
-  restart.
+- **Way out when the login screen draws but cannot be used** (no fallback: greetd sees nothing wrong): Ctrl+Alt+F2 for a
+  text console (systemd's on-demand getty; greetd holds only vt 1), log in, then as root a link
+  `/etc/systemd/system/greetd.service.d/zz-grassfield.conf -> /dev/null` (or remove grassfield-desktop) and restart: greetd
+  then shows Omarchy's login screen. `grassfield-login set omarchy` does not help there (the login screen is the issue).
 
 Tests: `tests/shell/greetd_start.sh` (the derived file against Omarchy 4.6's own outputs, every fail-safe path, the crash
 fallback, the drop-in parsed by `systemd-analyze verify`, the greeter launcher), `tests/shell/login_session.sh` (the 4.6
@@ -2150,9 +2176,9 @@ same directory and the modules move without moving a file), one step at a time u
 | `shell/security/LockMachine.js` | Pure state machine `next(state, event)` and helpers (marker, holding, lid decision, initials, Caps Lock inference, clock pattern) |
 | `shell/lib/RunMode.js` | The one dev rule (`dev(GRASSFIELD_DEV, GRASSFIELD_SESSION)`, `REFUSED`), imported by the security modules through a relative path, see "Dev gate" |
 | `shell/security/LockController.qml` | Auth controller over an injected PAM backend: one prompt answered, 30 s timeout, secret dropped on every outcome |
-| `shell/security/PasswordField.qml` | Shared password entry (Password echo, sensitive-data hints, plain-text placeholder, return arrow) |
+| `ui/Grassfield/Ui/PasswordField.qml` | Shared password entry (Password echo, sensitive-data hints, plain-text placeholder, return arrow); moved from `shell/security/` unchanged to Grassfield.Ui (ADR-0071 amendment, R12) so the lock, the polkit and secret sheets and the greetd login screen use one field |
 | `shell/security/lock/Lock.qml` | Singleton: `WlSessionLock`, `PamContext` (password; fingerprint only if its PAM file exists, paced: "Fingerprint pacing"), crash marker, IPC `lock` |
-| `shell/security/lock/LockView.qml` | Lock surface (display only): the output's wallpaper, sharp (the still LockStill decoded, else its colour or `GrassfieldArtwork`), Highland Mist of the lock class in two reliefs with its grain (ADR-0068 lot 6), date, the clock in Fraunces (`ClockText`), avatar/initials, name, dark field, one hint line (gate A2, see Decisions; "The lock screen's look"); backdrop, name and picture taken once (ADR-0040 step 4a) |
+| `shell/security/lock/LockView.qml` | Lock surface (display only): the output's wallpaper, sharp (the still LockStill decoded, else its colour or `GrassfieldArtwork`), Highland Mist of the lock class in two reliefs with its grain (ADR-0068 lot 6), date, the clock in Fraunces (`ClockText`), avatar/initials, name, dark field, one hint line (gate A2, see Decisions; "The lock screen's look"); backdrop, name and picture taken once (ADR-0040 step 4a). Its presentation comes from Grassfield.Ui (ADR-0071 amendment): `LockMist`, `LockClock`, `AccountPicture`, `PasswordField`, `LockMessage` (`lock.messageSize`), `ShakeCue` (the wrong-password shake; under Reduce Motion a dim of the field within `motion.reducedMax`, since 2026-12-09) |
 | `shell/security.qml`, `shell/security/host/SecurityHost.qml` | The security process's root (ShellRoot, one SecurityHost, the `security` target) and what it hosts: the Translator and the appearance settings the lock follows, Idle (with SleepInhibitor) and the Lock singleton (ADR-0041 S2), the sheets' session (SheetSession's Bindings) and, made at run time, SheetHost (S3) |
 | `shell/security/host/SheetHost.qml`, `shell/security/SheetSession.qml` | The polkit agent, the secret agent and their one queue in the security process (ADR-0041 S3), their icon lookup (the system theme only) and what the UI may know of them (`authorizing`, `securityKeyboard`); what the sheets read of the session (locked, displays off, the saver), written only by the host from the process's own lock and idle |
 | `shell/security/lock/LockPublisher.qml`, `shell/lib/LockState.js` | The lock state the UI reads: one file pushed on every change and with a heartbeat every 2 s; the format, the reader and the UI's fail-closed reading (pure, shared) |

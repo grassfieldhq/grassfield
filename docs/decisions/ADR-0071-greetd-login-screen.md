@@ -189,10 +189,55 @@ that started before the drop-in was installed (restart once).
 - New root code at boot (`grassfield-greetd-start`) and a new program that handles passwords (the greeter UI): both are R12.
 - The greeter depends on Grassfield.Ui, Hyprland's Lua config and Quickshell's Greetd service: a break there is caught by
   the crash fallback (D-2), not by a locked-out user.
-- The boot splash's hand-off: Omarchy's greeter adopts the splash's last frame (`AQ_SPLASH_ADOPT`, `misc.startup_hold_layer`
-  on its own layer). Grassfield's greeter does not (yet): the display mode is set normally, which may show one flicker
-  between the splash and the login screen. To review on a real 4.6 machine.
+- The boot splash's hand-off: see the amendment (A-5): the splash's mode is adopted, its last frame is not held.
 - SDDM (Omarchy 4.5) is unchanged.
+
+## Amendment 2026-12-09 (review round 1: the R12 review and the design review both FAILED the first version)
+
+- **A-1. An allowlist, not a pattern match** (R12, MEDIUM). D-1's derive recognised only unquoted `command =` lines and
+  copied the rest, so a dotted key (`initial_session.command = "/bin/evil"`), an inline table before the sections or
+  `user = "root"` in `[default_session]` passed. Now only what `omarchy-system-login` writes passes: blank lines, `#`
+  comments, the four section headers exactly, and bare `key = value` lines with the keys greetd reads in that section
+  (`vt`, `text_mode`; `service`; `command`, `user`), each once, with a plain value (a string without quote or backslash, a
+  number, `true` or `false`). `[default_session]` must say `user = "greeter"`; the autologin user must be a login name.
+  Anything else falls back to Omarchy's file unchanged (D-2). The review's cases are fixtures
+  (`tests/fixtures/greetd/bad-*.toml`, 12 of them).
+- **A-2. The greeter before the settings** (R12, MEDIUM). `greeter.lua` registers `hl.on("hyprland.start", …)` first and
+  applies each setting block through `pcall`. Verified on Hyprland 0.56.2 with `--verify-config`: `hl.config` records an
+  unknown key and goes on (it does not raise, `pcall` returns true); the order and `pcall` keep the greeter on a Hyprland
+  that would raise.
+- **A-3. Test hooks** (R12, LOW). `GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_ROOT`/`DRY_RUN` and the UI's
+  `GRASSFIELD_GREETER_OUTPUT` act only in a development process that is not root (ADR-0019: `GRASSFIELD_DEV=1` and
+  `GRASSFIELD_SESSION` not 1); the launcher unsets them and `GRASSFIELD_DEV` otherwise. An empty account name is refused
+  before greetd is asked (LOW).
+- **A-4. One lock face, in Grassfield.Ui** (design, MAJOR; a cross-module move, R12). The login screen and the lock screen
+  draw one lock face. Its presentation moves from `shell/security` into Grassfield.Ui: `LockMist` (Highland Mist of the
+  lock class in two reliefs, its grain), `LockClock` (the date in the region's order, the clock in the heading face),
+  `AccountPicture` (picture or initials), `PasswordField` (moved unchanged: the field's text discipline, where `submit()`
+  copies the text once, empties the field and hands the copy over, is the same for the lock, the polkit and secret sheets
+  and the login screen), `LockMessage` (the line under the field, the Caps Lock hint, `lock.messageSize`), `ShakeCue` (the
+  wrong-password cue and its Reduce Motion form) and `LockFace.js` (initials, `capsLockFromKey`, `clockFormat`,
+  `datePattern`). Why: a third copy of the lock screen drifts (the greeter had its own scrim, field and clock); one face
+  keeps the lock and the login screen identical by construction, and Grassfield.Ui is the only module both the shell and
+  the greetd greeter may import. What stays in `shell/security`: `Lock.qml`, `LockController`, `LockMachine.js`, PAM, the
+  session lock, the backdrop stills, `WallClock` and every decision about the password; `LockView` keeps its layout, its
+  settings for the field (colours, no ring, radius) and its text shadow, and its look is unchanged (offscreen render
+  compared before and after). The greeter keeps greetd in `Login.qml`. `tests/security/lock_palette.py` follows the new
+  parts and holds them palette-free.
+- **A-5. The boot splash** (design). The launcher exports `AQ_SPLASH_ADOPT=1` while `/run/omarchy-splash-hold/adopt`
+  exists, as Omarchy's greeter does (no mode set again after the splash). It does not set `misc.startup_hold_layer`: the
+  option is not in Hyprland 0.56.2, and a hold whose layer never appears would leave the splash on screen over a working
+  greeter; the ground colour may show for a frame.
+- **A-6. Restart and Shut Down** (integrator decision under the cahier rule: the habit of a login screen, the lock's form).
+  Two named buttons run the fixed argvs `systemctl reboot` and `systemctl poweroff`; logind allows both to the seat's
+  active session (`allow_active` yes for `org.freedesktop.login1.reboot`, `power-off` and their `-multiple-sessions` forms in
+  systemd 262.1; an inhibitor lock would ask for an administrator, which the greeter cannot give). The UI runs no other
+  process than these two and `hyprctl switchxkblayout all <index>`.
+- **A-7. Form details** (design). Dark only and Reduce Motion forced (the greeter user has no settings); the wrong-password
+  cue that does not rely on colour is the field's shake, here in its Reduce Motion form (a dim within `motion.reducedMax`);
+  the lock's Reduce Motion form gained the same dim (its shake had zero-length legs: no cue at all). The error line's size is
+  one token (`lock.messageSize`) for both. The keyboard button names the layout from xkeyboard-config's `evdev.lst`
+  (English names), the code when it has none.
 
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 
