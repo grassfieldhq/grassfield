@@ -169,10 +169,14 @@ TestCase {
         verify(items.some(i => i.clip && i.x === Math.round(w * Tokens.settingsAppearanceThumbAutoSplit)));
         compare(Tokens.settingsAppearanceThumbLightX.length, 3);
         const s = createTemporaryObject(saverThumb, testCase, {choice: "clock"});
-        const clock = all(s, []).find(i => i.font !== undefined && i.visible);
+        // The time as the saver draws it: ClockText (the heading face's clock role, R-5.3.2) at the thumbnail's scale.
+        const clock = all(s, []).find(i => i.drawnSize !== undefined && i.cell !== undefined && i.visible);
         verify(clock);
-        compare(clock.font.pixelSize, Math.round(s.height * Tokens.settingsSaverThumbClockSize));
+        compare(clock.pixelSize, Math.round(s.height * Tokens.settingsSaverThumbClockSize));
         compare(clock.x, Math.round(s.width * Tokens.settingsSaverThumbClockOnlyX));
+        const glyph = all(clock, []).find(i => i.font !== undefined && i.visible);
+        verify(glyph);
+        compare(glyph.font.family, HeadingFont.family);
         s.choice = "slideshow";
         const photos = all(s, []).filter(i => i.rotation !== 0 && i.visible);
         compare(photos.length, 1);
