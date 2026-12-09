@@ -98,7 +98,8 @@ The public 1.0 ships only with lots 0 to 7 merged and D1a, D1b, D1c and every ex
 
 A change is done when: it applies the cahier's rules it cites; every value is a token with a source; light, dark,
 Increase Contrast, Reduce Motion, Reduce Transparency, French and 1366 × 768 were looked at; `just check` and `just test`
-pass; the spec is updated; the captures are attached; and nothing in it would make someone say "that's a Mac".
+pass; the spec is updated; the captures are attached; it meets the finish standard of `docs/design-system.md` section 16
+(or its gap is written there); and nothing in it would make someone say "that's a Mac".
 
 ## 8. Replacement for `CONTRIBUTING.md` › "Design rules" (lot 0)
 

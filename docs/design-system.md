@@ -739,3 +739,66 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |
+
+---
+
+## 16. Finish standard
+
+The bar every surface meets before it ships: the coherence and finish of a Mac (cahier § 1, "la finition et la cohérence
+d'un Mac"), in Grassfield's own form (R-0.4). It covers the whole system, not one component: the shell, Grassfield's apps,
+what the compositor draws, the session from boot to desktop, and the third-party apps as far as Grassfield can act on them.
+A surface that misses one criterion is not finished, whatever else it does well. Status of each surface: section 16.3; the
+evidence behind it: `docs/testing/ui-audit-2026-12-09.md`.
+
+### 16.1 Criteria, by layer
+
+| Layer | The surface meets it when | Checked by |
+|---|---|---|
+| Geometry | Every size, gap, radius and offset is a token that refers to a primitive of sections 3 and 6; edges fall on whole device pixels at 1, 1.25 and 2; strokes that run along a row or a column sit on the device grid; one alignment column per surface (a heading, its controls and its grid start on the same x) | `just check-literals`; a token-reference lint (lot B); `tst_pixelgrid`; captures at 1, 1.25, 2 |
+| Typography | Only the roles of section 5; Fraunces only for headings and the clock; no text under 11 px; changing numbers in tabular figures; one line or a designed wrap; every cut text ends in an ellipsis and shows its full text in a tooltip (R-8.5) | type-role lint (lot E); `ElidedText` (lot E); captures in French |
+| Colour and contrast | A2 in every state the surface shows (rest, hover, pressed, selected, inactive window, disabled), on every Mist level, both appearances; D1a for every colour; information never by colour alone (R-8.4); no information drawn as a disabled row | `just check-contrast`; `contrast-roles.json`; review |
+| Material | Every translucent surface is Highland Mist of its class (section 4.3), over a real blur, grain fixed to the screen; Opaque, Mist and Light Mist; Reduce Transparency and Increase Contrast | `tst_glassclasses`, `tst_mist`; captures per level |
+| Symbols and icons | One drawing per symbol (R-4.9.2), on the grid's weights or the chrome weight of section 10, at the optical sizes 16, 20, 24; app tiles of section 10; a Grassfield fallback tile for an app without an icon; no third-party set that imitates Apple's drawings | `tests/ci/icon_strokes.py`; a one-drawing lint (lot A); review |
+| Components | One implementation per role (button, field, search field, segmented control, toolbar group, popover, menu, sheet, alert, section header, settings row, selection ring, close glyph, focus ring), every state drawn (rest, hover, pressed, focus-visible, disabled, checked, inactive window, dark, Increase Contrast, Reduce Transparency, Reduce Motion), hit targets of at least 24 px (R-5.4.3) | unit tests per component; a reimplementation lint (lot B) |
+| Motion | Durations from the scale of section 8 (0, 100, 120, 220, 350, 650 and the gesture tokens), curves from `motion.curve*`; one owner per surface (the shell or the compositor, never both fading it); a Reduce Motion form that is a fade of at most 100 ms; nothing longer than 650 ms but the ambient class (pulses, progress, saver), which has a still form; a motion that changes target keeps its speed (ADR-0059); nothing moves under the pointer during a click | `tst_motionroles`; `reduce-motion-compositor.sh`; frame captures |
+| Interaction | Hover and press show on the control within one frame and fade out on `motion.fast`; menus open at once; every control reachable by keyboard (toolbars and the menu bar included) with the focus ring of section 11 (3 px, 2 px gap, keyboard only); destructive actions confirm or undo | `tst_*` keyboard tests; Orca pass (R-8.2) |
+| Words | The lexicon of section 13; short sentences in the brand's voice; no daemon, library or protocol name in a visible string; plurals with `%n`; shortcuts written by `keyboard.shortcutStyle` (R-7.6); French complete | `tests/ci/ui_names.py`; `just check-i18n`; review |
+| Layout | Holds at 1366 × 768 and at 2560 × 1600 at 2, at Text Size 1.3, in Compact and Dense, with French (+30 %); empty, error and offline states designed, never a developer message | captures; `tst_*` layout tests |
+| Performance | Gates P1, P2, P3 and P5; the signature gestures (sprout, fold, Overview, panels) at least 99 % of frames on time on the reference machine; every surface shows its final first frame (P-7: nothing jumps) | `just gate-*` |
+| Session | Boot, login, lock and desktop as one sequence: the same artwork, the same Mist, the same face, no flash and no jump between them | captures of the sequence |
+| Third-party apps | GTK 3 and 4, libadwaita, Qt 5 and 6, Electron and Chromium, Firefox: the theme, fonts, cursor, icons, portal dialogs and window controls follow Grassfield where the toolkit lets them; what cannot be reached is written down | third-party captures; `tests/ci/gtk_themes.py` |
+| Sound | The palette of section 9 only, optional, discreet, gestures silent | `tst_soundpalette` |
+
+### 16.2 How a surface is declared finished
+
+1. Its captures exist for the matrix: light and dark; scale 1, 1.25 and 2; English and French; Reduce Motion, Increase
+   Contrast and Reduce Transparency; 1366 × 768. The surface's motions are recorded as frames.
+2. Every criterion of 16.1 is met, or the gap is written in 16.3 with the decision that accepts it.
+3. The owner has looked at it on the reference machine, side by side with the previous version.
+4. Its captures become the visual baselines (`tests/visual/baselines`), so a regression fails `just visual`.
+
+### 16.3 Status (2026-12-09)
+
+"Gaps" points to the section of the UI audit that lists them. No surface is declared finished yet: the captures of 16.2 on a
+Hyprland session are still to be made for every one.
+
+| Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
+|---|---|---|
+| Window chrome (capsule, horizon line, plugin titlebar) | Symbols and motion fixed (2026-12-09) | Toolbar grammar (8.2); plugin titlebar unverified on Hyprland |
+| Menu bar and menus | Gaps | 5.1; menus fade in through the compositor (T5) |
+| Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
+| Desktop and widgets | Gaps | 5.3 |
+| Quick Settings | Gaps | 5.4 |
+| The Feed and banners | Gaps | 5.5; close glyphs (8.3) |
+| Overview and Plateaus | Gaps | 5.6 |
+| Search and Apps | Gaps | 5.7 |
+| Switcher, OSD, capture, What's New | Gaps | 5.8 (forms to recompose: owner decision 4) |
+| Lock and login | Gaps (R12) | 5.9 |
+| Settings | Gaps | 5.10, 8.4 |
+| Files | Gaps | 5.11, 8.2 |
+| Store | Gaps | 5.12 (owner decisions 4, 5) |
+| Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
+| Grassfield.Ui and tokens | Gaps | T3, T4, 5.14 (lot B) |
+| Icons | Gaps | 5.15 (owner decision 1) |
+| Motion, system-wide | Gaps | T5 (lot D) |
+| Third-party apps | Being audited (2026-12-09) | — |
