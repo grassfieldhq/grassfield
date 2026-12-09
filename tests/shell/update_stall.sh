@@ -26,7 +26,7 @@ fail() { echo "  FAIL $1"; fails=$((fails + 1)); }
 expect() { [[ $2 == "$3" ]] && pass "$1" || fail "$1: got '$2', want '$3'"; }
 
 echo "== 1. the helper's pacman watchdog"
-for fn in say progress pacman_line pacman_ended lock_unheld pacman_watch; do
+for fn in say progress pacman_line pacman_ended lock_unheld may_signal pacman_drain pacman_watch; do
   awk -v name="$fn" '$0 ~ "^" name "\\(\\) \\{" { on = 1 } on { print } on && /^}/ { exit }' "$helper" >>"$tmp/fn.sh"
   grep -q "^$fn() {" "$tmp/fn.sh" || { fail "$fn is missing from the helper"; echo "FAIL: update stall"; exit 1; }
 done
@@ -38,7 +38,14 @@ cat >"$tmp/bin/pacman" <<EOF
 t=$tmp
 [[ \${1-} == -Qqem ]] && exit 0
 mode=\$(cat "\$t/mode")
-trap 'echo int >>"\$t/signals"; [[ \$mode == deaf ]] || { echo interrupted; exit 1; }' INT
+# latehooks: the interruption came too late, pacman is already in its pre-transaction hooks (it goes on, or ends at once).
+trap 'echo int >>"\$t/signals"
+  case \$mode in
+    deaf) ;;
+    latehooks) echo ":: Running pre-transaction hooks..." ;;
+    latehooks-end) echo ":: Running pre-transaction hooks..."; exit 1 ;;
+    *) echo interrupted; exit 1 ;;
+  esac' INT
 trap 'echo term >>"\$t/signals"; exit 143' TERM
 nap() { sleep "\$1" & wait \$!; }
 case \$mode in
@@ -61,6 +68,20 @@ case \$mode in
   hooks)
     echo ":: Running pre-transaction hooks..."
     nap 6 ;;
+  latehooks | latehooks-end)
+    : >"\$t/db/db.lck"
+    echo "resolving dependencies..."
+    for _ in \$(seq 12); do nap 1; done ;;
+  checks)
+    echo " foo-1.0-1-x86_64 downloading..."
+    echo "checking package integrity..."
+    nap 6
+    echo "done" ;;
+  buffered)
+    # A stdio program writing through the FIFO, as pacman's printf lines are: block-buffered unless stdbuf made it
+    # line-buffered.
+    ( echo "checking package integrity..."; sleep 6; echo "done" ) | sed '' &
+    wait \$! ;;
   locked)
     echo "error: failed to init transaction (unable to lock database)"
     exit 1 ;;
@@ -106,6 +127,20 @@ expect "a quiet transaction is marked for Settings, then unmarked when pacman pr
 read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run hooks")
 expect "quiet pre-transaction hooks: never signalled" "$rc $st $hk" "0 0 1"
 [[ ! -e $tmp/signals ]] && pass "the hooks got no signal" || fail "the hooks were signalled: $(cat "$tmp/signals")"
+# R12 review of 26944e65: the watchdog ends for good at pacman's first line after its downloads, and never signals pacman
+# again once that line or its hooks came, even when its SIGINT had already gone.
+read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run checks")
+expect "a long silent integrity check after the downloads: never signalled, not stalled" "$rc $st" "0 0"
+[[ ! -e $tmp/signals ]] && pass "the check got no signal" || fail "the check was signalled: $(cat "$tmp/signals")"
+read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run buffered")
+expect "a phase line of a stdio writer arrives at once (line-buffered): never signalled" "$rc $st" "0 0"
+[[ ! -e $tmp/signals ]] && pass "the buffered writer got no signal" || fail "the buffered writer was signalled: $(cat "$tmp/signals")"
+read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run latehooks")
+expect "SIGINT came as pacman entered its hooks: no SIGTERM, no SIGKILL" "$(tr '\n' ' ' <"$tmp/signals" 2>/dev/null)" "int "
+expect "...pacman left to finish, the run not called stalled" "$rc $st $hk" "0 0 1"
+[[ -e $tmp/db/db.lck ]] && pass "...and its db.lck is left alone" || fail "the db.lck of a pacman in its hooks was removed"
+read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run latehooks-end")
+expect "SIGINT came as pacman entered its hooks and pacman ended at once: not stalled" "$st $hk" "0 1"
 read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run locked")
 expect "pacman could not take db.lck: seen" "$rc $lk" "1 1"
 read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run daemon")
