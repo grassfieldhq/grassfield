@@ -127,6 +127,29 @@ derive() {
   ' "$1"
 }
 
+# The greeter's Hyprland configuration loads on this Hyprland (R12 review, round 2). A config that fails at its top level
+# (a syntax error, an API Hyprland renamed) makes Hyprland add its emergency binds when no bind was registered
+# (Config::Lua::EMERGENCY_PCALL: SUPER+Q a terminal, SUPER+R hyprland-run), which would give a shell as the greeter user at
+# the login screen. greeter.lua binds a harmless key first, so an error after its first line keeps a bind; this catches the
+# rest: Hyprland's own --verify-config ("config ok", exit 0), run as the greeter user when started as root (setpriv, no
+# PAM), in a private runtime directory removed after. Any other answer, or no greeter user: Omarchy's login screen.
+verify_greeter() {
+  vdir=$run/verify
+  rm -rf "$vdir" 2>/dev/null
+  mkdir -m 0700 "$vdir" 2>/dev/null || return 1
+  if [ "$(id -u)" = 0 ]; then
+    getent passwd greeter >/dev/null 2>&1 && chown greeter: "$vdir" 2>/dev/null || { rm -rf "$vdir"; return 1; }
+    vout=$(timeout 30 setpriv --reuid=greeter --regid=greeter --clear-groups \
+      env -i PATH=/usr/local/bin:/usr/bin HOME=/ XDG_RUNTIME_DIR="$vdir" \
+      Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
+  else
+    vout=$(timeout 30 env -i PATH="$PATH" HOME=/ XDG_RUNTIME_DIR="$vdir" Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
+  fi
+  vrc=$?
+  rm -rf "$vdir"
+  [ "$vrc" = 0 ] && printf '%s\n' "$vout" | grep -qx 'config ok'
+}
+
 uptime_seconds() {
   up=${GRASSFIELD_GREETD_UPTIME:-}
   [ -n "$up" ] || up=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
@@ -164,6 +187,7 @@ if [ -L "$run" ] || { [ -e "$run" ] && [ ! -d "$run" ]; }; then omarchy "$run is
 mkdir -p "$run" 2>/dev/null && chmod 0755 "$run" 2>/dev/null || omarchy "$run cannot be made"
 [ -O "$run" ] || omarchy "$run is not root's"
 [ -e "$run/fallback" ] && omarchy "the Grassfield login screen did not come up earlier in this boot"
+verify_greeter || omarchy "$share/greeter.lua does not load on this Hyprland (--verify-config)"
 
 src=$(source_config)
 cfg=$(derive "$src" 2>"$run/derive.err")

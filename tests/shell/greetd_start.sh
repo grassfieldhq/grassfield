@@ -76,6 +76,7 @@ check refused "$(mk nocmd "$base"'\n[initial_session]\nuser = "alice"\n')"
 # ---- start: a fixture root, stub binaries, the dry run prints the greetd command ------------------------------------
 fx=$tmp/root
 bin=$tmp/bin
+real_hypr=$(command -v Hyprland || echo /nonexistent/Hyprland)
 # A greetd that only says it ran (for the runs where the dry-run hook must be ignored).
 mkdir -p "$tmp/stubgreetd"; printf '#!/bin/sh\necho "stub greetd $*"\n' >"$tmp/stubgreetd/greetd"; chmod +x "$tmp/stubgreetd/greetd"
 setup() {
@@ -86,7 +87,10 @@ setup() {
   cp "$root/packaging/bin/grassfield-login" "$fx/usr/lib/grassfield/"
   cp "$pk/greeter.lua" "$fx/usr/share/grassfield/greeter/"
   : >"$fx/usr/share/grassfield/greeter/ui/shell.qml"
-  for c in Hyprland quickshell greetd; do printf '#!/bin/sh\nexit 0\n' >"$bin/$c"; chmod +x "$bin/$c"; done
+  for c in quickshell greetd; do printf '#!/bin/sh\nexit 0\n' >"$bin/$c"; chmod +x "$bin/$c"; done
+  # Hyprland: its --verify-config is the real one when Hyprland is installed (the greeter config check), else "config ok".
+  printf '#!/bin/sh\nif [ "$1" = --verify-config ] && [ -x %s ]; then exec %s "$@"; fi\necho "config ok"\n' "$real_hypr" "$real_hypr" >"$bin/Hyprland"
+  chmod +x "$bin/Hyprland"
 }
 run_start() { GRASSFIELD_GREETD_ROOT=$fx GRASSFIELD_GREETD_DRY_RUN=1 GRASSFIELD_GREETD_UPTIME=${up:-100} PATH="$bin:$PATH" sh "$start" 2>"$tmp/err"; }
 up=100
@@ -129,6 +133,24 @@ check omarchy_start "cannot be taken over"
 setup; ln -s "$tmp/elsewhere" "$fx/run/grassfield-greetd"
 desc="fail safe: the run directory is a link: Omarchy's, nothing written through it"
 check bash -c 'o=$(GRASSFIELD_GREETD_ROOT=$1 GRASSFIELD_GREETD_DRY_RUN=1 PATH="$2:$PATH" sh "$3" 2>/dev/null); [[ $o == "greetd " ]] && [[ ! -e $4/elsewhere ]]' _ "$fx" "$bin" "$start" "$tmp"
+
+# ---- a greeter config that fails at its top level is never started (R12 review, round 2: Hyprland's emergency binds) ----
+if [[ -x $real_hypr ]]; then
+  for f in "$fxd"/broken-greeter-*.lua; do
+    setup; cp "$f" "$fx/usr/share/grassfield/greeter/greeter.lua"
+    desc="emergency config: ${f##*/} fails --verify-config: Omarchy's login screen, and the journal says why"
+    check omarchy_start "greeter.lua does not load on this Hyprland"
+  done
+  setup
+  desc="emergency config: the shipped greeter.lua passes --verify-config: Grassfield's login screen"
+  check bash -c '[[ $(GRASSFIELD_GREETD_ROOT=$1 GRASSFIELD_GREETD_DRY_RUN=1 GRASSFIELD_GREETD_UPTIME=7000 PATH="$2:$PATH" sh "$3" 2>/dev/null) == "greetd --config "* ]]' _ "$fx" "$bin" "$start"
+  desc="emergency config: the check leaves no runtime directory behind"
+  check test ! -e "$fx/run/grassfield-greetd/verify"
+else
+  echo "SKIP: Hyprland is not installed (the greeter config check is not exercised)"
+fi
+desc="emergency config: greeter.lua's first statement is a bind (an error further down keeps a bind registered)"
+check bash -c '[[ $(grep -v "^ *--" "$1" | grep -v "^ *$" | head -n 1) == "hl.bind(\"SUPER + CTRL + ALT + SHIFT + F24\", hl.dsp.exec_cmd(\"true\"))" ]]' _ "$pk/greeter.lua"
 
 # ---- the test hooks never act outside a development process -------------------------------------------------------------
 desc="hooks: without GRASSFIELD_DEV=1 the root prefix and the dry run are ignored (greetd starts as on the machine: Omarchy's)"

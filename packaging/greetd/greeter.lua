@@ -3,6 +3,12 @@
 -- greetd starts the session, or ends and is started again (grassfield-greetd-start then decides which login screen).
 -- Nothing here reads a user's files: the greeter user has no home.
 
+-- A bind first (R12 review, round 2): Hyprland adds its emergency binds (a terminal on SUPER+Q, hyprland-run on SUPER+R)
+-- when a config error left no bind registered; with this one registered, an error further down cannot give a shell at the
+-- login screen. The key is one no keyboard sends in practice and runs only `true`. A file that fails before this line (a
+-- syntax error, a renamed hl.bind) is refused before Hyprland starts: grassfield-greetd-start runs --verify-config first.
+hl.bind("SUPER + CTRL + ALT + SHIFT + F24", hl.dsp.exec_cmd("true"))
+
 -- The greeter first, before any setting: whatever a setting below does on this Hyprland, the login screen still starts.
 hl.on("hyprland.start", function()
   hl.exec_cmd("quickshell --path /usr/share/grassfield/greeter/ui/shell.qml; hyprctl dispatch 'hl.dsp.exit()'")
