@@ -1,17 +1,19 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Grassfield.Ui
 import "General.js" as General
 
-// About This Computer (ADR-0040 ID-19): a small window of fixed size that `grassfield-settings --about` opens (the shell's
-// Grassfield menu starts it; one Settings per user, src/settingsinstance.h, so one About window and one Settings window,
-// in the same process). Computer first, as macOS 27's About This Mac:
-// Grassfield's drawing of the computer (DevicePicture, by hostname1's chassis) and its model name; processor, memory and
-// graphics (AboutFacts, the lines of Settings > General > About); the product line with the Grassfield mark in the brand
-// green (the default accent's green, whatever accent is chosen; IQ-B1 B); More Info…, which brings the one Settings window
-// to General > About; "Built for Omarchy · based on Arch Linux" (master-prompt §14). Nothing waits on the GUI
-// thread (hostname1 and lspci answer asynchronously); the window maps once both have answered, at the latest after
-// settings.aboutWindowRevealTimeout with what it has, a late line then filling in (P-2, P-6), and says so once in the log (P-8).
+// About Grassfield (cahier des charges § 4.8 lexicon and R-5.3.2; ADR-0040 ID-19 as amended by the UI audit of 2026-12-09): a
+// small window of fixed size that `grassfield-settings --about` opens (the shell's Grassfield menu starts it; one Settings per
+// user, src/settingsinstance.h, so one About window and one Settings window, in the same process). Grassfield first: a band of
+// the Grassfield artwork in the appearance's light (the brand's picture), the mark in the brand green (the default accent's
+// green, whatever accent is chosen; IQ-B1 B) beside "Grassfield" in Fraunces (the large heading role) and the version under
+// them; then the computer's facts in two columns (Computer: hostname1's model name; processor, memory and graphics:
+// AboutFacts, the lines of Settings > General > About); More Info…, which brings the one Settings window to General > About;
+// "Built for Omarchy · based on Arch Linux" (master-prompt §14). Nothing waits on the GUI thread (hostname1 and lspci answer
+// asynchronously); the window maps once both have answered, at the latest after settings.aboutWindowRevealTimeout with what
+// it has, a late line then filling in (P-2, P-6), and says so once in the log (P-8).
 Window {
     id: root
 
@@ -93,16 +95,15 @@ Window {
         onActivated: root.close()
     }
 
-    // A label and its value, the label right-aligned in the left column (About This Mac's two columns); `mark` puts the
-    // Grassfield mark before the value. With `full` (the processor, its name alone, shortened: integrator nested pass of
-    // 85c2c10, its name and thread count wrapped to three lines in French) the value stays on one line, cut in the middle,
-    // and `full` shows in a tooltip (factTip) while the pointer rests on it, when the value was shortened (`shortened`) or cut.
+    // A label and its value, the label right-aligned in the left column. With `full` (the processor, its name alone,
+    // shortened: integrator nested pass of 85c2c10, its name and thread count wrapped to three lines in French) the value stays
+    // on one line, cut in the middle, and `full` shows in a tooltip (factTip) while the pointer rests on it, when the value was
+    // shortened (`shortened`) or cut.
     component FactRow: Item {
         id: fact
 
         property string label: ""
         property string value: ""
-        property bool mark: false
         property string full: ""
         property bool shortened: false
         readonly property bool tip: fact.full !== "" && valueHover.hovered && (fact.shortened || valueText.truncated)
@@ -127,19 +128,9 @@ Window {
             Accessible.ignored: true
         }
 
-        Icon {
-            id: markIcon
-            visible: fact.mark
-            x: labelText.width + Tokens.spacingSm
-            y: Math.round((labelText.implicitHeight - height) / 2)
-            name: "grassfield-logo"
-            size: Tokens.settingsAboutWindowMarkSize
-            color: root.brandGreen
-        }
-
         Text {
             id: valueText
-            x: labelText.width + Tokens.spacingSm + (fact.mark ? markIcon.width + Tokens.spacingXs : 0)
+            x: labelText.width + Tokens.spacingSm
             width: fact.width - x
             wrapMode: fact.full !== "" ? Text.NoWrap : Text.Wrap
             elide: fact.full !== "" ? Text.ElideMiddle : Text.ElideNone
@@ -157,7 +148,7 @@ Window {
         }
     }
 
-    // No title on the bar (About This Mac shows none); a window of fixed size: no zoom, no minimize, a double-click does
+    // No title on the bar: the window's heading says it; a window of fixed size: no zoom, no minimize, a double-click does
     // nothing.
     UnifiedToolbar {
         id: toolbar
@@ -185,31 +176,33 @@ Window {
         topPadding: Tokens.settingsAboutWindowPictureTop
         spacing: Tokens.spacingXs
 
-        DevicePicture {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Tokens.settingsAboutWindowPictureWidth
-            height: Tokens.settingsAboutWindowPictureHeight
-            kind: General.deviceKind(root.host ? root.host.chassis : "")
-        }
-
+        // The brand's picture: the Grassfield artwork in the appearance's light, a band across the window with the artwork's
+        // corners.
         Item {
-            width: Tokens.appsBorderWidth
-            height: Tokens.spacingSm
+            id: artBand
+            objectName: "aboutArtwork"
+            width: parent.width
+            height: Tokens.settingsAboutWindowArtHeight
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: artMask
+            }
+            Accessible.ignored: true
+
+            GrassfieldArtwork {
+                anchors.fill: parent
+                variant: WallpaperConfig.artworkVariantFor("grassfield", "automatic", Appearance.dark, "")
+            }
         }
 
-        Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            textFormat: Text.PlainText
-            text: General.modelName(root.host) || qsTr("Computer")
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamilyFor(Tokens.settingsAboutWindowNameSize)
-            font.pixelSize: Tokens.settingsAboutWindowNameSize
-            font.weight: Tokens.typographyMenuBoldWeight
-            font.letterSpacing: Appearance.trackingFor(Tokens.settingsAboutWindowNameSize)
-            Accessible.role: Accessible.Heading
-            Accessible.name: text
+        Rectangle {
+            id: artMask
+            visible: false
+            layer.enabled: true
+            width: artBand.width
+            height: artBand.height
+            radius: Tokens.radiusArtwork
         }
 
         Item {
@@ -217,6 +210,50 @@ Window {
             height: Tokens.spacingMd
         }
 
+        // The mark and the name: Grassfield's lockup, the name in Fraunces (R-5.3.2, the brand), centred.
+        Row {
+            id: lockup
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Tokens.spacingSm
+
+            Icon {
+                id: mark
+                anchors.verticalCenter: parent.verticalCenter
+                name: "grassfield-logo"
+                size: Tokens.settingsAboutWindowMarkSize
+                color: root.brandGreen
+            }
+
+            Heading {
+                id: brandName
+                objectName: "aboutHeading"
+                role: "large"
+                width: Math.min(implicitWidth, content.width - mark.width - lockup.spacing)
+                text: qsTr("Grassfield")
+            }
+        }
+
+        Text {
+            objectName: "aboutVersion"
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            text: qsTr("Version %1").arg(root.backend.appVersion)
+            color: Appearance.colors.textSecondary
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCalloutSize
+        }
+
+        Item {
+            width: Tokens.appsBorderWidth
+            height: Tokens.spacingLg
+        }
+
+        FactRow {
+            label: qsTr("Computer")
+            value: General.modelName(root.host)
+        }
         FactRow {
             id: processorRow
             label: qsTr("Processor")
@@ -231,11 +268,6 @@ Window {
         FactRow {
             label: qsTr("Graphics")
             value: root.facts.graphics
-        }
-        FactRow {
-            label: qsTr("Software")
-            value: qsTr("Grassfield Desktop %1").arg(root.backend.appVersion)
-            mark: true
         }
 
         Item {

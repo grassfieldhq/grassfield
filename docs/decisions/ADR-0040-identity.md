@@ -1174,3 +1174,13 @@ legibility-adjusted accent. App-window text keeps `colors.accentInk`.
   app-window text reads `accentGlass`. The 18 colours are pinned in `tst_accent.qml` and in the A2 test.
 - In the dark appearance the variant is a pale shade (OKLCH hue within 12 degrees of the accent's, chroma 0.03 to 0.05);
   a more saturated variant would need a gamut-mapped OKLCH mix and is not done.
+
+## Amendment 2026-12-09 About Grassfield, Grassfield first
+ID-19, reopened by ADR-0068, is settled (UI audit of 2026-12-09, `docs/testing/ui-audit-2026-12-09.md`; cahier des charges
+R-0.4, R-4.8.5, R-5.3.2). The habit stays: one small window from the system menu that names the computer, its hardware and
+the system's version, with More Info… to Settings › General › About. The form is Grassfield's: a band of the Grassfield
+artwork, the mark beside "Grassfield" in Fraunces (large heading role), the version, then Computer, Processor, Memory and
+Graphics in two columns. The drawing of a computer and its model name as the title (the "computer first" of the first
+decision) are gone; the model name is the Computer line. The window keeps the opaque window background of Settings (spec S10):
+the Mist panel class named by the reopening is not applied to an app window, and `docs/design-system.md` section 16.3 records
+it. Spec: `docs/specs/settings.md` (`--about`).

@@ -1298,8 +1298,6 @@ QtObject {
     readonly property int saverFadeIn: 1000
     // ADR-0032: the screen saver's clock, the lock screen's size (lock.clockSize)
     readonly property int saverClockSize: 104
-    // ADR-0032: the screen saver's clock weight, the lock screen's (lock.clockWeight)
-    readonly property int saverClockWeight: 600
     // ADR-0032: the screen saver's date, the lock screen's size (lock.dateSize)
     readonly property int saverDateSize: 22
     // ADR-0032: the screen saver's date weight, the lock screen's (lock.dateWeight)
@@ -1716,18 +1714,14 @@ QtObject {
     readonly property real settingsAboutNameBaseline: 153.5
     // estimate: About This Computer, a window of fixed size (ADR-0040 ID-19): macOS 26's About This Mac is about 280 wide (from memory, no capture); processor and graphics names on Linux run longer, so the width of the shell's former About sheet (panel.aboutWidth) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property int settingsAboutWindowWidth: 340
-    // estimate: the device picture below the title bar [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
+    // About Grassfield: the artwork band spacing.md under the title bar, as the content of a fixed window starts (R-5.3.2; the window's composition in the UI audit of 2026-12-09) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAboutWindowPictureTop: 12
-    // estimate: the device picture at the mockup's share of the window (150 of 380), in the 101 x 61.5 proportion of settings.aboutPictureWidth [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
-    readonly property int settingsAboutWindowPictureWidth: 136
-    // estimate: 136 x 61.5 / 101 [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
-    readonly property int settingsAboutWindowPictureHeight: 83
-    // estimate: the model name below the picture, bold (the mockup: 20 in a 380 window) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
-    readonly property int settingsAboutWindowNameSize: Math.round(22 * Appearance.textScale)
+    // About Grassfield: the band of the Grassfield artwork across the window's content (308 wide), at about the artwork's 16:6 crop of sky, sun and hills so the horizon shows (R-0.4: the brand's picture in place of a picture of the computer; R-5.3.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsAboutWindowArtHeight: 112
     // the labels end at this share of the width, right-aligned, and the values start a spacing.sm after it (the mockup; About This Mac's two columns) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property real settingsAboutWindowLabelColumn: 0.42
-    // estimate: the Grassfield mark before the product line, beside 11-pt text (the mockup: 14 beside 12) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
-    readonly property int settingsAboutWindowMarkSize: Math.round(14 * Appearance.textScale)
+    // About Grassfield: the mark beside the name in Fraunces at the large heading role (typography.headingLarge, 44): its cap height and a little more, so that mark and name read as one lockup (R-5.3.2, the brand) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsAboutWindowMarkSize: Math.round(30 * Appearance.textScale)
     // estimate: About This Computer maps once hostname1 has named the computer and its chassis (ADR-0040 P-2), at the latest after this long with what it has (P-6), ms; hostnamed starts on demand, a few hundred ms when cold [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property int settingsAboutWindowRevealTimeout: 800
     // lspci and pacman -Q for About This Computer and General > About, run as queries off the GUI thread (review of ce69dc6): the Backend's default query bound, ms (Backend::run, which they used, waited 3 s on the GUI thread) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/specs/settings.md]
@@ -3796,12 +3790,8 @@ QtObject {
     readonly property int storeContentMargin: 40
     // the content's width at the reference window: two cards per row from there (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeContentReferenceWidth: 880
-    // Discover's cap height 25.5 (SF 0.705; Inter's 0.727 gives 35) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storePageTitleSize: Math.round(35 * Appearance.textScale)
-    // the title's cap top at 67, its baseline at 92.5 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property real storePageTitleBaseline: 92.5
-    // the title's ink 44 pt from the sidebar edge, 4 pt inside the content: Inter's D sits 2 pt closer to its origin than the reference face (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storePageTitleInset: 2
+    // the page heading's top: under the toolbar band (window.unifiedHeight, 52) by Settings' content top (settings.contentTop, 12), so the Store and Settings put their page headings at one height (R-5.3.2; Heading, page role) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int storePageHeadingTop: 64
     // the hero's top: the first block under a page's title (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeHeroTop: 108
     // the hero card 340 pt tall (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
@@ -3818,14 +3808,10 @@ QtObject {
     readonly property int storeHeroEyebrowSize: Math.round(13 * Appearance.textScale)
     // the eyebrow's cap top 50 pt under the hero's top (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property real storeHeroEyebrowBaseline: 59.5
-    // the title's cap height 18 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
-    readonly property int storeHeroTitleSize: Math.round(25 * Appearance.textScale)
     // the title's first cap top 80 pt under the hero's top (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeHeroTitleBaseline: 98
     // the title's lines 30 pt apart (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeHeroTitleLineHeight: Math.round(30 * Appearance.textScale)
-    // estimate: the hero title's medium weight [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeHeroTitleWeight: 500
     // the text's baseline 35 pt under the title's last (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
     readonly property int storeHeroTextGap: Math.round(35 * Appearance.textScale)
     // the text's cap height 10 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
@@ -3914,8 +3900,6 @@ QtObject {
     readonly property int storeLockupHoverRadius: 10
     // estimate: between columns of row items [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeGridColumnGap: 24
-    // estimate: a row block's title and a page's headings [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeShelfTitleSize: Math.round(22 * Appearance.textScale)
     // estimate: under a row block's title [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeShelfTitleGap: 12
     // estimate: the source, a licence, small notes [ref: docs/audits/store-2026-10-27/parity.md]

@@ -63,24 +63,20 @@ FocusScope {
         font.letterSpacing: Appearance.tracking(Tokens.storeHeroEyebrowSize)
     }
 
-    Text {
+    // The hero's title in Fraunces (R-5.3.2, the Store's heading face), the small role so that two lines stay in the card.
+    Heading {
         id: title
+        role: "small"
         x: Tokens.storeHeroTextInset
         // Under the eyebrow; with a larger text size (Appearance.textScale) the gap grows with the fonts.
         y: Tokens.storeHeroEyebrowBaseline + (Tokens.storeHeroTitleBaseline - Tokens.storeHeroEyebrowBaseline) * Appearance.textScale - baselineOffset
         width: Tokens.storeHeroTextWidth
-        textFormat: Text.PlainText
         text: root.item.title
         wrapMode: Text.Wrap
         maximumLineCount: 2
-        elide: Text.ElideRight
         lineHeightMode: Text.FixedHeight
         lineHeight: Tokens.storeHeroTitleLineHeight
         color: Tokens.storeHeroText
-        font.family: Appearance.fontFamilyFor(Tokens.storeHeroTitleSize)
-        font.pixelSize: Tokens.storeHeroTitleSize
-        font.weight: Tokens.storeHeroTitleWeight
-        font.letterSpacing: Appearance.trackingFor(Tokens.storeHeroTitleSize)
     }
 
     Text {

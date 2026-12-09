@@ -25,7 +25,7 @@ sidebar's structure need legal review (ADR-0037 e.10).
 ## macOS reference behavior (described in words; no Apple image committed)
 - One window with the macOS 27 unified sidebar: the search field at the top of the sidebar, then Discover, Arcade, Create,
   Work, Play, Develop, Categories, Updates; the account (initials circle, name, a red count badge) at the bottom.
-- Discover: a large bold title, a carousel of large artwork cards (eyebrow in capitals, title, one line), then rows of
+- Discover: a large title, a carousel of large artwork cards (eyebrow in capitals, title, one line), then rows of
   smaller cards two by two with an eyebrow, a title, a grey subtitle and a round artwork (measures in the parity matrix).
 - Search: words in the sidebar field and Return; results with their buttons.
 - An app's page: screenshots, ratings and reviews, events, developer, size, compatibility, languages, age rating,
@@ -63,6 +63,13 @@ Window and navigation (step 2)
   and Installed are shown.
 - SR3. Back and forward in the toolbar capsule (as Settings): a product page or a category list pushes; Back returns with the
   scroll position kept.
+- SR3a. Headings (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; UI audit 2026-12-09): a page's
+  title is a `Heading` in Fraunces, the page role (`PageTitle.qml`), its top at `store.pageHeadingTop` (64: the toolbar band
+  and Settings' content top, so the Store and Settings put their page headings at one height), the content `spacing.xl`
+  under it (`ScrollPage.headerHeight`: a section title follows, one step further than Settings' groups); a page without a title starts at `store.heroTop`. A section's title inside a page
+  (a shelf's title, What's New, Information, Permissions, an Installed group, System and Flatpak in Updates) is the small heading role
+  (`SectionHeading.qml`), and so is the hero card's title (two lines at most). Running text, buttons, rows and the sidebar
+  stay in Inter.
 
 Discover and sections (step 2)
 - SR4. Blocks: `hero` (the carousel: 880 x 340 at the reference width, radius 12, the next card peeking 20; arrows on hover;

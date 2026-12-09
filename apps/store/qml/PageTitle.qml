@@ -1,15 +1,8 @@
 import QtQuick
 import Grassfield.Ui
 
-// A page's large title (macOS 27 Discover: bold, its cap top 67 pt from the window's top, 40 pt in from the sidebar).
-Text {
-    textFormat: Text.PlainText
-    elide: Text.ElideRight
-    color: Appearance.colors.text
-    font.family: Appearance.fontFamilyFor(Tokens.storePageTitleSize)
-    font.pixelSize: Tokens.storePageTitleSize
-    font.weight: Tokens.typographyMenuBoldWeight
-    font.letterSpacing: Appearance.trackingFor(Tokens.storePageTitleSize)
-    Accessible.role: Accessible.Heading
-    Accessible.name: text
+// A page's title (cahier des charges R-5.3.2; docs/design-system.md section 5; ADR-0069): the Store's pages say their name in
+// Fraunces, the page role, as Settings' panes do.
+Heading {
+    role: "page"
 }

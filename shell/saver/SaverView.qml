@@ -63,11 +63,10 @@ Rectangle {
         }
     }
 
-    // The date over the time, white, as the lock screen writes them (the saver has no account and no field). The family and
-    // tracking follow the size as the clock widget's (Inter Display above typography.displayFrom: the 104-px digits set
-    // tight, UI audit 2026-11-05 U24); the date in the region's order as the menu bar clock's (macOS: "Wednesday, November 5"
-    // in the US, "Wednesday 5 November" in the UK).
-    component ClockText: Column {
+    // The date over the time, white, as the lock screen writes them (the saver has no account and no field): the date in Inter
+    // in the region's order as the menu bar clock's, the time in the heading face's clock role at the saver's size (cahier des
+    // charges R-5.3.2: Fraunces for the clock; Grassfield.Ui's ClockText, its digits in cells of one width, R-5.3.4).
+    component SaverClock: Column {
         property date date: new Date()
         property real textOpacity: 1
 
@@ -86,15 +85,12 @@ Rectangle {
             font.letterSpacing: Appearance.trackingFor(Tokens.saverDateSize)
         }
 
-        Text {
-            textFormat: Text.PlainText
+        ClockText {
+            objectName: "saverTime"
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatTime(FixedTime.date(parent.date), SaverModel.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat)))
             color: Appearance.darkColors.text
-            font.family: Appearance.fontFamilyFor(Tokens.saverClockSize)
-            font.pixelSize: Tokens.saverClockSize
-            font.weight: Tokens.saverClockWeight
-            font.letterSpacing: Appearance.trackingFor(Tokens.saverClockSize)
+            pixelSize: Tokens.saverClockSize
         }
     }
 
@@ -182,7 +178,7 @@ Rectangle {
             opacity: Tokens.saverWallpaperDimOpacity
         }
 
-        ClockText {
+        SaverClock {
             anchors.centerIn: parent
             date: clock.date
         }
@@ -263,7 +259,7 @@ Rectangle {
         anchors.fill: parent
         visible: root.effectiveKind === "clock"
 
-        ClockText {
+        SaverClock {
             id: lone
 
             readonly property var place: SaverModel.clockPlace(Math.floor(clock.date.getTime() / Tokens.saverClockMoveMs), root.width, root.height, width, height, Tokens.saverClockMargin)

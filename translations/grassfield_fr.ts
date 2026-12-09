@@ -146,6 +146,14 @@
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
         <source>Computer</source>
         <translation>Ordinateur</translation>
     </message>
@@ -160,14 +168,6 @@
     <message>
         <source>Graphics</source>
         <translation>Graphismes</translation>
-    </message>
-    <message>
-        <source>Software</source>
-        <translation>Logiciel</translation>
-    </message>
-    <message>
-        <source>Grassfield Desktop %1</source>
-        <translation>Grassfield Desktop %1</translation>
     </message>
     <message>
         <source>More Info…</source>

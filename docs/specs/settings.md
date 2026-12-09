@@ -316,17 +316,21 @@ user accounts, editing shortcuts. Wallpaper is a v1 section since ADR-0016 (loca
      (the name, the cleaning, the hand-over on a private dbus-daemon). Both windows live in that one process, each made
      when first asked for and kept (closing hides it; the app quits when the last shown one closes); a window asked for again
      comes forward (Qt's activation with the token; the Dock's `reopen` when it is off screen).
-   - `--about` opens About This Computer (ADR-0040 ID-19, step 1b; the shell's Grassfield menu starts it, or brings an open
-     one forward itself): `AboutWindow.qml`, a window of fixed size (`settings.aboutWindowWidth`, its height from the content)
-     in the titlebar-only style (role "info", close light only). Computer first: `DevicePicture` by hostname1's chassis and
-     the model name (as General > About), Processor, Memory and Graphics (`AboutFacts.qml`, shared with General > About; the
-     processor's short name alone, on one line cut in the middle, its full model name in a tooltip when shortened or cut),
-     Software "Grassfield Desktop <version>" (the compile-time VERSION) after the Grassfield mark in the brand green (the
-     default accent's green, `color.light.accent` / `color.dark.accent`, whatever accent is chosen), More Info… (asks the
-     running Settings for its window at General > About) and "Built for Omarchy · based on Arch Linux". Nothing waits on the
+   - `--about` opens About Grassfield (ADR-0040 ID-19, step 1b, reopened by ADR-0068 and recomposed by the UI audit of
+     2026-12-09; the shell's Grassfield menu starts it, or brings an open one forward itself): `AboutWindow.qml`, a window of
+     fixed size (`settings.aboutWindowWidth`, its height from the content) in the titlebar-only style (role "info", the
+     capsule without zoom or minimize). Grassfield first (cahier des charges R-5.3.2, R-0.4): a band of the Grassfield artwork
+     in the appearance's light (`settings.aboutWindowArtHeight`, the artwork's radius), the Grassfield mark in the brand green
+     (the default accent's green, `color.light.accent` / `color.dark.accent`, whatever accent is chosen;
+     `settings.aboutWindowMarkSize`) beside "Grassfield" in Fraunces at the large heading role, centred, and "Version
+     <version>" (the compile-time VERSION) under them; then the facts in two columns: Computer (hostname1's model name, as
+     General > About), Processor, Memory and Graphics (`AboutFacts.qml`, shared with General > About; the processor's short
+     name alone, on one line cut in the middle, its full model name in a tooltip when shortened or cut); More Info… (asks the
+     running Settings for its window at General > About) and "Built for Omarchy · based on Arch Linux". No picture of a
+     computer (the former `DevicePicture`, the form of another system's About window). Nothing waits on the
      GUI thread: hostname1 and lspci answer asynchronously (lspci and General > About's `pacman -Q` are shared read-only queries,
      `settings.aboutQueryTimeout`); the window maps once both have answered, at the latest after
-     `settings.aboutWindowRevealTimeout` ms with what it has ("Computer", the desktop drawing), a late line then filling in,
+     `settings.aboutWindowRevealTimeout` ms with what it has (no Computer line yet), a late line then filling in,
      and logs one line when shown. A line with nothing to say is not shown. Esc and Ctrl+W close it. The appearance
      bindings are `SettingsAppearance.qml`, shared with the Settings window. Tests: `tests/unit/tst_settingsabout.qml`.
    - General's system services (PR #6, ADR-0030; `systembus.cpp`): `host.state` (hostname1), `time.state` (timedate1 + timesync1),

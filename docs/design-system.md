@@ -722,6 +722,17 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   off: each surface runs its own entrance, and the menus faded in while panels had two entrances) and fades them out in
   `motion.fast` on the exit curve, at most `reducedMax` under Reduce Motion (`Minimized.js` motionLeaves, `tst_minimized`).
   Not verified on a Hyprland session.
+- Headings in Fraunces where R-5.3.2 puts them (section 5). Settings' panes show their title as a `Heading` (page role) and the
+  toolbar shows it only once the heading has scrolled away; the header cards no longer repeat it (`SettingsPage.groupsTop`;
+  `tst_settingsmain`, `tst_settingsnotifications`, `tst_settingswallpaper`, `tst_settingssystem` updated). The Store's page
+  titles take the page role at `store.pageHeadingTop` (the height of Settings' headings), its section titles and hero titles
+  the small role; retired: `store.pageTitleSize`, `store.pageTitleInset`, `store.pageTitleBaseline` (Inter 35/700 measured on
+  another store), `store.heroTitleSize`, `store.heroTitleWeight`, `store.shelfTitleSize` (the shelves' titles take the small role too). About Grassfield is Grassfield first (ADR-0040 amendment
+  2026-12-09): the artwork band, the mark and "Grassfield" at the large role, the version, then the facts; retired:
+  `settings.aboutWindowPictureWidth`, `settings.aboutWindowPictureHeight`, `settings.aboutWindowNameSize`; new
+  `settings.aboutWindowArtHeight`, `settings.aboutWindowMarkSize` 14 → 30 (`tst_settingsabout` updated: no Software line, the
+  Computer line, `test_grassfieldFirst`). The clock widget and the screen saver draw their time with `ClockText` (Fraunces,
+  digits in cells of one width), which gains `pixelSize` and `fitWidth`; retired: `saver.clockWeight`.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -789,20 +800,20 @@ Hyprland session are still to be made for every one.
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols and motion fixed (2026-12-09) | Toolbar grammar (8.2); plugin titlebar unverified on Hyprland |
-| Menu bar and menus | Gaps | 5.1; menus fade in through the compositor (T5) |
+| Menu bar and menus | Menu motion fixed (2026-12-09) | 5.1 |
 | Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
-| Desktop and widgets | Gaps | 5.3 |
+| Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
 | Quick Settings | Gaps | 5.4 |
 | The Feed and banners | Gaps | 5.5; close glyphs (8.3) |
 | Overview and Plateaus | Gaps | 5.6 |
 | Search and Apps | Gaps | 5.7 |
 | Switcher, OSD, capture, What's New | Gaps | 5.8 (forms to recompose: owner decision 4) |
 | Lock and login | Gaps (R12) | 5.9 |
-| Settings | Gaps | 5.10, 8.4 |
+| Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | Gaps | 5.11, 8.2 |
-| Store | Gaps | 5.12 (owner decisions 4, 5) |
+| Store | Headings in Fraunces (2026-12-09) | 5.12 (owner decisions 4, 5) |
 | Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
 | Grassfield.Ui and tokens | Gaps | T3, T4, 5.14 (lot B) |
 | Icons | Gaps | 5.15 (owner decision 1) |
 | Motion, system-wide | Gaps | T5 (lot D) |
-| Third-party apps | Being audited (2026-12-09) | — |
+| Third-party apps | Gaps (audited 2026-12-09) | 9 (lot G; owner decision 7) |

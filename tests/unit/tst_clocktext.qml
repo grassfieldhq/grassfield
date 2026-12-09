@@ -109,6 +109,27 @@ TestCase {
         compare(glyphs(c)[0].font.variableAxes["opsz"], Math.round(96 * 1.3));
     }
 
+    // The clock widget of the Feed (R-5.3.2): a smaller size, shrunk to a width when the time does not fit, never under the body
+    // size; the cells follow the drawn size.
+    function test_aSmallerSizeFitsAWidth() {
+        tryCompare(HeadingFont, "ready", true, 5000);
+        const c = createTemporaryObject(clockComponent, testCase, {text: "12:45", pixelSize: Tokens.widgetBigSize});
+        verify(c !== null);
+        compare(c.drawnSize, Tokens.widgetBigSize, "no width asked: the size asked");
+        const natural = c.implicitWidth;
+        c.fitWidth = Math.round(natural * 0.6);
+        verify(c.drawnSize < Tokens.widgetBigSize, "shrunk: " + c.drawnSize);
+        tryVerify(() => c.implicitWidth <= c.fitWidth + 1, 1000, c.implicitWidth + " in " + c.fitWidth);
+        const g = glyphs(c);
+        compare(g[0].font.pixelSize, c.drawnSize);
+        compare(g[0].font.variableAxes["opsz"], c.drawnSize, "the optical size follows the drawn size");
+        compare(g[0].width, c.cell);
+        c.fitWidth = 1;
+        compare(c.drawnSize, Tokens.typographyBodySize, "never under the body size");
+        c.fitWidth = natural * 2;
+        compare(c.drawnSize, Tokens.widgetBigSize, "room enough: the size asked");
+    }
+
     // Palette-free: the host's colour on every glyph, whatever the appearance.
     function test_theHostsColourWhateverTheAppearance() {
         const c = make("12:05");
