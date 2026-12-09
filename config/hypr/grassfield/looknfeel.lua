@@ -213,8 +213,15 @@ hl.animation({ leaf = "windowsMove", enabled = true, speed = 3, bezier = "gfDece
 hl.animation({ leaf = "zoomFactor", enabled = true, speed = 3, bezier = "gfDecelerate" })
 hl.animation({ leaf = "fadeIn", enabled = true, speed = 2, bezier = "gfDecelerate" })
 hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.2, bezier = "gfAccelerate" })
-hl.animation({ leaf = "layersIn", enabled = true, speed = 2, bezier = "gfDecelerate", style = "fade" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 1.6, bezier = "gfAccelerate", style = "fade" })
+-- The shell's layers (cahier des charges R-7.7, docs/design-system.md section 8; the UI audit of 2026-12-09, T5): they appear at
+-- once, since each surface runs its own entrance (menus are instant, panels come in from their edge, the alerts and banners
+-- move by themselves), and the compositor's fade-in made menus fade and doubled every panel's entrance. They leave by a fade
+-- of motion.fast (120 ms) on the exit curve, the menus' fade-out of section 8. The fade's alpha is the fadeLayers leaves,
+-- which otherwise follow "global" (300 ms). Reduce Motion: the same, the fade-out at most motion.reducedMax (Minimized.js).
+hl.animation({ leaf = "layersIn", enabled = false, speed = 1, bezier = "gfStandard", style = "fade" })
+hl.animation({ leaf = "fadeLayersIn", enabled = false, speed = 1, bezier = "gfStandard" })
+hl.animation({ leaf = "layersOut", enabled = true, speed = 1.2, bezier = "gfAccelerate", style = "fade" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.2, bezier = "gfAccelerate" })
 -- Spaces slide horizontally, like swiping between desktops.
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "gfDecelerate", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3, bezier = "gfDecelerate", style = "fade" })

@@ -718,6 +718,10 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   fade, the press, the symbols on the device grid), `compositor/tests/TitlebarLayoutTest.cpp` (`GlyphSize`, `GlyphMask` with the
   crisp bar at scale 1, `CapsuleLook.APressShowsOnTheButton`). Not verified on a Hyprland session: the plugin's titlebar on a
   real window at 1.25 (rendered from `core/TitlebarLayout` only).
+- Menus are instant and leave in 120 ms (section 8): Hyprland no longer fades the shell's layers in (`layersIn`, `fadeLayersIn`
+  off: each surface runs its own entrance, and the menus faded in while panels had two entrances) and fades them out in
+  `motion.fast` on the exit curve, at most `reducedMax` under Reduce Motion (`Minimized.js` motionLeaves, `tst_minimized`).
+  Not verified on a Hyprland session.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
