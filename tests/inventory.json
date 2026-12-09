@@ -738,6 +738,7 @@
  {"path": "tests/compositor/top_clamp.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/compositor/decorations.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/compositor/frameless_chrome.sh", "layer": "nested", "runner": "bare"},
+ {"path": "tests/compositor/chromium_frame.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/compositor/display_fit.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/compositor/click_focus.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/compositor/overlay_unmap.sh", "layer": "nested", "runner": "bare"},

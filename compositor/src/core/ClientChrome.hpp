@@ -21,8 +21,20 @@ namespace gf::chrome {
     // shell's Overview decide by the same name (tests/shell/client_chrome_rules.sh checks the rule, the shell and the spec).
     inline constexpr std::string_view kTag = "grassfield-client-chrome";
 
-    // P1: Hyprland's tags of a window (CTagKeeper::getTags) hold kTag. A dynamic tag, one a window rule set, is kept with a
+    // P9c (ADR-0015 amendment 2026-12-09): the tag a session rule (gf-csd-chrome, config/hypr/grassfield/windows.lua) puts on
+    // the apps whose xdg-decoration request says which frame they draw: client_side while they draw their own frame and its
+    // controls, server_side while they leave the frame to the compositor. Chromium and Google Chrome (measured nested with
+    // Chromium 159): "Use system title bar and borders" off asks client_side (its window geometry inset for its shadow), on
+    // asks server_side (no inset, no controls of its own). It is not kTag: the plugin adds kTag only while the request is
+    // client_side, so such a window opens with its own controls or the plugin's capsule, never both and never neither.
+    // Chromium sends no new request when the option is switched for a window already open (measured): that window keeps what
+    // it opened with until it is reopened (the amendment's known limit).
+    inline constexpr std::string_view kCsdTag = "grassfield-csd-chrome";
+
+    // P1: Hyprland's tags of a window (CTagKeeper::getTags) hold `name`. A dynamic tag, one a window rule set, is kept with a
     // trailing '*'; the name is what counts. Nothing else matches (no prefix, no case folding).
+    bool hasTag(const std::set<std::string>& tags, std::string_view name);
+    // hasTag(tags, kTag).
     bool hasClientChromeTag(const std::set<std::string>& tags);
 
     // The band the plugin reserves above a window's surface: its titlebar, none for a window that draws its own chrome
@@ -57,7 +69,8 @@ namespace gf::chrome {
     // zxdg_decoration_manager_v1 or org_kde_kwin_server_decoration_manager (it knows the compositor offers server-side
     // decorations); `clientHasObject`: its client holds a decoration object of either protocol, for any of its windows. The
     // last two come from libwayland's public list of the client's resources, so they hold whatever Hyprland keeps privately.
-    // `framed`: the window draws its own frame (CFrameEvidence::framed, from its commits' frame reads).
+    // `framed`: the window draws its own frame (CFrameEvidence::framed, from its commits' frame reads). `csdChrome`: the
+    // window carries kCsdTag (P9c), so its xdg request alone decides.
     struct DecorationRequest {
         bool     xdgObject       = false;
         uint32_t xdgRequested    = 0;
@@ -66,6 +79,7 @@ namespace gf::chrome {
         bool     managerBound    = false;
         bool     clientHasObject = false;
         bool     framed          = false;
+        bool     csdChrome       = false;
     };
 
     // The client draws its own title bar, proved by the protocol alone: a KDE client request, or a decoration manager bound,
@@ -77,6 +91,10 @@ namespace gf::chrome {
     // The invariant: no window is left with neither the client's bar nor the plugin's; an app whose request proves nothing
     // and that does draw its own bar goes in the per-app list S1b (a second bar can be fixed by the list, a missing one
     // cannot be fixed by the user).
+    // P9c: a window with kCsdTag (`csdChrome`) and an xdg object draws its own title bar exactly while its latest xdg request
+    // is client_side; server_side, a mode left to the compositor (0) or any other value keeps the plugin's titlebar (its
+    // "system title bar", which Omarchy 4.6 sets in every Chromium profile). A KDE client request still proves a header bar
+    // first, and without an xdg object the rules above decide, as for any window.
     bool drawsOwnTitlebar(const DecorationRequest& request);
 
     // What one commit shows of a window's frame: its xdg window geometry (xdg_surface.set_window_geometry, surface-local,

@@ -4,6 +4,16 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+Window controls on Omarchy 4.6 (ADR-0015 amendment 2026-12-09): Omarchy 4.6 puts every Chromium and Google Chrome profile
+on "Use system title bar and borders", and Grassfield then gave those windows no controls at all. Grassfield now reads which
+frame the browser itself asks for: on the system title bar it gets Grassfield's capsule (close, minimize, zoom at the top
+left), on its own frame it keeps its own controls in the tab strip. After switching the option, close and reopen the
+browser window: Chromium does not tell Grassfield about the switch for a window that is already open. Omarchy 4.6 also hides the close, minimize and zoom buttons of GTK apps (Files from GNOME, Document Viewer) and of
+Chromium's own frame; in the Grassfield session they are always shown on the left now, and the Omarchy session keeps its
+own setting.
+
 ## 1.0.0-rc11 (release candidate, 2026-12-09)
 
 Login on Omarchy 4.6 and later (ADR-0071, owner decision "Écran Grassfield"; R12 security review): Omarchy 4.6 replaced

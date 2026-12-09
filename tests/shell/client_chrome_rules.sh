@@ -29,9 +29,29 @@ tp_class=$(sed -n 's/.*name = "gf-client-chrome-third-party", match = { class = 
 check "the third-party client-chrome rule matches a class list (GF-056)" $? "$tp_class"
 tp_re=${tp_class//\\\\/\\}
 okc=0
-for id in chromium google-chrome md.obsidian.Obsidian org.gnome.Evince org.gnome.Nautilus; do [[ $id =~ $tp_re ]] || okc=1; done
-for id in google-chrome-beta chrome-example.com__-Default firefox org.mozilla.firefox; do [[ $id =~ $tp_re ]] && okc=1; done
-check "the third-party list holds Google Chrome (google-chrome, as Omarchy's browser rule names it), not an app window (chrome-<site>-Default), and no longer Firefox (rc7 audit: its Title Bar mode had no controls; the plugin reads its negotiation, ADR-0015 amendment 2026-11-08)" $okc
+for id in md.obsidian.Obsidian org.gnome.Evince org.gnome.Nautilus; do [[ $id =~ $tp_re ]] || okc=1; done
+for id in chromium google-chrome google-chrome-beta chrome-example.com__-Default firefox org.mozilla.firefox; do [[ $id =~ $tp_re ]] && okc=1; done
+check "the third-party list holds Obsidian, Evince and Nautilus; no longer Firefox (rc7 audit, ADR-0015 amendment 2026-11-08) nor Chromium and Google Chrome (their system title bar had no controls; amendment 2026-12-09), never an app window (chrome-<site>-Default)" $okc
+# P9c (ADR-0015 amendment 2026-12-09): Chromium and Google Chrome carry the plugin's mark, not the client-chrome tag; the plugin
+# gives them the tag only while their xdg request is client_side (core drawsOwnTitlebar, compositor/tests/ClientChromeTest.cpp).
+csd_tag=$(sed -n 's/.*inline constexpr std::string_view kCsdTag = "\([^"]*\)";.*/\1/p' "$root/compositor/src/core/ClientChrome.hpp")
+[[ -n $csd_tag && $csd_tag != "$tag" ]]
+check "the plugin names a mark of its own for P9c ($csd_tag), not the client-chrome tag" $?
+csd_class=$(sed -n 's/.*name = "gf-csd-chrome", match = { class = "\([^"]*\)" }, tag = "+'"$csd_tag"'" }).*/\1/p' "$rules")
+[[ $csd_class == '^('*')$' ]]
+check "the rule gf-csd-chrome puts that mark on a class list" $? "$csd_class"
+csd_re=${csd_class//\\\\/\\}
+okc=0
+for id in chromium google-chrome; do [[ $id =~ $csd_re ]] || okc=1; done
+for id in google-chrome-beta chrome-example.com__-Default chromium-browser firefox md.obsidian.Obsidian; do [[ $id =~ $csd_re ]] && okc=1; done
+check "the mark goes to Chromium and Google Chrome only (not an app window, not another browser)" $okc
+if grep -v "^ *--" "$rules" | grep "gf-csd-chrome" | grep -q "tag = \"+$tag\""; then
+  check "gf-csd-chrome never sets the client-chrome tag itself (it would withhold the capsule)" 1
+else
+  check "gf-csd-chrome never sets the client-chrome tag itself (it would withhold the capsule)" 0
+fi
+grep -q "$csd_tag" "$root/docs/specs/compositor.md"
+check "the spec (plugin work item P9c) uses the same mark" $?
 # Firefox keeps the maximize exemption (its own zoom control, when it draws its own frame), outside the tag list.
 ff_inner='firefox|org\\.mozilla\\.firefox' # as written in the Lua source (escaped dots)
 # Every Grassfield app that draws its own chrome (its main.cpp makes a ChromeTagger, apps/windowchrome.h) is in the rule,
@@ -54,10 +74,11 @@ check "every Grassfield app drawing its own chrome is in the client-chrome rule 
 check "negative control: an id outside the list does not match the rule" $?
 cc_inner=${cc_class#^}; cc_inner=${cc_inner%\$}
 tp_inner=${tp_class#^(}; tp_inner=${tp_inner%)\$}
-grep -qF "name = \"gf-no-maximize-event\", match = { class = \"negative:^($cc_inner|$tp_inner|$ff_inner)\$\" }, suppress_event = \"maximize\"" "$rules"
-check "S2: every other class keeps the maximize suppression (negation of both lists and Firefox)" $?
-grep -qF "name = \"gf-no-maximize-event-untagged\", match = { class = \"negative:^($tp_inner|$ff_inner)\$\", xdg_tag = \"negative:.+\" }, suppress_event = \"maximize\"" "$rules"
-check "S2: a window without an xdg tag, not in the third-party list and not Firefox keeps the maximize suppression" $?
+csd_inner=${csd_class#^(}; csd_inner=${csd_inner%)\$}
+grep -qF "name = \"gf-no-maximize-event\", match = { class = \"negative:^($cc_inner|$csd_inner|$tp_inner|$ff_inner)\$\" }, suppress_event = \"maximize\"" "$rules"
+check "S2: every other class keeps the maximize suppression (negation of the lists, the Chromium mark's and Firefox)" $?
+grep -qF "name = \"gf-no-maximize-event-untagged\", match = { class = \"negative:^($csd_inner|$tp_inner|$ff_inner)\$\", xdg_tag = \"negative:.+\" }, suppress_event = \"maximize\"" "$rules"
+check "S2: a window without an xdg tag, not in the third-party list or the Chromium mark's and not Firefox keeps the maximize suppression" $?
 if grep -v "^ *--" "$rules" | grep 'suppress_event = "maximize"' | grep -v 'gf-no-maximize-event' | grep -q .; then
   check "S2: no other rule touches the maximize suppression" 1
 else
