@@ -103,6 +103,16 @@ T.ToolButton {
              : (root.enabled && root.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"))
         border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+
+        // Hover fades in and out in motion.fast (docs/design-system.md section 8, Hover); a press shows at once.
+        Behavior on color {
+            enabled: !root.down
+            ColorAnimation {
+                duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
     }
 
     contentItem: Item {

@@ -272,7 +272,7 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Panel, sheet, Le Fil | Enters from its edge with a slight overshoot | 650 ms, panel curve | 100 ms fade |
 | Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
 | Menus | Instant; 120 ms fade out | — | same |
-| Hover (Dock, capsule) | Mist veil behind the icon, capsule tints | 120 ms | same, no movement |
+| Hover (every control, the Dock, the capsule) | The hover fill fades in and out; the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | 120 ms, standard | same, no movement |
 | Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
 | Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |
 | Remove from Dock | The icon dissolves into Mist | 220 ms, exit | fade |
@@ -804,6 +804,9 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   curve, the scratchpad 300 → 220; the shrink's literal 300 → `motion.slow` (`kMotionSlow`); Shift's slow motion works in a
   development run only. Under Reduce Motion the menu bar fades instead of cutting (`tst_entrance`, `MinimizeTest` updated).
   Not changed: the lock and login motions (R12) and the ambient ones.
+- The shell's centred dialogs (About, Force Quit, confirmations) enter as alerts: from `motion.alertFrom` (96 %, new) with a
+  fade, in `motion.normal` on the enter curve (`Overlay.qml`); Button's and ToolButton's hover fill fades in and out in
+  `motion.fast`, a press shows at once.
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -886,5 +889,5 @@ Hyprland session are still to be made for every one.
 | Activity, Memos, Viewer, Screenshot | Gaps | 5.13 |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
-| Motion, system-wide | One scale and one set of curves (2026-12-09) | T5: the alert's 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
+| Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | Gaps (audited 2026-12-09) | 9 (lot G; owner decision 7) |

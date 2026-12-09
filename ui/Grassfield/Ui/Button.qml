@@ -69,11 +69,23 @@ T.Button {
         border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
+        // Hover fades in and out in motion.fast, as every control's (docs/design-system.md section 8, Hover); a press shows at once.
         Rectangle {
+            objectName: "hoverFill"
             anchors.fill: parent
             radius: parent.radius
             color: Appearance.withAlpha(Appearance.colors.hover, root.down ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            visible: root.enabled && (root.hovered || root.down)
+            opacity: root.enabled && (root.hovered || root.down) ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: !root.down
+                NumberAnimation {
+                    duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
+            }
         }
     }
 
