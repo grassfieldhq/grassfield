@@ -1,0 +1,4 @@
+Sur Omarchy 4.6 et suivants, Grassfield a maintenant son propre écran de connexion : votre ordinateur redémarre dans Grassfield.
+L’écran de connexion reprend l’allure de l’écran de verrouillage, avec un nom de clavier lisible, et Redémarrer et Éteindre qui demandent confirmation.
+Les réglages de connexion d’Omarchy ne sont jamais modifiés, et l’écran de connexion d’Omarchy revient chaque fois que celui de Grassfield ne peut pas démarrer.
+Avec Réduire les animations, un mot de passe erroné sur l’écran de verrouillage atténue brièvement le champ.

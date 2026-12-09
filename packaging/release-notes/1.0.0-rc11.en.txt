@@ -1,0 +1,4 @@
+On Omarchy 4.6 and later, Grassfield now has its own login screen, so your computer starts in Grassfield again.
+The login screen wears the lock screen's face, with a readable keyboard layout name, and Restart and Shut Down that ask twice.
+Omarchy's own login settings are never changed, and Omarchy's login screen comes back whenever Grassfield's cannot start.
+With Reduce Motion, a wrong password on the lock screen now dims the field for a moment.

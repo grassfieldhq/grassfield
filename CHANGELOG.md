@@ -4,7 +4,7 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc11 (release candidate, 2026-12-09)
 
 Login on Omarchy 4.6 and later (ADR-0071, owner decision "Écran Grassfield"; R12 security review): Omarchy 4.6 replaced
 SDDM with greetd, and every login started Omarchy. Grassfield now has its own login screen on greetd, in Grassfield's form,
@@ -15,6 +15,12 @@ write, a missing file, a login screen that does not come up three times in five 
 restores Omarchy's login exactly. `grassfield-login set omarchy` starts Omarchy 4.6's own session. The install script
 detects greetd or SDDM and says what it does for each, in English and French; `grassfield-login-check` checks the greetd
 path. SDDM (Omarchy 4.5) is unchanged.
+
+The login screen wears the lock screen's face, now one set of parts in Grassfield.Ui (the Mist of the lock class, the
+clock, the account picture, the password field, the message line): the lock screen looks exactly as before. It has a
+readable keyboard layout name, and Restart and Shut Down, which ask for a second press. A configuration that does not load
+on the installed Hyprland is never started (Omarchy's login screen comes up instead). Lock screen: with Reduce Motion, a
+wrong password now dims the field for a moment instead of showing no cue at all.
 
 ## 1.0.0-rc10 (release candidate, 2026-12-03)
 
