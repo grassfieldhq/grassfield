@@ -1,35 +1,47 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
 import "Login.js" as Logic
 
-// One output of the login screen (ADR-0071): the default Grassfield artwork under the lock screen's banded scrim, the date and
-// the clock at the top, the account (initials, name, password field, one line of messages) near the bottom, the keyboard layout
-// button at the foot. Only the primary output carries the account and the field (one keyboard focus, one field); the others
-// show the artwork and the clock. A greeter, not a theme: it runs as the `greeter` user, which has no home and no settings, so
-// it draws the dark palette (the lock screen's, whatever the appearance) in the Reduce Motion form (a fade, no shake), reads no
-// wallpaper and no account picture (Grassfield.Ui's artwork and the initials), and runs no process but its one parent's
-// (GreeterRoot's `hyprctl switchxkblayout`).
+// One output of the login screen (ADR-0071): the lock face of the lock screen on the default Grassfield artwork. The face is
+// Grassfield.Ui's (ADR-0071, amendment of the shared lock face), the very components the lock screen draws: Highland Mist of the
+// lock class in two reliefs (LockMist), the date and the clock (LockClock), the initials (AccountPicture), the password field
+// (PasswordField with the lock's settings), the line under it with the Caps Lock hint (LockMessage) and the wrong-password cue
+// (ShakeCue). Only the primary output carries the account and the field (one keyboard focus, one field); the others show the
+// artwork, the Mist and the clock. At the foot: the keyboard layout (by name), Restart and Shut Down.
+// A greeter, not a theme: it runs as the `greeter` user, which has no home and no settings, so it draws the dark palette (the lock
+// face's, whatever the appearance) in the Reduce Motion form (a fade, no shake), reads no wallpaper and no account picture
+// (Grassfield.Ui's artwork and the initials), and runs no process of its own: its parent's three fixed commands (shell.qml) are
+// asked for through signals.
 //
-// The typed password: the TextInput's text is read once, in submit(), copied to a local, the field emptied, and the copy handed
-// to Login.begin(). Nothing else reads the field's text (tests/ci/greeter_ui.py).
+// The typed password: PasswordField holds it (Grassfield.Ui, the lock's own field and discipline: on Return, submit() copies the
+// text once, empties the field and hands the copy over); this screen gives the copy to Login.begin() and reads nothing else of the
+// field (tests/ci/greeter_ui.py).
 // qmllint disable uncreatable-type
 PanelWindow {
     // qmllint enable uncreatable-type
     id: root
 
     required property var login
-    // The output's own account line and keyboard layouts (GreeterRoot).
+    // The output's own account line and keyboard layouts (shell.qml).
     property string shownName: ""
     property bool primary: false
     property var layoutEntries: []
     property int layoutIndex: 0
+    // XKB's names of the layouts (Logic.xkbNames), {} until read.
+    property var layoutNames: ({})
     signal cycleLayout
+    signal restart
+    signal shutDown
 
-    readonly property var colors: Tokens.colorDark
+    // The lock face's palette: the dark one, through Appearance as the lock reads it (outside dev it is Tokens.colorDark).
+    readonly property var colors: Appearance.darkColors
     readonly property bool unavailable: !root.login.available
+    // The foot's capsules: the password field's dark inset.
+    readonly property color footFill: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
 
     anchors {
         top: true
@@ -52,27 +64,34 @@ PanelWindow {
         onTriggered: root.now = new Date()
     }
 
-    function submit(): void {
-        if (root.login.busy || field.text.length === 0)
-            return;
-        const secret = field.text;
-        field.text = "";
-        root.login.begin(secret);
-    }
-
     Connections {
         target: root.login
 
         function onClearCountChanged(): void {
-            field.text = "";
+            field.clear();
             if (root.primary)
                 field.forceActiveFocus();
+        }
+
+        // A refused password: the field's cue that does not rest on colour (here its Reduce Motion form, a fade).
+        function onFailed(): void {
+            if (root.primary)
+                cue.restart();
         }
     }
 
     Component.onCompleted: {
         if (root.primary)
             field.forceActiveFocus();
+    }
+
+    // Soft drop shadow under the white text, as the lock draws it (decoration only: the Mist carries the contrast).
+    component TextShadow: MultiEffect {
+        shadowEnabled: true
+        shadowColor: root.colors.shadow
+        shadowOpacity: Tokens.lockTextShadowOpacity
+        shadowBlur: Tokens.lockTextShadowBlur
+        shadowVerticalOffset: Tokens.lockTextShadowOffsetY
     }
 
     // Everything fades in once (Reduce Motion's form: at most motion.reducedMax; the greeter has no setting to turn it off).
@@ -89,76 +108,29 @@ PanelWindow {
             }
         }
 
-        // Escape cancels whatever runs and empties the field (a key the field does not take reaches here).
+        // Escape cancels whatever runs and empties the field (the field takes the first Escape while it holds text).
         Keys.onEscapePressed: root.login.cancel()
 
         GrassfieldArtwork {
             anchors.fill: parent
         }
 
-        // The banded scrim of the lock screen: dark under the two text bands, light between them.
-        Rectangle {
-            id: scrim
+        // Highland Mist of the lock class, banded under the two text columns as on the lock (the whole surface is the near plane
+        // above the clock; on an output without the account, down to the bottom edge).
+        LockMist {
             anchors.fill: parent
-            readonly property color dim: Qt.alpha(root.colors.shadow, Tokens.lockDimOpacity)
-            readonly property color clear: Qt.alpha(root.colors.shadow, Tokens.lockScrimClearOpacity)
-            readonly property real upperEdge: (dateClock.y + dateClock.height) / Math.max(1, height)
-            readonly property real lowerEdge: account.y / Math.max(1, height)
-            readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)
-            readonly property bool banded: root.primary && lowerEdge - upperEdge > 2 * feather
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: scrim.dim
-                }
-                GradientStop {
-                    position: scrim.banded ? scrim.upperEdge : 0
-                    color: scrim.dim
-                }
-                GradientStop {
-                    position: scrim.banded ? scrim.upperEdge + scrim.feather : 0
-                    color: scrim.banded ? scrim.clear : scrim.dim
-                }
-                GradientStop {
-                    position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1
-                    color: scrim.banded ? scrim.clear : scrim.dim
-                }
-                GradientStop {
-                    position: scrim.banded ? scrim.lowerEdge : 1
-                    color: scrim.dim
-                }
-                GradientStop {
-                    position: 1
-                    color: scrim.dim
-                }
-            }
+            upperY: dateClock.y + dateClock.height
+            lowerY: root.primary ? account.y : height
         }
 
-        Column {
+        LockClock {
             id: dateClock
             anchors.horizontalCenter: parent.horizontalCenter
             y: Tokens.lockTopMargin
-            Accessible.role: Accessible.StaticText
-            Accessible.name: Qt.locale().toString(root.now, "dddd d MMMM") + ", " + clockText.text
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                textFormat: Text.PlainText
-                text: Qt.locale().toString(root.now, "dddd d MMMM")
-                color: root.colors.text
-                font.family: Tokens.typographyFamily
-                font.pixelSize: Tokens.lockDateSize
-                font.weight: Tokens.lockDateWeight
-                Accessible.ignored: true
-            }
-
-            ClockText {
-                id: clockText
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: root.colors.text
-                text: Qt.locale().toString(root.now, Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss|\.ss|\s*t$/g, ""))
-                Accessible.ignored: true
-            }
+            layer.enabled: true
+            layer.effect: TextShadow {}
+            date: root.now
+            textColor: root.colors.text
         }
 
         Column {
@@ -171,24 +143,12 @@ PanelWindow {
             }
             spacing: Tokens.spacingSm
 
-            // The account's initials on a disc: the greeter user cannot read a picture from a home.
-            Rectangle {
+            // The account's initials: the greeter user cannot read a picture from a home.
+            AccountPicture {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Tokens.lockAvatarSize
-                height: Tokens.lockAvatarSize
-                radius: width / 2
-                color: Qt.alpha(root.colors.fill, Tokens.lockAvatarFillOpacity)
-                Accessible.ignored: true
-
-                Text {
-                    anchors.centerIn: parent
-                    textFormat: Text.PlainText
-                    text: Logic.initials(root.shownName)
-                    color: root.colors.text
-                    font.family: Tokens.typographyFamily
-                    font.pixelSize: Tokens.lockInitialsSize
-                    font.weight: Tokens.lockNameWeight
-                }
+                name: root.shownName
+                textColor: root.colors.text
+                fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)
             }
 
             Text {
@@ -196,110 +156,109 @@ PanelWindow {
                 textFormat: Text.PlainText
                 text: root.shownName
                 color: root.colors.text
-                font.family: Tokens.typographyFamily
+                font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyTitleSize
                 font.weight: Tokens.lockNameWeight
+                layer.enabled: true
+                layer.effect: TextShadow {}
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("Account: %1").arg(root.shownName)
             }
 
-            // The password field: the lock screen's dark inset, named for assistive technologies, with the shared focus ring.
-            FocusScope {
+            Item {
                 id: fieldBox
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Tokens.lockFieldWidth
                 height: Tokens.lockFieldHeight
-                opacity: root.unavailable ? Tokens.materialDisabledOpacity : 1
-                Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("Password")
-                Accessible.passwordEdit: true
-                Accessible.focusable: true
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: Qt.alpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
-                }
-
-                FocusRing {
-                    shapeRadius: parent.height / 2
-                    visible: field.activeFocus
-                }
-
-                TextInput {
+                // The lock's field, with the lock's settings: the dark inset, white dots and caret, the secondary placeholder
+                // centred, the return arrow, no focus ring (it holds the keyboard; its caret is the cue, UI audit U23).
+                // Read-only while greetd works; disabled without greetd (nothing to log in with; Escape still reaches the screen).
+                PasswordField {
                     id: field
-                    anchors {
-                        fill: parent
-                        leftMargin: Tokens.spacingMd
-                        rightMargin: Tokens.spacingMd
-                    }
-                    focus: true
-                    activeFocusOnTab: true
-                    verticalAlignment: TextInput.AlignVCenter
-                    echoMode: TextInput.Password
-                    passwordCharacter: "●"
-                    passwordMaskDelay: 0
-                    inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhHiddenText
-                    // Read-only (not disabled) while greetd works or is missing: the field keeps the keyboard, Escape still cancels.
-                    readOnly: root.login.busy || root.unavailable
-                    color: root.colors.text
+                    x: 0
+                    width: parent.width
+                    height: parent.height
+                    enabled: !root.unavailable
+                    busy: root.login.busy
+                    busyText: root.login.signingIn
+                    submitName: qsTr("Log In")
+                    showSubmit: true
+                    radius: Tokens.lockFieldRadius
+                    fontSize: Tokens.typographyBodySize
+                    textColor: root.colors.text
+                    placeholderColor: root.colors.textSecondary
+                    placeholderAlignment: Text.AlignHCenter
+                    fillColor: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
+                    focusRing: false
                     selectionColor: root.colors.accent
                     selectedTextColor: root.colors.accentText
-                    font.family: Tokens.typographyFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                    clip: true
-                    onAccepted: root.submit()
+                    KeyNavigation.tab: layoutButton.visible ? layoutButton : restartButton
+                    onSubmitted: password => root.login.begin(password)
+                }
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: field.text.length === 0
-                        textFormat: Text.PlainText
-                        text: root.login.busy ? root.login.signingIn : qsTr("Enter Password")
-                        color: root.colors.textSecondary
-                        font: field.font
-                        Accessible.ignored: true
-                    }
+                ShakeCue {
+                    id: cue
+                    target: field
+                    fadeTarget: fieldBox
                 }
             }
 
-            // One line under the field: what PAM or greetd said, else the busy state, else nothing. Said by a screen reader.
-            Text {
-                id: line
+            // What PAM or greetd said, else the busy state, else the Caps Lock hint; wrapped at lock.messageMaxWidth.
+            LockMessage {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(Tokens.lockMessageMaxWidth, implicitWidth)
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
-                readonly property string shown: root.login.message !== "" ? root.login.message : (root.login.busy ? root.login.signingIn : "")
-                text: shown !== "" ? shown : " "
-                color: root.colors.text
-                font.family: Tokens.typographyFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-                opacity: shown !== "" ? 1 : 0
-                Accessible.role: Accessible.AlertMessage
-                Accessible.name: shown
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionNormal)
-                    }
-                }
+                message: root.login.message !== "" ? root.login.message : (root.login.busy ? root.login.signingIn : "")
+                capsLock: field.capsLock
+                wrapWidth: Tokens.lockMessageMaxWidth
+                textColor: root.colors.text
             }
         }
 
-        // The foot: the keyboard layout, a button that cycles through the layouts of the machine.
-        Button {
-            id: layoutButton
-            visible: root.primary && root.layoutEntries.length > 1
+        // The foot: the keyboard layout by name (a button that cycles through the machine's layouts), Restart and Shut Down.
+        // Capsules in the password field's dark inset (the lock face's one control form; a Button's own light fill would not
+        // hold A2 over a light wallpaper), named, reached with Tab, pressed with Return or Space.
+        Row {
+            visible: root.primary
             anchors {
                 horizontalCenter: parent.horizontalCenter
                 bottom: parent.bottom
                 bottomMargin: Tokens.spacingLg
             }
-            push: true
-            text: Logic.layoutLabel(root.layoutEntries[root.layoutIndex])
-            Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(layoutButton.text)
-            onClicked: root.cycleLayout()
+            spacing: Tokens.spacingLg
+
+            Button {
+                id: layoutButton
+                visible: root.layoutEntries.length > 1
+                push: true
+                fillColor: root.footFill
+                text: Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
+                Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(layoutButton.text)
+                KeyNavigation.tab: restartButton
+                KeyNavigation.backtab: field
+                onClicked: root.cycleLayout()
+            }
+
+            Button {
+                id: restartButton
+                push: true
+                fillColor: root.footFill
+                text: qsTr("Restart")
+                Accessible.name: qsTr("Restart the computer")
+                KeyNavigation.tab: shutDownButton
+                KeyNavigation.backtab: layoutButton.visible ? layoutButton : field
+                onClicked: root.restart()
+            }
+
+            Button {
+                id: shutDownButton
+                push: true
+                fillColor: root.footFill
+                text: qsTr("Shut Down")
+                Accessible.name: qsTr("Shut down the computer")
+                KeyNavigation.tab: field
+                KeyNavigation.backtab: restartButton
+                onClicked: root.shutDown()
+            }
         }
     }
 }

@@ -8,28 +8,36 @@ import "Login.js" as Logic
 
 // Grassfield's login screen (ADR-0071). greetd runs Hyprland as the `greeter` user with the greeter's own Lua config, which runs
 // `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`. This file reads what the launcher exported, owns the
-// conversation with greetd (Login.qml) and draws one GreeterScreen per output.
+// conversation with greetd (Login.qml), the three fixed commands of the greeter and the names of the keyboard layouts, and draws
+// one GreeterScreen per output.
 //
 // The environment (set by packaging/greetd/greeter, never trusted beyond display and one validated login name):
 //   GRASSFIELD_GREETER_USER        the login name greetd authenticates;
 //   GRASSFIELD_GREETER_NAME        the name drawn for it (GECOS), the login name when empty;
 //   GRASSFIELD_GREETER_XKBLAYOUT   the keyboard layouts, a comma list in the order of Hyprland's kb_layout; the VARIANT list likewise;
-//   GRASSFIELD_GREETER_OUTPUT      optional, tests only: the output name that carries the field (default: the first output).
-// GREETD_SOCK (greetd) is read by Quickshell's Greetd service; LANG picks the language (Grassfield.I18n's catalog, system paths).
+//   GRASSFIELD_GREETER_OUTPUT      a test hook, read only in a dev run (GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1, ADR-0019;
+//                                  the greeter user has neither): the output name that carries the field (default: the first output).
+// GREETD_SOCK (greetd) is read by Quickshell's Greetd service; LANG picks the language (Grassfield.I18n's catalog, system paths;
+// its GRASSFIELD_TRANSLATIONS_DIR is honoured in a dev run only, by the same rule).
 ShellRoot {
     id: root
 
     // Instantiates the Translator first: it installs the catalog for LANG from /usr/share/grassfield/translations.
     readonly property string language: Translator.language
 
+    // A dev run (ADR-0019's one run-mode predicate): only then does a test hook count.
+    readonly property bool devRun: Quickshell.env("GRASSFIELD_DEV") === "1" && Quickshell.env("GRASSFIELD_SESSION") !== "1"
     readonly property string user: Quickshell.env("GRASSFIELD_GREETER_USER") ?? ""
     readonly property string displayName: (Quickshell.env("GRASSFIELD_GREETER_NAME") ?? "") !== "" ? Quickshell.env("GRASSFIELD_GREETER_NAME") : root.user
     readonly property var layoutEntries: Logic.layouts(Quickshell.env("GRASSFIELD_GREETER_XKBLAYOUT") ?? "", Quickshell.env("GRASSFIELD_GREETER_XKBVARIANT") ?? "")
-    // The output that carries the account and the field: the first one the compositor lists, or the one named here (a test hook:
-    // the nested session has two outputs and the capture reads one; production leaves it unset).
-    readonly property string formOutput: Quickshell.env("GRASSFIELD_GREETER_OUTPUT") ?? ""
+    // The output that carries the account and the field: the first one the compositor lists, or, in a dev run only, the one named
+    // here (the nested session has two outputs and the capture reads one; production never reads it).
+    readonly property string formOutput: root.devRun ? (Quickshell.env("GRASSFIELD_GREETER_OUTPUT") ?? "") : ""
     // Hyprland starts on the first layout of its kb_layout list.
     property int layoutIndex: 0
+    // XKB's own names of the layouts and variants ("us" -> "English (US)"), read once from the rules XKB ships (xkeyboard-config,
+    // world-readable, installed with Hyprland's libxkbcommon); {} until read or when unreadable: the button then shows the code.
+    property var layoutNames: ({})
 
     // The greeter has no settings file and no appearance: the dark palette and the Reduce Motion form, always (a greeter that
     // shook the field or slid a panel would do it for every person at every boot, with no way to say no).
@@ -45,9 +53,30 @@ ShellRoot {
         switchLayout.running = true;
     }
 
-    // The one process of the greeter: Hyprland's own layout switch. The index is a number this file computes, not text from anywhere.
+    // The greeter's processes, each one fixed argv that nothing typed or exported reaches. Hyprland's own layout switch: the index
+    // is a number this file computes.
     Process {
         id: switchLayout
+    }
+
+    // Restart and Shut Down, as the SDDM theme offers them: logind decides (polkit's org.freedesktop.login1.reboot and power-off,
+    // allowed to the active session's user, the greeter's on its seat).
+    Process {
+        id: reboot
+        command: ["systemctl", "reboot"]
+    }
+
+    Process {
+        id: powerOff
+        command: ["systemctl", "poweroff"]
+    }
+
+    // The layout names: read-only, one fixed path of xkeyboard-config.
+    FileView {
+        id: xkbRules
+        path: "/usr/share/X11/xkb/rules/evdev.lst"
+        printErrors: false
+        onLoaded: root.layoutNames = Logic.xkbNames(xkbRules.text())
     }
 
     Login {
@@ -66,7 +95,10 @@ ShellRoot {
             primary: root.formOutput !== "" ? modelData.name === root.formOutput : Quickshell.screens.length > 0 && Quickshell.screens[0].name === modelData.name
             layoutEntries: root.layoutEntries
             layoutIndex: root.layoutIndex
+            layoutNames: root.layoutNames
             onCycleLayout: root.cycleLayout()
+            onRestart: reboot.running = true
+            onShutDown: powerOff.running = true
         }
     }
 }

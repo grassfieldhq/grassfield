@@ -12,7 +12,10 @@
 #     start_session; a visible prompt: cancel_session and no answer at all; a greetd error: the greeter stays, retry works;
 #   5 without GREETD_SOCK: the greeter stays up, takes keys and answers nothing;
 #   6 two layouts: the button is reached with Tab and works with Return: `hyprctl switchxkblayout all 1`, then `all 0`;
-#   7 the password text is in no log (the fake's, the greeter's, the stub's).
+#   7 the password text is in no log (the fake's, the greeter's, the stubs');
+#   8 Restart and Shut Down: reached with Tab, pressed with Return: a stub systemctl first in PATH logs `reboot`, then
+#     `poweroff` (the real one is never run); the greeter stays and asks nothing of greetd;
+#   9 no account exported (GRASSFIELD_GREETER_USER empty): Return asks nothing of greetd (no create_session), the greeter stays.
 # With --shots DIR the scenes are captured (scripts/dev/shot.sh, copied to DIR as greeter-<scene>-<lang>-<scale>.png), in English
 # and in French (LANG=fr_FR.UTF-8 and the dev catalog in .dev/translations). The nested output's scale is read, not set: start
 # the session with `scripts/dev/nested-up.sh --ref-scale 1.25` for the second scale. The test starts its own greeter clients and
@@ -47,6 +50,12 @@ cat >"$work/bin/hyprctl" <<EOF
 printf '%s\n' "\$*" >>"$work/hyprctl.log"
 EOF
 chmod +x "$work/bin/hyprctl"
+cat >"$work/bin/systemctl" <<EOF
+#!/usr/bin/env bash
+# Stub: the greeter's Restart and Shut Down are logged, never run.
+printf '%s\n' "\$*" >>"$work/systemctl.log"
+EOF
+chmod +x "$work/bin/systemctl"
 
 fake_pid="" greeter_pid=""
 stop_fake() { [[ -n $fake_pid ]] && kill "$fake_pid" 2>/dev/null; wait "$fake_pid" 2>/dev/null; fake_pid=""; }
@@ -199,11 +208,45 @@ keys -k Return
 sleep 0.6
 [[ $(sed -n 2p "$work/hyprctl.log" 2>/dev/null) == "switchxkblayout all 0" ]] && pass "6 second press: switchxkblayout all 0" || fail "6 second call was '$(sed -n 2p "$work/hyprctl.log" 2>/dev/null)'"
 
+# ---- 8 Restart and Shut Down ----
+fake_start
+greeter_start en
+keys -k Tab
+shot power-focus en
+keys -k Return
+wait_for 4 test -s "$work/systemctl.log" && pass "8 Restart ran systemctl" || fail "8 no systemctl call after Tab, Return"
+[[ $(head -n1 "$work/systemctl.log" 2>/dev/null) == "reboot" ]] && pass "8 Restart: systemctl reboot" || fail "8 Restart ran 'systemctl $(head -n1 "$work/systemctl.log" 2>/dev/null)'"
+keys -k Tab
+keys -k Return
+sleep 0.6
+[[ $(sed -n 2p "$work/systemctl.log" 2>/dev/null) == "poweroff" ]] && pass "8 Shut Down: systemctl poweroff" || fail "8 Shut Down ran 'systemctl $(sed -n 2p "$work/systemctl.log" 2>/dev/null)'"
+[[ $(wc -l <"$work/systemctl.log" 2>/dev/null) == 2 ]] && pass "8 one call each" || fail "8 systemctl calls: $(tr '\n' ' ' <"$work/systemctl.log" 2>/dev/null)"
+greeter_alive && pass "8 the greeter stays (the stub ran nothing)" || fail "8 the greeter exited"
+[[ $(flog_count '.type=="create_session"') == 0 ]] && pass "8 the power buttons asked nothing of greetd" || fail "8 a session was created"
+
+# ---- 9 no account exported ----
+fake_start
+greeter_start en GRASSFIELD_GREETER_USER=
+type_text "$PW"
+keys -k Return
+sleep 1
+[[ $(flog_count '.type=="create_session"') == 0 ]] && pass "9 without an account nothing is asked of greetd" || fail "9 create_session without an account"
+greeter_alive && pass "9 the greeter stays" || fail "9 the greeter exited"
+shot noaccount en
+
 # ---- French captures ----
 if [[ -n $shots ]]; then
   fake_start
   greeter_start fr GRASSFIELD_GREETER_XKBLAYOUT=us,fr GRASSFIELD_GREETER_XKBVARIANT=,oss
   shot idle fr
+  type_text "$WRONG"
+  shot typed fr
+  keys -k Escape
+  keys -k Tab
+  shot layout-focus fr
+  keys -k Tab
+  shot power-focus fr
+  greeter_start fr GRASSFIELD_GREETER_XKBLAYOUT=us,fr GRASSFIELD_GREETER_XKBVARIANT=,oss
   type_text "$WRONG"
   keys -k Return
   wait_for 10 flog_has '.type=="post_auth_message_response"'
@@ -226,10 +269,16 @@ if [[ -n $shots ]]; then
   stop_fake
   greeter_start fr NOSOCK=1
   shot nosocket fr
+  fake_start
+  greeter_start fr GRASSFIELD_GREETER_USER=
+  type_text "$PW"
+  keys -k Return
+  sleep 1
+  shot noaccount fr
 fi
 
 # ---- 7 the password is in no log ----
-leaks=$(grep -l -F -e "$PW" -e "$WRONG" "$work"/all.log "$work"/g.log "$work"/greeter.log "$work"/fake.out "$work"/hyprctl.log 2>/dev/null || true)
+leaks=$(grep -l -F -e "$PW" -e "$WRONG" "$work"/all.log "$work"/g.log "$work"/greeter.log "$work"/fake.out "$work"/hyprctl.log "$work"/systemctl.log 2>/dev/null || true)
 [[ -z $leaks ]] && pass "7 neither test password appears in the fake's, the greeter's or the stub's log" || fail "7 a password is in: $leaks"
 
 echo "greeter_nested: $fails failure(s)"

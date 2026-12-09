@@ -25,6 +25,8 @@ QtObject {
     property string held: ""
     // The last error line PAM printed during this attempt (a locked account says so before it fails).
     property string lastError: ""
+    // PAM refused the password: the screens play the field's wrong-password cue.
+    signal failed
 
     // The words, translated (the strings the Connections below show).
     readonly property string wrongPassword: qsTr("Wrong password")
@@ -32,16 +34,22 @@ QtObject {
     readonly property string unavailable: qsTr("The login service is not available.")
     readonly property string needsMore: qsTr("This account asks for more than a password. This screen cannot answer that.")
     readonly property string needsName: qsTr("The login service asked for something other than the password. This screen cannot answer that.")
+    readonly property string noAccount: qsTr("No account was given to this screen. Nothing can be signed in.")
 
     // The session greetd starts once PAM has accepted: this exact command, never anything given by the user or the environment.
     function launchSession(): void {
         Greetd.launch(["/usr/lib/grassfield/greetd/login-session"], [], true);
     }
 
-    // The screens' one way in: the password they copied once from the field and emptied.
+    // The screens' one way in: the password the field handed over once (and emptied). Without an account (the launcher exported
+    // none) nothing is asked of greetd: the password is dropped, the field emptied, and the screen says why.
     function begin(secret: string): void {
         if (root.busy || !Greetd.available || secret.length === 0)
             return;
+        if (root.user === "") {
+            root.end(root.noAccount);
+            return;
+        }
         root.held = secret;
         root.lastError = "";
         root.message = "";
@@ -94,6 +102,7 @@ QtObject {
 
         function onAuthFailure(message: string): void {
             root.end(Logic.failureText(message, root.lastError, root.wrongPassword));
+            root.failed();
         }
 
         function onError(error: string): void {

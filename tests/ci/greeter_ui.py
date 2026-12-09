@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
 """The login greeter's UI stays a login screen (ADR-0071): it authenticates one account through greetd and starts one fixed command.
 
-  python3 -I tests/ci/greeter_ui.py             check packaging/greetd/ui
+  python3 -I tests/ci/greeter_ui.py             check packaging/greetd/ui (and the Grassfield.Ui lock face it draws)
   python3 -I tests/ci/greeter_ui.py --selftest  the checks on planted mutants of the real files
 
 packaging/greetd/ui is run by Quickshell as the `greeter` user (no home) under greetd. The same discipline as the SDDM theme
 (tests/ci/login_themes.py), written for a Quickshell greeter:
-  - exactly shell.qml, Login.qml, Login.js and GreeterScreen.qml; imports from a short list (QtQuick, Quickshell, Quickshell.Io,
-    Quickshell.Wayland, Quickshell.Services.Greetd, Grassfield.I18n, Grassfield.Ui, Login.js);
-  - no log call (console.*, print), file, network, URL, dynamic code, Loader, local storage or key handler but Escape;
-  - one Process, in shell.qml, whose command is the one fixed argv `hyprctl switchxkblayout all <index>`; no execDetached;
-  - Greetd: createSession once with the validated account, respond once with the held copy (emptied in the next statement),
-    launch once with exactly ["/usr/lib/grassfield/greetd/login-session"], [], true; no other member but available, state and
-    cancelSession; the one absolute path of the files is that command;
-  - the typed password: one TextInput in Password echo mode (never assigned), read only by length, except in the one function
-    that copies it once to a local, empties the field and gives the copy to Login.begin(); the held copy is assigned only that
-    copy or "", emptied by every end of an attempt (Login.end: cancel, field emptied) and by the failure, error and launch
-    handlers; Escape cancels; the field is read-only (not disabled) while busy.
+  - exactly shell.qml, Login.qml, Login.js and GreeterScreen.qml; imports from a short list (QtQuick, QtQuick.Effects, Quickshell,
+    Quickshell.Io, Quickshell.Wayland, Quickshell.Services.Greetd, Grassfield.I18n, Grassfield.Ui, Login.js);
+  - no log call (console.*, print), network, URL, dynamic code, Loader, local storage or key handler but Escape;
+  - three Processes, in shell.qml, each one fixed argv: `hyprctl switchxkblayout all <index>` (the index a number the file
+    computes), `systemctl reboot`, `systemctl poweroff`; no execDetached;
+  - one FileView, in shell.qml, reading the one fixed path /usr/share/X11/xkb/rules/evdev.lst (the layouts' names), never
+    writing (no setText, setData, adapter or write option);
+  - the two absolute paths of the files are that list and the session command;
+  - a GRASSFIELD_* variable beyond the launcher's (GRASSFIELD_GREETER_USER, _NAME, _XKBLAYOUT, _XKBVARIANT) is a test hook: read
+    only behind `root.devRun ? ... : ""`, devRun being ADR-0019's predicate (GRASSFIELD_DEV "1" and GRASSFIELD_SESSION not "1");
+  - Greetd: createSession once with the validated account (begin() refuses an empty one before), respond once with the held copy
+    (emptied in the next statement), launch once with exactly ["/usr/lib/grassfield/greetd/login-session"], [], true; no other
+    member but available, state and cancelSession; the one absolute path of Login.qml is that command;
+  - the typed password: GreeterScreen has no text input of its own; its one PasswordField (Grassfield.Ui, the lock's field) is
+    in Password echo (no reveal), never hands over an empty text (no allowEmpty), submits on Return, and its submitted password goes
+    once to Login.begin(); the screen never reads the field's text (only clear, forceActiveFocus, capsLock, activeFocus);
+    Grassfield.Ui's PasswordField reads its TextInput's text once, in submit(), copies it to a local, empties the field and then
+    hands the copy over; the held copy is assigned only that copy or "", emptied by every end of an attempt (Login.end: cancel,
+    field emptied) and by the failure, error and launch handlers; Escape cancels; the field is read-only while busy;
+  - the Grassfield.Ui lock face the greeter draws (LockMist, LockClock, AccountPicture, LockMessage, ShakeCue, PasswordField,
+    LockFace.js) logs nothing, reads no file, starts no process and builds no code.
 """
 import re
 import sys
@@ -24,24 +34,34 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "packaging" / "greetd" / "ui"
+FACE = ROOT / "ui" / "Grassfield" / "Ui"
 FILES = {"shell.qml", "Login.qml", "Login.js", "GreeterScreen.qml"}
-IMPORTS = {"QtQuick", "Quickshell", "Quickshell.Io", "Quickshell.Wayland", "Quickshell.Services.Greetd", "Grassfield.I18n",
-           "Grassfield.Ui", '"Login.js"'}
+FACE_FILES = ("LockMist.qml", "LockClock.qml", "AccountPicture.qml", "LockMessage.qml", "ShakeCue.qml", "PasswordField.qml", "LockFace.js")
+IMPORTS = {"QtQuick", "QtQuick.Effects", "Quickshell", "Quickshell.Io", "Quickshell.Wayland", "Quickshell.Services.Greetd",
+           "Grassfield.I18n", "Grassfield.Ui", '"Login.js"'}
 GREETD_MEMBERS = {"available", "state", "createSession", "respond", "cancelSession", "launch"}
 SESSION_CALL = '["/usr/lib/grassfield/greetd/login-session"], [], true'
-FORBIDDEN = [
+XKB_RULES = "/usr/share/X11/xkb/rules/evdev.lst"
+COMMANDS = ['["hyprctl", "switchxkblayout", "all", String(root.layoutIndex)]', '["systemctl", "reboot"]', '["systemctl", "poweroff"]']
+LAUNCHER_ENV = {"GRASSFIELD_GREETER_USER", "GRASSFIELD_GREETER_NAME", "GRASSFIELD_GREETER_XKBLAYOUT", "GRASSFIELD_GREETER_XKBVARIANT"}
+DEV_RUN = 'readonly property bool devRun: Quickshell.env("GRASSFIELD_DEV") === "1" && Quickshell.env("GRASSFIELD_SESSION") !== "1"'
+FIELD_MEMBERS = {"clear", "forceActiveFocus", "capsLock", "activeFocus"}
+# What no file of the greeter, and no part of the lock face it draws, does.
+EVERYWHERE = [
     (r"\bconsole\s*\.", "a log call"),
     (r"(?<![\w.])print\s*\(", "a log call"),
-    (r"\bFileView\b", "a file"),
     (r"\bXMLHttpRequest\b", "a network or file request"),
     (r"\bQt\s*\.\s*openUrlExternally\b", "an external URL"),
     (r"\bLoader\b", "a Loader"),
     (r"\bQt\s*\.\s*(?:createComponent|createQmlObject|include)\b", "dynamic code"),
     (r"\bLocalStorage\b", "local storage"),
     (r"\bQt\s*\.\s*labs\b", "a Qt.labs module"),
-    (r"\bexecDetached\b|\bQuickshell\s*\.\s*exec\b", "a command started outside the one Process"),
+    (r"\bexecDetached\b|\bQuickshell\s*\.\s*exec\b", "a command started outside the fixed Processes"),
     (r"[\"'`](?:https?|ftp)://", "a network URL"),
     (r"file://", "a file URL"),
+]
+FACE_FORBIDDEN = EVERYWHERE + [(r"\bProcess\b", "a process"), (r"\bFileView\b", "a file"), (r"\bQuickshell\b", "Quickshell")]
+FORBIDDEN = EVERYWHERE + [
     (r"\bgetText\s*\(", "a read of the typed text"),
     (r"\b(?:displayText|preeditText)\b", "a read of the typed text"),
     (r"\bselectedText\b(?!Color)", "a read of the typed text"),
@@ -50,6 +70,7 @@ FORBIDDEN = [
     (r"\bevent\s*\.\s*text\b", "a read of a typed key"),
     (r"\b(?:source|echoMode)\s*=(?!=)", "an assigned source or echo mode"),
     (r"\b(?:children|data|resources|contentChildren|contentData|activeFocusItem|focusItem|childAt)\b", "a walk of the object tree"),
+    (r"\b(?:setText|setData|writeAdapter|JsonAdapter|atomicWrites|blockWrites|watchChanges)\b", "a file written or watched"),
 ]
 
 
@@ -101,8 +122,12 @@ def function_body(code, name):
     return block_at(code, m.end() - 1) if m else None
 
 
-def check(files):
-    """Problems of the greeter given as {name: text}."""
+def blocks(code, type_name):
+    return [block_at(code, m.end() - 1) for m in re.finditer(r"\b%s\s*\{" % re.escape(type_name), code)]
+
+
+def check(files, face):
+    """Problems of the greeter given as {name: text}, and of the lock face it draws ({file name: text})."""
     problems = []
     if set(files) != FILES:
         problems.append("greeter files are %s, expected %s" % (sorted(files), sorted(FILES)))
@@ -114,6 +139,13 @@ def check(files):
         for pattern, what in FORBIDDEN:
             if re.search(pattern, src):
                 problems.append("%s: %s (%s)" % (name, what, pattern))
+    face_code = {n: strip_comments(face.get(n, "")) for n in FACE_FILES}
+    for name, src in face_code.items():
+        if not src:
+            problems.append("the lock face's %s is missing (ui/Grassfield/Ui)" % name)
+        for pattern, what in FACE_FORBIDDEN:
+            if re.search(pattern, src):
+                problems.append("the lock face's %s: %s (%s)" % (name, what, pattern))
     js = code.get("Login.js", "")
     if re.search(r"^\s*\.import\b", js, re.M):
         problems.append("Login.js imports a module")
@@ -121,21 +153,44 @@ def check(files):
     login = code.get("Login.qml", "")
     screen = code.get("GreeterScreen.qml", "")
 
-    # One absolute path in the files: the session command (a "/" in a string that starts with it).
-    paths = []
-    for src in code.values():
-        paths += re.findall(r"[\"'](/[^\"']*)[\"']", src)
-    if paths != ["/usr/lib/grassfield/greetd/login-session"]:
-        problems.append("absolute paths in the greeter are %s, expected only the session command" % paths)
+    # Two absolute paths in the files: the layouts' names (shell.qml) and the session command (Login.qml).
+    paths = {}
+    for name, src in code.items():
+        for p in re.findall(r"[\"'](/[A-Za-z][^\"']*)[\"']", src):
+            paths.setdefault(name, []).append(p)
+    if paths != {"shell.qml": [XKB_RULES], "Login.qml": ["/usr/lib/grassfield/greetd/login-session"]}:
+        problems.append("absolute paths in the greeter are %s, expected only the XKB rules list and the session command" % paths)
 
-    # The one Process: hyprctl switchxkblayout all <index>.
+    # The three Processes, each one fixed argv; the one FileView, reading the one fixed path.
     for name, src in code.items():
         procs = len(re.findall(r"\bProcess\s*\{", src))
-        if procs != (1 if name == "shell.qml" else 0):
-            problems.append("%s has %d Process, expected %d" % (name, procs, 1 if name == "shell.qml" else 0))
-    cmds = re.findall(r"\bcommand\s*[:=]\s*([^\n;]+)", shell)
-    if cmds != ['["hyprctl", "switchxkblayout", "all", String(root.layoutIndex)]']:
-        problems.append("shell.qml's Process commands are %s, expected the one fixed hyprctl switchxkblayout argv" % cmds)
+        if procs != (3 if name == "shell.qml" else 0):
+            problems.append("%s has %d Process, expected %d" % (name, procs, 3 if name == "shell.qml" else 0))
+        views = len(re.findall(r"\bFileView\b", src))
+        if views != (1 if name == "shell.qml" else 0):
+            problems.append("%s names FileView %d time(s), expected %d" % (name, views, 1 if name == "shell.qml" else 0))
+    cmds = [c.strip() for c in re.findall(r"\bcommand\s*[:=]\s*([^\n;]+)", shell)]
+    if cmds != COMMANDS:
+        problems.append("shell.qml's Process commands are %s, expected the fixed argvs %s" % (cmds, COMMANDS))
+    views = blocks(shell, "FileView")
+    if len(views) == 1:
+        props = sorted(re.findall(r"^\s*([\w.]+)\s*:", views[0], re.M))
+        if props != ["id", "onLoaded", "path", "printErrors"] or not re.search(r'^\s*path\s*:\s*"%s"\s*$' % re.escape(XKB_RULES), views[0], re.M):
+            problems.append("the FileView is not the one read of %s (its bindings: %s)" % (XKB_RULES, props))
+        if re.search(r"\bpath\s*=(?!=)", shell):
+            problems.append("the FileView's path is assigned")
+
+    # Test hooks: a GRASSFIELD_* variable beyond the launcher's is read only in a dev run (ADR-0019).
+    if DEV_RUN not in shell:
+        problems.append("shell.qml has no devRun of ADR-0019's predicate (%s)" % DEV_RUN)
+    for name, src in code.items():
+        for m in re.finditer(r'Quickshell\s*\.\s*env\(\s*"(GRASSFIELD_\w+)"\s*\)', src):
+            var = m.group(1)
+            if var in LAUNCHER_ENV or (name == "shell.qml" and var in ("GRASSFIELD_DEV", "GRASSFIELD_SESSION") and DEV_RUN in src):
+                continue
+            line_start = src.rfind("\n", 0, m.start()) + 1
+            if not re.search(r"root\.devRun\s*\?\s*\(?\s*$", src[line_start:m.start()]):
+                problems.append("%s reads the test hook %s outside a dev run (root.devRun ? ... : \"\")" % (name, var))
 
     # Greetd: members, then each call once with its one argument.
     used = set()
@@ -163,6 +218,10 @@ def check(files):
     begin = function_body(login, "begin")
     if begin is None or len(re.findall(r"\bheld\s*=\s*secret\s*;", begin)) != 1:
         problems.append("begin() does not keep the password once as the held copy")
+    else:
+        refuse = re.search(r'if\s*\(\s*root\.user\s*===\s*""\s*\)\s*\{\s*root\.end\([^;]*\)\s*;\s*return\s*;\s*\}', begin)
+        if not refuse or refuse.start() > begin.find("held = secret") or refuse.start() > begin.find("Greetd.createSession"):
+            problems.append("begin() does not refuse an empty account (end the attempt and return) before keeping the password")
     end = function_body(login, "end")
     if end is None or not (re.search(r"\bheld\s*=\s*\"\"\s*;", end) and "Greetd.cancelSession()" in end
                            and re.search(r"clearCount\s*\+\+", end)):
@@ -178,69 +237,84 @@ def check(files):
     if 'Logic.promptAction(responseRequired, echoResponse, root.held !== "")' not in login:
         problems.append("the prompt is not decided by Logic.promptAction with the held copy's presence")
 
-    # The password field.
-    if re.search(r"\b(?:TextField|TextEdit|TextArea)\s*\{", screen):
-        problems.append("GreeterScreen.qml has a text input other than the password's TextInput")
-    inputs = list(re.finditer(r"\bTextInput\s*\{", screen))
-    if len(inputs) != 1:
-        problems.append("GreeterScreen.qml has %d TextInput, expected one" % len(inputs))
+    # The password field: Grassfield.Ui's PasswordField, the lock's, and nothing of its text read here.
+    if re.search(r"\b(?:TextInput|TextField|TextEdit|TextArea)\s*\{", screen):
+        problems.append("GreeterScreen.qml has a text input of its own (only Grassfield.Ui's PasswordField)")
+    fields = blocks(screen, "PasswordField")
+    if len(fields) != 1:
+        problems.append("GreeterScreen.qml has %d PasswordField, expected one" % len(fields))
         return problems
-    body = block_at(screen, inputs[0].end() - 1)
+    body = fields[0]
     fid = re.search(r"^\s*id\s*:\s*(\w+)", body, re.M)
-    if not re.search(r"\becho[Mm]ode\s*:\s*TextInput\s*\.\s*Password\b", body) or len(re.findall(r"\bechoMode\b", screen)) != 1:
-        problems.append("the TextInput is not in Password echo mode (one binding)")
-    if not re.search(r"\breadOnly\s*:\s*root\.login\.busy\b", body):
-        problems.append("the TextInput is not read-only while the login is busy")
+    for prop in ("reveal", "copyable", "allowEmpty", "submitOnReturn", "echoMode"):
+        if re.search(r"^\s*%s\s*:" % prop, body, re.M):
+            problems.append("the PasswordField sets %s (the greeter keeps its defaults: hidden, nothing empty handed over)" % prop)
+    if not re.search(r"^\s*busy\s*:\s*root\.login\.busy\s*$", body, re.M):
+        problems.append("the PasswordField is not busy (read-only) while the login is busy")
+    sub = re.findall(r"^\s*onSubmitted\s*:\s*(\w+)\s*=>\s*root\.login\.begin\(\s*(\w+)\s*\)\s*$", body, re.M)
+    if len(sub) != 1 or sub[0][0] != sub[0][1] or len(re.findall(r"\bonSubmitted\b", screen)) != 1:
+        problems.append("the field's submitted password does not go once, as it is, to Login.begin")
+    if len(re.findall(r"\.\s*begin\s*\(", screen)) != 1:
+        problems.append("Login.begin is called other than once, from the field's submitted password")
     if not fid:
-        problems.append("the TextInput has no id")
+        problems.append("the PasswordField has no id")
         return problems
     fid = fid.group(1)
     for m in re.finditer(r"\b%s\b" % re.escape(fid), screen):
         if re.search(r"\bid\s*:\s*$", screen[:m.start()]):
             continue
         member = re.match(r"\s*\.\s*(\w+)", screen[m.end():])
-        if not member or member.group(1) not in {"text", "forceActiveFocus", "activeFocus", "font"}:
+        prev = screen[max(0, m.start() - 80):m.start()]
+        if re.search(r"\b(?:target|backtab|tab)\s*:\s*(?:[\w.]+\s*\?\s*[\w.]+\s*:\s*)?$", prev) and not member:
+            continue  # the field named as a target (the cue) or a Tab neighbour: it is not read
+        if not member or member.group(1) not in FIELD_MEMBERS:
             problems.append("the field is named as %r" % screen[m.start():m.end() + 12].split("\n")[0])
-    reads = list(re.finditer(r"\b%s\s*\.\s*text\b(?!\s*\.\s*length\b)(?!\s*=[^=])" % re.escape(fid), screen))
-    submit = function_body(screen, "submit")
-    copy = re.search(r"\b(?:const|let|var)\s+(\w+)\s*=\s*%s\s*\.\s*text\s*;" % re.escape(fid), submit or "")
-    start = screen.find(submit) if submit else -1
-    if not copy or len(reads) != 1 or reads[0].start() != start + copy.start() + copy.group(0).index(fid):
-        problems.append("the password (%s.text) is read %d time(s); expected once, copied to a local in submit()" % (fid, len(reads)))
-        return problems
-    secret = copy.group(1)
-    after = submit[copy.end():]
-    clear = re.search(r"\b%s\s*\.\s*text\s*=\s*\"\"\s*;" % re.escape(fid), after)
-    begin_call = re.search(r"\broot\s*\.\s*login\s*\.\s*begin\s*\(\s*%s\s*\)\s*;" % re.escape(secret), after)
-    if not clear or not begin_call or clear.start() > begin_call.start():
-        problems.append("submit() does not empty the field before giving the copy to Login.begin")
-    if len(re.findall(r"\b%s\b" % re.escape(secret), submit)) != 2 or len(re.findall(r"\.\s*begin\s*\(", screen)) != 1:
-        problems.append("the local %s is used other than copied, and given once to Login.begin" % secret)
-    if not re.search(r"function\s+onClearCountChanged\s*\([^)]*\)\s*(?::\s*\w+\s*)?\{[^}]*%s\s*\.\s*text\s*=\s*\"\"" % re.escape(fid), screen):
+    if not re.search(r"function\s+onClearCountChanged\s*\([^)]*\)\s*(?::\s*\w+\s*)?\{[^}]*%s\s*\.\s*clear\(\)" % re.escape(fid), screen):
         problems.append("the field is not emptied when Login's clearCount changes")
     if not re.search(r"Keys\s*\.\s*onEscapePressed\s*:\s*root\.login\.cancel\(\)", screen):
         problems.append("Escape does not cancel")
-    # Every `.text` read of the screen: the field's copy, length, a colour token, the layout button's and the clock's text.
+    # Every `.text` read of the screen: the layout button's.
     for m in re.finditer(r"\.\s*text\b", screen):
         before = screen[:m.start()]
-        if re.search(r"\b(?:%s|clockText|layoutButton)\s*$" % re.escape(fid), before) or re.search(r"\bcolors\s*$", before):
+        if re.search(r"\blayoutButton\s*$", before) or re.search(r"\bcolors\s*$", before):
             continue
         problems.append("a .text is read of something unexpected: %r" % screen[max(0, m.start() - 30):m.end()].split("\n")[-1])
+
+    # Grassfield.Ui's PasswordField: its TextInput's text read once, in submit(), copied, the field emptied, then handed over.
+    pf = face_code.get("PasswordField.qml", "")
+    reads = list(re.finditer(r"\binput\s*\.\s*text\b", pf))
+    submit = function_body(pf, "submit") or ""
+    copy = re.search(r"\bconst\s+(\w+)\s*=\s*input\s*\.\s*text\s*;\s*input\s*\.\s*clear\(\)\s*;", submit)
+    if len(reads) != 1 or not copy or not re.search(r"\broot\.submitted\(\s*%s\s*\)" % re.escape(copy.group(1)), submit[copy.end():]):
+        problems.append("Grassfield.Ui's PasswordField does not read its text once in submit(), empty the field and then hand the copy over")
+    if not re.search(r"echoMode\s*:\s*root\.reveal\s*\?\s*TextInput\.Normal\s*:\s*TextInput\.Password\b", pf):
+        problems.append("Grassfield.Ui's PasswordField is not in Password echo unless revealed")
+    if not re.search(r"readOnly\s*:\s*root\.busy\b", pf):
+        problems.append("Grassfield.Ui's PasswordField is not read-only while busy")
     return problems
 
 
 def load():
-    return {p.name: p.read_text(encoding="utf-8") for p in sorted(UI.iterdir()) if p.is_file()} if UI.is_dir() else {}
+    files = {p.name: p.read_text(encoding="utf-8") for p in sorted(UI.iterdir()) if p.is_file()} if UI.is_dir() else {}
+    face = {n: (FACE / n).read_text(encoding="utf-8") for n in FACE_FILES if (FACE / n).is_file()}
+    return files, face
 
 
-def mutants(files):
-    """(label, files) pairs, each one a bug the check must see."""
+def mutants(files, face):
+    """(label, files, face) triples, each one a bug the check must see."""
     def mut(name, old, new, label):
         text = files[name]
         assert old in text, "selftest: %r not in %s" % (old, name)
         copy = dict(files)
         copy[name] = text.replace(old, new, 1)
-        return (label, copy)
+        return (label, copy, face)
+
+    def fmut(name, old, new, label):
+        text = face[name]
+        assert old in text, "selftest: %r not in the lock face's %s" % (old, name)
+        copy = dict(face)
+        copy[name] = text.replace(old, new, 1)
+        return (label, files, copy)
     out = [
         mut("Login.qml", "/usr/lib/grassfield/greetd/login-session", "/usr/bin/foot", "another session command"),
         mut("Login.qml", "Greetd.launch([", "Greetd.launch(root.user, [", "a user-controlled command"),
@@ -252,37 +326,52 @@ def mutants(files):
         mut("Login.qml", "Greetd.createSession(root.user)", "Greetd.createSession(Quickshell.env(\"USER\"))", "another account"),
         mut("Login.qml", "root.clearCount++;", "", "an attempt that leaves the field filled"),
         mut("Login.qml", "root.held = secret;", "root.held = secret; console.log(secret);", "a logged password"),
-        mut("GreeterScreen.qml", 'field.text = "";\n        root.login.begin(secret);', "root.login.begin(secret);\n        field.text = \"\";", "the field emptied after begin"),
-        mut("GreeterScreen.qml", "root.login.begin(secret);", "root.login.begin(secret + field.text);", "a second read of the field"),
-        mut("GreeterScreen.qml", "echoMode: TextInput.Password", "echoMode: TextInput.Normal", "the password shown"),
-        mut("GreeterScreen.qml", "readOnly: root.login.busy || root.unavailable", "enabled: !root.login.busy", "a field that loses the keyboard when busy"),
+        mut("Login.qml", 'if (root.user === "") {\n            root.end(root.noAccount);\n            return;\n        }\n', "", "an empty account asked of greetd"),
+        mut("GreeterScreen.qml", "onSubmitted: password => root.login.begin(password)", "onSubmitted: password => root.login.begin(password + \"\")", "the password altered on its way"),
+        mut("GreeterScreen.qml", "                    showSubmit: true\n", "                    showSubmit: true\n                    reveal: true\n", "the password shown"),
+        mut("GreeterScreen.qml", "                    showSubmit: true\n", "                    showSubmit: true\n                    allowEmpty: true\n", "an empty password handed over"),
+        mut("GreeterScreen.qml", "busy: root.login.busy\n", "busy: false\n", "a field that takes text while busy"),
+        mut("GreeterScreen.qml", "capsLock: field.capsLock", "capsLock: field.text.length > 0", "a read of the field's text"),
+        mut("GreeterScreen.qml", "            field.clear();\n", "            ;\n", "the field kept filled when an attempt ends"),
         mut("GreeterScreen.qml", "Keys.onEscapePressed: root.login.cancel()", "Keys.onReturnPressed: root.login.cancel()", "a key handler that is not Escape"),
-        mut("GreeterScreen.qml", "visible: field.text.length === 0", "visible: field.displayText.length === 0", "a read of the displayed text"),
+        mut("GreeterScreen.qml", "AccountPicture {", "TextInput {\n                id: other\n            }\n            AccountPicture {", "a text input of the screen's own"),
         mut("shell.qml", '"switchxkblayout", "all"', '"switchxkblayout", "all", "x"', "another hyprctl argv"),
-        mut("shell.qml", "id: switchLayout\n    }", "id: switchLayout\n    }\n    Process {\n        id: second\n    }", "a second process"),
+        mut("shell.qml", '["systemctl", "reboot"]', '["systemctl", "reboot", "--firmware-setup"]', "another reboot argv"),
+        mut("shell.qml", '["systemctl", "poweroff"]', '["systemctl", "poweroff", "-i"]', "another poweroff argv"),
+        mut("shell.qml", "id: switchLayout\n    }", "id: switchLayout\n    }\n    Process {\n        id: second\n    }", "a fourth process"),
+        mut("shell.qml", 'path: "/usr/share/X11/xkb/rules/evdev.lst"', 'path: "/etc/shadow"', "another file read"),
+        mut("shell.qml", "        printErrors: false\n", "        printErrors: false\n        blockWrites: false\n", "a writable FileView"),
+        mut("shell.qml", 'root.devRun ? (Quickshell.env("GRASSFIELD_GREETER_OUTPUT") ?? "") : ""', '(Quickshell.env("GRASSFIELD_GREETER_OUTPUT") ?? "")', "a test hook read in production"),
+        mut("shell.qml", 'Quickshell.env("GRASSFIELD_SESSION") !== "1"', 'true', "a dev run that ignores the session marker"),
         mut("shell.qml", "import Grassfield.Ui", "import Grassfield.Ui\nimport Qt.labs.platform", "an import beyond the list"),
+        fmut("PasswordField.qml", "        const secret = input.text;\n        input.clear();\n", "        const secret = input.text;\n", "the field keeps the text it handed over"),
+        fmut("PasswordField.qml", "            root.submitted(secret);", "            root.submitted(secret + input.text);", "a second read of the field"),
+        fmut("PasswordField.qml", "echoMode: root.reveal ? TextInput.Normal : TextInput.Password", "echoMode: TextInput.Normal", "the shared field shows the password"),
+        fmut("LockMessage.qml", "    Accessible.name: text\n", "    Accessible.name: text\n    Component.onCompleted: console.log(text)\n", "a lock face part that logs"),
+        fmut("AccountPicture.qml", "        source: root.source\n", "        source: \"file:///home/\" + root.name + \"/.face\"\n", "a lock face part that reads a file"),
     ]
     extra = dict(files)
     extra["Extra.qml"] = "import QtQuick\nItem {}\n"
-    out.append(("a file beyond the four", extra))
+    out.append(("a file beyond the four", extra, face))
     return out
 
 
 def main():
-    files = load()
+    files, face = load()
     if "--selftest" in sys.argv[1:]:
-        base = check(files)
+        base = check(files, face)
         if base:
             print("greeter_ui selftest: the real files already fail: %s" % base)
             return 1
-        missed = [label for label, mutated in mutants(files) if not check(mutated)]
+        cases = mutants(files, face)
+        missed = [label for label, mutated, mface in cases if not check(mutated, mface)]
         for label in missed:
             print("greeter_ui selftest: mutant not caught: %s" % label)
         if missed:
             return 1
-        print("greeter_ui selftest: %d mutants caught, the real files pass" % len(mutants(files)))
+        print("greeter_ui selftest: %d mutants caught, the real files pass" % len(cases))
         return 0
-    problems = check(files)
+    problems = check(files, face)
     for p in problems:
         print("greeter_ui: %s" % p)
     if problems:

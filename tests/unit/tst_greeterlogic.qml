@@ -43,18 +43,54 @@ TestCase {
         compare(Logic.layouts("", "").length, 0);
         // Not a layout code: dropped, not run.
         compare(Logic.layouts("us;rm -rf,fr", "").length, 1);
+        // Without XKB's names (unread, unreadable): the codes.
         compare(Logic.layoutLabel({code: "fr", variant: "oss"}), "fr (oss)");
         compare(Logic.layoutLabel({code: "us", variant: ""}), "us");
+        compare(Logic.layoutLabel({code: "us", variant: ""}, {}), "us");
         compare(Logic.layoutLabel(undefined), "");
         compare(Logic.nextIndex(0, 2), 1);
         compare(Logic.nextIndex(1, 2), 0);
         compare(Logic.nextIndex(0, 0), 0);
     }
 
-    function test_initials() {
-        compare(Logic.initials("Ada Lovelace"), "AL");
-        compare(Logic.initials("ada"), "A");
-        compare(Logic.initials(""), "");
-        compare(Logic.initials("  grace  brewster  hopper "), "GH");
+    // The layout button's readable name: XKB's own names, from its rules list (the initials moved to Grassfield.Ui's LockFace.js,
+    // tested in tests/security/tst_lockmachine.qml).
+    function test_xkbNames() {
+        const lst = "! model\n  pc105           Generic 105-key PC\n\n! layout\n  us              English (US)\n  fr              French\n"
+            + "  bad;x           Nope\n\n! variant\n  oss             fr: French (alt.)\n  intl            us: English (US, intl., with dead keys)\n"
+            + "\n! option\n  grp             Switching to another layout\n";
+        const n = Logic.xkbNames(lst);
+        compare(n.layouts.us, "English (US)");
+        compare(n.layouts.fr, "French");
+        compare(n.layouts.pc105, undefined, "a model is not a layout");
+        compare(n.layouts["bad;x"], undefined);
+        compare(n.variants["fr/oss"], "French (alt.)");
+        compare(n.variants["us/intl"], "English (US, intl., with dead keys)");
+        compare(n.layouts.grp, undefined, "an option is not a layout");
+        compare(Logic.layoutLabel({code: "us", variant: ""}, n), "English (US)");
+        compare(Logic.layoutLabel({code: "fr", variant: "oss"}, n), "French (alt.)");
+        // A variant XKB does not name: the layout's name and the variant's code.
+        compare(Logic.layoutLabel({code: "fr", variant: "bepo"}, n), "French (bepo)");
+        // A layout XKB does not name: the code.
+        compare(Logic.layoutLabel({code: "zz", variant: ""}, n), "zz");
+        // Cut to fit the foot at 1366 x 768.
+        const long = Logic.layoutLabel({code: "us", variant: "intl"}, {layouts: {}, variants: {"us/intl": "x".repeat(60)}});
+        compare(Array.from(long).length, 32);
+        verify(long.endsWith("…"));
+        compare(JSON.stringify(Logic.xkbNames("")), JSON.stringify({layouts: {}, variants: {}}));
+        compare(JSON.stringify(Logic.xkbNames(undefined)), JSON.stringify({layouts: {}, variants: {}}));
+    }
+
+    // The names of the machine's own rules list, when it is installed (xkeyboard-config).
+    function test_installedRules() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", "file:///usr/share/X11/xkb/rules/evdev.lst", false);
+        xhr.send();
+        if (xhr.responseText.length === 0)
+            skip("no /usr/share/X11/xkb/rules/evdev.lst here");
+        const n = Logic.xkbNames(xhr.responseText);
+        compare(Logic.layoutLabel({code: "us", variant: ""}, n), "English (US)");
+        compare(Logic.layoutLabel({code: "fr", variant: ""}, n), "French");
+        compare(Logic.layoutLabel({code: "fr", variant: "oss"}, n), "French (alt.)");
     }
 }

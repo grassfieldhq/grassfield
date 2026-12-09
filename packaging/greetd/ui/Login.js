@@ -69,21 +69,57 @@ function layouts(layoutList, variantList) {
     return out;
 }
 
-// The short label of one layout: "fr", "fr (oss)".
-function layoutLabel(entry) {
-    return entry ? (entry.variant !== "" ? entry.code + " (" + entry.variant + ")" : entry.code) : "";
+// The names XKB gives the layouts and their variants, from the text of its rules list (xkeyboard-config's evdev.lst, read by
+// shell.qml): the "! layout" section's "  us   English (US)" lines and the "! variant" section's "  oss   fr: French (alt.)"
+// lines -> {layouts: {us: "English (US)"}, variants: {"fr/oss": "French (alt.)"}}. Codes as layouts() accepts them; names cleaned
+// (clean()); anything else is skipped. Empty maps for a text that is not such a list.
+function xkbNames(text) {
+    var out = {layouts: {}, variants: {}};
+    var section = "";
+    var lines = String(text === undefined || text === null ? "" : text).split("\n");
+    for (var i = 0; i < lines.length && i < 20000; i++) {
+        var line = lines[i];
+        var head = /^!\s*(\w+)/.exec(line);
+        if (head) {
+            section = head[1];
+            continue;
+        }
+        var m = /^\s+([A-Za-z0-9_-]{1,32})\s+(.+)$/.exec(line);
+        if (!m)
+            continue;
+        if (section === "layout" && /^[A-Za-z0-9_-]{1,16}$/.test(m[1])) {
+            out.layouts[m[1]] = clean(m[2]);
+        } else if (section === "variant") {
+            var v = /^([A-Za-z0-9_-]{1,16}):\s*(.+)$/.exec(m[2]);
+            if (v)
+                out.variants[v[1] + "/" + m[1]] = clean(v[2]);
+        }
+    }
+    return out;
+}
+
+// The longest layout name the foot shows (characters): it fits its button at 1366 x 768 in French and English alike.
+var LABEL_MAX = 32;
+
+// The label of one layout: XKB's name of the variant, else of the layout ("English (US)", "French (alt.)"), else the code
+// ("fr", "fr (oss)"); cut to LABEL_MAX characters. `names`: what xkbNames() read, or {} (the codes then).
+function layoutLabel(entry, names) {
+    if (!entry)
+        return "";
+    var n = names || {};
+    var variants = n.variants || {};
+    var layouts = n.layouts || {};
+    var label = "";
+    if (entry.variant !== "" && Object.prototype.hasOwnProperty.call(variants, entry.code + "/" + entry.variant))
+        label = variants[entry.code + "/" + entry.variant];
+    else if (Object.prototype.hasOwnProperty.call(layouts, entry.code))
+        label = layouts[entry.code] + (entry.variant !== "" ? " (" + entry.variant + ")" : "");
+    else
+        label = entry.variant !== "" ? entry.code + " (" + entry.variant + ")" : entry.code;
+    var chars = Array.from(label);
+    return chars.length > LABEL_MAX ? chars.slice(0, LABEL_MAX - 1).join("") + "…" : label;
 }
 
 function nextIndex(index, count) {
     return count > 0 ? (index + 1) % count : 0;
-}
-
-// The first letters of a name, for the disc that stands for a picture: "Ada Lovelace" -> "AL".
-function initials(name) {
-    var parts = String(name || "").trim().split(/\s+/).filter(function (p) { return p.length > 0; });
-    if (parts.length === 0)
-        return "";
-    var first = Array.from(parts[0])[0];
-    var last = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] : "";
-    return (first + last).toUpperCase();
 }
