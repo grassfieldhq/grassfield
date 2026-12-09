@@ -331,13 +331,13 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
     "Update in Terminal…"; another 127 stays `denied`; 126 is `cancelled` (U26). Once pkexec runs as root (polkit said
     yes) or the helper's files appear, the runner's phase is `installing` (with `phaseAt`, when each phase began) and it
     waits for the helper, whose steps are bounded below. `omarchy-migrate --pending` and `pacman -Qqem` get 60 s each.
-  - The helper's pacman before its hooks (the copy's `-Sy`, the downloads read for the checks, the keyring's and `-Su`'s
-    resolving and downloading, until pacman's first line after its downloads: its keyring, integrity, file, conflict or
-    disk space check, or its hooks): a no-progress watchdog, never a wall clock, so a slow download is never cut, and from
-    that line on pacman is never signalled again (a long check on a slow disk is waited for, never called a stalled
-    download). pacman runs line-buffered (`stdbuf -oL`) so its phase lines arrive when they are printed, and the watchdog
-    reads what pacman already wrote and looks at its phase again right before each signal; a pacman that went past its
-    downloads after the SIGINT gets no SIGTERM or SIGKILL and its run is not called stalled.
+  - The helper's downloads, each a pacman of its own (R12 re-review of c8afad5a): the copy's `-Sy`, the downloads read for
+    the checks, and before each pacman of the transaction (the keyring's `-S` and `-Su`) a download-only run of the same
+    plan, `--downloadonly` added to the transaction's own targets, flags, databases and configuration. libalpm resolves
+    it the same way (`--needed` and `IgnorePkg` included), fetches and checks the files (keyring and integrity), then
+    returns from the commit before any hook, scriptlet or package change; it takes `db.lck` as the transaction does.
+    Each is watched by a no-progress watchdog, never a wall clock, so a slow download is never cut, and it may be
+    stopped at any point (nothing it does changes the system).
     No line from pacman and no byte written under its cache folders or the operation's databases for 600 s (libalpm's
     own limit ends a dead transfer after 10 s below 1 byte/s; this covers `DisableDownloadTimeout`, a key or name lookup
     that never returns): SIGINT (pacman's own interruption, which unlocks), then SIGTERM and SIGKILL 60 s apart; its
@@ -348,8 +348,12 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
     was getting ready." / "Nothing was changed. Try Update Now again."); `paccache` 300 s and each `snapper` call 600 s,
     after which the update goes on as after their failure. pacman's "unable to lock database" (another pacman took
     `db.lck` after the check) is exit 3, "Another update is running.", as a held `db.lck` already was (U26).
-  - The transaction (from pacman's pre-transaction hooks on): never signalled (a cut transaction breaks the system), and
-    no wall clock on the helper's unit for the same reason. A transaction silent for 1800 s is written to
+  - The transaction (the keyring's `-S` and `-Su`, from the cache the download-only run filled, each preceded again by
+    the check of the sync databases): never signalled by anything of the run (a cut transaction breaks the system, and a
+    pre-transaction hook may already have removed the boot images), no line buffering or preload of any kind, and no wall
+    clock on the helper's unit for the same reason. Its keyring and integrity checks run again there, unwatched. Should
+    its plan differ from the one just downloaded (a database changed in between), pacman downloads what is missing
+    itself, unwatched: accepted, the check before it makes this rare. A transaction silent for 1800 s is written to
     `/run/grassfield-update/<op>.stalled` (`transaction`), removed when pacman prints again; meanwhile the pane says "The
     update is taking much longer than expected." / "It is still installing. Keep this computer on and connected to power,
     and don't restart it until the update ends.", with no bar, no Update Now and no Restart….

@@ -46,19 +46,22 @@
 # the migrations (SU-M2) says `migrations ran`.
 #
 # Bounds (docs/specs/updates.md U41): no step waits without end, and none cuts a slow download or the transaction.
-#   - pacman, while it resolves and downloads (the copy's -Sy, the downloads for reading, the keyring's and -Su's
-#     downloads), until its first line after them (its keyring, integrity, conflict or disk space check, its hooks): a
-#     no-progress watchdog, never a wall clock; from that line on, it is never signalled again. pacman that printed no line and
-#     wrote no byte under pacman's cache folders or the operation's databases for GU_STALL seconds is stopped with SIGINT
-#     (pacman's own interruption: it aborts at a safe point and unlocks), then SIGTERM and SIGKILL; exit 8 with `stalled
-#     download`, nothing changed (`synced` once the checked databases became the system's). libalpm's own transfer limit
-#     (under 1 byte/s for 10 s, then the next mirror) normally ends a dead transfer first; this covers what it does not
-#     (DisableDownloadTimeout in pacman.conf, a name lookup that never returns). A key lookup of the keyring check comes
-#     after the downloads: it is waited for, as the checks are.
-#   - From pacman's first line after its downloads on (its checks, hooks and transaction), pacman is never signalled (a cut
-#     transaction breaks the system, and a pre-transaction hook may already have removed the boot images): a pacman
-#     silent for GU_QUIET seconds is written to <op>.stalled (`transaction`), which Settings says, and removed when pacman
-#     prints again.
+#   - pacman's downloads, each a pacman of their own: the copy's -Sy, the downloads read for the checks, and before each
+#     pacman of the transaction a download-only run of the same plan (`-Sw`, the transaction's own targets, flags,
+#     databases and configuration: libalpm resolves it the same way, --needed and IgnorePkg included, then returns from
+#     the commit once the files are fetched and checked, before any hook, scriptlet or package change; it takes db.lck as
+#     the transaction does). A no-progress watchdog, never a wall clock: a pacman that printed no line and wrote no byte
+#     under pacman's cache folders or the operation's databases for GU_STALL seconds is stopped with SIGINT (pacman's own
+#     interruption: it unlocks), then SIGTERM and SIGKILL; exit 8 with `stalled download`, nothing changed (`synced` once
+#     the checked databases became the system's). libalpm's own transfer limit (under 1 byte/s for 10 s, then the next
+#     mirror) normally ends a dead transfer first; this covers what it does not (DisableDownloadTimeout in pacman.conf, a
+#     name or key lookup that never returns: the download-only run checks the keyring and the files too).
+#   - pacman's transaction (the keyring's -S and -Su, from the cache the download-only run filled): never signalled, by
+#     anything of this run (a cut transaction breaks the system; a pre-transaction hook may already have removed the boot
+#     images); its keyring and integrity checks run again there, unsignalled. Should its plan differ from the one just
+#     downloaded (a database changed in between: each run is preceded by checked_dbs), it downloads what is missing itself,
+#     unwatched. A pacman silent for GU_QUIET seconds is written to <op>.stalled (`transaction`), which Settings says, and
+#     removed when pacman prints again.
 #   - pacman's db.lck: held by a process at the start or before each pacman of the transaction, exit 3 at once (`busy`); a
 #     pacman of the transaction that could not take it (another one took it in between) exit 3 too; one no process holds,
 #     exit 7 `needs stalelock`. A db.lck the watchdog's stopped pacman left, before any change and held by no process, is
@@ -259,24 +262,15 @@ progress() { # phase [done total]
   printf '%s\n' "$*" >|"$GU_DIR/.$op.progress" && mv -f -- "$GU_DIR/.$op.progress" "$GU_DIR/$op.progress"
 }
 
-# pacman, watched (the header's "Bounds", U41): its output appended to the log up to the log's cap and, when `report` is
-# 1, read for the progress; its exit code. `downloads`: how many files the plan still has to download. `started`: pacman
-# began changing packages; `hooks`: its pre-transaction hooks began. `armed`: the watchdog may still stop pacman; it is
-# disarmed for good at pacman's first line after its downloads (the keyring, integrity, file, conflict and disk space
-# checks, the hooks, the transaction), so pacman is never signalled from its checks on, and a slow check is never called a
-# stalled download (R12 review of 26944e65). `stalled`: the watchdog stopped pacman while it was still armed.
-# `saw_conflict`, `saw_initcpio`, `saw_initcpio_ok`, `saw_locked`: the lines the checks below look for, seen here even when
-# the log is full and no longer takes them. Its output comes through a FIFO of the status folder (root's alone, removed
-# once open), read with a timeout so the watchdog looks every GU_WATCH_POLL seconds. pacman runs line-buffered (stdbuf -oL:
-# libstdbuf's constructor sets stdout to line buffering, and pacman never calls setvbuf; checked on pacman 7.1): its plain
-# printf phase lines ("checking package integrity...") would otherwise sit in stdio's buffer until the next colon line,
-# ":: Running pre-transaction hooks...", and the watchdog would not see the checks begin. stdbuf's LD_PRELOAD and _STDBUF_O
-# reach pacman's scriptlets and hooks too: only their stdio buffering changes. pacman starts with SIGINT at its default
-# (bash starts a background job with SIGINT ignored), the signal the watchdog stops it with. Before every signal, the
-# watchdog reads what pacman already wrote and looks at `armed`, `hooks` and `started` again.
+# pacman, watched (the header's "Bounds", U41). `mode`: fetch (a download, the no-progress watchdog may stop it) or commit
+# (a transaction: never signalled, only marked when quiet). Its output appended to the log up to the log's cap and, when
+# `report` is 1, read for the progress; its exit code. `downloads`: how many files the plan still has to download.
+# `started`: pacman began changing packages. `stalled`: the watchdog stopped it. `saw_conflict`, `saw_initcpio`,
+# `saw_initcpio_ok`, `saw_locked`: the lines the checks below look for, seen here even when the log is full and no longer
+# takes them. Its output comes through a FIFO of the status folder (root's alone, removed once open), read with a timeout
+# so the watchdog looks every GU_WATCH_POLL seconds; pacman starts with SIGINT at its default (bash starts a background job
+# with SIGINT ignored), the signal the watchdog stops a download with.
 started=0
-hooks=0
-armed=1
 stalled=0
 saw_conflict=0
 saw_initcpio=0
@@ -305,17 +299,7 @@ pacman_line() { # one line of pacman's (pacman_watch's locals)
       total=${total%%)*}
       [[ $total =~ ^[0-9]+$ ]] || total=0
       ;;
-    *'checking keyring'* | *'checking keys in keyring'* | *'downloading required keys'* | *'checking package integrity'* | \
-      *'loading package files'* | *'checking for file conflicts'* | *'checking available disk space'*)
-      # The downloads are over: from here pacman is never signalled.
-      armed=0
-      ;;
-    ':: Running pre-transaction hooks...')
-      armed=0
-      hooks=1
-      ;;
     ':: Processing package changes...')
-      armed=0
       started=1
       ((report)) && progress installing 0 "$total"
       ;;
@@ -339,37 +323,17 @@ pacman_ended() {
 lock_unheld() { # path
   [[ -e $1 && ! -L $1 && -z $(find /proc/[0-9]*/fd -maxdepth 1 -lname "$1" -print -quit 2>/dev/null 9<&-) ]]
 }
-# The watchdog may signal pacman: still armed, neither its hooks nor its transaction begun.
-may_signal() {
-  ((armed && !hooks && !started))
-}
-# The lines pacman already wrote, read now (pacman_watch's locals): right before a signal, so a phase line that arrived
-# since the last read counts.
-pacman_drain() {
-  local more
-  while IFS= read -r -t 0 -u "$fd"; do
-    if IFS= read -r -t 1 -u "$fd" more; then
-      line=$partial$more
-      partial=""
-      printf -v last '%(%s)T' -1
-      pacman_line
-    else
-      partial+=$more
-      return
-    fi
-  done
-}
-pacman_watch() { # report downloads pacman-argument...
-  local report=$1 downloads=$2 got=0 done=0 total=0 used line partial="" rc fd last now stop_at=0 marker=0 own=1 arg
+pacman_watch() { # mode report downloads pacman-argument...
+  local mode=$1 report=$2 downloads=$3 got=0 done=0 total=0 used line partial="" rc fd last now stop_at=0 marker=0 own=1 arg
   local fifo=$GU_DIR/.$op.fifo
   local -a watched
-  shift 2
-  hooks=0 armed=1 stalled=0 saw_locked=0
+  shift 3
+  stalled=0 saw_locked=0
   for arg in "$@"; do [[ $arg == --dbpath ]] && own=0; done   # 1: pacman works on the system's database (its db.lck)
   used=$(stat -c %s -- "$log" 2>/dev/null || echo "$GU_LOG_MAX")
   rm -f -- "$fifo"
   mkfifo -m 0600 -- "$fifo" || { say "cannot make $fifo"; return 1; }
-  env --default-signal=INT LC_ALL=C OMARCHY_UPDATE_PACMAN=1 stdbuf -oL pacman "$@" >"$fifo" 2>&1 9<&- &
+  env --default-signal=INT LC_ALL=C OMARCHY_UPDATE_PACMAN=1 pacman "$@" >"$fifo" 2>&1 9<&- &
   watched_pid=$!
   exec {fd}<"$fifo"
   rm -f -- "$fifo"
@@ -402,30 +366,21 @@ pacman_watch() { # report downloads pacman-argument...
     [[ -n $line ]] && last=$now
     # pacman ended, and a process it started (a scriptlet's daemon) still holds the FIFO: its output is complete.
     pacman_ended && break
-    if ((stop_at)); then
-      # Stopped: SIGINT, then SIGTERM, then SIGKILL; past that, its output is no longer waited for (a process it started
-      # may still hold the FIFO). Each signal only while pacman is still in its downloads: one that went on past them
-      # (SIGINT came too late to interrupt it) is left to finish, and the run is not called stalled.
-      pacman_drain
-      if ! may_signal; then
-        stop_at=0
-        stalled=0
-        say "pacman went past its downloads after the interruption: no further signal"
-        continue
-      fi
-      if ((now - stop_at >= 2 * GU_STOP_GRACE + GU_WATCH_POLL)); then
-        break
-      elif ((now - stop_at >= 2 * GU_STOP_GRACE)); then
-        kill -KILL "$watched_pid" 2>/dev/null
-      elif ((now - stop_at >= GU_STOP_GRACE)); then
-        kill -TERM "$watched_pid" 2>/dev/null
-      fi
-    elif may_signal; then
-      [[ -n $(find "${watched[@]}" -maxdepth 3 -newermt "@$last" -print -quit 2>/dev/null 9<&-) ]] && last=$now
-      if ((now - last >= GU_STALL)); then
-        pacman_drain
-        if may_signal && ((now - last >= GU_STALL)); then
-          say "pacman made no progress for $GU_STALL s (no line, no byte downloaded): stopped before any change"
+    if [[ $mode == fetch ]]; then
+      if ((stop_at)); then
+        # Stopped: SIGINT, then SIGTERM, then SIGKILL; past that, its output is no longer waited for (a process it started
+        # may still hold the FIFO).
+        if ((now - stop_at >= 2 * GU_STOP_GRACE + GU_WATCH_POLL)); then
+          break
+        elif ((now - stop_at >= 2 * GU_STOP_GRACE)); then
+          kill -KILL "$watched_pid" 2>/dev/null
+        elif ((now - stop_at >= GU_STOP_GRACE)); then
+          kill -TERM "$watched_pid" 2>/dev/null
+        fi
+      else
+        [[ -n $(find "${watched[@]}" -maxdepth 3 -newermt "@$last" -print -quit 2>/dev/null 9<&-) ]] && last=$now
+        if ((now - last >= GU_STALL)); then
+          say "pacman made no progress for $GU_STALL s (no line, no byte downloaded): stopped, nothing changed"
           stalled=1
           stop_at=$now
           kill -INT "$watched_pid" 2>/dev/null
@@ -437,7 +392,7 @@ pacman_watch() { # report downloads pacman-argument...
     fi
   done
   exec {fd}<&-
-  ((stop_at)) && may_signal && ! pacman_ended && kill -KILL "$watched_pid" 2>/dev/null
+  [[ $mode == fetch ]] && ((stop_at)) && ! pacman_ended && kill -KILL "$watched_pid" 2>/dev/null
   wait "$watched_pid"
   rc=$?
   watched_pid=""
@@ -446,11 +401,9 @@ pacman_watch() { # report downloads pacman-argument...
   # pacman can have taken it meanwhile: libalpm makes db.lck with O_EXCL, so while this file exists another pacman fails to
   # lock instead of opening it; only a process that inherited the stopped pacman's descriptor could hold it, and the scan
   # looks for one twice, a second apart, right before the removal (the R12 review's note on the scan's window).
-  if ((stalled && own)) && may_signal && lock_unheld "$dbpath/db.lck" && sleep 1 && lock_unheld "$dbpath/db.lck"; then
-    rm -f -- "$dbpath/db.lck" && say "removed $dbpath/db.lck, left by the pacman this run stopped before any change"
+  if [[ $mode == fetch ]] && ((stalled && own)) && lock_unheld "$dbpath/db.lck" && sleep 1 && lock_unheld "$dbpath/db.lck"; then
+    rm -f -- "$dbpath/db.lck" && say "removed $dbpath/db.lck, left by the download-only pacman this run stopped"
   fi
-  # Never stalled once pacman went past its downloads.
-  may_signal || stalled=0
   ((stalled && rc == 0)) && rc=1
   return "$rc"
 }
@@ -547,7 +500,7 @@ done
 say "pacman -Sy (a copy of the databases)"
 # The watchdog also looks at the cache folders (read again and checked below), where libalpm may make its download folder.
 mapfile -t caches < <(pacman-conf CacheDir 9<&-)
-if ! pacman_watch 0 0 -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar; then
+if ! pacman_watch fetch 0 0 -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar; then
   ((stalled)) && { outcome+=("stalled download"); finish 8 "the package servers stopped answering: nothing was changed"; }
   finish 8 "the package servers could not be reached"
 fi
@@ -603,7 +556,7 @@ cached() { # package -> the path of its file in pacman's cache, if there
 # --- The files the checks read (s3.2 step 5): each downloaded from the copy, its signature checked ----------------------
 download() { # package
   say "downloading $1 to read it"
-  if ! pacman_watch 0 0 -Sw --noconfirm --noprogressbar --dbpath "$tmpdb" --logfile /dev/null -- "$1"; then
+  if ! pacman_watch fetch 0 0 -Sw --noconfirm --noprogressbar --dbpath "$tmpdb" --logfile /dev/null -- "$1"; then
     ((stalled)) && { outcome+=("stalled download"); finish 8 "the download of $1 stopped making progress: nothing was changed"; }
     finish 8 "pacman could not download $1"
   fi
@@ -1090,12 +1043,20 @@ checked_dbs() {
   done
 }
 
-# The transaction's pacman (the keyring's and -Su): pacman_watch, each run preceded by no_db_lock and checked_dbs.
+# The transaction's pacman (the keyring's and -Su): never signalled, from the cache; each run preceded by no_db_lock and
+# checked_dbs.
 pacman_run() { # report downloads pacman-argument...
-  pacman_watch "$@"
+  pacman_watch commit "$@"
 }
-# What ends a run whose pacman stopped before changing anything: the watchdog (U41: `stalled download`), another pacman
-# that took db.lck between the check and this one (`busy`); otherwise the caller's code and message.
+# Its downloads first, watched: the same pacman arguments with -w (download only), each run preceded by no_db_lock and
+# checked_dbs as well.
+pacman_fetch() { # report downloads pacman-argument...
+  local report=$1 downloads=$2
+  shift 2
+  pacman_watch fetch "$report" "$downloads" "$@" --downloadonly
+}
+# What ends a run whose pacman stopped before changing anything: the watchdog (U41: `stalled download`, the download-only
+# run), another pacman that took db.lck between the check and this one (`busy`); otherwise the caller's code and message.
 pacman_stopped() { # code message
   ((stalled)) && { outcome+=("stalled download"); finish 8 "pacman stopped making progress before changing anything: nothing was installed"; }
   ((saw_locked && !started)) && finish 3 "another pacman took $dbpath/db.lck after the check: nothing was installed"
@@ -1115,6 +1076,9 @@ if ((${#keyrings[@]})); then
   progress keyring
   no_db_lock
   checked_dbs || finish 9 "the sync databases changed after they were checked (another pacman -Sy): nothing was installed"
+  pacman_fetch 0 0 -S --needed --noconfirm --noprogressbar "${keyrings[@]}" || pacman_stopped 8 "the signing keyrings (${keyrings[*]}) could not be downloaded"
+  no_db_lock
+  checked_dbs || finish 9 "the sync databases changed after they were checked (another pacman -Sy): nothing was installed"
   pacman_run 0 0 -S --needed --noconfirm --noprogressbar "${keyrings[@]}" || pacman_stopped 8 "the signing keyrings (${keyrings[*]}) could not be updated"
   started=0
 fi
@@ -1132,11 +1096,16 @@ else
 fi
 no_db_lock
 checked_dbs || finish 9 "the sync databases changed after they were checked (another pacman -Sy): nothing was installed"
+say "pacman -Su --noconfirm --noprogressbar --overwrite /usr/share/omarchy/* --downloadonly"
+pacman_fetch 1 "$downloads" -Su --noconfirm --noprogressbar --overwrite '/usr/share/omarchy/*' ||
+  pacman_stopped 8 "pacman could not download this update"
+no_db_lock
+checked_dbs || finish 9 "the sync databases changed after they were checked (another pacman -Sy): nothing was installed"
 say "pacman -Su --noconfirm --noprogressbar --overwrite /usr/share/omarchy/*"
-pacman_run 1 "$downloads" -Su --noconfirm --noprogressbar --overwrite '/usr/share/omarchy/*'
+pacman_run 1 0 -Su --noconfirm --noprogressbar --overwrite '/usr/share/omarchy/*'
 code=$?
 if ((code != 0)); then
-  ((stalled || (saw_locked && !started))) && pacman_stopped 8 ""
+  ((saw_locked && !started)) && pacman_stopped 8 ""
   # omarchy-update-system-pkgs-when-conflicted's two cases (a package conflict, files no package owns) are a person's
   # call there: here pacman stopped before changing a package, and Omarchy's terminal update takes it from there.
   if ((saw_conflict)) || grep -q 'unresolvable package conflicts detected\|exists in filesystem' -- "$log"; then

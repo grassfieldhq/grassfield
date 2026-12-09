@@ -9,11 +9,11 @@ Format: one section per version, newest first.
 Software Update (docs/specs/updates.md U41; R12: update helper, flagged for the security review): Update Now can no longer
 spin without end. The password request is bounded at five minutes: no answer says "No one answered the password
 request.", and a session with no authentication agent says "The password request could not be shown.", each with Update
-in Terminal…; a dismissed request now says "The update was cancelled.". The update helper watches pacman: a download or
-check that makes no progress for ten minutes (no line, no byte written) is interrupted with nothing installed ("The
-download stopped making progress."), while a slow download that keeps going is never cut, and the transaction itself is
-never interrupted: one silent for thirty minutes is said ("The update is taking much longer than expected.", with no
-restart offered). pacman-key, paccache, snapper, Omarchy's pending-migration reader and pacman's local query have time
+in Terminal…; a dismissed request now says "The update was cancelled.". The update helper downloads each update in a
+pacman run of its own (download only, the same plan) before installing it from the cache: a download that makes no
+progress for ten minutes (no line, no byte written) is interrupted with nothing installed ("The download stopped making
+progress."), while a slow download that keeps going is never cut, and the installation itself is never interrupted: one
+silent for thirty minutes is said ("The update is taking much longer than expected.", with no restart offered). pacman-key, paccache, snapper, Omarchy's pending-migration reader and pacman's local query have time
 limits, and pacman's "unable to lock database" says "Another update is running.". Settings says when a run never started,
 ended without its outcome, or stays stuck in a phase past its bound, and no longer waits on an "update running" answer
 whose lock no live process holds.

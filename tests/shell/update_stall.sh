@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Update Now never waits without end (docs/specs/updates.md U41).
-#   1. The helper's pacman watchdog (pacman_watch and the functions it calls, cut out of the helper) on a stub pacman, with
-#      its bounds shortened: a pacman that stops making progress before its hooks is interrupted (SIGINT, then SIGTERM) and
-#      its db.lck removed; a slow download that keeps writing is never cut; a transaction (or its hooks) is never signalled,
-#      a quiet one is marked `transaction` in <op>.stalled and unmarked when pacman prints again; pacman's "unable to lock
-#      database" is seen; a scriptlet's daemon that keeps the output open does not hold the run.
+#   1. The helper's pacman watchdog (pacman_watch, pacman_fetch, pacman_run and the functions they call, cut out of the
+#      helper) on a stub pacman, with its bounds shortened. The download-only run (pacman_fetch, the transaction's own
+#      arguments with --downloadonly): a pacman that stops making progress is interrupted (SIGINT, then SIGTERM) and its
+#      db.lck removed; a slow download that keeps writing is never cut; pacman's "unable to lock database" is seen; a
+#      scriptlet's daemon that keeps the output open does not hold the run. The transaction (pacman_run, from the cache) is
+#      never signalled, whatever its silence, and its db.lck never removed; a quiet one is marked `transaction` in
+#      <op>.stalled and unmarked when pacman prints again. In the helper, each transaction follows a download-only run of
+#      the same plan, and no stdbuf is used (R12 re-review of c8afad5a).
 #   2. The runner (a copy whose fixed paths point at a scratch folder, its bound shortened) on a stub pkexec: no answer
 #      within the bound is `noauth` and pkexec is stopped; "No authentication agent found" is `noagent`; a refusal `denied`;
 #      a dismissed dialog `cancelled`; an answered request is never stopped, whatever the wait, and the state says
@@ -26,26 +29,19 @@ fail() { echo "  FAIL $1"; fails=$((fails + 1)); }
 expect() { [[ $2 == "$3" ]] && pass "$1" || fail "$1: got '$2', want '$3'"; }
 
 echo "== 1. the helper's pacman watchdog"
-for fn in say progress pacman_line pacman_ended lock_unheld may_signal pacman_drain pacman_watch; do
+for fn in say progress pacman_line pacman_ended lock_unheld pacman_watch pacman_run pacman_fetch; do
   awk -v name="$fn" '$0 ~ "^" name "\\(\\) \\{" { on = 1 } on { print } on && /^}/ { exit }' "$helper" >>"$tmp/fn.sh"
   grep -q "^$fn() {" "$tmp/fn.sh" || { fail "$fn is missing from the helper"; echo "FAIL: update stall"; exit 1; }
 done
-pass "pacman_watch and the functions it calls exist in the helper"
+pass "pacman_watch, pacman_fetch, pacman_run and the functions they call exist in the helper"
 mkdir -p "$tmp/bin" "$tmp/status" "$tmp/cache" "$tmp/tmpdb/sync" "$tmp/db"
 # The stub pacman: its mode from a file (the watchdog starts it with a clean environment of its own); what it saw, in files.
 cat >"$tmp/bin/pacman" <<EOF
 #!/bin/bash
 t=$tmp
-[[ \${1-} == -Qqem ]] && exit 0
+printf '%s\n' "\$*" >>"\$t/args"
 mode=\$(cat "\$t/mode")
-# latehooks: the interruption came too late, pacman is already in its pre-transaction hooks (it goes on, or ends at once).
-trap 'echo int >>"\$t/signals"
-  case \$mode in
-    deaf) ;;
-    latehooks) echo ":: Running pre-transaction hooks..." ;;
-    latehooks-end) echo ":: Running pre-transaction hooks..."; exit 1 ;;
-    *) echo interrupted; exit 1 ;;
-  esac' INT
+trap 'echo int >>"\$t/signals"; [[ \$mode == deaf ]] || { echo interrupted; exit 1; }' INT
 trap 'echo term >>"\$t/signals"; exit 143' TERM
 nap() { sleep "\$1" & wait \$!; }
 case \$mode in
@@ -53,6 +49,11 @@ case \$mode in
     : >"\$t/db/db.lck"
     echo "resolving dependencies..."
     for _ in \$(seq 60); do nap 1; done ;;
+  quiet)
+    # A transaction silent past every bound, then done.
+    echo ":: Running pre-transaction hooks..."
+    nap 7
+    echo "done" ;;
   slow)
     echo " foo-1.0-1-x86_64 downloading..."
     mkdir -p "\$t/cache/download-AbCdEf"
@@ -65,23 +66,6 @@ case \$mode in
     echo "upgrading foo..."
     nap 2
     [[ -f \$t/status/OP.stalled ]] && echo still >>"\$t/marker" ;;
-  hooks)
-    echo ":: Running pre-transaction hooks..."
-    nap 6 ;;
-  latehooks | latehooks-end)
-    : >"\$t/db/db.lck"
-    echo "resolving dependencies..."
-    for _ in \$(seq 12); do nap 1; done ;;
-  checks)
-    echo " foo-1.0-1-x86_64 downloading..."
-    echo "checking package integrity..."
-    nap 6
-    echo "done" ;;
-  buffered)
-    # A stdio program writing through the FIFO, as pacman's printf lines are: block-buffered unless stdbuf made it
-    # line-buffered.
-    ( echo "checking package integrity..."; sleep 6; echo "done" ) | sed '' &
-    wait \$! ;;
   locked)
     echo "error: failed to init transaction (unable to lock database)"
     exit 1 ;;
@@ -93,64 +77,72 @@ esac
 exit 0
 EOF
 chmod +x "$tmp/bin/pacman"
-watch_run() { # mode -> "rc stalled started hooks saw_locked seconds"
-  printf '%s\n' "$1" >"$tmp/mode"
-  rm -f "$tmp/signals" "$tmp/marker" "$tmp/db/db.lck" "$tmp/status/OP.stalled"
+watch_run() { # function stub-mode -> "rc stalled started saw_locked seconds"
+  printf '%s\n' "$2" >"$tmp/mode"
+  rm -f "$tmp/signals" "$tmp/marker" "$tmp/db/db.lck" "$tmp/status/OP.stalled" "$tmp/args"
   rm -rf "$tmp/cache/download-AbCdEf"
   ( PATH=$tmp/bin:/usr/bin GU_DIR=$tmp/status op=OP log=$tmp/log GU_LOG_MAX=$((8 << 20)) tmpdb=$tmp/tmpdb dbpath=$tmp/db
     caches=("$tmp/cache") GU_STALL=3 GU_QUIET=3 GU_WATCH_POLL=1 GU_STOP_GRACE=2
-    started=0 hooks=0 stalled=0 saw_conflict=0 saw_initcpio=0 saw_initcpio_ok=0 saw_locked=0 watched_pid=""
+    started=0 stalled=0 saw_conflict=0 saw_initcpio=0 saw_initcpio_ok=0 saw_locked=0 watched_pid=""
     . "$tmp/fn.sh"
     SECONDS=0
-    pacman_watch 0 0 -Su >/dev/null
+    "$1" 0 0 -Su --noconfirm --noprogressbar >/dev/null
     rc=$?
-    echo "$rc $stalled $started $hooks $saw_locked $SECONDS" )
+    echo "$rc $stalled $started $saw_locked $SECONDS" )
 }
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run hang")
-expect "no progress before the hooks: stopped (pacman's exit)" "$rc" 1
-expect "no progress before the hooks: stalled" "$st" 1
-expect "no progress before the hooks: SIGINT, pacman's own interruption" "$(tr '\n' ' ' <"$tmp/signals" 2>/dev/null)" "int "
+run() { timeout 90 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run $1 $2"; }
+
+echo "-- the download-only run (pacman_fetch): the watchdog may stop it"
+read -r rc st sd lk secs < <(run pacman_fetch hang)
+expect "no progress: stopped (pacman's exit), stalled" "$rc $st" "1 1"
+expect "no progress: SIGINT, pacman's own interruption" "$(tr '\n' ' ' <"$tmp/signals" 2>/dev/null)" "int "
 [[ ${secs:-99} -le 10 ]] && pass "stopped within the bound and a poll ($secs s)" || fail "stopped after ${secs:-?} s"
 [[ ! -e $tmp/db/db.lck ]] && pass "the db.lck the stopped pacman left, held by no process, is removed" || fail "the stopped pacman's db.lck is left"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run deaf")
+expect "it is the transaction's own arguments, download only" "$(cat "$tmp/args")" "-Su --noconfirm --noprogressbar --downloadonly"
+read -r rc st sd lk secs < <(run pacman_fetch deaf)
 expect "a pacman deaf to SIGINT: stalled" "$st" 1
 expect "a pacman deaf to SIGINT: SIGTERM after the grace" "$(tr '\n' ' ' <"$tmp/signals" 2>/dev/null)" "int term "
 [[ $rc != 0 ]] && pass "a pacman deaf to SIGINT: not a success ($rc)" || fail "a stopped pacman reported success"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run slow")
+read -r rc st sd lk secs < <(run pacman_fetch slow)
 expect "a slow download that keeps writing, silent past the bound: not cut" "$rc $st" "0 0"
 [[ ! -e $tmp/signals ]] && pass "the slow download got no signal" || fail "the slow download was signalled: $(cat "$tmp/signals")"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run transaction")
-expect "a quiet transaction: never signalled, its end awaited" "$rc $st $sd" "0 0 1"
-[[ ! -e $tmp/signals ]] && pass "the transaction got no signal" || fail "the transaction was signalled: $(cat "$tmp/signals")"
-expect "a quiet transaction is marked for Settings, then unmarked when pacman prints again" "$(tr '\n' ' ' <"$tmp/marker" 2>/dev/null)" "transaction "
-[[ ! -e $tmp/status/OP.stalled ]] && pass "no marker once pacman ended" || fail "the marker outlives pacman"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run hooks")
-expect "quiet pre-transaction hooks: never signalled" "$rc $st $hk" "0 0 1"
-[[ ! -e $tmp/signals ]] && pass "the hooks got no signal" || fail "the hooks were signalled: $(cat "$tmp/signals")"
-# R12 review of 26944e65: the watchdog ends for good at pacman's first line after its downloads, and never signals pacman
-# again once that line or its hooks came, even when its SIGINT had already gone.
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run checks")
-expect "a long silent integrity check after the downloads: never signalled, not stalled" "$rc $st" "0 0"
-[[ ! -e $tmp/signals ]] && pass "the check got no signal" || fail "the check was signalled: $(cat "$tmp/signals")"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run buffered")
-expect "a phase line of a stdio writer arrives at once (line-buffered): never signalled" "$rc $st" "0 0"
-[[ ! -e $tmp/signals ]] && pass "the buffered writer got no signal" || fail "the buffered writer was signalled: $(cat "$tmp/signals")"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run latehooks")
-expect "SIGINT came as pacman entered its hooks: no SIGTERM, no SIGKILL" "$(tr '\n' ' ' <"$tmp/signals" 2>/dev/null)" "int "
-expect "...pacman left to finish, the run not called stalled" "$rc $st $hk" "0 0 1"
-[[ -e $tmp/db/db.lck ]] && pass "...and its db.lck is left alone" || fail "the db.lck of a pacman in its hooks was removed"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run latehooks-end")
-expect "SIGINT came as pacman entered its hooks and pacman ended at once: not stalled" "$st $hk" "0 1"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run locked")
+read -r rc st sd lk secs < <(run pacman_fetch locked)
 expect "pacman could not take db.lck: seen" "$rc $lk" "1 1"
-read -r rc st sd hk lk secs < <(timeout 60 bash -c "$(declare -f watch_run); tmp='$tmp'; watch_run daemon")
+read -r rc st sd lk secs < <(run pacman_fetch daemon)
 expect "a scriptlet's daemon keeps the output open: pacman's end is enough" "$rc" 0
 [[ ${secs:-99} -le 10 ]] && pass "...within a poll or two ($secs s)" || fail "the daemon held the run ${secs:-?} s"
-grep -q 'pacman_stopped 8 ""' "$helper" && grep -q '|| pacman_stopped 8 "the signing keyrings' "$helper" &&
-  pass "the transaction's pacman runs end through pacman_stopped (stalled, busy)" || fail "a transaction pacman run does not end through pacman_stopped"
+
+echo "-- the transaction (pacman_run): never signalled"
+read -r rc st sd lk secs < <(run pacman_run quiet)
+expect "a transaction silent past every bound: never signalled, its end awaited" "$rc $st" "0 0"
+[[ ! -e $tmp/signals ]] && pass "the quiet transaction got no signal" || fail "the transaction was signalled: $(cat "$tmp/signals")"
+expect "it is the plan's own arguments, without download only" "$(cat "$tmp/args")" "-Su --noconfirm --noprogressbar"
+read -r rc st sd lk secs < <(run pacman_run hang)
+[[ ! -e $tmp/signals ]] && pass "a transaction that never ends gets no signal (the test's own limit ends it)" ||
+  fail "the transaction was signalled: $(cat "$tmp/signals")"
+[[ -e $tmp/db/db.lck ]] && pass "...and its db.lck is never removed" || fail "a transaction's db.lck was removed"
+read -r rc st sd lk secs < <(run pacman_run transaction)
+expect "a quiet transaction: never signalled, its end awaited" "$rc $st $sd" "0 0 1"
+expect "a quiet transaction is marked for Settings, then unmarked when pacman prints again" "$(tr '\n' ' ' <"$tmp/marker" 2>/dev/null)" "transaction "
+[[ ! -e $tmp/status/OP.stalled ]] && pass "no marker once pacman ended" || fail "the marker outlives pacman"
+
+echo "-- the helper: each transaction is its own download-only run first, same plan, then the run from the cache"
+# The keyring's and -Su's: the arguments of pacman_fetch and of the pacman_run after it are the same.
+awk '
+  /^ *pacman_fetch [01] / { f = $0; sub(/^ *pacman_fetch [01] ("\$downloads"|[0-9]+) /, "", f); sub(/ *\|\|.*$/, "", f); next }
+  /^ *pacman_run [01] / { r = $0; sub(/^ *pacman_run [01] ("\$downloads"|[0-9]+) /, "", r); sub(/ *\|\|.*$/, "", r)
+    n++; if (f == "" || f != r) bad = 1; f = "" }
+  END { exit (bad || n != 2) }' "$helper" && pass "both transactions download the same plan first (same targets, flags and databases)" ||
+  fail "a transaction runs without a download-only run of the same plan before it"
+grep -q 'pacman_watch fetch "$report" "$downloads" "$@" --downloadonly' "$helper" &&
+  grep -q '^  pacman_watch commit "$@"$' "$helper" && pass "pacman_fetch is the watched download only, pacman_run the unwatched commit" ||
+  fail "pacman_fetch or pacman_run is not what it says"
+! grep -q 'stdbuf' "$helper" && pass "no stdbuf: no preload reaches a hook or a scriptlet" || fail "stdbuf is still used"
 grep -q 'outcome+=("stalled download"); finish 8 "the package servers stopped answering' "$helper" &&
   grep -q 'outcome+=("stalled download"); finish 8 "the download of' "$helper" &&
-  pass "the copy's sync and the downloads for reading say stalled download" || fail "a pacman before the transaction does not say stalled"
+  grep -q 'stalled)) && { outcome+=("stalled download")' "$helper" &&
+  pass "the copy's sync, the downloads for reading and the download-only runs say stalled download" ||
+  fail "a watched download does not say stalled"
 
 echo "== 2. the runner's bounds"
 mkdir -p "$tmp/runtime" "$tmp/omarchy" && chmod 700 "$tmp/runtime"
