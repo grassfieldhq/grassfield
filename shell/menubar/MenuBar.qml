@@ -1141,7 +1141,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             accessibleName: qsTr("Grassfield menu")
                             active: win.isOpen("system")
                             onActivated: win.popup("system")
@@ -1161,7 +1160,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-app"
                             accessibleName: qsTr("Application menu: %1").arg(win.appName)
                             active: win.isOpen("app")
@@ -1193,7 +1191,6 @@ Scope {
                                 tint: win.barTint
                                 shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
 
                                 required property var modelData
                                 required property int index
@@ -1224,7 +1221,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-file"
                             visible: win.hasFileMenu
                             accessibleName: qsTr("File menu")
@@ -1248,7 +1244,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-window"
                             visible: win.hasApp
                             accessibleName: qsTr("Window menu")
@@ -1548,7 +1543,7 @@ Scope {
                             onEntered: win.hoverSwitch("network")
 
                             Icon {
-                                size: Connectivity.iconName.indexOf("wifi") === 0 ? Tokens.menubarIconSize * Tokens.menubarWifiIconScale : Tokens.menubarIconSize
+                                size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
                                 name: Connectivity.iconName
@@ -1571,7 +1566,7 @@ Scope {
                             onScrolled: delta => Audio.adjust(delta > 0 ? 0.05 : -0.05)
 
                             Icon {
-                                size: Tokens.menubarIconSize * Tokens.menubarVolumeIconScale
+                                size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
                                 name: Audio.iconName
@@ -1657,7 +1652,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             leftPadding: Tokens.menubarStatusItemPadding
                             accessibleName: qsTr("Date and time: %1. Open the Feed").arg(win.clockString(win.clockDateShown, false))
                             active: Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")
@@ -1750,7 +1744,7 @@ Scope {
             }
 
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on
-            // a capsule of the band's Mist (the bar class), where a status item's capsule sits, at the bar's right inset. Never dimmed with an
+            // a plate of the band's Mist (the bar class) shaped as the bar's highlight plate, where a status item sits, at the bar's right inset. Never dimmed with an
             // inactive display's bar; it takes no input (the edge strip still brings the bar, and its status item, back).
             Material {
                 id: pinnedShare
@@ -1759,7 +1753,7 @@ Scope {
                 y: Tokens.menubarHoverInsetTop
                 width: win.statusIconWidth
                 height: Tokens.menubarHeight - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
-                radius: height / 2
+                radius: Tokens.radiusMenu - Tokens.menuPadding
                 opacity: win.pinnedShareOpacity
                 visible: win.pinnedShareOpacity > 0
                 mistClass: "bar"

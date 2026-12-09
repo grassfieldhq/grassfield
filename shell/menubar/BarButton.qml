@@ -4,8 +4,8 @@ import QtQuick.Effects
 import Grassfield.Ui
 import qs.services
 
-// Menu bar item, macOS model: it acts on the press (a menu opens on mouse down), the capsule shows only while it is
-// pressed or its popup is open (no hover highlight in the bar), `entered` lets the bar switch menus on hover while one
+// Menu bar item: it acts on the press (a menu opens on mouse down), its plate shows only while it is pressed or its popup is
+// open (no hover highlight in the bar), `entered` lets the bar switch menus on hover while one
 // is open. Keyboard focusable.
 Item {
     id: root
@@ -20,8 +20,6 @@ Item {
     property real padding: Tokens.menubarItemPadding
     // Padding on the left when it differs (the clock sits a status glyph's padding from the last glyph).
     property real leftPadding: root.padding
-    // How far the capsule reaches past the item on each side (titles: menubar.highlightOutset, 14 around the text).
-    property real highlightOutset: 0
     // Highlight colour (the bar passes the dark palette's while it has no background of its own).
     property color tint: Appearance.colors.hover
     // Soft shadow under the content (gate A2) while the bar is drawn straight on the wallpaper, in this colour.
@@ -52,15 +50,17 @@ Item {
         }
     }
 
+    // The open item's plate (the UI audit of 2026-12-09, 5.1): the menus' highlight shape (radius.menu less menu.padding, 7), its
+    // edge menubar.highlightPad beyond the content whatever the item (a title, a status glyph, the clock), so every plate of the
+    // bar has one margin.
     Rectangle {
-        anchors {
-            fill: parent
-            topMargin: Tokens.menubarHoverInsetTop
-            bottomMargin: Tokens.menubarHoverInsetBottom
-            leftMargin: -root.highlightOutset
-            rightMargin: -root.highlightOutset
-        }
-        radius: height / 2
+        id: plate
+        objectName: "barHighlight"
+        x: contentBox.x - Tokens.menubarHighlightPad
+        y: Tokens.menubarHoverInsetTop
+        width: contentBox.width + 2 * Tokens.menubarHighlightPad
+        height: root.height - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
+        radius: Tokens.radiusMenu - Tokens.menuPadding
         color: Appearance.withAlpha(root.tint, root.active ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : Tokens.materialHoverOpacity)
         opacity: tap.pressed || root.active ? 1 : 0
 
@@ -78,16 +78,13 @@ Item {
     // two rings inside the capsule, shown on any focus.
     Item {
         id: ringBox
-        anchors {
-            fill: parent
-            topMargin: Tokens.menubarHoverInsetTop
-            bottomMargin: Tokens.menubarHoverInsetBottom
-            leftMargin: -root.highlightOutset
-            rightMargin: -root.highlightOutset
-        }
+        x: plate.x
+        y: plate.y
+        width: plate.width
+        height: plate.height
 
         FocusRing {
-            shapeRadius: ringBox.height / 2
+            shapeRadius: plate.radius
             visible: barFocus.active
         }
     }
@@ -99,6 +96,7 @@ Item {
     // Content with a faint soft shadow (gate A2) while the bar is drawn straight on the wallpaper: dark under light text, light
     // under dark text (the bar picks the colour from its adaptive tone). Off while a material is behind the bar.
     Item {
+        id: contentBox
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: (root.leftPadding - root.padding) / 2
         width: row.implicitWidth

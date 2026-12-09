@@ -97,6 +97,7 @@
  {"path": "tests/unit/tst_clocktext.qml", "layer": "headless"},
  {"path": "tests/unit/tst_closeglyph.qml", "layer": "headless"},
  {"path": "tests/unit/tst_iconfallback.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_menubarforms.qml", "layer": "headless"},
  {"path": "tests/unit/tst_desktopicons.qml", "layer": "headless"},
  {"path": "tests/unit/tst_activitylink.qml", "layer": "headless"},
  {"path": "tests/unit/tst_dockattention.qml", "layer": "headless"},

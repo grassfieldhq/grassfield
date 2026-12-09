@@ -355,8 +355,9 @@ Two forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.for
 strip under the bar. The band, when one is needed, is the Mist bar class and adapts to the wallpaper: the "Show menu bar
 background" setting, a strip over which neither text tone reaches 4.5:1, a full-screen window, Reduce Transparency (Opaque)
 and Increase Contrast. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
-desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid, the clock. Compact mode follows
-density.
+desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
+others), the clock. The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
+every item. Compact mode follows density.
 
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
@@ -747,6 +748,10 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
 - No blank slot for an app without an icon: `TintedIcon.fallback` "app" draws a Sauge tile with the app's initial in the brand
   ink (Dock, Apps, Search; new `iconMode.fallbackInitialScale`; `tst_iconfallback`). Appearance has its own symbol,
   `appearance` (a sun on the horizon line), in Quick Settings, its Auto choice and Settings' sidebar: the moon stays Quiet's.
+- The menu bar's forms (section 12.5; audit 5.1): Quick Settings' glyph redrawn (a tile, a lit tile, a slider: no longer two
+  switches); the Wi-Fi as stroked arcs and the speaker redrawn to fill the grid, so `menubar.wifiIconScale` (1.3) and
+  `menubar.volumeIconScale` (1.25) are retired; the open item's plate takes the menus' radius and `menubar.highlightPad` (8)
+  replaces `menubar.highlightOutset` (`tst_visualaudit` updated, `tst_menubarforms`).
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -814,7 +819,7 @@ Hyprland session are still to be made for every one.
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols and motion fixed (2026-12-09) | Toolbar grammar (8.2); plugin titlebar unverified on Hyprland |
-| Menu bar and menus | Menu motion fixed (2026-12-09) | 5.1 |
+| Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
 | Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
 | Quick Settings | Appearance symbol (2026-12-09) | 5.4 |
