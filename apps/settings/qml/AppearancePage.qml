@@ -117,7 +117,6 @@ SettingsPage {
                     pictureHeight: Tokens.settingsAppearanceThumbHeight
                     pictureRadius: Tokens.settingsAppearanceThumbRadius
                     pitch: Tokens.settingsAppearanceThumbPitch
-                    ringGap: Tokens.settingsAppearanceThumbRingGap
                     captionBaseline: Tokens.settingsAppearanceCaptionBaseline
                     picture: Component {
                         AppearanceThumbnail {}
@@ -201,7 +200,6 @@ SettingsPage {
                     pictureHeight: Tokens.settingsIconStyleSize
                     pictureRadius: Tokens.settingsIconStyleSize * Tokens.iconModePreviewRadius / Tokens.iconModePreviewSize
                     pitch: Tokens.settingsIconStylePitch
-                    ringGap: Tokens.settingsAccentRingGap
                     captionBaseline: Tokens.settingsIconStyleCaptionBaseline
                     // A real icon through the real pipeline (the same TintedIcon as every app and file icon), in each mode.
                     picture: Component {

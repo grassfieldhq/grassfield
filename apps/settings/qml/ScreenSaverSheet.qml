@@ -70,7 +70,6 @@ Sheet {
                 pictureHeight: Tokens.settingsAppearanceThumbHeight
                 pictureRadius: Tokens.settingsAppearanceThumbRadius
                 pitch: Tokens.settingsAppearanceThumbPitch
-                ringGap: Tokens.settingsAppearanceThumbRingGap
                 captionBaseline: Tokens.settingsAppearanceCaptionBaseline
                 picture: Component {
                     SaverThumbnail {}

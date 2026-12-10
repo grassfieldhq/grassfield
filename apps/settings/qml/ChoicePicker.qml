@@ -20,14 +20,13 @@ FocusScope {
     property real pictureRadius: 0
     // From one picture's left edge to the next one's.
     property real pitch: 0
-    property real ringGap: 0
     // The name's baseline below the picture.
     property real captionBaseline: 0
     property Component picture: null
 
     signal picked(string id)
 
-    readonly property real ringPad: Tokens.settingsChoiceRingWidth + root.ringGap
+    readonly property real ringPad: Tokens.settingsChoiceRingWidth + Tokens.settingsAccentRingGap
     readonly property int currentIndex: {
         for (let i = 0; i < root.model.length; i++) {
             if (root.model[i].id === root.value)
@@ -144,30 +143,22 @@ FocusScope {
             Accessible.checked: cell.selected
             Accessible.onPressAction: root.picked(cell.modelData.id)
 
-            // The keyboard focus: the shared focus ring, outside the selection ring and set off from it.
+            // The selection ring (the shared one, a little outside the picture, on the window's paper) and, outside it, the
+            // keyboard's focus ring, set off from it.
             Item {
-                x: -root.ringPad
-                y: x
-                width: root.pictureWidth - 2 * x
-                height: root.pictureHeight - 2 * x
-                visible: cell.selected && root.activeFocus
+                width: root.pictureWidth
+                height: root.pictureHeight
 
-                FocusRing {
-                    shapeRadius: root.pictureRadius + root.ringPad
+                SelectionRing {
+                    visible: cell.selected
+                    shapeRadius: root.pictureRadius
+                    surface: Appearance.windowFill
+
+                    FocusRing {
+                        visible: root.activeFocus
+                        shapeRadius: parent.radius
+                    }
                 }
-            }
-
-            // The selection ring, in the accent, a little outside the picture.
-            Rectangle {
-                x: -root.ringPad
-                y: x
-                width: root.pictureWidth - 2 * x
-                height: root.pictureHeight - 2 * x
-                radius: root.pictureRadius - x
-                color: "transparent"
-                border.width: Tokens.settingsChoiceRingWidth
-                border.color: Appearance.colors.accent
-                visible: cell.selected
             }
 
             Loader {

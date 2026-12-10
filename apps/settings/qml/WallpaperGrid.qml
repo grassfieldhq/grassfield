@@ -285,19 +285,20 @@ Item {
                 }
             }
 
-            // Chosen: the accent selection ring from just outside the tile, in the horizon line's colour (3:1 or more on the window
-            // paper in every accent and appearance; the 15 % text ring it replaces was about 1.3:1, UI audit 2026-12-09, 10.4).
-            Rectangle {
+            // Chosen: the shared selection ring from just outside the tile, drawn inward over the tile's edge (the chosen picture
+            // sits inset, so the ring never covers it), in the horizon line's colour (3:1 or more on the window paper in every
+            // accent and appearance; the 15 % text ring it replaces was about 1.3:1, UI audit 2026-12-09, 10.4).
+            SelectionRing {
                 objectName: "wallpaperSelectionRing"
                 visible: tile.chosen
+                inside: true
+                surface: Appearance.windowFill
+                anchors.fill: undefined
                 x: -Tokens.settingsWallpaperRingOutset
                 y: x
                 width: Tokens.settingsWallpaperTileWidth - 2 * x
                 height: Tokens.settingsWallpaperTileHeight - 2 * x
-                radius: Tokens.settingsWallpaperTileRadius - x
-                color: "transparent"
-                border.width: Tokens.settingsWallpaperRingWidth
-                border.color: Appearance.colors.accentLine
+                shapeRadius: Tokens.settingsWallpaperTileRadius - x
             }
 
             // Keyboard focus: the focus ring outside the selection ring, set off from it by the ring's own gap (FocusRing,

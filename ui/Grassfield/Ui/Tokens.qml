@@ -1873,8 +1873,6 @@ QtObject {
     readonly property int settingsAppearanceThumbRadius: radiusControl
     // Appearance pane: from one thumbnail's left edge to the next one's, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbPitch: 82
-    // Appearance pane: between a chosen thumbnail and its accent ring, px; off the spacing scale (docs/design-system.md section 3), kept at 0.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 3.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsAppearanceThumbRingGap: 0.5
     // Appearance pane: a thumbnail's name, its baseline below the picture, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceCaptionBaseline: 16
     // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu bar strip's height, a fraction of the picture's; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
@@ -1923,8 +1921,8 @@ QtObject {
     readonly property real settingsSaverThumbPhotoBorder: 0.04
     // Least gap between two choice names when a longer language is wider than the pitch [ref: ADR-0024 spacing scale, spacingXs]
     readonly property int settingsChoiceCaptionGap: 4
-    // Appearance pane: the accent ring of a chosen thumbnail, icon style or colour swatch, px: as wide as the focus ring and the Overview's selection ring (3, docs/design-system.md section 11), a shape that says which one is chosen (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsChoiceRingWidth: 3
+    // Settings: the ring of a chosen thumbnail, icon style, colour swatch or wallpaper is the one selection ring (SelectionRing, docs/design-system.md section 12.13), a shape that says which one is chosen (R-8.4); it was a hand-drawn accent ring of its own width (UI audit of 2026-12-09, T4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsChoiceRingWidth: selectionRingWidth
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the preview's width, px (a Picture, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassPreviewWidth: 268
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the preview's height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
@@ -1965,8 +1963,8 @@ QtObject {
     readonly property int settingsAccentSwatchSize: 24
     // Appearance pane: the gap between two colour swatches, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentSwatchGap: 12
-    // Appearance pane: the gap between a chosen swatch or icon style and its accent ring, px: the selection ring's 1 (overview.ringGap, docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsAccentRingGap: 1
+    // Settings: the gap between a chosen swatch, icon style or thumbnail and its ring is the selection ring's own (SelectionRing, docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsAccentRingGap: selectionRingGap
     // Appearance pane: the chosen colour's name, its baseline below the swatch, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentCaptionBaseline: 15
     // Appearance pane: the colour dot before a pop-up's value (Text highlight colour, Folder colour), px: the symbol grid's smallest optical size (16, docs/design-system.md section 10); the value's name says the colour too (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]

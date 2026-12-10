@@ -318,7 +318,7 @@ TestCase {
         pics.currentIndex = 1;
         waitForRendering(pics);
         verify(ring.visible, "the selection ring stays with the focus");
-        const focusRing = find(ring.parent, i => i.shapeRadius !== undefined && i.visible);
+        const focusRing = find(ring.parent, i => i.shapeRadius !== undefined && i.inside === undefined && i.visible);
         verify(focusRing, "the focus ring shows");
         const at = focusRing.mapToItem(ring.parent, 0, 0);
         compare(at.x, -(Tokens.settingsWallpaperRingOutset + Tokens.controlFocusGap + Tokens.controlFocusOutline), "outside the selection ring, set off from it by the ring's gap");

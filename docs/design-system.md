@@ -1177,7 +1177,7 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   tile; Storage's bar in the brand palette. Retired: NavigationRow, LargeRow, HeaderRow, ServiceRow, PaneBanner, PaneHero,
   TileGradient; DockSlider → LabelledSlider; 143 `settings.*` tokens and the 14 `color.tile.*`. Desktop & Dock split into
   Desktop & Dock, Windows and General › Default Apps (lot F); the shell's Search knows the new panes. The six Settings
-  exemptions of `tests/ci/rings.py` are gone (AccentPicker on SelectionRing, the rings on FocusRing). Tests:
+  exemptions of `tests/ci/rings.py` are gone (AccentPicker on SelectionRing, the rings on FocusRing). ChoicePicker and the wallpaper grid wear SelectionRing too (2026-12-10): `settings.choiceRingWidth` and `settings.accentRingGap` now refer to `selection.ringWidth` and `selection.ringGap` (so `rings.py` sees them), the thumbnails' 0.5 px gap (`settings.appearanceThumbRingGap`) is retired for the ring's own 1 px, and the ring's colour is the horizon line's with its fallback, not the plain accent. Tests:
   tst_settingsrow (new); tst_settings* updated; test_contrast_tokens (row symbols 3:1).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1

@@ -344,7 +344,6 @@ TestCase {
             pictureWidth: Tokens.settingsIconStyleSize
             pictureHeight: Tokens.settingsIconStyleSize
             pitch: Tokens.settingsIconStylePitch
-            ringGap: Tokens.settingsAccentRingGap
             captionBaseline: Tokens.settingsIconStyleCaptionBaseline
             picture: Component {
                 Rectangle {
