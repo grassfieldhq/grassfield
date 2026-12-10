@@ -55,9 +55,9 @@ check bash -c 'grep -qx "DBusName=$1" "$2" && grep -qx "Interfaces=org.freedeskt
   grep -qx "Exec=/usr/lib/grassfield/grassfield-portal-settings" "$3" && grep -qx "SystemdService=grassfield-portal-settings.service" "$3" &&
   grep -qx "BusName=$1" "$4" && grep -qx "ExecStart=/usr/lib/grassfield/grassfield-portal-settings" "$4"' _ "$name" \
   "$pk/xdg/xdg-desktop-portal/portals/grassfield-settings.portal" "$pk/dbus/$name.service" "$unit"
-desc="the unit: Type=dbus, restarts after 1 s, only in the Grassfield session, clears GTK_USE_PORTAL and QT_QPA_PLATFORMTHEME, hardened"
+desc="the unit: Type=dbus, restarts after 1 s, only in the Grassfield session, clears GTK_USE_PORTAL and QT_QPA_PLATFORMTHEME, hardened, its own runtime directory for the libadwaita sheet"
 check bash -c 'for l in Type=dbus Restart=on-failure RestartSec=1 ConditionEnvironment=GRASSFIELD_SESSION=1 \
-  "UnsetEnvironment=GTK_USE_PORTAL QT_QPA_PLATFORMTHEME" NoNewPrivileges=yes ProtectSystem=strict ProtectHome=read-only \
+  "UnsetEnvironment=GTK_USE_PORTAL QT_QPA_PLATFORMTHEME" NoNewPrivileges=yes ProtectSystem=strict ProtectHome=read-only RuntimeDirectory=grassfield-libadwaita \
   PrivateNetwork=yes RestrictAddressFamilies=AF_UNIX; do grep -qx "$l" "$1" || { echo "missing: $l"; exit 1; }; done' _ "$unit"
 desc="the shell's unit clears GTK_USE_PORTAL (its start never waits on the portal, gate P5)"
 check grep -qx "UnsetEnvironment=GTK_USE_PORTAL" "$pk/systemd/grassfield-shell.service"
@@ -236,7 +236,10 @@ desc="1 the backend was started by D-Bus activation at the frontend's first read
 check test "$(wc -l <"$d/backend.starts" 2>/dev/null)" = 1
 got="$(call read-one org.freedesktop.appearance color-scheme) $(call read-all 'org.gnome.*' | value 'sorted(d)')"
 desc="1 ReadOne and the namespace filter [$got]"
-check test "$got" = '1 ["org.gnome.desktop.interface"]'
+check test "$got" = '1 ["org.gnome.desktop.interface", "org.gnome.desktop.wm.preferences"]'
+got=$(value '[d["org.gnome.desktop.wm.preferences"]["button-layout"], d["org.gnome.desktop.interface"]["text-scaling-factor"]]' <<<"$all")
+desc="1 the side of the window controls (button-layout, the capsule's order on the left by default) and Text Size (text-scaling-factor 1 by default) reach the apps through the frontend [$got]"
+check test "$got" = '["close,minimize,maximize:", 1.0]'
 got=$(grep -oE "Using [a-z-]+\.portal for org\.freedesktop\.impl\.portal\.[A-Za-z]+ \(((default|interface specific) )?config\)" "$d/frontend.log" | sort -u | tr '\n' ';')
 desc="1 the session's file routes Settings, FileChooser, Access, AppChooser and Print only: every other interface keeps the stock routing (Screenshot) [$got]"
 check bash -c '[[ $1 == *"Using grassfield-settings.portal for org.freedesktop.impl.portal.Settings (config)"* &&
@@ -421,6 +424,27 @@ pc "$t" GRASSFIELD_SESSION=1 >/dev/null
 desc="4c without an xdg-desktop-portal directory the program makes it (the migration may not have run), by HOME's .config when XDG_CONFIG_HOME is unset"
 got=$(env -i PATH="$PATH" HOME="$t/home" GRASSFIELD_SESSION=1 sh "$tmp/portal-config"; readlink "$t/home/.config/xdg-desktop-portal/grassfield-portals.conf")
 check test "$got" = "$tmp/gf/xdg-desktop-portal/hyprland-portals.conf"
+# 4d the libadwaita sheet (owner decision Q-26): the user's GTK 4 stylesheet becomes a link to the session's runtime link, which
+# grassfield-portal-settings points at the sheet of the accent (tests/unit/portal-settings); a gtk.css of the user's is kept;
+# nothing outside the Grassfield session or without an absolute runtime directory.
+t=$tmp/pc7 && mkdir -p "$t/home" "$t/run"
+got=$(pc "$t" XDG_RUNTIME_DIR="$t/run"; pc "$t" GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR=relative; pc "$t" GRASSFIELD_SESSION=1)
+desc="4d outside the Grassfield session, or without an absolute runtime directory, no GTK 4 stylesheet is linked, exit 0 [$(tr '\n' ' ' <<<"$got")]"
+check bash -c '[[ $(tr "\n" " " <<<"$1") == "0 0 0 " && ! -e $2/cfg/gtk-4.0/gtk.css && ! -L $2/cfg/gtk-4.0/gtk.css ]]' _ "$got" "$t"
+got=$(pc "$t" GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR="$t/run"; pc "$t" GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR="$t/run")
+desc="4d in the Grassfield session ~/.config/gtk-4.0/gtk.css links to the runtime link of the sheet, twice the same [$(readlink "$t/cfg/gtk-4.0/gtk.css")]"
+check bash -c '[[ $(tr "\n" " " <<<"$1") == "0 0 " && $(readlink "$2/cfg/gtk-4.0/gtk.css") == "$2/run/grassfield-libadwaita/gtk.css" ]]' _ "$got" "$t"
+t=$tmp/pc8 && mkdir -p "$t/cfg/gtk-4.0" "$t/run" "$t/home"
+printf 'mine\n' >"$t/cfg/gtk-4.0/gtk.css"
+pc "$t" GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR="$t/run" >/dev/null
+t2=$tmp/pc9 && mkdir -p "$t2/cfg/gtk-4.0" "$t2/run" "$t2/home"
+ln -s /somewhere/mine.css "$t2/cfg/gtk-4.0/gtk.css"
+pc "$t2" GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR="$t2/run" >/dev/null
+t3=$tmp/pc10 && mkdir -p "$t3/cfg/gtk-4.0" "$t3/run" "$t3/home"
+ln -s /run/user/999/grassfield-libadwaita/gtk.css "$t3/cfg/gtk-4.0/gtk.css"
+pc "$t3" GRASSFIELD_SESSION=1 XDG_RUNTIME_DIR="$t3/run" >/dev/null
+desc="4d a gtk.css of the user's (a file, a link of theirs) is kept; a link of ours into another runtime directory is replaced"
+check bash -c '[[ ! -L $1/cfg/gtk-4.0/gtk.css && $(cat "$1/cfg/gtk-4.0/gtk.css") == mine && $(readlink "$2/cfg/gtk-4.0/gtk.css") == /somewhere/mine.css && $(readlink "$3/cfg/gtk-4.0/gtk.css") == "$3/run/grassfield-libadwaita/gtk.css" ]]' _ "$t" "$t2" "$t3"
 
 # 5 --------------------------------------------------------------------------------------------------------------------
 d=$tmp/silent

@@ -904,6 +904,8 @@ Limits (read in source and measured nested at 1.25 with the plugin, `tests/compo
 - libadwaita apps (Nautilus, most GNOME apps) do not read `gtk-theme` (ADR-0035 D-8), so the themes cannot give them lights;
   GTK has no system-wide user-CSS location (only `~/.config/gtk-4.0/gtk.css`, the user's file, which Grassfield does not
   write). Their buttons keep libadwaita's look and the session's layout. Owner decision needed if lights there are wanted.
+  **Superseded 2026-12-10 (owner decision Q-26, ADR-0035 amendment of that date):** the session links that file to a libadwaita
+  sheet generated from the tokens, which draws the capsule there too.
 - Chromium: a fresh profile (what Omarchy's seed `/usr/lib/chromium/initial_preferences` gives: no theme) is in the Classic
   appearance and draws plain grey buttons, the owner's second screenshot (measured: no light in the capture). With the GTK
   appearance (pref `extensions.theme.system_theme` 1, set in a throwaway profile) it asks GTK and draws our lights. No policy

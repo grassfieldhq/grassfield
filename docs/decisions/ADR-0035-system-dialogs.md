@@ -3614,3 +3614,33 @@ given to a waiting gcr request, the waiting ones shown on their turns, every req
 `--mutants` lists: the lane's reserve removed, and the queue promoting without `fits`. Unit case
 `PrompterQueue.TheSharedBoundWithGcrAsTheAgentTestsSeeIt` holds the same scenario for both lanes. The spec's line "the
 9th, from any side, is refused" (section 5) now states the lanes and the queue.
+
+## Amendment to ADR-0035, D-8 (other toolkits) · Date: 2026-12-10 · Decider: owner (decision Q-26, cahier des charges § 13)
+
+The UI audit of 2026-12-09 (section 9, section 10.5) found that GTK 4 lost the whole theme in the dark appearance and with
+Increase Contrast, that libadwaita apps stayed Adwaita, and that the side of the window controls and Text Size reached no third
+party app. Changes:
+
+1. **Variant files.** GTK 4.24 picks a file of the theme by the interface's colour scheme and contrast (`gtk.css`,
+   `gtk-dark.css`, `gtk-hc.css`, `gtk-hc-dark.css`) and falls back to its own Default stylesheet when it is missing; GTK 3 loads
+   `gtk-dark.css` for an app that prefers dark. Every generated theme ships them, each importing the `gtk.css` of the theme of the
+   same accent that the variant asks for (`ui/tools/gen-gtk-themes.py`).
+2. **The libadwaita sheet (Q-26).** `Grassfield-<accent>/gtk-4.0/libadwaita.css`, generated per accent from the tokens: libadwaita's
+   named colours for both appearances (`@media (prefers-color-scheme: dark)`), radii by role, the focus ring, the capsule.
+   `grassfield-portal-config` (in the Grassfield session only) makes `$XDG_CONFIG_HOME/gtk-4.0/gtk.css` a link to
+   `$XDG_RUNTIME_DIR/grassfield-libadwaita/gtk.css`, which `grassfield-portal-settings` points at the sheet of the current accent
+   (its unit's `RuntimeDirectory=`, removed when it stops). Outside the session the link dangles and GTK skips it silently
+   (measured with GTK 4.24.2), so the Omarchy session is left as it is; a `gtk.css` of the user's is never touched. Never
+   `GTK_THEME`. Limit: GTK reads the user's stylesheet once per process, so a running libadwaita app takes a new accent when it
+   restarts; the appearance follows at once (the sheet holds both). This supersedes ADR-0015's "the user's file, which Grassfield
+   does not write".
+3. **New keys.** The Settings backend also serves `org.gnome.desktop.wm.preferences button-layout` from `windows.controlsSide`
+   (`close,minimize,maximize:` or `:close,minimize,maximize`, the capsule's order on either side, R-4.1.5, R-4.1.6) and
+   `org.gnome.desktop.interface text-scaling-factor` from `accessibility.textSize` (1 to 1.3).
+4. **The capsule and the widgets in GTK.** The title buttons carry the capsule's own symbols (the shared geometry
+   `window.capsuleGlyph*`, SVG files in GTK 3, which reads no `data:` URL, and `data:` URLs in GTK 4), GTK's icons hidden; fields,
+   buttons, tabs, menus and popovers take the tokens; the focus ring is `control.focusOutline` wide at `control.focusGap`; GTK 3's
+   stylesheet holds only properties GTK 3 reads (the 70 parse errors of every GTK 3 and Qt process are gone).
+5. **Security note.** The backend's unit gains `RuntimeDirectory=grassfield-libadwaita`: the one directory it writes, its own, a
+   symbolic link only (`src/libadwaitasheet.cpp`: never over a file that is not a link, renamed into place). Flagged for the
+   reviewer although the unit is not an R12 path.

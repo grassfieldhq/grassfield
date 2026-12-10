@@ -30,7 +30,7 @@ trap 'rm -rf "$gen"' EXIT
 if ((tests)); then
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" -I"$here/src" -I"$root/apps" $(pkg-config --cflags Qt6Core Qt6DBus) \
-    "$root/tests/unit/portal-settings/tst_portalvalues.cpp" "$here/src/settingsbackend.cpp" "$gen/moc_settingsbackend.cpp" \
+    "$root/tests/unit/portal-settings/tst_portalvalues.cpp" "$here/src/settingsbackend.cpp" "$here/src/libadwaitasheet.cpp" "$gen/moc_settingsbackend.cpp" \
     $(pkg-config --libs Qt6Core Qt6DBus) -lgtest -lgtest_main -pthread \
     -o "$out/portal-settings-unit-tests$suffix"
   echo "built $out/portal-settings-unit-tests$suffix"
@@ -39,6 +39,6 @@ fi
 
 # shellcheck disable=SC2046
 g++ "${cxxflags[@]}" -I"$here/src" -I"$root/apps" $(pkg-config --cflags Qt6Core Qt6DBus) \
-  "$here/src/main.cpp" "$here/src/settingsbackend.cpp" "$gen/moc_settingsbackend.cpp" \
+  "$here/src/main.cpp" "$here/src/settingsbackend.cpp" "$here/src/libadwaitasheet.cpp" "$gen/moc_settingsbackend.cpp" \
   $(pkg-config --libs Qt6Core Qt6DBus) -o "$out/grassfield-portal-settings$suffix"
 echo "built $out/grassfield-portal-settings$suffix"

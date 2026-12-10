@@ -2,6 +2,7 @@
 // no Qt GUI platform: Qt Core and D-Bus only. Started with the session by grassfield-portal-settings.service (Type=dbus), or by
 // D-Bus activation at the frontend's next read after a crash; the frontend lists it before x-d-p-gtk through the session's
 // hyprland-portals.conf (/usr/share/grassfield/xdg).
+#include "libadwaitasheet.h"
 #include "runmode.h"
 #include "settingsbackend.h"
 #include "testbus.h"
@@ -42,6 +43,18 @@ int main(int argc, char **argv)
     }
     if (const int ms = runmode::devValue("PORTAL_SETTINGS_RECHECK_MS").toInt(); ms > 0)
         options.recheckMs = ms;
+    // The libadwaita sheet follows the accent (owner decision Q-26, libadwaitasheet.h), in the runtime directory systemd gives
+    // the unit; without one (a run outside the unit) nothing is written.
+    if (const QString runtime = qEnvironmentVariable("RUNTIME_DIRECTORY"); runtime.startsWith(QLatin1Char('/'))) {
+        options.applied = [runtime, last = QString()](const grassfield::portal::Values &v) mutable {
+            if (v.accentName == last)
+                return;
+            if (grassfield::portal::placeLibadwaitaSheet(runtime, v.accentName))
+                last = v.accentName;
+            else
+                std::fputs("grassfield-portal-settings: the libadwaita sheet could not be linked\n", stderr);
+        };
+    }
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {

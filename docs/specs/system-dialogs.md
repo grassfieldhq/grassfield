@@ -1157,6 +1157,14 @@ apply to every app.
   (decision 2b-9); it answers x-d-p-gtk's `SettingChanged` (by its bus name) for a key it owns and a value other than its own
   with its own value (decision 2b-13). A dev run refuses any bus but a private test bus. Budget: ≤ 4 MB private and ≤ 20 MB
   resident memory, no CPU while nothing changes but a clock check a minute under `auto` (decision 2b-11).
+- AP1c (UI audit of 2026-12-09, sections 9 and 10.5) it also serves `org.gnome.desktop.wm.preferences` `button-layout` from
+  `windows.controlsSide` (`close,minimize,maximize:` on the left, the default; `:close,minimize,maximize` on the right: the
+  capsule's own order on either side, R-4.1.5, R-4.1.6; any other value keeps the left) for GTK 3, GTK 4, libadwaita and the
+  browsers through GTK, and `org.gnome.desktop.interface` `text-scaling-factor` (d) from `accessibility.textSize`, kept within
+  1 to 1.3 (Text Size). It keeps the link of the libadwaita sheet (AP4b) on the accent: `$RUNTIME_DIRECTORY/gtk.css`, its unit's
+  `RuntimeDirectory=grassfield-libadwaita`, a symbolic link to `/usr/share/themes/Grassfield-<accent>/gtk-4.0/libadwaita.css`,
+  made beside it and renamed into place, never over a file that is not a link (`src/libadwaitasheet.h`); without
+  `RUNTIME_DIRECTORY` (a run outside the unit) nothing is written.
 - AP1b its unit has `Restart=on-failure` (`RestartSec=1`; counter-review of PR #13): a crashed backend is back within about a
   second, so live changes resume without waiting for a read. The frontend's proxy is bound to the bus name, not to the process,
   and follows its new owner (xdg-desktop-portal 1.22.1 `src/settings.c:333-339`, `G_DBUS_PROXY_FLAGS_NONE`; GLib 2.90.1
@@ -1181,12 +1189,40 @@ apply to every app.
   Default, or Default-hc) and setting only Grassfield's colours where that stylesheet draws its accent, with the shell's
   colour roles (decision 2b-5): the GTK 4 focus ring opaque (`control.focusOutlineOpacity`, decision 2b-15), hover, pressed
   and border shades as the shell's overlays, the selected tab's indicator at GTK's own width (`gtk.tabIndicatorWidth`); no
-  CSS colour function; the radii stay GTK's (decision 2b-7). MIT, no copy of Adwaita. `gtk-theme` names the matching one.
-  Every theme but `-hc` also lays the warm grounds of ADR-0040 (window `groupFill`, views, lists, menus and popovers
+  CSS colour function. MIT, no copy of Adwaita. `gtk-theme` names the matching one.
+  Every theme but `-hc` also lays the vegetal grounds (window `groupFill`, views, lists, menus and popovers
   `windowBackground`, header bars `titlebar.background*`, text `text`; `tests/ci/gtk_themes.py` checks them and 7:1 for the
-  text); libadwaita apps keep their own.
+  text) and, since the UI audit of 2026-12-09, the widgets from the tokens (decision 2b-7's "radii stay GTK's" is retired):
+  fields `fieldFill` (light; the control fill in dark) at `radius.control`, buttons the control fill with hover and pressed
+  overlays, tabs, menus at `radius.menu` with rows at `radius.highlight` in the accent and its text colour, popovers at
+  `radius.popover`, the header bar's bottom line, and GTK 3's selection of a window that is not active in `inactiveSelection`.
+  Every theme draws the keyboard focus ring `control.focusOutline` wide at `control.focusGap` off the shape (R-8.3).
+- AP4a every theme ships the variant files GTK looks for: GTK 4.24 picks `gtk.css`, `gtk-dark.css`, `gtk-hc.css` or
+  `gtk-hc-dark.css` by the interface's colour scheme and contrast and falls back to its own Default stylesheet when the file is
+  missing; GTK 3 loads `gtk-dark.css` for an app that prefers dark. Each variant file imports the `gtk.css` of the theme of the
+  same accent that says what the variant asks for (GTK 3 keeps the theme's contrast). The title buttons of GTK 3 header bars and
+  GTK 4 window controls are the capsule (R-4.1.3): one 26 px group, the three symbols of the shared geometry
+  (`window.capsuleGlyph*`, SVG files under `gtk-3.0/assets`, which GTK 3 needs: it reads no `data:` URL; `data:` URLs in GTK 4;
+  1x and 2x) in the colour of each state, GTK's own icons hidden, Terre with a white symbol and the accent under the pointer, the
+  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads.
+- AP4b (owner decision Q-26) the libadwaita sheet: `Grassfield-<accent>/gtk-4.0/libadwaita.css`, one per accent, generated with the
+  themes: libadwaita's named colours for both appearances (`@media (prefers-color-scheme: dark)`: accent and its text colour,
+  4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour; window, view, header bar,
+  sidebars, cards, popovers, dialogs), the radii by role (window `radius.sheet`, controls, cards `radius.group`, popovers, menus
+  and their rows, alerts), selected text in the accent, links blue, the focus ring and the capsule (Increase Contrast: its outline
+  doubled). libadwaita's header bar takes GTK's metrics (46 px of content) so the capsule keeps its height. The session links
+  `$XDG_CONFIG_HOME/gtk-4.0/gtk.css` to `$XDG_RUNTIME_DIR/grassfield-libadwaita/gtk.css` (`grassfield-portal-config`, in the
+  Grassfield session only; a `gtk.css` of the user's, file or link, is kept; a link of ours into an older runtime directory is
+  replaced), and the backend points that one at the accent's sheet (AP1c). Outside the session the link dangles and GTK skips it
+  without a word: the Omarchy session is left as it is. Never `GTK_THEME`. GTK reads the user's stylesheet once per process: a
+  running libadwaita app takes a new accent when it restarts; the appearance follows at once.
 - AP5 a change of appearance, accent, contrast or motion in Settings or Quick Settings reaches running GTK 3 (with the
-  variable), GTK 4 (with `GDK_DEBUG=portals`), libadwaita, Qt (`gtk3` theme), Chromium, Electron and Firefox within 1 s.
+  variable), GTK 4 (with `GDK_DEBUG=portals`), libadwaita, Qt (`gtk3` theme), Chromium, Electron and Firefox within 1 s; the
+  side of the window controls and Text Size reach GTK 3, GTK 4, libadwaita and the browsers through GTK the same way.
+- AP6 Qt apps under the session's portal theme (ADR-0054) take Grassfield's palette from the platform-theme plugin, made from the
+  tokens for the portal's appearance and accent and followed at each change: window `groupFill`, views `windowBackground`, text,
+  buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
+  the `Accent` role; no widget class keeps a palette of the gtk3 base.
 
 ### Acceptance criteria
 - A-AP1 (L0) the real xdg-desktop-portal 1.22.1 on a private bus, the session's routing directory first in its
