@@ -57,13 +57,14 @@ function noticeSymbol(symbol) {
 
 // The corner of the Overlay's blur region behind a popup of `kind` (ADR-0039 step 4, G2): a dialog's own (`dialogCorner`,
 // radius.alert or radius.sheet, read from the loaded Dialog; a menu's while it is not loaded), the popovers' (radius.popover,
-// the popovers' role: Now Playing on Grassfield.Ui's Popover, docs/design-system.md section 12.10; the Emoji & Symbols
+// the popovers' role: Now Playing and In Progress on Grassfield.Ui's Popover, docs/design-system.md section 12.10, In
+// Progress's tail a region of its own beside it in the Overlay; the Emoji & Symbols
 // popover, ADR-0045 OC-3, ADR-0039 rule 2), a Dock stack's Mist panel's (radius.panel: cahier des charges R-4.2.3, R-4.5.1;
 // shell/overlay/StackPopup.qml), a menu's for the rest.
 function blurCorner(kind, dialogCorner, tokens) {
     if (dialogs.indexOf(kind) >= 0 && typeof dialogCorner === "number")
         return dialogCorner;
-    if (kind === "nowplaying" || kind === "emoji")
+    if (kind === "nowplaying" || kind === "ongoing" || kind === "emoji")
         return tokens.radiusPopover;
     if (kind === "dockstack")
         return tokens.radiusPanel;

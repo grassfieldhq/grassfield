@@ -68,7 +68,11 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there
      is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures; the
      time moves every `ongoing.tickMs`. A click opens popup kind `ongoing` (`shell/overlay/OngoingPopover.qml`, `ongoing.popoverWidth`
-     wide, the menu glass): the app's icon and name from its verified desktop entry, the title and subtitle as plain text, a bar
+     wide, on Grassfield.Ui's one popover form, `Popover`, as Now Playing: the panel class at the menu's elevation,
+     `radius.popover`, docs/design-system.md section 12.10; it hangs `popover.tailHeight` under the bar, right-aligned on the
+     item, and its tail rises from its top edge to the bar's foot under the item's centre, `tipX` in the payload, kept clear
+     of the corners; the Overlay's blur region takes the corner, `PopupKinds.blurCorner`, and the tail as a region of its own;
+     tests `tst_overlayblur.qml`, `tst_glassclasses.qml`): the app's icon and name from its verified desktop entry, the title and subtitle as plain text, a bar
      (or the sweep) or the time, and the app's buttons (at most 3; a click sends the action and closes). The items are in the
      menu cycle and menu tracking. While the session is locked every item and the popover show "In Progress", the glyph and the
      progress only, and buttons do nothing. Optional for crowding, as Now Playing. Model: `shell/platform/Ongoing.js`

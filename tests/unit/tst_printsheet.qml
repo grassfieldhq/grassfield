@@ -247,6 +247,11 @@ TestCase {
         }
         captions.sort();
         compare(captions, ["(Printer)", "Copies and pages", "Layout", "Paper"], "the groups, the printer's named by its one row");
+        // Each caption is Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' inset.
+        const layoutHeader = test.find(sheet.contentItem, it => it.objectName === "printGroupHeader" && it.text === "Layout");
+        verify(layoutHeader !== null, "the Layout group's section header");
+        compare(layoutHeader.Accessible.role, Accessible.Heading);
+        compare(layoutHeader.inset, Tokens.filesPrintRowInset);
         const printer = test.control(sheet, "Printer");
         compare(test.rowOf(printer).title, "Printer");
         const spinner = test.find(test.rowOf(printer), it => it.Accessible.role === Accessible.ProgressBar);

@@ -81,6 +81,30 @@ TestCase {
         compare(described.Accessible.description, described.detail);
     }
 
+    // Its baseline is the title's first (a host sets a section's first baseline, or anchors.baseline).
+    function test_theBaselineIsTheTitles() {
+        const title = find(plain, "sectionTitle");
+        compare(plain.baselineOffset, title.mapToItem(plain, 0, 0).y + title.baselineOffset);
+        verify(plain.baselineOffset > 0);
+    }
+
+    // A title too long for its width wraps (French, Text Size: R-8.5), and the header grows with it.
+    function test_aLongTitleWraps() {
+        const long = createTemporaryObject(longComponent, tc);
+        const title = find(long, "sectionTitle");
+        compare(title.wrapMode, Text.Wrap);
+        verify(title.lineCount > 1, "wrapped, not cut");
+        compare(long.implicitHeight, Math.ceil(title.implicitHeight) + Tokens.spacingSm);
+    }
+
+    Component {
+        id: longComponent
+        SectionHeader {
+            width: 120
+            text: "Réglages du Dock pour l’écran choisi"
+        }
+    }
+
     function test_followsTextSize() {
         const title = find(plain, "sectionTitle");
         Appearance.textScale = 1.3;

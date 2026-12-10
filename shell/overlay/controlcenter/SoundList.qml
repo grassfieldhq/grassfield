@@ -17,7 +17,10 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
-    Caption {
+    // Each list's caption: Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' labels.
+    SectionHeader {
+        width: root.width
+        inset: Tokens.spacingSm
         text: qsTr("Output")
     }
 
@@ -42,7 +45,9 @@ Column {
         }
     }
 
-    Caption {
+    SectionHeader {
+        width: root.width
+        inset: Tokens.spacingSm
         text: qsTr("Input")
     }
 
