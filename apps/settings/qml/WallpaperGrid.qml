@@ -186,14 +186,15 @@ Item {
                     color: Appearance.windowSecondary
                 }
 
-                Text {
+                ElidedText {
                     id: addName
+                    // The tile's own tooltip (below) shows the whole name.
+                    tipEnabled: false
                     x: Tokens.spacingXs
                     y: Tokens.settingsWallpaperAddLabelBaseline - baselineOffset
                     width: parent.width - 2 * x
                     textFormat: Text.PlainText
                     text: tile.modelData.label
-                    elide: Text.ElideRight
                     horizontalAlignment: Text.AlignHCenter
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -315,8 +316,10 @@ Item {
                 }
             }
 
-            Text {
+            ElidedText {
                 id: tileName
+                // The tile's own tooltip (below) shows the whole name.
+                tipEnabled: false
                 visible: !tile.adds
                 y: Tokens.settingsWallpaperTileHeight + Tokens.settingsWallpaperLabelBaseline - baselineOffset
                 width: parent.width

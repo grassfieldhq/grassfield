@@ -52,12 +52,11 @@ Item {
             width: parent.width
             height: Tokens.settingsRowHeight
 
-            Text {
+            ElidedText {
                 id: titleText
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width / 2)
-                elide: Text.ElideRight
                 text: qsTr("Resolution")
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
@@ -65,7 +64,7 @@ Item {
                 Accessible.ignored: true
             }
 
-            Text {
+            ElidedText {
                 objectName: "resolutionValue"
                 textFormat: Text.PlainText
                 anchors.right: parent.right
@@ -109,26 +108,24 @@ Item {
             width: parent.width
             height: Math.max(largerText.implicitHeight, moreRoom.implicitHeight)
 
-            Text {
+            ElidedText {
                 id: largerText
                 objectName: "resolutionLargerText"
                 textFormat: Text.PlainText
                 width: Math.min(implicitWidth, (parent.width - Tokens.spacingLg) / 2)
-                elide: Text.ElideRight
                 text: qsTr("Larger text")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
-            Text {
+            ElidedText {
                 id: moreRoom
                 objectName: "resolutionMoreRoom"
                 textFormat: Text.PlainText
                 anchors.right: parent.right
                 width: Math.min(implicitWidth, (parent.width - Tokens.spacingLg) / 2)
                 horizontalAlignment: Text.AlignRight
-                elide: Text.ElideRight
                 text: qsTr("More room")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily

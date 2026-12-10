@@ -130,13 +130,12 @@ SettingsPage {
             Accessible.role: Accessible.StaticText
             Accessible.name: first.text + ". " + second.text
 
-            Text {
+            ElidedText {
                 id: first
                 textFormat: Text.PlainText
                 y: Tokens.settingsPreviewFirstBaseline - baselineOffset
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
                 text: qsTr("%1 at %2").arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateFormat(Locale.LongFormat)))
                     .arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.timeFormat(Locale.LongFormat)))
                 color: Appearance.windowSecondary

@@ -76,12 +76,11 @@ SettingsPage {
             }
         }
 
-        Text {
+        ElidedText {
             x: Tokens.settingsMenuBarTitleX
             anchors.verticalCenter: parent.verticalCenter
             width: slot.x - x - Tokens.spacingLg
             textFormat: Text.PlainText
-            elide: Text.ElideRight
             text: control.title
             color: Appearance.colors.text
             font.family: Appearance.fontFamily

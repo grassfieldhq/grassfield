@@ -78,12 +78,11 @@ SettingsPage {
             }
         }
 
-        Text {
+        ElidedText {
             x: Tokens.settingsResultTitleX
             y: result.middle - height / 2
             width: toggle.x - x - Tokens.spacingLg
             textFormat: Text.PlainText
-            elide: Text.ElideRight
             text: result.title
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
@@ -138,12 +137,11 @@ SettingsPage {
                 font.pixelSize: Tokens.typographyBodySize
             }
 
-            Text {
+            ElidedText {
                 x: Tokens.settingsRowInset
                 y: Tokens.settingsBannerTextBaseline - baselineOffset
                 width: parent.width - 2 * Tokens.settingsRowInset
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 text: qsTr("Allows these results to appear in Search.")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily

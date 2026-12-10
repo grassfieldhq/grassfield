@@ -81,12 +81,11 @@ Item {
         color: Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableStripeOpacity)
     }
 
-    Text {
+    ElidedText {
         textFormat: Text.PlainText
         x: Tokens.settingsSoundTableHeaderInset
         y: Tokens.settingsSoundTableHeaderBaseline - baselineOffset
         width: typeHeader.x - x - Tokens.spacingSm
-        elide: Text.ElideRight
         text: qsTr("Name")
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
@@ -94,13 +93,12 @@ Item {
         Accessible.ignored: true
     }
 
-    Text {
+    ElidedText {
         id: typeHeader
         textFormat: Text.PlainText
         x: Tokens.settingsSoundTableTypeColumn - (Tokens.settingsRowInset - Tokens.settingsSoundTableHeaderInset)
         y: Tokens.settingsSoundTableHeaderBaseline - baselineOffset
         width: root.width - x - Tokens.settingsRowInset
-        elide: Text.ElideRight
         text: qsTr("Type")
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
@@ -116,13 +114,12 @@ Item {
         color: Appearance.withAlpha(root.lineColor, Tokens.settingsSoundTableHeaderLineOpacity)
     }
 
-    Text {
+    ElidedText {
         textFormat: Text.PlainText
         visible: root.count === 0
         x: Tokens.settingsRowInset
         y: rows.y + Tokens.settingsSoundTableRowBaseline - baselineOffset
         width: root.width - 2 * Tokens.settingsRowInset
-        elide: Text.ElideRight
         text: root.emptyText
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
@@ -168,25 +165,23 @@ Item {
                         : row.index % 2 === 1 ? Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableStripeOpacity) : "transparent"
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     x: Tokens.settingsRowInset
                     y: Tokens.settingsSoundTableRowBaseline - baselineOffset
                     width: kindText.x - x - Tokens.spacingSm
-                    elide: Text.ElideRight
                     text: row.name
                     color: row.emphasized ? Appearance.colors.selectionText : Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
                 }
 
-                Text {
+                ElidedText {
                     id: kindText
                     textFormat: Text.PlainText
                     x: Tokens.settingsSoundTableTypeColumn
                     y: Tokens.settingsSoundTableRowBaseline - baselineOffset
                     width: row.width - x - Tokens.settingsRowInset
-                    elide: Text.ElideRight
                     text: root.kindLabel(row.kind)
                     color: row.emphasized ? Appearance.colors.selectionText : Appearance.colors.text
                     font.family: Appearance.fontFamily

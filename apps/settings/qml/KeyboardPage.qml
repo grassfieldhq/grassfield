@@ -88,11 +88,10 @@ SettingsPage {
                     width: Tokens.settingsKeyboardRepeatSliderWidth
                     height: parent.height
 
-                    Text {
+                    ElidedText {
                         textFormat: Text.PlainText
                         y: Tokens.settingsKeyboardRepeatTitleBaseline - baselineOffset
                         width: parent.width
-                        elide: Text.ElideRight
                         text: column.modelData.title
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
@@ -167,11 +166,10 @@ SettingsPage {
             title: qsTr("Input Sources")
             implicitHeight: Tokens.settingsPushRowHeight
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, Tokens.settingsGroupLabelWidth)
-                elide: Text.ElideRight
                 text: root.sources.map(s => Keyboard.sourceName(s, root.layouts.names)).join(", ")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily

@@ -109,12 +109,11 @@ Sheet {
                             anchors.verticalCenter: parent.verticalCenter
                             icon: entry.modelData.icon
                         }
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             x: Tokens.settingsNavLabelInset - Tokens.spacingXs
                             width: parent.width - x - Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
                             text: entry.modelData.name
                             color: entry.selected ? Appearance.colors.selectionText : Appearance.colors.text
                             font.family: Appearance.fontFamily
