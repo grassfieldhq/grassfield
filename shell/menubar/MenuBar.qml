@@ -1257,7 +1257,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-overflow"
                             visible: win.bridgeHidden.length > 0
                             accessibleName: qsTr("More menus")
