@@ -51,8 +51,9 @@ QtObject {
     readonly property color iconTint: IconModes.tintColor(IconModes.currentSwatch(iconTintSetting, Tokens), colors.accent)
     // Colour of folder icons for the global setting (the accent for "accent"); only meaningful when it recolours.
     readonly property color folderTint: FolderStyle.colorOf(IconModes.currentSwatch(folderColorSetting, Tokens), colors.accent)
-    // Reduce Transparency is equivalent to transparency 0 (opaque tinted surfaces).
-    readonly property real effectiveTransparency: reduceTransparency ? 0 : clamp01(transparency)
+    // Reduce Transparency, and the Opaque level of the Mist (mistLevel, docs/design-system.md section 4.2: Opaque = Reduce
+    // Transparency), are equivalent to transparency 0 (opaque tinted surfaces, no blur, no grain).
+    readonly property real effectiveTransparency: reduceTransparency || mistLevel === "opaque" ? 0 : clamp01(transparency)
     // Hairline alpha: the light appearance uses a lighter line (F1 gap 18).
     readonly property real separatorOpacity: dark ? Tokens.materialSeparatorOpacity : Tokens.materialSeparatorOpacityLight
     // Control fill alpha (push button, field, segmented track, unchecked box): the light appearance draws a light grey, not a
@@ -198,8 +199,8 @@ QtObject {
 
     // Highland Mist (cahier des charges § 5.2, R-4.4.1, R-5.2.1; docs/design-system.md section 4; ADR-0068): the only translucent
     // material; every surface of the shell and of Grassfield.Ui is Mist since lot 4 (Material.mistClass). The level of
-    // Settings > Appearance > Material: "mist" (the default) or "light" (Light Mist, the class densities x mist.levelLightScale);
-    // Opaque is the transparency at 0, Reduce Transparency included.
+    // Settings > Appearance > Material (material.level, cahier des charges Q-8): "opaque" (effectiveTransparency 0, as Reduce
+    // Transparency), "mist" (the default) or "light" (Light Mist, the class densities x mist.levelLightScale).
     property string mistLevel: "mist"
     // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and whether the class carries
     // text over its backdrop (`legible`): its tint is then never under the legibility floor (mistFloor). The Dock's shelf and

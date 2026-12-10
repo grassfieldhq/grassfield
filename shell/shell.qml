@@ -171,6 +171,13 @@ ShellRoot {
         value: Settings.reduceTransparency
     }
 
+    // The Mist's level (Q-8): Opaque, Mist or Light Mist for every Mist surface of the shell.
+    Binding {
+        target: Appearance
+        property: "mistLevel"
+        value: Settings.mistLevel
+    }
+
     Binding {
         target: Appearance
         property: "reduceMotion"

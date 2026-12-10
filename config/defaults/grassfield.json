@@ -4,7 +4,8 @@
   "density": "comfort",
   "material": {
     "transparency": 0.25,
-    "profile": "balanced"
+    "profile": "balanced",
+    "level": "mist"
   },
   "accessibility": {
     "reduceTransparency": false,

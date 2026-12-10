@@ -328,6 +328,9 @@ Scope {
     readonly property string density: read("density")
     readonly property real transparency: read("material.transparency")
     readonly property string materialProfile: read("material.profile")
+    // The Mist's level (Settings > Appearance > Material; cahier des charges Q-8, docs/design-system.md section 4.2): "opaque",
+    // "mist" (the default) or "light" (Light Mist).
+    readonly property string mistLevel: read("material.level")
     readonly property bool reduceTransparency: read("accessibility.reduceTransparency")
     readonly property bool reduceMotion: read("accessibility.reduceMotion")
     readonly property bool increaseContrast: read("accessibility.increaseContrast")

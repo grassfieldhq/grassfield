@@ -337,7 +337,7 @@ TestCase {
         const computer = find(page.contentItem, i => i.title === "Computer" && i.valueText !== undefined);
         verify(!nameRow.visible, "no empty Name row before hostname1 answers");
         verify(!computer.visible);
-        backend.finished("host.state", true, testCase.host);
+        page.backend.finished("host.state", true, testCase.host);
         verify(nameRow.visible);
         verify(computer.visible);
         compare(computer.valueText, "LENOVO ThinkPad X1 Carbon Gen 11");

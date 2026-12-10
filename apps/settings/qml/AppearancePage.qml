@@ -3,12 +3,12 @@ import QtQuick
 import Grassfield.Ui
 import "TerminalThemes.js" as TerminalThemes
 
-// Settings > Appearance as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Appearance): Light / Dark / Auto
-// thumbnails and the glass (Transparency: a preview over the Grassfield artwork and a slider from clear to tinted); Theme:
-// the accent colours and the text highlight colour; the icon style (and its tint colour when Tinted) and the folder colour.
-// Then Grassfield's own glass effects (material.profile), and Terminal and Developer Apps (ADR-0045 OC-11: Omarchy's theme
-// follows the appearance; the shell applies it, services/TerminalTheme.qml). Reduce Transparency and Reduce Motion are in
-// Accessibility > Display, as on macOS.
+// Settings > Appearance: Light / Dark / Auto thumbnails; the Mist (Material: Opaque, Mist or Light Mist, cahier des charges Q-8,
+// docs/design-system.md section 4.2; Transparency: a preview over the Grassfield artwork and a slider from clear to tinted);
+// Theme: the accent colours and the text highlight colour; the icon style (and its tint colour when Tinted) and the folder
+// colour. Then Live previews (material.profile: how live the window previews and moving wallpapers are) and Density, and
+// Terminal and Developer Apps (ADR-0045 OC-11: Omarchy's theme follows the appearance; the shell applies it,
+// services/TerminalTheme.qml). Reduce Transparency and Reduce Motion are in Accessibility > Display.
 SettingsPage {
     id: root
 
@@ -140,14 +140,29 @@ SettingsPage {
             }
         }
 
+        // The Mist's level (cahier des charges Q-8, docs/design-system.md section 4.2; UI audit of 2026-12-09, 5.10): Opaque (as
+        // Reduce Transparency: no blur, no grain), Mist (the default) or Light Mist; every Mist surface of the shell follows it.
+        SettingsRow {
+            title: qsTr("Material")
+
+            SegmentedControl {
+                accessibleName: qsTr("Material")
+                model: [{id: "opaque", text: qsTr("Opaque")}, {id: "mist", text: qsTr("Mist")}, {id: "light", text: qsTr("Light Mist")}]
+                value: root.store.value("material.level")
+                onPicked: id => root.store.set("material.level", id)
+            }
+        }
+
         TallRow {
             title: qsTr("Transparency")
             rowHeight: Tokens.settingsGlassRowHeight
 
+            // Opaque has no transparency to set: the slider rests, dimmed, until a Mist level is chosen again.
             GlassPreview {
                 anchors.right: parent.right
                 anchors.rightMargin: Tokens.settingsRowInset
                 y: parent.contentY + Tokens.settingsGlassPreviewTop
+                enabled: root.store.value("material.level") !== "opaque"
                 transparency: root.store.value("material.transparency")
                 onMoved: t => root.store.setSoon("material.transparency", t)
                 onReleased: root.store.flush()
@@ -252,13 +267,15 @@ SettingsPage {
     }
 
     SettingsGroup {
+        // material.profile is not the Mist: it sets how live the window previews (Overview, Dock) and moving wallpapers are,
+        // so its row says that (UI audit of 2026-12-09, 5.10: it was "Mist effects").
         SettingsRow {
-            title: qsTr("Mist effects")
-            subtitle: qsTr("Full uses live previews, Balanced refreshes them less often, Reduced uses still images.")
+            title: qsTr("Live previews")
+            subtitle: qsTr("Full keeps window previews and moving wallpapers live, Balanced refreshes them less often, Reduced shows still images.")
 
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Mist effects")
+                accessibleName: qsTr("Live previews")
                 model: [{id: "full", text: qsTr("Full")}, {id: "balanced", text: qsTr("Balanced")}, {id: "reduced", text: qsTr("Reduced")}]
                 value: root.store.value("material.profile")
                 onPicked: id => root.store.set("material.profile", id)

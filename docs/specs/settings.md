@@ -2,7 +2,7 @@
 
 UI naming (renamed 2026-10-18, owner decision): the Desktop & Dock page section "Hot Corners" is "Screen Corners" (fr « Coins de l’écran »); the app menu entry "System Settings…" is "Settings…" (fr « Réglages… »). Bindings descriptions "Next Space", "Previous Space" of the bindings file are shown as "Next Desktop", "Previous Desktop" (`Bindings.uiName`).
 
-The Grassfield lexicon (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/design-system.md` section 13; `docs/specs/i18n.md`): the Focus pane is **Calm** (fr « Calme »), its Do Not Disturb sub-pane **Quiet** (« Silence »); General's Software Update is **Updates** (« Mises à jour »); the Notifications pane's panel section and the corner action are **The Feed** (« Le Fil »); Appearance's Glass effects is **Mist effects** (« Effets de Brume »); About This Computer is **About Grassfield** (« À propos de Grassfield »); Desktop & Dock's footnote says "Show Card > Open with > Change All…". The Keyboard page shows the bindings file's "Notification Center", "Force Quit Applications" and "Activity Monitor" as "The Feed", "Stop an App" and "Activity" (`Bindings.uiName`; the file keeps its wording). The sidebar keeps the former names as lower-case keywords ("focus", "do not disturb", "software update"), so a habit still finds the pages. Kept identifiers (R-4.8.3): the section ids `focus`, `dnd` and `software-update`, `FocusPage.qml`, `DoNotDisturbPage.qml`, `SoftwareUpdatePage.qml`, the keys `notifications.dnd`, `menubar.showFocus`, `material.profile`, and the hot-corner value `notifications`.
+The Grassfield lexicon (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/design-system.md` section 13; `docs/specs/i18n.md`): the Focus pane is **Calm** (fr « Calme »), its Do Not Disturb sub-pane **Quiet** (« Silence »); General's Software Update is **Updates** (« Mises à jour »); the Notifications pane's panel section and the corner action are **The Feed** (« Le Fil »); Appearance's Glass effects is **Live previews** (« Aperçus en direct »: it sets how live the previews are, not the Mist; UI audit 2026-12-09, 5.10); About This Computer is **About Grassfield** (« À propos de Grassfield »); Desktop & Dock's footnote says "Show Card > Open with > Change All…". The Keyboard page shows the bindings file's "Notification Center", "Force Quit Applications" and "Activity Monitor" as "The Feed", "Stop an App" and "Activity" (`Bindings.uiName`; the file keeps its wording). The sidebar keeps the former names as lower-case keywords ("focus", "do not disturb", "software update"), so a habit still finds the pages. Kept identifiers (R-4.8.3): the section ids `focus`, `dnd` and `software-update`, `FocusPage.qml`, `DoNotDisturbPage.qml`, `SoftwareUpdatePage.qml`, the keys `notifications.dnd`, `menubar.showFocus`, `material.profile`, and the hot-corner value `notifications`.
 
 ## macOS reference behavior (described in words)
 - Settings is one opaque window (first height: the token's (`settings.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5)): a sidebar on the left with a search field on top and
@@ -125,7 +125,10 @@ user accounts, editing shortcuts. Wallpaper is a v1 section since ADR-0016 (loca
    - Appearance (macOS 27, `docs/audits/settings-parity-2026-10-26.md` § Appearance; `AppearancePage.qml`): a first group with
      Appearance, three thumbnails (Light / Dark / Auto: Grassfield's drawing of a desktop on the Grassfield artwork,
      `AppearanceThumbnail.qml`; `appearance`, Auto is light by day and dark at night, see "Auto appearance" in
-     docs/specs/controlcenter.md) and Transparency (`material.transparency`, 0-1: a preview of the Grassfield artwork with
+     docs/specs/controlcenter.md), Material (`material.level`, a segmented control of three: Opaque, Mist (the default), Light
+     Mist; fr « Matériau » : « Opaque », « Brume », « Brume légère »; cahier des charges Q-8, docs/design-system.md section 4.2:
+     every Mist surface of the shell follows it, Opaque as Reduce Transparency; UI audit of 2026-12-09, 5.10) and Transparency
+     (`material.transparency`, 0-1, resting dimmed at Opaque: a preview of the Grassfield artwork at the level chosen, with
      three controls of Mist (Materials of the panel class, ADR-0068 lot 4) tinted as the shell's panels are at that value over the
      artwork really blurred, with the grain, the dew rim and the matt edge, a caption band, and a slider from clear on the left
      to tinted on the right, `GlassPreview.qml`). Theme: Colour (`accent.color`, nine
@@ -135,8 +138,9 @@ user accounts, editing shortcuts. Wallpaper is a v1 section since ADR-0016 (loca
      accent colours; the selection of text in fields and editors, in the shell, Settings, Files and Preview). Then Icon style
      (ADR-0014: `icons.mode`, four sample icons through the real TintedIcon), Tint colour (`icons.tint`, a pop-up shown only
      with Tinted: Automatic = the accent, or one of eight colours) and Folder colour (`icons.folderColor`, a pop-up: Automatic
-     = the accent, Icon theme, or one of eight colours; docs/specs/ui.md, Folder colours). Then Mist effects (Glass effects before lot 6)
-     (`material.profile`: full/balanced/reduced) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
+     = the accent, Icon theme, or one of eight colours; docs/specs/ui.md, Folder colours). Then Live previews (`material.profile`:
+     full/balanced/reduced, how live the window previews of the Overview and the Dock and moving wallpapers are; fr « Aperçus en
+     direct »; Glass effects before lot 6, then Mist effects, renamed by the UI audit of 2026-12-09, 5.10: it is not the Mist) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
      « Confort », « Compacte », « Dense »; cahier des charges R-5.4, R-8.1: the tokens marked `density` scale by 1, 0.875 or
      0.75, a hit target never under 24, text keeps its size; docs/specs/ui.md, Density). Last, Terminal and Developer Apps (ADR-0045 OC-11; fr « Terminal et apps de
      développement »), Grassfield's own group, in the pane's rows, switch and inline pop-ups (OC-0.7): Match Appearance
