@@ -236,8 +236,9 @@ does not check its gate.
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
 | notifications | toggleCenter | action | SUPER+N, screen corner (in process) |
-| notifications | dnd, status | dev | `dnd` would let another process silence notices (security notices too) |
+| notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
+| sounds | trashEmptied | action | Files' Empty Trash (`apps/files/src/filelogic.h` trashEmptiedCall) plays the trash sound from the shell, as the Dock and Search do; it only plays that one sound, under the sound settings (`SoundEffects.allowed`) |
 | menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE |
 | menubar | close, openKind, keyboardWait, keyboardHolder, statusState, autohide, bridgeState, shown, band | dev | `bridgeState` returns the focused app's menu titles; `shown` the app the bar names and its app-menu count; `band` an output's band state (shown, blurred, the wallpaper luminance range under it, its tint alpha: no content) |
 | widgets | status, addDesktop, clearDesktop | dev | `tests/visual/widgets-blur.sh`; `addDesktop`/`clearDesktop` change the saved placements |
