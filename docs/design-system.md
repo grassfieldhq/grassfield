@@ -1144,6 +1144,12 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `tests/ci/rings.py` in check-literals; `SelectionRing`, `SectionHeader` (12.21) and `Popover` in Grassfield.Ui; the
   Overview, the switcher, Search, the share picker and Now Playing migrated. Retired: hand-drawn selection rings;
   `quicksettings.radiusTile` as Now Playing's popover corner. Open: a row-height scale.
+- Third-party apps, KDE (UI audit section 9, lot G): `ui/tools/gen-kde-colors.py` writes 36 colour schemes from the tokens,
+  set by the Qt platform-theme plugin through `KDE_COLOR_SCHEME_PATH` and kept live (no `kdeglobals` written, a user's own
+  scheme kept); `tests/ci/kde_colors.py` (values from tokens, every text role 4.5:1, no Breeze colour, plugin and PKGBUILD
+  agree); `tests/integration/qt_platform_theme.sh` K1 to K6. The Qt palette's AlternateBase moved to
+  `files.stripeOpacity`. Icons: `window-*-symbolic` from the capsule's geometry (`tests/ci/gtk_themes.py`,
+  `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1237,7 +1243,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader not yet adopted, bar popovers other than Now Playing still menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
-| Third-party apps | GTK 3, GTK 4, libadwaita and Qt (non-KDE) verified on Xvfb in light, dark and HC (2026-12-10) | Not yet on Hyprland or at 1.25; KDE apps keep Breeze (a Grassfield KDE colour scheme is not done) |
+| Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |
 | Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |
 | Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
 | Software Update | Recomposed, the run told in the pane, no terminal by itself (2026-12-10) | R12 review of the helper's Cancel and reason tokens; the tool setups still use the terminal sheet |
