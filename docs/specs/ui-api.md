@@ -102,6 +102,9 @@ add ToolbarGroup
 add DropRing
 add StateMessage
 add BatteryLogic
+add AlertFrame
+add AlertButtons
+add AlertDetails
 ```
 
 ## Property changes of public types

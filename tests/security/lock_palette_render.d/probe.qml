@@ -213,7 +213,7 @@ ShellRoot {
             return "the view has no notice";
         const texts = [];
         root.textsOf(v, texts);
-        for (const want of [root.lockMessage, "Robin Example", "RE", "Incorrect password", v.notice])
+        for (const want of [root.lockMessage, "Robin Example", "RE", "Incorrect password. Try again.", v.notice])
             if (texts.indexOf(want) < 0)
                 return "the text '" + want + "' is not fully shown (shown: " + JSON.stringify(texts) + ")";
         if (texts.length < 7)

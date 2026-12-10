@@ -3,12 +3,14 @@ import QtQuick
 import Grassfield.Ui
 import "IconSource.js" as IconSource
 
-// A permission alert of grassfield-portal (ADR-0035 D-5; docs/specs/system-dialogs.md section 2, AC1-AC3): the macOS 26 alert
-// shape of the shell's alerts (shell/overlay/Dialog.qml, the same tokens): the application's icon in a 64-pt frame at the top
-// left (or the question's symbol in the text colour), the frontend's title in bold and its question and note left-aligned
-// under it, then two capsule buttons of one width filling the row, "Don't Allow" and "Allow" (or the frontend's labels), one
-// above the other when they do not fit side by side. A window of its own, centred on the screen, or over the application's
-// window when the frontend names one; one at a time (AccessAlerts.qml).
+// A permission alert of grassfield-portal (ADR-0035 D-5; docs/specs/system-dialogs.md section 2, AC1-AC3), in the one form of
+// every alert (Grassfield.Ui's AlertFrame: docs/design-system.md section 12.10; the UI audit of 2026-12-09, section 10.5):
+// panel.alertWidth wide, radius.alert, the Mist of the panel class drawn over the window's paper (an application window stays
+// opaque, ADR-0002: the Mist without blur), the application's icon in the symbol frame at the top left (or the question's
+// symbol in the text colour), the frontend's title in bold and its question and note left-aligned under it, then two capsule
+// buttons of one width filling the row, "Don't Allow" and "Allow" (or the frontend's labels), one above the other when they do
+// not fit side by side (AlertButtons). A window of its own, transparent outside the alert's corners, centred on the screen, or
+// over the application's window when the frontend names one; one at a time (AccessAlerts.qml).
 // - Neither button is the default for the camera and screen capture (AC2): Return does nothing until a
 //   button has the keyboard. Otherwise Return grants; Space acts only on a button the user reached with Tab (the keyboard
 //   starts on the alert, never on a button: a space typed for another window never grants, ADR-0035 5a-5).
@@ -54,18 +56,20 @@ Window {
     property bool testAnswered: false
     // The frontend's symbolic icon, shown when the application has no icon of its own.
     readonly property string symbol: !alert.request.appIcon && alert.request.icon ? String(alert.request.icon) : ""
-    readonly property real pad: Tokens.spacingLg
-    readonly property real textInset: Tokens.panelAlertTextInset
+    readonly property real pad: frame.pad
+    readonly property real textInset: frame.textInset
 
-    // ADR-0015: the alert draws its own frame; the compositor plugin draws no titlebar on it (config/hypr/grassfield/
-    // windows.lua, gf-client-chrome-alert).
+    // ADR-0015: the alert draws its own frame; the compositor plugin draws no titlebar on it, and Hyprland draws no border round
+    // the window (config/hypr/grassfield/windows.lua, gf-client-chrome-alert, gf-access-alert-frame): the alert's corner is
+    // radius.alert, past what a window rule can round.
     property string gfChromeRole: "access-alert"
 
     title: String(alert.request.title)
-    color: Appearance.colors.windowBackground
+    // The alert paints its own paper (AlertFrame `paper`): outside its corners the window shows what is under it.
+    color: "transparent"
     modality: alert.request.modal && alert.request.parented ? Qt.WindowModal : Qt.NonModal
     // One size, the content's: the alert is not resized.
-    readonly property real contentHeight: alert.pad + column.implicitHeight + Tokens.spacingLg + footer.height + alert.pad
+    readonly property real contentHeight: frame.height
     width: Tokens.panelAlertWidth
     height: alert.contentHeight
     minimumWidth: Tokens.panelAlertWidth
@@ -192,12 +196,10 @@ Window {
             focus: true
         }
 
-        Column {
-            id: column
-            x: alert.textInset
-            y: alert.pad
-            width: alert.width - 2 * alert.textInset
-            spacing: Tokens.spacingMd
+        // The alert's form (AlertFrame: radius.alert, the panel Mist over the window's paper, its entrance).
+        AlertFrame {
+            id: frame
+            paper: true
 
             Item {
                 width: Tokens.panelAlertIconFrame
@@ -268,7 +270,7 @@ Window {
                 Column {
                     id: choice
                     required property var modelData
-                    width: column.width
+                    width: frame.width - 2 * frame.textInset
                     spacing: Tokens.spacingXs
 
                     Text {
@@ -311,75 +313,63 @@ Window {
                     }
                 }
             }
-        }
 
-        // The buttons, or while the keys are held the hint in their place: the alert keeps one size, so nothing moves under the
-        // pointer when a hold starts or ends (integrator nested pass of 1745c0c, MINOR 4).
-        Item {
-            id: footer
-            x: alert.pad
-            y: alert.pad + column.implicitHeight + Tokens.spacingLg
-            width: alert.width - 2 * alert.pad
-            height: Math.max(buttons.height, hint.implicitHeight)
-
-            // Two capsules of one width side by side (the shell's alert); when the wider label does not fit in half the row, one
-            // above the other at the row's width, the default button on top as macOS (11 and later) stacks an alert's buttons, and
-            // "Don't Allow" on top where neither is the default (integrator nested pass of 1745c0c, MAJOR 1: "Ne pas autoriser"
-            // pushed "Autoriser" out of the alert; re-review of a4740a2, MINOR 1: the default on top).
-            Item {
-                id: buttons
-                visible: !alert.keysHeld
+            // The buttons, or while the keys are held the hint in their place: the alert keeps one size, so nothing moves under
+            // the pointer when a hold starts or ends (integrator nested pass of 1745c0c, MINOR 4).
+            footer: Item {
+                id: footer
                 width: parent.width
-                readonly property real gap: Tokens.controlAlertButtonGap
-                readonly property bool stacked: 2 * Math.max(denyButton.implicitWidth, grantButton.implicitWidth) + gap > width
-                readonly property real buttonWidth: stacked ? width : (width - gap) / 2
-                readonly property real buttonHeight: Math.max(denyButton.implicitHeight, grantButton.implicitHeight)
-                readonly property bool grantOnTop: stacked && alert.hasDefault
-                height: stacked ? 2 * buttonHeight + gap : buttonHeight
+                height: Math.max(buttons.height, hint.implicitHeight)
 
-                Button {
-                    id: denyButton
-                    capsule: true
-                    y: buttons.grantOnTop ? buttons.buttonHeight + buttons.gap : 0
-                    width: buttons.buttonWidth
-                    text: alert.denyText
-                    onClicked: {
-                        if (alert.armed)
-                            alert.answer(false);
-                        else
-                            arm.restart();
+                // Two capsules of one width side by side; when the wider label does not fit in half the row, one above the
+                // other at the row's width (AlertButtons, the rule of every alert): the default button on top, and "Don't
+                // Allow" on top where neither is the default (integrator nested pass of 1745c0c, MAJOR 1: "Ne pas autoriser"
+                // pushed "Autoriser" out of the alert; re-review of a4740a2, MINOR 1).
+                AlertButtons {
+                    id: buttons
+                    visible: !alert.keysHeld
+                    width: parent.width
+                    defaultOnTop: alert.hasDefault
+
+                    Button {
+                        id: denyButton
+                        capsule: true
+                        text: alert.denyText
+                        onClicked: {
+                            if (alert.armed)
+                                alert.answer(false);
+                            else
+                                arm.restart();
+                        }
+                    }
+
+                    Button {
+                        id: grantButton
+                        capsule: true
+                        primary: alert.hasDefault
+                        text: alert.grantText
+                        onClicked: {
+                            if (alert.armed)
+                                alert.answer(true);
+                            else
+                                arm.restart();
+                        }
                     }
                 }
 
-                Button {
-                    id: grantButton
-                    capsule: true
-                    primary: alert.hasDefault
-                    x: buttons.stacked ? 0 : buttons.buttonWidth + buttons.gap
-                    y: buttons.stacked && !buttons.grantOnTop ? buttons.buttonHeight + buttons.gap : 0
-                    width: buttons.buttonWidth
-                    text: alert.grantText
-                    onClicked: {
-                        if (alert.armed)
-                            alert.answer(true);
-                        else
-                            arm.restart();
-                    }
+                Text {
+                    id: hint
+                    visible: alert.keysHeld
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    textFormat: Text.PlainText
+                    text: qsTr("Click the alert before you answer it.")
+                    color: Appearance.windowSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyCaptionSize
+                    wrapMode: Text.WordWrap
                 }
-            }
-
-            Text {
-                id: hint
-                visible: alert.keysHeld
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                textFormat: Text.PlainText
-                text: qsTr("Click the alert before you answer it.")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-                wrapMode: Text.WordWrap
             }
         }
     }

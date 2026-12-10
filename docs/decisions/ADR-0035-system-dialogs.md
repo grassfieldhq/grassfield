@@ -3644,3 +3644,36 @@ party app. Changes:
 5. **Security note.** The backend's unit gains `RuntimeDirectory=grassfield-libadwaita`: the one directory it writes, its own, a
    symbolic link only (`src/libadwaitasheet.cpp`: never over a file that is not a link, renamed into place). Flagged for the
    reviewer although the unit is not an R12 path.
+
+## Amendment to ADR-0035, decisions 9-18 and 5a-4 (one alert form for every system prompt) · Date: 2026-12-10 · Decider: owner (Q-35, the directions of the UI audit of 2026-12-09)
+
+**Change.** The UI audit of 2026-12-09 (section 10.5) counted four forms of system prompt (the polkit sheet 380 wide, radius
+14, centred text; the secret sheet and the safe-mode alert 260 wide, radius 26; the portal's permission alert opaque, radius
+17). The owner's decision Q-35 takes the audit's direction: one alert component, the anti-spoofing difference in the content.
+The frame moves into Grassfield.Ui, as 9-18 foresaw for the day a surface outside the shell needs it (the portal's alert, in
+the Files process): `AlertFrame` (`panel.alertWidth`, `radius.alert`, the panel Mist with an alert's elevation, the alert's
+entrance from `motion.alertFrom` in `motion.normal`, a fade under Reduce Motion; `paper` for an application window, which stays
+opaque: the Mist without blur over its paper), `AlertButtons` (capsules of one width, stacked with the default on top when
+they do not fit, or in the order given where none is the default) and `AlertDetails` (identifiers behind a "Details"
+disclosure). The polkit sheet, the secret sheet, their ended notices, the safe-mode alert and the permission alert draw them;
+`radius.dialog` is retired.
+
+- **9-18, amended.** The secret sheet no longer differs from the authorization sheet by its shape and width; it differs by its
+  content, which only the security process draws: the authorization sheet alone shows the Grassfield lock in the symbol frame
+  and the fixed title "Authentication required", and its default button is Allow; the secret sheet shows the requester's icon
+  or role glyph (never a lock or a shield), Grassfield's title naming the requester, the caller's text framed as unverified,
+  and its own buttons. Both keep the full-screen dim of their overlay window, which no application window can draw over the
+  menu bar and the Dock. The checks that hold these marks (`secret_sheets.sh`: no lock, no shield, never that title in the
+  secret sheets; `lock_surfaces.sh`, `tst_authdialog`) are unchanged in what they require.
+- **5a-4, amended.** The permission alert takes the shared frame on its window's paper, in a window transparent outside the
+  alert's corners: a window rule still cannot round past 20, so the alert draws radius.alert itself, with no compositor border
+  round the window (`windows.lua` gf-access-alert-frame) and no blur behind its corners; the compositor's shadow stays.
+
+**Why.** R-0.4 and D1b: the four forms read as four systems, and the polkit sheet's app icon with a lock badge and centred text
+were another system's prompt; § 12.10 gives every alert one form. The security property of 9-18 (a secret request never looks
+like an administrator's) rests on what the sheets say and show, which this keeps, not on their outline.
+
+**Consequences.** Identifiers move behind Details (the polkit action ID and the program it runs; NetworkManager, KIO and
+gnome-keyring under a plain "Asked by …" line on the secret sheet); the Vault's plain line stays one an app named "Vault"
+never gets, and an unidentified program's path and a Bluetooth device's address stay on the sheet. Security review (R12):
+the list in the pull request that carries this amendment.

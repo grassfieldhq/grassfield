@@ -64,6 +64,8 @@ def main():
         s = replace_block(s, r"\n    IpcHandler \{", "\n")
     s = replace_block(s, r"\n        anchors \{\n            top: true", "\n        width: 800\n        height: 600")
     s = replace_block(s, r"\n        Region \{", "\n")
+    # The dim's fade animates the window's colour, which goes below (an Item has none), as in authagent_flows.d.
+    s = replace_block(s, r"\n        Behavior on color \{", "\n")
     s = once(s, "\n    PanelWindow {\n", "\n    Item {\n")
     dropped = r"\s*(WlrLayershell\.|BackgroundEffect\.|exclusionMode:|color: win\.shown \? Appearance\.withAlpha)"
     lines = s.split("\n")

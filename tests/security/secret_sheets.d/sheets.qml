@@ -571,7 +571,7 @@ Item {
             compare(rig.secret.sheet.takesKeys, false, "the keys stay where the user was typing");
             verify(named("secretHeldNotice").text.indexOf("nothing typed elsewhere goes into it") >= 0);
             compare(named("secretTitle").text, "The Wi-Fi network “Café” requires a WPA2 password.");
-            compare(named("secretRequester").text, "Requested by NetworkManager");
+            compare(named("secretRequester").text, "Asked by this computer’s network service.");
             compare(named("secretGlyph").name, "wifi-3");
             compare(named("secretCallerBlock").visible, false, "no caller text");
             compare(named("secretIdentity").visible, false, "no name for WPA2");
@@ -700,7 +700,7 @@ Item {
             compare(rig.secret.sheet.takesKeys, false, "the keys stay where the user was typing");
             verify(named("secretHeldNotice").text.indexOf("type your name and password: nothing typed elsewhere goes into it") >= 0);
             compare(named("secretTitle").text, "Enter your name and password for the server “example.org”.");
-            compare(named("secretRequester").text, "Requested by KIO for an app");
+            compare(named("secretRequester").text, "Asked by the file service for an app.");
             compare(named("secretGlyph").name, "globe");
             compare(named("secretCallerBlock").visible, false, "no realm, no caller text");
             compare(named("secretName").visible, true);
@@ -805,7 +805,7 @@ Item {
             client.promptServer("p1", {}, {role: "unidentified", path: "/home/u/.local/bin/evil", identified: false, onBehalf: false});
             shown("p1");
             compare(named("secretGlyph").name, "exclamationmark-triangle");
-            compare(named("secretRequester").text, "Requested by an unidentified program");
+            compare(named("secretRequester").text, "Asked by an unidentified program.");
             compare(named("secretPath").text, "/home/u/.local/bin/evil");
             keyClick(Qt.Key_Escape);
             compare(client.answers.length, 1, "Esc on the held sheet cancels");
@@ -907,8 +907,8 @@ Item {
             compare(rig.secret.heldWhy, "pairing-answer");
             compare(rig.secret.sheet.takesKeys, false);
             verify(named("secretHeldNotice").text.indexOf("no key answers it before that") >= 0);
-            compare(named("secretTitle").text, "Connection Request from “Desk Keyboard”");
-            compare(named("secretRequester").text, "Bluetooth device AA:BB:CC:DD:EE:01");
+            compare(named("secretTitle").text, "The Bluetooth device “Desk Keyboard” asks to connect");
+            compare(named("secretRequester").text, "Device address: AA:BB:CC:DD:EE:01");
             compare(named("secretGlyph").name, "keyboard");
             compare(named("secretPairingMessage").text, "Connect only if the device shows the same code.");
             compare(named("secretPairingCode").text, "000042");
@@ -1018,7 +1018,7 @@ Item {
         function test_39_pairingNamePlainAndPin() {
             client.promptPairing("p1", {mode: "pin", code: ""}, {name: "<b>Admin</b> keyboard", icon: ""});
             shown("p1");
-            compare(named("secretTitle").text, "Connection Request from “<b>Admin</b> keyboard”");
+            compare(named("secretTitle").text, "The Bluetooth device “<b>Admin</b> keyboard” asks to connect");
             compare(named("secretTitle").textFormat, Text.PlainText);
             compare(named("secretGlyph").name, "bluetooth");
             clickPastGuard();

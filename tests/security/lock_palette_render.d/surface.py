@@ -155,7 +155,7 @@ Item {{
         property bool releasing: false
         property bool pamAvailable: true
         property bool pamSuppressed: true
-        property string message: "Incorrect password"
+        property string message: "Incorrect password. Try again."
         signal failed
         signal clearRequested
         function submit(password: string): void {{

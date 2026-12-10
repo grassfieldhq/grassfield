@@ -78,10 +78,12 @@ TestCase {
         compare(m.title, "Vault asks for a password");
         // "Vault" is Grassfield's word: the program the bridge resolved is named under the title (an app named "Vault" has
         // no such line: its title alone would read the same).
-        compare(m.requesterDetail, "Requested by gnome-keyring");
+        compare(m.requesterDetail, "Asked by your Vault, the password store of this session.");
+        compare(m.requesterDetails, [{key: "program", label: "Program", value: "gnome-keyring"}], "the program under Details");
         const app = createTemporaryObject(modelC, test, {request: request({requester: {role: "app", name: "Vault", desktopId: "vault.desktop", icon: "", path: "/usr/bin/vault", identified: true, onBehalf: false}})});
         compare(app.title, "Vault asks for a password");
         compare(app.requesterDetail, "", "an app's sheet has no such line");
+        compare(app.requesterDetails, [], "nor anything under Details");
         m.request = request({kind: "confirm"});
         compare(m.title, "Vault asks you to confirm");
         m.request = request({passwordNew: true, strength: true});
@@ -229,7 +231,8 @@ TestCase {
         verify(m.asksPassword);
         compare(m.title, d.title);
         compare(m.requesterName, "Wi-Fi");
-        compare(m.requesterDetail, "Requested by NetworkManager");
+        compare(m.requesterDetail, "Asked by this computer’s network service.");
+        compare(m.requesterDetails, [{key: "program", label: "Program", value: "NetworkManager"}]);
         compare(m.glyph, "wifi-3");
         verify(!m.hasCallerText, "no caller text");
         compare(m.callerIntro, "");
@@ -315,7 +318,8 @@ TestCase {
         verify(!m.network);
         compare(m.title, "Enter your name and password for the server “example.org”.");
         compare(m.requesterName, "KIO");
-        compare(m.requesterDetail, "Requested by KIO for an app");
+        compare(m.requesterDetail, "Asked by the file service for an app.");
+        compare(m.requesterDetails, [{key: "program", label: "Program", value: "KIO"}]);
         compare(m.glyph, "globe");
         verify(!m.hasCallerText, "no realm: no caller text");
         verify(m.asksName);
@@ -331,10 +335,10 @@ TestCase {
 
     function test_serverRequesterIsTheBridges() {
         const app = createTemporaryObject(modelC, test, {request: server({}, {role: "app", name: "Files", icon: "system-file-manager", onBehalf: false})});
-        compare(app.requesterDetail, "Requested by Files");
+        compare(app.requesterDetail, "Asked by Files.");
         compare(app.glyph, "apps");
         const stranger = createTemporaryObject(modelC, test, {request: server({}, {role: "unidentified", path: "/home/u/evil", identified: false, onBehalf: false})});
-        compare(stranger.requesterDetail, "Requested by an unidentified program");
+        compare(stranger.requesterDetail, "Asked by an unidentified program.");
         compare(stranger.requesterPath, "/home/u/evil");
         compare(stranger.glyph, "exclamationmark-triangle");
         compare(stranger.title, "Enter your name and password for the server “example.org”.", "the server stays a field of Grassfield's sentence");
@@ -429,8 +433,9 @@ TestCase {
     function test_pairingSheet(d) {
         const m = createTemporaryObject(modelC, test, {request: pairing(d.p)});
         compare(m.pairing, true);
-        compare(m.title, "Connection Request from “Desk Keyboard”", "the device's name is a field of Grassfield's sentence");
-        compare(m.requesterDetail, "Bluetooth device AA:BB:CC:DD:EE:01");
+        compare(m.title, "The Bluetooth device “Desk Keyboard” asks to connect", "the device's name is a field of Grassfield's sentence");
+        compare(m.requesterDetail, "Device address: AA:BB:CC:DD:EE:01");
+        compare(m.requesterDetails, [], "the address stays in the sheet: a device names itself");
         compare(m.requesterName, "Bluetooth");
         compare(m.glyph, "keyboard");
         compare(m.pairingMessage, d.message);
@@ -450,7 +455,7 @@ TestCase {
 
     function test_pairingNameAndGlyph() {
         const m = createTemporaryObject(modelC, test, {request: pairing({}, {name: "Key\nboard\u202e", icon: ""})});
-        compare(m.title, "Connection Request from “Key board”", "the name flattened again");
+        compare(m.title, "The Bluetooth device “Key board” asks to connect", "the name flattened again");
         compare(m.glyph, "bluetooth", "no icon: the Bluetooth glyph");
         m.request = pairing({}, {icon: "lock"});
         compare(m.glyph, "bluetooth", "never a glyph outside the bridge's list");

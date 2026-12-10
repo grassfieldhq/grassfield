@@ -74,15 +74,11 @@ T.TextField {
         Accessible.ignored: true
     }
 
-    background: Rectangle {
-        radius: root.fieldRadius
+    // The shared field box (FieldFrame), the one PasswordField draws too.
+    background: FieldFrame {
+        fieldRadius: root.fieldRadius
         color: root.fieldColor
-        border.width: Appearance.increaseContrast || root.fieldBorder ? Tokens.controlBorderWidth : 0
-        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
-
-        FocusRing {
-            shapeRadius: root.fieldRadius
-            visible: root.activeFocus
-        }
+        fieldBorder: root.fieldBorder
+        ringShown: root.activeFocus
     }
 }

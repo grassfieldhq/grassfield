@@ -3,11 +3,11 @@ import QtQuick
 import Grassfield.Ui
 
 // The safe-mode alert (ADR-0041 step 1, S4), the content of SafeModeNotice's window: drawn with Grassfield.Ui and its tokens
-// only, in the shape of the UI's alerts (shell/overlay/Dialog.qml, macOS 27: radius.alert, the subject's symbol in a 64 frame
-// at the top left, a bold title and the message left-aligned under it, capsule buttons of one width filling the row, stacked
-// with the default on top when they do not fit). The symbol is the caution triangle, the subject's symbol (ADR-0040 IQ-B1 B:
-// dialogs never show the Grassfield mark). Its text is fixed: nothing it shows comes from a file, a process or another
-// application.
+// only, in the one form of every alert (AlertFrame: docs/design-system.md section 12.10; the UI audit of 2026-12-09, section
+// 10.5: radius.alert, the Mist of the panel class, the subject's symbol in a 64 frame at the top left, a bold title and the
+// message left-aligned under it, AlertButtons' capsules of one width filling the row, stacked with the default on top when
+// they do not fit; the alert's entrance). The symbol is the caution triangle, the subject's symbol (ADR-0040 IQ-B1 B: dialogs
+// never show the Grassfield mark). Its text is fixed: nothing it shows comes from a file, a process or another application.
 //
 // It decides nothing: a press of a button (or Return, the default button's key) emits tryAgain() or logOut(), and the
 // controller (SafeMode.qml) runs the action only when the notice is on screen and nothing runs already. Esc does nothing:
@@ -41,15 +41,16 @@ FocusScope {
     signal tryAgain
     signal logOut
 
-    // An alert's icon and text sit 24 from its edges, its buttons 16 (Dialog.qml).
-    readonly property real pad: Tokens.spacingLg
-    readonly property real textInset: Tokens.panelAlertTextInset
-    readonly property Item surface: material
+    // An alert's icon and text sit panel.alertTextInset from its edges, its buttons spacing.lg (AlertFrame).
+    readonly property real pad: frame.pad
+    readonly property real textInset: frame.textInset
+    readonly property Item surface: frame.surface
     // The room its window leaves round it for the alert's shadow.
-    readonly property int shadowMargin: material.shadowMargin
+    readonly property int shadowMargin: frame.shadowMargin
+    readonly property bool stacked: buttonRow.stacked
 
-    width: Tokens.panelAlertWidth
-    height: root.pad + column.implicitHeight + Tokens.spacingLg + buttonRow.height + root.pad
+    width: frame.width
+    height: frame.height
     Accessible.role: Accessible.Dialog
     Accessible.name: root.title
     Accessible.description: root.message
@@ -102,23 +103,11 @@ FocusScope {
     }
     Keys.onPressed: event => event.accepted = root.handleKey(event.key, event.isAutoRepeat, event.modifiers)
 
-    // Highland Mist of the panel class with an alert's elevation, as the UI's alerts (cahier des charges R-4.4.1, R-5.2.1;
-    // docs/design-system.md sections 4.3, 7 and 12.10; ADR-0068 lot 6; was lot 4's leftover "menu" glass). The window leaves
-    // room for its shadow (SafeModeNotice: shadowMargin).
-    Material {
-        id: material
-        mistClass: "panel"
-        elevation: "alert"
-        anchors.fill: parent
-        radius: Tokens.radiusAlert
-    }
-
-    Column {
-        id: column
-        x: root.textInset
-        y: root.pad
-        width: root.width - 2 * root.textInset
-        spacing: Tokens.spacingMd
+    // The alert's form: Highland Mist of the panel class with an alert's elevation (AlertFrame; cahier des charges R-4.4.1,
+    // R-5.2.1; docs/design-system.md sections 4.3, 7 and 12.10). The window leaves room for its shadow (SafeModeNotice:
+    // shadowMargin).
+    AlertFrame {
+        id: frame
 
         Item {
             width: Tokens.panelAlertIconFrame
@@ -176,61 +165,45 @@ FocusScope {
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }
-    }
 
-    // Two capsules of one width filling the row; stacked full width, Try Again on top, when the wider label does not fit in
-    // half the row (French). Laid out by hand, as Dialog.qml lays out its buttons.
-    Item {
-        id: buttonRow
+        // Two capsules of one width filling the row; stacked full width, Try Again (the default) on top, when the wider label
+        // does not fit in half the row (French, text size 1.3): the rule of every alert (AlertButtons).
+        footer: AlertButtons {
+            id: buttonRow
+            width: parent.width
 
-        readonly property real room: root.width - 2 * root.pad
-        readonly property real gap: Tokens.controlAlertButtonGap
-        readonly property real widest: Math.max(logOutButton.implicitWidth, tryAgainButton.implicitWidth)
-        readonly property bool stacked: 2 * buttonRow.widest + buttonRow.gap > buttonRow.room
-        readonly property real buttonWidth: buttonRow.stacked ? buttonRow.room : (buttonRow.room - buttonRow.gap) / 2
+            Button {
+                id: logOutButton
+                objectName: "safeModeLogOut"
+                capsule: true
+                focusPolicy: Qt.NoFocus
+                // The keyboard's target, for assistive technologies (no key focus: the alert keeps it).
+                Accessible.focused: root.activeFocus && root.keyTarget === 0
+                text: qsTr("Log Out")
+                enabled: !root.busy
+                onClicked: root.logOut()
 
-        x: root.pad
-        y: root.pad + column.implicitHeight + Tokens.spacingLg
-        width: buttonRow.room
-        height: buttonRow.stacked ? 2 * tryAgainButton.height + buttonRow.gap : tryAgainButton.height
-
-        Button {
-            id: logOutButton
-            objectName: "safeModeLogOut"
-            capsule: true
-            focusPolicy: Qt.NoFocus
-            // The keyboard's target, for assistive technologies (no key focus: the alert keeps it).
-            Accessible.focused: root.activeFocus && root.keyTarget === 0
-            text: qsTr("Log Out")
-            enabled: !root.busy
-            width: buttonRow.buttonWidth
-            x: 0
-            y: buttonRow.stacked ? tryAgainButton.height + buttonRow.gap : 0
-            onClicked: root.logOut()
-
-            FocusRing {
-                shapeRadius: logOutButton.shapeRadius
-                visible: root.activeFocus && root.keyboardNavigated && !root.busy && root.keyTarget === 0
+                FocusRing {
+                    shapeRadius: logOutButton.shapeRadius
+                    visible: root.activeFocus && root.keyboardNavigated && !root.busy && root.keyTarget === 0
+                }
             }
-        }
 
-        Button {
-            id: tryAgainButton
-            objectName: "safeModeTryAgain"
-            capsule: true
-            focusPolicy: Qt.NoFocus
-            Accessible.focused: root.activeFocus && root.keyTarget === 1
-            primary: true
-            text: qsTr("Try Again")
-            enabled: !root.busy
-            width: buttonRow.buttonWidth
-            x: buttonRow.stacked ? 0 : buttonRow.buttonWidth + buttonRow.gap
-            y: 0
-            onClicked: root.tryAgain()
+            Button {
+                id: tryAgainButton
+                objectName: "safeModeTryAgain"
+                capsule: true
+                focusPolicy: Qt.NoFocus
+                Accessible.focused: root.activeFocus && root.keyTarget === 1
+                primary: true
+                text: qsTr("Try Again")
+                enabled: !root.busy
+                onClicked: root.tryAgain()
 
-            FocusRing {
-                shapeRadius: tryAgainButton.shapeRadius
-                visible: root.activeFocus && root.keyboardNavigated && !root.busy && root.keyTarget === 1
+                FocusRing {
+                    shapeRadius: tryAgainButton.shapeRadius
+                    visible: root.activeFocus && root.keyboardNavigated && !root.busy && root.keyTarget === 1
+                }
             }
         }
     }

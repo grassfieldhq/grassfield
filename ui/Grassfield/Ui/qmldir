@@ -75,10 +75,14 @@ WindowControls 1.0 WindowControls.qml
 UnifiedToolbar 1.0 UnifiedToolbar.qml
 RimmedCapsule 1.0 RimmedCapsule.qml
 ToolbarGroup 1.0 ToolbarGroup.qml
+AlertFrame 1.0 AlertFrame.qml
+AlertButtons 1.0 AlertButtons.qml
+AlertDetails 1.0 AlertDetails.qml
 DropRing 1.0 DropRing.qml
 internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
+internal FieldFrame FieldFrame.qml
 AutoAppearance 1.0 AutoAppearance.js
 NotificationPrefs 1.0 NotificationPrefs.js
 SettingsContract 1.0 SettingsContract.js

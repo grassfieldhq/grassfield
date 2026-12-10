@@ -200,16 +200,20 @@ TestCase {
     }
 
     // The security process's other surfaces: Mist of the panel class with an alert's elevation; no glass left in shell/security.
+    // Since the UI audit of 2026-12-09 (section 10.5) every system prompt draws the one alert form, Grassfield.Ui's AlertFrame,
+    // whose one Material is the panel class with an alert's elevation; none draws a Material of its own.
     function test_theSecuritySurfacesAreMist() {
         for (const path of ["shell/security/polkit/AuthDialog.qml", "shell/security/polkit/AuthAgent.qml", "shell/security/secret/SecretSheet.qml",
                  "shell/security/secret/SecretAgent.qml", "shell/security/safemode/SafeModeCard.qml"]) {
             const s = source(path);
-            const all = (s.match(/\bMaterial \{/g) || []).length;
-            compare(all, 1, path);
-            const m = block(s, "Material {");
-            verify(/mistClass: "panel"\n/.test(m) && /elevation: "alert"\n/.test(m), path + ": " + m);
+            compare((s.match(/\bMaterial \{/g) || []).length, 0, path + ": no Material of its own");
+            compare((s.match(/\bAlertFrame \{/g) || []).length, 1, path + ": the alert frame");
             verify(s.indexOf("glassClass") < 0, path);
         }
+        const frame = source("ui/Grassfield/Ui/AlertFrame.qml");
+        compare((frame.match(/\bMaterial \{/g) || []).length, 1);
+        const m = block(frame, "Material {");
+        verify(/mistClass: "panel"\n/.test(m) && /elevation: "alert"\n/.test(m), m);
         verify(/readonly property int margin: card\.shadowMargin\n/.test(source("shell/security/safemode/SafeModeNotice.qml")), "room for the alert's shadow");
     }
 }

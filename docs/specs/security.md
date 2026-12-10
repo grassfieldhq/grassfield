@@ -7,9 +7,13 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
   the bottom center, a rounded password field with a return arrow; wrong password → the field shakes.
   "Cancel"/"Switch user" are not shown for a single user.
   Grassfield's look since ADR-0068 lot 6 (Highland Mist, the clock in Fraunces): "The lock screen's look" below.
-- Authorization dialog: a compact sheet raised above the centre (`panel.dialogRaise`, fading in; its width, radius and title
-  stay distinct from the secret sheets, R12 / ADR-0035 9-18) with a lock icon, "<App> wants to make changes.", the
-  user name field prefilled, password field, Cancel / Allow (default) buttons.
+- Authorization dialog: since the UI audit of 2026-12-09 (section 10.5) the one form of every alert (Grassfield.Ui's
+  AlertFrame: `panel.alertWidth`, `radius.alert`, the panel Mist, a little above the middle by `panel.dialogRaise`, the
+  alert's entrance from `motion.alertFrom` in `motion.normal`, a fade under Reduce Motion, its dim on the same entrance).
+  What tells it from the secret sheets is its content (R12 / ADR-0035 9-18, amended): the Grassfield lock in the symbol frame
+  (the action's own icon, when it has one, on its own at the row's end, no badge), the fixed title "Authentication required",
+  the request in plain words, "Enter your password to allow this.", the identity, the password field, Details (the action ID
+  and the program, closed until opened), Cancel / Allow (default) as the alert's capsules.
 
 ## Functional requirements
 1. SEC1 Lock engages via IPC `lock lock`, idle timeout, lid close (`lock lid`, also when logind does not suspend;
@@ -20,7 +24,8 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 5. SEC5 Lock screen shows clock, date, avatar (`~/.face` or AccountsService icon, only as a PNG the shell made from it:
    security-images.md) and name — no notification content, no thumbnails.
 6. SEC6 Polkit agent: exactly one; shows message, action ID and the requesting program as far as polkit tells it
-   (see "Polkit details"); Cancel/Esc cancel; never auto-approve.
+   (see "Polkit details"; the identifiers under the sheet's Details since the UI audit of 2026-12-09); Cancel/Esc cancel;
+   never auto-approve.
 7. SEC7 Idle: dim → lock → displays off on the idle lock screen (DPMS); respects Wayland idle inhibitors.
 8. SEC8 Fingerprint only if `/etc/pam.d/omarchy-lock-fingerprint` exists; offered at a pace that never keeps the reader busy
    for nothing, never while the displays are off ("Fingerprint pacing").
@@ -36,10 +41,10 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 | Gate | Test | Level |
 |---|---|---|
 | L1 | lock in nested, `kill -9` the shell → nested stays locked (screenshot), restart shell → lock re-acquired; soft reload with the marker removed or forged → still locked; a foreign locker taking over and releasing the lock → locked again by Grassfield; a graceful exit while locked (SIGTERM, `qs kill`) → still locked (`graceful-exit`, DT-21); nothing typed reaches a window (`tests/security/reload_locked.sh`, bare, outside the sandbox; `just test-security-nested`) | L1, then L2† |
-| L2 | `tests/security/l2_wrong_password.sh` (nested, real PAM through the opt-in `GRASSFIELD_DEV_ALLOW_PAM=1`, owner decision D-10): 3 random wrong passwords → each "Incorrect password", still locked (Hyprland `LOCK`), field empty, nothing reached the probe window. **Never more than 3 wrong attempts per run, never the right password, Return pressed at most 3 times**; a second run within 15 min is refused (faillock deny=10 shared with sudo) | L1 (owner runs it), then L2† |
+| L2 | `tests/security/l2_wrong_password.sh` (nested, real PAM through the opt-in `GRASSFIELD_DEV_ALLOW_PAM=1`, owner decision D-10): 3 random wrong passwords → each "Incorrect password. Try again." (the session's one sentence for a refused password: the lock, the login screen, the polkit sheet), still locked (Hyprland `LOCK`), field empty, nothing reached the probe window. **Never more than 3 wrong attempts per run, never the right password, Return pressed at most 3 times**; a second run within 15 min is refused (faillock deny=10 shared with sudo) | L1 (owner runs it), then L2† |
 | L3 | lock shown before sleep | L2† owner |
 | L4 | `tests/security/lock_privacy.sh` (nested): notifications with a marker image and a window filled with the marker colour, then lock and try to open every surface over it → no marker pixel in captures of both outputs (positive control before locking); `screenshare`: a Bitwarden-class window is black in a capture (DT-05) | L1 |
-| L5 | owner procedure "L5 polkit (owner, real session)" below: `pkcheck … --allow-user-interaction` (runs nothing as root) → dialog with message, action, icon; Esc/Cancel → exit 3; wrong password → "Incorrect password", no approval | L2† owner (a nested shell cannot register an agent) |
+| L5 | owner procedure "L5 polkit (owner, real session)" below: `pkcheck … --allow-user-interaction` (runs nothing as root) → dialog with message, action, icon; Esc/Cancel → exit 3; wrong password → "Incorrect password. Try again.", no approval | L2† owner (a nested shell cannot register an agent) |
 
 ## Dev gate (GF-AUDIT-001 SEC-03)
 One rule for every dev/test switch of the shell (ADR-0019): `shell/lib/RunMode.js` `dev(GRASSFIELD_DEV, GRASSFIELD_SESSION)`
@@ -616,7 +621,7 @@ shell no longer relies on that alone:
   A held request (it arrived, or was open, while locked, or arrived within 1 s after an unlock,
   `AuthDialogModel.heldAfterUnlockMs`, review of d8e654c) appears WITHOUT the keyboard (review of 1d2c856: keys typed right
   after the unlock, the end of the lock password or a Return, landed in its field): it says
-  "This request arrived at <time>, while the screen was locked. Click the sheet to answer it.", its field is empty, and
+  "This request arrived at <time>, while the screen was locked. Click the alert to answer it.", its field is empty, and
   it takes the keyboard only after a click on the sheet that comes at least 500 ms (`AuthDialogModel.heldGuardMs`) after
   it appeared (the click goes on to what it hit: the field, Cancel, Allow). Both delays are timed by Timers in the model
   (`noteUnlock`, `noteShown`; a monotonic clock), never by `Date.now()` (review of 6e24d36: a wall-clock step would stretch
@@ -1295,17 +1300,19 @@ screen): NOT VERIFIED.
 ## Polkit details (SEC-07, D-4)
 Software Update's two actions (ADR-0033 c and "Step 3"), `org.grassfield.packages.set-channel` and
 `org.grassfield.packages.update-system` (Update Now, owner decision SU-M1: an administrator's password every time), are shown
-as polkit gives them: their own message and "Action: <id>"; the sheet reads nothing from them. The update helper's
+as polkit gives them: their own message, and "Action: <id>" under Details; the sheet reads nothing from them. The update helper's
 arguments (an operation id, migration names) say nothing a person needs to decide on.
 Grassfield Store's action (ADR-0037 b.1, SD2, SD17): for `org.grassfield.store.manage-packages` only, the sheet reads polkit's
 message, which polkitd expands with the helper's argument vector as pkexec reports it (`$(command_line)`), by one strict
 pattern (`AuthDialogModel.storeRequestOf`: the policy's English or French message, `/usr/lib/grassfield/grassfield-store-helper`,
 `install` or `remove`, a 32-digit operation id, 1 to 64 package names of ADR-0037 e.5, nothing else). It then says
-"Install xterm, gimp" (or "Remove …") in place of the message, and adds "Program: <the helper's path>" under "Action: <id>";
+"Install xterm, gimp" (or "Remove …") in place of the message, says in its own words who makes the change ("Grassfield Store
+installs them with administrator rights.", or "removes"), and adds "Program: <the helper's path>" under Details, after
+"Action: <id>" (the UI audit of 2026-12-09, section 10.5: identifiers behind Details, plain sentences on the sheet);
 a message that does not match, or the same message for another action, is shown as polkit gives it, one capped line. The
 names come from polkit, never from the program that asked. Every name is shown, none elided (the password is never asked
 for a package the user cannot see): past `storeLines` (8) the message scrolls inside a bounded area (wheel, drag, its scroll
-bar; Tab reaches it, then the arrow keys, Page Up/Down, Home and End), so the action line and the buttons stay in the sheet;
+bar; Tab reaches it, then the arrow keys, Page Up/Down, Home and End), so Details and the buttons stay in the sheet;
 the area takes no focus while AuthAgent keeps the keys. Unit-tested (`tst_authdialogmodel` test_storeRequestInPlainWords:
 15 messages that must not be read, the other action; `tst_authdialog` test_12_storeRequestNamesPackagesAndProgram and
 test_13_storeRequestNamesEveryPackage: 64 names of 128 characters, the helper's most).
@@ -1326,8 +1333,10 @@ Quickshell 0.3.1 `AuthFlow` (`/usr/lib/qt6/qml/Quickshell/Services/Polkit/quicks
 `message`, `iconName`, `actionId`, `cookie`, `identities`, `selectedIdentity`, `isResponseRequired`, `inputPrompt`,
 `responseVisible`, `supplementaryMessage`, `supplementaryIsError`, `isCompleted`, `isSuccessful`, `isCancelled`,
 `failed`, and no subject, process id, command line or `details`. The sheet shows everything that identifies the
-request: the message (polkit's text; for `pkexec` it names the program and its arguments), "Action: <id>", the
-identity, and now the action's `iconName` (from the root-installed `.policy` file) with the lock as a badge, macOS style.
+request: the message (polkit's text; for `pkexec` it names the program and its arguments), "Action: <id>" (under Details,
+closed until opened, reached with Tab; disabled while the agent keeps the keys on its sink, as the field), the identity, and
+the action's `iconName` (from the root-installed `.policy` file), drawn on its own beside the Grassfield lock, never as a
+badge (the UI audit of 2026-12-09, section 10.5).
 That icon describes the action, not the program that asked: polkit does not tell the agent which process requested it
 through this API (`AuthDialogModel.iconName`: plain theme names only, by the one rule notification icons use,
 `NotificationPrefs.safeIconName`, review of 2dfd992; `AuthAgent` shows it through the security process's lookup,
@@ -1494,8 +1503,9 @@ and runs nothing as root. In a terminal of the Grassfield session:
    `unregistered` or a crash; `journalctl --user -u grassfield-shell -b -o cat | grep -c 'grassfield-polkit'` → `0`, the UI
    holds no agent).
 2. `pkcheck --action-id org.freedesktop.policykit.exec --process $$ --allow-user-interaction; echo "exit $?"`. The
-   Grassfield sheet appears over a dimmed screen: the message, "Action: org.freedesktop.policykit.exec", "User: <you>",
-   a password field and Cancel / Allow. Press Esc → the sheet closes, `exit 3` (dismissed), nothing approved.
+   Grassfield sheet appears over a dimmed screen, in the alert's form: the lock, "Authentication required", the message,
+   "User: <you>", a password field, Details (open it: "Action: org.freedesktop.policykit.exec") and Cancel / Allow. Press
+   Esc → the sheet closes, `exit 3` (dismissed), nothing approved.
 3. Run step 2 again; type one wrong password, Return → the sheet shakes, "Incorrect password. Try again.", the field
    is empty, nothing approved; then Cancel → `exit 3`. (One wrong attempt counts once in faillock, shared with sudo.)
 4. Optional, only if the owner wants the success path: step 2 with the right password → `exit 0`; polkit may then keep

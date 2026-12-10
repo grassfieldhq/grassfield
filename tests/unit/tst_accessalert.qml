@@ -473,6 +473,21 @@ TestCase {
         compare(alert.gfChromeRole, "access-alert");
     }
 
+    // The one form of every alert (the UI audit of 2026-12-09, section 10.5): Grassfield.Ui's AlertFrame on the window's paper,
+    // radius.alert, the panel Mist without a shadow of its own; the window is transparent outside the alert's corners and as
+    // tall as the alert.
+    function test_the_alerts_form(): void {
+        const alert = test.openAlert({});
+        const frame = test.find(alert.contentItem, i => i.paper !== undefined && i.cornerRadius !== undefined);
+        verify(frame !== null, "the alert frame");
+        verify(frame.paper, "on the window's paper");
+        compare(frame.cornerRadius, Tokens.radiusAlert);
+        compare(frame.surface.mistClass, "panel");
+        verify(!frame.surface.shadowEnabled, "the compositor's shadow");
+        verify(Qt.colorEqual(alert.color, "transparent"), "the window shows nothing outside the alert");
+        compare(alert.height, frame.height);
+    }
+
     // Dev plumbing: the integration test's answers.
     function test_the_test_answer_answers_once(): void {
         fakeManager.testAnswer = "accept";

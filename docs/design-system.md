@@ -461,6 +461,20 @@ full width. **A destructive button is never the default** (docs/specs/system-dia
 destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
 conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
 
+**One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
+the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:
+`panel.alertWidth` 260, `radius.alert`, the panel Mist with the alert elevation, the symbol in a 64 frame at the top left, the
+bold title and the text left-aligned `panel.alertTextInset` from the edges, a little above the middle (`panel.dialogRaise`), the
+alert's entrance (section 8). Its buttons are `AlertButtons`: capsules of one width filling the row, stacked at the row's width
+with the default on top when the widest does not fit in its share (long labels, French, text size 1.3), in the order given
+where none is the default. Identifiers (a polkit action, a program's path, the service that asked) are never on the alert
+itself: a plain sentence says who asks, `AlertDetails` ("Details", closed, reached with Tab) holds the identifiers. An
+application window's alert keeps the window opaque (`paper`: the Mist without blur over its paper). What tells the security
+process's prompts apart is their content, never their frame: the authorization sheet alone shows the lock and the title
+"Authentication required"; every system prompt dims the whole screen from the overlay layer, which no app window can. Their
+fields are one style (`FieldFrame` under `TextField` and `PasswordField`) and one height, `panel.alertFieldHeight` (the
+capsules' 28). A refused password reads "Incorrect password. Try again." everywhere (lock, login, authorization).
+
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
 from the right edge; groups by app; Silence and Calm toggles at its top. Calm has one mode, Quiet: its switch is on the
@@ -862,8 +876,8 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   and selection 33 → 18 and 12; widgets 26 → 18; the capture thumbnail 16 → 18; Search's row 18 → 14 (nested); sidebar rows
   8 or 9 → 7 (Settings, Files, the Store, Preview's pages 9); Emoji cells 8 → 7; Store cards 14, notices and hover plates 10
   → 12; pictures 3, 4, 5, 8 or 16 → 6 or 10; sheet buttons 7 → 6; check boxes 4 → 3; Settings' tiles take 0.225 of their
-  edge (they took 0.25). `tst_radiusroles` asserts the roles. Not changed: `radius.dialog` 14 (the prompter and the secret
-  sheets, R12: their corner moves only with the security review) and the drawings' own corners.
+  edge (they took 0.25). `tst_radiusroles` asserts the roles. `radius.dialog` 14 retired (UI audit 10.5): every system prompt draws
+  `AlertFrame` at `radius.alert`, R12 review pending. Not changed: the drawings' own corners.
 - One motion scale (section 8; audit T5): 47 animations that fell back to Qt's linear curve and three named Qt curves take
   the standard curve, held by `tests/ci/motion_curves.py`; `menubar.hideDuration` 250 and `revealDuration` 200,
   `dock.hideDuration` 300 and `revealDuration` 240, `widget.dimMs` 300 → `motion.normal`; `session.revealMs` 250,
@@ -945,6 +959,11 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `tst_reducemotion` (the arc rests instead of the step), `cursors.sh` (sizes, frames and colours from the tokens),
   `tst_portalvalues` (eleven announced keys with the third-party theming; Reduce Motion also changes cursor-theme),
   `dconf_profile.sh` (three locks).
+- One alert form for the system prompts (10.5, R12 pending): `AlertFrame`, `AlertButtons`, `AlertDetails`, `FieldFrame`
+  (polkit, the secret sheet, the request-ended notices, safe mode, the portal's permission alert); `panel.alertFieldHeight`,
+  `secret.codeTracking`; `radius.dialog` and `polkit.fieldHeight` retired; one refused-password sentence; jargon behind Details.
+  Tests: `tst_alertframe` (new), `tst_glassclasses` `test_theAlertsShareOneFrame`, `tst_authdialog` 17–19, `lock_palette.py`
+  FieldFrame mutants, `lock_surfaces.sh` (AlertFrame, a fourth `inputEnabled` guard and its Details mutant).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1035,7 +1054,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: Memos' paper colours from the palette, Activity's own layout, the shared symbol set |
-| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending) |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita and Qt (non-KDE) verified on Xvfb in light, dark and HC (2026-12-10) | Not yet on Hyprland or at 1.25; KDE apps keep Breeze (a Grassfield KDE colour scheme is not done) |
