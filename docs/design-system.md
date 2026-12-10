@@ -506,6 +506,14 @@ Reduce Motion). A target that does not take the drag over it shows the ring in t
 its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
 never drawn in the keyboard focus colour. (UI audit 10.6.)
 
+### 12.20 States
+`StateMessage` (Grassfield.Ui) is the one form for empty, loading, failed, missing-service and offline views: an optional
+symbol at 24 px, or the `Spinner` while busy; one sentence at body size in the surface's secondary colour, with an optional
+callout detail; one optional action, and after a failure Show Details for the system's own text. Centred in a column of at
+most 320 px (`stateMessage.*`), or `leading` under a list or in a menu. A failure that needs an answer is an alert; work with a
+known length is a progress bar. Never Fraunces, never colour alone. A missing service: the shell hides the control and
+Settings explains (`docs/specs/ui.md`, States). A failed action in the shell is said in the Feed (`Failures`). (UI audit 10.6.)
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:
@@ -538,6 +546,12 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Screenshot (the app) | Capture | Capture |
 | Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
 | Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
+
+**States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
+tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a
+footnote) is full sentences that each end with a full stop ("This folder is empty.", "This computer is offline."). Use …
+for work under way, and the typographic ’ “ ” (`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
+is offline". A visible string never names a daemon, a protocol or a command.
 
 English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,
 Window, Help, Favourites, Tags) stay.
@@ -865,6 +879,12 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   replaces the 18-pt strip and its square boxes (`memos.stripHeight` ref `window.titlebarHeight`; `memos.boxSize`,
   `boxInset`, `collapsedTextSize` and `MemoBox.qml` retired; `windowMinHeight` 72 → 80); Translucent on the paper alone,
   opaque under Reduce Transparency; Delete and Quit Anyway destructive with full-width buttons (`tst_memos` updated).
+- Edge states (audit 10.6): `StateMessage` (new, section 12.20) in the Feed, Quick Settings, the Apps panel, the Weather
+  widget, Settings, Files (`FolderState`), Viewer, Activity and the Store; written failure sentences instead of stderr, KIO,
+  daemon or protocol text (Show Details keeps the raw text); the missing-service rule; silent shell failures said in the Feed
+  (`Failures`, `FailureNotice.js`); typographic apostrophes in every visible string, held by
+  `tests/ci/typographic_apostrophes.py` (allowlist: two R12 files and two files their owners finish). Tests:
+  `tst_statemessage`, `tst_failurenotice` (new) and the surfaces' own.
 - Several displays (audit 10.1; Q-21, Q-22): the active display is the active window's, else the pointer's
   (`ScreenChoice.active`, `Compositor.activeScreenName`); banners follow it (ADR-0044 amended); desktop widgets keep their
   display's identity and follow the monitor to another port, an orphan shows on the main display and goes back

@@ -399,7 +399,7 @@
         <translation>Texte</translation>
     </message>
     <message>
-        <source>Text size scales the text of the shell&apos;s panels and of Settings; the menu bar and menus keep their size.</source>
+        <source>Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.</source>
         <translation>La taille du texte agrandit le texte des panneaux du shell et de Réglages&#xa0;; la barre des menus et les menus gardent leur taille.</translation>
     </message>
     <message>
@@ -577,7 +577,7 @@
 <context>
     <name>ActionSheets</name>
     <message>
-        <source>This app can&apos;t send a signal to itself.</source>
+        <source>This app can’t send a signal to itself.</source>
         <translation>Cette app ne peut pas s’envoyer de signal.</translation>
     </message>
     <message>
@@ -625,7 +625,7 @@
         <translation>Activer</translation>
     </message>
     <message>
-        <source>Don&apos;t ask again</source>
+        <source>Don’t ask again</source>
         <translation>Ne plus demander</translation>
     </message>
     <message>
@@ -982,7 +982,7 @@
         <translation>Ajouter une imprimante</translation>
     </message>
     <message>
-        <source>Printers on your network that print without a driver are listed. Adding one asks for an administrator&apos;s password.</source>
+        <source>Printers on your network that print without a driver are listed. Adding one asks for an administrator’s password.</source>
         <translation>Les imprimantes de votre réseau qui impriment sans pilote sont listées. En ajouter une demande le mot de passe d’un administrateur.</translation>
     </message>
     <message>
@@ -1075,7 +1075,7 @@
         <translation>Période</translation>
     </message>
     <message>
-        <source>Usage history isn&apos;t available.</source>
+        <source>Usage history isn’t available.</source>
         <translation>L’historique d’utilisation n’est pas disponible.</translation>
     </message>
     <message>
@@ -2036,7 +2036,7 @@
         <translation>Charge</translation>
     </message>
     <message>
-        <source>Batteries hold less charge as they age. The maximum capacity is measured against the battery&apos;s design capacity.</source>
+        <source>Batteries hold less charge as they age. The maximum capacity is measured against the battery’s design capacity.</source>
         <translation>Les batteries conservent moins de charge en vieillissant. La capacité maximale est mesurée par rapport à la capacité d’origine de la batterie.</translation>
     </message>
     <message>
@@ -2174,8 +2174,8 @@
         <translation>%2 %1</translation>
     </message>
     <message>
-        <source>Power profiles are not available: power-profiles-daemon is not running.</source>
-        <translation>Les profils d’énergie ne sont pas disponibles&#xa0;: power-profiles-daemon n’est pas lancé.</translation>
+        <source>Power profiles are not available: the power profiles service is not running.</source>
+        <translation>Les profils d’alimentation ne sont pas disponibles&#xa0;: le service des profils d’alimentation ne fonctionne pas.</translation>
     </message>
     <message>
         <source>Low Power Mode</source>
@@ -2246,8 +2246,8 @@
         <translation>Options de la batterie</translation>
     </message>
     <message>
-        <source>The battery cannot be read: UPower did not answer.</source>
-        <translation>La batterie ne peut pas être lue&#xa0;: UPower n’a pas répondu.</translation>
+        <source>The battery cannot be read: the power service does not answer.</source>
+        <translation>La batterie ne peut pas être lue&#xa0;: le service d’alimentation ne répond pas.</translation>
     </message>
     <message>
         <source>This computer has no battery.</source>
@@ -2846,8 +2846,8 @@
 <context>
     <name>BluetoothList</name>
     <message>
-        <source>No Bluetooth adapter</source>
-        <translation>Aucun adaptateur Bluetooth</translation>
+        <source>Bluetooth is not available</source>
+        <translation>Le Bluetooth n’est pas disponible</translation>
     </message>
     <message>
         <source>Bluetooth is off</source>
@@ -2856,6 +2856,10 @@
     <message>
         <source>No paired devices</source>
         <translation>Aucun appareil jumelé</translation>
+    </message>
+    <message>
+        <source>Pair a device in Bluetooth Settings.</source>
+        <translation>Jumelez un appareil dans les réglages Bluetooth.</translation>
     </message>
     <message>
         <source>Connected</source>
@@ -2868,6 +2872,10 @@
     <message>
         <source>not connected</source>
         <translation>non connecté</translation>
+    </message>
+    <message>
+        <source>Bluetooth Settings…</source>
+        <translation>Réglages Bluetooth…</translation>
     </message>
 </context>
 <context>
@@ -4447,8 +4455,8 @@
         <translation>Non connecté</translation>
     </message>
     <message>
-        <source>Airplane Mode: %1; using the Wi-Fi and Bluetooth switches</source>
-        <translation>Mode avion : %1 ; les interrupteurs Wi-Fi et Bluetooth sont utilisés</translation>
+        <source>Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.</source>
+        <translation>Sur cet ordinateur, le mode Avion coupe le Wi-Fi et le Bluetooth l’un après l’autre.</translation>
     </message>
 </context>
 <context>
@@ -5074,10 +5082,6 @@
 <context>
     <name>DiskPasswordSheet</name>
     <message>
-        <source>Change the start-up disk&apos;s password</source>
-        <translation>Modifier le mot de passe du disque de démarrage</translation>
-    </message>
-    <message>
         <source>This password unlocks the start-up disk when the computer starts. Other passwords of the disk keep working.</source>
         <translation>Ce mot de passe déverrouille le disque de démarrage au démarrage de l’ordinateur. Les autres mots de passe du disque restent valables.</translation>
     </message>
@@ -5099,7 +5103,11 @@
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <source>The disk didn&apos;t answer in time. The password may have changed: try the new one first.</source>
+        <source>Change the start-up disk’s password</source>
+        <translation>Modifier le mot de passe du disque de démarrage</translation>
+    </message>
+    <message>
+        <source>The disk didn’t answer in time. The password may have changed: try the new one first.</source>
         <translation>Le disque n’a pas répondu à temps. Le mot de passe a peut-être été modifié&#xa0;: essayez d’abord le nouveau.</translation>
     </message>
     <message>
@@ -5637,6 +5645,18 @@
         <translation>Ctrl+Maj+Z</translation>
     </message>
     <message>
+        <source>The capture was saved, but the clipboard could not be updated, so it was emptied. Choose Done again to try once more.</source>
+        <translation>La capture a été enregistrée, mais le presse-papiers n’a pas pu être mis à jour&#xa0;: il a été vidé. Choisissez de nouveau Terminé pour réessayer.</translation>
+    </message>
+    <message>
+        <source>The picture file was changed by another app after it was opened. Your edits are still here.</source>
+        <translation>Le fichier image a été modifié par une autre app après son ouverture. Vos modifications sont toujours là.</translation>
+    </message>
+    <message>
+        <source>The capture could not be saved. The file is unchanged, and your edits are still here.</source>
+        <translation>La capture n’a pas pu être enregistrée. Le fichier est inchangé et vos modifications sont toujours là.</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>Refaire</translation>
     </message>
@@ -5679,10 +5699,6 @@
     <message>
         <source>Don’t Save</source>
         <translation>Ne pas enregistrer</translation>
-    </message>
-    <message>
-        <source>Could not finish: %1</source>
-        <translation>Impossible de terminer : %1</translation>
     </message>
 </context>
 <context>
@@ -5774,8 +5790,8 @@
         <translation>Haute puissance</translation>
     </message>
     <message>
-        <source>Energy modes are not available: power-profiles-daemon is not running.</source>
-        <translation>Les modes d’énergie ne sont pas disponibles&#xa0;: power-profiles-daemon n’est pas en cours d’exécution.</translation>
+        <source>Energy modes are not available: the power profiles service is not running.</source>
+        <translation>Les modes d’énergie ne sont pas disponibles&#xa0;: le service des profils d’alimentation ne fonctionne pas.</translation>
     </message>
     <message>
         <source>The display turns off and the session locks as set in Lock Screen, whether or not the computer sleeps.</source>
@@ -5803,6 +5819,49 @@
     <message>
         <source>The action failed: %1</source>
         <translation>L’action a échoué&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
+    <name>FailureNotice</name>
+    <message>
+        <source>The Trash could not be emptied</source>
+        <translation>La corbeille n’a pas pu être vidée</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted. Try again, or empty it from Files.</source>
+        <translation>Rien n’a été supprimé. Réessayez, ou videz-la depuis Fichiers.</translation>
+    </message>
+    <message>
+        <source>Night Light could not be changed</source>
+        <translation>La lumière nocturne n’a pas pu être modifiée</translation>
+    </message>
+    <message>
+        <source>The screen’s colours stay as they were. Try again in a moment.</source>
+        <translation>Les couleurs de l’écran restent inchangées. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be connected</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être connecté</translation>
+    </message>
+    <message>
+        <source>The device could not be connected</source>
+        <translation>L’appareil n’a pas pu être connecté</translation>
+    </message>
+    <message>
+        <source>Make sure it is on and nearby, then try again. Bluetooth Settings can pair it again.</source>
+        <translation>Vérifiez qu’il est allumé et à proximité, puis réessayez. Les réglages Bluetooth peuvent le jumeler à nouveau.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be disconnected</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être déconnecté</translation>
+    </message>
+    <message>
+        <source>The device could not be disconnected</source>
+        <translation>L’appareil n’a pas pu être déconnecté</translation>
+    </message>
+    <message>
+        <source>Try again, or turn the device off.</source>
+        <translation>Réessayez, ou éteignez l’appareil.</translation>
     </message>
 </context>
 <context>
@@ -5856,14 +5915,6 @@
     <message>
         <source>Kind</source>
         <translation>Type</translation>
-    </message>
-    <message>
-        <source>No Results</source>
-        <translation>Aucun résultat</translation>
-    </message>
-    <message>
-        <source>This folder is empty.</source>
-        <translation>Ce dossier est vide.</translation>
     </message>
 </context>
 <context>
@@ -7116,10 +7167,6 @@
         <translation>Le lecteur d’empreintes ne répond pas&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>fprintd finds no fingerprint reader.</source>
-        <translation>fprintd ne trouve aucun lecteur d’empreintes.</translation>
-    </message>
-    <message>
         <source>Delete…</source>
         <translation>Supprimer…</translation>
     </message>
@@ -7140,7 +7187,11 @@
         <translation>Utiliser l’empreinte pour</translation>
     </message>
     <message>
-        <source>Omarchy&apos;s setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.</source>
+        <source>No fingerprint reader was found.</source>
+        <translation>Aucun lecteur d’empreintes n’a été trouvé.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.</source>
         <translation>La configuration d’Omarchy les active ensemble. Quand le lecteur n’est pas disponible (écran rabattu), le mot de passe est demandé à la place.</translation>
     </message>
     <message>
@@ -7265,6 +7316,61 @@
         <source>The folder of this search can’t be found.</source>
         <translation>Le dossier de cette recherche est introuvable.</translation>
     </message>
+    <message>
+        <source>This folder can’t be found.</source>
+        <translation>Ce dossier est introuvable.</translation>
+    </message>
+    <message>
+        <source>You don’t have permission to see what’s in this folder.</source>
+        <translation>Vous n’avez pas l’autorisation de voir le contenu de ce dossier.</translation>
+    </message>
+    <message>
+        <source>This folder can’t be read.</source>
+        <translation>Ce dossier ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>This is a file, not a folder.</source>
+        <translation>C’est un fichier, pas un dossier.</translation>
+    </message>
+    <message>
+        <source>The server can’t be found.</source>
+        <translation>Le serveur est introuvable.</translation>
+    </message>
+    <message>
+        <source>The server isn’t responding.</source>
+        <translation>Le serveur ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The server didn’t accept the name or the password.</source>
+        <translation>Le serveur n’a pas accepté le nom ou le mot de passe.</translation>
+    </message>
+    <message>
+        <source>The disk can’t be opened.</source>
+        <translation>Le disque ne peut pas être ouvert.</translation>
+    </message>
+    <message>
+        <source>Files can’t open this kind of location.</source>
+        <translation>Fichiers ne peut pas ouvrir ce type d’emplacement.</translation>
+    </message>
+    <message>
+        <source>This folder stopped responding. Try again.</source>
+        <translation>Ce dossier ne répond plus. Réessayez.</translation>
+    </message>
+    <message>
+        <source>This folder can’t be shown.</source>
+        <translation>Ce dossier ne peut pas être affiché.</translation>
+    </message>
+</context>
+<context>
+    <name>FolderState</name>
+    <message>
+        <source>No results</source>
+        <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>This folder is empty.</source>
+        <translation>Ce dossier est vide.</translation>
+    </message>
 </context>
 <context>
     <name>FolderStyleStore</name>
@@ -7386,14 +7492,6 @@
     <message>
         <source>Gallery</source>
         <translation>Galerie</translation>
-    </message>
-    <message>
-        <source>No Results</source>
-        <translation>Aucun résultat</translation>
-    </message>
-    <message>
-        <source>This folder is empty.</source>
-        <translation>Ce dossier est vide.</translation>
     </message>
 </context>
 <context>
@@ -8508,14 +8606,6 @@
         <source>Show All</source>
         <translation>Tout afficher</translation>
     </message>
-    <message>
-        <source>No Results</source>
-        <translation>Aucun résultat</translation>
-    </message>
-    <message>
-        <source>This folder is empty.</source>
-        <translation>Ce dossier est vide.</translation>
-    </message>
 </context>
 <context>
     <name>IconsView</name>
@@ -8917,7 +9007,7 @@
         <translation>Installées</translation>
     </message>
     <message>
-        <source>No apps from the Store&apos;s sources are installed.</source>
+        <source>No apps from the Store’s sources are installed.</source>
         <translation>Aucune app des sources du Store n’est installée.</translation>
     </message>
 </context>
@@ -10301,10 +10391,6 @@
         <translation>Mises à jour</translation>
     </message>
     <message>
-        <source>The Store can&apos;t uninstall this app.</source>
-        <translation>Le Store ne peut pas désinstaller cette app.</translation>
-    </message>
-    <message>
         <source>Flatpak apps</source>
         <translation>Apps Flatpak</translation>
     </message>
@@ -10319,10 +10405,6 @@
     <message>
         <source>Build Script of “%1”</source>
         <translation>Script de construction de « %1 »</translation>
-    </message>
-    <message>
-        <source>The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package&apos;s other files, such as a script run with administrator rights when it is installed, are not shown here.</source>
-        <translation>Le script que yay exécute pour construire ce paquet, tel que l&apos;AUR le fournit maintenant. Lisez-le avant de l&apos;installer : yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d&apos;administrateur lors de son installation, ne sont pas montrés ici.</translation>
     </message>
     <message>
         <source>Loading…</source>
@@ -10369,8 +10451,28 @@
         <translation>Détails…</translation>
     </message>
     <message>
-        <source>pacman&apos;s lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:</source>
+        <source>pacman’s lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:</source>
         <translation>Le fichier de verrou de pacman est toujours là, mais aucun pacman ne tourne. Si rien n’est en cours d’installation ni de mise à jour (Mises à jour, dans les Réglages, comprises), supprimez le verrou dans un terminal, puis réessayez&#xa0;:</translation>
+    </message>
+    <message>
+        <source>This computer is offline. The catalog is from %1.</source>
+        <translation>Cet ordinateur est hors ligne. Le catalogue date du %1.</translation>
+    </message>
+    <message>
+        <source>This computer is offline.</source>
+        <translation>Cet ordinateur est hors ligne.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalog isn’t available: Arch’s apps are shown.</source>
+        <translation>Le catalogue Grassfield n’est pas disponible : les apps d’Arch sont affichées.</translation>
+    </message>
+    <message>
+        <source>Don’t Uninstall “%1”</source>
+        <translation>Ne pas désinstaller «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Don’t Install “%1”</source>
+        <translation>Ne pas installer «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Close</source>
@@ -10381,36 +10483,24 @@
         <translation>Installées</translation>
     </message>
     <message>
+        <source>The Store can’t uninstall this app.</source>
+        <translation>Le Store ne peut pas désinstaller cette app.</translation>
+    </message>
+    <message>
+        <source>The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package’s other files, such as a script run with administrator rights when it is installed, are not shown here.</source>
+        <translation>Le script que yay exécute pour construire ce paquet, tel que l&apos;AUR le fournit maintenant. Lisez-le avant de l&apos;installer : yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d&apos;administrateur lors de son installation, ne sont pas montrés ici.</translation>
+    </message>
+    <message>
         <source>A package manager stopped mid-way</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route</translation>
-    </message>
-    <message>
-        <source>You&apos;re offline. The catalog is from %1.</source>
-        <translation>Vous êtes hors ligne. Le catalogue date du %1.</translation>
-    </message>
-    <message>
-        <source>You&apos;re offline.</source>
-        <translation>Vous êtes hors ligne.</translation>
     </message>
     <message>
         <source>The catalog is from %1 and may be out of date.</source>
         <translation>Le catalogue date du %1 et n’est peut-être plus à jour.</translation>
     </message>
     <message>
-        <source>The Grassfield catalog isn&apos;t available: Arch&apos;s apps are shown.</source>
-        <translation>Le catalogue Grassfield n’est pas disponible : les apps d’Arch sont affichées.</translation>
-    </message>
-    <message>
         <source>Installations: %1</source>
         <translation>Installations&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Don&apos;t Uninstall “%1”</source>
-        <translation>Ne pas désinstaller «&#xa0;%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Don&apos;t Install “%1”</source>
-        <translation>Ne pas installer «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Stop Updating “%1”</source>
@@ -10508,8 +10598,24 @@
         <translation>Audio %1</translation>
     </message>
     <message>
-        <source>This file cannot be played</source>
-        <translation>Ce fichier ne peut pas être lu</translation>
+        <source>This kind of audio or video cannot be played here.</source>
+        <translation>Ce type d’audio ou de vidéo ne peut pas être lu ici.</translation>
+    </message>
+    <message>
+        <source>You do not have permission to open this file.</source>
+        <translation>Vous n’avez pas l’autorisation d’ouvrir ce fichier.</translation>
+    </message>
+    <message>
+        <source>The file could not be reached.</source>
+        <translation>Le fichier est inaccessible.</translation>
+    </message>
+    <message>
+        <source>The file could not be read.</source>
+        <translation>Le fichier n’a pas pu être lu.</translation>
+    </message>
+    <message>
+        <source>This file cannot be played.</source>
+        <translation>Ce fichier ne peut pas être lu.</translation>
     </message>
     <message>
         <source>Pause</source>
@@ -10547,8 +10653,12 @@
         <translation>Supprimer ce mémo&#xa0;?</translation>
     </message>
     <message>
-        <source>Its text can&apos;t be recovered.</source>
+        <source>Its text can’t be recovered.</source>
         <translation>Son texte ne pourra pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>Your latest changes couldn’t be saved.</source>
+        <translation>Vos dernières modifications n’ont pas pu être enregistrées.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -10561,10 +10671,6 @@
     <message>
         <source>Quit without saving?</source>
         <translation>Quitter sans enregistrer&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Your latest changes couldn&apos;t be saved.</source>
-        <translation>Vos dernières modifications n’ont pas pu être enregistrées.</translation>
     </message>
     <message>
         <source>Quit Anyway</source>
@@ -11015,8 +11121,16 @@
         <translation>Activer le Wi-Fi</translation>
     </message>
     <message>
-        <source>NetworkManager is not available</source>
-        <translation>NetworkManager n’est pas disponible</translation>
+        <source>The network is not available</source>
+        <translation>Le réseau n’est pas disponible</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Settings…</source>
+        <translation>Réglages Wi-Fi…</translation>
+    </message>
+    <message>
+        <source>Network Settings…</source>
+        <translation>Réglages Réseau…</translation>
     </message>
     <message>
         <source>Ethernet: connected</source>
@@ -11082,8 +11196,8 @@
         <translation>Autres services</translation>
     </message>
     <message>
-        <source>The network is not available: NetworkManager did not answer.</source>
-        <translation>Le réseau n’est pas disponible&#xa0;: NetworkManager n’a pas répondu.</translation>
+        <source>The network is not available: the network service does not answer.</source>
+        <translation>Le réseau n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
     </message>
 </context>
 <context>
@@ -11161,8 +11275,16 @@
 <context>
     <name>NotificationList</name>
     <message>
-        <source>No Notifications</source>
+        <source>Notifications from apps are not reaching the Feed.</source>
+        <translation>Les notifications des apps n’arrivent pas au Fil.</translation>
+    </message>
+    <message>
+        <source>No notifications</source>
         <translation>Aucune notification</translation>
+    </message>
+    <message>
+        <source>Another program is showing them instead.</source>
+        <translation>Un autre programme les affiche à sa place.</translation>
     </message>
     <message>
         <source>Close</source>
@@ -11239,7 +11361,7 @@
         <translation>%1, aperçus : %2</translation>
     </message>
     <message>
-        <source>Choose how notifications appear, how long they are kept, and how each app&apos;s notifications show.</source>
+        <source>Choose how notifications appear, how long they are kept, and how each app’s notifications show.</source>
         <translation>Choisissez comment les notifications apparaissent, combien de temps elles sont conservées et comment s’affichent celles de chaque app.</translation>
     </message>
     <message>
@@ -11374,24 +11496,8 @@
         <translation>Une autre installation ou une mise à jour est en cours</translation>
     </message>
     <message>
-        <source>You&apos;re offline</source>
-        <translation>Vous êtes hors ligne</translation>
-    </message>
-    <message>
-        <source>“%1” can&apos;t be uninstalled</source>
-        <translation>«&#xa0;%1&#xa0;» ne peut pas être désinstallée</translation>
-    </message>
-    <message>
         <source>Uninstalling it would also remove part of the system</source>
         <translation>La désinstaller retirerait aussi une partie du système</translation>
-    </message>
-    <message>
-        <source>“%1” can&apos;t be uninstalled now</source>
-        <translation>«&#xa0;%1&#xa0;» ne peut pas être désinstallée pour le moment</translation>
-    </message>
-    <message>
-        <source>“%1” can&apos;t be installed now</source>
-        <translation>«&#xa0;%1&#xa0;» ne peut pas être installée pour le moment</translation>
     </message>
     <message>
         <source>Checking what this changes…</source>
@@ -11422,48 +11528,20 @@
         <translation>Mettre à jour les apps Flatpak&#xa0;?</translation>
     </message>
     <message>
-        <source>The Flatpak apps can&apos;t be updated now</source>
-        <translation>Impossible de mettre à jour les apps Flatpak maintenant</translation>
-    </message>
-    <message>
         <source>Update “%1”?</source>
         <translation>Mettre à jour «&#xa0;%1&#xa0;»&#xa0;?</translation>
-    </message>
-    <message>
-        <source>“%1” can&apos;t be updated now</source>
-        <translation>Impossible de mettre à jour «&#xa0;%1&#xa0;» maintenant</translation>
     </message>
     <message>
         <source>Delete “%1”?</source>
         <translation>Supprimer « %1 »&#xa0;?</translation>
     </message>
     <message>
-        <source>“%1” can&apos;t be installed from the AUR</source>
-        <translation>«&#xa0;%1&#xa0;» ne peut pas être installée depuis l’AUR</translation>
-    </message>
-    <message>
         <source>“%1” is in a repository</source>
         <translation>« %1 » est dans un dépôt</translation>
     </message>
     <message>
-        <source>There&apos;s nothing to update now.</source>
-        <translation>Il n’y a rien à mettre à jour maintenant.</translation>
-    </message>
-    <message>
-        <source>It&apos;s already waiting to be updated.</source>
-        <translation>Sa mise à jour est déjà en attente.</translation>
-    </message>
-    <message>
         <source>What this update lets %1 reach could not be read.</source>
         <translation>Ce à quoi cette mise à jour permet à %1 d’accéder n’a pas pu être lu.</translation>
-    </message>
-    <message>
-        <source>They&apos;re updated in your own folder, for you alone, without administrator rights.</source>
-        <translation>Elles sont mises à jour dans votre propre dossier, pour vous seul, sans droits d’administrateur.</translation>
-    </message>
-    <message>
-        <source>It&apos;s updated in your own folder, for you alone, without administrator rights.</source>
-        <translation>Elle est mise à jour dans votre propre dossier, pour vous seul, sans droits d’administrateur.</translation>
     </message>
     <message>
         <source>Flatpak installs the apps of Flathub in your own folder, for you alone.</source>
@@ -11478,10 +11556,6 @@
         <translation>Les apps obtenues sur Flathub apparaissent dans votre lanceur d’apps après votre prochaine connexion.</translation>
     </message>
     <message>
-        <source>Omarchy&apos;s “%1” runs in a Terminal window, which asks for your password.</source>
-        <translation>La commande «&#xa0;%1&#xa0;» d’Omarchy s’exécute dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
-    </message>
-    <message>
         <source>It also deletes: %1</source>
         <translation>Elle supprime aussi&#xa0;: %1</translation>
     </message>
@@ -11492,10 +11566,6 @@
     <message>
         <source>Its data in ~/.var/app/%1 stays. Runtimes no other app needs are removed too.</source>
         <translation>Ses données dans ~/.var/app/%1 restent. Les environnements d’exécution dont aucune autre app n’a besoin sont aussi supprimés.</translation>
-    </message>
-    <message>
-        <source>It&apos;s installed in your own folder, for you alone, without administrator rights.</source>
-        <translation>Elle est installée dans votre propre dossier, pour vous uniquement, sans droits d’administrateur.</translation>
     </message>
     <message>
         <source>It can reach only its own window and files.</source>
@@ -11538,20 +11608,12 @@
         <translation>D’autres apps en ont besoin&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn&apos;t install it.</source>
-        <translation>Elle compilerait %1 depuis l’AUR, un nom qu’utilise le système, Omarchy ou Grassfield. Le Store ne l’installe pas.</translation>
-    </message>
-    <message>
         <source>Uninstalling “%1” would also remove %2, which the system, Omarchy or Grassfield needs. It stays installed.</source>
         <translation>Désinstaller «&#xa0;%1&#xa0;» retirerait aussi %2, dont le système, Omarchy ou Grassfield a besoin. Elle reste installée.</translation>
     </message>
     <message>
         <source>A repository has this package, or one that provides it: the Store installs it from there, without building it.</source>
         <translation>Un dépôt propose ce paquet, ou un autre qui le fournit : le Store l&apos;installe depuis ce dépôt, sans le construire.</translation>
-    </message>
-    <message>
-        <source>The AUR doesn&apos;t have this package (anymore).</source>
-        <translation>L&apos;AUR ne propose pas (ou plus) ce paquet.</translation>
     </message>
     <message>
         <source>It needs %1, which neither the repositories nor the AUR have.</source>
@@ -11562,8 +11624,44 @@
         <translation>Le Store n’a pas pu lire ce que cela changerait.</translation>
     </message>
     <message>
+        <source>The Flatpak apps can’t be updated now</source>
+        <translation>Impossible de mettre à jour les apps Flatpak maintenant</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be updated now</source>
+        <translation>Impossible de mettre à jour «&#xa0;%1&#xa0;» maintenant</translation>
+    </message>
+    <message>
         <source>Install Flatpak?</source>
         <translation>Installer Flatpak&#xa0;?</translation>
+    </message>
+    <message>
+        <source>This computer is offline</source>
+        <translation>Cet ordinateur est hors ligne</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be uninstalled</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être désinstallée</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be installed from the AUR</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être installée depuis l’AUR</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be uninstalled now</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être désinstallée pour le moment</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be installed now</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être installée pour le moment</translation>
+    </message>
+    <message>
+        <source>There’s nothing to update now.</source>
+        <translation>Il n’y a rien à mettre à jour maintenant.</translation>
+    </message>
+    <message>
+        <source>It’s already waiting to be updated.</source>
+        <translation>Sa mise à jour est déjà en attente.</translation>
     </message>
     <message>
         <source>Each of these apps asks for more than before. Update them one by one to see what they ask for.</source>
@@ -11578,6 +11676,22 @@
         <translation>Elle ne pourra plus accéder à&#xa0;:</translation>
     </message>
     <message>
+        <source>They’re updated in your own folder, for you alone, without administrator rights.</source>
+        <translation>Elles sont mises à jour dans votre propre dossier, pour vous seul, sans droits d’administrateur.</translation>
+    </message>
+    <message>
+        <source>It’s updated in your own folder, for you alone, without administrator rights.</source>
+        <translation>Elle est mise à jour dans votre propre dossier, pour vous seul, sans droits d’administrateur.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s “%1” runs in a Terminal window, which asks for your password.</source>
+        <translation>La commande «&#xa0;%1&#xa0;» d’Omarchy s’exécute dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>It’s installed in your own folder, for you alone, without administrator rights.</source>
+        <translation>Elle est installée dans votre propre dossier, pour vous uniquement, sans droits d’administrateur.</translation>
+    </message>
+    <message>
         <source>Take care:</source>
         <translation>Attention&#xa0;:</translation>
     </message>
@@ -11588,6 +11702,14 @@
     <message>
         <source>Your system needs to be updated before you can install apps. Update it in Settings &gt; General &gt; Updates, then get the app again.</source>
         <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages &gt; Général &gt; Mises à jour, puis obtenez de nouveau l’app.</translation>
+    </message>
+    <message>
+        <source>It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn’t install it.</source>
+        <translation>Elle compilerait %1 depuis l’AUR, un nom qu’utilise le système, Omarchy ou Grassfield. Le Store ne l’installe pas.</translation>
+    </message>
+    <message>
+        <source>The AUR doesn’t have this package (anymore).</source>
+        <translation>L&apos;AUR ne propose pas (ou plus) ce paquet.</translation>
     </message>
     <message>
         <source>Update</source>
@@ -11745,8 +11867,8 @@
         <translation>Protégé par mot de passe</translation>
     </message>
     <message>
-        <source>This PDF cannot be opened</source>
-        <translation>Ce PDF ne peut pas être ouvert</translation>
+        <source>This PDF cannot be opened.</source>
+        <translation>Ce PDF ne peut pas être ouvert.</translation>
     </message>
     <message>
         <source>Encrypted documents are not supported yet.</source>
@@ -12015,7 +12137,7 @@
         <translation>Empêcher la suspension d’activité automatique lorsque l’écran est éteint</translation>
     </message>
     <message>
-        <source>Slow down apps you can&apos;t see while on battery</source>
+        <source>Slow down apps you can’t see while on battery</source>
         <translation>Ralentir les apps que vous ne voyez pas sur batterie</translation>
     </message>
     <message>
@@ -12036,10 +12158,6 @@
     <message>
         <source>This image cannot be decoded.</source>
         <translation>Cette image ne peut pas être décodée.</translation>
-    </message>
-    <message>
-        <source>This image cannot be decoded: %1</source>
-        <translation>Cette image ne peut pas être décodée&#xa0;: %1</translation>
     </message>
     <message>
         <source>This image is too large to preview (%1 × %2 pixels; limit %3 per side and %4 MB in memory).</source>
@@ -12575,8 +12693,8 @@
         <translation>JIS B5</translation>
     </message>
     <message>
-        <source>Printing is not available: CUPS did not answer.</source>
-        <translation>L’impression n’est pas disponible&#xa0;: CUPS n’a pas répondu.</translation>
+        <source>Printing is not available: the printing service does not answer.</source>
+        <translation>L’impression n’est pas disponible&#xa0;: le service d’impression ne répond pas.</translation>
     </message>
     <message>
         <source>Default printer</source>
@@ -12630,7 +12748,7 @@
         <translation>La modification n’a pas pu être effectuée&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>This system&apos;s desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.</source>
+        <source>This system’s desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.</source>
         <translation>Les portails de bureau de ce système ne fournissent pas cette autorisation&#xa0;: aucune app ne peut la demander, et ce qui est listé ici ne change rien sur ce système.</translation>
     </message>
     <message>
@@ -12775,7 +12893,7 @@
         <translation>Colonnes</translation>
     </message>
     <message>
-        <source>No Results</source>
+        <source>No results</source>
         <translation>Aucun résultat</translation>
     </message>
     <message>
@@ -12826,10 +12944,6 @@
         <translation>Les captures d’écran sont désactivées.</translation>
     </message>
     <message>
-        <source>Screenshots are not loaded while you&apos;re offline.</source>
-        <translation>Les captures d’écran ne sont pas chargées hors ligne.</translation>
-    </message>
-    <message>
         <source>This screenshot could not be loaded.</source>
         <translation>Cette capture d’écran n’a pas pu être chargée.</translation>
     </message>
@@ -12838,7 +12952,11 @@
         <translation>Captures d’écran</translation>
     </message>
     <message>
-        <source>What&apos;s New</source>
+        <source>Screenshots are not loaded while this computer is offline.</source>
+        <translation>Les captures d’écran ne sont pas chargées tant que cet ordinateur est hors ligne.</translation>
+    </message>
+    <message>
+        <source>What’s New</source>
         <translation>Nouveautés</translation>
     </message>
     <message>
@@ -12970,7 +13088,7 @@
         <translation>Voir le script de construction</translation>
     </message>
     <message>
-        <source>The AUR doesn&apos;t have this package anymore.</source>
+        <source>The AUR doesn’t have this package anymore.</source>
         <translation>L&apos;AUR ne propose plus ce paquet.</translation>
     </message>
 </context>
@@ -13073,10 +13191,6 @@
     <message>
         <source>Quick Settings</source>
         <translation>Réglages rapides</translation>
-    </message>
-    <message>
-        <source>Unavailable</source>
-        <translation>Indisponible</translation>
     </message>
     <message>
         <source>Off</source>
@@ -13283,21 +13397,6 @@
     <message>
         <source>looks like %1 × %2</source>
         <translation>comme %1 × %2</translation>
-    </message>
-</context>
-<context>
-    <name>Rfkill</name>
-    <message>
-        <source>rfkill is not available on this computer</source>
-        <translation>rfkill n’est pas disponible sur cet ordinateur</translation>
-    </message>
-    <message>
-        <source>the rfkill tool is not installed</source>
-        <translation>l’outil rfkill n’est pas installé</translation>
-    </message>
-    <message>
-        <source>rfkill is not writable by this session</source>
-        <translation>rfkill n’est pas accessible en écriture pour cette session</translation>
     </message>
 </context>
 <context>
@@ -13582,7 +13681,7 @@
         <translation>Choisir…</translation>
     </message>
     <message>
-        <source>Choose the slideshow&apos;s folder</source>
+        <source>Choose the slideshow’s folder</source>
         <translation>Choisir le dossier du diaporama</translation>
     </message>
     <message>
@@ -14408,8 +14507,8 @@
         <translation>Recherche dans l&apos;AUR…</translation>
     </message>
     <message>
-        <source>The AUR can&apos;t be searched while you&apos;re offline.</source>
-        <translation>L&apos;AUR ne peut pas être consulté lorsque vous êtes hors ligne.</translation>
+        <source>The AUR cannot be searched while this computer is offline.</source>
+        <translation>L’AUR ne peut pas être recherché tant que cet ordinateur est hors ligne.</translation>
     </message>
     <message>
         <source>Type at least two characters to search the AUR.</source>
@@ -14998,7 +15097,7 @@
         <translation>Tout voir</translation>
     </message>
     <message>
-        <source>The Store Isn&apos;t Available Right Now</source>
+        <source>The Store Isn’t Available Right Now</source>
         <translation>Le Store n’est pas disponible pour le moment</translation>
     </message>
     <message>
@@ -15084,26 +15183,6 @@
         <translation>Le catalogue du %1, vérifié.</translation>
     </message>
     <message>
-        <source>Arch&apos;s app data couldn&apos;t be downloaded. Check for updates, then try again.</source>
-        <translation>Les données d’apps d’Arch n’ont pas pu être téléchargées. Recherchez les mises à jour, puis réessayez.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data could not be verified.</source>
-        <translation>Les données d’apps d’Arch n’ont pas pu être vérifiées.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data: installed on this computer.</source>
-        <translation>Données d’apps d’Arch&#xa0;: installées sur cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data: fetched from your package mirror and verified.</source>
-        <translation>Données d’apps d’Arch&#xa0;: récupérées depuis votre miroir de paquets et vérifiées.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data is not available yet: apps show their package&apos;s description.</source>
-        <translation>Les données d’apps d’Arch ne sont pas encore disponibles&#xa0;: les apps affichent la description de leur paquet.</translation>
-    </message>
-    <message>
         <source>Sources</source>
         <translation>Sources</translation>
     </message>
@@ -15128,16 +15207,16 @@
         <translation>Installer Flatpak…</translation>
     </message>
     <message>
+        <source>Fetched when an app’s page opens, from the addresses its description gives, often another site.</source>
+        <translation>Récupérées à l’ouverture de la page d’une app, aux adresses que donne sa description, souvent sur un autre site.</translation>
+    </message>
+    <message>
         <source>Open Updates</source>
         <translation>Ouvrir Mises à jour</translation>
     </message>
     <message>
         <source>dev: not applied</source>
         <translation>dév.&#xa0;: non appliqué</translation>
-    </message>
-    <message>
-        <source>Flathub couldn&apos;t be reached. The Store adds it once you&apos;re online; Refresh tries again.</source>
-        <translation>Flathub n’a pas pu être joint. Le Store l’ajoute dès que vous êtes en ligne&#xa0;; Actualiser réessaie.</translation>
     </message>
     <message>
         <source>Flathub needs the flatpak package.</source>
@@ -15152,6 +15231,30 @@
         <translation>Flathub a besoin de Flatpak, qui installe ses apps dans votre propre dossier.</translation>
     </message>
     <message>
+        <source>Arch’s app data couldn’t be downloaded. Check for updates, then try again.</source>
+        <translation>Les données d’apps d’Arch n’ont pas pu être téléchargées. Recherchez les mises à jour, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data could not be verified.</source>
+        <translation>Les données d’apps d’Arch n’ont pas pu être vérifiées.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data: installed on this computer.</source>
+        <translation>Données d’apps d’Arch&#xa0;: installées sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data: fetched from your package mirror and verified.</source>
+        <translation>Données d’apps d’Arch&#xa0;: récupérées depuis votre miroir de paquets et vérifiées.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data is not available yet: apps show their package’s description.</source>
+        <translation>Les données d’apps d’Arch ne sont pas encore disponibles&#xa0;: les apps affichent la description de leur paquet.</translation>
+    </message>
+    <message>
+        <source>Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again.</source>
+        <translation>Flathub n’a pas pu être joint. Le Store l’ajoute dès que vous êtes en ligne&#xa0;; Actualiser réessaie.</translation>
+    </message>
+    <message>
         <source>The apps you get from Flathub show in your app launcher after you log in again.</source>
         <translation>Les apps obtenues sur Flathub apparaissent dans votre lanceur d’apps après votre prochaine connexion.</translation>
     </message>
@@ -15164,8 +15267,20 @@
         <translation>Afficher les captures d’écran</translation>
     </message>
     <message>
-        <source>Fetched when an app&apos;s page opens, from the addresses its description gives, often another site.</source>
-        <translation>Récupérées à l’ouverture de la page d’une app, aux adresses que donne sa description, souvent sur un autre site.</translation>
+        <source>The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
+        <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield&#xa0;: à l’ouverture du Store, au plus toutes les 6&#xa0;heures, et avec Actualiser.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data, from your package mirror, when it is not installed.</source>
+        <translation>Les données d’apps d’Arch, depuis votre miroir de paquets, quand elles ne sont pas installées.</translation>
+    </message>
+    <message>
+        <source>Screenshots, from the addresses in each app’s description, when its page opens.</source>
+        <translation>Les captures d’écran, aux adresses de la description de chaque app, quand sa page s’ouvre.</translation>
+    </message>
+    <message>
+        <source>From Flathub (dl.flathub.org, through flatpak), while it is on: its app data, when the Store opens at most every 6 hours and on Refresh; an app’s details when its page or install sheet opens; and the apps you install.</source>
+        <translation>Depuis Flathub (dl.flathub.org, par flatpak), tant qu’il est activé&#xa0;: ses données d’apps, à l’ouverture du Store au plus toutes les 6 heures et sur Actualiser&#xa0;; les détails d’une app quand sa page ou sa fenêtre d’installation s’ouvre&#xa0;; et les apps que vous installez.</translation>
     </message>
     <message>
         <source>Catalog</source>
@@ -15196,24 +15311,8 @@
         <translation>Ce que le Store récupère</translation>
     </message>
     <message>
-        <source>The Grassfield catalog, from Grassfield&apos;s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
-        <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield&#xa0;: à l’ouverture du Store, au plus toutes les 6&#xa0;heures, et avec Actualiser.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data, from your package mirror, when it is not installed.</source>
-        <translation>Les données d’apps d’Arch, depuis votre miroir de paquets, quand elles ne sont pas installées.</translation>
-    </message>
-    <message>
-        <source>Screenshots, from the addresses in each app&apos;s description, when its page opens.</source>
-        <translation>Les captures d’écran, aux adresses de la description de chaque app, quand sa page s’ouvre.</translation>
-    </message>
-    <message>
         <source>From the AUR (aur.archlinux.org), while it is on: what you search for after Return, the pages you open, the names of the packages installed from outside the repositories, and a build script when you ask to see it.</source>
         <translation>Depuis l&apos;AUR (aur.archlinux.org), tant qu&apos;il est activé : ce que vous cherchez après avoir appuyé sur Entrée, les pages que vous ouvrez, les noms des paquets installés hors des dépôts, et un script de construction lorsque vous demandez à le voir.</translation>
-    </message>
-    <message>
-        <source>From Flathub (dl.flathub.org, through flatpak), while it is on: its app data, when the Store opens at most every 6 hours and on Refresh; an app&apos;s details when its page or install sheet opens; and the apps you install.</source>
-        <translation>Depuis Flathub (dl.flathub.org, par flatpak), tant qu’il est activé&#xa0;: ses données d’apps, à l’ouverture du Store au plus toutes les 6 heures et sur Actualiser&#xa0;; les détails d’une app quand sa page ou sa fenêtre d’installation s’ouvre&#xa0;; et les apps que vous installez.</translation>
     </message>
     <message>
         <source>Nothing on a metered connection unless you choose Refresh, press Return in the search field or open an AUR page. What you search for stays on this computer until you press Return, which sends it to the AUR.</source>
@@ -15235,7 +15334,7 @@
         <translation>Partager «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Point the camera of a phone or a tablet at this code to join the network. The code holds the network&apos;s password.</source>
+        <source>Point the camera of a phone or a tablet at this code to join the network. The code holds the network’s password.</source>
         <translation>Pointez l’appareil photo d’un téléphone ou d’une tablette vers ce code pour rejoindre le réseau. Le code contient le mot de passe du réseau.</translation>
     </message>
     <message>
@@ -15247,7 +15346,7 @@
         <translation>Le code a été créé pour un autre réseau.</translation>
     </message>
     <message>
-        <source>Omarchy&apos;s answer could not be read.</source>
+        <source>Omarchy’s answer could not be read.</source>
         <translation>La réponse d’Omarchy n’a pas pu être lue.</translation>
     </message>
     <message>
@@ -15298,11 +15397,11 @@
         <translation>%1, %2</translation>
     </message>
     <message>
-        <source>%1, %2, can&apos;t be shared</source>
+        <source>%1, %2, can’t be shared</source>
         <translation>%1, %2, ne peut pas être partagée</translation>
     </message>
     <message>
-        <source>This window can&apos;t be shared</source>
+        <source>This window can’t be shared</source>
         <translation>Cette fenêtre ne peut pas être partagée</translation>
     </message>
     <message>
@@ -15513,36 +15612,12 @@
         <translation>%1 sur %2</translation>
     </message>
     <message>
-        <source>Enter an administrator&apos;s password to start the update.</source>
-        <translation>Saisissez le mot de passe d’un administrateur pour lancer la mise à jour.</translation>
-    </message>
-    <message>
         <source>You can keep working; the update goes on if you close Settings.</source>
         <translation>Vous pouvez continuer à travailler&#xa0;; la mise à jour se poursuit si vous fermez Réglages.</translation>
     </message>
     <message>
-        <source>This update needs a newer version of Grassfield, which isn&apos;t available yet.</source>
-        <translation>Cette mise à jour nécessite une version plus récente de Grassfield, qui n’est pas encore disponible.</translation>
-    </message>
-    <message>
-        <source>This update asks questions that need Omarchy&apos;s terminal.</source>
-        <translation>Cette mise à jour pose des questions qui nécessitent le terminal d’Omarchy.</translation>
-    </message>
-    <message>
-        <source>The updates were not installed. Omarchy&apos;s update asks them in its terminal and installs everything listed here.</source>
-        <translation>Les mises à jour n’ont pas été installées. La mise à jour d’Omarchy les pose dans son terminal et installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
-        <source>Nothing was changed. Omarchy&apos;s update asks them in its terminal and installs everything listed here.</source>
-        <translation>Rien n’a été modifié. La mise à jour d’Omarchy les pose dans son terminal et installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
         <source>An earlier update stopped before it finished.</source>
         <translation>Une mise à jour précédente s’est arrêtée avant la fin.</translation>
-    </message>
-    <message>
-        <source>Nothing was changed. Omarchy&apos;s update in its terminal shows how to finish it.</source>
-        <translation>Rien n’a été modifié. La mise à jour d’Omarchy, dans son terminal, indique comment la terminer.</translation>
     </message>
     <message>
         <source>The update could not be installed.</source>
@@ -15593,16 +15668,8 @@
         <translation>Réessayez quand elle sera terminée.</translation>
     </message>
     <message>
-        <source>Some of Omarchy&apos;s last steps need its terminal.</source>
-        <translation>Certaines des dernières étapes d’Omarchy nécessitent son terminal.</translation>
-    </message>
-    <message>
         <source>The updates are installed. Omarchy finishes them in its terminal.</source>
         <translation>Les mises à jour sont installées. Omarchy les termine dans son terminal.</translation>
-    </message>
-    <message>
-        <source>Apps from the AUR are updated in Omarchy&apos;s terminal.</source>
-        <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy.</translation>
     </message>
     <message>
         <source>Everything else is up to date.</source>
@@ -15613,24 +15680,12 @@
         <translation>Recherche de mises à jour…</translation>
     </message>
     <message>
-        <source>An update is running in Omarchy&apos;s terminal</source>
-        <translation>Une mise à jour est en cours dans le terminal d’Omarchy</translation>
-    </message>
-    <message>
         <source>This computer is up to date</source>
         <translation>Cet ordinateur est à jour</translation>
     </message>
     <message>
-        <source>It&apos;s taking longer than expected. You can allow system updates Grassfield hasn&apos;t tested.</source>
-        <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n&apos;a pas testées.</translation>
-    </message>
-    <message>
         <source>Updates are available</source>
         <translation>Des mises à jour sont disponibles</translation>
-    </message>
-    <message>
-        <source>Grassfield&apos;s package repository cannot be used</source>
-        <translation>Le dépôt de paquets de Grassfield est inutilisable</translation>
     </message>
     <message>
         <source>Grassfield updates need to be repaired</source>
@@ -15649,28 +15704,12 @@
         <translation>Cet ordinateur est hors ligne.</translation>
     </message>
     <message>
-        <source>The checker said: %1</source>
-        <translation>Le vérificateur a répondu&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>The package servers did not answer.</source>
         <translation>Les serveurs de paquets n’ont pas répondu.</translation>
     </message>
     <message>
         <source>Until it works again, every system update stops, security fixes included. Turn Grassfield updates off to update the system now; you can set them up again later.</source>
         <translation>Tant qu’il ne fonctionne pas, toutes les mises à jour du système sont bloquées, correctifs de sécurité compris. Désactivez les mises à jour de Grassfield pour mettre le système à jour maintenant&#xa0;; vous pourrez les configurer de nouveau plus tard.</translation>
-    </message>
-    <message>
-        <source>Omarchy rewrote the system&apos;s package configuration, or it was changed by hand. Repair puts Grassfield&apos;s repository back; it asks for an administrator&apos;s password.</source>
-        <translation>Omarchy a réécrit la configuration des paquets du système, ou elle a été modifiée à la main. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
-    </message>
-    <message>
-        <source>Set Up adds Grassfield&apos;s package repository to the system; it asks for an administrator&apos;s password.</source>
-        <translation>Configurer ajoute le dépôt de paquets de Grassfield au système&#xa0;; un mot de passe d’administrateur est demandé.</translation>
-    </message>
-    <message>
-        <source>The system&apos;s package configuration points Grassfield updates elsewhere. Repair puts Grassfield&apos;s repository back; it asks for an administrator&apos;s password.</source>
-        <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
     </message>
     <message>
         <source>the change failed</source>
@@ -15705,20 +15744,12 @@
         <translation>Les mises à jour de Grassfield n’ont pas été désactivées&#xa0;: %1</translation>
     </message>
     <message>
-        <source>Don&apos;t restart this computer yet</source>
-        <translation>Ne redémarrez pas encore cet ordinateur</translation>
-    </message>
-    <message>
         <source>Restart to finish updating</source>
         <translation>Redémarrez pour terminer la mise à jour</translation>
     </message>
     <message>
         <source>Log out to finish updating Grassfield</source>
         <translation>Fermez la session pour terminer la mise à jour de Grassfield</translation>
-    </message>
-    <message>
-        <source>The update could not prepare the computer&apos;s startup files. Get help before restarting.</source>
-        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Demandez de l’aide avant de redémarrer.</translation>
     </message>
     <message>
         <source>Part of the update is used only after the computer restarts.</source>
@@ -15735,6 +15766,82 @@
     <message>
         <source>Log out to finish updating</source>
         <translation>Fermez la session pour terminer la mise à jour</translation>
+    </message>
+    <message>
+        <source>Enter an administrator’s password to start the update.</source>
+        <translation>Saisissez le mot de passe d’un administrateur pour lancer la mise à jour.</translation>
+    </message>
+    <message>
+        <source>This update needs a newer version of Grassfield, which isn’t available yet.</source>
+        <translation>Cette mise à jour nécessite une version plus récente de Grassfield, qui n’est pas encore disponible.</translation>
+    </message>
+    <message>
+        <source>Grassfield checks again later and tells you when it’s ready.</source>
+        <translation>Grassfield vérifiera de nouveau plus tard et vous préviendra quand elle sera prête.</translation>
+    </message>
+    <message>
+        <source>It’s taking longer than expected. You can allow system updates Grassfield hasn’t tested.</source>
+        <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n&apos;a pas testées.</translation>
+    </message>
+    <message>
+        <source>A compatible Grassfield update is expected soon. You’ll be told when it’s ready.</source>
+        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
+    </message>
+    <message>
+        <source>This update asks questions that need Omarchy’s terminal.</source>
+        <translation>Cette mise à jour pose des questions qui nécessitent le terminal d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>The updates were not installed. Omarchy’s update asks them in its terminal and installs everything listed here.</source>
+        <translation>Les mises à jour n’ont pas été installées. La mise à jour d’Omarchy les pose dans son terminal et installe tout ce qui est listé ici.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Omarchy’s update asks them in its terminal and installs everything listed here.</source>
+        <translation>Rien n’a été modifié. La mise à jour d’Omarchy les pose dans son terminal et installe tout ce qui est listé ici.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Omarchy’s update in its terminal shows how to finish it.</source>
+        <translation>Rien n’a été modifié. La mise à jour d’Omarchy, dans son terminal, indique comment la terminer.</translation>
+    </message>
+    <message>
+        <source>Some of Omarchy’s last steps need its terminal.</source>
+        <translation>Certaines des dernières étapes d’Omarchy nécessitent son terminal.</translation>
+    </message>
+    <message>
+        <source>Apps from the AUR are updated in Omarchy’s terminal.</source>
+        <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>An update is running in Omarchy’s terminal</source>
+        <translation>Une mise à jour est en cours dans le terminal d’Omarchy</translation>
+    </message>
+    <message>
+        <source>Grassfield’s package repository cannot be used</source>
+        <translation>Le dépôt de paquets de Grassfield est inutilisable</translation>
+    </message>
+    <message>
+        <source>Omarchy rewrote the system’s package configuration, or it was changed by hand. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
+        <translation>Omarchy a réécrit la configuration des paquets du système, ou elle a été modifiée à la main. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+    </message>
+    <message>
+        <source>Set Up adds Grassfield’s package repository to the system; it asks for an administrator’s password.</source>
+        <translation>Configurer ajoute le dépôt de paquets de Grassfield au système&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+    </message>
+    <message>
+        <source>Grassfield’s own updates are not available in this build: it has no package repository or signing key yet.</source>
+        <translation>Les mises à jour propres à Grassfield ne sont pas disponibles dans cette version&#xa0;: elle n’a pas encore de dépôt de paquets ni de clé de signature.</translation>
+    </message>
+    <message>
+        <source>The system’s package configuration points Grassfield updates elsewhere. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
+        <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+    </message>
+    <message>
+        <source>Don’t restart this computer yet</source>
+        <translation>Ne redémarrez pas encore cet ordinateur</translation>
+    </message>
+    <message>
+        <source>The update could not prepare the computer’s startup files. Get help before restarting.</source>
+        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Demandez de l’aide avant de redémarrer.</translation>
     </message>
     <message>
         <source>Restart…</source>
@@ -15765,20 +15872,44 @@
         <translation>Mises à jour bêta</translation>
     </message>
     <message>
+        <source>It will be offered to this computer as soon as it’s ready.</source>
+        <translation>Elle sera proposée sur cet ordinateur dès qu’elle sera prête.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s release notes are on its project page.</source>
+        <translation>Les notes de version d’Omarchy sont sur la page de son projet.</translation>
+    </message>
+    <message>
+        <source>System packages, updated with Omarchy’s update.</source>
+        <translation>Paquets du système, mis à jour par la mise à jour d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>Update Now needs Omarchy’s update command, which this system does not have.</source>
+        <translation>Mettre à jour maintenant nécessite la commande de mise à jour d’Omarchy, absente de ce système.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update cannot run while Grassfield’s repository cannot be used.</source>
+        <translation>La mise à jour d’Omarchy ne peut pas s’exécuter tant que le dépôt de Grassfield est inutilisable.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update installs everything listed here.</source>
+        <translation>La mise à jour d’Omarchy installe tout ce qui est listé ici.</translation>
+    </message>
+    <message>
+        <source>It asks for an administrator’s password and saves a snapshot first.</source>
+        <translation>Elle demande le mot de passe d’un administrateur et enregistre d’abord un instantané.</translation>
+    </message>
+    <message>
+        <source>It runs in Omarchy’s terminal and asks before it starts.</source>
+        <translation>Elle s’exécute dans le terminal d’Omarchy et demande confirmation avant de commencer.</translation>
+    </message>
+    <message>
         <source>Waiting for permission…</source>
         <translation>En attente de l’autorisation…</translation>
     </message>
     <message>
         <source>Updates</source>
         <translation>Mises à jour</translation>
-    </message>
-    <message>
-        <source>Grassfield checks again later and tells you when it&apos;s ready.</source>
-        <translation>Grassfield vérifiera de nouveau plus tard et vous préviendra quand elle sera prête.</translation>
-    </message>
-    <message>
-        <source>A compatible Grassfield update is expected soon. You&apos;ll be told when it&apos;s ready.</source>
-        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
     </message>
     <message>
         <source>Updating this computer was not allowed.</source>
@@ -15803,18 +15934,6 @@
     <message>
         <source>Beta Updates details</source>
         <translation>Détails des mises à jour bêta</translation>
-    </message>
-    <message>
-        <source>System updates Grassfield hasn&apos;t tested</source>
-        <translation>Mises à jour du système que Grassfield n&apos;a pas testées</translation>
-    </message>
-    <message>
-        <source>They wait until Grassfield is ready for them, so an update can&apos;t stop the desktop from working. Security fixes for Qt and Quickshell wait too.</source>
-        <translation>Elles attendent que Grassfield soit prêt, pour qu&apos;une mise à jour ne puisse pas empêcher le bureau de fonctionner. Les correctifs de sécurité de Qt et de Quickshell attendent aussi.</translation>
-    </message>
-    <message>
-        <source>They are installed with the system&apos;s updates. Grassfield may stop working until its next version arrives.</source>
-        <translation>Elles sont installées avec les mises à jour du système. Grassfield peut cesser de fonctionner jusqu&apos;à l&apos;arrivée de sa prochaine version.</translation>
     </message>
     <message>
         <source>Your system already moved past the versions this Grassfield was built for. Holding comes back with the next Grassfield update.</source>
@@ -15881,20 +16000,24 @@
         <translation>Grassfield %1 a été retirée</translation>
     </message>
     <message>
+        <source>System updates Grassfield hasn’t tested</source>
+        <translation>Mises à jour du système que Grassfield n&apos;a pas testées</translation>
+    </message>
+    <message>
+        <source>They wait until Grassfield is ready for them, so an update can’t stop the desktop from working. Security fixes for Qt and Quickshell wait too.</source>
+        <translation>Elles attendent que Grassfield soit prêt, pour qu&apos;une mise à jour ne puisse pas empêcher le bureau de fonctionner. Les correctifs de sécurité de Qt et de Quickshell attendent aussi.</translation>
+    </message>
+    <message>
+        <source>They are installed with the system’s updates. Grassfield may stop working until its next version arrives.</source>
+        <translation>Elles sont installées avec les mises à jour du système. Grassfield peut cesser de fonctionner jusqu&apos;à l&apos;arrivée de sa prochaine version.</translation>
+    </message>
+    <message>
         <source>A corrected version is on its way.</source>
         <translation>Une version corrigée est en route.</translation>
     </message>
     <message>
-        <source>It will be offered to this computer as soon as it&apos;s ready.</source>
-        <translation>Elle sera proposée sur cet ordinateur dès qu’elle sera prête.</translation>
-    </message>
-    <message>
         <source>Omarchy %1</source>
         <translation>Omarchy %1</translation>
-    </message>
-    <message>
-        <source>Omarchy&apos;s release notes are on its project page.</source>
-        <translation>Les notes de version d’Omarchy sont sur la page de son projet.</translation>
     </message>
     <message>
         <source>1 other update</source>
@@ -15905,40 +16028,12 @@
         <translation>%1 autres mises à jour</translation>
     </message>
     <message>
-        <source>System packages, updated with Omarchy&apos;s update.</source>
-        <translation>Paquets du système, mis à jour par la mise à jour d’Omarchy.</translation>
-    </message>
-    <message>
         <source>Other updates</source>
         <translation>Autres mises à jour</translation>
     </message>
     <message>
-        <source>Omarchy&apos;s update cannot run while Grassfield&apos;s repository cannot be used.</source>
-        <translation>La mise à jour d’Omarchy ne peut pas s’exécuter tant que le dépôt de Grassfield est inutilisable.</translation>
-    </message>
-    <message>
         <source>Update Now installs everything listed here.</source>
         <translation>Mettre à jour maintenant installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
-        <source>Omarchy&apos;s update installs everything listed here.</source>
-        <translation>La mise à jour d’Omarchy installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
-        <source>Update Now needs Omarchy&apos;s update command, which this system does not have.</source>
-        <translation>Mettre à jour maintenant nécessite la commande de mise à jour d’Omarchy, absente de ce système.</translation>
-    </message>
-    <message>
-        <source>Grassfield&apos;s own updates are not available in this build: it has no package repository or signing key yet.</source>
-        <translation>Les mises à jour propres à Grassfield ne sont pas disponibles dans cette version&#xa0;: elle n’a pas encore de dépôt de paquets ni de clé de signature.</translation>
-    </message>
-    <message>
-        <source>It asks for an administrator&apos;s password and saves a snapshot first.</source>
-        <translation>Elle demande le mot de passe d’un administrateur et enregistre d’abord un instantané.</translation>
-    </message>
-    <message>
-        <source>It runs in Omarchy&apos;s terminal and asks before it starts.</source>
-        <translation>Elle s’exécute dans le terminal d’Omarchy et demande confirmation avant de commencer.</translation>
     </message>
     <message>
         <source>Update Now</source>
@@ -15988,6 +16083,14 @@
         <translation>Grassfield bêta reçoit la prochaine version de Grassfield avant sa sortie. Vous pourrez désactiver les mises à jour bêta une fois la version finale installée&#xa0;; la version que vous avez est conservée jusqu’à la sortie d’une version stable plus récente, et une version plus ancienne n’est jamais installée.</translation>
     </message>
     <message>
+        <source>Omarchy’s update installs these packages too.</source>
+        <translation>La mise à jour d’Omarchy installe aussi ces paquets.</translation>
+    </message>
+    <message>
+        <source>Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy’s update, which asks before it starts.</source>
+        <translation>Grassfield recherche les mises à jour en arrière-plan et vous prévient quand il en trouve une. Il ne télécharge ni n’installe jamais rien de lui-même&#xa0;: Mettre à jour maintenant lance la mise à jour d’Omarchy, qui demande confirmation avant de commencer.</translation>
+    </message>
+    <message>
         <source>Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.</source>
         <translation>Les mises à jour bêta restent activées tant qu’une version bêta de Grassfield est installée. Vous pourrez les désactiver une fois la version finale installée.</translation>
     </message>
@@ -15996,20 +16099,16 @@
         <translation>Les notes de version ne sont pas disponibles.</translation>
     </message>
     <message>
-        <source>Omarchy&apos;s update installs these packages too.</source>
-        <translation>La mise à jour d’Omarchy installe aussi ces paquets.</translation>
-    </message>
-    <message>
-        <source>Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy&apos;s update, which asks before it starts.</source>
-        <translation>Grassfield recherche les mises à jour en arrière-plan et vous prévient quand il en trouve une. Il ne télécharge ni n’installe jamais rien de lui-même&#xa0;: Mettre à jour maintenant lance la mise à jour d’Omarchy, qui demande confirmation avant de commencer.</translation>
-    </message>
-    <message>
         <source>Done</source>
         <translation>OK</translation>
     </message>
     <message>
         <source>Check for updates</source>
         <translation>Rechercher les mises à jour</translation>
+    </message>
+    <message>
+        <source>Turning them off removes Grassfield’s package repository from the system; nothing installed is removed.</source>
+        <translation>Les désactiver retire le dépôt de paquets de Grassfield du système&#xa0;; rien de ce qui est installé n’est supprimé.</translation>
     </message>
     <message>
         <source>Beta updates</source>
@@ -16034,10 +16133,6 @@
     <message>
         <source>Grassfield updates</source>
         <translation>Mises à jour de Grassfield</translation>
-    </message>
-    <message>
-        <source>Turning them off removes Grassfield&apos;s package repository from the system; nothing installed is removed.</source>
-        <translation>Les désactiver retire le dépôt de paquets de Grassfield du système&#xa0;; rien de ce qui est installé n’est supprimé.</translation>
     </message>
     <message>
         <source>Turn Off Grassfield Updates…</source>
@@ -16096,6 +16191,10 @@
     <message>
         <source>Input: %1</source>
         <translation>Entrée&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Sound Settings…</source>
+        <translation>Réglages Son…</translation>
     </message>
 </context>
 <context>
@@ -16283,6 +16382,25 @@
     </message>
 </context>
 <context>
+    <name>StateMessage</name>
+    <message>
+        <source>Hide Details</source>
+        <translation>Masquer les détails</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
+    </message>
+    <message>
+        <source>The message the system gave, as it gave it</source>
+        <translation>Le message du système, tel quel</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Détails</translation>
+    </message>
+</context>
+<context>
     <name>StoragePage</name>
     <message>
         <source>Storage</source>
@@ -16392,36 +16510,8 @@
         <translation>dév.&#xa0;: non appliqué</translation>
     </message>
     <message>
-        <source>You&apos;re offline.</source>
-        <translation>Vous êtes hors ligne.</translation>
-    </message>
-    <message>
-        <source>This computer can&apos;t install apps from the Store: Omarchy&apos;s commands or Grassfield&apos;s installer are missing.</source>
-        <translation>Cet ordinateur ne peut pas installer d’apps depuis le Store&#xa0;: il manque les commandes d’Omarchy ou l’installateur de Grassfield.</translation>
-    </message>
-    <message>
-        <source>This web app&apos;s icon hasn&apos;t been downloaded yet. Refresh the Store, then try again.</source>
-        <translation>L’icône de cette app web n’a pas encore été téléchargée. Actualisez le Store, puis réessayez.</translation>
-    </message>
-    <message>
-        <source>Turn on the AUR in the Store&apos;s settings to install from it.</source>
-        <translation>Activez l&apos;AUR dans les réglages du Store pour installer depuis celui-ci.</translation>
-    </message>
-    <message>
-        <source>The system, Omarchy or Grassfield uses this name, so the Store doesn&apos;t build it from the AUR.</source>
-        <translation>Le système, Omarchy ou Grassfield utilise ce nom&#xa0;: le Store ne le compile pas depuis l’AUR.</translation>
-    </message>
-    <message>
-        <source>Omarchy&apos;s package lists can&apos;t be read, so the Store installs nothing from the AUR.</source>
-        <translation>Les listes de paquets d’Omarchy ne peuvent pas être lues&#xa0;: le Store n’installe rien depuis l’AUR.</translation>
-    </message>
-    <message>
         <source>A repository has this package: the Store installs it from there, from its own page.</source>
         <translation>Un dépôt propose ce paquet : le Store l&apos;installe depuis ce dépôt, à partir de sa propre page.</translation>
-    </message>
-    <message>
-        <source>Turn on Flathub in the Store&apos;s settings to install from it.</source>
-        <translation>Activez Flathub dans les réglages du Store pour installer depuis celui-ci.</translation>
     </message>
     <message>
         <source>Flathub needs the flatpak package.</source>
@@ -16430,14 +16520,6 @@
     <message>
         <source>Installing apps from this source comes in a later version of the Store.</source>
         <translation>L’installation d’apps depuis cette source arrive dans une prochaine version du Store.</translation>
-    </message>
-    <message>
-        <source>Installing from the AUR hasn&apos;t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>L&apos;installation depuis l&apos;AUR n&apos;a pas encore été vérifiée avec votre version d&apos;Omarchy. Le Store la propose de nouveau dès que son catalogue l&apos;a été.</translation>
-    </message>
-    <message>
-        <source>This setup hasn&apos;t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
     </message>
     <message>
         <source>1 vote</source>
@@ -16528,10 +16610,6 @@
         <translation>Vérification de ce que change cette mise à jour…</translation>
     </message>
     <message>
-        <source>Flathub needs Flatpak, and getting it hasn&apos;t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>Flathub a besoin de Flatpak, et son obtention n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose à nouveau dès que son catalogue l’aura été.</translation>
-    </message>
-    <message>
         <source>The update was interrupted: %1 of %2 were updated.</source>
         <translation>La mise à jour a été interrompue&#xa0;: %1 sur %2 ont été mis à jour.</translation>
     </message>
@@ -16568,16 +16646,8 @@
         <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps.</translation>
     </message>
     <message>
-        <source>This app can&apos;t be uninstalled from the Store.</source>
-        <translation>Cette app ne peut pas être désinstallée depuis le Store.</translation>
-    </message>
-    <message>
         <source>The installation was refused: the system changed since the Store checked it. Try again from its page.</source>
         <translation>L&apos;installation a été refusée : le système a changé depuis que le Store l&apos;a vérifiée. Réessayez depuis sa page.</translation>
-    </message>
-    <message>
-        <source>This package isn&apos;t an app: the Store installs only apps.</source>
-        <translation>Ce paquet n’est pas une app&#xa0;: le Store n’installe que des apps.</translation>
     </message>
     <message>
         <source>The uninstallation failed.</source>
@@ -16614,22 +16684,6 @@
     <message>
         <source>Not from a repository: uninstalling it comes in a later version of the Store</source>
         <translation>Hors dépôts&#xa0;: sa désinstallation arrive dans une prochaine version du Store</translation>
-    </message>
-    <message>
-        <source>Omarchy&apos;s package lists can&apos;t be read, so the Store uninstalls nothing</source>
-        <translation>Les listes de paquets d’Omarchy ne peuvent pas être lues&#xa0;: le Store ne désinstalle rien</translation>
-    </message>
-    <message>
-        <source>This computer can&apos;t uninstall apps from the Store: Omarchy&apos;s commands or Grassfield&apos;s installer are missing.</source>
-        <translation>Cet ordinateur ne peut pas désinstaller d’apps depuis le Store&#xa0;: il manque les commandes d’Omarchy ou l’installateur de Grassfield.</translation>
-    </message>
-    <message>
-        <source>Turn on the AUR in the Store&apos;s settings to uninstall it from the Store.</source>
-        <translation>Activez l&apos;AUR dans les réglages du Store pour le désinstaller depuis le Store.</translation>
-    </message>
-    <message>
-        <source>Turn on Flathub in the Store&apos;s settings to uninstall it from the Store.</source>
-        <translation>Activez Flathub dans les réglages du Store pour la désinstaller depuis le Store.</translation>
     </message>
     <message>
         <source>Your home folder</source>
@@ -16696,10 +16750,6 @@
         <translation>%1 de plus</translation>
     </message>
     <message>
-        <source>A permission the Store can&apos;t describe: %1</source>
-        <translation>Une permission que le Store ne sait pas décrire&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
@@ -16756,6 +16806,42 @@
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
+        <source>The system’s programs and libraries</source>
+        <translation>Les programmes et bibliothèques du système</translation>
+    </message>
+    <message>
+        <source>The system’s settings</source>
+        <translation>Les réglages du système</translation>
+    </message>
+    <message>
+        <source>Your session’s runtime folder</source>
+        <translation>Le dossier d’exécution de votre session</translation>
+    </message>
+    <message>
+        <source>Your session’s runtime folder: %1</source>
+        <translation>Le dossier d’exécution de votre session&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>It can read and change any file you can, including other apps’ data and connected drives.</source>
+        <translation>Elle peut lire et modifier tous les fichiers auxquels vous avez accès, y compris les données des autres apps et les disques connectés.</translation>
+    </message>
+    <message>
+        <source>It can read any file you can, including other apps’ data and connected drives.</source>
+        <translation>Elle peut lire tous les fichiers auxquels vous avez accès, y compris les données des autres apps et les disques connectés.</translation>
+    </message>
+    <message>
+        <source>It can read and change everything in your home folder, including other apps’ data and settings.</source>
+        <translation>Elle peut lire et modifier tout votre dossier personnel, y compris les données et les réglages des autres apps.</translation>
+    </message>
+    <message>
+        <source>It can read everything in your home folder, including other apps’ data and settings.</source>
+        <translation>Elle peut lire tout votre dossier personnel, y compris les données et les réglages des autres apps.</translation>
+    </message>
+    <message>
+        <source>Including services that change the system’s settings.</source>
+        <translation>Y compris des services qui modifient les réglages du système.</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Aucun</translation>
     </message>
@@ -16800,16 +16886,76 @@
         <translation>Mise à jour en cours</translation>
     </message>
     <message>
-        <source>Updates could not be checked: you&apos;re offline.</source>
-        <translation>Les mises à jour n’ont pas pu être vérifiées&#xa0;: vous êtes hors ligne.</translation>
-    </message>
-    <message>
         <source>Updates could not be checked.</source>
         <translation>Les mises à jour n’ont pas pu être vérifiées.</translation>
     </message>
     <message>
         <source>Files and Folders</source>
         <translation>Fichiers et dossiers</translation>
+    </message>
+    <message>
+        <source>This computer is offline.</source>
+        <translation>Cet ordinateur est hors ligne.</translation>
+    </message>
+    <message>
+        <source>This computer can’t install apps from the Store: Omarchy’s commands or Grassfield’s installer are missing.</source>
+        <translation>Cet ordinateur ne peut pas installer d’apps depuis le Store&#xa0;: il manque les commandes d’Omarchy ou l’installateur de Grassfield.</translation>
+    </message>
+    <message>
+        <source>This web app’s icon hasn’t been downloaded yet. Refresh the Store, then try again.</source>
+        <translation>L’icône de cette app web n’a pas encore été téléchargée. Actualisez le Store, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Turn on the AUR in the Store’s settings to install from it.</source>
+        <translation>Activez l&apos;AUR dans les réglages du Store pour installer depuis celui-ci.</translation>
+    </message>
+    <message>
+        <source>The system, Omarchy or Grassfield uses this name, so the Store doesn’t build it from the AUR.</source>
+        <translation>Le système, Omarchy ou Grassfield utilise ce nom&#xa0;: le Store ne le compile pas depuis l’AUR.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s package lists can’t be read, so the Store installs nothing from the AUR.</source>
+        <translation>Les listes de paquets d’Omarchy ne peuvent pas être lues&#xa0;: le Store n’installe rien depuis l’AUR.</translation>
+    </message>
+    <message>
+        <source>Turn on Flathub in the Store’s settings to install from it.</source>
+        <translation>Activez Flathub dans les réglages du Store pour installer depuis celui-ci.</translation>
+    </message>
+    <message>
+        <source>Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
+        <translation>L&apos;installation depuis l&apos;AUR n&apos;a pas encore été vérifiée avec votre version d&apos;Omarchy. Le Store la propose de nouveau dès que son catalogue l&apos;a été.</translation>
+    </message>
+    <message>
+        <source>Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
+        <translation>Flathub a besoin de Flatpak, et son obtention n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose à nouveau dès que son catalogue l’aura été.</translation>
+    </message>
+    <message>
+        <source>This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
+        <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
+    </message>
+    <message>
+        <source>This app can’t be uninstalled from the Store.</source>
+        <translation>Cette app ne peut pas être désinstallée depuis le Store.</translation>
+    </message>
+    <message>
+        <source>This package isn’t an app: the Store installs only apps.</source>
+        <translation>Ce paquet n’est pas une app&#xa0;: le Store n’installe que des apps.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s package lists can’t be read, so the Store uninstalls nothing</source>
+        <translation>Les listes de paquets d’Omarchy ne peuvent pas être lues&#xa0;: le Store ne désinstalle rien</translation>
+    </message>
+    <message>
+        <source>This computer can’t uninstall apps from the Store: Omarchy’s commands or Grassfield’s installer are missing.</source>
+        <translation>Cet ordinateur ne peut pas désinstaller d’apps depuis le Store&#xa0;: il manque les commandes d’Omarchy ou l’installateur de Grassfield.</translation>
+    </message>
+    <message>
+        <source>Turn on the AUR in the Store’s settings to uninstall it from the Store.</source>
+        <translation>Activez l&apos;AUR dans les réglages du Store pour le désinstaller depuis le Store.</translation>
+    </message>
+    <message>
+        <source>Turn on Flathub in the Store’s settings to uninstall it from the Store.</source>
+        <translation>Activez Flathub dans les réglages du Store pour la désinstaller depuis le Store.</translation>
     </message>
     <message>
         <source>Network</source>
@@ -16920,24 +17066,32 @@
         <translation>Tous les fichiers de cet ordinateur</translation>
     </message>
     <message>
-        <source>The system&apos;s programs and libraries</source>
-        <translation>Les programmes et bibliothèques du système</translation>
+        <source>Flathub’s updates couldn’t be checked. Check your connection to the internet, then try again.</source>
+        <translation>Les mises à jour de Flathub n’ont pas pu être vérifiées. Vérifiez votre connexion à Internet, puis réessayez.</translation>
     </message>
     <message>
-        <source>The system&apos;s settings</source>
-        <translation>Les réglages du système</translation>
+        <source>This computer is offline, and it has no saved catalog or app data yet.</source>
+        <translation>Cet ordinateur est hors ligne, et il n’a encore ni catalogue ni données d’apps enregistrés.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet.</source>
+        <translation>Le catalogue Grassfield ne peut pas être vérifié : aucune clé Grassfield de confiance n’est encore installée.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data couldn’t be downloaded. Check for updates, then try again.</source>
+        <translation>Les données d’apps d’Arch n’ont pas pu être téléchargées. Recherchez les mises à jour, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data could not be verified.</source>
+        <translation>Les données d’apps d’Arch n’ont pas pu être vérifiées.</translation>
+    </message>
+    <message>
+        <source>Arch’s app data isn’t installed and could not be fetched.</source>
+        <translation>Les données d’apps d’Arch ne sont pas installées et n’ont pas pu être récupérées.</translation>
     </message>
     <message>
         <source>A folder its path climbs out of (“..”), which could be anywhere</source>
         <translation>Un dossier dont le chemin remonte («&#xa0;..&#xa0;»), qui peut se trouver n’importe où</translation>
-    </message>
-    <message>
-        <source>Your session&apos;s runtime folder</source>
-        <translation>Le dossier d’exécution de votre session</translation>
-    </message>
-    <message>
-        <source>Your session&apos;s runtime folder: %1</source>
-        <translation>Le dossier d’exécution de votre session&#xa0;: %1</translation>
     </message>
     <message>
         <source>Removable drives</source>
@@ -16958,22 +17112,6 @@
     <message>
         <source>The internet and your local network</source>
         <translation>Internet et votre réseau local</translation>
-    </message>
-    <message>
-        <source>It can read and change any file you can, including other apps&apos; data and connected drives.</source>
-        <translation>Elle peut lire et modifier tous les fichiers auxquels vous avez accès, y compris les données des autres apps et les disques connectés.</translation>
-    </message>
-    <message>
-        <source>It can read any file you can, including other apps&apos; data and connected drives.</source>
-        <translation>Elle peut lire tous les fichiers auxquels vous avez accès, y compris les données des autres apps et les disques connectés.</translation>
-    </message>
-    <message>
-        <source>It can read and change everything in your home folder, including other apps&apos; data and settings.</source>
-        <translation>Elle peut lire et modifier tout votre dossier personnel, y compris les données et les réglages des autres apps.</translation>
-    </message>
-    <message>
-        <source>It can read everything in your home folder, including other apps&apos; data and settings.</source>
-        <translation>Elle peut lire tout votre dossier personnel, y compris les données et les réglages des autres apps.</translation>
     </message>
     <message>
         <source>All devices</source>
@@ -17040,10 +17178,6 @@
         <translation>Y compris des services qui peuvent lancer des programmes hors de son bac à sable.</translation>
     </message>
     <message>
-        <source>Including services that change the system&apos;s settings.</source>
-        <translation>Y compris des services qui modifient les réglages du système.</translation>
-    </message>
-    <message>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
@@ -17092,6 +17226,10 @@
         <translation>%1 autres autorisations</translation>
     </message>
     <message>
+        <source>A permission the Store can’t describe: %1</source>
+        <translation>Une permission que le Store ne sait pas décrire&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Other files: only those you choose in an Open or Save dialog.</source>
         <translation>Autres fichiers&#xa0;: uniquement ceux que vous choisissez dans une zone de dialogue Ouvrir ou Enregistrer.</translation>
     </message>
@@ -17104,8 +17242,16 @@
         <translation>lecture seule</translation>
     </message>
     <message>
+        <source>What this update can reach couldn’t be checked.</source>
+        <translation>Ce à quoi cette mise à jour peut accéder n’a pas pu être vérifié.</translation>
+    </message>
+    <message>
         <source>Install</source>
         <translation>Installer</translation>
+    </message>
+    <message>
+        <source>Updates could not be checked: this computer is offline.</source>
+        <translation>Les mises à jour n’ont pas pu être vérifiées&#xa0;: cet ordinateur est hors ligne.</translation>
     </message>
     <message>
         <source>System updates are blocked. Open Updates in Settings to see why.</source>
@@ -17114,10 +17260,6 @@
     <message>
         <source>Grassfield updates are not set up. Open Updates in Settings to set them up.</source>
         <translation>Les mises à jour de Grassfield ne sont pas configurées. Ouvrez Mises à jour dans les Réglages pour les configurer.</translation>
-    </message>
-    <message>
-        <source>Grassfield couldn&apos;t check for updates. Open Updates in Settings to check.</source>
-        <translation>Grassfield n’a pas pu rechercher de mises à jour. Ouvrez Mises à jour dans les Réglages pour lancer la recherche.</translation>
     </message>
     <message>
         <source>owned it</source>
@@ -17140,10 +17282,6 @@
         <translation>%1&#xa0;: %2 (auparavant&#xa0;: %3)</translation>
     </message>
     <message>
-        <source>What this update can reach couldn&apos;t be checked.</source>
-        <translation>Ce à quoi cette mise à jour peut accéder n’a pas pu être vérifié.</translation>
-    </message>
-    <message>
         <source>Asks for more: %1</source>
         <translation>Demande davantage&#xa0;: %1</translation>
     </message>
@@ -17160,6 +17298,10 @@
         <translation>La dernière mise à jour du système n’est pas terminée.</translation>
     </message>
     <message>
+        <source>Grassfield couldn’t check for updates. Open Updates in Settings to check.</source>
+        <translation>Grassfield n’a pas pu rechercher de mises à jour. Ouvrez Mises à jour dans les Réglages pour lancer la recherche.</translation>
+    </message>
+    <message>
         <source>Checking what the update changes…</source>
         <translation>Vérification de ce que change la mise à jour…</translation>
     </message>
@@ -17170,10 +17312,6 @@
     <message>
         <source>Checking Flathub for updates…</source>
         <translation>Recherche de mises à jour sur Flathub…</translation>
-    </message>
-    <message>
-        <source>Flathub&apos;s updates couldn&apos;t be checked. Check your connection to the internet, then try again.</source>
-        <translation>Les mises à jour de Flathub n’ont pas pu être vérifiées. Vérifiez votre connexion à Internet, puis réessayez.</translation>
     </message>
     <message>
         <source>Your Flatpak apps are up to date.</source>
@@ -17188,16 +17326,8 @@
         <translation>%1 environnements d’exécution ont une mise à jour.</translation>
     </message>
     <message>
-        <source>You&apos;re offline, and this computer has no saved catalog or app data yet.</source>
-        <translation>Vous êtes hors ligne et cet ordinateur n’a encore ni catalogue ni données d’apps enregistrés.</translation>
-    </message>
-    <message>
         <source>This version of Grassfield has no catalog host yet.</source>
         <translation>Cette version de Grassfield n’a pas encore d’hébergement pour le catalogue.</translation>
-    </message>
-    <message>
-        <source>The Grassfield catalog can&apos;t be verified: no trusted Grassfield key is installed yet.</source>
-        <translation>Le catalogue Grassfield ne peut pas être vérifié : aucune clé Grassfield de confiance n’est encore installée.</translation>
     </message>
     <message>
         <source>The Grassfield catalog could not be verified.</source>
@@ -17206,18 +17336,6 @@
     <message>
         <source>The Grassfield catalog could not be fetched.</source>
         <translation>Le catalogue Grassfield n’a pas pu être récupéré.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data couldn&apos;t be downloaded. Check for updates, then try again.</source>
-        <translation>Les données d’apps d’Arch n’ont pas pu être téléchargées. Recherchez les mises à jour, puis réessayez.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data could not be verified.</source>
-        <translation>Les données d’apps d’Arch n’ont pas pu être vérifiées.</translation>
-    </message>
-    <message>
-        <source>Arch&apos;s app data isn&apos;t installed and could not be fetched.</source>
-        <translation>Les données d’apps d’Arch ne sont pas installées et n’ont pas pu être récupérées.</translation>
     </message>
 </context>
 <context>
@@ -17230,7 +17348,7 @@
 <context>
     <name>StoreButton</name>
     <message>
-        <source>Installing and opening apps work in the Store&apos;s window.</source>
+        <source>Installing and opening apps work in the Store’s window.</source>
         <translation>L’installation et l’ouverture d’apps se font dans la fenêtre du Store.</translation>
     </message>
     <message>
@@ -17536,6 +17654,18 @@
         <translation>le disque n’a pas répondu à temps</translation>
     </message>
     <message>
+        <source>the system did not complete it</source>
+        <translation>le système ne l’a pas mené à bien</translation>
+    </message>
+    <message>
+        <source>a program it needs is missing</source>
+        <translation>un programme nécessaire est absent</translation>
+    </message>
+    <message>
+        <source>this development session has no shell to ask</source>
+        <translation>cette session de développement n’a pas de shell à interroger</translation>
+    </message>
+    <message>
         <source>the answer file cannot be read</source>
         <translation>le fichier de réponse est illisible</translation>
     </message>
@@ -17590,10 +17720,6 @@
     <message>
         <source>not allowed: the system refused the request</source>
         <translation>Non autorisé&#xa0;: le système a refusé la demande</translation>
-    </message>
-    <message>
-        <source>no connection to the system bus</source>
-        <translation>Pas de connexion au bus système</translation>
     </message>
     <message>
         <source>invalid request</source>
@@ -17698,6 +17824,10 @@
     <message>
         <source>that device is no longer paired</source>
         <translation>Cet appareil n’est plus associé</translation>
+    </message>
+    <message>
+        <source>the system services cannot be reached</source>
+        <translation>les services du système sont injoignables</translation>
     </message>
 </context>
 <context>
@@ -17828,16 +17958,8 @@
         <translation>Configurer l’empreinte digitale</translation>
     </message>
     <message>
-        <source>Omarchy installs the fingerprint reader&apos;s driver, enrols your right index finger and turns fingerprint on for the lock screen, administrator prompts and sudo. It runs in a Terminal window because it installs software and changes how this computer checks who you are; it asks for your password there.</source>
-        <translation>Omarchy installe le pilote du lecteur d’empreintes, enregistre votre index droit et active l’empreinte pour l’écran verrouillé, les demandes d’administrateur et sudo. Cela se fait dans une fenêtre du Terminal, car des logiciels sont installés et la façon dont cet ordinateur vérifie votre identité change&#xa0;; votre mot de passe y est demandé.</translation>
-    </message>
-    <message>
         <source>Remove Fingerprint Setup</source>
         <translation>Supprimer la configuration de l’empreinte</translation>
-    </message>
-    <message>
-        <source>Omarchy turns fingerprint off for the lock screen, administrator prompts and sudo, and removes the reader&apos;s driver. It runs in a Terminal window and asks for your password there.</source>
-        <translation>Omarchy désactive l’empreinte pour l’écran verrouillé, les demandes d’administrateur et sudo, et supprime le pilote du lecteur. Cela se fait dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
     </message>
     <message>
         <source>Set Up Security Key</source>
@@ -17860,15 +17982,23 @@
         <translation>Configurer la session à distance</translation>
     </message>
     <message>
-        <source>Omarchy installs the SSH server if needed and starts it, opens the firewall&apos;s SSH port, adds your public key (from GitHub or pasted) and turns password logins off. It runs in a Terminal window because it asks for your key there. Afterwards the switch turns Remote Login on and off here.</source>
-        <translation>Omarchy installe le serveur SSH si nécessaire et le démarre, ouvre le port SSH du pare-feu, ajoute votre clé publique (depuis GitHub ou collée) et désactive les connexions par mot de passe. Cela se fait dans une fenêtre du Terminal, car votre clé y est demandée. Ensuite, l’interrupteur active et désactive la session à distance ici.</translation>
-    </message>
-    <message>
         <source>Change Disk Password</source>
         <translation>Modifier le mot de passe du disque</translation>
     </message>
     <message>
-        <source>The disk service does not answer, so Omarchy changes the start-up disk&apos;s password in a Terminal window: it asks for the new password twice, then for the current one.</source>
+        <source>Omarchy installs the fingerprint reader’s driver, enrols your right index finger and turns fingerprint on for the lock screen, administrator prompts and sudo. It runs in a Terminal window because it installs software and changes how this computer checks who you are; it asks for your password there.</source>
+        <translation>Omarchy installe le pilote du lecteur d’empreintes, enregistre votre index droit et active l’empreinte pour l’écran verrouillé, les demandes d’administrateur et sudo. Cela se fait dans une fenêtre du Terminal, car des logiciels sont installés et la façon dont cet ordinateur vérifie votre identité change&#xa0;; votre mot de passe y est demandé.</translation>
+    </message>
+    <message>
+        <source>Omarchy turns fingerprint off for the lock screen, administrator prompts and sudo, and removes the reader’s driver. It runs in a Terminal window and asks for your password there.</source>
+        <translation>Omarchy désactive l’empreinte pour l’écran verrouillé, les demandes d’administrateur et sudo, et supprime le pilote du lecteur. Cela se fait dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Omarchy installs the SSH server if needed and starts it, opens the firewall’s SSH port, adds your public key (from GitHub or pasted) and turns password logins off. It runs in a Terminal window because it asks for your key there. Afterwards the switch turns Remote Login on and off here.</source>
+        <translation>Omarchy installe le serveur SSH si nécessaire et le démarre, ouvre le port SSH du pare-feu, ajoute votre clé publique (depuis GitHub ou collée) et désactive les connexions par mot de passe. Cela se fait dans une fenêtre du Terminal, car votre clé y est demandée. Ensuite, l’interrupteur active et désactive la session à distance ici.</translation>
+    </message>
+    <message>
+        <source>The disk service does not answer, so Omarchy changes the start-up disk’s password in a Terminal window: it asks for the new password twice, then for the current one.</source>
         <translation>Le service des disques ne répond pas&#xa0;: Omarchy modifie le mot de passe du disque de démarrage dans une fenêtre du Terminal. Il demande deux fois le nouveau mot de passe, puis l’actuel.</translation>
     </message>
     <message>
@@ -17912,7 +18042,7 @@
         <translation>Omarchy arrête Voxtype et le supprime avec ses modèles vocaux et ses réglages, dans une fenêtre du Terminal.</translation>
     </message>
     <message>
-        <source>This needs Omarchy&apos;s “%1”, which is not installed on this computer.</source>
+        <source>This needs Omarchy’s “%1”, which is not installed on this computer.</source>
         <translation>Cela nécessite «&#xa0;%1&#xa0;» d’Omarchy, qui n’est pas installé sur cet ordinateur.</translation>
     </message>
     <message>
@@ -18140,15 +18270,15 @@
         <translation>Sa suppression retirerait aussi une partie du système.</translation>
     </message>
     <message>
-        <source>The Store can&apos;t remove this app.</source>
+        <source>The Store can’t remove this app.</source>
         <translation>Le Store ne peut pas supprimer cette app.</translation>
     </message>
     <message>
-        <source>Apps can&apos;t be removed in this session.</source>
+        <source>Apps can’t be removed in this session.</source>
         <translation>Les apps ne peuvent pas être supprimées dans cette session.</translation>
     </message>
     <message>
-        <source>The Store can&apos;t remove this app now.</source>
+        <source>The Store can’t remove this app now.</source>
         <translation>Le Store ne peut pas supprimer cette app maintenant.</translation>
     </message>
 </context>
@@ -18368,6 +18498,10 @@
         <translation>Son</translation>
     </message>
     <message>
+        <source>Sound is not available</source>
+        <translation>Le son n’est pas disponible</translation>
+    </message>
+    <message>
         <source>Unmute</source>
         <translation>Réactiver le son</translation>
     </message>
@@ -18382,6 +18516,10 @@
     <message>
         <source>Output</source>
         <translation>Sortie</translation>
+    </message>
+    <message>
+        <source>Sound Settings…</source>
+        <translation>Réglages Son…</translation>
     </message>
 </context>
 <context>
@@ -18440,8 +18578,8 @@
         <translation>VPN · %1</translation>
     </message>
     <message>
-        <source>VPN is not available: NetworkManager did not answer.</source>
-        <translation>Le VPN n’est pas disponible&#xa0;: NetworkManager n’a pas répondu.</translation>
+        <source>VPN is not available: the network service does not answer.</source>
+        <translation>Le VPN n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
     </message>
     <message>
         <source>No VPN configurations</source>
@@ -18980,6 +19118,10 @@
         <translation>Maint.</translation>
     </message>
     <message>
+        <source>This computer is offline</source>
+        <translation>Cet ordinateur est hors ligne</translation>
+    </message>
+    <message>
         <source>Weather, %1, %2, %3</source>
         <translation>Météo, %1, %2, %3</translation>
     </message>
@@ -19068,7 +19210,7 @@
 <context>
     <name>WhatsNewPanel</name>
     <message>
-        <source>What&apos;s New</source>
+        <source>What’s New</source>
         <translation>Quoi de neuf</translation>
     </message>
     <message>
@@ -19172,32 +19314,32 @@
 <context>
     <name>WifiList</name>
     <message>
-        <source>a password is required</source>
-        <translation>un mot de passe est requis</translation>
+        <source>The network needs a password.</source>
+        <translation>Le réseau demande un mot de passe.</translation>
     </message>
     <message>
-        <source>the connection was dropped</source>
-        <translation>la connexion a été interrompue</translation>
+        <source>The connection was dropped.</source>
+        <translation>La connexion a été interrompue.</translation>
     </message>
     <message>
-        <source>wrong password or the network refused the connection</source>
-        <translation>mot de passe incorrect ou réseau ayant refusé la connexion</translation>
+        <source>The password is wrong, or the network refused the connection.</source>
+        <translation>Le mot de passe est incorrect, ou le réseau a refusé la connexion.</translation>
     </message>
     <message>
-        <source>the network did not answer in time</source>
-        <translation>le réseau n’a pas répondu à temps</translation>
+        <source>The network did not answer in time.</source>
+        <translation>Le réseau n’a pas répondu à temps.</translation>
     </message>
     <message>
-        <source>the network is out of range</source>
-        <translation>le réseau est hors de portée</translation>
+        <source>The network is out of range.</source>
+        <translation>Le réseau est hors de portée.</translation>
     </message>
     <message>
-        <source>unknown error</source>
-        <translation>erreur inconnue</translation>
+        <source>The network could not be joined.</source>
+        <translation>Le réseau n’a pas pu être rejoint.</translation>
     </message>
     <message>
-        <source>No Wi-Fi adapter</source>
-        <translation>Aucun adaptateur Wi-Fi</translation>
+        <source>Wi-Fi is not available</source>
+        <translation>Le Wi-Fi n’est pas disponible</translation>
     </message>
     <message>
         <source>Wi-Fi is off</source>
@@ -19206,6 +19348,10 @@
     <message>
         <source>Searching for networks…</source>
         <translation>Recherche de réseaux…</translation>
+    </message>
+    <message>
+        <source>No networks found</source>
+        <translation>Aucun réseau trouvé</translation>
     </message>
     <message>
         <source>Connecting</source>
@@ -19232,8 +19378,16 @@
         <translation>Rejoindre le réseau</translation>
     </message>
     <message>
-        <source>Could not connect: %1</source>
-        <translation>Connexion impossible&#xa0;: %1</translation>
+        <source>Could not join “%1”.</source>
+        <translation>Impossible de rejoindre «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Could not join the network.</source>
+        <translation>Impossible de rejoindre le réseau.</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Settings…</source>
+        <translation>Réglages Wi-Fi…</translation>
     </message>
 </context>
 <context>
@@ -19275,6 +19429,10 @@
         <translation>Connecté</translation>
     </message>
     <message>
+        <source>Wi-Fi is not available: the network service does not answer.</source>
+        <translation>Le Wi-Fi n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
+    </message>
+    <message>
         <source>No Wi-Fi hardware was found.</source>
         <translation>Aucun matériel Wi-Fi n’a été trouvé.</translation>
     </message>
@@ -19313,10 +19471,6 @@
     <message>
         <source>WEP, not joined</source>
         <translation>WEP, non rejoint</translation>
-    </message>
-    <message>
-        <source>Wi-Fi is not available: NetworkManager did not answer.</source>
-        <translation>Le Wi-Fi n’est pas disponible&#xa0;: NetworkManager n’a pas répondu.</translation>
     </message>
     <message>
         <source>Disconnect</source>
@@ -20180,14 +20334,6 @@
         <translation>La compilation a échoué. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
     </message>
     <message>
-        <source>Grassfield&apos;s update repository cannot be used, and this stops every system update. Open Updates to turn Grassfield updates off.</source>
-        <translation>Le dépôt de mises à jour de Grassfield est inutilisable, ce qui bloque toutes les mises à jour du système. Ouvrez Mises à jour pour désactiver les mises à jour de Grassfield.</translation>
-    </message>
-    <message>
-        <source>See what&apos;s new in Updates.</source>
-        <translation>Découvrez les nouveautés dans Mises à jour.</translation>
-    </message>
-    <message>
         <source>Grassfield %1 includes important security fixes. Install it in Updates.</source>
         <translation>Grassfield %1 contient des correctifs de sécurité importants. Installez-la dans Mises à jour.</translation>
     </message>
@@ -20216,8 +20362,16 @@
         <translation>Les mises à jour sont bloquées</translation>
     </message>
     <message>
+        <source>Grassfield’s update repository cannot be used, and this stops every system update. Open Updates to turn Grassfield updates off.</source>
+        <translation>Le dépôt de mises à jour de Grassfield est inutilisable, ce qui bloque toutes les mises à jour du système. Ouvrez Mises à jour pour désactiver les mises à jour de Grassfield.</translation>
+    </message>
+    <message>
         <source>Grassfield %1 is available</source>
         <translation>Grassfield %1 est disponible</translation>
+    </message>
+    <message>
+        <source>See what’s new in Updates.</source>
+        <translation>Découvrez les nouveautés dans Mises à jour.</translation>
     </message>
     <message>
         <source>Important security update</source>
@@ -20232,32 +20386,48 @@
         <translation>Redémarrez pour terminer la mise à jour</translation>
     </message>
     <message>
-        <source>The updates are installed. Restart when you&apos;re ready.</source>
-        <translation>Les mises à jour sont installées. Redémarrez quand vous le souhaitez.</translation>
+        <source>Some of Omarchy’s last steps need its terminal</source>
+        <translation>Certaines des dernières étapes d’Omarchy nécessitent son terminal</translation>
     </message>
     <message>
-        <source>Some of Omarchy&apos;s last steps need its terminal</source>
-        <translation>Certaines des dernières étapes d’Omarchy nécessitent son terminal</translation>
+        <source>Don’t restart this computer yet</source>
+        <translation>Ne redémarrez pas encore cet ordinateur</translation>
+    </message>
+    <message>
+        <source>The update could not prepare the computer’s startup files. Open Updates for details.</source>
+        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
+    </message>
+    <message>
+        <source>It’s taking longer than expected. Open Updates to allow system updates Grassfield hasn’t tested.</source>
+        <translation>Cela prend plus de temps que prévu. Ouvrez Mises à jour pour autoriser les mises à jour du système que Grassfield n’a pas testées.</translation>
+    </message>
+    <message>
+        <source>A compatible Grassfield update is expected soon. You’ll be told when it’s ready.</source>
+        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
+    </message>
+    <message>
+        <source>This update needs Omarchy’s terminal</source>
+        <translation>Cette mise à jour nécessite le terminal d’Omarchy</translation>
+    </message>
+    <message>
+        <source>Open Updates to continue it in Omarchy’s terminal.</source>
+        <translation>Ouvrez Mises à jour pour la poursuivre dans le terminal d’Omarchy.</translation>
     </message>
     <message>
         <source>Updates installed</source>
         <translation>Mises à jour installées</translation>
     </message>
     <message>
+        <source>Apps from the AUR are updated in Omarchy’s terminal. Open Updates to update them.</source>
+        <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy. Ouvrez Mises à jour pour les mettre à jour.</translation>
+    </message>
+    <message>
         <source>This computer is up to date.</source>
         <translation>Cet ordinateur est à jour.</translation>
     </message>
     <message>
-        <source>Don&apos;t restart this computer yet</source>
-        <translation>Ne redémarrez pas encore cet ordinateur</translation>
-    </message>
-    <message>
         <source>This update needs a newer version of Grassfield</source>
         <translation>Cette mise à jour nécessite une version plus récente de Grassfield</translation>
-    </message>
-    <message>
-        <source>This update needs Omarchy&apos;s terminal</source>
-        <translation>Cette mise à jour nécessite le terminal d’Omarchy</translation>
     </message>
     <message>
         <source>The update stopped before it finished</source>
@@ -20272,28 +20442,12 @@
         <translation>Certaines mises à jour se terminent à la fermeture de session. Fermez la session, puis rouvrez-la pour les utiliser.</translation>
     </message>
     <message>
+        <source>The updates are installed. Restart when you’re ready.</source>
+        <translation>Les mises à jour sont installées. Redémarrez quand vous le souhaitez.</translation>
+    </message>
+    <message>
         <source>The updates are installed. Open Updates to finish them.</source>
         <translation>Les mises à jour sont installées. Ouvrez Mises à jour pour les terminer.</translation>
-    </message>
-    <message>
-        <source>Apps from the AUR are updated in Omarchy&apos;s terminal. Open Updates to update them.</source>
-        <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy. Ouvrez Mises à jour pour les mettre à jour.</translation>
-    </message>
-    <message>
-        <source>The update could not prepare the computer&apos;s startup files. Open Updates for details.</source>
-        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
-    </message>
-    <message>
-        <source>It&apos;s taking longer than expected. Open Updates to allow system updates Grassfield hasn&apos;t tested.</source>
-        <translation>Cela prend plus de temps que prévu. Ouvrez Mises à jour pour autoriser les mises à jour du système que Grassfield n’a pas testées.</translation>
-    </message>
-    <message>
-        <source>A compatible Grassfield update is expected soon. You&apos;ll be told when it&apos;s ready.</source>
-        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
-    </message>
-    <message>
-        <source>Open Updates to continue it in Omarchy&apos;s terminal.</source>
-        <translation>Ouvrez Mises à jour pour la poursuivre dans le terminal d’Omarchy.</translation>
     </message>
     <message>
         <source>Open Updates to try again.</source>

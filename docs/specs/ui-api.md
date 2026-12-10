@@ -100,6 +100,7 @@ add LockFace
 add CloseGlyph
 add ToolbarGroup
 add DropRing
+add StateMessage
 ```
 
 ## Property changes of public types
