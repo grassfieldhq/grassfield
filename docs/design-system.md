@@ -1138,6 +1138,12 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   files (for the security review), the D1a sources that state the distance from the reference colours, test inputs and
   the checks that police the word. `shaders/SOURCES.sha256` follows one shader comment (the built `.qsb` is identical);
   `gen-settings.py`'s template follows `SettingsContract.js`; `show_desktop_wiring.sh`'s anchor follows `Compositor.qml`.
+- Lot B foundations (2026-12-10): the opacity scale (section 3.1) and line heights (section 5) as primitives; every token on
+  a step refers to it (182 refs added, `fixed` where Density or Text Size do not apply yet; 23 "first layout" values moved
+  by at most 1 px or 0.02 onto a step, 56 kept off the scale with their reason); `tests/ci/token_primitives.py` and
+  `tests/ci/rings.py` in check-literals; `SelectionRing`, `SectionHeader` (12.21) and `Popover` in Grassfield.Ui; the
+  Overview, the switcher, Search, the share picker and Now Playing migrated. Retired: hand-drawn selection rings;
+  `quicksettings.radiusTile` as Now Playing's popover corner. Open: a row-height scale.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1228,7 +1234,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
-| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending) |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader not yet adopted, bar popovers other than Now Playing still menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita and Qt (non-KDE) verified on Xvfb in light, dark and HC (2026-12-10) | Not yet on Hyprland or at 1.25; KDE apps keep Breeze (a Grassfield KDE colour scheme is not done) |

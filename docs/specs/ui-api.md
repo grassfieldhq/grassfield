@@ -105,6 +105,9 @@ add BatteryLogic
 add AlertFrame
 add AlertButtons
 add AlertDetails
+add SelectionRing
+add SectionHeader
+add Popover
 ```
 
 ## Property changes of public types
