@@ -62,6 +62,10 @@ confirms = re.findall(confirm_re, s, re.M)
 need("Search has its three power confirms", "\n".join(confirms), r"\"restart\".*\"shutdown\".*\"logout\"")
 confirms += re.findall(confirm_re, read("shell/search/BuiltinCommands.qml"), re.M)
 need("the palette's Empty Trash confirms", "\n".join(confirms), r"\"emptytrash\"")
+# The Clipboard view's Clear History… always asks, as Settings does (owner decision Q-37), destructive, and the confirmed action
+# clears the history (Power.run).
+need("the clipboard's Clear History confirms, destructive", "\n".join(confirms), r"\"clearclipboard\", \{\}, true, screenName")
+need("Power.run clears the clipboard history once confirmed", func(read("shell/services/Power.qml"), "run"), r"case \"clearclipboard\":\s*(//[^\n]*\n\s*)?Clipboard\.clearHistory\(\);")
 if confirms and all(c.rstrip().endswith("screenName") for c in confirms):
     print("PASS every Search confirm passes screenName")
 else:

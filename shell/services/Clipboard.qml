@@ -18,8 +18,13 @@ Singleton {
     // Settings > Search > Results from Clipboard, as of grassfield.json's last usable read (takeSettings).
     property bool enabled: false
     // "off" (history off), "dev-off" (a dev session without GRASSFIELD_CLIPBOARD_DISPLAY), "starting", "ok", "unsupported" (no
-    // ext-data-control-v1 or lock notifier: the view says so), "error" (retried with a growing pause)
+    // ext-data-control-v1 or lock notifier: the view says so in plain words), "error" (retried with a growing pause)
     property string state: "off"
+    // The protocols behind "unsupported" are for the journal, not the screen (UI audit 2026-12-09, 10.4).
+    onStateChanged: {
+        if (state === "unsupported")
+            console.warn("grassfield: clipboard history unavailable: the compositor offers no ext-data-control-v1 or no hyprland_lock_notifier_v1");
+    }
     // [{id, kind, mimes, size, copiedAt, pinnedAt, pinned, formatted, files, title, excerpt, thumbnail, app}]: pinned first, newest first
     property var items: []
     // The compositor's lock state as the helper reads it (hyprland_lock_notifier_v1): set by any locker, this shell's or another's.

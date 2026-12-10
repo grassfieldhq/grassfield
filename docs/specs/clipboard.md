@@ -91,16 +91,16 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | CB-3 | Settings keys in `config/schema/grassfield.schema.json`: `search.clipboard.enabled` (false), `.retention` ("30m", "8h", "7d"; "8h"), `.keepOnDisk` (false), `.clearedAt` (0), `.pinnedClearedAt` (0) | 1 |
 | CB-4 | The pinned store (always) and the opt-in history store (ADR-0034 §5), directories 0700 and files 0600 whatever the umask | 1 |
 | CB-5 | Search's Clipboard view: ⌘4 (Super+4, which `forwarding.lua` sends to Search as Ctrl+4; physical Ctrl+4 switches to Space 4, `bindings.lua:114`), the Clipboard button to the right of the empty field, and Super+Ctrl+V from anywhere (opens Search in the view; again closes it; `bindings.lua`, IPC `search clipboard`); the field shows the clipboard symbol and the placeholder "Clipboard"; Backspace in an empty field leaves the view | 2 |
-| CB-6 | The first visit while the history is off (⌘4, the button or Super+Ctrl+V) shows the prompt with macOS 27's wording (M-2): "Allow results from the clipboard in Search?" with "Not Now" and "Allow" (Q10); "Not Now" leaves it off, "Allow" sets `search.clipboard.enabled` through `settings apply`; recording starts with the next copy; existing pins show again | 2 |
+| CB-6 | The first visit while the history is off (⌘4, the button or Super+Ctrl+V) shows the prompt (M-2): "Allow results from the clipboard in Search?" with "Not Now" and "Allow" (Q10); "Not Now" leaves it off, "Allow" sets `search.clipboard.enabled` through `settings apply`; recording starts with the next copy; existing pins show again. Return allows; Tab brings the keyboard ring (3 px, R-8.3) to Not Now, then Allow, then the More button, and Return or Space presses the ringed one, Esc goes back to the field (the field keeps the text focus; Search's `zone` "notNow", "allow"; UI audit 2026-12-09, 10.4) | 2 |
 | CB-7 | Rows (M-4): pinned items first (newest pin first) with a pin mark, then the history newest first, all filtered by the query (the helper's search); empty: "No Items"; a query with no match: "No Results for …" (Search's notice) | 2 |
 | CB-8 | Paste on choice (Q9): Return, Enter, a click, the menu's Paste (with formatting when the item has it); Shift+Return and the menu's Paste as Plain Text (text items with formatting) paste the plain text only (ADR-0034 §4); the copy button, ⌘C (Ctrl+C) and the menu's Copy only copy (Apple's flow, M-5, M-6) and leave Search open with a short "Copied" state on the row | 2 |
 | CB-9 | Delete one item: the menu's Delete Item, or Ctrl+Backspace on the selected row while the field is empty (no macOS key is documented, M-14); the selection moves to the next row; a pinned item is deleted from the disk too | 2 |
-| CB-10 | More menu (…): Clear History (at once, as the 26.0 menu shows no confirmation; pinned items stay, W-6) and Settings… (opens Settings > Search) | 2 |
-| CB-11 | Item preview: Space on a selected row while the field is empty, or ⌘Y (Ctrl+Y) at any time, opens a preview panel next to Search (text: the plain part, up to 64 KiB, plain text only, scrollable, never rendered as HTML; image: a preview at most 1,024 px on its long side made on demand by the worker in the runtime directory and deleted when the panel closes; files: names and kinds); Space or Esc closes it | 2 |
+| CB-10 | More menu (…), its button a hit target of `density.minHit` round its 20 px glyph (`search.clipMoreHit`, R-5.4.3), its colour fading on `motion.fast`: Clear History… and Settings… (opens Settings > Search). Clear History… always asks first, as Settings does (owner decision Q-37): Search closes and the shell's confirmation opens on its display ("Clear your clipboard history?", "The items you copied are deleted from Search. Pinned items stay.", the clipboard symbol; Clear is destructive, Cancel is the default and takes Return and Esc, docs/specs/system-dialogs.md section 3); Clear deletes every unpinned item (`Power.run("clearclipboard")`, `Clipboard.clearHistory`), pinned items stay (W-6) | 2 |
+| CB-11 | Item preview: Space on a selected row while the field is empty, or ⌘Y (Ctrl+Y) at any time, opens a preview panel next to Search (text: the plain part, up to 64 KiB, plain text only, scrollable, never rendered as HTML; image: a preview at most 1,024 px on its long side made on demand by the worker in the runtime directory and deleted when the panel closes; files: names and kinds); Space or Esc closes it. It never covers the results panel (`ClipboardView.previewPlace`, R-8.5): on its right, `search.clipPreviewGap` from it and `search.edgeMargin` from the display's edge, at most `search.clipPreviewWidth` (440) wide and narrowed to the room there (396 at 1366 px wide); with less than `search.clipPreviewMinWidth` (240) beside the panel, under it, as wide as it. While the worker prepares it, the shared Spinner; when nothing could be made (no picture, a picture that cannot be read, no text), "No Preview" | 2 |
 | CB-12 | Keyboard and mouse parity: every action has both (table below); the row menu opens with a secondary click, the Menu key or Shift+F10 | 2 |
 | CB-13 | Settings > Search, a group of its own after Search Results (ADR-0034 Q24): "Results from Clipboard", "Clipboard history is available in Search for" (30 minutes, 8 hours, 7 days), "Keep clipboard history after logging out" (both inactive while the history is off, Q25), "Clear Clipboard History…" (asks; "Clear" writes `clearedAt`; the dialog's "Also delete pinned items", unchecked each time (Q26), also writes `pinnedClearedAt`, in the same write) | 3 |
 | CB-14 | Every string in English and French (`translations/`), Search's names only (never "Spotlight"); the Super+Ctrl+V binding's description in `apps/settings/qml/Bindings.js` and the French catalog | 2, 3 |
-| CB-15 | Pin and unpin: the row's pin button, the menu's Pin / Unpin, ⌘P (Ctrl+P) on the selected row; a pin past 50 items or 32 MiB is refused with "Pinned items are full"; pinned items never expire, are never pushed out, and survive logout, restarts and Clear History (W-3, W-4, W-6) | 2 (1 for the store) |
+| CB-15 | Pin and unpin: the row's pin button, the menu's Pin / Unpin, ⌘P (Ctrl+P) on the selected row; a pin past 50 items or 32 MiB is refused with "The item could not be pinned: pinned items are full", a pin the store could not write with "The item could not be pinned" (one voice with the copy's notice); pinned items never expire, are never pushed out, and survive logout, restarts and Clear History (W-3, W-4, W-6). The pin and copy discs (16 px glyphs, the symbol grid's size) fade in and out on `motion.fast` with the hover and the selection | 2 (1 for the store) |
 
 ### Keyboard and mouse
 | Action | Keyboard | Mouse |
@@ -114,7 +114,7 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | Row menu | Menu key, Shift+F10 | secondary click |
 | Delete item | Ctrl+Backspace (empty field), or the menu | the menu's Delete Item |
 | Preview | Space (empty field), ⌘Y (Ctrl+Y) | — (the menu has no preview item on macOS) |
-| Clear (unpinned) | the More menu (Tab reaches it after the rows) | More (…) > Clear History |
+| Clear (unpinned) | the More menu (Tab reaches it after the rows), then the confirmation | More (…) > Clear History…, then Clear |
 | Leave the view | Backspace in the empty field | — |
 | Close | Esc (clears the query first, as Search), Super+Ctrl+V | click outside |
 
@@ -150,13 +150,15 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | Copied | Copié |
 | Paste · Paste as Plain Text · Copy · Pin · Unpin · Delete Item | Coller · Coller en texte brut · Copier · Épingler · Désépingler · Supprimer l'élément |
 | Pinned | Épinglé |
-| Pinned items are full | Le nombre maximal d'éléments épinglés est atteint |
+| The item could not be pinned: pinned items are full · The item could not be pinned | L’élément n’a pas pu être épinglé : les éléments épinglés sont au complet · L’élément n’a pas pu être épinglé |
 | The item could not be copied (a refused or unanswered copy or paste; ADR-0034 Q23) | L’élément n’a pas pu être copié |
-| Clear History · Settings… | Effacer l'historique · Réglages… |
+| Clear History… · Settings… | Effacer l’historique… · Réglages… |
+| Clear your clipboard history? · The items you copied are deleted from Search. Pinned items stay. · Clear (Search's confirmation, Q-37) | Effacer votre historique du presse-papiers ? · Les éléments que vous avez copiés sont supprimés de la Recherche. Les éléments épinglés restent. · Effacer |
+| No Preview | Aucun aperçu |
 | No Items | Aucun élément |
 | Type to search the clipboard history · More · Preview · Clipboard item (accessible description and names) | Saisissez pour rechercher dans l’historique du presse-papiers · Plus · Aperçu · Élément du presse-papiers |
 | Clipboard history is off in development (set GRASSFIELD_CLIPBOARD_DISPLAY) | dev only, English |
-| Clipboard history needs a compositor with ext-data-control and lock notifications | L'historique du presse-papiers nécessite un compositeur compatible ext-data-control et notifications de verrouillage |
+| Clipboard history isn’t available in this session (the protocols it lacks go to the journal) | L’historique du presse-papiers n’est pas disponible dans cette session |
 | Results from Clipboard | Résultats du presse-papiers |
 | Clipboard history is available in Search for | L'historique du presse-papiers est disponible dans la Recherche pendant |
 | 30 minutes · 8 hours · 7 days | 30 minutes · 8 heures · 7 jours |
