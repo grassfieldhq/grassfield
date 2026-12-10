@@ -142,11 +142,15 @@ Item {
                             anchors.bottomMargin: Tokens.spacingXs
                             radius: Tokens.radiusControl
                             color: mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
-                            border.width: drop.containsDrag ? Tokens.filesDropBorder : 0
-                            border.color: Appearance.colors.accent
 
                             FocusRing {
                                 visible: segmentFocus.active
+                            }
+
+                            // A folder of the path under a drag: the one drop target (design-system 12.19).
+                            DropRing {
+                                active: drop.containsDrag
+                                shapeRadius: Tokens.radiusControl
                             }
                         }
 

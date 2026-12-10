@@ -419,14 +419,25 @@ FocusScope {
         Accessible.selected: entry.current
         Accessible.onPressAction: root.openEntry(entry)
 
-        // The current place: a neutral fill under a bold label (macOS 27 Finder), not the accent.
+        // The current place: a neutral fill under a bold label, not the accent (the sidebar marks where you are, the content
+        // what you chose).
         Rectangle {
             anchors.fill: parent
             radius: Tokens.filesSidebarItemRadius
             color: entry.current ? Appearance.withAlpha(Appearance.colors.fill, Tokens.filesSidebarSelectionOpacity)
                  : mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
-            border.width: entry.keyed || drop.containsDrag ? Tokens.controlFocusOutline : 0
-            border.color: Appearance.focusRingColor
+
+            // The keyboard's focus: outside the row (FocusRing), never inside it.
+            FocusRing {
+                visible: entry.keyed
+                shapeRadius: Tokens.filesSidebarItemRadius
+            }
+
+            // A place under a drag: the one drop target (design-system 12.19).
+            DropRing {
+                active: drop.containsDrag
+                shapeRadius: Tokens.filesSidebarItemRadius
+            }
         }
 
         ThemeIcon {

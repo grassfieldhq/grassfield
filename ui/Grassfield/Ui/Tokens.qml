@@ -600,8 +600,6 @@ QtObject {
     readonly property int dockProgressBottomOffset: 4
     // estimate: opacity of the progress track (the appearance fill colour: white in dark, black in light) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property real dockProgressTrackOpacity: 0.4
-    // estimate: accent fill of a tile under a file drag [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockDropHighlightOpacity: 0.28
     // reference gs-014-019: icon menu tail base ~19 px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockMenuTailWidth: 19
     // reference gs-014-019: icon menu tail height ~12.6 px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]

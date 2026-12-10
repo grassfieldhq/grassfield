@@ -2037,6 +2037,13 @@ Scope {
                                 Keys.onUpPressed: (tile.nextItemInFocusChain(false) as Item).forceActiveFocus()
                                 Keys.onDownPressed: (tile.nextItemInFocusChain(true) as Item).forceActiveFocus()
                                 Keys.onMenuPressed: win.openMenu(index)
+                                // Shift+F10 opens the same menu (keyboards without a Menu key; the desktop does the same).
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) {
+                                        win.openMenu(index);
+                                        event.accepted = true;
+                                    }
+                                }
 
                                 // What a pointer can press, hover, drag, drop on and open the menu from: the tile's whole box (the icon and its
                                 // line; nothing is drawn beyond it, R-4.2.1). Along the Dock the box is the tile's own extent, so neighbours share
@@ -2179,14 +2186,18 @@ Scope {
                                         sourceComponent: tile.isApp ? appComponent : tile.isMinimized ? minimizedComponent : tile.isFolder ? folderComponent : tile.isTrash ? trashComponent : tile.isAppsTile ? appsComponent : null
                                     }
 
-                                    // Keyboard focus ring.
-                                    Rectangle {
+                                    // A drag of files over the tile: the one drop target (DropRing, design-system 12.19) outside the icon, the
+                                    // horizon line's colour where the drop lands, the refusal mark where the app cannot open what is dragged.
+                                    DropRing {
+                                        shapeRadius: win.dockMetrics.iconRadius
+                                        active: !!tile.drop && tile.drop.highlight
+                                        refused: !!tile.drop && tile.drop.refused
+                                    }
+
+                                    // Keyboard focus ring: outside the icon, keyboard mode only.
+                                    FocusRing {
                                         visible: tile.activeFocus && root.keyboardMode && !tile.isSeparator
-                                        anchors.fill: parent
-                                        radius: win.dockMetrics.iconRadius
-                                        color: "transparent"
-                                        border.width: Tokens.controlFocusOutline
-                                        border.color: Appearance.focusRingColor
+                                        shapeRadius: win.dockMetrics.iconRadius
                                     }
                                 }
 
@@ -2312,14 +2323,6 @@ Scope {
                                             anchors.fill: parent
                                             radius: win.dockMetrics.iconRadius
                                         }
-
-                                        // Files over the tile that its app can open.
-                                        Rectangle {
-                                            visible: !!tile.drop && tile.drop.highlight
-                                            anchors.fill: parent
-                                            radius: win.dockMetrics.iconRadius
-                                            color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockDropHighlightOpacity)
-                                        }
                                     }
                                 }
 
@@ -2431,14 +2434,6 @@ Scope {
                                                 size: Math.round(win.iconSize * Tokens.dockTrashIconScale)
                                                 name: Trash.empty ? "trash" : "trash-full"
                                             }
-                                        }
-
-                                        // Drop highlight on the Trash tile.
-                                        Rectangle {
-                                            visible: !!tile.drop && tile.drop.highlight
-                                            anchors.fill: parent
-                                            radius: win.dockMetrics.iconRadius
-                                            color: Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionOpacity)
                                         }
                                     }
                                 }
@@ -2588,8 +2583,9 @@ Scope {
                                     // application offering text/uri-list) are moved to the trash.
                                     DropArea {
                                         keys: ["text/uri-list"]
-                                        // The Trash lights while files are over it.
+                                        // The Trash takes every file dragged over it.
                                         readonly property bool highlight: containsDrag
+                                        readonly property bool refused: false
                                         onDropped: drop => {
                                             drop.accept(Qt.MoveAction);
                                             const paths = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
@@ -2610,13 +2606,15 @@ Scope {
                                         // The tile highlights and accepts only a document its app can open (file field code
                                         // in Exec and a matching MimeType). The real type of every path (a folder may carry an extension)
                                         // is looked up while hovering (Apps.hoverEnter, cached for the drag): until it is known the tile
-                                        // accepts without highlighting, once known a refused file is refused at the DnD level too (the source
-                                        // gets a cancel). A source that hands its URI list over only at the drop leaves the verdict unknown.
+                                        // accepts without highlighting, once known a refused file is refused at the DnD level too: the area keeps
+                                        // the drag (so the refusal mark shows) with no action, and the source gets a cancel. A source that hands
+                                        // its URI list over only at the drop leaves the verdict unknown.
                                         property var paths: []
                                         readonly property string verdict: paths.length === 0 ? "unknown" : Apps.hoverVerdict(tile.modelData.entry, paths)
                                         readonly property bool acceptable: verdict === "yes" || verdict === "unknown"
-                                        // An app lights only for files it can open, once that is known.
+                                        // An app shows the ring only for files it can open, once that is known, and the refusal mark for files it cannot.
                                         readonly property bool highlight: containsDrag && acceptable && verdict !== "pending"
+                                        readonly property bool refused: containsDrag && verdict === "no"
                                         function read(drag: var): void {
                                             if (paths.length > 0)
                                                 return;
@@ -2626,14 +2624,20 @@ Scope {
                                             paths = found;
                                             Apps.hoverEnter(tile.modelData.entry, found);
                                         }
+                                        function answer(drag: var): void {
+                                            if (verdict === "no")
+                                                drag.accept(Qt.IgnoreAction);
+                                            else
+                                                drag.accepted = true;
+                                        }
                                         onEntered: drag => {
                                             paths = [];
                                             read(drag);
-                                            drag.accepted = verdict !== "no";
+                                            answer(drag);
                                         }
                                         onPositionChanged: drag => {
                                             read(drag);
-                                            drag.accepted = verdict !== "no";
+                                            answer(drag);
                                         }
                                         onExited: {
                                             paths = [];
@@ -2641,8 +2645,9 @@ Scope {
                                         }
                                         onDropped: drop => {
                                             const found = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
+                                            const refusedNow = verdict === "no";
                                             paths = [];
-                                            if (found.length > 0 && Apps.dropOnApp(tile.modelData.entry, found))
+                                            if (!refusedNow && found.length > 0 && Apps.dropOnApp(tile.modelData.entry, found))
                                                 drop.accept(Qt.CopyAction);
                                             else
                                                 drop.accepted = false;

@@ -388,6 +388,7 @@ FocusScope {
             Component.onDestruction: if (root.model && !cell.pooled) root.model.cancelPreview(cell.url)
 
             Rectangle {
+                id: cellPlate
                 anchors.centerIn: parent
                 width: Tokens.filesGalleryStripIconSize + 2 * Tokens.filesIconBackdropPadding
                 height: width
@@ -396,9 +397,22 @@ FocusScope {
                 // grey otherwise (UI audit 2026-11-05 U16, LOW); a ring only for the keyboard's focus.
                 color: cell.selected && strip.activeFocus ? Appearance.colors.selection
                     : cell.selected ? Appearance.unemphasizedSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-                visible: cell.selected || drop.containsDrag
-                border.width: drop.containsDrag ? Tokens.filesDropBorder : cell.selected && stripKeyFocus.active ? Tokens.controlFocusOutline : 0
-                border.color: drop.containsDrag ? Appearance.colors.accent : Appearance.focusRingColor
+                visible: cell.selected
+
+                // The keyboard's focus: outside the plate (FocusRing), never inside it.
+                FocusRing {
+                    visible: stripKeyFocus.active
+                    shapeRadius: Tokens.radiusControl
+                }
+            }
+
+            // A folder under a drag: the one drop target (design-system 12.19) around the plate.
+            Item {
+                anchors.fill: cellPlate
+                DropRing {
+                    active: drop.containsDrag
+                    shapeRadius: Tokens.radiusControl
+                }
             }
 
             FileIcon {

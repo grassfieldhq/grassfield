@@ -71,4 +71,17 @@ TestCase {
         compare(mark.width, Tokens.dropMarkSize);
         verify(mark.Accessible.name !== "");
     }
+
+    // The Dock's tiles use it (no accent fill any more): the ring where the drop lands, the refusal where the app cannot open
+    // what is dragged; the refused drag stays in the area with no action, so the mark shows and the source gets a cancel.
+    function test_theDockUsesIt() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/dock/Dock.qml"), false);
+        xhr.send();
+        const src = xhr.responseText;
+        verify(src.indexOf("DropRing {") > 0, "the Dock's tiles wear the drop ring");
+        verify(src.indexOf("refused: !!tile.drop && tile.drop.refused") > 0, "and its refusal");
+        verify(src.indexOf("drag.accept(Qt.IgnoreAction)") > 0, "a refused drag is kept with no action");
+        compare(src.indexOf("dockDropHighlightOpacity"), -1, "no accent fill");
+    }
 }

@@ -151,6 +151,10 @@ selection").
     Recents refuses every drop (no target, the drag shows it); spring-loaded folders open under a resting drag. Every view
     is a drag source (icons, list, columns, gallery strip); the column view keeps its columns until a drag that started in
     one has ended (`ColumnView.dragging`), so a spring-loaded folder never frees the column the platform drag runs in.
+    A target under a drag (a folder of the icon, list, column or gallery view, a sidebar place, a path segment) shows the one
+    drop target, `DropRing` (design-system 12.19): `drop.ringWidth` outside its plate, in the horizon line's colour; the
+    accent border it used to have (`files.dropBorder`, kept only for the sidebar's insertion line) is gone. The sidebar's and
+    the gallery strip's keyboard focus is a `FocusRing` outside the row, no longer a border inside it.
 12. F12 Glance: Space and the menu item "Glance at “name”" call `FilesApp.glance(urls)`, which starts
     `grassfield-preview --glance -- <paths>` detached for the local regular files of the selection (folders and remote
     items are skipped, at most 50 files). The Glance window takes the focus; Space or Esc there closes it. Blocked by

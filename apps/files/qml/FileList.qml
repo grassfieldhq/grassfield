@@ -348,8 +348,12 @@ FocusScope {
                 radius: Tokens.radiusControl
                 color: row.selected ? (row.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection)
                      : row.index % 2 === 1 ? Appearance.withAlpha(Appearance.colors.fill, Tokens.filesStripeOpacity) : "transparent"
-                border.width: rowDrop.containsDrag ? Tokens.filesDropBorder : 0
-                border.color: Appearance.colors.accent
+
+                // A folder under a drag: the one drop target (design-system 12.19).
+                DropRing {
+                    active: rowDrop.containsDrag
+                    shapeRadius: Tokens.radiusControl
+                }
             }
 
             FileIcon {

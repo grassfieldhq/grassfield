@@ -444,14 +444,22 @@ FocusScope {
                 Accessible.selected: entry.selected
 
                 Rectangle {
+                    id: entryPlate
                     anchors.fill: parent
                     anchors.leftMargin: Tokens.spacingXs
                     anchors.rightMargin: Tokens.spacingXs
                     radius: Tokens.radiusControl
-                    visible: entry.selected || entryDrop.containsDrag
+                    visible: entry.selected
                     color: entry.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection
-                    border.width: entryDrop.containsDrag ? Tokens.filesDropBorder : 0
-                    border.color: Appearance.colors.accent
+                }
+
+                // A folder under a drag: the one drop target (design-system 12.19).
+                Item {
+                    anchors.fill: entryPlate
+                    DropRing {
+                        active: entryDrop.containsDrag
+                        shapeRadius: Tokens.radiusControl
+                    }
                 }
 
                 FileIcon {

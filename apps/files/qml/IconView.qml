@@ -653,9 +653,16 @@ FocusScope {
             height: width
             radius: Tokens.radiusControl
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-            visible: cell.selected || drop.containsDrag
-            border.width: drop.containsDrag ? Tokens.filesDropBorder : 0
-            border.color: Appearance.colors.accent
+            visible: cell.selected
+        }
+
+        // A folder under a drag: the one drop target (design-system 12.19) around the icon's plate.
+        Item {
+            anchors.fill: backdrop
+            DropRing {
+                active: drop.containsDrag
+                shapeRadius: Tokens.radiusControl
+            }
         }
 
         FileIcon {

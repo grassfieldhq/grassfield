@@ -921,6 +921,12 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `dockfeel_mutants.sh` (auto-hide only), `tst_dockindicators` and `tst_iconmodes` (the retired tokens stay undefined),
   `tests/shell/dock_forms.sh` (no scale at all), the security scan's remote-import mutant (anchored on `DockModel.js`);
   `tst_magnify` went with the module (inventory updated).
+- The drop target everywhere (audit 10.6, section 12.19): the Dock's tiles and every Files target (icon, list, column and
+  gallery views, sidebar places, path segments) wear `DropRing`; the Dock's app tile shows the refusal mark for files its app
+  cannot open (the drag kept with no action, so the source gets a cancel). Retired: `dock.dropHighlightOpacity` and the accent
+  borders of Files (`files.dropBorder` stays only as the sidebar's insertion line). The Dock tile's and the Files sidebar's and
+  gallery strip's keyboard focus moved outside, to `FocusRing`. Shift+F10 opens a Dock tile's menu. `tst_dropring`
+  `test_theDockUsesIt` (new case).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
