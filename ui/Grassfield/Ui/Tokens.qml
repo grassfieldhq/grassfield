@@ -423,188 +423,188 @@ QtObject {
     // Light appearance: the Apps field, the Force Quit list and the Overview add button are white at this opacity; audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, priority 6: light controls on light glass) [ref: docs/testing/f1-reference-gaps.md; docs/specs/ui.md]
     readonly property real materialWellFillOpacityLight: 0.7
 
-    // task spec / macOS convention, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Menu bar)
+    // the menu bar's height, px: one of the base metrics the direction change kept (docs/design-system.md sections 3 and 12.5: menu bar 24 px); compact mode scales it with the density (R-5.4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarHeight: 24
-    // Title padding 10 per side (ink to ink 20; macOS 22.5 measured, audit 25 before); with menubar.insetLeft 19 the app name starts at 55 and the mark is centred at 27, as macOS; visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/unit/tst_visualaudit.qml)
+    // the room on each side of a menu title, px: two titles' ink 20 apart, and with menubar.insetLeft the Grassfield mark centred at 27 and the app name from 55 (tests/unit/tst_visualaudit.qml); the open title's plate takes the same room (docs/design-system.md section 12.5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarItemPadding: 10
-    // Status glyphs 16 (macOS ink 12-13.5 tall; was 14); audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Menu bar and Desktop) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the status glyphs' size, px: the symbol grid's smallest optical size (docs/design-system.md section 10: 16, 20, 24), one size for every status glyph, none scaled beside the others (docs/design-system.md section 12.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarIconSize: 16
-    // The open-title capsule floats: 1 from the screen edge (macOS ~23 tall on a taller bar); audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Menu bar and Desktop) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the open title's plate stops this far below the screen's top edge, px, so it reads as a plate on the bar, not a tab cut from it (docs/design-system.md section 12.5: the open item's plate, one margin for every item) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarHoverInsetTop: 1
-    // The open-title capsule floats: 1 above the bar's bottom edge; audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Menu bar and Desktop) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the open title's plate stops this far above the bar's bottom edge, px (docs/design-system.md section 12.5: the open item's plate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarHoverInsetBottom: 1
-    // Status glyphs 18.5-20 apart in macOS; with the 16-pt glyph a pitch of 33; audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Menu bar and Desktop) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the room on each side of a status glyph, px: with the 16 px glyph one glyph every 33, wide enough to hit (density.minHit) and to tell the glyphs apart; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarStatusItemPadding: 8.5
     // the open item's plate reaches this far beyond its content, titles, status glyphs and the clock alike (spacing.sm), so the bar has one margin (UI audit 2026-12-09, 5.1: 14, 8.5 or 12.5 by item before); the plate takes the menus' highlight radius (radius.menu less menu.padding) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int menubarHighlightPad: 8
-    // Screen edge to the system mark: 19 with itemPadding 10 puts the mark's centre at 27 and the app name at 55 (macOS); visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/unit/tst_visualaudit.qml)
+    // the screen edge to the Grassfield mark, px: with menubar.itemPadding the mark is centred at 27 and the app name starts at 55 (tests/unit/tst_visualaudit.qml); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarInsetLeft: 19
-    // F1 gap 3: clock end to the screen edge (18-19) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the clock's end to the screen edge, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property real menubarInsetRight: 18.5
-    // estimate: longest wait of a minute clock between two checks (WallClock); a Timer stops counting while the machine sleeps, so this bounds how long the time can be stale after a wake, at 6 wakeups a minute per clock [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the longest wait of a minute clock between two checks (WallClock), ms: a Timer stops counting while the machine sleeps, so this bounds how long the time can be stale after a wake, at 6 wakeups a minute per clock [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property int menubarClockMaxWaitMs: 10000
-    // adaptive bar: a bar showing the dark foreground switches to light when the wallpaper strip relative luminance falls below this; black text keeps 4.5:1 or more down to it (0.175), so the band is as wide as A2 allows (tested in test_contrast_tokens.py) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the transparent bar (Q-19): a bar showing the dark foreground switches to light when the wallpaper strip's relative luminance falls below this; black text keeps 4.5:1 or more down to it, so the band is needed only where A2 asks (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarToneLightBelow: 0.175
-    // adaptive bar: a bar showing the light foreground switches to dark when the wallpaper strip relative luminance rises above this; white text keeps 4.5:1 or more up to it (0.18). The gap to toneLightBelow is the hysteresis [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the transparent bar (Q-19): a bar showing the light foreground switches to dark when the wallpaper strip's relative luminance rises above this; white text keeps 4.5:1 or more up to it. The gap to menubar.toneLightBelow is the hysteresis (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarToneDarkAbove: 0.18
     // ADR-0016 W6 / gate A2: contrast the bar text needs over the wallpaper strip; below it on both tones the frosted band is shown on that output
     readonly property real menubarToneNeededContrast: 4.5
     // ADR-0016 W6: contrast ratio difference below which the bar keeps its previous tone (hysteresis of the percentile decision)
     readonly property real menubarToneMargin: 0.25
-    // adaptive bar: columns of the downscaled grab of the wallpaper strip under the bar [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the transparent bar (Q-19): columns of the downscaled grab of the wallpaper strip under the bar, enough to find the strip's worst luminance for A2 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarToneSampleColumns: 32
-    // adaptive bar: rows of the downscaled grab of the wallpaper strip under the bar [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the transparent bar (Q-19): rows of the downscaled grab of the wallpaper strip under the bar [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarToneSampleRows: 4
-    // A2: alpha of the soft shadow (dark under light text, light under dark text) under the bar text and glyphs while the bar background is off; a single pass, the foreground adapts to the wallpaper [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // A2 on the transparent bar (Q-19): alpha of the soft shadow (dark under light text, light under dark text) under the bar's text and glyphs while no band is shown; a single pass, the foreground adapts to the wallpaper [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarTextShadowOpacity: 0.5
-    // A2: MultiEffect shadowBlur of the bar text shadow pass [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // A2 on the transparent bar (Q-19): the MultiEffect shadowBlur of the bar text's shadow pass, soft enough to read as a halo, not an outline [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarTextShadowBlur: 0.22
-    // A2: vertical offset of the bar text shadow [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // A2 on the transparent bar (Q-19): the bar text's shadow sits under the glyphs, not below them (no lift: the bar is flat) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarTextShadowOffsetY: 0
-    // estimate (macOS reveals the bar at the pointer's arrival on the top edge): input strip in px at the top edge while an auto-hidden bar is away [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the input strip at the top edge while an auto-hidden bar is away, px: the pointer's arrival on it calls the bar back (auto-hide, Settings > Menu Bar) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarRevealZone: 2
-    // estimate: an auto-hidden bar waits this long, pointer off the bar and no menu open, before it slides away (ms) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // an auto-hidden bar waits this long, the pointer off the bar and no menu open, before it slides away, ms; the slide is motion.normal, a fade in place under Reduce Motion (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarHideGrace: 350
     // the bar slides away on the motion scale (UI audit 2026-12-09, T5: 250 off the scale); under Reduce Motion it fades within motion.reducedMax (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int menubarHideDuration: motionNormal
-    // estimate: the pointer must stay on the top edge this long before a hidden bar slides in (ms) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the pointer must rest on the top edge this long before a hidden bar slides in, ms, so a pointer crossing the edge does not call it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarRevealDwell: 120
-    // macOS: the menu bar of a display that is not the active one is dimmed (its titles and status items at this opacity, the band too); a single output is always active. A2: 0.65 keeps the dimmed foreground at 3:1 or more (tested for both tones in test_contrast_tokens.py; 0.5 gave 1.2 to 2.6) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // several displays: the bar of a display that is not the active one (R-4.2.7, Q-22) is dimmed, its titles, glyphs and band at this opacity, so the active display reads at a glance; a single output is always active. A2: 0.65 keeps the dimmed foreground at 3:1 or more for both tones (tests/visual/test_contrast_tokens.py; 0.5 gave 1.2 to 2.6) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarInactiveOpacity: 0.65
     // the bar slides in on the motion scale (UI audit 2026-12-09, T5: 200 off the scale); under Reduce Motion it fades within motion.reducedMax (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int menubarRevealDuration: motionNormal
-    // Between the clock's date and time: an en space and a space, about 10 pt against 5 before (macOS 9.5); visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/unit/tst_visualaudit.qml)
+    // between the clock's date and time: an en space and a space, so date and time read as two groups in Inter 13 (tests/unit/tst_visualaudit.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property string menubarClockGap: "\u2002 "
     // cahier des charges section 6.4 (the desktop's name in the menu bar) and R-8.5; docs/design-system.md section 12.5 (on the right, the named desktop in Inter 13 with a small desktop glyph): the name is elided past this width, the full name in its tooltip (px) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int menubarDesktopMaxWidth: 160
 
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Dock)
+    // the Dock's default tile size, px: one of the base metrics the direction change kept (docs/design-system.md section 3: Dock icon 48 px, 32 to 96); the Size setting moves it between dock.sizeMin and dock.sizeMax (R-4.2.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Look]
     readonly property int dockIconSize: 48
-    // estimate: smallest tile size of the Size slider (macOS Settings > Desktop & Dock > Size, small end), px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the smallest tile size of Settings > Desktop and Dock > Size, px: the low end of the kept base metric (docs/design-system.md section 3: Dock icon 32 to 96) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Look]
     readonly property int dockSizeMin: 32
-    // estimate: largest tile size of the Size slider (large end), px; the default is dock.iconSize (48) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the largest tile size of Settings > Desktop and Dock > Size, px: the high end of the kept base metric (docs/design-system.md section 3: Dock icon 32 to 96); the default is dock.iconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Look]
     readonly property int dockSizeMax: 96
-    // F1 gap 4: vertical padding ~9.5 and end margin ~10 (integer for crisp tiles) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the room round the icons inside the Dock's footprint, px: the shelf (Mist shelf form) is the icon plus twice this (68 at the default size), the horizon line and the indicators sit in it; a value of the first layout kept by the direction change, a whole pixel so the tiles stay crisp [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property int dockPadding: 10
-    // icon pitch 55.8 at the reference proportions for a 48-pt tile: 48 + 7 (was 4: pitch 52) [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
+    // the gap between two tiles along the Dock, px: with the 48 px tile, one icon every 55 px, room for the Mist veil (dock.veilInset) to rise behind a hovered icon without touching its neighbours (R-4.2.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockSpacing: 7
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Dock)
+    // the Dock's distance from the screen edge it floats on, px: the Dock stays floating, never docked to the edge (R-4.2.6); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockBottomMargin: 6
-    // running dot about 4 across [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
+    // the indicator's size in the Dock's geometry set (shell/dock/Geometry.js, DockModel.js), px: the open-app line at its thick form, the 4 px of docs/design-system.md section 12.4 (dock.indicatorThickness draws it); a line whose length tells the window count, never a dot (R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockIndicatorSize: 4
-    // estimate: pointer hot strip in px when autohidden [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the strip along the screen edge, px, that brings an auto-hidden Dock back when the pointer rests on it (auto-hide kept, R-4.2.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockRevealZone: 2
-    // estimate: an icon keeps its hovered state this long after the pointer leaves it, no flicker between icons (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // an icon keeps its hovered state (its veil, its name) this long after the pointer leaves it, ms, so moving between icons does not flicker; a hold, not a motion (the veil itself fades on motion.fast, docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockHoverHold: 80
-    // estimate (macOS shows the label after a short dwell): the Dock label appears after this long on an icon (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the dwell on an icon before its name and window count appear, ms (R-4.2.1: on hover an icon shows its name and the number of its windows); a delay before a fade, not a motion of the scale [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockTooltipDelay: 250
-    // estimate: after a label was shown, moving to the next icon shows its label at once within this time (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // after a name was shown, the next icon's name appears at once within this time, ms, so a sweep along the Dock reads every name without waiting again (R-4.2.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockTooltipWarm: 400
-    // estimate: auto-hide waits this long with no inhibitor before the Dock starts to slide away (ms); replaces the single 450 ms dock.hideDelay [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // auto-hide waits this long with nothing holding the Dock before it slides away, ms (auto-hide kept, R-4.2.7); the slide itself is motion.normal, a fade in place under Reduce Motion (docs/design-system.md section 8); it replaced the first Dock's single 450 ms hide delay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockHideGrace: 250
     // the Dock slides away on the motion scale (UI audit 2026-12-09, T5: 300 off the scale); under Reduce Motion it fades (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dockHideDuration: motionNormal
-    // estimate: the pointer must stay on the edge strip this long before a hidden Dock slides in (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the pointer must rest on the edge strip (dock.revealZone) this long before a hidden Dock slides in, ms, so a pointer crossing the edge does not call it (auto-hide kept, R-4.2.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockRevealDwell: 120
     // the Dock slides in on the motion scale (UI audit 2026-12-09, T5: 240 off the scale); under Reduce Motion it fades (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dockRevealDuration: motionNormal
-    // the separator hairline, 1 wide [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
+    // the separator before Downloads and Trash: a 1 px line (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockSeparatorWidth: 1
-    // F1 gap 4: shelf height minus 18 for a 48 tile with 9.5 padding [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the separator's length across the Dock, px: the shelf's height less its padding and a margin, so the 1 px line (docs/design-system.md section 12.4) stops short of both edges at the default size; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property int dockSeparatorHeight: 49
-    // the label's tail tip 8 +-1 above the shelf [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
+    // the room between the Dock's edge and the tip of the name's tail, px: the name and window count of a hovered icon (R-4.2.1) float clear of the line or the shelf; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Shelf proportions]
     readonly property int dockTooltipGap: 8
-    // Height reserved above the shelf for the label: the tail tip now sits tooltipGap above the shelf edge, so the label (24 + 7 tail) and the gap need 39+; audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Dock) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the room the Dock's surface reserves above its footprint for the name of a hovered icon (R-4.2.1), px: the label (24) with its tail (7) and dock.tooltipGap need 39, kept at 44 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property int dockTooltipArea: 44
-    // estimate: width reserved beside the shelf of a Dock on the left or right edge for the label of a tile (the label sits beside the tile, so it needs its width) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the room reserved beside the footprint of a Dock on the left or right edge for the name of a tile, px: the name sits beside the tile there, so it needs its width (Dock at the left or right kept, R-4.2.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockTooltipSideArea: 240
     // the Dock label's widest capsule, tail included: the room a side Dock keeps beside its shelf, so a long name (French, +30 %) never runs past it; longer text ends in an ellipsis and the label's accessible name keeps it whole (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/dock.md]
     readonly property int dockTooltipMaxWidth: dockTooltipSideArea
-    // estimate: app badge on a minimized-window tile [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the app's badge on the tile of a minimized window, as a share of the tile: the window folds into its own tile (real minimize into the Dock kept, R-4.2.7; the fold, R-4.3.1) and the badge says whose window it is; the Overview's minimized strip uses it too [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property real dockMinimizedBadgeScale: 0.4
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Dock)
+    // the Trash symbol's size as a share of the tile: a symbol of the shared set drawn inside the tile, smaller than an app's full tile so it reads as a place, not an app (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/dock.md § Look]
     readonly property real dockTrashIconScale: 0.6
-    // ADR-0024 section 2 point 1 (G-7): the shelf is clear glass, 0.05 (macOS 26 about 0.03 mid-shelf); it holds no text and the running dot reads by its own halo (dock.dotHalo), tested in tests/unit/tst_bartone.qml [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
+    // the clear tint of the glass shelf retired in lot 3: no surface draws it (the Mist shelf takes the dock class, 0.60 and 0.58, docs/design-system.md section 4.3); the icon-shader tests still read it as the clearest backdrop a Dock icon can sit on (tests/unit/tst_iconshader.qml, tests/unit/tst_bartone.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.3 Classes; docs/specs/dock.md § Look]
     readonly property real dockTintAlphaLight: 0.05
-    // ADR-0024 section 2 point 1 (G-7): as tintAlphaLight in the dark appearance [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
+    // as dock.tintAlphaLight in the dark appearance: the retired glass shelf's tint, read only by the icon-shader tests (tests/unit/tst_iconshader.qml); the Mist shelf takes the dock class (docs/design-system.md section 4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.3 Classes; docs/specs/dock.md § Look]
     readonly property real dockTintAlphaDark: 0.05
-    // macOS convention: at most three recent applications [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // at most this many recent applications after the separator when Show recent applications is on: few enough that the pinned apps stay the Dock's content (the habit kept, R-0.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockRecentMax: 3
-    // estimate: recent documents listed in an app's Dock menu (macOS lists up to ten; five keep the menu short) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // recent documents listed in an app's Dock menu: five keep the menu short [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockRecentDocsMax: 5
-    // shrink to fit: free room kept at each end of the shelf along the Dock, px (same as the margin off the screen edge, dock.bottomMargin) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // shrink to fit: free room kept at each end of the Dock along the screen, px (the same as its margin off the screen edge, dock.bottomMargin) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockFitMargin: 6
-    // shrink to fit: smallest tile the Dock shrinks to, px (below this it would be unusable; the shelf then overflows the screen) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // shrink to fit: the smallest tile the Dock shrinks to, px (below this a tile is no longer usable; the Dock then overflows the screen); on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Functional requirements]
     readonly property int dockFitMin: 16
-    // estimate: folder stacks kept in the Dock (macOS has no hard limit) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // folders kept in the Dock: a bound for the settings file, far above what a Dock holds (folders open in a Mist panel, R-4.2.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackMax: 12
     // R-4.2.3: icon of a stack item in the Mist panel's grid, px (kept from the earlier stack) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockStackIconSize: 48
-    // estimate: width of a Grid cell, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // a cell of a Dock folder's Grid, px: an icon and two label lines in the Mist panel a folder opens in (R-4.2.3: grid or list, no fan, no pile) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackCellWidth: 96
-    // estimate: height of a Grid cell (icon and two label lines), px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // a cell of a Dock folder's Grid, px: the icon and two label lines (R-4.2.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackCellHeight: 92
-    // estimate: widest Grid, columns [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the widest Grid of a Dock folder, columns, so the Mist panel stays a panel above the Dock and never covers the screen (R-4.2.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackGridMaxColumns: 5
-    // estimate: tallest Grid before it scrolls, rows [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the tallest Grid of a Dock folder before it scrolls, rows (R-4.2.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackGridMaxRows: 4
-    // estimate: tallest List before it scrolls, rows [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the tallest List of a Dock folder before it scrolls, rows (R-4.2.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackListMaxRows: 12
-    // estimate: width of a List, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the width of a Dock folder's List, px: a name and its icon on one row in the Mist panel (R-4.2.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackListWidth: 260
-    // estimate: items a Grid or List holds (the rest are in Files) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // items a Dock folder's Grid or List holds; the rest are one click away in Files (R-4.2.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockStackItemMax: 300
     // estimate: the longest the GUI thread reads a stack folder's window at once (names are read in slices of this many milliseconds), far under a frame at 60 Hz
     readonly property int dockStackParseSliceMs: 6
-    // macOS: an icon darkens slightly while the mouse button is held (brightness, negative) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // a held icon darkens by this much (brightness, negative): a press shows at once, with no movement under the pointer (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
     readonly property real dockPressDim: 0.25
-    // estimate (same as switcher.layerWaitMs): a window chosen from the Dock menu is activated when the compositor reports the overlay surface unmapped (Hyprland refuses to focus a window while an Exclusive layer exists); if no such event arrives within this time it is activated anyway, ms [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // a window chosen from the Dock menu is activated when the compositor reports the overlay surface unmapped (Hyprland refuses to focus a window while an Exclusive layer exists); if no such event arrives within this time it is activated anyway, ms (the same as switcher.layerWaitMs) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § What takes the pointer]
     readonly property int dockMenuLayerWait: 250
-    // macOS: an app asking for attention hops again and again with a short rest between hops; one hop (dock.bounceDuration) every this many ms, estimate [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // an app asking for attention: its Mist veil pulses three times with this period, ms, then holds a static plate (R-4.2.8: no hop, a 1.5 s period; docs/design-system.md section 8, Dock attention) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
     readonly property int dockAttentionPeriod: 1500
-    // NextKDE and others: an auto-hidden Dock comes out for a moment when an app asks for attention, ms, estimate [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // an auto-hidden Dock comes out for this long when an app asks for attention, ms, so the veil's pulse (R-4.2.8) is seen [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockAttentionReveal: 3000
-    // estimate: the longest the Dock waits at startup for the apps model and the focused output once the settings file is in (the file itself it always waits for), ms; inside gate P5's 2 s [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the longest the Dock waits at startup for the apps model and the focused output once the settings file is in (the file itself it always waits for), ms; inside gate P5's 2 s [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Stuck states and stale data]
     readonly property int dockSettleTimeout: 1000
-    // estimate: static accent plate behind the icon of an app asking for attention while Reduce Motion is on (no hop) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the static plate behind the icon of an app asking for attention, after its three pulses and at once under Reduce Motion: the accent at this opacity (R-4.2.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
     readonly property real dockAttentionHighlightOpacity: 0.35
-    // estimate: the launch bounce stops after this long without a window, ms [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // a launching app's pale pulsing line stops after this long without a window, ms (R-4.2.2: no bounce, the indicator says the launch; docs/design-system.md section 8, Launching) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
     readonly property int dockLaunchTimeout: 12000
-    // macOS: pressing and holding a Dock icon about half a second opens its menu (ms); a shorter press is a click [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // pressing and holding an icon this long opens its menu, ms; a shorter press is a click (the habit kept, R-0.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § What takes the pointer]
     readonly property int dockMenuHold: 550
-    // estimate: a window opening or closing makes Qt end a held press with a synthesized release (a tap with the button still down); a tap this many ms after such a window event, for a press that began before it, is refused (shell, Dock) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // a window opening or closing makes Qt end a held press with a synthesized release (a tap with the button still down); a tap this many ms after such a window event, for a press that began before it, is refused (shell, Dock) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § What takes the pointer]
     readonly property int dockClickWindowGuard: 150
-    // tiles without a Dock menu (Apps, Trash, minimized windows): a click launches however long the button is held; TapHandler longPressThreshold in seconds, set so a long hold still counts as a tap [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // tiles without a Dock menu (Apps, Trash, minimized windows): a click launches however long the button is held; TapHandler longPressThreshold in seconds, set so a long hold still counts as a tap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § What takes the pointer]
     readonly property int dockClickHoldLimit: 3600
-    // estimate: transparent room above the shelf for a dragged icon and the poof [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // transparent room above the Dock for a dragged icon and its removal (it dissolves into Mist, docs/design-system.md section 8; no poof, R-4.2.3), px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockDragArea: 168
-    // estimate: px above the shelf top (icon centre) from which a dropped tile leaves the Dock [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // a dropped tile leaves the Dock when its icon centre is this far above the Dock's edge, px: far enough that a drag along the Dock never removes a tile by accident (drag and drop kept, R-4.2.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockDragOutDistance: 56
-    // estimate: notification badge height and minimum width [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the counter's height and smallest width on a tile, px (counters kept, R-4.2.7; the word Counter, docs/design-system.md section 13); top right of the icon (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockBadgeSize: 20
-    // estimate: how far the badge sticks out of the icon corner, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // how far the counter stands out of the icon's top right corner, px, so it reads as on the tile, not inside its drawing (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockBadgeOverhang: 5
-    // estimate (macOS Dock tile progress): height of the progress bar an application sets on its tile (ADR-0018), px [ref: docs/testing/f1-reference-gaps.md § Dock]
+    // the height of the progress bar an application sets on its tile (ADR-0018), px: progress kept (R-4.2.7), a bar under the icon (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockProgressHeight: 5
-    // estimate: horizontal inset of the progress bar from the icon edges, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the progress bar's inset from the icon's sides, px (docs/design-system.md section 12.4: a progress bar under the icon) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockProgressInset: 6
-    // estimate: distance of the progress bar from the bottom of the icon, px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the progress bar's distance from the bottom of the icon, px; on the 4 px grid (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Functional requirements]
     readonly property int dockProgressBottomOffset: 4
-    // estimate: opacity of the progress track (the appearance fill colour: white in dark, black in light) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the progress bar's track: the appearance's fill colour (white in dark, black in light) at this opacity, so the filled part (the accent) reads by contrast, not by hue alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property real dockProgressTrackOpacity: 0.4
-    // reference gs-014-019: icon menu tail base ~19 px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the base of the Dock menu's tail, px: the popover tail of docs/design-system.md section 12.10 (a tail of 19 x 13), shared with a folder's panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/dock.md § Look]
     readonly property int dockMenuTailWidth: 19
-    // reference gs-014-019: icon menu tail height ~12.6 px [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the height of the Dock menu's tail, px: the popover tail of docs/design-system.md section 12.10 (19 x 13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/dock.md § Look]
     readonly property int dockMenuTailHeight: 13
-    // reference gs-014-019: tail tip 16 above the shelf top [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the room between the Dock's edge and the tip of the Dock menu's tail, px, so the menu floats clear of the line or the shelf; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Look]
     readonly property int dockMenuTailGap: 16
-    // running dot in the bottom padding, its centre 6 above the shelf's edge (padding 10 - 6 - half the dot); macOS 26 read about 5 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock]
+    // the distance from the icon's edge to the horizon line, px (shell/dock/Indicators.js across()): the thin line and the thick indicator share a middle, so the indicator reads as the line thickening (R-4.2.4, docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockIndicatorGap: 2
-    // Room the tile reserves for the running dot: none, the dot sits in the padding (shelf 76 -> 68); audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Dock) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // room a tile reserves under its icon for the indicator: none, the line sits in the Dock's padding (dock.padding), so the Dock stays as tall as its icons plus that padding [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property int dockIndicatorArea: 0
-    // width of the separator tile: an app body 18.5 from the line (3.5 bearing + 7 spacing + 8) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock]
+    // the width of the separator's tile along the Dock, px: the 1 px line (docs/design-system.md section 12.4) with room on each side so the apps after it read as another group; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property int dockSeparatorSpace: 17
-    // Separator line: the separator colour at 0.3 (was the generic 0.16), macOS about -34 % luminance; audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Dock) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
+    // the separator line: the Dock's ground colour (the one the horizon line takes) at this opacity, quieter than the line under the icons so it parts groups without reading as an indicator [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property real dockSeparatorOpacity: 0.3
     // own value: the room between an app tile's edge and the live graph Activity Monitor gives it (View > Dock Icon, ADR-0038 AM62) [ref: docs/specs/activity.md; docs/specs/dock.md]
     readonly property int dockTileGraphInset: 3
@@ -654,37 +654,37 @@ QtObject {
     // estimate: px side of the corner trigger window [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
     readonly property int hotCornerSize: 2
 
-    // F1 gap 5: menu row height 24 +-0.5 [ref: docs/testing/f1-reference-gaps.md § Menus and popovers; docs/specs/ui.md]
+    // a menu row, px: one of the base metrics the direction change kept (docs/design-system.md sections 3 and 12.6: menu rows 24 px); the density scales it (R-5.4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuItemHeight: 24
-    // F1 gap 5: no real minimum, menus as narrow as ~151 [ref: docs/testing/f1-reference-gaps.md § Menus and popovers; docs/specs/ui.md]
+    // the narrowest a menu is drawn, px, so a short menu stays a menu, not a tooltip; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuMinWidth: 150
-    // the widest a menu grows: a longer row (a recent file, a tray or app menu label, a sound device) is shortened in its middle instead of widening the menu off the screen (macOS menus cap their width and middle-truncate long items; UI audit 2026-11-05 U10) [ref: docs/specs/ui.md § Controls on QtQuick.Templates]
+    // the widest a menu grows, px: a longer row (a recent file, a tray or app menu label, a sound device) is shortened in its middle instead of widening the menu off the screen (UI audit 2026-11-05 U10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuMaxWidth: 400
-    // the widest an item's name is drawn inside a menu row (Compress, Glance at, Copy, Cut “name”): a longer file name is shortened in its middle, its start and extension kept, so the item menu keeps its usual width (macOS Finder middle-truncates long names in its menus; owner report 2026-11-07, the menu grew to menu.maxWidth with a long name) [ref: docs/specs/ui.md § Controls on QtQuick.Templates; docs/specs/files.md]
+    // the widest an item's name is drawn inside a menu row (Compress, Glance at, Copy, Cut “name”), px: a longer file name is shortened in its middle, its start and extension kept, so the item menu keeps its usual width (owner report 2026-11-07: the menu grew to menu.maxWidth with a long name) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates; docs/specs/files.md]
     readonly property int menuNameMaxWidth: 160
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Menus and popovers)
+    // the room between a menu's edge and its rows, px: one of the base metrics the direction change kept (docs/design-system.md section 3: menu rows 24 px with 5 px padding); the highlight nests in it (radius.menu less this, docs/design-system.md section 6.1, Nested) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuPadding: 5
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Menus and popovers)
+    // the room on each side of a menu row's label inside the highlight, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuItemPadding: 10
-    // F1 gap 5: separator block 5+1+5 [ref: docs/testing/f1-reference-gaps.md § Menus and popovers; docs/specs/ui.md]
+    // a menu separator's block, px: a 1 px line with 5 above and below, the menu's padding on each side [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSeparatorHeight: 11
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Menus and popovers)
+    // a symbol in a menu row where the icon is the content (open with, share; docs/design-system.md section 12.6: fewer icons), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuIconSize: 14
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Menus and popovers)
+    // the smallest gap between a row's label and its right-aligned shortcut, px (docs/design-system.md section 12.6); on the spacing scale (24, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuShortcutGap: 24
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Menus and popovers)
+    // a submenu overlaps its parent menu by this much, px, so the pointer crosses no gap on its way into it; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSubmenuOverlap: 4
-    // estimate: colour swatch of a swatch row (Files tags), F1 sign-off pending (docs/testing/f1-reference-gaps.md § Menus and popovers)
+    // a colour swatch of a swatch row (Files' tags in a menu), px: the symbol grid's smallest optical size (16, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSwatchSize: 16
-    // estimate: space between swatches [ref: docs/testing/f1-reference-gaps.md § Menus and popovers; docs/specs/ui.md]
+    // the gap between two swatches, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSwatchGap: 8
-    // estimate: ring around the hovered or keyboard-current swatch [ref: docs/testing/f1-reference-gaps.md § Menus and popovers; docs/specs/ui.md]
+    // the ring round the hovered or keyboard-current swatch, px: a shape, not only a colour, says which swatch is current (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSwatchRing: 2
-    // same limit as the menu bar's Window menu (AppMenuModel.titleMax): longest window title in a Dock menu's window list, characters [ref: docs/testing/f1-reference-gaps.md § Menus and popovers; docs/specs/ui.md]
+    // the longest window title in a Dock menu's window list, characters: the same limit as the menu bar's Window menu (AppMenuModel.titleMax) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuWindowTitleMax: 40
-    // label inset from the row edge in a menu section that holds a checkable row: 24 from the menu edge with the 5 of menu.padding (macOS 26 reference: 16 without, 24 with a check column, 38 with icons; macOS 27 keeps icons on their own rows) [ref: docs/audits/visual-tahoe-2026-10-25.md Menus; macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
+    // the label's inset from the row's edge in a menu section that holds a checkable row, px: room for the check column, the label 24 from the menu's edge with the 5 of menu.padding; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuCheckInset: 19
-    // own value: check/dash mark drawn on a swatch; 4.1:1 or more on every Files tag colour (computed, WCAG 1.4.11 asks 3:1); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/testing/f1-reference-gaps.md § Menus and popovers; docs/specs/ui.md]
+    // the check or dash drawn on a swatch: the interface's dark text colour, 4.1:1 or more on every Files tag colour (A2 asks 3:1 for a glyph, computed); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates; ADR-0040]
     readonly property string menuSwatchMark: "#1D1B18"
 
     // F1 gap 18: slider track 6 (Settings reference) [ref: docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets; docs/specs/ui.md]
@@ -855,13 +855,13 @@ QtObject {
     // StateMessage: its text column, about 48 characters of body text (Inter 13), so a state reads as one short sentence and wraps as a designed second line (docs/design-system.md section 16.1, Typography and Layout; R-8.5); narrower in a narrower view, wider with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int stateMessageMaxWidth: Math.round(320 * Appearance.textScale)
 
-    // F1 gap 6: Quick Settings column 291 +-1 (4 x 63 cells + 3 x 13 gaps) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the Quick Settings column, px: four cells of 63 and three gaps of 13 (docs/design-system.md section 12.12: cells of 63, gap 13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelControlCenterWidth: 291
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets)
+    // a shell panel's width (What's New, a refusal notice), px: one column of text in body size that keeps a short line at 1366 x 768; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelDialogWidth: 380
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets)
+    // the width of an app's About panel opened from its app menu, px: the app's icon, name, version and credits in one column; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAboutWidth: 340
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets)
+    // the width of the Stop an App panel (docs/design-system.md section 13: Stop an App…), px: one list of apps and its buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelForceQuitWidth: 380
     // an app's icon in a Force Quit row: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelForceQuitIconSize: 18
@@ -881,43 +881,43 @@ QtObject {
     readonly property int panelSharePickerRows: 2
     // the glyphs of a Control Center appearance choice: the menu icon size plus 4, unchanged value, was a literal offset in AppearanceSection.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelAppearanceGlyphSize: 18
-    // F1 gap 6: 2x1 module height 63 [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // a Quick Settings cell, px (docs/design-system.md section 12.12: cells of 63); a 2 x 1 tile is one cell high [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelTileHeight: 63
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets)
+    // the gap kept between a popup (a Dock menu, a folder's panel, a desktop menu) and the screen's edges or its anchor, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int panelPopupMargin: 6
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets)
+    // the width of a status item's menu from the menu bar (the sound menu), px: a slider and a list of devices in one column; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int panelStatusPopupWidth: 260
-    // F1 gap 6: 36-pt icon disk of a 2x1 module [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the toggle disc of a 2 x 1 Quick Settings tile, px: concentric with the tile's rounded end (docs/design-system.md section 12.12) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcIconButton: 36
-    // estimate: Wi-Fi join button in a 34-pt list row (kept at its pre-36 size) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the Wi-Fi join button in a list row of an opened detail, px: inside the 34 px row with room for its focus ring; a hit target above density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcJoinButton: 30
-    // estimate: Now Playing transport button in the Quick Settings 2x2 module (kept at its pre-36 size) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // a Now Playing transport button in the Quick Settings 2 x 2 tile, px: the window capsule's height (26, docs/design-system.md section 12.3), a hit target above density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcTransportButton: 26
-    // estimate: transport button of the Now Playing desktop widget (kept at its pre-36 size) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // a transport button of the Now Playing desktop widget, px: the capsule's button (22, docs/design-system.md section 12.3) in the widget's smaller frame [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md]
     readonly property int panelWidgetTransportButton: 22
-    // estimate: list row in an expanded Control Center section [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // a list row of an opened Quick Settings detail (networks, devices), px: a menu row (24) with room for a second line of state; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcRowHeight: 34
-    // estimate: chevron glyph size [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the chevron that opens a tile's detail, px: below the symbol grid's smallest optical size (16), so it reads as a mark beside the tile's symbol, not a second symbol; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcChevron: 12
-    // estimate: Now Playing artwork in the 2x2 module [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the Now Playing artwork in the 2 x 2 tile, px: a small picture, so it takes the control corner (docs/design-system.md section 6.1, Picture) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcArtSize: 40
-    // estimate: visible rows before a list scrolls [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // rows an opened detail's list shows before it scrolls, so the panel stays inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
     readonly property int panelCcListMaxRows: 6
-    // estimate: dev-guard note lifetime in ms [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // how long a refused action's note (a development process may not change the real session, ADR-0019) stays in Quick Settings, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
     readonly property int panelCcNoteTimeout: 3000
-    // estimate: width of a percentage readout [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the width of a level's percentage readout, px: room for "100%" (and its French form), so the slider beside it does not move as the level changes [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelPercentWidth: 36
     // an alert's place (docs/design-system.md section 12.10): a little above the middle of its output, this fraction of the output's height, for the shell's centred alerts and the system prompts alike, so the eye meets every alert at one height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real panelDialogRaise: 0.08
-    // F1 gap 13: alert app icon in a ~64 frame at the top left (low confidence) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the alert's symbol frame at the top left, px (docs/design-system.md section 12.10: the symbol in a 64 frame at the top left, AlertFrame) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAlertIconFrame: 64
-    // estimate: glyph inside the 64 alert icon frame [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the symbol inside the alert's 64 frame, px, the frame's margin round it; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAlertIconGlyph: 48
-    // alert icon and text 22.9-23.8 from the alert edge, its buttons 16 (macOS 26 composites; unchanged in the macOS 27 captures) [ref: docs/audits/visual-tahoe-2026-10-25.md § Alerts and sheets — alert close]
+    // the alert's bold title and text are left-aligned this far from its edges, px (docs/design-system.md section 12.10: panel.alertTextInset); on the spacing scale (24, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAlertTextInset: 24
-    // F1 gap 13: sheet padding 20 [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the room inside a sheet's edges (the print sheet, a panel's sheet, a shell dialog), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelSheetPadding: 20
-    // F1 gap 13: sheet footer 64 tall under a full-width hairline [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // a sheet's footer under its full-width hairline, px: the buttons' row with its margins; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelSheetFooterHeight: 64
     // the alert's width (docs/design-system.md section 12.10): every alert and every system prompt, the polkit and secret sheets, the safe-mode alert and the portal's permission alerts included, one form (UI audit of 2026-12-09, section 10.5); room for a long French line at the body size in the alert's text column (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int panelAlertWidth: 260
@@ -926,9 +926,9 @@ QtObject {
     // an alert's text and password fields (docs/design-system.md sections 12.8 and 12.10): one height for every field of an alert, the height of its capsule buttons, so its controls form one column (UI audit of 2026-12-09, section 10.5: two field styles in the secret sheet) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int panelAlertFieldHeight: controlAlertButtonHeight
 
-    // the sidebar search field: a flat #E1E1E1 on the #FAFAFA sidebar at 2 px/pt, no rim and no shadow (macOS 27 ss-004-005, measured 2026-11-03), the text colour at 0.10; was 0.012 inside a dark and a light rim [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
+    // the shared search field (SearchField, docs/design-system.md section 12.8) in the light appearance: a flat fill of the text colour at this opacity on the sidebar or the toolbar, no rim and no shadow, so the field reads as a recess in the Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real toolbarFieldFillOpacity: 0.1
-    // estimate: the search field in the dark appearance, the text colour (light) at 0.05: more lightens the dark window past the 4.5:1 of the accent text, tests/visual/test_contrast_tokens.py (no macOS 27 dark capture) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
+    // the shared search field in the dark appearance: the text colour (light) at this opacity; more would lighten the dark window past the 4.5:1 of the accent text (A2, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real toolbarFieldFillOpacityDark: 0.05
     // a toolbar group is a flat capsule of the window capsule's family: white (colors.knob) at this opacity in the light appearance, no shadow, its edge a hairline (toolbar.capsuleRimOpacity); the accent text on it keeps 4.5:1 (pink without its ink, ADR-0040 amendment 2026-11-03): the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real toolbarCapsuleFillOpacity: 0.7
@@ -989,7 +989,7 @@ QtObject {
     readonly property int quicksettingsRadiusSlider: radiusGroup
     // docs/design-system.md 12.12: the inset of the content inside a Quick Settings tile (Now Playing's artwork and transport, the levels' rows) and of the battery line, kept from the earlier layout as the Grassfield layout's own [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsPadding: 14
-    // estimate: back button of an opened detail module [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // the back button of an opened detail module, px: a hit target above density.minHit (R-5.4.3); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int quicksettingsBackSize: 28
     // Quick Settings' Wi-Fi list: how long it says Searching for networks… (with the shared Spinner) before an empty scan says No networks found (UI audit 2026-12-09, section 10.6: it never ended); a few of NetworkManager's scan rounds (ms) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int quicksettingsWifiScanTimeoutMs: 10000
@@ -997,13 +997,13 @@ QtObject {
     readonly property int quicksettingsBluetoothConnectTimeoutMs: 20000
     // ms after Airplane Mode is switched on, or at start, before a persisted on that no radio backs is erased: the rfkill and NetworkManager state settle in this time (behaviour pinned by tests/unit/tst_airplane.qml) [ref: docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsAirplaneSettleMs: 3000
-    // ms: a burst of rfkill events re-reads the list once [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
+    // a burst of rfkill events re-reads the radio list once after this quiet time, ms (Wi-Fi and Bluetooth tiles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsRfkillDebounce: 150
-    // Quick Settings slider track: the shadow colour at this opacity, (light appearance) so the white fill holds 3:1 (WCAG 1.4.11) against it over the lightest module, tested (the dark appearance uses sliderTrackOpacityDark); visual-audit-2 review fixes (docs/audits/visual-tahoe-2026-10-25.md; tests/visual/test_contrast_tokens.py WindowSurfacePairs)
+    // a level's track in the light appearance (Quick Settings' levels are cards, docs/design-system.md section 12.12): the shadow colour at this opacity, so the white fill holds 3:1 against it over the lightest module (A2 for glyphs and rings; tests/visual/test_contrast_tokens.py WindowSurfacePairs); the dark appearance uses quicksettings.sliderTrackOpacityDark [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion; tests/visual/test_contrast_tokens.py]
     readonly property real quicksettingsSliderTrackOpacity: 0.42
     // docs/design-system.md 12.12: the glyph inside the 36 disk of a toggle tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsDiskGlyph: 20
-    // Quick Settings slider track in the dark appearance: the fill colour (white) at this opacity, a lighter groove: 2.0:1 or more against the module (non-text), the white fill 4.5:1 against it, tested (docs/testing/f1-reference-gaps.md § Quick Settings; tests/visual/test_contrast_tokens.py WindowSurfacePairs)
+    // a level's track in the dark appearance: the fill colour (white) at this opacity, a lighter groove, 2.0:1 or more against the module, the white fill 4.5:1 against it (tests/visual/test_contrast_tokens.py WindowSurfacePairs) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion; tests/visual/test_contrast_tokens.py]
     readonly property real quicksettingsSliderTrackOpacityDark: 0.25
 
     // macOS Auto appearance turns dark at sunset; Grassfield has no location service, so a fixed local schedule: dark from 19:00 [ref: docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
@@ -1017,71 +1017,71 @@ QtObject {
 
     // docs/specs/notifications.md: about 344 pt
     readonly property int notificationBannerWidth: 344
-    // ms Do Not Disturb lasts for "for 1 hour" (macOS Focus duration choice) [ref: docs/specs/notifications.md § Functional requirements]
+    // Quiet's "for 1 hour" choice lasts this long, ms (Silence / Quiet, R-4.8.5 and docs/design-system.md section 13; Q-28) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationDndForMs: 3600000
-    // local hour "until tomorrow" ends Do Not Disturb: the next morning, as macOS's "until tomorrow morning" [ref: docs/specs/notifications.md § Functional requirements]
+    // the local hour at which Quiet's "until tomorrow" choice ends: the next morning, when a working day starts (Silence / Quiet, R-4.8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationDndTomorrowHour: 8
     // ms between two checks of a Do Not Disturb deadline (a timer does not count the time asleep, so a resume ends it at most this late) [ref: docs/specs/notifications.md § Functional requirements]
     readonly property int notificationDndCheckMs: 60000
-    // ms to wait after the set of sender apps changes before notification-apps.json is rewritten [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // ms to wait after the set of sender apps changes before notification-apps.json is rewritten, so a burst of new senders makes one write [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationAppsWriteMs: 500
-    // F1 gap 7: gap between stacked cards 6 +-1 (value only) [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the gap between two stacked banners or two cards of the Feed, px: tight enough that a stack reads as one column (docs/design-system.md section 12.11); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationBannerGap: 6
-    // design/reference/macos (gap 7): app icon 32 pt in banners and cards [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the app icon in a banner and a card, px (docs/design-system.md section 12.11: app icon 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationBannerIconSize: 32
     // the tile role (docs/design-system.md section 6.1): a notification's 32 px app icon tile while its image loads [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real notificationIconRadius: (radiusTileRatio) * notificationBannerIconSize
-    // F1 gap 7 (meas-A): icon 13-15 from the card edge; added to the 12-pt card padding [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // added to the card's padding before the app icon, px, so the icon sits a little further in than the text's edges; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationIconInset: 2
-    // F1 gap 7 (meas-A): text column 57-58 from the card edge = 14 + 32 icon + 11 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the gap between the app icon and the text column of a banner or a card, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationTextGap: 11
-    // F1 gap 7 (meas-A): title and body lines on one 16-pt pitch, no extra gap [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // no extra gap between a notification's title and body lines: they share one line pitch (docs/design-system.md section 12.11: title 13/600, body 13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationLineGap: 0
-    // spec N2: default 5 s [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // a banner stays this long before it leaves for the Feed, ms (requirement N2: default 5 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationBannerTimeout: 5000
-    // spec: body up to 4 lines [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // a banner's body shows up to this many lines (the banner's anatomy in the spec's opening section: body up to 4 lines) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationBannerBodyLines: 4
-    // estimate: older banners wait in the queue [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // banners shown at once; older banners wait in the queue, so the column never covers the screen at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationBannerMaxVisible: 5
-    // close badge of a banner and of a card on hover, 20 [ref: docs/audits/visual-tahoe-2026-10-25.md § Banners — close, 7/10]
+    // the close disc of a banner and of a card on hover, px: the one close symbol (CloseGlyph, docs/design-system.md section 12.7) on a small filled disc; the click target is at least density.minHit around it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCloseSize: 20
-    // footer pill label about 12, regular, secondary [ref: docs/audits/visual-tahoe-2026-10-25.md § Notifications column — partly close, 5/10]
+    // the label of the Feed's footer pill (Edit Widgets), px: Callout, the type scale's size for secondary lines (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationPillTextSize: Math.round(12 * Appearance.textScale)
     // docs/design-system.md 12.11: Clear All in the head of Le Fil, a round x the size of a card's x (notification.closeSize) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationTitleCloseSize: 20
     // docs/design-system.md 12.11 (cahier des charges 6.7: the title line is redrawn): the head of Le Fil, one Mist plate of the notification class holding its name (Fraunces, the small heading), Calm's switch and Clear All; it grows with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationHeadHeight: 48
-    // estimate: bell glyph is this much larger than a menu icon [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // a notification with no app icon shows the bell symbol at the menu icon size plus this, px, so it fills about as much of the icon box as an app icon would [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationIconGlyphExtra: 4
-    // estimate: banner close button backing [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the backing of a banner's close disc: the Mist tint at this opacity, so the disc stays readable over the banner's text and any wallpaper (Highland Mist, docs/design-system.md section 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/notifications.md § Le Fil and the banners]
     readonly property real notificationCloseTintOpacity: 0.95
-    // estimate: banner close button border vs material border [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the edge of a banner's close disc: the Mist edge (material.borderOpacity) times this, so the small disc keeps its shape over the banner (docs/design-system.md section 4.1: the Mist's edge) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCloseBorderScale: 2
-    // spec N3: 30 percent of the width [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // a banner swiped this share of its width to the right is dismissed (requirement N3: 30 percent of the width) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property real notificationDismissFraction: 0.3
-    // spec N5 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // actions a banner or a card shows; the rest go to a More menu (requirement N5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationMaxActions: 3
-    // spec N9 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the largest side, px, a notification's image is decoded at (requirement N9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationImageMax: 256
-    // F1 gap 7: the Notifications column has the width of a banner, 344 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the Feed's column has the width of a banner, px, so a banner that leaves for the Feed keeps its shape (docs/design-system.md section 12.11: the OSD and the banners share the Feed's column) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterWidth: 344
-    // F1 gap 7: right inset and offset below the bar 15 +-1 (same as the banners) [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the Feed's and the banners' inset from the right screen edge and below the menu bar, px; on the 4 px grid (docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterInset: 16
-    // F1 gap 7: edit-widgets pill 87 x 23 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the smallest width of the Feed's footer pill (Edit Widgets), px; it grows with its label (French, +30 %); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterPillWidth: 87
-    // F1 gap 7: edit-widgets pill 87 x 23 [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the height of the Feed's footer pill (Edit Widgets), px: a Mist capsule below the cards; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterPillHeight: 23
-    // F1 gap 7: 24-pt close circle of the footer [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // the Feed footer's close disc and the footer row's height, px: the hit target density.minHit (R-5.4.3), the close symbol inside it (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterCloseDisk: 24
     // docs/design-system.md 12.11 (cahier des charges 6.7: the stacks are redrawn): a group of Le Fil that is not opened shows its newest card only, with the line "N more" that opens it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationCenterGroupCollapsed: 1
     // docs/design-system.md 12.11 (cahier des charges 6.7, R-8.4): the line "N more" on the newest card of a group that is not opened, a capsule of the fill across the card that opens the group; a hit target of density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationMoreHeight: 24
-    // estimate: pixels of rows kept alive beyond the viewport (keyboard reach) [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // pixels of rows kept alive beyond the Feed's viewport, so keyboard navigation reaches the next cards without a gap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationCenterCache: 2000
-    // Banner and card action capsules, macOS 22 tall, equal width across the card (audit 2026-10-25, Banners) [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/notifications.md]
+    // a banner's and a card's action capsules, px, equal widths across the card (requirement N5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationActionHeight: 22
-    // estimate: the picture a notification attaches, shown as a trailing thumbnail beside its text (UI audit 2026-11-05 U27: macOS keeps the app icon at the leading edge and shows the image at the trailing one)
+    // the picture a notification attaches, shown as a trailing thumbnail beside its text while the app icon keeps the leading edge (UI audit 2026-11-05 U27), px; a small picture, so it takes the control corner (docs/design-system.md section 6.1, Picture) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/notifications.md § Per-app previews]
     readonly property int notificationThumbnailSize: 40
     // the picture role (docs/design-system.md section 6.1): a notification's thumbnail is under 64 px [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int notificationThumbnailRadius: radiusControl
@@ -1143,19 +1143,19 @@ QtObject {
     readonly property int searchSelectionRingWidth: overviewSelectionWidth
     // the chip row to the first result, the smallest step of the spacing scale (the rows carry their own margins) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchChipBottom: spacingXs
-    // estimate: no usable reference (f1-reference-gaps.md, no capture of the empty state at a verified scale): notice area under the field
+    // the notice area under the field when a query finds nothing (StateMessage, docs/design-system.md section 12.20), px; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/search.md § Functional requirements]
     readonly property int searchEmptyHeight: 88
-    // estimate: glyph size relative to the row icon tile [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
+    // a symbol drawn in a result's icon box (a command, a setting) as a share of the box, so it carries the weight of the app icons beside it (docs/design-system.md section 10: one drawing per symbol) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/search.md § Functional requirements]
     readonly property real searchGlyphScale: 0.7
-    // estimate: decoded icon size relative to the row icon tile [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
+    // a result's icon is decoded at this multiple of its box, so it stays sharp at 2x and under a text size up to 1.3 (docs/design-system.md section 11) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/search.md § Functional requirements]
     readonly property int searchIconOversample: 2
-    // estimate: minimum gap between the panel and the screen edges [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
+    // the smallest gap between the Search panel and the screen's edges, px, so the floating panel (docs/design-system.md section 12.8: the Apps panel's floating corner and place) never touches an edge at 1366 x 768; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/search.md § Functional requirements]
     readonly property int searchEdgeMargin: 16
-    // task: results at most 60 percent of the screen [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
+    // the Search panel's results take at most this share of the screen's height, so the panel stays a floating panel over the desktop at 1366 x 768 (docs/design-system.md section 3: the smallest supported screen) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/search.md § Functional requirements]
     readonly property real searchMaxHeightFraction: 0.6
-    // spec S5 [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
+    // file results of one query (requirement S5: max 20 results, within 300 ms on 100k files) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/search.md § Functional requirements]
     readonly property int searchMaxFiles: 20
-    // estimate: recent documents shown for an empty query [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
+    // recent documents shown for an empty query, the Recents group (docs/design-system.md section 13): a short list under the field [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/search.md § Functional requirements]
     readonly property int searchRecentCount: 5
     // a result's icon stands this far from the panel's edge: the selected row's inset (search.rowInset) and spacing.md inside it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchRowIconInset: 24
@@ -3014,63 +3014,63 @@ QtObject {
     // estimate: the alpha of the dark veil a Spotlight puts over everything outside its box [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property real screenshotSpotlightDim: 0.55
 
-    // F1 reference (docs/testing/f1-reference-gaps.md, Apps launcher): panel 844 +-1 pt wide (2x capture)
+    // the Apps panel's width on a large screen, px: seven columns of cells and the panel's padding (docs/design-system.md section 12.15: a Mist overlay with its field inside); narrower outputs drop columns (launcher.minColumns); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherPanelWidth: 844
-    // estimate: smallest gap between the panel and the screen sides on narrow outputs [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the smallest gap between the Apps panel and the screen's sides on a narrow output, px; on the 4 px grid (docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/apps.md § Functional requirements]
     readonly property int launcherEdgeMargin: 24
     // cahier des charges section 6.9: the search field is inside the Apps panel (docs/design-system.md section 12.15), so the panel starts where the separate field above it started, 0.157 of the output, and keeps its place on the screen [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real launcherTopFraction: 0.157
     // cahier des charges section 6.9: the panel holds its heading and its search field (docs/design-system.md section 12.15) in the room the separate field and the panel took together before lot 5 (0.68 of the output), so the grid keeps its rows; never into the Dock's room (launcher.bottomClearance) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real launcherHeightFraction: 0.68
-    // estimate: smallest panel height (search field, chips and two rows) [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the Apps panel's smallest height, px: the search field, the chips and two rows of tiles [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherMinHeight: 320
-    // estimate: space kept free at the bottom of the output for the Dock [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // room kept free at the bottom of the output for the Dock, px, so the Apps panel never covers it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherBottomClearance: 96
-    // F1 reference: (844 - 7 x 114.7) / 2 is about 20 pt of side padding [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the room inside the Apps panel's sides, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherPadding: 20
-    // F1 reference: 7 columns [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the Apps panel's columns on a large screen; fewer on a narrow output (launcher.minColumns, launcher.minCellWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherColumns: 7
-    // estimate: fewest columns on a narrow output [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the fewest columns of the Apps panel, on a narrow output [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherMinColumns: 3
-    // estimate: narrowest cell before a column is dropped on a narrow output [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the narrowest cell before the Apps panel drops a column on a narrow output, px: an icon and a name that still fit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherMinCellWidth: 80
-    // F1 reference: cell 114.7 x 101.6 +-1 [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // a cell of the Apps grid, px: the icon, its gap and two label lines; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherCellHeight: 102
-    // F1 reference: icon 62 visible [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // an app's tile in the Apps grid, px: the squircle tile of the app icons (R-4.9.1), larger than the Dock's so the grid reads at a glance; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/apps.md § Functional requirements]
     readonly property int launcherIconSize: 62
-    // F1 reference: label about 12 [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the app's name under its tile, px: on the type scale (Callout, 12, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/apps.md § Functional requirements]
     readonly property int launcherLabelSize: Math.round(12 * Appearance.textScale)
-    // F1 reference: name under the icon, one or two lines [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the app's name under its tile takes one or two lines, then ends with an ellipsis (French names, +30 %) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherLabelLines: 2
-    // estimate: label line height relative to the label size [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the name's line height relative to its size, so two lines stay inside the cell [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property real launcherLabelLineHeight: 1.2
-    // estimate: icon to label [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // from the tile to its name, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherLabelGap: 6
-    // chips to the first icon row 34 (the grid's own focus-ring room adds the rest) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
+    // from the category chips to the first row of tiles, px, the grid's own focus-ring room (3 px outside, docs/design-system.md section 11) adding the rest; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherGridGap: 30
-    // category chips 26 tall with about 15-pt labels, in Apps and in Search (macOS 26: 23-24) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
+    // the category chips of the Apps panel and Search, px: the window capsule's height (26, docs/design-system.md section 12.3), so a chip is one more capsule of the same family [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipHeight: 26
-    // F1 reference: chip gap about 7.6 [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the gap between two category chips, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipGap: 8
-    // estimate: side padding inside a chip (F1: about 14 around the text) [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the room inside a chip on each side of its label, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipPadding: 12
-    // chip labels about 15 pt (cap 11) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Apps]
+    // the category chips' labels, px: on the type scale's 15 (the title size, docs/design-system.md section 5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipTextSize: Math.round(15 * Appearance.textScale)
     // the tile role (docs/design-system.md section 6.1): the hover and focus plate round an app icon keeps the icon tile's proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real launcherHighlightRadiusScale: radiusTileRatio
-    // estimate: overlay scroll indicator [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the Apps grid's overlay scroll indicator, px: a thin bar that shows only while scrolling, on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherScrollbarWidth: 4
-    // estimate: overlay scroll indicator, fill colour at this opacity [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the overlay scroll indicator: the fill colour at this opacity, quiet over the Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property real launcherScrollbarOpacity: 0.5
     // the card role (docs/design-system.md section 6.1): the plate of Mist under an app the Store may remove, in the Apps panel's static delete mode (UI audit of 2026-12-09, 5.7: the rocking icons and the red badge were a copy; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
     readonly property int launcherRemovePlateRadius: radiusGroup
     // estimate: how long a press holds on an icon before the delete mode starts, ms (ADR-0046 D6): well past a click, short of a deliberate wait [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
     readonly property int launcherHoldDelay: 650
-    // estimate: time the scroll indicator stays after the last scroll [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the scroll indicator stays this long after the last scroll, then fades, ms (a hold, not a motion) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherScrollbarIdleMs: 800
-    // estimate: shortest scroll indicator, in indicator widths [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // the shortest scroll indicator, in indicator widths, so it stays a bar, never a dot [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherScrollbarMinLengthFactor: 4
-    // estimate: "No results" label, distance from the grid top as a fraction of the grid height [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
+    // "No results" (StateMessage, docs/design-system.md section 12.20) sits this share of the grid's height below its top, above the middle [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/apps.md § Functional requirements]
     readonly property real launcherEmptyOffsetFraction: 0.33
     // cahier des charges section 6.9: the search field inside the Apps panel, at the end of the heading's row (docs/design-system.md sections 12.8 and 12.15): room for a long French query (+30 %, R-8.5) at the body size; narrower only when the row is [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherFieldWidth: 280
