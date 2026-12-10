@@ -272,7 +272,7 @@ that started before the drop-in was installed (restart once).
   (`tests/visual/contrast-roles.json`, `just check-contrast`), dark only and Reduce Motion forced as before. The session
   honours the user's own settings from the first frame after login.
 
-## Amendment 2026-12-10 (owner decisions Q-30 and Q-31; R12: needs the dedicated security review)
+## Amendment 2026-12-10 (owner decisions Q-30 and Q-31, UI audit 2026-12-09; R12: needs the dedicated security review)
 
 - **A-13. SDDM is dropped; greetd is the only login path** (owner decision Q-30: « SDDM abandonné : toutes les installations
   passent par greetd ; l'installeur bascule les anciennes »). It supersedes D-5's "anything else SDDM (as before)", the
@@ -311,6 +311,24 @@ that started before the drop-in was installed (restart once).
   machine, and SDDM's built-in theme with a theme drop-in whose theme is gone. Tested in the container: the install script's
   four paths (`tests/shell/public_install.sh`, a stub `omarchy-update` that moves `display-manager.service` or not) and the
   login check on SDDM and with no login manager (`tests/shell/login_session.sh`).
+
+- **A-14. The account picker** (owner decision Q-31: « Choix de compte sur l'écran de connexion quand il y en a plusieurs, au
+  clavier »; R12). The launcher exports the person accounts, `GRASSFIELD_GREETER_ACCOUNTS` (`login:Full Name` lines): a UID in
+  `/etc/login.defs`' `UID_MIN`..`UID_MAX` (1000..60000 when unset or not a number) and a shell that is not `nologin` or
+  `false`, the one rule it also uses for the default account (D-3's "first person's account", which had 1000..59999 written
+  in); login names in its own form only, at most 24. The UI validates the list again (`Logic.accounts`: the launcher's login
+  name form, each once, names cleaned and cut to 64 characters, at most 24). With two or more the account column starts as
+  `AccountPicker.qml` (a sixth file, `tests/ci/greeter_ui.py`): tiles of `AccountPicture` (initials) over the name, the
+  keyboard on the default account; arrows, Return or Space, Tab, a click; Escape on the empty field or the foot's Change User
+  back to it. Why the picker comes first rather than the default account's field with a switch: Q-31 asks for the choice by
+  keyboard, and on a shared machine the first screen should say whose session is being opened; the default account is one
+  Return away. The security rule is that the account greetd is asked for can only come from the launcher: `Login.user` is
+  assigned in `choose(index)` (an index into the validated list, refused while greetd works) and `unchoose()` (after the
+  attempt is cancelled), nowhere else (`greeter_ui.py`, with mutants). The UI starts no new process and reads no new file;
+  the launcher's `getent passwd` read is the one it already made. Tests: `tests/unit/tst_accountpicker.qml` (tiles, names,
+  keyboard, click, wrap), `tst_greeterlogic.qml` (the list's validation), `tests/shell/greetd_start.sh` (the launcher's list
+  and login.defs). Not verified here: the picker in the nested session (`tests/shell/greeter_nested.sh` needs a compositor)
+  and with Orca.
 
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 

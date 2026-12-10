@@ -14,6 +14,8 @@ import "Login.js" as Logic
 // The environment (set by packaging/greetd/greeter, never trusted beyond display and one validated login name):
 //   GRASSFIELD_GREETER_USER        the login name greetd authenticates;
 //   GRASSFIELD_GREETER_NAME        the name drawn for it (GECOS), the login name when empty;
+//   GRASSFIELD_GREETER_ACCOUNTS    the person accounts, "login:Full Name" lines (Logic.accounts validates them): two or more and
+//                                  the screen starts with the account picker (owner decision Q-31, ADR-0071 A-14);
 //   GRASSFIELD_GREETER_XKBLAYOUT   the keyboard layouts, a comma list in the order of Hyprland's kb_layout; the VARIANT list likewise;
 //   GRASSFIELD_GREETER_OUTPUT      a test hook, read only in a dev run (GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1, ADR-0019;
 //                                  the greeter user has neither): the output name that carries the field (default: the first output).
@@ -29,6 +31,8 @@ ShellRoot {
     readonly property bool devRun: Quickshell.env("GRASSFIELD_DEV") === "1" && Quickshell.env("GRASSFIELD_SESSION") !== "1"
     readonly property string user: Quickshell.env("GRASSFIELD_GREETER_USER") ?? ""
     readonly property string displayName: (Quickshell.env("GRASSFIELD_GREETER_NAME") ?? "") !== "" ? Quickshell.env("GRASSFIELD_GREETER_NAME") : root.user
+    // The picker's accounts, validated; with fewer than two there is no picker and the launcher's account is the one, as before.
+    readonly property var accountList: Logic.accounts(Quickshell.env("GRASSFIELD_GREETER_ACCOUNTS") ?? "")
     readonly property var layoutEntries: Logic.layouts(Quickshell.env("GRASSFIELD_GREETER_XKBLAYOUT") ?? "", Quickshell.env("GRASSFIELD_GREETER_XKBVARIANT") ?? "")
     // The output that carries the account and the field: the first one the compositor lists, or, in a dev run only, the one named
     // here (the nested session has two outputs and the capture reads one; production never reads it).
@@ -81,7 +85,10 @@ ShellRoot {
 
     Login {
         id: conversation
-        user: root.user
+        accounts: root.accountList
+        // Several accounts: none until the picker's choice (Login.choose); one: the launcher's.
+        user: root.accountList.length > 1 ? "" : root.user
+        shownName: root.accountList.length > 1 ? "" : root.displayName
     }
 
     Variants {
@@ -91,7 +98,8 @@ ShellRoot {
             required property var modelData
             screen: modelData
             login: conversation
-            shownName: root.displayName
+            shownName: conversation.shownName
+            defaultAccount: Logic.defaultIndex(root.accountList, root.user)
             primary: root.formOutput !== "" ? modelData.name === root.formOutput : Quickshell.screens.length > 0 && Quickshell.screens[0].name === modelData.name
             layoutEntries: root.layoutEntries
             layoutIndex: root.layoutIndex

@@ -52,6 +52,7 @@
 "tests": [
  {"path": "tests/unit/tst_a11ypress.qml", "layer": "headless"},
  {"path": "tests/unit/tst_accent.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_accountpicker.qml", "layer": "headless"},
  {"path": "tests/unit/tst_alertframe.qml", "layer": "headless"},
  {"path": "tests/unit/tst_applaunch.qml", "layer": "headless"},
  {"path": "tests/unit/tst_appmenumodel.qml", "layer": "headless"},

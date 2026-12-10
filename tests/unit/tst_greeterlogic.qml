@@ -37,6 +37,37 @@ TestCase {
         compare(Logic.clean(null), "");
     }
 
+    // Owner decision Q-31 (ADR-0071 A-14): the launcher's person accounts, validated.
+    function test_accounts() {
+        const list = Logic.accounts("ada:Ada Lovelace\nbuilder:\ngrace:Grace Hopper");
+        compare(list.length, 3);
+        compare(list[0].user, "ada");
+        compare(list[0].name, "Ada Lovelace");
+        compare(list[1].name, "");
+        // Not a login name in the launcher's form, a repeat, a control character, a long name: skipped, kept once, cleaned, cut.
+        const odd = Logic.accounts("Root:x\n../x:y\nada:A\nada:Again\nbob:B\u0007ob\n:empty\nlee:" + "n".repeat(100) + "\nmachine$:Box");
+        compare(odd.map(a => a.user).join(","), "ada,bob,lee,machine$");
+        compare(odd[1].name, "B ob");
+        compare(Array.from(odd[2].name).length, 64);
+        verify(odd[2].name.endsWith("…"));
+        compare(Logic.accounts("").length, 0);
+        compare(Logic.accounts(undefined).length, 0);
+        let many = [];
+        for (let i = 0; i < 40; i++)
+            many.push("user" + i + ":User " + i);
+        compare(Logic.accounts(many.join("\n")).length, Logic.ACCOUNTS_MAX);
+    }
+
+    function test_shownNameAndDefault() {
+        compare(Logic.shownName({user: "builder", name: ""}), "builder");
+        compare(Logic.shownName({user: "ada", name: "Ada Lovelace"}), "Ada Lovelace");
+        compare(Logic.shownName(null), "");
+        const list = [{user: "ada", name: ""}, {user: "grace", name: ""}];
+        compare(Logic.defaultIndex(list, "grace"), 1);
+        compare(Logic.defaultIndex(list, "nobody"), 0);
+        compare(Logic.defaultIndex([], "ada"), 0);
+    }
+
     function test_layouts() {
         compare(JSON.stringify(Logic.layouts("us,fr", "")), JSON.stringify([{code: "us", variant: ""}, {code: "fr", variant: ""}]));
         compare(JSON.stringify(Logic.layouts("us,fr", ",oss")), JSON.stringify([{code: "us", variant: ""}, {code: "fr", variant: "oss"}]));

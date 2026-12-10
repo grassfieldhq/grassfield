@@ -1795,6 +1795,19 @@ exactly when grassfield-desktop is removed.
   the layout from `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency; XKB's English names, not
   translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
   development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
+- **Several accounts: the account picker** (owner decision Q-31, ADR-0071 A-14; R12). A person's account is a UID in
+  `/etc/login.defs`' `UID_MIN`..`UID_MAX` (1000..60000 when unset) with a shell that is not `nologin` or `false`: the
+  launcher picks the default account and lists the accounts by that one rule and exports them
+  (`GRASSFIELD_GREETER_ACCOUNTS`, `login:Full Name` lines, login names in its own form, at most 24). With two or more, the
+  account column starts as the picker (`AccountPicker.qml`): one tile per account, the lock face's `AccountPicture` (the
+  initials: the greeter user reads no picture) over the name, the full name or else the login name, on the default account.
+  Keyboard first: the arrows move (in the reading order, Up and Down between wrapped rows), Return or Space chooses, Tab
+  goes on to the foot; a click chooses; the tile with the keyboard shows the lock face's white ring (3 px outside, keyboard
+  only); the list is named "Accounts" and each tile "Account: <name>". Choosing shows that account's face and field; Escape
+  on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** goes back
+  to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
+  greetd is idle, and emptied only by `unchoose()`: greetd is only ever asked for an account the launcher listed or named.
+  One account: no picker, as before. The lock screen still offers no account switch (below, "The lock screen's look").
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
   `systemctl reboot` and `systemctl poweroff`, after two presses within `lock.powerConfirmMs` (the first arms and relabels
   the button, "Restart now?"; Escape, Tab away, a click, typing or the end of the window disarms it); only the confirmed
@@ -1949,11 +1962,12 @@ goes through the security review (R12), visual ones included.
   picture of the user's own; not decided in lot 6.
 - **"Change user"** appears only when the machine has more than one account (cahier § 6.8, docs/design-system.md 12.16). The
   lock offers no account switch: a machine with one account shows none, as required, and one with several shows none either.
-  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (SDDM's
-  `org.freedesktop.DisplayManager` seat on the system bus is the candidate: NOT VERIFIED), counting the accounts as the greeter
-  does (its `userModel`: SDDM's UID range and shells), its strings (English and French) and an ADR (a new call from the
-  security process). `tests/security/tst_lockmist.qml` makes the absence visible. The SDDM greeter already shows its user
-  choice only with more than one user (ADR-0042).
+  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (greetd has
+  no switch-user call: a second greeter on another VT through logind is the candidate, NOT VERIFIED), counting the accounts as
+  the login screen does (`login.defs`' UID range, no `nologin` or `false` shell: "The login screen on greetd", account
+  picker), its strings (English and French) and an ADR (a new call from the security process).
+  `tests/security/tst_lockmist.qml` makes the absence visible. The login screen shows its account picker only with two or
+  more person accounts (owner decision Q-31, ADR-0071 A-14).
 - **The security process's other surfaces**: the authorization sheet (`AuthDialog`), the password sheets (`SecretSheet`), the
   notices that stand where they were ("Request cancelled", "Password sent") and the safe mode alert (`SafeModeCard`) are
   `Material` of the panel class with the alert elevation (docs/design-system.md 4.3, 7, 12.10), as every sheet and alert of the

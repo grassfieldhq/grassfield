@@ -1297,6 +1297,8 @@ QtObject {
     readonly property real lockFailureFadeOpacity: 0.4
     // docs/design-system.md section 12.16 (Lock and login) and ADR-0071 (the login screen's Restart and Shut Down ask twice): a first press arms the button, which then says what a second press does ("Restart now?"); a second press within this window confirms, after it the button disarms by itself; long enough to read the new label and press again, short enough that a stray Return later does nothing [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0071]
     readonly property int lockPowerConfirmMs: 4000
+    // owner decision Q-31 (cahier des charges section 13: an account picker on the login screen when the machine has several accounts, by keyboard) and docs/design-system.md section 12.16 (Lock and login): one tile of the picker, the account picture over the name, is half the password field wide, so that a row of eight accounts fits 1366 px with the lock face's spacing and a long French name elides inside its own tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0071]
+    readonly property int lockAccountTileWidth: (lockFieldWidth) * 0.5
 
     // estimate: idle dim before the lock [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property real idleDimOpacity: 0.55

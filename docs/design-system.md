@@ -519,8 +519,12 @@ face's white ring (`lock.focusRingOpacity`, 3.48:1 over the Mist; the accent rin
 click never taking the keyboard from the field. Restart and Shut Down ask twice: the first press arms the button, whose word
 becomes the question ("Restart now?", its new name announced), a second press within `lock.powerConfirmMs` confirms; Escape,
 Tab away, a click elsewhere, typing or the window's end disarm it; the new word fades in (`motion.fast`, at most
-`reducedMax`). Any click focuses the field, as on the lock. What the lock or the login screen does with the password stays
-with each (PAM in shell/security, greetd in packaging/greetd).
+`reducedMax`). Any click focuses the field, as on the lock. With two or more person accounts (owner decision Q-31) the
+account column starts as the account picker: one tile per account, `AccountPicture` over the name (the full name, else the
+login name) in the lock face's white, `lock.accountTileWidth` wide, wrapping within the screen; the arrows move, Return or
+Space chooses, the tile with the keyboard wears the lock face's white ring; Escape on the empty field or the foot's
+Change User goes back to it. What the lock or the login screen does with the password stays with each (PAM in
+shell/security, greetd in packaging/greetd).
 
 ### 12.17 First run and Quoi de neuf
 First run belongs to the ISO (ADR-0045); the seven-step board is the reference for that work. Quoi de neuf shows the signed
