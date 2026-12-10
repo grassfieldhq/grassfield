@@ -11,7 +11,7 @@ import "../platform/ScreenChoice.js" as ScreenChoice
 import "../dock/DockModel.js" as DockModel
 import "SwitcherModel.js" as Model
 
-// App switcher controller (spec docs/specs/switcher.md; macOS Cmd+Tab): owns the session (Model.reduce), the app list and
+// App switcher controller (spec docs/specs/switcher.md; the habit of Super+Tab): owns the session (Model.reduce), the app list and
 // the IPC target `switcher`. SwitcherWindow renders it on the focused output.
 //
 // No compositor key map is involved. SUPER+TAB (config/hypr/grassfield/bindings.lua) sends `next <hold id>`; the session
@@ -222,7 +222,7 @@ Scope {
     }
 
     // The app's most recent window not minimized (else the most recent one) is raised last, so it ends up focused; the
-    // other windows the app has hidden come back with it (macOS: activating a hidden app unhides all its windows).
+    // other windows the app has hidden come back with it (activating a hidden app brings the whole app back, SW5).
     // Compositor.activate un-minimizes, brings a hidden window to the focused Space and activates it; Hyprland then
     // switches to the window's Space and, with Stages, brings its stage forward (ST10). The tile group of that window comes
     // forward with it (TL29).

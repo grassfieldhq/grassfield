@@ -3352,32 +3352,36 @@ QtObject {
     // estimate: Customize Folder, preview icon edge [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
     readonly property int folderIconPickerPreviewSize: 96
 
-    // F1 gap 19: icons about 104 pt [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherIconSize: 104
-    // F1 gap 19: icon pitch about 134 pt [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherPitch: 134
-    // F1 gap 19: selection square about 123 pt [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherSelectionSize: 123
-    // the card role (docs/design-system.md section 6.1): the selection square round an app's icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    // the app's icon on its tile: the largest size of the Dock's range (docs/design-system.md section 3, Dock icon 32 to 96), so an app is known at a glance across the panel (UI audit of 2026-12-09, 5.8: the Switcher recomposed, owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherIconSize: 96
+    // one tile of the row: the icon with spacing.lg on each side, so two neighbouring selection rings stand spacing.sm apart (selectionSize, ringWidth and ringGap inside it) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherPitch: 128
+    // the card round the selected app's icon, the icon with spacing.sm on each side; the horizon ring stands outside it (ringWidth, ringGap) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherSelectionSize: 112
+    // the card role (docs/design-system.md section 6.1): the card round the selected app's icon, which the horizon ring follows [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherSelectionRadius: radiusGroup
-    // the floating role (docs/design-system.md section 6.1): the Switcher is a panel over the desktop [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    // the floating role (docs/design-system.md section 6.1): the Switcher is a panel over the desktop [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherPanelRadius: radiusPanel
-    // panel inner margin around the tile grid: macOS 27's App Switcher sets its first tile 21.5 in (its selection 29 from the panel's edge), so the selection square sits concentric in the 60 corner; was 14, an estimate (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
-    readonly property int switcherPadding: 22
-    // estimate: app name under the selected icon [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherNameSize: Math.round(15 * Appearance.textScale)
-    // estimate: tile grid to app name [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherNameGap: 8
-    // estimate: app name line [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
+    // the panel's margin round the row of tiles: with the tile's own margin the selection ring stands spacing.lg from the panel's edge, the name under the row as far from its foot [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherPadding: spacingMd
+    // the horizon ring on the selected app (docs/design-system.md section 12.13: the Overview's selection ring, in the horizon line's colour), as wide as the Overview's: one selection ring for the Overview and the Switcher (UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherRingWidth: overviewSelectionWidth
+    // the horizon ring stands this far outside the selected app's card, as the Overview's ring outside a window [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherRingGap: overviewRingGap
+    // the selected app's name under the row in the headline role, Inter 13/600 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherNameSize: typographyHeadlineSize
+    // the row of tiles to the app's name: one step of the spacing scale [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherNameGap: spacingSm
+    // the line of the app's name: the headline role (13) at Text Size 1.3, 17 px, its line about 21 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherNameHeight: 22
-    // estimate: smallest gap between the panel and the screen sides; more apps wrap to a new row [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherEdgeMargin: 32
-    // task (macOS model): the panel appears after this long with the modifier held, or at a second Tab; a quick press-release switches without it [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
+    // the smallest gap between the panel and the display's sides, the spacing scale's largest step; more apps wrap to a new row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherEdgeMargin: spacingXxl
+    // estimate: the quick switch (docs/specs/switcher.md SW4): a press and release of Super+Tab shorter than this switches without drawing the panel, and a held Super shows it before the hand waits for it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherShowDelayMs: 150
-    // estimate: the chosen app is activated when the compositor reports the switcher surface unmapped; if no such event arrives within this time it is activated anyway [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
+    // estimate: the chosen app is activated when the compositor reports the switcher surface unmapped; if no such event arrives within this time it is activated anyway (docs/specs/switcher.md SW5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherLayerWaitMs: 250
-    // estimate: panel scale at the start of the open animation (Reduce Motion: fade only) [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property real switcherFadeScale: 0.96
+    // the panel grows from this share of its size as it fades in, as an alert enters (docs/design-system.md section 8); Reduce Motion: the fade alone [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property real switcherFadeScale: motionAlertFrom
 
     // ADR-0016: the fixed crossfade between two wallpapers of any kind (artwork, colour, picture; macOS: ASSUMPTION, check against design/reference); Reduce Motion makes it a plain switch
     readonly property int wallpaperCrossfadeMs: 1000
