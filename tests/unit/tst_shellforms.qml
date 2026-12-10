@@ -67,4 +67,50 @@ TestCase {
         verify(/Behavior on width \{\s*enabled: !Appearance\.reduceMotion && level\.steady/.test(text));
         verify(!/macOS|pill/.test(raw("shell/osd/OsdWindow.qml")), "no copied form named or justified");
     }
+
+    // ---- The capture toolbar (UI audit 5.8: the former bar repeated another system's word for word) ----
+
+    // A floating plate of Mist with the floating corner (not a capsule), built of the toolbar's one grammar: every button group is
+    // a ToolbarGroup, the close is a single-button group with the one close symbol, the action the shared primary Button.
+    function test_theCaptureBarSpeaksTheToolbarGrammar() {
+        compare(Tokens.captureToolbarRadius, Tokens.radiusPanel, "the floating role");
+        verify(Tokens.captureToolbarRadius < Tokens.captureToolbarHeight / 2, "not a capsule");
+        compare(Tokens.captureToolbarHeight, Tokens.toolbarCapsule + 2 * Tokens.captureToolbarPadding, "a row of groups, spacing.md round it");
+        compare(Tokens.captureToolbarPadding, Tokens.spacingMd);
+        compare(Tokens.captureToolbarBottomGap, Tokens.spacingXl);
+        const text = source("shell/capture/CaptureToolbar.qml");
+        verify(/Material \{\s*mistClass: "panel"\s*anchors\.fill: parent\s*radius: Tokens\.captureToolbarRadius/.test(text), "the panel class, the floating corner");
+        verify(/Region \{\s*id: blur\s*item: bar\s*radius: Tokens\.captureToolbarRadius/.test(text), "its blur region, the same corner");
+        verify(text.indexOf("captureToolbarHeight / 2") < 0, "no round ends");
+        for (const group of ["closeGroup", "kindGroup", "areaGroup", "optionsGroup"])
+            verify(new RegExp("ToolbarGroup \\{\\s*objectName: \"" + group + "\"").test(text), group + " is a ToolbarGroup");
+        verify(/objectName: "closeGroup"\s*ToolButton \{\s*capsule: true\s*iconName: "close-glyph"/.test(text), "the one close symbol");
+        verify(/objectName: "captureAction"[\s\S]{0,200}primary: true\s*push: true/.test(text), "the shared primary button");
+        verify(text.indexOf("component Divider") < 0 && text.indexOf("selectedFill") < 0, "no hand-made divider, no neutral plate of its own");
+        verify(text.indexOf("Tokens.materialSelectionOpacity") < 0);
+        verify(!/macOS|glass/.test(raw("shell/capture/CaptureToolbar.qml")), "no copied form named or justified");
+    }
+
+    // Two choices, what is made and of what, each a group of radio buttons; every area stays in its group whatever the kind, so the
+    // bar keeps its width and nothing moves under the pointer; the words are Grassfield's (Q-25: the bar is Capture).
+    function test_theCaptureBarHasItsOwnWords() {
+        const text = source("shell/capture/CaptureToolbar.qml");
+        verify(/model: Model\.AREAS\s/.test(text), "every area in the group");
+        verify(text.indexOf("enabled: Model.areasFor(win.kind).some(a => a.id === button.modelData.id)") >= 0, "an area the kind does not offer is disabled");
+        verify(text.indexOf("onClicked: root.controller.choose(Model.modeFor(win.kind, button.modelData.id))") >= 0);
+        verify(text.indexOf('onClicked: root.controller.choose(Model.modeFor("video", win.area))') >= 0);
+        verify(text.indexOf('Accessible.name: qsTr("Capture")') >= 0, "the bar is Capture");
+        for (const word of ["Picture", "Video", "Whole Screen", "One Window", "An Area", "Text in an Area", "Destination", "Delay",
+                            "Show a Thumbnail Afterwards", "Keep the Last Area", "Include the Pointer", "Hide Icons on the Desktop",
+                            "Quiet While Recording", "Capture the Last Area Again", "Options", "Close", "Record"])
+            verify(text.indexOf('qsTr("' + word + '")') >= 0, word);
+        for (const copied of ["Show Floating Thumbnail", "Remember Last Selection", "Show Mouse Pointer", "Capture Previous Area",
+                              "Capture Entire Screen", "Capture Selected Window", "Capture Selected Portion", "Record Entire Screen",
+                              "Record Selected Portion", "Screenshot\")", "Save to"])
+            verify(text.indexOf(copied) < 0, "no copied label: " + copied);
+        // The keys are kept: Esc closes, Return acts, Left and Right walk the modes.
+        verify(/case Qt\.Key_Escape:\s*root\.controller\.hide\(\);/.test(text));
+        verify(/case Qt\.Key_Enter:\s*win\.act\(\);/.test(text));
+        verify(/case Qt\.Key_Left:\s*root\.controller\.step\(-1\);/.test(text) && /case Qt\.Key_Right:\s*root\.controller\.step\(1\);/.test(text));
+    }
 }

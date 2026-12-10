@@ -19,7 +19,7 @@ Scope {
     id: root
 
     property bool open: false
-    // Key focus returns to the window that was active when this opened (FocusReturn), as on macOS: a window capture then
+    // Key focus returns to the window that was active when this opened (FocusReturn): a window capture then
     // shows it as the key window.
     onOpenChanged: {
         if (open)
@@ -106,7 +106,7 @@ Scope {
 
     // The menu bar's Screen Capture item: the toolbar on that bar's display. It only opens: once open, the toolbar covers the
     // display and takes every click there (an Entire Screen mode captures the display clicked), so the bar never gets a second
-    // click; Esc or the toolbar's Close button dismisses it (macOS).
+    // click; Esc or the toolbar's Close button dismisses it.
     function openOn(screen: string): void {
         if (open)
             return;
@@ -179,8 +179,8 @@ Scope {
         value: root.armed
     }
 
-    // Do Not Disturb while recording (Options > Do Not Disturb) writes nothing: Notifications silences its banners while the helper
-    // records and the option is on (CaptureFile.silenced), as macOS does while the screen is shared. The user's own Do Not Disturb is
+    // Quiet while recording (Options > Quiet While Recording) writes nothing: Notifications silences its banners while the helper
+    // records and the option is on (CaptureFile.silenced), while the screen is being filmed. The user's own Do Not Disturb is
     // never read back or changed here.
 
     // The window list of Capture Selected Window comes from Hyprland's window data, read again when the mode shows (a window

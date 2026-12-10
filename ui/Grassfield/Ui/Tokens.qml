@@ -4073,28 +4073,22 @@ QtObject {
     readonly property string captureBorder: "#FFFFFFE6"
     // the outline's width in pixels, a hairline (ADR-0035 D-10, step 8)
     readonly property int captureBorderWidth: 1
-    // estimate: the capture toolbar's floating bar (Shift-Super-5), one row of 32-pt buttons inside an 8-pt inset, as macOS 27's screenshot toolbar; its ends are round (a capsule of the macOS 26 glass); no measured value yet [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarHeight: 48
-    // estimate: the inset of the toolbar's buttons from its edge, so that a 32-pt capsule button sits concentric in the 48-pt capsule (radius 24 less the inset 8 is the button's 16) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarPadding: 8
-    // estimate: a mode button of the toolbar (Capture Entire Screen ... Record Selected Portion), wider than tall as macOS draws them, its selected state a capsule [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarButtonWidth: 40
-    // estimate: the toolbar's buttons (the modes, Close, Options) are 32 tall, capsules concentric with the bar [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarButtonHeight: 32
-    // estimate: the mode glyphs of the toolbar, a little larger than a window toolbar's 18 (control.toolIconSize): macOS 27 draws the capture modes' symbols large [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarIconSize: 20
-    // estimate: the gap between two buttons of one group of the toolbar (the three capture modes, the two recording modes) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarButtonSpacing: 2
-    // estimate: the room on each side of a separator between the toolbar's groups (Close | capture | record | Options and the action) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarSeparatorGap: 6
-    // estimate: the side padding of the toolbar's Options button (its label and chevron) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarTextPadding: 12
-    // estimate: the chevron after Options, the size of a pop-up button's chevron [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // the capture toolbar's floating plate (Shift-Super-5): a row of toolbar groups (toolbar.capsule, the toolbar's one grammar of docs/design-system.md section 12.9) with spacing.md above and below (UI audit of 2026-12-09, 5.8: the bar recomposed, owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarHeight: 50
+    // the floating role (docs/design-system.md section 6.1): the capture toolbar is a plate floating over the desktop, not a capsule [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarRadius: radiusPanel
+    // the gap between two groups of the capture toolbar (Close, the kind, the areas, Options, the action), as between a window toolbar's groups [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarGroupGap: spacingMd
+    // the capture toolbar's groups stand this far inside its plate, at the ends as above and below [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarPadding: spacingMd
+    // the side padding of the Options button (its label and chevron), a toolbar caption's [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarTextPadding: spacingSm
+    // the chevron after Options, the size of a pop-up button's chevron, so the button reads as one that opens a menu [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureToolbarChevronSize: 10
-    // estimate: the gap between Options and its chevron [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarChevronGap: 4
-    // estimate: the toolbar floats this far above the Dock's band (or the bottom edge of a display without the Dock), centred, as macOS places it over the Dock [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarBottomGap: 24
+    // the gap between Options and its chevron [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarChevronGap: spacingXs
+    // the toolbar floats this far above the Dock's band (or the bottom edge of a display without the Dock), centred, one step of the spacing scale clear of it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarBottomGap: spacingXl
     // estimate: the timer's countdown, a round plate of the controls' glass (the OSD's class) centred on what is captured (the display, the window or the area), as macOS shows the seconds left [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureCountdownSize: 112
     // the full role (docs/design-system.md section 6.1): the countdown disc [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -4109,13 +4103,13 @@ QtObject {
     readonly property int captureHandleHitSize: 22
     // estimate: the size readout (W x H in pixels) next to the pointer while the frame is drawn, moved or resized, the caption size [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutTextSize: 11
-    // estimate: the readout's side padding on its small glass plate [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // estimate: the readout's side padding on its small Mist plate, half the readout's offset from the pointer [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutPaddingX: 6
     // estimate: the readout's top and bottom padding [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutPaddingY: 3
     // the control role (docs/design-system.md section 6.1): the size readout's plate [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int captureReadoutRadius: radiusControl
-    // estimate: the readout sits this far right of and below the pointer, as macOS shows the dimensions beside the crosshair [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // estimate: the readout sits this far right of and below the pointer, clear of the crosshair's arms [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutOffset: 14
     // estimate: Capture Selected Window lays the accent colour at this opacity over the window under the pointer, as macOS 27 tints the window it will capture [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightOpacity: 0.3

@@ -1537,15 +1537,11 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
 
 ## 10. Screenshots and screen recording (inventory O1, O2, P8; ADR-0035 D-10, owner decision Q4; built in step 8; the toolbar and recording: ADR-0045 OC-1)
 
-### macOS reference behavior
-Shift-Cmd-3 captures the screen, and Shift-Cmd-4 a selection: a drag captures an area, and the window mode captures a window.
-The picture is saved to the Desktop as "Screenshot <date> at <time>.png". Shift-Cmd-5 opens the capture toolbar (macOS 27):
-a floating bar centred near the bottom of the screen, over the Dock, with Close, then Capture Entire Screen, Capture Selected
-Window and Capture Selected Portion, then Record Entire Screen and Record Selected Portion, then Options and the Capture or
-Record button. Options holds Save to (Desktop, Documents, Clipboard, Mail, Messages, Preview, Other Location), Timer (None, 5
-Seconds, 10 Seconds), Microphone (recordings: None and the inputs) and Show Mouse Pointer, and the toolbar remembers them. Esc
-closes it, Return captures. A recording shows a stop button in the menu bar until Control-Command-Esc or that button stops
-it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no system audio.
+### Habit kept (cahier des charges R-0.4)
+Shift-Super-3 captures the screen and Shift-Super-4 an area or a window; Shift-Super-5 opens a capture toolbar near the bottom
+of the screen, over the Dock, to choose what is made and of what, the options and the action; Esc closes it, Return captures. A
+recording shows a stop item in the menu bar until it is stopped. The forms and the words are Grassfield's (SC7, SC9; UI audit
+of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
 
 ### Functional requirements
 - SC1 Shift-Cmd-3 captures every display, one picture each, as macOS does (8-4). Shift-Cmd-4 and Print capture a
@@ -1555,9 +1551,9 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   - A click captures the window drawn on top under the pointer (on a workspace with a fullscreen or zoomed window, that
     window or one pinned over it), or the display under it when no window is there (the Desktop, the menu bar, the Dock).
   - Esc, or a second press while the crosshair shows, cancels without saving; only this helper's crosshair is cancelled.
-- SC2 Each file is saved where Save to says (SC11; by default the Screenshots folder in the Pictures folder, not the Desktop:
+- SC2 Each file is saved where Destination says (SC11; by default the Screenshots folder in the Pictures folder, not the Desktop:
   owner 2026-11-07) as macOS names it, translated (the next display's " (2)"), and never overwrites a file; the folder never
-  shows a picture being written. The keys follow the toolbar's Save to (`capture.location`). The user's folders are
+  shows a picture being written. The keys follow the toolbar's Destination (`capture.location`). The user's folders are
   xdg-user-dir's, never the home folder.
 - SC3 The focused display's picture, or the selection, is copied to the clipboard as PNG.
 - SC4 A notice shows the picture, as the shell's ordinary banner (then in the Notification Center). A click or its "Open in
@@ -1574,20 +1570,33 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   Overview, Apps, Search and the app switcher (ExclusiveSurfaces) and an open menu; the key focus returns to the window that
   had it when it closes. It never opens while the session is locked (`SessionState.refuses("capture")`) and closes when the
   session locks.
-- SC7 Layout (macOS 27): a floating bar of Highland Mist (the panel class, ADR-0068 lot 4; `capture.toolbarHeight` 48 with round ends,
-  `capture.toolbarPadding` 8 inside), centred `capture.toolbarBottomGap` above the Dock's band (or the display's bottom edge):
-  Close (the one close symbol, `CloseGlyph` through `ToolButton`'s `close-glyph`, on the button's hover disc, the secondary text colour; R-4.9.2) | Capture Entire
-  Screen, Capture Selected Window, Capture Selected Portion | Record Entire Screen, Record Selected Portion | Options and its
-  chevron, then the action, Capture or Record (the shared `Button`, primary capsule, as tall as the bar's other controls,
-  `capture.toolbarButtonHeight` 32). The mode buttons are the shared `ToolButton` (capsules
-  `capture.toolbarButtonWidth` x `capture.toolbarButtonHeight`, own glyphs `capture-screen`, `capture-window`,
-  `capture-selection`, `record-screen`, `record-selection`), one checked at a time with the neutral selection on glass; each
-  names itself in a tooltip; groups are split by the toolbar hairline (`toolbar.dividerHeight`, the menus' separator colour).
-  Hover, pressed and disabled are the shared controls'; Increase Contrast outlines them and frosts the glass; Reduce
-  Transparency makes it opaque; the bar does not move (Reduce Motion has nothing to change).
+- SC7 Layout, Grassfield's own bar (UI audit of 2026-12-09, 5.8: the former bar repeated another system's layout and labels word
+  for word; owner decision Q-35; R-0.4): a floating plate of Highland Mist (the panel class, `docs/design-system.md` § 4.3) with
+  the floating corner (`capture.toolbarRadius`, ref `radius.panel` 18: not a capsule), `capture.toolbarHeight` 50 (a toolbar
+  group with `capture.toolbarPadding` = `spacing.md` above and below and at the ends), centred `capture.toolbarBottomGap`
+  (`spacing.xl`) above the Dock's band (or the display's bottom edge). It is built of the toolbar's one grammar
+  (`docs/design-system.md` § 12.9: `ToolbarGroup`, groups `capture.toolbarGroupGap` = `spacing.md` apart), named "Capture"
+  for a screen reader (Q-25):
+  - **Close**: a single-button group with the one close symbol (`CloseGlyph` through `ToolButton`'s `close-glyph`, R-4.9.2);
+  - **what is made**: a group of two radio buttons, "Picture" and "Video" (captions), shown only with the recorder (SC17);
+    Video is disabled while a recording runs;
+  - **of what**: a group of four radio buttons with their glyphs, named for a screen reader and in their tooltips: "Whole
+    Screen" (`capture-screen`), "One Window" (`capture-window`), "An Area" (`capture-selection`), "Text in an Area"
+    (`capture-text`). All four stay whatever the kind, so the bar keeps its width and nothing moves under the pointer when
+    the kind changes: a video is of the whole screen or an area, so One Window and Text in an Area are disabled for a video,
+    and both video areas while a recording runs;
+  - **Options**: a single-button group, its caption and a chevron (`capture.toolbarChevronSize`), pressed in while its menu
+    is open;
+  - the action, Capture or Record (the shared primary `Button`, a push button on the groups' middle line).
+  The kind and the area are one mode (`CaptureModel.modeFor`, `kindOf`, `areaOf`, `areasFor`): Picture with the four areas
+  are the modes `screen`, `window`, `selection`, `text`; Video with Whole Screen and An Area are `recordScreen` and
+  `recordSelection`. Changing the kind keeps the area where the new kind offers it, else takes An Area. A selected button
+  shows its group's plate; hover, pressed and disabled are the shared controls'; Increase Contrast outlines them and raises
+  the Mist; Reduce Transparency makes it opaque; the bar does not move (Reduce Motion has nothing to change).
 - SC8 Keys: Esc closes (an open Options menu first), Return and Enter run the action, Left and Right choose the previous or
-  next mode. A click on a mode chooses it; the mode is kept (`capture.mode`) and the toolbar opens in it next time.
-- SC8a The modes act on the toolbar's own surface, as macOS 27's do (the design review of OC-1, H1; `CaptureToolbar.qml`, the
+  next mode, in the bar's order (a picture of each area, then a video of each). A click on a kind or an area chooses the mode
+  they make; the mode is kept (`capture.mode`) and the toolbar opens in it next time.
+- SC8a The modes act on the toolbar's own surface (the design review of OC-1, H1; `CaptureToolbar.qml`, the
   pure decisions in `CaptureModel.js`):
   - Capture and Record Selected Portion: as soon as the mode is chosen a frame shows on the toolbar's display, the rest of the
     display dimmed (`capture.frameVeil` around it, black at 45 percent: the helper's crosshair keeps `capture.veil`, `capture.border` and `capture.borderWidth` on it), with eight handles (discs of
@@ -1595,7 +1604,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
     (past the opposite edge it turns over), inside it moves it, outside it draws a new one; it stays on the display and at
     least `capture.frameMinSize` each way. While dragging, the size readout (W × H of the picture, in pixels: the logical size
     at the output's real scale: Hyprland's monitor scale, 1.25 gives 1145 × 630 for a 916 × 504 frame, never the layer
-    surface's integer ratio) shows beside the pointer on a small glass plate (`capture.readout*`). The pointer is a crosshair
+    surface's integer ratio) shows beside the pointer on a small Mist plate (`capture.readout*`). The pointer is a crosshair
     outside the frame, a move pointer inside, a resize pointer on a handle. The frame opens on the display's last one
     (`capture.lastSelection`, per display name, brought back on the display), else a centred frame half the display each way (from the screen's own logical size: the toolbar's window is 0x0, then 100x100, while it maps).
     Capture, Record and Return act on its geometry.
@@ -1612,20 +1621,22 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
     display clicked as `--output NAME`; the helper refuses (exit 2, nothing captured) a geometry that is not wholly on one
     enabled display or has no size. Its crosshair stays only as the fallback when the surface has no geometry to give.
 - SC9 Options (the shared `PopupMenu` with section headers and check marks, opened above the button, inside the toolbar's
-  surface): Save to (Screenshots, Desktop, Documents, Clipboard, Preview; a recording mode lists Videos, Desktop, Documents and
-  Preview: Screenshots and Videos are one choice, the default place, named after its folder), Timer (None, 3 Seconds, 5
-  Seconds, 10 Seconds), Microphone in a recording mode (None, and the default input by its name), then Options: Show Floating
-  Thumbnail, Remember Last Selection (the frame modes), Show Mouse Pointer, Hide Desktop Icons, Do Not Disturb (a recording mode)
-  and, in Capture Selected Portion, the action Capture Previous Area (ADR-0066 A8; unavailable while Remember Last Selection is
-  off). Capture Text has Options only (its text goes to the clipboard: no Save to, Timer or pointer). A choice is saved at once
+  surface), in Grassfield's words (UI audit 5.8: the former rows were another system's, word for word): Destination
+  (Screenshots, Desktop, Documents, Clipboard, Viewer; a video lists Videos, Desktop, Documents and Viewer: Screenshots and
+  Videos are one choice, the default place, named after its folder), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
+  Microphone for a video (None, and the default input by its name), then Options: Show a Thumbnail Afterwards, Keep the Last
+  Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Quiet While Recording (a video) and, for a picture of
+  an area, the action Capture the Last Area Again (ADR-0066 A8; unavailable while Keep the Last Area is off). French: Destination,
+  Délai, Microphone, Options; « Afficher une vignette ensuite », « Garder la dernière zone », « Inclure le pointeur »,
+  « Masquer les icônes du bureau », « Silence pendant l’enregistrement », « Capturer à nouveau la dernière zone ». Capture Text has Options only (its text goes to the clipboard: no Destination, Delay or pointer). A choice is saved at once
   (`capture.location`, `capture.timer`, `capture.microphone`, `capture.showPointer`, `capture.showThumbnail`,
-  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordDnd`). Hide Desktop Icons hides the desktop icons while
-  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Do Not Disturb
-  silences notification banners while it runs, as macOS does while the screen is shared: a runtime fact only (the notification
+  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordDnd`). Hide Icons on the Desktop hides the desktop icons while
+  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Quiet While Recording
+  silences notification banners while it runs, while the screen is being filmed: a runtime fact only (the notification
   service's silence is the user's own Do Not Disturb, as saved, or a recording with `capture.recordDnd` on). Nothing is saved and
   `notifications.dnd` is never written, so a crash, a restart or a log out cannot leave anything on, and the user's own choice is never
   overwritten. The notifications are held as under Do Not Disturb (kept in the Notification Center, critical ones still shown); the
-  menu bar's and the Control Center's Do Not Disturb indicators follow the user's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Desktop Icons
+  menu bar's and the Control Center's Do Not Disturb indicators follow the user's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
 - SC10 The action hides the toolbar first, then (once its surface has given the keyboard back and gone,
@@ -1635,7 +1646,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   clicked, else the toolbar's> | record selection --geometry <the frame>` with `--mic` too. Without a geometry the window mode
   is the helper's crosshair over the windows only (slurp -r). In a real session the helper runs in its own
   scope (uwsm-app, as the Dock starts apps), never in the shell's unit (its CPU and memory limits, its restarts).
-- SC11 Save to (`capture.location`; owner 2026-11-07: screenshots no longer land on the Desktop by default): Screenshots, the
+- SC11 Destination (`capture.location`; owner 2026-11-07: screenshots no longer land on the Desktop by default): Screenshots, the
   default (a folder of that name in xdg-user-dir's Pictures, named in the session's language when it is made, « Captures
   d’écran » in French, on first use; a folder already there under any of its names, English or a translation, is used as it
   is, so that changing the session's language never starts a second folder; something else of that name, a
@@ -1647,7 +1658,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   its Desktop moves to the Screenshots folder, because every file the shell created held that old default and it cannot be
   told from a choice (`shell/store/CaptureLocation.js`, `grassfield-capture` stored_location). A file the shell reads as its
   defaults (a key twice in one object, an integer beyond 2^53, an integer-like key: `JsonSafety.js`) reads as the defaults in
-  the helper too (`settings_group`), so the keys and the toolbar never disagree on Save to.
+  the helper too (`settings_group`), so the keys and the toolbar never disagree on Destination.
 - SC12 Timer: after the choice (the window clicked, the area dragged), the helper counts down; the shell shows the seconds
   left on a plate of Mist (`capture.countdownSize`, the panel class of the OSD, ADR-0068 lot 4, `grassfield-capture-countdown`, no keyboard, clicks pass
   through) centred on what will be captured, and drops it when the time is up; the picture or the recording waits half a
@@ -1658,13 +1669,13 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
 - SC13 Record Entire Screen records the display clicked, else the toolbar's display; Record Selected Portion the toolbar's
   frame (a frame that is a whole display is recorded as that display, an area as `WxH+X+Y`), with gpu-screen-recorder and the
   backend arguments of Omarchy's `omarchy-capture-screenrecording` (pinned): `-w <display> -s <its size, 4K at most>` or
-  `-w WxH+X+Y`, `-k auto -f 60 -fm cfr -fallback-cpu-encoding yes`, `-cursor yes|no` (Show Mouse Pointer), and the
+  `-w WxH+X+Y`, `-k auto -f 60 -fm cfr -fallback-cpu-encoding yes`, `-cursor yes|no` (Include the Pointer), and the
   microphone as `-a default_input -ac aac` when chosen. The desktop's sound is never recorded (macOS).
 - SC14 The movie is written to a hidden file of the helper's in the destination (by default the Videos folder, xdg-user-dir's
   VIDEOS; the Desktop, Documents; the clipboard is not offered and means the Videos folder) and then takes the name "Screen
   Recording <date> at <time>.mp4" (the start time, « Enregistrement de l’écran … à … » in French), never replacing a file; a
   notice "Screen Recording", "Saved to Videos." (the folder by its name; "Saved to the Desktop.", "Saved to Documents.") with
-  "Open" follows, whose click plays it in Preview; with Save to Preview it opens in Preview at once. A
+  "Open" follows, whose click plays it in Preview; with Destination Viewer it opens in Preview at once. A
   recorder that writes nothing leaves no file and a notice says the recording could not be saved.
 - SC15 While it records, the menu bar shows a stop item at the left of the system items (`record-stop` and the elapsed time,
   m:ss, then h:mm:ss; never hidden when the bar is crowded, as a privacy indicator); a click stops the recording, and so does
@@ -1709,7 +1720,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   Desktop and in the clipboard; the notice and Preview.
 - A-SC4 (L0) `tests/shell/capture.sh` (`capture.d/options.py`, ADR-0045 OC-1): the toolbar's argv only (anything else is the
   usage, nothing run); the window mode (slurp -r over the windows only; a click outside every window, Esc); the pointer;
-  Save to Screenshots, Documents (and xdg-user-dir answering the home folder), Clipboard (no file, no notice), Preview
+  Destination Screenshots, Documents (and xdg-user-dir answering the home folder), Clipboard (no file, no notice), Preview
   (opened at once, kept in the Screenshots folder); a recording's default place (the Videos folder), the clipboard meaning it;
   (`capture.d/check.py`) the keys following `capture.location`, the Screenshots folder made in Pictures, its French name, an
   English one kept, a file or a link in its place, the older `capture.saveTo`;
@@ -1760,17 +1771,17 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
   when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
   pointer (none in Grassfield's cursor theme): the arrow shows.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
-- No floating thumbnail after a capture (the notice stands for it); no Mail, Messages or Other Location in Save to (Other
+- No floating thumbnail after a capture (the notice stands for it); no Mail, Messages or Other Location in Destination (Other
   Location needs a folder chooser the shell does not have: the portal's FileChooser answers on D-Bus asynchronously, and the
   toolbar has no clean way to wait for it; not offered rather than half done); no
-  Remember Last Selection and no Show Floating Thumbnail options; the microphone list holds the default input only.
-- Save to Preview keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.
+  Keep the Last Area and no Show a Thumbnail Afterwards options; the microphone list holds the default input only.
+- Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.
 - A stored `capture.saveTo` of Desktop from before 1.0.0-rc7 moves to the Screenshots folder even if it was chosen: it cannot
   be told from the default every file the shell created held. Choosing Desktop again keeps it (`capture.location`).
 - Recordings are MP4 (gpu-screen-recorder's container, as Omarchy's), not MOV; no system audio (as macOS); no mouse clicks
   shown. gpu-screen-recorder's `-cursor` option and its exit on SIGINT are taken from its documented behaviour and Omarchy's
   use, not run in the cloud session that built this (no recorder there): NOT VERIFIED until the owner's session.
-- Show Mouse Pointer off: on a GPU where Hyprland draws the pointer in software, grim's picture holds the pointer all the
+- Include the Pointer off: on a GPU where Hyprland draws the pointer in software, grim's picture holds the pointer all the
   same (Omarchy's screenshot forces hardware cursors around grim; Grassfield's helper changes no compositor setting).
 - Esc does not cancel the countdown (the plate takes no keyboard, so that the window being captured stays the key window);
   Ctrl-Super-Esc does. The countdown is not shown while another recording runs (one state at a time); the timer still runs.
