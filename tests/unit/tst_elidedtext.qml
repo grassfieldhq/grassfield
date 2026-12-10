@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import QtQuick.Templates as T
 import Grassfield.Ui
 
 // ElidedText (R-8.5, docs/design-system.md section 16.1): a cut label ends in an ellipsis and shows its whole text in the
@@ -9,7 +10,7 @@ TestCase {
 
     name: "ElidedText"
     width: 400
-    height: 200
+    height: 260
     visible: true
     when: windowShown
 
@@ -66,6 +67,42 @@ TestCase {
             host: focusHost
             hostFocused: keyFocus.active
             text: tc.longText
+        }
+    }
+
+    // A button-like control: found as the host, its whole area answers the hover.
+    T.AbstractButton {
+        id: button
+        x: 10
+        y: 160
+        width: 160
+        height: 24
+        hoverEnabled: true
+
+        contentItem: ElidedText {
+            id: buttonLabel
+            leftPadding: 40
+            text: tc.longText
+        }
+    }
+
+    // A row whose MouseArea (hover on) covers the text: the passive handler still sees the pointer.
+    Item {
+        id: coveredRow
+        x: 10
+        y: 210
+        width: 100
+        height: 24
+
+        ElidedText {
+            id: covered
+            anchors.fill: parent
+            text: tc.longText
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
         }
     }
 
@@ -133,6 +170,23 @@ TestCase {
         mouseRelease(focusHost, 4, 4);
         verify(!keyFocus.active);
         compare(focused.hostFocused, false);
+    }
+
+    function test_buttonIsFoundAsTheHost() {
+        compare(buttonLabel.effectiveHost, button);
+        compare(cut.effectiveHost, cut);
+        verify(buttonLabel.truncated);
+        // The left of the button, outside the label's glyphs, still shows it.
+        mouseMove(tc, button.x + 4, button.y + button.height / 2);
+        tryVerify(() => buttonLabel.tipShown, Tokens.controlTooltipDelay * 4);
+        mouseMove(tc, tc.width - 2, tc.height - 2);
+        tryVerify(() => !buttonLabel.tipShown);
+    }
+
+    function test_coveringMouseAreaDoesNotHideIt() {
+        verify(covered.effectiveHost !== covered && covered.effectiveHost.hoverEnabled, "the covering MouseArea is the host");
+        mouseMove(tc, coveredRow.x + 4, coveredRow.y + coveredRow.height / 2);
+        tryVerify(() => covered.tipShown, Tokens.controlTooltipDelay * 4);
     }
 
     function test_growingTheBoxRemovesTheTooltip() {

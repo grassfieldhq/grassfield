@@ -89,10 +89,9 @@ T.Button {
         }
     }
 
-    contentItem: Text {
+    contentItem: ElidedText {
         id: label
         textFormat: Text.PlainText
-        elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         text: root.text

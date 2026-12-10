@@ -77,10 +77,9 @@ T.CheckBox {
         }
     }
 
-    contentItem: Text {
+    contentItem: ElidedText {
         textFormat: Text.PlainText
         verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
         text: root.text
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
         color: Appearance.colors.text
