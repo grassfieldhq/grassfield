@@ -2809,8 +2809,8 @@
 <context>
     <name>BluetoothDeviceRow</name>
     <message>
-        <source>%1 %</source>
-        <translation>%1&#xa0;%</translation>
+        <source>Battery %1 %</source>
+        <translation>Batterie %1&#xa0;%</translation>
     </message>
     <message>
         <source>Details of %1</source>
@@ -4715,6 +4715,97 @@
     </message>
 </context>
 <context>
+    <name>DefaultAppsPage</name>
+    <message>
+        <source>Default Apps</source>
+        <translation>Apps par défaut</translation>
+    </message>
+    <message>
+        <source>The default web browser could not be changed.</source>
+        <translation>Le navigateur web par défaut n’a pas pu être changé.</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Spreadsheets</source>
+        <translation>Feuilles de calcul</translation>
+    </message>
+    <message>
+        <source>Presentations</source>
+        <translation>Présentations</translation>
+    </message>
+    <message>
+        <source>PDF documents</source>
+        <translation>Documents PDF</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Text and code</source>
+        <translation>Texte et code</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Other…</source>
+        <translation>Autre…</translation>
+    </message>
+    <message>
+        <source>Default email reader</source>
+        <translation>Lecteur de courriel par défaut</translation>
+    </message>
+    <message>
+        <source>Default terminal</source>
+        <translation>Terminal par défaut</translation>
+    </message>
+    <message>
+        <source>The default app could not be changed.</source>
+        <translation>L’app par défaut n’a pas pu être modifiée.</translation>
+    </message>
+    <message>
+        <source>Choose an App</source>
+        <translation>Choisir une app</translation>
+    </message>
+    <message>
+        <source>Choose the app for “%1”.</source>
+        <translation>Choisissez l’app pour «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Choisir</translation>
+    </message>
+    <message>
+        <source>Default web browser</source>
+        <translation>Navigateur web par défaut</translation>
+    </message>
+    <message>
+        <source>Open Documents With</source>
+        <translation>Ouvrir les documents avec</translation>
+    </message>
+    <message>
+        <source>You can also choose the app for one kind of document in Files: Show Card &gt; Open with &gt; Change All…</source>
+        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers&#xa0;: Afficher la fiche &gt; Ouvrir avec &gt; Tout modifier…</translation>
+    </message>
+</context>
+<context>
     <name>DesktopFiles</name>
     <message>
         <source>Could not rename &quot;%1&quot;.</source>
@@ -4783,22 +4874,6 @@
         <translation>Droite</translation>
     </message>
     <message>
-        <source>Minimized window animation</source>
-        <translation>Animation de réduction des fenêtres</translation>
-    </message>
-    <message>
-        <source>Shrink</source>
-        <translation>Rétrécissement</translation>
-    </message>
-    <message>
-        <source>Fill</source>
-        <translation>Remplir</translation>
-    </message>
-    <message>
-        <source>No Action</source>
-        <translation>Aucune action</translation>
-    </message>
-    <message>
         <source>Minimize windows into application icon</source>
         <translation>Réduire les fenêtres dans l’icône de l’application</translation>
     </message>
@@ -4831,34 +4906,6 @@
         <translation>Afficher Fin de tâche dans les menus du Dock</translation>
     </message>
     <message>
-        <source>Desktop &amp; Plateaus</source>
-        <translation>Bureau et Plateaux</translation>
-    </message>
-    <message>
-        <source>Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.</source>
-        <translation>Nécessite l’extension de compositeur Grassfield. L’interrupteur Plateaux est aussi dans les Réglages rapides.</translation>
-    </message>
-    <message>
-        <source>Plateaus</source>
-        <translation>Plateaux</translation>
-    </message>
-    <message>
-        <source>Keep the windows of one app in front and stage the other recent apps on plates behind them, each with its name.</source>
-        <translation>Garder au premier plan les fenêtres d’une app et poser les autres apps récentes sur des plateaux étagés derrière, chacun avec son nom.</translation>
-    </message>
-    <message>
-        <source>Choose the app for “%1”.</source>
-        <translation>Choisissez l’app pour «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Default web browser</source>
-        <translation>Navigateur web par défaut</translation>
-    </message>
-    <message>
-        <source>The default web browser could not be changed.</source>
-        <translation>Le navigateur web par défaut n’a pas pu être changé.</translation>
-    </message>
-    <message>
         <source>Dock form</source>
         <translation>Forme du Dock</translation>
     </message>
@@ -4877,6 +4924,10 @@
     <message>
         <source>Size, Position and Automatically hide apply to every display that has no setting of its own.</source>
         <translation>La taille, la position et le masquage automatique s’appliquent à tous les écrans qui n’ont pas de réglage propre.</translation>
+    </message>
+    <message>
+        <source>Behaviour</source>
+        <translation>Comportement</translation>
     </message>
     <message>
         <source>Choose a folder for the Dock</source>
@@ -4907,52 +4958,20 @@
         <translation>Ajouter un dossier…</translation>
     </message>
     <message>
+        <source>Desktop</source>
+        <translation>Bureau</translation>
+    </message>
+    <message>
         <source>Show items on the desktop</source>
         <translation>Afficher les éléments sur le bureau</translation>
     </message>
     <message>
-        <source>You can also choose the app for one kind of document in Files: Show Card &gt; Open with &gt; Change All…</source>
-        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers&#xa0;: Afficher la fiche &gt; Ouvrir avec &gt; Tout modifier…</translation>
-    </message>
-    <message>
-        <source>Windows</source>
-        <translation>Fenêtres</translation>
-    </message>
-    <message>
-        <source>Zoom</source>
-        <translation>Zoom</translation>
-    </message>
-    <message>
-        <source>Minimize</source>
-        <translation>Réduire</translation>
-    </message>
-    <message>
-        <source>Drag windows to menu bar to fill screen</source>
-        <translation>Faire glisser les fenêtres vers la barre des menus pour remplir l’écran</translation>
-    </message>
-    <message>
-        <source>Tiled windows have margins</source>
-        <translation>Ajouter des marges aux fenêtres en mosaïque</translation>
-    </message>
-    <message>
-        <source>Show layouts when hovering over the zoom button</source>
-        <translation>Afficher les dispositions au survol du bouton de zoom</translation>
-    </message>
-    <message>
-        <source>Rebuild the compositor extension after Hyprland updates</source>
-        <translation>Recompiler l’extension du compositeur après les mises à jour de Hyprland</translation>
-    </message>
-    <message>
-        <source>Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
-        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
+        <source>Screen corners</source>
+        <translation>Coins de l’écran</translation>
     </message>
     <message>
         <source>Dock position on screen</source>
         <translation>Position du Dock à l’écran</translation>
-    </message>
-    <message>
-        <source>Window title bar double-click action</source>
-        <translation>Action du double-clic sur la barre de titre</translation>
     </message>
     <message>
         <source>Automatically hide and show the Dock</source>
@@ -4965,26 +4984,6 @@
     <message>
         <source>Desktop &amp; Dock</source>
         <translation>Bureau et Dock</translation>
-    </message>
-    <message>
-        <source>Fold</source>
-        <translation>Repli</translation>
-    </message>
-    <message>
-        <source>Window controls</source>
-        <translation>Commandes des fenêtres</translation>
-    </message>
-    <message>
-        <source>The capsule with close, minimize and zoom, on every window.</source>
-        <translation>La capsule avec fermer, réduire et agrandir, sur chaque fenêtre.</translation>
-    </message>
-    <message>
-        <source>On the left</source>
-        <translation>À gauche</translation>
-    </message>
-    <message>
-        <source>On the right</source>
-        <translation>À droite</translation>
     </message>
     <message>
         <source>Show the Dock on all displays</source>
@@ -5005,102 +5004,6 @@
     <message>
         <source>On Desktop</source>
         <translation>Sur le bureau</translation>
-    </message>
-    <message>
-        <source>Documents</source>
-        <translation>Documents</translation>
-    </message>
-    <message>
-        <source>Spreadsheets</source>
-        <translation>Feuilles de calcul</translation>
-    </message>
-    <message>
-        <source>Presentations</source>
-        <translation>Présentations</translation>
-    </message>
-    <message>
-        <source>PDF documents</source>
-        <translation>Documents PDF</translation>
-    </message>
-    <message>
-        <source>Pictures</source>
-        <translation>Images</translation>
-    </message>
-    <message>
-        <source>Music</source>
-        <translation>Musique</translation>
-    </message>
-    <message>
-        <source>Videos</source>
-        <translation>Vidéos</translation>
-    </message>
-    <message>
-        <source>Archives</source>
-        <translation>Archives</translation>
-    </message>
-    <message>
-        <source>Text and code</source>
-        <translation>Texte et code</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>Aucune</translation>
-    </message>
-    <message>
-        <source>Other…</source>
-        <translation>Autre…</translation>
-    </message>
-    <message>
-        <source>Default email reader</source>
-        <translation>Lecteur de courriel par défaut</translation>
-    </message>
-    <message>
-        <source>Default terminal</source>
-        <translation>Terminal par défaut</translation>
-    </message>
-    <message>
-        <source>The default app could not be changed.</source>
-        <translation>L’app par défaut n’a pas pu être modifiée.</translation>
-    </message>
-    <message>
-        <source>Choose an App</source>
-        <translation>Choisir une app</translation>
-    </message>
-    <message>
-        <source>Choose</source>
-        <translation>Choisir</translation>
-    </message>
-    <message>
-        <source>Default Apps</source>
-        <translation>Apps par défaut</translation>
-    </message>
-    <message>
-        <source>Open Documents With</source>
-        <translation>Ouvrir les documents avec</translation>
-    </message>
-    <message>
-        <source>Needs the Grassfield compositor extension.</source>
-        <translation>Nécessite l’extension de compositeur Grassfield.</translation>
-    </message>
-    <message>
-        <source>Drag windows to left or right edge of screen to tile</source>
-        <translation>Faire glisser les fenêtres vers le bord gauche ou droit de l’écran pour les disposer en mosaïque</translation>
-    </message>
-    <message>
-        <source>Hold Alt key while dragging windows to tile</source>
-        <translation>Maintenir la touche Alt enfoncée en faisant glisser les fenêtres pour les disposer en mosaïque</translation>
-    </message>
-    <message>
-        <source>Hold ⌥ key while dragging windows to tile</source>
-        <translation>Maintenir la touche ⌥ enfoncée en faisant glisser les fenêtres pour les disposer en mosaïque</translation>
-    </message>
-    <message>
-        <source>Suggest windows to fill the rest of a layout</source>
-        <translation>Suggérer des fenêtres pour compléter une disposition</translation>
-    </message>
-    <message>
-        <source>Bring tile groups forward together</source>
-        <translation>Faire passer les groupes en mosaïque au premier plan ensemble</translation>
     </message>
     <message>
         <source>Screen Corners…</source>
@@ -7684,6 +7587,10 @@
         <translation>Ouverture</translation>
     </message>
     <message>
+        <source>Default Apps</source>
+        <translation>Apps par défaut</translation>
+    </message>
+    <message>
         <source>Sharing</source>
         <translation>Partage</translation>
     </message>
@@ -10259,6 +10166,18 @@
         <translation>Bureau et Dock</translation>
     </message>
     <message>
+        <source>dock form horizon line mist shelf size position autohide hide indicators recent apps end task folders stacks desktop icons items screen corners</source>
+        <translation>dock forme ligne d’horizon brume étagère taille position masquer automatiquement indicateurs apps récentes arrêter dossiers piles bureau icônes éléments coins de l’écran</translation>
+    </message>
+    <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild</source>
+        <translation>fenêtre réduire animation repli rétrécissement commandes capsule gauche droite barre de titre double-clic mosaïque disposer dispositions suggestions marges plateaux groupes de fenêtres extension compositeur recompiler</translation>
+    </message>
+    <message>
         <source>monitor screen resolution refresh scale arrangement brightness external display ddc</source>
         <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité écran externe ddc</translation>
     </message>
@@ -10329,10 +10248,6 @@
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
-    </message>
-    <message>
-        <source>dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins plateaus window groups</source>
-        <translation>dock forme ligne d’horizon étagère brume masquage bureau icônes éléments coins de l’écran barre de titre fenêtre mosaïque disposer dispositions suggestions marges plateaux groupes de fenêtres</translation>
     </message>
     <message>
         <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
@@ -10417,6 +10332,14 @@
     <message>
         <source>Language &amp; Region</source>
         <translation>Langue et région</translation>
+    </message>
+    <message>
+        <source>Default Apps</source>
+        <translation>Apps par défaut</translation>
+    </message>
+    <message>
+        <source>default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code</source>
+        <translation>apps par défaut navigateur web e-mail courrier lecteur terminal ouvrir documents avec tableurs présentations pdf images musique vidéos archives texte code</translation>
     </message>
     <message>
         <source>Sharing</source>
@@ -14326,6 +14249,18 @@
         <translation>groupes de fenêtres</translation>
     </message>
     <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>window controls</source>
+        <translation>commandes des fenêtres</translation>
+    </message>
+    <message>
+        <source>minimize animation</source>
+        <translation>animation de réduction</translation>
+    </message>
+    <message>
         <source>Menu Bar</source>
         <translation>Barre des menus</translation>
     </message>
@@ -14469,6 +14404,30 @@
     <message>
         <source>ssh</source>
         <translation>ssh</translation>
+    </message>
+    <message>
+        <source>Default Apps</source>
+        <translation>Apps par défaut</translation>
+    </message>
+    <message>
+        <source>default apps</source>
+        <translation>apps par défaut</translation>
+    </message>
+    <message>
+        <source>web browser</source>
+        <translation>navigateur web</translation>
+    </message>
+    <message>
+        <source>email</source>
+        <translation>e-mail</translation>
+    </message>
+    <message>
+        <source>terminal</source>
+        <translation>terminal</translation>
+    </message>
+    <message>
+        <source>open with</source>
+        <translation>ouvrir avec</translation>
     </message>
     <message>
         <source>tracking speed</source>
@@ -19989,6 +19948,125 @@
     <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsPage</name>
+    <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>Minimized window animation</source>
+        <translation>Animation de réduction des fenêtres</translation>
+    </message>
+    <message>
+        <source>Fold</source>
+        <translation>Repli</translation>
+    </message>
+    <message>
+        <source>Shrink</source>
+        <translation>Rétrécissement</translation>
+    </message>
+    <message>
+        <source>Window controls</source>
+        <translation>Commandes des fenêtres</translation>
+    </message>
+    <message>
+        <source>The capsule with close, minimize and zoom, on every window.</source>
+        <translation>La capsule avec fermer, réduire et agrandir, sur chaque fenêtre.</translation>
+    </message>
+    <message>
+        <source>On the left</source>
+        <translation>À gauche</translation>
+    </message>
+    <message>
+        <source>On the right</source>
+        <translation>À droite</translation>
+    </message>
+    <message>
+        <source>Window title bar double-click action</source>
+        <translation>Action du double-clic sur la barre de titre</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Remplir</translation>
+    </message>
+    <message>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>Minimize</source>
+        <translation>Réduire</translation>
+    </message>
+    <message>
+        <source>No Action</source>
+        <translation>Aucune action</translation>
+    </message>
+    <message>
+        <source>Tiling</source>
+        <translation>Mosaïque</translation>
+    </message>
+    <message>
+        <source>Needs the Grassfield compositor extension.</source>
+        <translation>Nécessite l’extension de compositeur Grassfield.</translation>
+    </message>
+    <message>
+        <source>Drag windows to left or right edge of screen to tile</source>
+        <translation>Faire glisser les fenêtres vers le bord gauche ou droit de l’écran pour les disposer en mosaïque</translation>
+    </message>
+    <message>
+        <source>Drag windows to menu bar to fill screen</source>
+        <translation>Faire glisser les fenêtres vers la barre des menus pour remplir l’écran</translation>
+    </message>
+    <message>
+        <source>Hold ⌥ key while dragging windows to tile</source>
+        <translation>Maintenir la touche ⌥ enfoncée en faisant glisser les fenêtres pour les disposer en mosaïque</translation>
+    </message>
+    <message>
+        <source>Hold Alt key while dragging windows to tile</source>
+        <translation>Maintenir la touche Alt enfoncée en faisant glisser les fenêtres pour les disposer en mosaïque</translation>
+    </message>
+    <message>
+        <source>Tiled windows have margins</source>
+        <translation>Ajouter des marges aux fenêtres en mosaïque</translation>
+    </message>
+    <message>
+        <source>Show layouts when hovering over the zoom button</source>
+        <translation>Afficher les dispositions au survol du bouton de zoom</translation>
+    </message>
+    <message>
+        <source>Suggest windows to fill the rest of a layout</source>
+        <translation>Suggérer des fenêtres pour compléter une disposition</translation>
+    </message>
+    <message>
+        <source>Bring tile groups forward together</source>
+        <translation>Faire passer les groupes en mosaïque au premier plan ensemble</translation>
+    </message>
+    <message>
+        <source>Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.</source>
+        <translation>Nécessite l’extension de compositeur Grassfield. L’interrupteur Plateaux est aussi dans les Réglages rapides.</translation>
+    </message>
+    <message>
+        <source>Plateaus</source>
+        <translation>Plateaux</translation>
+    </message>
+    <message>
+        <source>Keep the windows of one app in front and stage the other recent apps on plates behind them, each with its name.</source>
+        <translation>Garder au premier plan les fenêtres d’une app et poser les autres apps récentes sur des plateaux étagés derrière, chacun avec son nom.</translation>
+    </message>
+    <message>
+        <source>Compositor Extension</source>
+        <translation>Extension du compositeur</translation>
+    </message>
+    <message>
+        <source>Rebuild the compositor extension after Hyprland updates</source>
+        <translation>Recompiler l’extension du compositeur après les mises à jour de Hyprland</translation>
+    </message>
+    <message>
+        <source>Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
+        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
     </message>
 </context>
 <context>
