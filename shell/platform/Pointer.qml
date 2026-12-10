@@ -31,6 +31,10 @@ import "Minimized.js" as Minimized
 // on screen is redrawn at once; without it the new size shows at the next shape change.
 // Applications already running keep the size they started with; the ones the shell starts get the size and the custom
 // theme in their environment (launchEnvironment). At startup the stored size is sent as soon as the settings file is read.
+// Reduce Motion (`still`, bound to the setting by the shell; ADR-0014 amendment 2026-12-10): every Grassfield theme has a still
+// twin (NAME-still, built with it: the busy pair as its first frame, the arc resting at the top), and the wanted theme is that
+// twin while the setting is on; the compositor switches at once (the same request), applications started from then on get it
+// in their environment, running XCursor clients keep the moving one until they are reopened.
 // See docs/specs/settings.md, Pointer.
 Singleton {
     id: root
@@ -44,6 +48,8 @@ Singleton {
     // The theme the session started with (cursor.lua / uwsm finalize, devenv.sh): what the compositor has until a request
     // was answered. Never what is wanted (see baseTheme).
     property string theme: Quickshell.env("HYPRCURSOR_THEME") || Quickshell.env("XCURSOR_THEME") || ""
+    // Reduce Motion: the still twin of the theme (no animated busy pointer); bound to the setting by the shell.
+    property bool still: false
     // Outline and fill colours (#rrggbb); bound to the settings by the shell.
     property string outlineColor: PointerColors.DEFAULT_OUTLINE
     property string fillColor: PointerColors.DEFAULT_FILL
@@ -99,6 +105,7 @@ Singleton {
     property bool warned: false
 
     onSizeChanged: root.update()
+    onStillChanged: root.update()
     onAvailableChanged: root.update()
     onWantedThemeChanged: root.update()
     onWantedKeyChanged: root.update()
@@ -118,10 +125,11 @@ Singleton {
         return key !== "" && themeBuilder.plan.built === key;
     }
 
+    // The moving or still form of it, as Reduce Motion asks (a theme that is not Grassfield's is kept as it is).
     function wantedThemeNow(): string {
         if (PointerColors.isDefault(root.outlineColor, root.fillColor))
-            return root.baseTheme;
-        return root.themeReady() ? PointerColors.CUSTOM_THEME : root.currentTheme();
+            return PointerColors.variant(root.baseTheme, root.still);
+        return PointerColors.variant(root.themeReady() ? PointerColors.CUSTOM_THEME : root.currentTheme(), root.still);
     }
 
     // The colours of the custom theme to load: the ones on disk when they are the chosen ones, else what is loaded (a
@@ -137,9 +145,12 @@ Singleton {
     // Environment for an application the shell starts: the size the user chose and the custom theme, each only when it
     // differs from the session's. The custom theme is given while it is wanted or on screen (after a failed rebuild the
     // pointer still has the previous colours, and a new app should match it).
+    // The still twin under Reduce Motion, the same way (each only when it differs from the session's theme).
     function launchEnvironment(): var {
-        const custom = root.wantedThemeNow() === PointerColors.CUSTOM_THEME || root.currentTheme() === PointerColors.CUSTOM_THEME;
-        return PointerSize.launchEnvironment(root.size, root.sessionSize, custom ? PointerColors.CUSTOM_THEME : "", root.theme);
+        const wanted = root.wantedThemeNow();
+        const current = root.currentTheme();
+        const theme = PointerColors.isCustom(wanted) ? wanted : PointerColors.isCustom(current) ? PointerColors.variant(current, root.still) : wanted;
+        return PointerSize.launchEnvironment(root.size, root.sessionSize, theme, root.theme);
     }
 
     // The compositor has what is wanted: size, theme, and the build of the custom theme.
@@ -148,7 +159,7 @@ Singleton {
         if (root.colorsKnown && !root.known)
             return false;
         const theme = root.wantedThemeNow();
-        return root.size === root.applied && theme === root.currentTheme() && (theme !== PointerColors.CUSTOM_THEME || root.wantedKeyNow() === root.appliedKey);
+        return root.size === root.applied && theme === root.currentTheme() && (!PointerColors.isCustom(theme) || root.wantedKeyNow() === root.appliedKey);
     }
 
     function update(): void {
@@ -157,7 +168,7 @@ Singleton {
             return;
         // Default colours, and the compositor is on the packaged theme (not the custom one: it was loaded at login, or
         // the colours were reset and the request is answered): the custom theme is no longer needed.
-        if (root.colorsKnown && root.known && PointerColors.isDefault(root.outlineColor, root.fillColor) && root.currentTheme() !== PointerColors.CUSTOM_THEME && !root.busy)
+        if (root.colorsKnown && root.known && PointerColors.isDefault(root.outlineColor, root.fillColor) && !PointerColors.isCustom(root.currentTheme()) && !root.busy)
             themeBuilder.removeTheme();
         if (root.inSync())
             return;
@@ -225,7 +236,7 @@ Singleton {
         root.busy = false;
         root.applied = size;
         root.appliedTheme = root.inflightTheme;
-        root.appliedKey = root.inflightTheme === PointerColors.CUSTOM_THEME ? root.inflightKey : "";
+        root.appliedKey = PointerColors.isCustom(root.inflightTheme) ? root.inflightKey : "";
         root.known = true;
         root.attempts = 0;
         root.gaveUp = false;

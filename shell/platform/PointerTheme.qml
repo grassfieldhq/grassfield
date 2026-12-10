@@ -12,7 +12,8 @@ import qs.lib
 // it). It does not talk to the compositor: Pointer.qml switches to the theme when `ready`.
 //   - The theme on disk is identified by its stamp (the file `colors` inside the theme: "#outline #fill"), read at startup
 //     and after every build that did not finish cleanly, never by a counter: `ready` means the stamp names exactly the
-//     colours wanted. A theme left by an earlier session is used as it is when its stamp matches, rebuilt when not.
+//     colours wanted, and so does the stamp of its still twin (grassfield-cursors-custom-still, for Reduce Motion; built with
+//     it). A theme left by an earlier session is used as it is when both stamps match, rebuilt when not.
 //   - Default colours (the packaged theme's own): nothing is built; removeTheme() deletes the custom theme.
 //   - Off the UI thread: a Process, no shell, one argument vector (PointerColors.buildCommand), started under setsid so
 //     that the build is the leader of its own process group.
@@ -134,13 +135,14 @@ Scope {
             return;
         }
         root.reading = true;
-        reader.command = ["cat", "--", path];
+        // The theme's stamp, then its still twin's: the theme counts only when both name the same colours.
+        reader.command = ["cat", "--", path, PointerColors.stillStampPath(root.iconsDir)];
         reader.running = true;
     }
 
     function diskRead(text: string): void {
         root.reading = false;
-        root.plan = PointerColors.onDisk(root.plan, PointerColors.parseStamp(text));
+        root.plan = PointerColors.onDisk(root.plan, PointerColors.parseStamps(text));
         if (root.rereadAfter) {
             root.rereadAfter = false;
             root.readDisk();

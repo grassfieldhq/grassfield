@@ -27,7 +27,7 @@ if ((clean)); then
   exit 0
 fi
 if ((remove)); then
-  rm -rf -- "${out:?}/${name:?}"
+  rm -rf -- "${out:?}/${name:?}" "${out:?}/${name:?}-still"
   echo "removed" >>"$log"
   exit 0
 fi
@@ -46,7 +46,8 @@ case $fill in
     ;;
   '#0000ff')
     trap 'echo "term $fill" >>"$log"; exit 143' TERM
-    mkdir -p "$out/$name"
+    mkdir -p "$out/$name-still" "$out/$name"
+    echo "$outline $fill" >"$out/$name-still/colors"
     echo "$outline $fill" >"$out/$name/colors"
     sleep 4 &
     wait $!
@@ -57,6 +58,8 @@ case $fill in
     ;;
   *) sleep 0.3 ;;
 esac
-mkdir -p "$out/$name"
+# As build.sh: the still twin first, then the theme.
+mkdir -p "$out/$name-still" "$out/$name"
+echo "$outline $fill" >"$out/$name-still/colors"
 echo "$outline $fill" >"$out/$name/colors"
 echo "done $outline $fill" >>"$log"
