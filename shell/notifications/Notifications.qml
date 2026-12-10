@@ -458,6 +458,31 @@ Singleton {
             root.checkCalm();
         }
         onLoadFailed: {
+            // No file yet: a deadline set before Calm took over Do Not Disturb (Q-42) was kept in dnd-until.json, with the
+            // same "until" field. It is read once and saved under the new name; the old file is never written.
+            if (!root.calmLegacyTried) {
+                root.calmLegacyTried = true;
+                return;
+            }
+            root.calmUntilRead = true;
+            root.checkCalm();
+        }
+    }
+
+    // The file before Q-42, read only when calm-until.json is missing (above).
+    property bool calmLegacyTried: false
+    FileView {
+        id: calmLegacyReader
+        path: root.calmLegacyTried && !root.calmUntilRead ? root.stateDir + "/dnd-until.json" : ""
+        printErrors: false
+        onLoaded: {
+            const until = CalmMode.parse(text(), Date.now());
+            root.calmUntilRead = true;
+            if (until > 0)
+                root.saveCalmState(until, 0);
+            root.checkCalm();
+        }
+        onLoadFailed: {
             root.calmUntilRead = true;
             root.checkCalm();
         }

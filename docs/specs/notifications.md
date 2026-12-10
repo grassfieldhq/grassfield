@@ -7,7 +7,8 @@ lost its old name, `NotificationCenter.qml` → `Feed.qml` (with its head, `Feed
 keys `calm.*` (`notifications.dnd` → `calm.on`, `menubar.showFocus` → `menubar.showCalm`, `capture.recordDnd` →
 `capture.recordCalm`, read from the former name when only that one is in the file: `SettingsContract.MOVED`), the singleton's
 `calm`, `setCalm`, `calmUntil`, `setCalmFor`, the IPC test hook `calm(on)`, `CalmMode.js` (was `DndFor.js`), the state file
-`calm-until.json` (was `dnd-until.json`: a deadline set before the update is not read back, Calm then stays as it was), the
+`calm-until.json` (was `dnd-until.json`: while `calm-until.json` does not exist, the old file is read once, its "until" kept and
+saved under the new name; the old file is never written), the
 tokens `notification.calm*`. Kept, as wire names other modules read: the IPC target `notifications` and its `toggleCenter()`, the
 layer namespace `grassfield-notification-center` (Hyprland's layer rule `gf-shell-blur` lists it), the singleton's
 `centerOpen`, `toggleCenter`, `closeCenter`, `centerModel`, `centerScreen`, the tokens `notification.center*` and

@@ -2003,8 +2003,9 @@ goes through the security review (R12), visual ones included.
   digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
   separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
-  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` and `lock.clockWeight` are now read by no
-  surface but through the screen saver's `saver.clockSize` reference (ADR-0032); the SDDM greeter that drew them was dropped
+  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` is now read by no
+  surface but through the screen saver's `saver.clockSize` reference (ADR-0032), and `lock.clockWeight` (the former Inter
+  clock's 600, read by nothing) is retired (UI audit of 2026-12-09, wave 7); the SDDM greeter that drew them was dropped
   (owner decision Q-30).
 - **Password field**: unchanged behaviour; corner `lock.fieldRadius` 26 (docs/design-system.md 12.16; a capsule on the 32 px
   field); the return arrow's disc at `lock.submitFillOpacity` 0.22, twice when hovered (was the glass rim's

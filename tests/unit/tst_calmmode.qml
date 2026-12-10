@@ -176,4 +176,14 @@ TestCase {
         verify(!CalmMode.holdsBanner(false, true, 2, "Mail", allowed), "a critical one still shows");
         verify(CalmMode.holdsBanner(true, false, 1, "Calendar", "Calendar"), "a list of the wrong type allows nothing");
     }
+
+    // The file before Q-42 (dnd-until.json) held only "until": read once while calm-until.json is missing, its deadline is the
+    // same field under the same bound, and it names no handled window (tests/shell/calm_legacy_wiring.sh checks the glue).
+    function test_legacyFile() {
+        const now = 1765000000000;
+        const old = JSON.stringify({until: now + 1800000});
+        compare(CalmMode.parse(old, now), now + 1800000);
+        compare(CalmMode.parseHandled(old, now), 0);
+        compare(CalmMode.parse(JSON.stringify({until: now + 72 * 3600000}), now), 0, "a far deadline is no deadline");
+    }
 }

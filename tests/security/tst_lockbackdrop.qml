@@ -103,7 +103,8 @@ TestCase {
         verify(/function adopt\(b: var\): void \{\s*if \(root\.backdrop === null && b !== null && b !== undefined\)\s*root\.backdrop = b;\s*\}/.test(v));
         compare((v.match(/root\.backdrop = /g) || []).length, 1, "adopt() is the only writer");
         verify(/root\.frozenName = root\.userName;/.test(v) && /root\.frozenAvatar = root\.avatarSource;/.test(v));
-        verify(/readonly property string shownName: VisualFixtures\.active \? VisualFixtures\.user : frozenName/.test(v));
+        // The frozen full name, else the login name (an account with no full name still shows who is locked).
+        verify(/readonly property string shownName: VisualFixtures\.active \? VisualFixtures\.user : \(frozenName !== "" \? frozenName : loginName\)/.test(v));
         // Bounded: nothing decided in time gives the artwork.
         verify(/interval: Tokens\.wallpaperFirstShowTimeoutMs\s*running: root\.backdrop === null/.test(v));
         // Sharp: no blur left on the lock (IQ-W4 A).

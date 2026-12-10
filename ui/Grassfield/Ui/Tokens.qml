@@ -1248,8 +1248,6 @@ QtObject {
     readonly property int lockDateWeight: 600
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the clock size of the screen saver (saver.clockSize refers to it, ADR-0032); the lock and login faces draw their clock in Fraunces at typography.clockSize (96, docs/design-system.md section 5) since the lock moved to the Mist; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockClockSize: 104
-    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the former Inter clock's weight: no face reads it since the lock and login clocks are Fraunces at typography.clockWeight (docs/design-system.md section 5); tests/security/tst_lockmist.qml checks the lock no longer uses it [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
-    readonly property int lockClockWeight: 600
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the account picture (AccountPicture: the picture or the initials), px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockAvatarSize: 64
     // A2: was 0.3 (initials 2.7:1 over a white wallpaper); light disc (dark-palette fill) over the lock scrim, white initials 3.4:1 or more over any wallpaper (large text), tested in tests/visual/test_contrast_tokens.py

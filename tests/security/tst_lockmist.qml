@@ -178,14 +178,17 @@ TestCase {
         // The former Inter clock tokens are not the lock's any more (the screen saver's clock still refers to them: ADR-0032).
         verify(v.indexOf("lockClockSize") < 0 && v.indexOf("lockClockWeight") < 0);
         verify(top.indexOf("lockClockSize") < 0 && top.indexOf("lockClockWeight") < 0);
+        verify(!("lockClockWeight" in Tokens), "the former Inter clock's weight is retired (wave 7)");
         // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.
         const date = block(top, "Text {");
         verify(/font\.family: Appearance\.fontFamilyFor\(Tokens\.lockDateSize\)/.test(date));
         verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.ShortFormat\)\)\)\n/.test(date));
         const ct = source("ui/Grassfield/Ui/ClockText.qml");
-        verify(/readonly property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
+        // The clock role's size by default (the Feed's widget asks a smaller one and a width to fit; the lock sets neither).
+        verify(/property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
+        verify(!/\bpixelSize:|\bfitWidth:/.test(clock), "the lock's clock is the clock role's size");
         verify(/font\.family: HeadingFont\.family\n/.test(ct) && /font\.weight: Tokens\.typographyClockWeight\n/.test(ct));
-        verify(/readonly property var axes: HeadingFont\.axes\(root\.pixelSize, Tokens\.typographyClockWeight\)\n/.test(ct));
+        verify(/readonly property var axes: HeadingFont\.axes\(root\.drawnSize, Tokens\.typographyClockWeight\)\n/.test(ct));
         verify(/width: digit \? root\.cell : implicitWidth\n/.test(ct), "fixed-width digits (R-5.3.4)");
         verify(!/\bAppearance\b/.test(ct), "palette-free");
     }
