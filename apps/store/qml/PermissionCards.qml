@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// A Flatpak's product page: what it can reach (ADR-0049, spec SR11), as the macOS 27 App Store lays out its privacy
+// A Flatpak's product page: what it can reach (ADR-0049, spec SR11), laid out as a privacy
 // section: a heading, one line, then a grid of cards, one per group present (Files and Folders, Network, Camera and Other
 // Devices…), each with its glyph, its title and its items in plain words, a short note under a wide grant. Nothing
 // granted beyond its window and files: one card that says so. Unread metadata (grants null): nothing, never "nothing".
@@ -54,7 +54,7 @@ Column {
         columnSpacing: Tokens.storePermissionCardGap
         rowSpacing: Tokens.storePermissionCardGap
         readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
-        // Each card's own height, by index; the cards of one row are as tall as the tallest of them (macOS's cards line up).
+        // Each card's own height, by index; the cards of one row are as tall as the tallest of them (so the cards line up).
         property var heights: []
         function report(index: int, height: real): void {
             if (grid.heights[index] === height)
