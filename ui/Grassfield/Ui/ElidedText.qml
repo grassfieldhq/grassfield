@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 
 // The one text that may be cut (R-8.5, docs/design-system.md sections 11 and 16.1): it ends in an ellipsis and, when (and
