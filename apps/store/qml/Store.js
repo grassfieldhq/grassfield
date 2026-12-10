@@ -111,7 +111,7 @@ function omarchyChangedText(kind) {
 function aurLine(app) {
     if (!app || app.votes === undefined)
         return "";
-    const votes = app.votes === 1 ? qsTr("1 vote") : qsTr("%1 votes").arg(app.votes);
+    const votes = app.votes === 1 ? qsTr("1 vote") : qsTr("%n votes", "", app.votes);
     return app.outOfDate ? qsTr("%1 · Flagged out of date").arg(votes) : votes;
 }
 
@@ -535,7 +535,7 @@ function asksForMoreText(app) {
         if (words.indexOf(text) < 0)
             words.push(text);
     }
-    const shown = words.length > 3 ? words.slice(0, 3).concat([qsTr("%1 more").arg(words.length - 3)]) : words;
+    const shown = words.length > 3 ? words.slice(0, 3).concat([qsTr("%n more", "", words.length - 3)]) : words;
     return qsTr("Asks for more: %1").arg(shown.join(", "));
 }
 
@@ -676,7 +676,7 @@ function flatpakUpdatesLine(f) {
     if ((f.apps || []).length === 0 && (f.runtimes || 0) === 0)
         return qsTr("Your Flatpak apps are up to date.");
     if ((f.apps || []).length === 0)
-        return f.runtimes === 1 ? qsTr("1 runtime has an update.") : qsTr("%1 runtimes have an update.").arg(f.runtimes);
+        return f.runtimes === 1 ? qsTr("1 runtime has an update.") : qsTr("%n runtimes have an update.", "", f.runtimes);
     return "";
 }
 

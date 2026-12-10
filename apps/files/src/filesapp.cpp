@@ -237,9 +237,10 @@ constexpr int kFolderViewsRetryMaxMs = 5000;
 constexpr int kFolderViewsExitWaitMs = 500;
 
 // Singular/plural pair (no translation catalogs with numerus forms yet, like the Settings app).
+// English's one item is its own string; `many` is already a %n plural (tr(..., "", n): each language's forms, docs/specs/i18n.md).
 QString countText(const QString &one, const QString &many, qsizetype n)
 {
-    return n == 1 ? one : many.arg(n);
+    return n == 1 ? one : many;
 }
 
 } // namespace
@@ -494,7 +495,7 @@ QString rollbackNote(const BatchOps::Steps &stayed)
     }
     QString list = names.join(QStringLiteral(", "));
     if (stayed.size() > names.size())
-        list += FilesApp::tr(" and %1 more").arg(stayed.size() - names.size());
+        list += FilesApp::tr(" and %n more", "", int(stayed.size() - names.size()));
     return FilesApp::tr("These stayed changed: %1. Undo puts them back.").arg(list);
 }
 } // namespace
@@ -2063,7 +2064,7 @@ void FilesApp::startPaste(const QList<QUrl> &urls, bool cut, const QUrl &destina
             endStyleMoves(pending);
         });
     }
-    track(job, countText(cut ? tr("Moving 1 item…") : tr("Copying 1 item…"), cut ? tr("Moving %1 items…") : tr("Copying %1 items…"), urls.size()),
+    track(job, countText(cut ? tr("Moving 1 item…") : tr("Copying 1 item…"), cut ? tr("Moving %n items…", "", int(urls.size())) : tr("Copying %n items…", "", int(urls.size())), urls.size()),
           cut ? tr("Moving") : tr("Copying"), urls, destination);
 }
 
@@ -2078,7 +2079,7 @@ void FilesApp::trash(const QList<QUrl> &urls)
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Trash, urls, QUrl(QStringLiteral("trash:/")), job);
     // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
     connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
-    track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %1 items to the Trash…"), urls.size()));
+    track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %n items to the Trash…", "", int(urls.size())), urls.size()));
 }
 
 void FilesApp::restore(const QList<QUrl> &urls)
@@ -2109,7 +2110,7 @@ void FilesApp::restore(const QList<QUrl> &urls)
     }
     KIO::RestoreJob *job = KIO::restoreFromTrash(trashed, KIO::HideProgressInfo);
     attachDelegate(job);
-    track(job, countText(tr("Putting back 1 item…"), tr("Putting back %1 items…"), trashed.size()));
+    track(job, countText(tr("Putting back 1 item…"), tr("Putting back %n items…", "", int(trashed.size())), trashed.size()));
 }
 
 void FilesApp::deletePermanently(const QList<QUrl> &urls)
@@ -2121,7 +2122,7 @@ void FilesApp::deletePermanently(const QList<QUrl> &urls)
         return;
     KIO::DeleteJob *job = KIO::del(urls, KIO::HideProgressInfo);
     attachDelegate(job);
-    track(job, countText(tr("Deleting 1 item…"), tr("Deleting %1 items…"), urls.size()));
+    track(job, countText(tr("Deleting 1 item…"), tr("Deleting %n items…", "", int(urls.size())), urls.size()));
 }
 
 void FilesApp::emptyTrash()
@@ -2463,12 +2464,12 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
         }
         styleMovedAll(kept);
         endStyleMoves(pending);
-        recordCustom(countText(tr("Rename 1 Item"), tr("Rename %1 Items"), failure.applied.size()), failure.applied);
+        recordCustom(countText(tr("Rename 1 Item"), tr("Rename %n Items", "", int(failure.applied.size())), failure.applied.size()), failure.applied);
         return tr("“%1” couldn’t be renamed: %2.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName()), QString::fromLocal8Bit(strerror(failure.error))) + QLatin1Char(' ') + rollbackNote(failure.applied);
     }
     styleMovedAll(pairs);
     endStyleMoves(pending);
-    recordCustom(countText(tr("Rename 1 Item"), tr("Rename %1 Items"), changed.size()), steps);
+    recordCustom(countText(tr("Rename 1 Item"), tr("Rename %n Items", "", int(changed.size())), changed.size()), steps);
     QPointer<QObject> target = folder;
     for (const auto &pair : std::as_const(pairs)) {
         if (auto *f = asFolder(target))
@@ -2890,7 +2891,7 @@ void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const
     KIO::CopyJob *job = KIO::move(sources, dest, KIO::HideProgressInfo);
     attachDelegate(job);
     KIO::FileUndoManager::self()->recordCopyJob(job);
-    track(job, countText(tr("Moving 1 item…"), tr("Moving %1 items…"), sources.size()), tr("Moving"), sources, dest);
+    track(job, countText(tr("Moving 1 item…"), tr("Moving %n items…", "", int(sources.size())), sources.size()), tr("Moving"), sources, dest);
     // The folders' looks follow them to where the job really put them, as after a drop.
     auto done = std::make_shared<QList<QPair<QUrl, QUrl>>>();
     connect(job, &KIO::CopyJob::copyingDone, this, [target, done](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool renamed) {
@@ -3219,7 +3220,7 @@ void FilesApp::startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::Keybo
             endStyleMoves(pending);
         });
     }
-    track(job, countText(copy ? tr("Copying 1 item…") : tr("Moving 1 item…"), copy ? tr("Copying %1 items…") : tr("Moving %1 items…"), sources.size()),
+    track(job, countText(copy ? tr("Copying 1 item…") : tr("Moving 1 item…"), copy ? tr("Copying %n items…", "", int(sources.size())) : tr("Moving %n items…", "", int(sources.size())), sources.size()),
           copy ? tr("Copying") : tr("Moving"), sources, dest);
 }
 

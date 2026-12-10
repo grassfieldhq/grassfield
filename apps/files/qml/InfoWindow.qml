@@ -56,13 +56,13 @@ Window {
         if (root.info.isDir && String(root.info.url).startsWith("grassfield-apps:")) {
             // The Applications location is no folder on disk: its size is the number of applications (the grid's list).
             const n = root.app.applicationsCount();
-            root.folderSize = n === 1 ? qsTr("1 item") : qsTr("%1 items").arg(n);
+            root.folderSize = n === 1 ? qsTr("1 item") : qsTr("%n items", "", n);
         } else if (root.info.isDir) {
             root.folderSize = qsTr("Calculating…");
             root.app.directorySize(root.info.url, (bytes, files, folders) => {
                 const n = files + folders;
                 const size = root.app.formatSize(bytes);
-                root.folderSize = bytes < 0 ? qsTr("Unknown") : n === 1 ? qsTr("%1 for 1 item").arg(size) : qsTr("%1 for %2 items").arg(size).arg(n);
+                root.folderSize = bytes < 0 ? qsTr("Unknown") : n === 1 ? qsTr("%1 for 1 item").arg(size) : qsTr("%1 for %n items", "", n).arg(size);
             });
         }
     }

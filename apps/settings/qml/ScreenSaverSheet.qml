@@ -23,13 +23,13 @@ Sheet {
     readonly property int minutes: root.store.value("screensaver.idleMinutes")
     readonly property string folder: root.store.value("screensaver.folder")
 
-    // "For 2 minutes", "For 1 hour" (macOS's names for the screen saver's delay); 0 is Never.
+    // "For 2 minutes", "For 1 hour": the screen saver's delay; 0 is Never. English's one is its own string, the others %n plurals.
     function forText(m: int): string {
         if (m === 0)
             return qsTr("Never");
         if (m % 60 === 0)
-            return m === 60 ? qsTr("For 1 hour") : qsTr("For %1 hours").arg(m / 60);
-        return m === 1 ? qsTr("For 1 minute") : qsTr("For %1 minutes").arg(m);
+            return m === 60 ? qsTr("For 1 hour") : qsTr("For %n hours", "", m / 60);
+        return m === 1 ? qsTr("For 1 minute") : qsTr("For %n minutes", "", m);
     }
 
     // The pop-up's choices; a hand-edited delay outside them is shown as it is.

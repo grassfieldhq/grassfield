@@ -420,7 +420,7 @@ Scope {
                             present: place !== null && group !== null
                             groupId: group ? group.id : -1
                             name: root.groupName(apps.map(a => Apps.nameFor(a)))
-                            description: qsTr("%1, plateau %2 of %3").arg(count === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(count)).arg(index + 1).arg(win.presentCount)
+                            description: qsTr("%1, plateau %2 of %3").arg(count === 1 ? qsTr("1 window") : qsTr("%n windows", "", count)).arg(index + 1).arg(win.presentCount)
                             iconSource: ThemeIcons.appIcon(tier.entry ? tier.entry.icon : "", "application-x-executable")
                             keyboard: win.holdsKeyboard
                             dropTarget: win.dropOver.kind === "tier" && win.dropOver.slot === index && win.dragSlot !== index

@@ -7,7 +7,7 @@ Rectangle {
     id: root
 
     property int count: 0
-    readonly property string spoken: root.count === 1 ? qsTr("1 update") : qsTr("%1 updates").arg(root.count)
+    readonly property string spoken: root.count === 1 ? qsTr("1 update") : qsTr("%n updates", "", root.count)
 
     visible: root.count > 0
     implicitHeight: Tokens.settingsCountBadgeSize

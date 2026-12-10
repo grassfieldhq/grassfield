@@ -49,7 +49,7 @@ Singleton {
             return qsTr("Off");
         if (connectedCount === 1)
             return devices.find(d => d.connected).name;
-        return connectedCount > 1 ? qsTr("%1 devices").arg(connectedCount) : qsTr("On");
+        return connectedCount > 1 ? qsTr("%n devices", "", connectedCount) : qsTr("On");
     }
 
     function guarded(what: string): bool {

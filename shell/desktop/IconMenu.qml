@@ -106,7 +106,7 @@ PopupMenu {
         if (itemsHere && pasteCount > 0) {
             items.push({
                 id: "paste",
-                text: pasteCount > 1 ? qsTr("Paste %1 Items").arg(pasteCount) : qsTr("Paste Item"),
+                text: pasteCount > 1 ? qsTr("Paste %n Items", "", pasteCount) : qsTr("Paste Item"),
                 shortcut: showKeyHints ? "Ctrl+V" : ""
             });
         }

@@ -87,7 +87,7 @@ Window {
             return panel.messageText.arg(panel.messageName);
         // Files' Open With > Other… for several documents.
         if (panel.request.count > 1)
-            return qsTr("Choose an application to open the %1 selected documents.").arg(panel.request.count);
+            return qsTr("Choose an application to open the %n selected documents.", "", panel.request.count);
         return qsTr("Choose an application.");
     }
     readonly property string shownMessage: panel.messageText !== "" ? panel.messageText.arg(nameMetrics.elidedText) : panel.message
@@ -301,9 +301,9 @@ Window {
         } else if (clashes.length > 0) {
             const shown = clashes.slice(0, 8).map(c => DisplayName.text(c.name));
             if (clashes.length > 8)
-                shown.push(qsTr("and %1 more").arg(clashes.length - 8));
+                shown.push(qsTr("and %n more", "", clashes.length - 8));
             panel.ask(clashes.length === 1 ? qsTr("“%1” already exists. Do you want to replace it?").arg(shown[0])
-                                           : qsTr("%1 items already exist in “%2”. Do you want to replace them?").arg(clashes.length).arg(where),
+                                           : qsTr("%n items already exist in “%1”. Do you want to replace them?", "", clashes.length).arg(where),
                       clashes.length > 1 ? shown.join("\n") + "\n\n" + qsTr("Replacing them will overwrite their current contents.")
                                          : qsTr("Replacing it will overwrite its current contents."),
                       qsTr("Replace"), () => panel.finish(uris));
