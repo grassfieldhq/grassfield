@@ -1542,14 +1542,18 @@ QtObject {
     readonly property real settingsWallpaperSectionGap: 47.5
     // macOS 27: the next title's baseline below a row without names (Add Photo…) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property int settingsWallpaperAddSectionGap: 43
-    // macOS 27: the light ring of the chosen wallpaper [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property int settingsWallpaperRingWidth: 2
-    // macOS 27: the ring's outer edge outside the thumbnail [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // the chosen wallpaper's selection ring is the selection ring of every chosen picture in Settings, in colors.accentLine like the horizon line (3:1 or more on the window paper in every accent and appearance, gate A2); it was a 2 px ring of the text colour at 15 %, about 1.3:1 (UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperRingWidth: settingsChoiceRingWidth
+    // the selection ring's outer edge outside the wallpaper tile, so that the ring frames the picture rather than covering it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperRingOutset: 1
-    // macOS 27: the chosen wallpaper's picture inside its thumbnail (0.5 clear inside the ring) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property real settingsWallpaperChosenInset: 1.5
-    // macOS 27: the ring, the text colour at this opacity (about #D9D9D9 on white) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property real settingsWallpaperRingOpacity: 0.15
+    // the chosen wallpaper's picture inside its tile: inside the 3 px selection ring that starts 1 px outside, with 1 px clear between the ring and the picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperChosenInset: 3
+    // docs/design-system.md section 11, focus ring: the keyboard focus ring of a wallpaper tile stands this far outside its selection ring, so that both show on the chosen tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperFocusGap: 2
+    // the hover plate of a wallpaper tile reaches this far round the picture and its name (docs/design-system.md section 8: every hover fades in and out) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperHoverPad: spacingXs
+    // the card role (docs/design-system.md section 6.1): the hover plate behind a wallpaper tile and its name [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperHoverRadius: radiusGroup
     // macOS 27: the Add Photo… symbol inks 30 x 23.5; the 24-grid add glyphs ink 22.5 x 18 units, so drawn at 32 [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property int settingsWallpaperAddIconSize: 32
     // macOS 27: the symbol's ink 13 under the tile's top; the glyph box starts 5.5 above its ink (4 of 24 units at 32) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
@@ -3347,6 +3351,8 @@ QtObject {
     readonly property int wallpaperCrossfadeMs: 1000
     // ADR-0016: a grassfield-wallpaper prepare that runs longer than this is killed (a 24 MP JPEG takes under a second)
     readonly property int wallpaperToolTimeoutMs: 30000
+    // ADR-0016: a grassfield-wallpaper thumbnail for Settings > Wallpaper that runs longer than this is killed, and its tile says that the picture can't be read (UI audit of 2026-12-09, 10.4: it was a literal in WallpaperPage.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0016]
+    readonly property int wallpaperThumbTimeoutMs: 20000
     // ADR-0016: a folder listing that runs longer than this is killed (a hung network mount never blocks the shell)
     readonly property int wallpaperListTimeoutMs: 10000
     // ADR-0016: quiet time after the last settings change before a picture is prepared (a colour well dragged for a second makes one job)

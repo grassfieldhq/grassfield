@@ -468,6 +468,9 @@ SettingsPage {
     property var thumbRunning: ({})
     readonly property int thumbBusy: Object.keys(root.thumbRunning).length
 
+    // A tile whose picture comes as a thumbnail (`thumbed` in its model entry: every drawn one is asked for at once) shows the
+    // shared Spinner until it is made; one that failed (thumbFailed: unreadable, or past wallpaper.thumbTimeoutMs) shows the
+    // "can't read" glyph instead (WallpaperGrid).
     function requestThumb(p: string): void {
         if (p === "" || root.thumbs[p] !== undefined || root.thumbFailed[p] || root.thumbRunning[p] || root.thumbQueue.indexOf(p) >= 0)
             return;
@@ -487,7 +490,7 @@ SettingsPage {
             const running = Object.assign({}, root.thumbRunning);
             running[p] = true;
             root.thumbRunning = running;
-            root.backend.query([root.backend.wallpaperTool, "thumb", "--width", String(Tokens.settingsWallpaperThumbWidth), "--out", root.backend.wallpaperCache + "/thumbs", "--", p], "wp.thumb:" + p, 20000);
+            root.backend.query([root.backend.wallpaperTool, "thumb", "--width", String(Tokens.settingsWallpaperThumbWidth), "--out", root.backend.wallpaperCache + "/thumbs", "--", p], "wp.thumb:" + p, Tokens.wallpaperThumbTimeoutMs);
         }
     }
 
@@ -1011,7 +1014,7 @@ SettingsPage {
             id: photosSection
             visible: root.photos.length > 0
             title: qsTr("Photographs")
-            model: root.photos.map(p => ({kind: "image", label: WallpaperConfig.photoName(p, root.language), thumb: root.thumbs[p.path] || "", selected: root.source === "file" && root.path === p.path}))
+            model: root.photos.map(p => ({kind: "image", label: WallpaperConfig.photoName(p, root.language), thumb: root.thumbs[p.path] || "", thumbed: true, failed: root.thumbFailed[p.path] === true, selected: root.source === "file" && root.path === p.path}))
             onActivated: index => root.usePhoto(root.photos[index].path)
 
             // The thumbnails of the tiles drawn (the row, or all of them once shown).
@@ -1030,6 +1033,8 @@ SettingsPage {
                             kind: e.kind === "file" ? "image" : "folder",
                             label: e.kind === "folder" ? qsTr("Shuffle %1").arg(root.baseName(e.path)) : root.displayName(e.path),
                             thumb: e.kind === "file" ? (root.thumbs[e.path] || "") : "",
+                            thumbed: e.kind === "file",
+                            failed: e.kind === "file" && root.thumbFailed[e.path] === true,
                             selected: root.source === e.kind && root.path === e.path
                         })))
             onActivated: index => {
@@ -1050,7 +1055,7 @@ SettingsPage {
             id: videosSection
             title: qsTr("Videos")
             readonly property var items: root.recents.filter(e => e.kind === "video")
-            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", selected: root.source === "video" && root.path === e.path})))
+            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", thumbed: true, failed: root.thumbFailed[e.path] === true, selected: root.source === "video" && root.path === e.path})))
             onActivated: index => {
                 if (index === 0)
                     videoDialog.open();
@@ -1209,7 +1214,7 @@ SettingsPage {
         WallpaperSection {
             id: picturesSection
             title: qsTr("Pictures")
-            model: root.pictures.map(p => ({kind: "image", label: root.displayName(p), thumb: root.thumbs[p] || "", selected: root.source === "file" && root.path === p}))
+            model: root.pictures.map(p => ({kind: "image", label: root.displayName(p), thumb: root.thumbs[p] || "", thumbed: true, failed: root.thumbFailed[p] === true, selected: root.source === "file" && root.path === p}))
             onActivated: index => root.usePicture(root.pictures[index])
 
             // The thumbnails of the tiles drawn (the row, or all of them once shown).
@@ -1251,8 +1256,9 @@ SettingsPage {
         }
     }
 
-    // The pickers are Qt Quick Dialogs: with the session's GTK platform theme they are the native chooser (a documented
-    // limit: it does not look like a Grassfield window). Esc closes them and changes nothing.
+    // The pickers are Qt Quick Dialogs: in the session they go through the desktop portal to Grassfield's Open panel (ADR-0054,
+    // config/hypr/grassfield/qttheme.lua); where the session kept the gtk3 platform theme (no platform-theme plugin for the Qt that
+    // runs), GTK 3's chooser opens instead. Esc closes them and changes nothing.
     FolderDialog {
         id: folderDialog
         title: qsTr("Choose a folder of pictures")
