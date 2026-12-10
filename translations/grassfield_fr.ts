@@ -575,6 +575,17 @@
     </message>
 </context>
 <context>
+    <name>AccountPicker</name>
+    <message>
+        <source>Accounts</source>
+        <translation>Comptes</translation>
+    </message>
+    <message>
+        <source>Account: %1</source>
+        <translation>Compte&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
     <name>AccountPicture</name>
     <message>
         <source>Picture of %1</source>
@@ -8559,6 +8570,30 @@
         <translation>Se connecter</translation>
     </message>
     <message>
+        <source>Hide Details</source>
+        <translation>Masquer les détails</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
+    </message>
+    <message>
+        <source>Hide the login service’s details</source>
+        <translation>Masquer les détails du service de connexion</translation>
+    </message>
+    <message>
+        <source>Show the login service’s details</source>
+        <translation>Afficher les détails du service de connexion</translation>
+    </message>
+    <message>
+        <source>Change User</source>
+        <translation>Changer d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Change user: choose another account</source>
+        <translation>Changer d’utilisateur&#xa0;: choisir un autre compte</translation>
+    </message>
+    <message>
         <source>Restart</source>
         <translation>Redémarrer</translation>
     </message>
@@ -10075,8 +10110,16 @@
         <translation>Aucun compte n’a été donné à cet écran. Aucune session ne peut être ouverte.</translation>
     </message>
     <message>
-        <source>The login service reported an error: %1</source>
-        <translation>Le service de connexion a signalé une erreur&#xa0;: %1</translation>
+        <source>Signing in was refused for this account. Try again later, or ask the computer’s administrator.</source>
+        <translation>La connexion a été refusée pour ce compte. Réessayez plus tard ou demandez à l’administrateur de l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>The login service stopped this attempt. Try again; if it happens again, restart the computer.</source>
+        <translation>Le service de connexion a interrompu cette tentative. Réessayez&#xa0;; si cela se reproduit, redémarrez l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>Your session could not start. Try again; if it happens again, restart the computer.</source>
+        <translation>Votre session n’a pas pu démarrer. Réessayez&#xa0;; si cela se reproduit, redémarrez l’ordinateur.</translation>
     </message>
 </context>
 <context>
