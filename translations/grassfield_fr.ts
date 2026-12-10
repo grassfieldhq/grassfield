@@ -4001,20 +4001,20 @@
         <translation>radios</translation>
     </message>
     <message>
-        <source>Turn Quiet On</source>
-        <translation>Activer Silence</translation>
+        <source>Turn Calm On</source>
+        <translation>Activer Calme</translation>
     </message>
     <message>
-        <source>Turn Quiet Off</source>
-        <translation>Désactiver Silence</translation>
+        <source>Turn Calm Off</source>
+        <translation>Désactiver Calme</translation>
     </message>
     <message>
-        <source>Quiet for 1 Hour</source>
-        <translation>Silence pendant 1&#xa0;heure</translation>
+        <source>Calm for 1 Hour</source>
+        <translation>Calme pendant 1 heure</translation>
     </message>
     <message>
-        <source>Quiet Until Tomorrow</source>
-        <translation>Silence jusqu’à demain</translation>
+        <source>Calm Until Tomorrow</source>
+        <translation>Calme jusqu’à demain</translation>
     </message>
     <message>
         <source>focus</source>
@@ -4031,6 +4031,10 @@
     <message>
         <source>quiet</source>
         <translation>silence</translation>
+    </message>
+    <message>
+        <source>calm</source>
+        <translation>calme</translation>
     </message>
     <message>
         <source>Turn Night Light On</source>
@@ -4190,8 +4194,8 @@
         <translation>Masquer les icônes du bureau</translation>
     </message>
     <message>
-        <source>Quiet While Recording</source>
-        <translation>Silence pendant l’enregistrement</translation>
+        <source>Calm While Recording</source>
+        <translation>Calme pendant l’enregistrement</translation>
     </message>
     <message>
         <source>Capture the Last Area Again</source>
@@ -5333,17 +5337,6 @@
     </message>
 </context>
 <context>
-    <name>DoNotDisturbPage</name>
-    <message>
-        <source>Quiet</source>
-        <translation>Silence</translation>
-    </message>
-    <message>
-        <source>Silences banners except critical ones; notifications still collect in the Feed.</source>
-        <translation>Désactive les bannières sauf les critiques&#xa0;; les notifications continuent de s’accumuler dans le Fil.</translation>
-    </message>
-</context>
-<context>
     <name>Dock</name>
     <message>
         <source>Trash</source>
@@ -5951,8 +5944,8 @@
         <translation>Le Fil</translation>
     </message>
     <message>
-        <source>Quiet</source>
-        <translation>Silence</translation>
+        <source>Calm</source>
+        <translation>Calme</translation>
     </message>
     <message>
         <source>Clear All</source>
@@ -7360,16 +7353,72 @@
         <translation>Calme</translation>
     </message>
     <message>
-        <source>Quiet is also in Quick Settings and, while it is on, in the menu bar.</source>
-        <translation>Silence se trouve aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
+        <source>Calm holds back banners and alert sounds, except critical ones and those of the apps you allow. Notifications still collect in the Feed. Calm is also in Quick Settings and, while it is on, in the menu bar.</source>
+        <translation>Calme retient les bannières et les sons d’alerte, sauf les critiques et ceux des apps que vous autorisez. Les notifications s’accumulent toujours dans Le Fil. Calme est aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
     </message>
     <message>
-        <source>Quiet</source>
-        <translation>Silence</translation>
+        <source>Schedule</source>
+        <translation>Horaire</translation>
     </message>
     <message>
-        <source>On</source>
-        <translation>Activé</translation>
+        <source>Turned off during its hours, Calm stays off until they start again.</source>
+        <translation>Désactivé pendant ses heures, Calme le reste jusqu’à leur prochain début.</translation>
+    </message>
+    <message>
+        <source>Turn on automatically</source>
+        <translation>Activer automatiquement</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>De</translation>
+    </message>
+    <message>
+        <source>Calm starts at</source>
+        <translation>Début de Calme</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>À</translation>
+    </message>
+    <message>
+        <source>Calm ends at</source>
+        <translation>Fin de Calme</translation>
+    </message>
+    <message>
+        <source>Days</source>
+        <translation>Jours</translation>
+    </message>
+    <message>
+        <source>Calm days</source>
+        <translation>Jours de Calme</translation>
+    </message>
+    <message>
+        <source>Every Day</source>
+        <translation>Tous les jours</translation>
+    </message>
+    <message>
+        <source>Weekdays</source>
+        <translation>En semaine</translation>
+    </message>
+    <message>
+        <source>Weekends</source>
+        <translation>Le week-end</translation>
+    </message>
+    <message>
+        <source>Allowed During Calm</source>
+        <translation>Autorisées pendant Calme</translation>
+    </message>
+    <message>
+        <source>Apps appear here after they send a notification.</source>
+        <translation>Les apps apparaissent ici après avoir envoyé une notification.</translation>
+    </message>
+    <message>
+        <source>The apps turned on here still show their banners and play the notification sound while Calm is on.</source>
+        <translation>Les apps activées ici affichent toujours leurs bannières et jouent le son des notifications pendant Calme.</translation>
+    </message>
+    <message>
+        <source>Allow %1 during Calm</source>
+        <translation>Autoriser %1 pendant Calme</translation>
     </message>
 </context>
 <context>
@@ -10286,8 +10335,20 @@
         <translation>dock forme ligne d’horizon étagère brume masquage bureau icônes éléments coins de l’écran barre de titre fenêtre mosaïque disposer dispositions suggestions marges plateaux groupes de fenêtres</translation>
     </message>
     <message>
+        <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
+        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme concentration en cours de lecture arrière-plan transparent</translation>
+    </message>
+    <message>
+        <source>the feed calm do not disturb previews banners</source>
+        <translation>le fil calme ne pas déranger aperçus bannières</translation>
+    </message>
+    <message>
         <source>volume output input speakers microphone mute audio alert sound effects beep feedback</source>
         <translation>volume sortie entrée haut-parleurs microphone muet audio son d’alerte effets sonores bip retour</translation>
+    </message>
+    <message>
+        <source>calm quiet focus do not disturb silence banners schedule allowed apps</source>
+        <translation>calme silence concentration ne pas déranger bannières horaire apps autorisées</translation>
     </message>
     <message>
         <source>Privacy &amp; Security</source>
@@ -10526,32 +10587,12 @@
         <translation>Supprimer</translation>
     </message>
     <message>
-        <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm quiet focus now playing background transparent</source>
-        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme silence concentration en cours de lecture arrière-plan transparent</translation>
-    </message>
-    <message>
-        <source>the feed quiet do not disturb previews banners</source>
-        <translation>le fil silence ne pas déranger aperçus bannières</translation>
-    </message>
-    <message>
         <source>Calm</source>
         <translation>Calme</translation>
     </message>
     <message>
-        <source>calm quiet focus do not disturb silence banners</source>
-        <translation>calme silence concentration ne pas déranger bannières</translation>
-    </message>
-    <message>
         <source>language region formats locale date number first day of week calendar text in images text recognition qr code</source>
         <translation>langue région formats paramètres régionaux date nombre premier jour de la semaine calendrier texte dans les images reconnaissance de texte code qr</translation>
-    </message>
-    <message>
-        <source>Quiet</source>
-        <translation>Silence</translation>
-    </message>
-    <message>
-        <source>quiet do not disturb calm focus silence banners notifications</source>
-        <translation>silence ne pas déranger calme concentration bannières notifications</translation>
     </message>
     <message>
         <source>Clear your clipboard history?</source>
@@ -10979,6 +11020,10 @@
         <translation>En cours de lecture</translation>
     </message>
     <message>
+        <source>Calm is on</source>
+        <translation>Calme est activé</translation>
+    </message>
+    <message>
         <source>Date and time: %1. Open the Feed</source>
         <translation>Date et heure&#xa0;: %1. Ouvrir le Fil</translation>
     </message>
@@ -10997,10 +11042,6 @@
     <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
-    </message>
-    <message>
-        <source>Quiet is on</source>
-        <translation>Silence est activé</translation>
     </message>
     <message>
         <source>Search</source>
@@ -13433,8 +13474,8 @@
         <translation>Non connecté</translation>
     </message>
     <message>
-        <source>Quiet</source>
-        <translation>Silence</translation>
+        <source>Calm</source>
+        <translation>Calme</translation>
     </message>
     <message>
         <source>On</source>
@@ -14337,6 +14378,10 @@
         <translation>bannières</translation>
     </message>
     <message>
+        <source>calm</source>
+        <translation>calme</translation>
+    </message>
+    <message>
         <source>silence</source>
         <translation>silence</translation>
     </message>
@@ -14347,6 +14392,10 @@
     <message>
         <source>focus</source>
         <translation>concentration</translation>
+    </message>
+    <message>
+        <source>schedule</source>
+        <translation>horaire</translation>
     </message>
     <message>
         <source>idle</source>
