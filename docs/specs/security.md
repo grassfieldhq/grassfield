@@ -1703,7 +1703,9 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   (`NameHasOwner` / `GetNameOwner`, answered by the bus itself) before notify-send or a call to the name, and send
   nothing while no server owns `org.freedesktop.Notifications` (battery and crash notices are retried; session-end's
   blocked-logout notice is not shown, nothing is ended); migrate-notify waits with `busctl --auto-start=no` and sends
-  nothing when no server came. A mako or dunst that ships an activatable service would otherwise take the name the shell's
+  nothing when no server came. Since the UI audit of 2026-12-10 (10.6) `grassfield-capture` asks `NameHasOwner` before its
+  notice (the capture is saved either way; no notice, neither through notify-send nor through gdbus) and `session.lua`'s
+  notices wait for the server with `busctl --auto-start=no` (at most 30 s after the first 8; dropped when none came). A mako or dunst that ships an activatable service would otherwise take the name the shell's
   server needs. A server that leaves between the question and notify-send is the remaining window.
 - **A session that dies at once (SS-11).** `grassfield-login` runs the session as its child (TERM, HUP and INT passed on)
   and keeps `~/.local/state/grassfield/login-quick-exits`. Two exits in a row within 20 s of the start of the chosen

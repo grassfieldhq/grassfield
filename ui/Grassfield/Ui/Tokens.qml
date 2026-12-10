@@ -1344,6 +1344,8 @@ QtObject {
     readonly property int dropMarkSize: 16
     // the refusal mark's stroke, the symbol grid's regular weight (design-system section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real dropMarkStroke: 1.75
+    // the one spring delay of every drop target (Files' tabs, folders and places today; the Dock and the Overview take it when they open under a resting drag): long enough that a drag passing over a target does not open it, short enough to feel like a held gesture; one value so the habit is the same everywhere (UI audit 2026-12-10, 10.6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int dropSpringDelay: 500
 
     // spec O2: max window scale 0.8 [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
     readonly property real overviewMaxScale: 0.8
@@ -2521,8 +2523,8 @@ QtObject {
     readonly property int filesTabPlusGlyph: 14
     // own value: the close button of a hovered tab (no capture of the hover state) [ref: docs/specs/files.md § Tabs and windows]
     readonly property int filesTabCloseSize: 16
-    // own value: a tab hovered this long during a drag opens (macOS spring-loading, medium delay; no measurement) [ref: docs/specs/files.md § Tabs and windows]
-    readonly property int filesSpringDelay: 500
+    // Files opens a tab, a folder or a sidebar place a drag rests on after the one spring delay of every drop target (drop.springDelay) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/files.md § Tabs and windows]
+    readonly property int filesSpringDelay: dropSpringDelay
     // own value: a window size is kept this long after the last resize step (one write per resize, not per frame) [ref: docs/specs/files.md § Tabs and windows]
     readonly property int filesWindowSizeDelay: 250
     // own value: a folder that has listed nothing after this long shows the spinner in its view (ADR-0039 step 23), so a local folder never flashes it [ref: docs/specs/files.md § Views and selection; docs/decisions/ADR-0039-design-polish.md § Decision]

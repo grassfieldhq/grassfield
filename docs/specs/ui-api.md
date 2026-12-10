@@ -236,6 +236,11 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `luminance`, `contrast`, `lowContrast`, `ratioFloor`, `ratioText` added; `themeFor` gains a `still` argument (the Reduce
   Motion twin). Test: `tests/unit/tst_pointercolors.qml`.
 
+- 2026-12-10 `SearchField.glyph` (string, default "search"): the symbol at the field's start (the Clipboard view passes its
+  own). Search's panel now sets `SearchField.focusRing: false` (the panel's row is the focus; the reason is in SearchField's
+  comment), which amends the line above that says no shipped field does. `UninstallLogic.jiggleAngle()` removed (the delete
+  mode stands still). Test: `tests/unit/tst_shellforms.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

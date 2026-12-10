@@ -1690,8 +1690,12 @@
 <context>
     <name>AppsCell</name>
     <message>
-        <source>Delete “%1”</source>
-        <translation>Supprimer «&#xa0;%1&#xa0;»</translation>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove “%1”</source>
+        <translation>Retirer «&#xa0;%1&#xa0;»</translation>
     </message>
 </context>
 <context>
@@ -4083,10 +4087,6 @@
 <context>
     <name>CaptureToolbar</name>
     <message>
-        <source>Save to</source>
-        <translation>Enregistrer dans</translation>
-    </message>
-    <message>
         <source>Screenshots</source>
         <translation>Captures d’écran</translation>
     </message>
@@ -4111,8 +4111,12 @@
         <translation>Visionneuse</translation>
     </message>
     <message>
-        <source>Timer</source>
-        <translation>Minuteur</translation>
+        <source>Destination</source>
+        <translation>Destination</translation>
+    </message>
+    <message>
+        <source>Delay</source>
+        <translation>Délai</translation>
     </message>
     <message>
         <source>None</source>
@@ -4143,60 +4147,56 @@
         <translation>Options</translation>
     </message>
     <message>
-        <source>Show Floating Thumbnail</source>
-        <translation>Afficher la vignette flottante</translation>
+        <source>Show a Thumbnail Afterwards</source>
+        <translation>Afficher une vignette ensuite</translation>
     </message>
     <message>
-        <source>Remember Last Selection</source>
-        <translation>Mémoriser la dernière sélection</translation>
+        <source>Keep the Last Area</source>
+        <translation>Garder la dernière zone</translation>
     </message>
     <message>
-        <source>Show Mouse Pointer</source>
-        <translation>Afficher le pointeur de la souris</translation>
+        <source>Include the Pointer</source>
+        <translation>Inclure le pointeur</translation>
     </message>
     <message>
-        <source>Hide Desktop Icons</source>
+        <source>Hide Icons on the Desktop</source>
         <translation>Masquer les icônes du bureau</translation>
     </message>
     <message>
-        <source>Quiet</source>
-        <translation>Silence</translation>
+        <source>Quiet While Recording</source>
+        <translation>Silence pendant l’enregistrement</translation>
     </message>
     <message>
-        <source>Capture Previous Area</source>
-        <translation>Capturer la zone précédente</translation>
+        <source>Capture the Last Area Again</source>
+        <translation>Capturer à nouveau la dernière zone</translation>
     </message>
     <message>
-        <source>Capture Entire Screen</source>
-        <translation>Capturer l’écran entier</translation>
+        <source>Whole Screen</source>
+        <translation>Écran entier</translation>
     </message>
     <message>
-        <source>Capture Selected Window</source>
-        <translation>Capturer la fenêtre sélectionnée</translation>
+        <source>One Window</source>
+        <translation>Une fenêtre</translation>
     </message>
     <message>
-        <source>Capture Selected Portion</source>
-        <translation>Capturer la partie sélectionnée</translation>
+        <source>An Area</source>
+        <translation>Une zone</translation>
     </message>
     <message>
-        <source>Capture Text</source>
-        <translation>Capturer le texte</translation>
-    </message>
-    <message>
-        <source>Record Entire Screen</source>
-        <translation>Enregistrer l’écran entier</translation>
-    </message>
-    <message>
-        <source>Record Selected Portion</source>
-        <translation>Enregistrer la partie sélectionnée</translation>
-    </message>
-    <message>
-        <source>Screenshot</source>
-        <translation>Capture d’écran</translation>
+        <source>Text in an Area</source>
+        <translation>Texte d’une zone</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Image</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Vidéo</translation>
     </message>
     <message>
         <source>Record</source>
@@ -6182,14 +6182,6 @@
 <context>
     <name>FilePanel</name>
     <message>
-        <source>Recommended Applications</source>
-        <translation>Applications recommandées</translation>
-    </message>
-    <message>
-        <source>All Applications</source>
-        <translation>Toutes les applications</translation>
-    </message>
-    <message>
         <source>Choose an application to open the document “%1”.</source>
         <translation>Choisissez une application pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
     </message>
@@ -6264,6 +6256,14 @@
             <numerusform>Choisissez une application pour ouvrir les %n documents sélectionnés.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Recommended</source>
+        <translation>Recommandées</translation>
+    </message>
+    <message>
+        <source>Other apps</source>
+        <translation>Autres apps</translation>
+    </message>
     <message numerus="yes">
         <source>and %n more</source>
         <translation>
@@ -6331,6 +6331,10 @@
         <translation>Dossier&#xa0;: %1</translation>
     </message>
     <message>
+        <source>Show all apps</source>
+        <translation>Afficher toutes les apps</translation>
+    </message>
+    <message>
         <source>Show:</source>
         <translation>Afficher&#xa0;:</translation>
     </message>
@@ -6339,20 +6343,12 @@
         <translation>Format&#xa0;:</translation>
     </message>
     <message>
-        <source>Enable:</source>
-        <translation>Activer&#xa0;:</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Afficher</translation>
     </message>
     <message>
         <source>Format</source>
         <translation>Format</translation>
-    </message>
-    <message>
-        <source>Enable</source>
-        <translation>Activer</translation>
     </message>
     <message>
         <source>New Folder</source>
@@ -8275,6 +8271,10 @@
     <message>
         <source>New Memo</source>
         <translation>Nouveau mémo</translation>
+    </message>
+    <message>
+        <source>Print…</source>
+        <translation>Imprimer…</translation>
     </message>
     <message>
         <source>Close</source>
@@ -11984,6 +11984,22 @@
         <source>Input source %1</source>
         <translation>Source de saisie&#xa0;: %1</translation>
     </message>
+    <message>
+        <source>Keyboard Brightness</source>
+        <translation>Luminosité du clavier</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Luminosité</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
 </context>
 <context>
     <name>OverviewWindow</name>
@@ -12475,52 +12491,12 @@
 <context>
     <name>PrintSheet</name>
     <message>
-        <source>Media &amp; Quality</source>
-        <translation>Support et qualité</translation>
-    </message>
-    <message>
-        <source>Printer Options</source>
-        <translation>Options de l’imprimante</translation>
-    </message>
-    <message>
         <source>Print</source>
         <translation>Imprimer</translation>
     </message>
     <message>
-        <source>Feed From:</source>
-        <translation>Alimentation&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Media Type:</source>
-        <translation>Type de support&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Quality:</source>
-        <translation>Qualité&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Output Bin:</source>
-        <translation>Bac de sortie&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Finishing:</source>
-        <translation>Finition&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Feed From</source>
-        <translation>Alimentation</translation>
-    </message>
-    <message>
-        <source>Media Type</source>
-        <translation>Type de support</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Qualité</translation>
-    </message>
-    <message>
-        <source>Output Bin</source>
-        <translation>Bac de sortie</translation>
     </message>
     <message>
         <source>Finishing</source>
@@ -12607,14 +12583,6 @@
         <translation>Page %1 sur %2</translation>
     </message>
     <message>
-        <source>Preparing Preview…</source>
-        <translation>Préparation de l’aperçu…</translation>
-    </message>
-    <message>
-        <source>No Preview</source>
-        <translation>Aucun aperçu</translation>
-    </message>
-    <message>
         <source>Previous Page</source>
         <translation>Page précédente</translation>
     </message>
@@ -12627,10 +12595,6 @@
         <translation>Page suivante</translation>
     </message>
     <message>
-        <source>Printer:</source>
-        <translation>Imprimante&#xa0;:</translation>
-    </message>
-    <message>
         <source>Printer</source>
         <translation>Imprimante</translation>
     </message>
@@ -12639,64 +12603,16 @@
         <translation>Recherche d’imprimantes…</translation>
     </message>
     <message>
-        <source>Printers Not Responding</source>
-        <translation>Les imprimantes ne répondent pas</translation>
-    </message>
-    <message>
-        <source>No Printers Available</source>
-        <translation>Aucune imprimante disponible</translation>
-    </message>
-    <message>
-        <source>Add Printer…</source>
-        <translation>Ajouter une imprimante…</translation>
-    </message>
-    <message>
-        <source>Presets:</source>
-        <translation>Préréglages&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Presets</source>
-        <translation>Préréglages</translation>
-    </message>
-    <message>
-        <source>Default Settings</source>
-        <translation>Réglages par défaut</translation>
-    </message>
-    <message>
-        <source>Last Used Settings</source>
-        <translation>Derniers réglages utilisés</translation>
-    </message>
-    <message>
-        <source>Copies:</source>
-        <translation>Copies&#xa0;:</translation>
-    </message>
-    <message>
         <source>Copies</source>
         <translation>Copies</translation>
-    </message>
-    <message>
-        <source>Pages:</source>
-        <translation>Pages&#xa0;:</translation>
     </message>
     <message>
         <source>Pages</source>
         <translation>Pages</translation>
     </message>
     <message>
-        <source>All Pages</source>
-        <translation>Toutes les pages</translation>
-    </message>
-    <message>
-        <source>Current Page</source>
-        <translation>Page actuelle</translation>
-    </message>
-    <message>
         <source>Selection</source>
         <translation>Sélection</translation>
-    </message>
-    <message>
-        <source>Range</source>
-        <translation>Plage</translation>
     </message>
     <message>
         <source>Pages to print, for example 1-3, 5</source>
@@ -12705,18 +12621,6 @@
     <message>
         <source>1-3, 5</source>
         <translation>1-3, 5</translation>
-    </message>
-    <message>
-        <source>Paper Size:</source>
-        <translation>Format de papier&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Paper Size</source>
-        <translation>Format de papier</translation>
-    </message>
-    <message>
-        <source>Orientation:</source>
-        <translation>Orientation&#xa0;:</translation>
     </message>
     <message>
         <source>Orientation</source>
@@ -12731,10 +12635,6 @@
         <translation>Paysage</translation>
     </message>
     <message>
-        <source>Scale:</source>
-        <translation>Échelle&#xa0;:</translation>
-    </message>
-    <message>
         <source>Scale, in per cent</source>
         <translation>Échelle, en pourcentage</translation>
     </message>
@@ -12743,40 +12643,12 @@
         <translation>%</translation>
     </message>
     <message>
-        <source>Two-Sided:</source>
-        <translation>Recto verso&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Two-Sided</source>
-        <translation>Recto verso</translation>
-    </message>
-    <message>
         <source>Off</source>
         <translation>Désactivé</translation>
     </message>
     <message>
-        <source>Long-Edge Binding</source>
-        <translation>Reliure bord long</translation>
-    </message>
-    <message>
-        <source>Short-Edge Binding</source>
-        <translation>Reliure bord court</translation>
-    </message>
-    <message>
-        <source>Colour:</source>
-        <translation>Couleur&#xa0;:</translation>
-    </message>
-    <message>
         <source>Colour</source>
         <translation>Couleur</translation>
-    </message>
-    <message>
-        <source>Black &amp; White</source>
-        <translation>Noir et blanc</translation>
-    </message>
-    <message>
-        <source>PDF</source>
-        <translation>PDF</translation>
     </message>
     <message>
         <source>Save as PDF…</source>
@@ -12785,6 +12657,102 @@
     <message>
         <source>Open in Viewer</source>
         <translation>Ouvrir dans la Visionneuse</translation>
+    </message>
+    <message>
+        <source>Paper source</source>
+        <translation>Source du papier</translation>
+    </message>
+    <message>
+        <source>Paper type</source>
+        <translation>Type de papier</translation>
+    </message>
+    <message>
+        <source>Output tray</source>
+        <translation>Bac de sortie</translation>
+    </message>
+    <message>
+        <source>Preparing preview…</source>
+        <translation>Préparation de l’aperçu…</translation>
+    </message>
+    <message>
+        <source>No preview</source>
+        <translation>Aucun aperçu</translation>
+    </message>
+    <message>
+        <source>Printers aren’t responding</source>
+        <translation>Les imprimantes ne répondent pas</translation>
+    </message>
+    <message>
+        <source>No printers available</source>
+        <translation>Aucune imprimante disponible</translation>
+    </message>
+    <message>
+        <source>Add a printer…</source>
+        <translation>Ajouter une imprimante…</translation>
+    </message>
+    <message>
+        <source>Same settings as last time</source>
+        <translation>Mêmes réglages que la dernière fois</translation>
+    </message>
+    <message>
+        <source>Both sides, colour and the printer’s options of your last print.</source>
+        <translation>Recto verso, couleur et options de l’imprimante de votre dernière impression.</translation>
+    </message>
+    <message>
+        <source>Copies and pages</source>
+        <translation>Copies et pages</translation>
+    </message>
+    <message>
+        <source>All pages</source>
+        <translation>Toutes les pages</translation>
+    </message>
+    <message>
+        <source>Current page</source>
+        <translation>Page actuelle</translation>
+    </message>
+    <message>
+        <source>Some pages</source>
+        <translation>Certaines pages</translation>
+    </message>
+    <message>
+        <source>Page numbers</source>
+        <translation>Numéros de page</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Disposition</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Échelle</translation>
+    </message>
+    <message>
+        <source>Both sides</source>
+        <translation>Recto verso</translation>
+    </message>
+    <message>
+        <source>Flip on the long edge</source>
+        <translation>Retourner sur le bord long</translation>
+    </message>
+    <message>
+        <source>Flip on the short edge</source>
+        <translation>Retourner sur le bord court</translation>
+    </message>
+    <message>
+        <source>Black and white</source>
+        <translation>Noir et blanc</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <translation>Papier</translation>
+    </message>
+    <message>
+        <source>Paper size</source>
+        <translation>Format du papier</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Sortie</translation>
     </message>
     <message>
         <source>Click the panel to use the keyboard in it.</source>
@@ -18642,6 +18610,10 @@
         <translation>Visionneuse</translation>
     </message>
     <message>
+        <source>“%1” couldn’t be sent to the print sheet. Try again in a moment.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être envoyé à la feuille d’impression. Réessayez dans un instant.</translation>
+    </message>
+    <message>
         <source>Thumbnails</source>
         <translation>Vignettes</translation>
     </message>
@@ -18724,6 +18696,14 @@
     <message>
         <source>Files</source>
         <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Can’t print</source>
+        <translation>Impossible d’imprimer</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
     </message>
 </context>
 <context>

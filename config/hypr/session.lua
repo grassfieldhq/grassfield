@@ -55,10 +55,15 @@ local function french()
   if lang == "" then lang = os.getenv("LANG") or "" end
   return lang:sub(1, 2) == "fr"
 end
+-- Posted once the shell's notification server holds org.freedesktop.Notifications (SS-05, docs/specs/security.md): the wait
+-- asks with busctl --auto-start=no, which never starts a daemon by D-Bus activation (Omarchy's mako would then hold the name
+-- the shell needs), for at most 30 s after the first 8; with no server by then the notice is dropped (the journal keeps it).
 local function notice(urgency, en, fr)
   local text = (french() and fr or en):gsub("'", "’")
   hl.on("hyprland.start", function()
-    hl.exec_cmd("sleep 8; notify-send -a Grassfield -u " .. urgency .. " Grassfield '" .. text .. "'")
+    hl.exec_cmd("sleep 8; for i in $(seq 60); do busctl --user --auto-start=no call org.freedesktop.Notifications"
+      .. " /org/freedesktop/Notifications org.freedesktop.Notifications GetServerInformation >/dev/null 2>&1"
+      .. " && exec notify-send -a Grassfield -u " .. urgency .. " Grassfield '" .. text .. "'; sleep 0.5; done")
   end)
 end
 -- ADR-0001: a failed include is announced once, in plain words (the details go to the journal, lines starting with

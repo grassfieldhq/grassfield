@@ -106,6 +106,9 @@ elif name == "xdg-user-dir":
     if not answer:
         sys.exit(1)
     print(answer)
+elif name == "gdbus" and "org.freedesktop.DBus.NameHasOwner" in sys.argv:
+    # SS-05: the helper asks the bus whether a notification server is there before it posts; FAKE_NO_SERVER=1: none.
+    print("(false,)" if env.get("FAKE_NO_SERVER") == "1" else "(true,)")
 elif name == "pkill":
     sys.exit(1)
 elif name == "notify-send":

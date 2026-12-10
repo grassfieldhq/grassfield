@@ -538,7 +538,8 @@ Plateaus, the desktop): `DropRing`, the selection ring outside the target's shap
 Overview's selection), in `colors.accentLine`, fading in and out on `motion.fast` (a fade within `motion.reducedMax` under
 Reduce Motion). A target that does not take the drag over it shows the ring in the secondary colour with a no-entry mark at
 its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
-never drawn in the keyboard focus colour. (UI audit 10.6.)
+never drawn in the keyboard focus colour. A target that opens under a resting drag (a Files tab, folder or sidebar place)
+opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it). (UI audit 10.6.)
 
 ### 12.20 States
 `StateMessage` (Grassfield.Ui) is the one form for empty, loading, failed, missing-service and offline views: an optional
@@ -863,7 +864,7 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   Computer line, `test_grassfieldFirst`). The clock widget and the screen saver draw their time with `ClockText` (Fraunces,
   digits in cells of one width), which gains `pixelSize` and `fitWidth`; retired: `saver.clockWeight`.
 - One close symbol (section 12.7; audit section 8.3): `CloseGlyph` with `control.closeSpan` and `control.closeSpanField` in the
-  Feed, banners, cards, the Apps delete badge, the search fields, Files' tabs, chips, Go to Folder and copy progress, the
+  Feed, banners, cards, the Apps delete badge (gone since the still delete mode, below), the search fields, Files' tabs, chips, Go to Folder and copy progress, the
   capture toolbar and card, and Activity's Stop; the close targets reach `density.minHit`. Retired: `xmark-circle-fill.svg`,
   `xmark-octagon.svg`, `notification.closeGlyphInset`, `launcher.deleteBadgeGlyphScale`, `capture.toolbarCloseIconSize`
   (`tst_closeglyph`). Files' tab close button keeps its 16 px disc and target (a 24 px disc does not fit the 28 px tab).
@@ -972,6 +973,27 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `secret.codeTracking`; `radius.dialog` and `polkit.fieldHeight` retired; one refused-password sentence; jargon behind Details.
   Tests: `tst_alertframe` (new), `tst_glassclasses` `test_theAlertsShareOneFrame`, `tst_authdialog` 17–19, `lock_palette.py`
   FieldFrame mutants, `lock_surfaces.sh` (AlertFrame, a fourth `inputEnabled` guard and its Details mutant).
+- Q-35 shell forms (2026-12-10): the switcher's chosen app wears the Overview's horizon ring; the OSD is the first card of
+  the Feed's column with the level as the Dock's line; the capture bar is a Mist plate of `ToolbarGroup`s (kind, then area);
+  the Apps delete mode stands still with one "Remove" button on a Mist plate; Search's field is the first row of its panel
+  (the panel takes the panel corner, 18, R-4.5.1 "panneaux"; the field keeps its capsule, which is what `radius.search` 26
+  gives a field under 52 px). The tests that pinned the copied forms now assert Grassfield's: tst_selectionroles (switcher
+  ring), tst_searchlexicon `test_theFieldIsInThePanel`, tst_visualaudit and tst_tokens (Search rows 48 in 13/12),
+  tst_radiusroles (Search row 18 − 12 = 6), tst_glassclasses (Search: two overlays), tst_capturemodel (kind and area, new
+  words), tst_uninstall (`test_theDeleteModeStandsStill`); new tst_shellforms. Retired tokens: `osd.barHeight`;
+  `capture.toolbarButtonWidth`, `toolbarButtonHeight`, `toolbarButtonSpacing`, `toolbarSeparatorGap`, `toolbarIconSize`;
+  `launcher.jiggleAngle`, `jigglePeriod`, `deleteBadgeSize`; `search.capsule*` (8), `search.panelTop`.
+- Drop targets (continued): one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it; its source no
+  longer cites another system). Notices without a notification server (SS-05): `grassfield-capture` asks `NameHasOwner` and
+  `session.lua` waits with `busctl --auto-start=no`; `tests/shell/capture.sh` (two new checks) and
+  `tests/shell/notify_no_autostart.sh` (two new checks).
+- The print sheet and Choose Application (audit 10.4; Q-32, Q-35): the sheet is Highland Mist with grouped rows in the
+  Settings form, "Same settings as last time" instead of Presets, "Save as PDF…" and "Open in Viewer" instead of the PDF
+  pull-down; Choose Application is one list with Recommended first and "Show all apps"; File › Print… and Super+P in the
+  Viewer and Memos through the print portal (ADR-0072). `files.printPdfMenuWidth` retired; new `files.printRowHeight`,
+  `printRowInset` (refs to the Settings rows) and `printScreenRoom`. `tst_printsheet.qml` updated for the new form;
+  `tst_filesfinish.qml` drops PrintSheet from the window-secondary list (its text on the Mist takes the material's); new
+  `tst_printdocument.cpp`, `FolderChooserApplications.RecommendedFirstThenEveryOne`, `PrintsPicturesPdfsAndTextsOnly`.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1055,8 +1077,8 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
-| Search and Apps | Gaps | 5.7 |
-| Switcher, OSD, capture, What's New | Gaps | 5.8 (forms to recompose: owner decision 4) |
+| Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10) | 5.7: Search's selection ring, the shell/launchpad rename, the grid column |
+| Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
@@ -1067,3 +1089,4 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita and Qt (non-KDE) verified on Xvfb in light, dark and HC (2026-12-10) | Not yet on Hyprland or at 1.25; KDE apps keep Breeze (a Grassfield KDE colour scheme is not done) |
 | Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |
+| Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |

@@ -1011,12 +1011,24 @@ def remember(pid):
         pass
 
 
+def notifications_owned():
+    # Whether a program holds org.freedesktop.Notifications now (docs/specs/security.md SS-05): the shell owns it in a
+    # Grassfield session. Asking for the name with no owner would let D-Bus activation start another notification daemon
+    # (Omarchy's mako) beside the shell, so a notice is posted only while the name has an owner. No answer reads as no owner.
+    r = run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus",
+             "--method", "org.freedesktop.DBus.NameHasOwner", "org.freedesktop.Notifications"], timeout=5)
+    return r is not None and r.returncode == 0 and r.stdout.strip() == b"(true,)"
+
+
 def notify(paths, title_key=TITLE, body_key=BODY, label_key=OPEN, picture=True):
     # The notice with the picture (a recording's shows Preview's icon); a click or its button opens the capture's files in
     # Preview. It is the shell's ordinary banner (its own time on screen, then the Notification Center); this helper waits for
     # the click at most WAIT_SECONDS, then asks notify-send to close the notice (SIGINT: notify-send closes the one it
     # showed), since its button would do nothing once this helper has ended. No path: a notice without a button. It asks for no
     # notification sound (suppress-sound): the person's own action, already answered by the capture sound.
+    if not notifications_owned():
+        sys.stderr.write("grassfield-capture: no notification service holds org.freedesktop.Notifications; the notice is not posted\n")
+        return
     hints = (["-h", "string:image-path:" + paths[0]] if paths and picture else []) + ["-h", "boolean:suppress-sound:true"]
     actions = ["-A", "default=" + tr(label_key), "-A", "open=" + tr(label_key)] if paths else []
     argv = (["notify-send", "-a", tr(title_key), "-i", PREVIEW_ICON] + hints + ["-p", "-w"] + actions

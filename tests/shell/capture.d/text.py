@@ -65,6 +65,11 @@ elif name == "zbarimg":
     sys.stdout.write(env.get("FAKE_QR", ""))
     sys.exit(0 if env.get("FAKE_QR") else 4)
 ''')
+# SS-05: the helper asks the bus whether a notification server holds the name before its notice; this fake bus says yes
+# (tests/shell/capture.d/check.py covers the case without one). Not logged: it is not a call of a tool.
+write(os.path.join(fake, "gdbus"), """#!/bin/sh
+case "$*" in *org.freedesktop.DBus.NameHasOwner*) echo "(true,)" ;; esac
+""")
 
 MONITORS = json.dumps([
     {"name": "DP-1", "x": 0, "y": 0, "width": 2400, "height": 1350, "scale": 1.25, "transform": 0, "focused": False,
@@ -195,7 +200,7 @@ check(calls("notify-send") and calls("notify-send")[0]["argv"][-2:] == ["Capture
       "in French: the notice without text")
 empty = os.path.join(tmp, "tbare")
 os.makedirs(empty)
-for n in ("grim", "hyprctl", "wl-copy", "notify-send"):
+for n in ("grim", "hyprctl", "wl-copy", "notify-send", "gdbus"):
     os.symlink(os.path.join(fake, n), os.path.join(empty, n))
 r = go(["text"] + GEO, PATH=empty + ":/nonexistent", FAKE_TEXT="x", LANG="fr_FR.UTF-8")
 check(r.returncode == 0 and calls("wl-copy") == [] and calls("notify-send")

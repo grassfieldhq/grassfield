@@ -108,6 +108,9 @@ elif name == "xdg-user-dir":
         print(env["FAKE_" + sys.argv[1]])
     else:
         sys.exit(1)
+elif name == "gdbus" and "org.freedesktop.DBus.NameHasOwner" in sys.argv:
+    # SS-05: the helper asks the bus whether a notification server is there before it posts; FAKE_NO_SERVER=1: none.
+    print("(false,)" if env.get("FAKE_NO_SERVER") == "1" else "(true,)")
 elif name == "pkill":
     sys.exit(0 if env.get("FAKE_SELECTING") == "1" else 1)
 elif name == "notify-send":
@@ -179,11 +182,20 @@ PIP = json.dumps([
 
 
 def calls(name=None):
+    # The SS-05 question to the bus (NameHasOwner, answered by the bus itself) is not a call of the tool: owner_asks() counts it.
     try:
         lines = [json.loads(l) for l in open(os.path.join(log, "calls"))]
     except FileNotFoundError:
         return []
-    return [c for c in lines if name is None or c["name"] == name]
+    return [c for c in lines if (name is None or c["name"] == name) and "org.freedesktop.DBus.NameHasOwner" not in c["argv"]]
+
+
+def owner_asks():
+    try:
+        lines = [json.loads(l) for l in open(os.path.join(log, "calls"))]
+    except FileNotFoundError:
+        return []
+    return [c for c in lines if c["name"] == "gdbus" and "org.freedesktop.DBus.NameHasOwner" in c["argv"]]
 
 
 def capture(mode, program=None, path=None, **extra):
@@ -451,6 +463,15 @@ check(r.returncode == 0 and bus and "org.freedesktop.Notifications.Notify" in bu
       and bus[0]["argv"][bus[0]["argv"].index("org.freedesktop.Notifications.Notify") + 3] == "org.grassfield.Preview"
       and any(a.startswith("{'image-path': <\"" + desktop) for a in bus[0]["argv"]),
       "without notify-send: the notice through gdbus, with the picture [%r]" % (bus[0]["argv"] if bus else None))
+
+# SS-05: no notification server holds the name (the shell restarting, safe mode): the capture is saved, no notice is posted,
+# neither through notify-send nor through gdbus, so D-Bus activation never starts another notification daemon.
+count = len(files(desktop))
+r, _ = capture("screen", FAKE_NO_SERVER="1")
+check(r.returncode == 0 and len(files(desktop)) > count and calls("notify-send") == [] and calls("gdbus") == []
+      and len(owner_asks()) == 1, "no notification server: the capture is saved and no notice is posted (SS-05)")
+r, _ = capture("screen", path=quiet, FAKE_NO_SERVER="1")
+check(r.returncode == 0 and calls("gdbus") == [], "no server, no notify-send either: no Notify through gdbus (SS-05)")
 
 # Failures leave nothing behind, and never end in a traceback.
 count = len(files(desktop))
