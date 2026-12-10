@@ -479,31 +479,36 @@ Scope {
                 }
                 return sum;
             }
-            // Room for the application name: the bar minus the insets, the fixed titles and the mandatory status items.
-            readonly property real appTitleMax: Math.max(0, win.width - (Tokens.menubarInsetLeft - Tokens.menubarItemPadding) - (Tokens.menubarInsetRight - Tokens.menubarItemPadding)
+            // Room for the application name and the app's own menus: the bar minus the insets, the fixed titles and the
+            // mandatory status items.
+            readonly property real titlesRoom: Math.max(0, win.width - (Tokens.menubarInsetLeft - Tokens.menubarItemPadding) - (Tokens.menubarInsetRight - Tokens.menubarItemPadding)
                 - systemButton.implicitWidth - (hasFileMenu ? fileButton.implicitWidth : 0) - (hasApp ? windowButton.implicitWidth : 0)
                 - 2 * Tokens.menubarItemPadding - statusMandatoryShortWidth - 2 * Tokens.menubarItemPadding)
-            // The app's own menus that fit (UI audit 2026-11-05 U15): after the application name, in the app's order, as long
-            // as they end before the status items that never give way; the trailing ones that would run under them are
-            // hidden (macOS cuts an app's menus where the bar has no more room). The name keeps its own room first (it
-            // only elides when even the shell's menus leave it none).
-            readonly property int bridgeShown: {
-                const count = bridgeRepeater.count;
-                let room = appTitleMax - appTitle.width;
-                let n = 0;
-                for (let i = 0; i < count; i++) {
+            // The widths of the app's own menu titles, in the app's order.
+            readonly property var bridgeWidths: {
+                const out = [];
+                for (let i = 0; i < bridgeRepeater.count; i++) {
                     const b = bridgeRepeater.itemAt(i);
-                    if (!b)
-                        break;
-                    room -= b.implicitWidth;
-                    if (room < 0)
-                        break;
-                    n++;
+                    out.push(b ? b.implicitWidth : 0);
                 }
-                return n;
+                return out;
             }
+            // Some of the app's menus do not fit beside the whole name: the overflow title then keeps its room.
+            readonly property bool bridgeCrowded: bridgeWidths.reduce((sum, w) => sum + w, appTitle.implicitWidth) > titlesRoom
+            // Room for the application name: the name keeps its own room first (it only elides when even the shell's menus and
+            // the overflow title leave it none).
+            readonly property real appTitleMax: Math.max(0, titlesRoom - (bridgeCrowded ? overflowButton.implicitWidth : 0))
+            // The app's own menus that fit (UI audit 2026-11-05 U15, 2026-12-09 § 10.2): after the application name, in the
+            // app's order, as long as they end before the status items that never give way; the trailing ones that would run
+            // under them go into the overflow menu (the » title, StatusLogic.menusShown), which keeps them in the keyboard cycle.
+            readonly property var bridgeLayout: Logic.menusShown(titlesRoom - appTitle.width, bridgeWidths, overflowButton.implicitWidth)
+            readonly property int bridgeShown: bridgeLayout.shown
+            // The titles the overflow menu holds: [{dbusId, title, enabled}].
+            readonly property var bridgeHidden: bridgeLayout.overflow ? bridgeMenus.slice(bridgeShown) : []
             readonly property real statusAvailable: win.width - (Tokens.menubarInsetRight - Tokens.menubarItemPadding) - (leftRow.x + leftRow.width) - Tokens.menubarItemPadding
             readonly property var hiddenStatus: Logic.hiddenItems(statusAvailable, statusItems, 0)
+            // The overflow menu has something to open: one of the hidden titles is enabled.
+            readonly property bool overflowEnabled: bridgeHidden.some(m => m.enabled)
             readonly property bool hasBattery: !VisualFixtures.active && battery !== null && battery.isPresent && battery.isLaptopBattery
             // Settings > Menu Bar: which system items the bar shows (Focus only while it is on, as before).
             readonly property bool showBattery: hasBattery && Settings.menubarShowBattery
@@ -619,6 +624,11 @@ Scope {
                     win.openBridge(button, menu);
             }
 
+            function hoverSwitchOverflow(button: Item): void {
+                if (win.tracking && !(Popups.kind === "appbridge" && Popups.data.overflow === true))
+                    win.openOverflow(button);
+            }
+
             function hoverSwitchOngoing(button: Item): void {
                 if (win.tracking && !(Popups.kind === "ongoing" && Popups.data.id === button.ongoingId))
                     win.openOngoing(button);
@@ -649,24 +659,18 @@ Scope {
                 Popups.open("tray", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {item: item});
             }
 
-            // Left titles that open a menu, in bar order: [{kind, button, menu}] (menu: the bridge entry, else null).
+            // Left titles that open a menu, in bar order: [{kind, button, menu}] (menu: the bridge entry, else null). A title past
+            // the bar's room is hidden and reached through the overflow title (StatusLogic.cycleTitles).
             function menuTitles(): var {
-                const out = [];
                 const kids = leftRow.children;
+                const titles = [];
                 let bridge = 0;
                 for (let i = 0; i < kids.length; i++) {
-                    const k = kids[i];
-                    const name = k.objectName;
-                    if (name.indexOf("menubar-") !== 0)
-                        continue;
-                    const sep = name.indexOf(":");
-                    const kind = sep < 0 ? name.slice(8) : name.slice(8, sep);
-                    const menu = kind === "bridge" ? win.bridgeMenus[bridge++] : null;
-                    if (!k.visible || (menu && !menu.enabled))
-                        continue;
-                    out.push({kind: kind, button: k, menu: menu});
+                    const name = kids[i].objectName;
+                    const menu = name.indexOf("menubar-bridge:") === 0 ? win.bridgeMenus[bridge++] : null;
+                    titles.push({name: name, visible: kids[i].visible, enabled: menu ? menu.enabled : name === "menubar-overflow" ? win.overflowEnabled : true});
                 }
-                return out;
+                return Logic.cycleTitles(titles).map(t => ({kind: t.kind, button: kids[t.at], menu: t.bridge >= 0 ? win.bridgeMenus[t.bridge] : null}));
             }
 
             // Every item the keyboard cycle reaches, in bar order: the left titles, then the status items that open a menu
@@ -688,12 +692,14 @@ Scope {
                 return out;
             }
 
-            readonly property var popupKindOf: ({system: "system", app: "app", bridge: "appbridge", file: "appfile", window: "appwindow"})
+            readonly property var popupKindOf: ({system: "system", app: "app", bridge: "appbridge", overflow: "appbridge", file: "appfile", window: "appwindow"})
 
             function isEntryOpen(t: var): bool {
                 const popupKind = win.popupKindOf[t.kind] !== undefined ? win.popupKindOf[t.kind] : t.kind;
                 if (popupKind !== Popups.kind)
                     return false;
+                if (t.kind === "overflow")
+                    return Popups.data.overflow === true;
                 if (t.menu)
                     return Popups.data.dbusId === t.menu.dbusId;
                 if (t.kind === "tray")
@@ -704,7 +710,9 @@ Scope {
             }
 
             function openEntry(t: var): void {
-                if (t.menu)
+                if (t.kind === "overflow")
+                    win.openOverflow(t.button);
+                else if (t.menu)
                     win.openBridge(t.button, t.menu);
                 else if (t.kind === "tray")
                     win.openTray(t.button, t.button.item);
@@ -863,7 +871,26 @@ Scope {
                 MenuBridge.aboutToShow(menu.dbusId);
             }
 
-            // Left titles in output coordinates (test hook): [{kind, title, x, y, w, h}], kind app|bridge|file|window.
+            // The overflow menu (UI audit 2026-12-09 § 10.2): opens (or closes, if it is open) under the » title, with the titles the
+            // bar had no room for; each one's menu is a submenu there. The application hears about-to-show for each, as when its
+            // title opens its menu.
+            function openOverflow(button: Item): void {
+                if (isOpen("appbridge") && Popups.data.overflow === true) {
+                    Popups.close();
+                    return;
+                }
+                const hidden = win.bridgeHidden.slice();
+                if (hidden.length === 0)
+                    return;
+                const x = button.mapToItem(null, 0, 0).x;
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden});
+                for (let i = 0; i < hidden.length; i++) {
+                    if (hidden[i].enabled)
+                        MenuBridge.aboutToShow(hidden[i].dbusId);
+                }
+            }
+
+            // Left titles in output coordinates (test hook): [{kind, title, x, y, w, h}], kind app|bridge|overflow|file|window.
             function titleRects(): var {
                 const out = [];
                 const kids = leftRow.children;
@@ -1198,8 +1225,8 @@ Scope {
                                 required property var modelData
                                 required property int index
 
-                                // Hidden when it would run under the status items (win.bridgeShown); out of the keyboard
-                                // cycle then too (menuTitles skips hidden titles).
+                                // Hidden when it would run under the status items (win.bridgeShown): the overflow title holds
+                                // it then (menuTitles skips hidden titles, the overflow menu reaches it).
                                 visible: index < win.bridgeShown
                                 objectName: "menubar-bridge:" + modelData.title
                                 accessibleName: qsTr("%1 menu").arg(modelData.title)
@@ -1216,6 +1243,32 @@ Scope {
                                     font.pixelSize: Tokens.typographyMenuSize
                                     font.weight: Tokens.typographyMenuWeight
                                 }
+                            }
+                        }
+
+                        // The overflow title (UI audit 2026-12-09 § 10.2, R-8.5): shown when some of the app's menus have no room;
+                        // its menu holds them, each as a submenu, and it takes their place in the keyboard cycle.
+                        BarButton {
+                            id: overflowButton
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            highlightOutset: Tokens.menubarHighlightOutset
+                            objectName: "menubar-overflow"
+                            visible: win.bridgeHidden.length > 0
+                            accessibleName: qsTr("More menus")
+                            active: win.isOpen("appbridge") && Popups.data.overflow === true
+                            onActivated: win.openOverflow(overflowButton)
+                            opensMenu: true
+                            onEntered: win.hoverSwitchOverflow(overflowButton)
+
+                            Text {
+                                textFormat: Text.PlainText
+                                text: "»" // i18n-ignore: a sign; the accessible name says it
+                                color: win.overflowEnabled ? win.barText : win.barTextDisabled
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
                             }
                         }
 

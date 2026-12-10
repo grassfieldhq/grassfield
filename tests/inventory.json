@@ -175,6 +175,7 @@
  {"path": "tests/unit/tst_wallpapergrab.qml", "layer": "headless"},
  {"path": "tests/unit/tst_magnify.qml", "layer": "headless"},
  {"path": "tests/unit/tst_menubridge.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_menubaroverflow.qml", "layer": "headless"},
  {"path": "tests/unit/tst_ongoing.qml", "layer": "headless"},
  {"path": "tests/unit/tst_menunav.qml", "layer": "headless"},
  {"path": "tests/unit/tst_menuplace.qml", "layer": "headless"},

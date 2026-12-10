@@ -8,20 +8,25 @@ import qs.services
 // payload {dbusId, window, title}). Items come from grassfield-menu-bridge through MenuBridge; choosing one runs the
 // application's own action (DBusMenu Event "clicked"). Toggles and radio items show a check mark when on, disabled
 // items are dimmed, shortcuts are the application's.
+// The overflow menu is the same popup (payload {dbusId: -1, overflow: true, window, menus}): the titles the bar had no
+// room for (UI audit 2026-12-09 § 10.2), each a row whose submenu is that title's menu.
 PopupMenu {
     id: root
 
     readonly property int dbusId: Popups.data.dbusId !== undefined ? Popups.data.dbusId : -1
     readonly property string window: Popups.data.window !== undefined ? Popups.data.window : ""
     readonly property string title: Popups.data.title !== undefined ? Popups.data.title : ""
+    readonly property bool overflow: Popups.data.overflow === true
+    // The hidden titles the overflow menu holds: [{dbusId, title, enabled}].
+    readonly property var overflowMenus: root.overflow && Array.isArray(Popups.data.menus) ? Popups.data.menus : []
     // Submenus announced with about-to-show while this menu is open (once each).
     property var shown: ({})
     // Items of the open submenu when it opened, to notice a new revision that changed them.
     property string openSubmenuJson: ""
 
-    accessibleName: qsTr("%1 menu").arg(root.title)
+    accessibleName: root.overflow ? qsTr("More menus") : qsTr("%1 menu").arg(root.title)
     currentIndex: -1
-    model: MenuBridge.window === root.window ? MenuBridge.popupModel(root.dbusId, MenuBridge.revision) : []
+    model: MenuBridge.window !== root.window ? [] : root.overflow ? MenuBridge.overflowModel(root.overflowMenus, MenuBridge.revision) : MenuBridge.popupModel(root.dbusId, MenuBridge.revision)
 
     function submenuJson(index: int): string {
         const item = index >= 0 ? root.model[index] : null;
@@ -33,6 +38,28 @@ PopupMenu {
         root.shown = {};
         root.openIndex = -1;
         root.currentIndex = -1;
+        root.markOverflowShown();
+    }
+
+    // The bar told the application about every hidden title when it opened the overflow menu (MenuBar.openOverflow).
+    function markOverflowShown(): void {
+        for (let i = 0; i < root.overflowMenus.length; i++)
+            root.shown[root.overflowMenus[i].dbusId] = true;
+    }
+
+    // In the overflow menu a title's own submenus open one level down: tell the application about them too (AboutToShow).
+    Connections {
+        target: root.overflow ? root.submenuItem : null
+        ignoreUnknownSignals: true
+
+        function onOpenIndexChanged(): void {
+            const sub = root.submenuItem as PopupMenu;
+            const item = sub && sub.openIndex >= 0 ? sub.model[sub.openIndex] : null;
+            if (!item || item.dbusId === undefined || root.shown[item.dbusId])
+                return;
+            root.shown[item.dbusId] = true;
+            MenuBridge.aboutToShow(item.dbusId);
+        }
     }
 
     onCloseRequested: Popups.close()
@@ -67,7 +94,10 @@ PopupMenu {
         });
     }
 
-    Component.onCompleted: MenuBridge.popup = root
+    Component.onCompleted: {
+        MenuBridge.popup = root;
+        root.markOverflowShown();
+    }
     Component.onDestruction: {
         if (MenuBridge.popup === root)
             MenuBridge.popup = null;

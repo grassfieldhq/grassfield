@@ -141,6 +141,12 @@ Singleton {
         return it ? Logic.popupModel(it.children) : [];
     }
 
+    // The menu bar's overflow menu (Logic.overflowModel): the titles the bar had no room for, each with its menu as a
+    // submenu, in the latest tree; `rev` as popupModel's.
+    function overflowModel(menus: var, rev: int): var {
+        return rev >= 0 ? Logic.overflowModel(menus, dbusId => root.popupModel(dbusId, rev)) : [];
+    }
+
     function aboutToShow(dbusId: int): void {
         send(Logic.itemLine("about-to-show", root.openedWindow, dbusId));
     }

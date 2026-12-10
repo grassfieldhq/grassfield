@@ -425,3 +425,23 @@ function popupModel(children) {
         out.pop();
     return out;
 }
+
+// The menu bar's overflow menu (UI audit 2026-12-09 § 10.2): one row per title the bar had no room for (`menus`, [{dbusId,
+// title, enabled}] in the app's order), that title's menu as the row's submenu (`submenuOf(dbusId)`, a popupModel). A title
+// whose menu the application has not filled yet (it fills it on about-to-show) is a disabled row until its items come.
+function overflowModel(menus, submenuOf) {
+    const out = [];
+    if (!Array.isArray(menus))
+        return out;
+    for (let i = 0; i < menus.length; i++) {
+        const m = menus[i];
+        if (!m || typeof m.title !== "string" || m.title === "")
+            continue;
+        const sub = m.enabled !== false && typeof submenuOf === "function" ? submenuOf(m.dbusId) : [];
+        const entry = {id: "bridgeTitle", dbusId: m.dbusId, text: m.title, enabled: Array.isArray(sub) && sub.length > 0};
+        if (entry.enabled)
+            entry.submenu = sub;
+        out.push(entry);
+    }
+    return out;
+}

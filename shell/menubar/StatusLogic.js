@@ -76,3 +76,47 @@ function hiddenItems(available, items, gap) {
     }
     return hidden;
 }
+
+// The application's own menus in the bar (UI audit 2026-12-09 § 10.2, R-8.5): `widths` are the titles' widths in the app's
+// order, `room` the width they may use after the application name, `overflowWidth` the width of the overflow title. Every
+// title shows when they all fit; otherwise the overflow title takes its room first and the titles that still fit show, in
+// order, the trailing ones going into the overflow menu (so none leaves the keyboard cycle). Returns {shown, overflow}.
+function menusShown(room, widths, overflowWidth) {
+    var list = Array.isArray(widths) ? widths : [];
+    var total = 0;
+    for (var i = 0; i < list.length; i++)
+        total += list[i];
+    if (total <= room)
+        return {shown: list.length, overflow: false};
+    var left = room - overflowWidth;
+    var n = 0;
+    for (var k = 0; k < list.length; k++) {
+        left -= list[k];
+        if (left < 0)
+            break;
+        n++;
+    }
+    return {shown: n, overflow: true};
+}
+
+// The left titles the keyboard cycle reaches (Ctrl+F2, then Left/Right), in bar order: `titles` are the bar's children as
+// [{name: objectName, visible, enabled}] (objectName "menubar-<kind>" or "menubar-<kind>:<title>"; an enabled of false
+// skips the title). Returns [{kind, at}] with `at` the child's index, and `bridge` the index of an app menu among the app's
+// menus (a hidden one, past the bar's room, is reached through the overflow title instead).
+function cycleTitles(titles) {
+    var out = [];
+    var bridge = 0;
+    var list = Array.isArray(titles) ? titles : [];
+    for (var i = 0; i < list.length; i++) {
+        var name = String(list[i].name || "");
+        if (name.indexOf("menubar-") !== 0)
+            continue;
+        var sep = name.indexOf(":");
+        var kind = sep < 0 ? name.slice(8) : name.slice(8, sep);
+        var at = kind === "bridge" ? bridge++ : -1;
+        if (!list[i].visible || list[i].enabled === false)
+            continue;
+        out.push({kind: kind, at: i, bridge: at});
+    }
+    return out;
+}
