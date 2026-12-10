@@ -4,8 +4,9 @@
 #      "Zzz Probe"):
 #      A1 QT_QPA_PLATFORMTHEME=gtk3 (Omarchy's value): the reference palette, font and colour scheme; GTK's own chooser
 #      A2 xdgdesktopportal with no plugin: Qt's generic base (Fusion, "Sans Serif"): the look this ADR must not give the session
-#      A3 the plugin loaded by QPluginLoader: Qt's gtk3 theme (palette, text colour, font of A1) with QT_QPA_PLATFORMTHEME=
-#         xdgdesktopportal; nothing, and GTK never touched, with any other value, none or an empty one
+#      A3 the plugin loaded by QPluginLoader: Qt's gtk3 theme (the font of A1) with Grassfield's palette, made from the tokens for
+#         the appearance and accent of the real Settings backend (apps/portal-settings) behind the frontend, with
+#         QT_QPA_PLATFORMTHEME=xdgdesktopportal; nothing, and GTK never touched, with any other value, none or an empty one
 #      A4 the plugin with no display for GTK: never a crash or a hang
 #   B  file chooser, offscreen, the real xdg-desktop-portal frontend and the real Grassfield backend (offscreen, answering its panel
 #      by the dev hook) on the private bus: the portal theme's QFileDialog helper is the portal's and the probe.s
@@ -50,6 +51,7 @@ probe=$root/.dev/build/qt-theme-probe
 "$root/apps/portal/build-direct.sh" >"$tmp/backend.log" 2>&1 || { tail -n 20 "$tmp/backend.log"; echo "FAIL: the backend builds"; exit 1; }
 backend=$root/.dev/build/grassfield-portal
 "$root/ui/i18n/build-direct.sh" >"$tmp/i18n.log" 2>&1 || { tail -n 20 "$tmp/i18n.log"; echo "FAIL: the Grassfield.I18n plugin builds"; exit 1; }
+"$root/apps/portal-settings/build-direct.sh" --out "$tmp/build" >"$tmp/settings.log" 2>&1 || { tail -n 20 "$tmp/settings.log"; echo "FAIL: the Settings backend builds"; exit 1; }
 desc="the plugin is a Qt platform-theme plugin keyed grassfield"
 check bash -c 'strings "$1" | grep -q "org.qt-project.Qt.QPA.QPlatformThemeFactoryInterface" && strings "$1" | grep -q "grassfield"' _ "$tmp/plugins/platformthemes/libgrassfield-qt-theme.so"
 
@@ -78,6 +80,15 @@ exec env -i PATH="\$PATH" HOME=$d/home XDG_RUNTIME_DIR=$d/run DBUS_SESSION_BUS_A
 E
 printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.gtk\nExec=%s/gtk.sh\n' "$d" >"$d/services/gtk.service"
 printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.grassfield\nExec=%s/backend.sh\n' "$d" >"$d/services/grassfield.service"
+# The Settings backend of the session (apps/portal-settings), on its scratch settings file: the appearance and accent the plugin's
+# palette follows (A3).
+mkdir -p "$d/gfconfig"
+printf '{"appearance": "dark", "accent": {"color": "blue"}}\n' >"$d/gfconfig/grassfield.json"
+cat >"$d/settings.sh" <<E
+#!/bin/sh
+exec env -i PATH="\$PATH" HOME=$d/home DBUS_SESSION_BUS_ADDRESS="\$(head -n 1 $d/bus.address)" GF_TEST_BUS=1 GF_TEST_BUS_DIR=$d GRASSFIELD_DEV=1 GRASSFIELD_CONFIG_HOME=$d/gfconfig GRASSFIELD_PORTAL_SETTINGS_CLOCK=12:00 $tmp/build/grassfield-portal-settings >>$d/settings.log 2>&1
+E
+printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.grassfield_settings\nExec=%s/settings.sh\n' "$d" >"$d/services/grassfield-settings.service"
 chmod 755 "$d"/*.sh
 start_bus "$d" || { echo "FAIL: a private bus starts: $(head -n 1 "$d/bus.log")"; exit 1; }
 env -i PATH="$PATH" HOME="$d/home" XDG_CONFIG_HOME="$d/cfg" XDG_DATA_HOME="$d/home/.local/share" XDG_RUNTIME_DIR="$d/run" \
@@ -116,13 +127,46 @@ check bash -c '[[ $1 == QXdgDesktopPortalTheme && $2 != "Zzz Probe" ]]' _ "$(val
 
 # A3 -------------------------------------------------------------------------------------------------------------------------
 # The plugin loaded by QPluginLoader (the probe's --theme-plugin mode) and asked for "grassfield", as Qt's portal theme does: with
-# QT_QPA_PLATFORMTHEME=xdgdesktopportal it returns Qt's gtk3 theme (the palette, text colour and font of A1's reference); with any
-# other value, or none, it returns nothing and GTK is never touched (Qt appends the platform's theme names after the variable, so on
-# Wayland every Qt process of the session asks for "grassfield").
+# QT_QPA_PLATFORMTHEME=xdgdesktopportal it returns Qt's gtk3 theme (the font of A1's reference) with Grassfield's palette, made
+# from the tokens for the appearance and accent the Settings portal publishes (ADR-0054 amendment of 2026-12-10; the roles of the
+# generated GTK themes, ui/tools/gen-gtk-themes.py palette(), within one step of rounding); with any other value, or none, it
+# returns nothing and GTK is never touched (Qt appends the platform's theme names after the variable, so on Wayland every Qt
+# process of the session asks for "grassfield").
 plug=$tmp/plugins/platformthemes/libgrassfield-qt-theme.so
+# expected <accent> <dark 0|1>: the probe's lines the tokens give
+expected() {
+  python3 -I -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+p = g.palette(g.load(), sys.argv[2], sys.argv[3] == "1")
+for key, role in (("window", "groundWindow"), ("text", "ink"), ("base", "groundView"), ("button", "buttonBg"), ("highlight", "selection"),
+                  ("highlighted-text", "selectionText"), ("accent", "accent"), ("link", "link"), ("placeholder", "placeholder"),
+                  ("inactive-highlight", "inactiveSelection")):
+    print(f"{key}={p[role].lower()}")' "$root/ui/tools/gen-gtk-themes.py" "$1" "$2"
+}
+# matches <expected lines> <probe output>: every role within one step per channel
+matches() {
+  python3 -I -c '
+import sys
+want = dict(l.split("=", 1) for l in sys.argv[1].split())
+got = dict(l.split("=", 1) for l in open(sys.argv[2]).read().split() if "=" in l)
+ch = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+bad = [k for k, v in want.items() if k not in got or len(got[k]) != 7 or max(abs(a - b) for a, b in zip(ch(v), ch(got[k]))) > 1]
+print(" ".join(bad) or "all")
+sys.exit(1 if bad else 0)' "$1" "$2"
+}
 run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=$desktop -- --theme-plugin "$plug"
-desc="A3 xdgdesktopportal: the plugin returns a theme whose palette, text colour and font are gtk3's [rc $rc, created $(val created): $(val font) $(val window) $(val text); A1: $ref_font $ref_window $ref_text]"
-check bash -c '[[ $1 == 0 && $2 == 1 && $3 == "$4" && $5 == "$6" && $7 == "$8" ]]' _ "$rc" "$(val created)" "$(val font)" "$ref_font" "$(val window)" "$ref_window" "$(val text)" "$ref_text"
+desc="A3 xdgdesktopportal: the plugin returns a theme with gtk3's font [rc $rc, created $(val created): $(val font); A1: $ref_font]"
+check bash -c '[[ $1 == 0 && $2 == 1 && $3 == "$4" ]]' _ "$rc" "$(val created)" "$(val font)" "$ref_font"
+got=$(matches "$(expected blue 1)" "$d/probe.out")
+desc="A3 ... and Grassfield's palette of the portal's appearance and accent (dark, blue): window, text, views, buttons, selection, accent, link, placeholder, inactive selection from the tokens; dark colour scheme; no palette of a widget class [$got; window $(val window), highlight $(val highlight), scheme $(val theme-color-scheme), menu $(val menu-palette)]"
+check bash -c '[[ $1 == all && $2 == 2 && $3 == 0 ]]' _ "$got" "$(val theme-color-scheme)" "$(val menu-palette)"
+printf '{"appearance": "light", "accent": {"color": "multicolor"}}\n' >"$d/gfconfig/grassfield.json"
+sleep 1
+run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=$desktop -- --theme-plugin "$plug"
+got=$(matches "$(expected multicolor 0)" "$d/probe.out")
+desc="A3 ... light and the default accent after the settings change: the light palette, the Grassfield green selection with its white text [$got; window $(val window), highlight $(val highlight)/$(val highlighted-text), scheme $(val theme-color-scheme)]"
+check bash -c '[[ $1 == all && $2 == 1 ]]' _ "$got" "$(val theme-color-scheme)"
 desc="A3 ... and it declines any other key [other=$(val other)]"
 check bash -c '[[ $1 == 0 ]]' _ "$(val other)"
 desc="A3 ... without a warning [$(grep -c 'did not load' "$d/probe.err") line(s)]"
@@ -186,8 +230,9 @@ wprobe QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=$desktop --
 desc="C2 Wayland, xdgdesktopportal without the plugin: Qt's generic base (what the plugin prevents) [$(val font) $(val window)]"
 check bash -c '[[ $1 != "$2" ]]' _ "$(val window)" "$w_ref"
 wprobe "QT_PLUGIN_PATH=$tmp/plugins" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=$desktop --
-desc="C3 Wayland, with the plugin: the palette, font and text colour of gtk3 [$(val font) $(val window) $(val text); gtk3: $w_font $w_ref $w_text]"
-check bash -c '[[ $1 == "$2" && $3 == "$4" && $5 == "$6" ]]' _ "$(val window)" "$w_ref" "$(val font)" "$w_font" "$(val text)" "$w_text"
+want_window=$(expected multicolor 0 | sed -n 's/^window=//p')
+desc="C3 Wayland, with the plugin: gtk3's font and Grassfield's palette (light, the default accent: A3's last settings) [$(val font) $(val window); gtk3: $w_font; tokens: $want_window]"
+check bash -c '[[ $1 == "$2" && $3 == "$4" ]]' _ "$(val window)" "$want_window" "$(val font)" "$w_font"
 desc="C3 ... under Qt's portal theme, whose dialog is the portal's [theme $(val theme), helper $(val file-dialog-helper)]"
 check bash -c '[[ $1 == QXdgDesktopPortalTheme && $2 == QXdgDesktopPortalFileDialog ]]' _ "$(val theme)" "$(val file-dialog-helper)"
 wprobe "QT_PLUGIN_PATH=$tmp/plugins" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=Hyprland --
