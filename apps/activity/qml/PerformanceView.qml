@@ -324,15 +324,15 @@ Item {
                         model: usageBars.visible ? root.performance.processors.length : 0
 
                         Item {
-                            id: bar
+                            id: cpuBar
                             required property int index
-                            readonly property var modelData: root.performance.processors[bar.index] ?? ({busy: -1, user: -1, system: -1})
-                            readonly property real systemShare: Math.max(0, bar.modelData.system ?? -1)
-                            readonly property real busyShare: Math.max(bar.systemShare, Math.min(1, Math.max(0, bar.modelData.busy ?? -1)))
+                            readonly property var modelData: root.performance.processors[cpuBar.index] ?? ({busy: -1, user: -1, system: -1})
+                            readonly property real systemShare: Math.max(0, cpuBar.modelData.system ?? -1)
+                            readonly property real busyShare: Math.max(cpuBar.systemShare, Math.min(1, Math.max(0, cpuBar.modelData.busy ?? -1)))
                             width: usageBars.barWidth
                             height: Tokens.activityPerformanceTileHeight
                             Accessible.role: Accessible.StaticText
-                            Accessible.name: qsTr("Processor %1: %2%").arg(bar.index + 1).arg(Math.round(bar.busyShare * 100))
+                            Accessible.name: qsTr("Processor %1: %2%").arg(cpuBar.index + 1).arg(Math.round(cpuBar.busyShare * 100))
 
                             // The track, then User's share and System's under it, all with full corners (the full role).
                             Rectangle {
@@ -343,14 +343,14 @@ Item {
                             Rectangle {
                                 anchors.bottom: parent.bottom
                                 width: parent.width
-                                height: parent.height * bar.busyShare
+                                height: parent.height * cpuBar.busyShare
                                 radius: width / 2
                                 color: Appearance.colors.activityGraphUser
                             }
                             Rectangle {
                                 anchors.bottom: parent.bottom
                                 width: parent.width
-                                height: parent.height * bar.systemShare
+                                height: parent.height * cpuBar.systemShare
                                 radius: width / 2
                                 color: Appearance.colors.activityGraphSystem
                             }

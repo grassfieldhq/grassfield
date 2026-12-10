@@ -29,7 +29,7 @@ Window {
     readonly property alias actionMenu: actionMenuItem
     readonly property alias sheets: sheetsItem
     readonly property alias tabsPopup: tabsPopup
-    readonly property alias viewGroup: viewGroup
+    readonly property alias viewGroup: viewGroupItem
     // Made while shown, gone while another view is (nothing of theirs is built, read or announced meanwhile).
     readonly property PerformanceView performanceView: performanceLoader.item as PerformanceView
     readonly property AppHistoryView historyView: historyLoader.item as AppHistoryView
@@ -40,7 +40,7 @@ Window {
     // than its room (UI audit 2026-11-05 U5); measured with the unfolded widths, so folding cannot unfold it again (as Files'
     // compactViews).
     readonly property bool compactToolbar: {
-        const trailing = viewGroup.width + actionGroup.width + tabsControl.implicitWidth + Tokens.activitySearchWidth + 3 * Tokens.windowItemsGap;
+        const trailing = viewGroupItem.width + actionGroup.width + tabsControl.implicitWidth + Tokens.activitySearchWidth + 3 * Tokens.windowItemsGap;
         const room = toolbar.width - toolbar.contentStart - Tokens.spacingSm - trailing - toolbar.contentEnd;
         return room < Math.min(titleText.implicitWidth, Tokens.activityToolbarTitleMinWidth);
     }
@@ -55,7 +55,7 @@ Window {
 
     // The view's main control takes the keyboard when the view changes (the other two take it as they are made).
     onViewChanged: if (root.view === "processes")
-        processList.forceActiveFocus()
+        root.processList.forceActiveFocus()
 
     // AM2: the window opens at its last size. AD17: closing it quits the app, its Inspect windows with it.
     onClosing: {
@@ -222,7 +222,7 @@ Window {
         trailing: [
             // The three views: one toolbar group of choices, the selected view its pill (docs/design-system.md section 12.9).
             ToolbarGroup {
-                id: viewGroup
+                id: viewGroupItem
                 objectName: "viewGroup"
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 Accessible.role: Accessible.Grouping
