@@ -27,6 +27,10 @@ SettingsPage {
     title: qsTr("Updates")
 
     readonly property var view: root.updates.view
+    // What the checker said when a check failed: written to the journal once, never shown (UI audit 2026-12-09, section 10.6).
+    readonly property string checkerMessage: root.view.kind === "failed" ? (root.view.message ?? "") : ""
+    onCheckerMessageChanged: if (root.checkerMessage !== "")
+        console.warn("settings: the update check failed: " + root.checkerMessage)
     readonly property bool waiting: root.updates.waitingForPermission
     // Update Now's run (SoftwareUpdateState.run) and whether it goes on.
     readonly property var run: root.updates.run
@@ -65,7 +69,7 @@ SettingsPage {
         return qsTr("Waiting for permission…");
     }
     readonly property string runDetail: root.run.total > 0 ? qsTr("%1 of %2").arg(root.run.done).arg(root.run.total)
-        : root.run.phase === "authorizing" || root.run.phase === "" ? qsTr("Enter an administrator's password to start the update.")
+        : root.run.phase === "authorizing" || root.run.phase === "" ? qsTr("Enter an administrator’s password to start the update.")
         : qsTr("You can keep working; the update goes on if you close Settings.")
 
     // ADR-0041 step 2a (R7-INS-03): 7 days after the first refused update of a toolkit move (the shell's record), "Allow…" comes forward.
@@ -79,17 +83,17 @@ SettingsPage {
             return null;
         switch (r) {
         case "incompatible":
-            return { title: qsTr("This update needs a newer version of Grassfield, which isn't available yet."),
-                subtitle: root.updates.hold !== "held" ? qsTr("Grassfield checks again later and tells you when it's ready.")
-                    : root.holdWaitOver ? qsTr("It's taking longer than expected. You can allow system updates Grassfield hasn't tested.")
-                    : qsTr("A compatible Grassfield update is expected soon. You'll be told when it's ready."), action: root.holdWaitOver ? "allow" : "" };
+            return { title: qsTr("This update needs a newer version of Grassfield, which isn’t available yet."),
+                subtitle: root.updates.hold !== "held" ? qsTr("Grassfield checks again later and tells you when it’s ready.")
+                    : root.holdWaitOver ? qsTr("It’s taking longer than expected. You can allow system updates Grassfield hasn’t tested.")
+                    : qsTr("A compatible Grassfield update is expected soon. You’ll be told when it’s ready."), action: root.holdWaitOver ? "allow" : "" };
         case "terminal":
-            return { title: qsTr("This update asks questions that need Omarchy's terminal."),
-                subtitle: root.run.synced ? qsTr("The updates were not installed. Omarchy's update asks them in its terminal and installs everything listed here.")
-                    : qsTr("Nothing was changed. Omarchy's update asks them in its terminal and installs everything listed here."), action: "terminal" };
+            return { title: qsTr("This update asks questions that need Omarchy’s terminal."),
+                subtitle: root.run.synced ? qsTr("The updates were not installed. Omarchy’s update asks them in its terminal and installs everything listed here.")
+                    : qsTr("Nothing was changed. Omarchy’s update asks them in its terminal and installs everything listed here."), action: "terminal" };
         case "stalelock":
             return { title: qsTr("An earlier update stopped before it finished."),
-                subtitle: qsTr("Nothing was changed. Omarchy's update in its terminal shows how to finish it."), action: "terminal" };
+                subtitle: qsTr("Nothing was changed. Omarchy’s update in its terminal shows how to finish it."), action: "terminal" };
         case "failed":
             return root.run.synced ? { title: qsTr("The update could not be installed."),
                 subtitle: qsTr("The updates were not installed. Check that this computer is online, then try Update Now again."), action: "" }
@@ -109,10 +113,10 @@ SettingsPage {
             return { title: qsTr("Updating this computer was not allowed."), subtitle: qsTr("Nothing was changed."), action: "" };
         case "done":
             if (deferred.indexOf("migrations") >= 0)
-                return { title: qsTr("Some of Omarchy's last steps need its terminal."),
+                return { title: qsTr("Some of Omarchy’s last steps need its terminal."),
                     subtitle: qsTr("The updates are installed. Omarchy finishes them in its terminal."), action: "finish" };
             if (deferred.indexOf("aur") >= 0)
-                return { title: qsTr("Apps from the AUR are updated in Omarchy's terminal."),
+                return { title: qsTr("Apps from the AUR are updated in Omarchy’s terminal."),
                     subtitle: qsTr("Everything else is up to date."), action: "terminal" };
         }
         return null;
@@ -131,7 +135,7 @@ SettingsPage {
         case "checking":
             return qsTr("Checking for updates…");
         case "update-running":
-            return qsTr("An update is running in Omarchy's terminal");
+            return qsTr("An update is running in Omarchy’s terminal");
         case "up-to-date":
             return root.upToDateText;
         case "available":
@@ -139,7 +143,7 @@ SettingsPage {
         case "failed":
             return qsTr("Grassfield could not check for updates");
         case "blocking":
-            return qsTr("Grassfield's package repository cannot be used");
+            return qsTr("Grassfield’s package repository cannot be used");
         case "repair":
             return qsTr("Grassfield updates need to be repaired");
         case "not-set-up":
@@ -168,16 +172,17 @@ SettingsPage {
         case "failed":
             if (root.view.error === "offline")
                 return qsTr("This computer is offline.");
-            return root.view.message !== "" ? qsTr("The checker said: %1").arg(root.view.message) : qsTr("The package servers did not answer.");
+            // The checker's own message is a developer's (English, a tool's): the journal only (onCheckerMessageChanged).
+            return qsTr("The package servers did not answer.");
         case "blocking":
             return qsTr("Until it works again, every system update stops, security fixes included. Turn Grassfield updates off to update the system now; you can set them up again later.");
         case "repair":
-            return qsTr("Omarchy rewrote the system's package configuration, or it was changed by hand. Repair puts Grassfield's repository back; it asks for an administrator's password.");
+            return qsTr("Omarchy rewrote the system’s package configuration, or it was changed by hand. Repair puts Grassfield’s repository back; it asks for an administrator’s password.");
         case "not-set-up":
-            return root.updates.buildReady ? qsTr("Set Up adds Grassfield's package repository to the system; it asks for an administrator's password.")
-                : qsTr("Grassfield's own updates are not available in this build: it has no package repository or signing key yet.");
+            return root.updates.buildReady ? qsTr("Set Up adds Grassfield’s package repository to the system; it asks for an administrator’s password.")
+                : qsTr("Grassfield’s own updates are not available in this build: it has no package repository or signing key yet.");
         }
-        return root.view.repair ? qsTr("The system's package configuration points Grassfield updates elsewhere. Repair puts Grassfield's repository back; it asks for an administrator's password.") : "";
+        return root.view.repair ? qsTr("The system’s package configuration points Grassfield updates elsewhere. Repair puts Grassfield’s repository back; it asks for an administrator’s password.") : "";
     }
 
     // The one action of the status (U13, U22): "setup", "repair", "off" or "".
@@ -237,10 +242,10 @@ SettingsPage {
         visible: root.updates.restartBlocked || root.updates.restartNeeded || root.updates.logoutNeeded
 
         SettingsRow {
-            title: root.updates.restartBlocked ? qsTr("Don't restart this computer yet")
+            title: root.updates.restartBlocked ? qsTr("Don’t restart this computer yet")
                 : root.updates.restartNeeded ? qsTr("Restart to finish updating")
                 : root.updates.grassfieldLogout ? qsTr("Log out to finish updating Grassfield") : qsTr("Log out to finish updating")
-            subtitle: root.updates.restartBlocked ? qsTr("The update could not prepare the computer's startup files. Get help before restarting.")
+            subtitle: root.updates.restartBlocked ? qsTr("The update could not prepare the computer’s startup files. Get help before restarting.")
                 : root.updates.restartNeeded ? qsTr("Part of the update is used only after the computer restarts.")
                 : root.updates.grassfieldLogout ? qsTr("The new version of Grassfield starts when you log in again.")
                 : qsTr("Some of the update is used only after you log in again.")
@@ -289,10 +294,10 @@ SettingsPage {
         footnote: root.failure("allow") || root.failure("holdagain")
 
         SettingsRow {
-            title: qsTr("System updates Grassfield hasn't tested")
+            title: qsTr("System updates Grassfield hasn’t tested")
             subtitle: root.waiting && (root.updates.lastAction === "allow" || root.updates.lastAction === "holdagain") ? qsTr("Waiting for permission…")
-                : root.updates.hold === "held" ? qsTr("They wait until Grassfield is ready for them, so an update can't stop the desktop from working. Security fixes for Qt and Quickshell wait too.")
-                : root.updates.hold === "allowed" ? qsTr("They are installed with the system's updates. Grassfield may stop working until its next version arrives.")
+                : root.updates.hold === "held" ? qsTr("They wait until Grassfield is ready for them, so an update can’t stop the desktop from working. Security fixes for Qt and Quickshell wait too.")
+                : root.updates.hold === "allowed" ? qsTr("They are installed with the system’s updates. Grassfield may stop working until its next version arrives.")
                 : qsTr("Your system already moved past the versions this Grassfield was built for. Holding comes back with the next Grassfield update.")
 
             Button {
@@ -400,19 +405,19 @@ SettingsPage {
             glyph: "grassfield-logo"
             tileColor: "grassfield"
             title: qsTr("A corrected version is on its way.")
-            subtitle: qsTr("It will be offered to this computer as soon as it's ready.")
+            subtitle: qsTr("It will be offered to this computer as soon as it’s ready.")
         }
         SettingsRow {
             visible: root.view.omarchy !== null
             glyph: "laptop"
             title: root.view.omarchy ? qsTr("Omarchy %1").arg(SoftwareUpdateLogic.displayVersion(root.view.omarchy.available)) : ""
-            subtitle: qsTr("Omarchy's release notes are on its project page.")
+            subtitle: qsTr("Omarchy’s release notes are on its project page.")
         }
         SettingsRow {
             visible: root.view.others > 0
             glyph: "grid"
             title: root.view.others === 1 ? qsTr("1 other update") : qsTr("%1 other updates").arg(root.view.others)
-            subtitle: qsTr("System packages, updated with Omarchy's update.")
+            subtitle: qsTr("System packages, updated with Omarchy’s update.")
 
             InfoButton {
                 accessibleName: qsTr("Other updates")
@@ -422,13 +427,13 @@ SettingsPage {
         // While `blocking`, every Omarchy update fails at its first sync (U22): Update Now waits for Turn Off… or the repository.
         SettingsRow {
             visible: root.hasReleases && root.view.kind !== "checking" && !root.running
-            title: !root.updates.canUpdate ? qsTr("Update Now needs Omarchy's update command, which this system does not have.")
-                : root.view.kind === "blocking" ? qsTr("Omarchy's update cannot run while Grassfield's repository cannot be used.")
+            title: !root.updates.canUpdate ? qsTr("Update Now needs Omarchy’s update command, which this system does not have.")
+                : root.view.kind === "blocking" ? qsTr("Omarchy’s update cannot run while Grassfield’s repository cannot be used.")
                 : root.updates.withoutTerminal ? qsTr("Update Now installs everything listed here.")
-                : qsTr("Omarchy's update installs everything listed here.")
+                : qsTr("Omarchy’s update installs everything listed here.")
             subtitle: !root.updates.canUpdate || root.view.kind === "blocking" ? ""
-                : root.updates.withoutTerminal ? qsTr("It asks for an administrator's password and saves a snapshot first.")
-                : qsTr("It runs in Omarchy's terminal and asks before it starts.")
+                : root.updates.withoutTerminal ? qsTr("It asks for an administrator’s password and saves a snapshot first.")
+                : qsTr("It runs in Omarchy’s terminal and asks before it starts.")
 
             Button {
                 primary: true

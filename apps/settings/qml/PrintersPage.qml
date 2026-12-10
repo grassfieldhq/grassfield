@@ -235,7 +235,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.answered && !root.available
-        footnote: qsTr("Printing is not available: CUPS did not answer.")
+        footnote: qsTr("Printing is not available: the printing service does not answer.")
     }
 
     SettingsGroup {

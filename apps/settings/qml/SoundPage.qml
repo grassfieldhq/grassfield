@@ -263,7 +263,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.answered && !root.available
-        footnote: qsTr("Sound is not available: PipeWire did not answer or no audio device was found.")
+        footnote: qsTr("Sound is not available: the sound service does not answer, or no audio device was found.")
     }
 
     SettingsGroup {

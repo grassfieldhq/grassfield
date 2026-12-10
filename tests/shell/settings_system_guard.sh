@@ -185,7 +185,7 @@ check "real: the 3 wpctl actions run, the failing one and the 8 D-Bus actions (n
 check "real: failure reason is the tool's stderr line" "$(has 'failing=Error: simulated failure' "$res")"
 # The app runs with GRASSFIELD_LANG=en (see run()): the reasons are the English source strings whatever catalog is installed on the
 # machine (outside a dev session the app loads /usr/share/grassfield/translations). The tools still see C: forceCLocale.
-check "real: a D-Bus action with no bus fails with a reason, not silently" "$(grep -o 'b.act=no connection to the system bus' <<<"$res" | wc -l | grep -qx 8 && echo 0 || echo 1)"
+check "real: a D-Bus action with no bus fails with a reason, not silently" "$(grep -o 'b.act=the system services cannot be reached' <<<"$res" | wc -l | grep -qx 8 && echo 0 || echo 1)"
 check "real: run() takes the same allow-list" "$(has 'runs=empty|empty|empty|empty|empty|empty|empty|empty|empty|empty|empty|empty|empty' "$res")"
 check "real: no stray run() command reached a tool" "$(grep -qE 'get-volume|^touch|pacman -S|pacman -Q bash|lspci -vv|not-a-uuid|bluetoothctl' "$tmp/marker" && echo 1 || echo 0)"
 check "real: tools always see the C locale" "$([[ $(sort -u "$tmp/locale") == 'LC_ALL=C LANG=C LANGUAGE=unset' ]] && echo 0 || echo 1)"

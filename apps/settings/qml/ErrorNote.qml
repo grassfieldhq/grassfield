@@ -1,8 +1,11 @@
 import QtQuick
 import Grassfield.Ui
 
-// One short line under a list when the last action failed, with the tool's own reason (SystemService.errors).
-Text {
+// One short note under a list when the last action failed (SystemService.errors), in the shared state form (StateMessage,
+// leading: a sentence at the start of the column). The sentence is written: the Backend's reason is a translated clause for the
+// kind of failure (UI audit 2026-12-09, section 10.6), never the tool's or the service's own words. Those are in the journal and
+// behind Show Details (SystemService.details).
+StateMessage {
     id: root
 
     // The tag of the page's actions ("wifi.act"); the line shows what SystemService recorded for it.
@@ -10,19 +13,14 @@ Text {
     required property string tag
     readonly property string reason: root.system ? (root.system.errors[root.tag] ?? "") : ""
 
-    textFormat: Text.PlainText
     // A hidden note takes no room in the page's column (a height bound to the visibility loops through the wrapped text's
     // implicit height once the page is shown).
     visible: root.reason !== ""
-    width: parent ? parent.width : implicitWidth
-    leftPadding: Tokens.spacingMd
-    rightPadding: Tokens.spacingMd
-    wrapMode: Text.Wrap
+    x: Tokens.spacingMd
+    width: parent ? parent.width - 2 * Tokens.spacingMd : implicitWidth
+    leading: true
+    alert: root.reason !== "" && !!root.system && root.reason !== root.system.busyMark
     text: root.reason === "-" ? qsTr("The action failed.") : root.system && root.reason === root.system.busyMark ? qsTr("Another change is still in progress. Try again when it is done.")
         : qsTr("The action failed: %1").arg(root.reason)
-    color: Appearance.windowSecondary
-    font.family: Appearance.fontFamily
-    font.pixelSize: Tokens.typographyCaptionSize
-    Accessible.role: Accessible.StaticText
-    Accessible.name: text
+    details: root.system && root.reason !== "" ? ((root.system.details ?? {})[root.tag] ?? "") : ""
 }

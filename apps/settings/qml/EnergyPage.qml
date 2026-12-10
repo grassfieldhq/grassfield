@@ -69,7 +69,7 @@ SettingsPage {
 
     SettingsGroup {
         footnote: root.profiles !== null && root.modes.length === 0
-            ? qsTr("Energy modes are not available: power-profiles-daemon is not running.")
+            ? qsTr("Energy modes are not available: the power profiles service is not running.")
             : qsTr("The display turns off and the session locks as set in Lock Screen, whether or not the computer sleeps.")
 
         SettingsRow {

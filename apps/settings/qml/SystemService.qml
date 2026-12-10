@@ -12,16 +12,23 @@ QtObject {
     readonly property bool dev: root.backend.devSession === true
     // An action was suppressed in this session.
     property bool suppressedNote: false
-    // Reason of the last failed action per tag ("wifi.act", "bt.act", "audio.act"): the service's or the tool's own short
-    // message, "-" when it gave none. An entry goes away when the next action of that tag starts or succeeds.
+    // Reason of the last failed action per tag ("wifi.act", "bt.act", "audio.act"): the Backend's written, translated clause
+    // ("timed out", "not allowed: the system refused the request"), "-" when it gave none. An entry goes away when the next
+    // action of that tag starts or succeeds.
     property var errors: ({})
+    // What the tool or the service said of its own about that failure (Backend.failureDetail), per tag: the text behind the
+    // note's Show Details, already in the journal. Never the reason itself (UI audit 2026-12-09, section 10.6).
+    property var details: ({})
 
     function clearError(tag: string): void {
-        if (root.errors[tag] === undefined)
+        if (root.errors[tag] === undefined && root.details[tag] === undefined)
             return;
         const e = Object.assign({}, root.errors);
         delete e[tag];
         root.errors = e;
+        const d = Object.assign({}, root.details);
+        delete d[tag];
+        root.details = d;
     }
 
     // Read-only query: the answer arrives as backend.finished(tag, ok, output).
@@ -86,6 +93,15 @@ QtObject {
 
     readonly property Connections results: Connections {
         target: root.backend
+
+        // Comes just before onFailed for the same failure.
+        function onFailureDetail(tag: string, detail: string): void {
+            if (!tag.endsWith(".act"))
+                return;
+            const d = Object.assign({}, root.details);
+            d[tag] = detail;
+            root.details = d;
+        }
 
         function onFailed(tag: string, reason: string): void {
             if (!tag.endsWith(".act"))

@@ -107,7 +107,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.answered && vpnModel.count === 0
-        footnote: !root.available ? qsTr("VPN is not available: NetworkManager did not answer.") : ""
+        footnote: !root.available ? qsTr("VPN is not available: the network service does not answer.") : ""
 
         EmptyListRow {
             text: qsTr("No VPN configurations")

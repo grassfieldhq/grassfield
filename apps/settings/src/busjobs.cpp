@@ -75,7 +75,7 @@ void BusJobs::start(Job job, Done done, int timeoutMs)
         ++m_state->inFlight;
         QTimer::singleShot(timeoutMs, m_state->mailbox, [settle, timedOut] { settle(timedOut, QString()); });
     }
-    const QString noBus = QCoreApplication::translate("SystemBus", "no connection to the system bus");
+    const QString noBus = QCoreApplication::translate("SystemBus", "the system services cannot be reached");
     std::thread([state = m_state, job = std::move(job), settle, noBus] {
         QString output;
         QString reason;

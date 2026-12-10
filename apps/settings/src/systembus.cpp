@@ -592,14 +592,40 @@ QString reasonOf(const QString &error)
         || error.contains(QLatin1String("NotPrivileged")))
         return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
     if (error.contains(QLatin1String("NoServer")))
-        return QCoreApplication::translate("SystemBus", "no connection to the system bus");
+        return QCoreApplication::translate("SystemBus", "the system services cannot be reached");
     QString t = error;
     const int colon = t.indexOf(QLatin1String(": "));
     if (colon >= 0 && t.left(colon).contains(QLatin1Char('.')))
         t = t.mid(colon + 2);
-    t = t.simplified();
+    // The service's own words (English, a developer's): the journal and Show Details only (rawReason).
+    return rawReason(t);
+}
+
+namespace {
+// Marks the start of a raw text in a reason: a control character, which no reason keeps of its own (they are removed).
+constexpr char16_t kRawMark = 0x1f;
+} // namespace
+
+QString rawReason(const QString &text)
+{
+    QString t = text.simplified();
     t.remove(QRegularExpression(QStringLiteral("[\\x00-\\x1f\\x7f]")));
-    return t.left(kMaxReason);
+    return t.isEmpty() ? QString() : QChar(kRawMark) + t.left(kMaxReason);
+}
+
+QString writtenReason(const QString &reason, QString *detail)
+{
+    const qsizetype mark = reason.indexOf(QChar(kRawMark));
+    if (detail)
+        *detail = mark < 0 ? QString() : reason.mid(mark + 1).remove(QChar(kRawMark)).trimmed();
+    if (mark < 0)
+        return reason;
+    // "the network could not be joined, and its new settings could not be removed: <raw>" keeps its written part.
+    QString written = reason.left(mark).trimmed();
+    while (!written.isEmpty() && (written.endsWith(QLatin1Char(':')) || written.endsWith(QLatin1Char(',')) || written.endsWith(QLatin1Char(';'))))
+        written.chop(1);
+    written = written.trimmed();
+    return written.isEmpty() ? QCoreApplication::translate("SystemBus", "the system did not complete it") : written;
 }
 
 StateResult wifiState(BusCaller &bus)
@@ -1386,7 +1412,8 @@ QString cupsPk(BusCaller &bus, const QString &member, const QVariantList &args)
     const BusReply r = bus.call(kCupsPk, kCupsPkPath, kCupsPk, member, args, kPrivilegedMs);
     if (!r.ok)
         return fail(r.error);
-    return clean(r.args.value(0)).left(kMaxReason);
+    // CUPS's own message ("client-error-not-possible"): raw, for the journal and Show Details.
+    return rawReason(clean(r.args.value(0)));
 }
 
 constexpr uint kKeyMgmtPsk = 0x100;

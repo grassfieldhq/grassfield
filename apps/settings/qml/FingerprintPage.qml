@@ -122,7 +122,7 @@ SettingsPage {
         visible: root.reader === true && root.fingerprintSetUp
         caption: qsTr("Fingerprints")
         footnote: root.stateError !== "" ? (root.stateError === "-" ? qsTr("The fingerprint reader does not answer.") : qsTr("The fingerprint reader does not answer: %1.").arg(root.stateError))
-            : root.prints !== null && !root.prints.present ? qsTr("fprintd finds no fingerprint reader.") : ""
+            : root.prints !== null && !root.prints.present ? qsTr("No fingerprint reader was found.") : ""
 
         Repeater {
             model: root.prints !== null ? root.prints.fingers : []
@@ -166,7 +166,7 @@ SettingsPage {
     SettingsGroup {
         visible: root.reader === true && root.fingerprintSetUp
         caption: qsTr("Use fingerprint for")
-        footnote: qsTr("Omarchy's setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.")
+        footnote: qsTr("Omarchy’s setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.")
 
         SettingsRow {
             title: qsTr("Unlocking the lock screen")
