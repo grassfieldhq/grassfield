@@ -1,6 +1,6 @@
 .pragma library
 
-// "Log out to finish updating" (GF-083; macOS: "Restart to finish installing"). A package update replaces the files on
+// "Log out to finish updating" (GF-083). A package update replaces the files on
 // disk, but the running session keeps the old compositor plugin (Hyprland never unloads it; the loaded library stays in
 // memory) and the old shell until the next login. The shell compares what it runs with what is installed.
 //

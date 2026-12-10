@@ -306,8 +306,8 @@ function suggestionGrid(count, width, height, aspect, labelHeight, gap, maxWidth
     return best;
 }
 
-// The keyboard's tile of the suggestions among the tiles `windows` (TL28; #48 nested pass, MINOR D: macOS selects the first
-// window as the picker opens, and a first Return takes it): the first one when `reset` (a new suggestion) or when `index` is
+// The keyboard's tile of the suggestions among the tiles `windows` (TL28; #48 nested pass, MINOR D: the picker selects the first
+// window as it opens, and a first Return takes it): the first one when `reset` (a new suggestion) or when `index` is
 // out of range (none yet, or the windows changed under it); else `index` stays. -1 when there is no tile, `windows` not yet
 // evaluated included (undefined while the picker is created: #48's merge note, a TypeError at each open).
 function keptSelection(index, windows, reset) {
@@ -507,7 +507,7 @@ function splitTitleAway(splits, address, away) {
 }
 
 // Step 6d (ADR-0036 D72): an Overview drop of window `address` on Desktop `spaceId`: refused onto a Split View Desktop (its
-// halves are its members': macOS takes no window dropped on a full-screen space) and for a member (its place is its half; Move
+// halves are its members': a full-screen space takes no dropped window) and for a member (its place is its half; Move
 // Window to Desktop is its way out).
 function dropAllowed(splits, address, spaceId) {
     return splitOfWorkspace(splits, spaceId) === null && splitOfWindow(splits, address) === null;
@@ -594,7 +594,7 @@ function desktopOrder(spaces, splits) {
     return out;
 }
 
-// The Desktops `spaces` (in the order shown) numbered as macOS numbers them (#48 review, MINOR 7): `split` for a Split View
+// The Desktops `spaces` (in the order shown) numbered (#48 review, MINOR 7): `split` for a Split View
 // Desktop of `splits`, which takes no number (it is named after its apps), `number` the position among the others (1-based,
 // 0 for a Split View Desktop). New objects; `spaces` is left as it is.
 function numberDesktops(spaces, splits) {

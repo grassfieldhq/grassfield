@@ -236,7 +236,7 @@ function onTimer(state, ctx, id) {
             }
         } else if (ctx.currentWorkspace > 0 && !inRecords(s.records, a)) {
             // A parked window no record owns (the record file was corrupt or could not be written): the user activated it, so it
-            // comes to the Space they are on and ends up in front, whatever the record says (macOS: the window you activate is
+            // comes to the Space they are on and ends up in front, whatever the record says (the window you activate is
             // always shown).
             send(r, Minimized.moveRequest(a, String(ctx.currentWorkspace)));
             send(r, Minimized.focusWindowRequest(a));

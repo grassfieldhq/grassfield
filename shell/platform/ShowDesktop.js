@@ -1,6 +1,6 @@
 .pragma library
 
-// Show Desktop bookkeeping (pure, unit-tested; GF-106). macOS model: Show Desktop moves the windows of the current
+// Show Desktop bookkeeping (pure, unit-tested; GF-106). Show Desktop moves the windows of the current
 // display aside; switching Space, activating a window, opening an app or pressing it again ends it and brings every window
 // back exactly where it was (same Space, same tiling order, same focus). The record below is what makes "exactly" possible:
 // it is kept in memory and in the state dir, so a restarted shell puts the windows back at start (nothing stays parked).
@@ -87,7 +87,7 @@ function survivors(record, parked) {
     return restoreOrder(record).filter(a => set[a] === true);
 }
 
-// One record per display, all displays at once (macOS Show Desktop clears every display). `monitors`: [{name, workspace}]
+// One record per display, all displays at once (Show Desktop clears every display). `monitors`: [{name, workspace}]
 // with the Space each display shows; the focused window belongs to the record of the display that shows it. [] when nothing
 // qualifies anywhere or when Stages is on.
 function captureAll(windows, monitors, focus, stagesOn) {
@@ -114,7 +114,7 @@ function endsOn(eventName, data, records) {
     }
     // An app activating a parked window (focus_on_activate): Hyprland focuses it and SHOWS the special workspace over the
     // screen, the parked windows as an overlay: that is the event "activespecial" (data "name,monitor", the name is empty when
-    // it is hidden again) or "activespecialv2" ("id,name,monitor"). Show Desktop is over then (macOS: an app activating a
+    // it is hidden again) or "activespecialv2" ("id,name,monitor"). Show Desktop is over then (an app activating a
     // window ends it). Our own parking never shows the workspace (the moves are silent), and the focus is no evidence: a
     // window moved to the parking workspace can keep the focus without being shown.
     if (eventName === "activespecial")
