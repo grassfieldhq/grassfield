@@ -345,8 +345,10 @@ expect "a prefix that is not a word" "$(names ":: installing foo (2) breaks depe
 expect "the hold named as the broken dependency, not the requirer" "$(names ":: installing grassfield-hold (2) breaks dependency 'grassfield-hold' required by bar")" no
 expect "no error" "$(names "")" no
 # The block itself, run with stand-ins: exit 6 only when pacman FAILED and named the hold (a warning on a plan that worked is not a refusal).
-awk '/^plan=\$\(pacman -Su/ { on = 1 } on { print } on && /^\(\(plan_rc == 0\)\) \|\| finish 8/ { exit }' "$helper_src" >"$tmp/planblock.sh"
-[[ $(wc -l <"$tmp/planblock.sh") -gt 5 ]] && pass "the plan block was found in the helper" || fail "the plan block was not found"
+# The block ends where the plan's refusal is decided (Q-40: `if ((plan_rc != 0)); then ... finish 8 ...; fi`), before the plan
+# is read; the end is checked below, so a moved line fails here instead of running the rest of the helper.
+awk '/^plan=\$\(pacman -Su/ { on = 1 } on && /^declare -A after=/ { exit } on { print }' "$helper_src" >"$tmp/planblock.sh"
+[[ $(wc -l <"$tmp/planblock.sh") -gt 5 && $(tail -n 2 "$tmp/planblock.sh" | head -n 1) == '  finish 8 "pacman cannot plan this update"' && $(tail -n 1 "$tmp/planblock.sh") == fi ]] && pass "the plan block was found in the helper, ending at the refusal" || fail "the plan block was not found (or does not end at the refusal)"
 planrun() { # exit-code text [stdout|stderr]: the helper's plan block with a pacman that fails (or not) and says that, where
   mkdir -p "$tmp/tmpdb"
   ( tmpdb=$tmp/tmpdb outcome=() PLAN_RC=$1 PLAN_ERR=$2 PLAN_FD=${3:-stderr}
