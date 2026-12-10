@@ -1298,21 +1298,21 @@ QtObject {
     // estimate: idle dim fade-in in ms [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property int idleDimFade: 1000
 
-    // ADR-0032: the screen saver fades in over 1 s (macOS fades it in); it leaves at once on input
+    // ADR-0032: the screen saver comes in as an ambient fade over 1 s, nobody acting (docs/design-system.md section 8, ambient motion); it leaves at once on input; under Reduce Motion the fade stays within motion.reducedMax [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
     readonly property int saverFadeIn: 1000
-    // ADR-0032: the screen saver's clock, the lock screen's size (lock.clockSize)
-    readonly property int saverClockSize: 104
-    // ADR-0032: the screen saver's date, the lock screen's size (lock.dateSize)
-    readonly property int saverDateSize: 22
-    // ADR-0032: the screen saver's date weight, the lock screen's (lock.dateWeight)
-    readonly property int saverDateWeight: 600
+    // ADR-0032: the screen saver's clock is the lock screen's, one size for both (UI audit of 2026-12-09, 10.3: the saver's tokens were copies of the lock's) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property int saverClockSize: lockClockSize
+    // ADR-0032: the screen saver's date is the lock screen's, one size for both (UI audit of 2026-12-09, 10.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property int saverDateSize: lockDateSize
+    // ADR-0032: the screen saver's date weight is the lock screen's (UI audit of 2026-12-09, 10.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property int saverDateWeight: lockDateWeight
     // ADR-0032: the clock alone on black is drawn at 75 % white, so no pixel stays at full brightness for long
     readonly property real saverClockOnlyOpacity: 0.75
-    // ADR-0032: the wallpaper under the clock is dimmed by the lock screen's shadow-colour scrim (lock.dimOpacity, A2: white text 5.3:1 or more over any wallpaper; tests/visual/test_contrast_tokens.py), the picture kept sharp
-    readonly property real saverWallpaperDimOpacity: 0.6
-    // ADR-0032: the clock alone stays this far from the screen's edges wherever it moves
+    // ADR-0032: the wallpaper under the saver's clock is dimmed by the lock screen's own shadow-colour scrim (A2: white text 5.3:1 or more over any wallpaper, wherever the clock moves; tests/visual/test_contrast_tokens.py), the picture kept sharp (UI audit of 2026-12-09, 10.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property real saverWallpaperDimOpacity: lockDimOpacity
+    // ADR-0032: both clocks of the saver (the clock alone and the wallpaper's) stay this far from the screen's edges wherever they move [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
     readonly property int saverClockMargin: 48
-    // ADR-0032: the clock alone moves to a new place every minute (no pixel stays lit)
+    // ADR-0032: both clocks of the saver (the clock alone and the wallpaper's, UI audit of 2026-12-09, 10.3) move to a new place every minute, so that no pixel stays lit [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
     readonly property int saverClockMoveMs: 60000
     // ADR-0032: the slideshow shows each picture for 8 s
     readonly property int saverSlideIntervalMs: 8000
@@ -1322,6 +1322,8 @@ QtObject {
     readonly property int saverDriftMs: 40000
     // ADR-0032: the artwork and the slideshow's pictures are scaled up this much while they pan, so no edge shows
     readonly property real saverDriftScale: 1.08
+    // ADR-0032: the drift of the artwork and of the slideshow's pictures advances in steps of the moving artwork's period, never every frame (under 1 px a step at its fastest on a 1920 px display), and stands still while the displays are off (UI audit of 2026-12-09, 10.3; gate P1) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032; ADR-0040]
+    readonly property int saverDriftFrameMs: wallpaperMovingFrameMs
 
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
     readonly property int polkitIconSize: 40

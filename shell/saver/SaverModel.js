@@ -1,6 +1,7 @@
 .pragma library
 
-// The screen saver's pure logic (ADR-0032): when it is armed, which saver, the clock's text and where the clock alone stands.
+// The screen saver's pure logic (ADR-0032): when it is armed, which saver, the clock's text, where the clocks stand and how far
+// the drift has gone.
 // Saver.qml and SaverView.qml only run what this decides; tests/unit/tst_savermodel.qml.
 
 var KINDS = ["artwork", "wallpaperClock", "slideshow", "clock", "moving"];
@@ -32,7 +33,8 @@ function clockFormat(localeTimeFormat) {
     return /a/i.test(String(localeTimeFormat || "")) ? "h:mm" : "H:mm";
 }
 
-// Where the clock alone stands during minute `minute` (minutes since the epoch): a place inside the screen, with `margin`
+// Where a clock of the saver stands during minute `minute` (minutes since the epoch; the clock alone and the wallpaper's clock
+// alike, UI audit 2026-12-09 10.3): a place inside the screen, with `margin`
 // around it, that changes every minute and repeats only after a long while. Pure: the same minute gives the same place on
 // every screen of the same size.
 function clockPlace(minute, width, height, boxWidth, boxHeight, margin) {
@@ -42,6 +44,23 @@ function clockPlace(minute, width, height, boxWidth, boxHeight, margin) {
     const fx = ((minute * 0.6180339887) % 1 + 1) % 1;
     const fy = ((minute * 0.7548776662) % 1 + 1) % 1;
     return {x: Math.round(margin + fx * spanX), y: Math.round(margin + fy * spanY)};
+}
+
+// The drift's scale phase, 0..1, `ms` into its out-and-back period `periodMs`: a sine out and back (0 at the start and the end of
+// the period, 1 halfway), the curve the drift always had. 0 for a period that is not positive.
+function driftPhase(ms, periodMs) {
+    if (!(periodMs > 0))
+        return 0;
+    const t = ((Number(ms) % periodMs) + periodMs) % periodMs;
+    return (1 - Math.cos(2 * Math.PI * t / periodMs)) / 2;
+}
+
+// The drift's next step: `stepMs` (saver.driftFrameMs) further along, wrapped into the period, so that it never grows without
+// bound while a saver runs for hours.
+function driftStep(ms, stepMs, periodMs) {
+    if (!(periodMs > 0))
+        return 0;
+    return ((Number(ms) + Number(stepMs)) % periodMs + periodMs) % periodMs;
 }
 
 // What the wallpaper-with-clock saver draws under its clock for one display: the picture the desktop shows there (a file the
@@ -81,7 +100,7 @@ function afterStart() {
     return {byHand: true, dismissed: false};
 }
 
-// A saver started by hand ends when the pointer moves (macOS: the pointer ends the saver as it does the idle one). The first
+// A saver started by hand ends when the pointer moves, as the idle one does at the compositor's activity report. The first
 // position a display reports is where the pointer already was: `origin` null takes it, a later different one ends the saver.
 function pointerEnds(origin, x, y) {
     return origin !== null && (x !== origin.x || y !== origin.y);
