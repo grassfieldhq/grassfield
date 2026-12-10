@@ -112,10 +112,12 @@ TestCase {
         cut.tipEnabled = true;
     }
 
+    // The tooltip over the window's content (its Loader's item), null while there is none.
     function tipOf(text) {
         for (const child of text.Window.contentItem.children) {
-            if (child.hasOwnProperty("maxWidth") && child.text === text.text && child.hasOwnProperty("tailSide"))
-                return child;
+            const tip = child.item ?? null;
+            if (tip && tip.hasOwnProperty("maxWidth") && tip.hasOwnProperty("tailSide") && tip.text === text.text)
+                return tip;
         }
         return null;
     }
@@ -137,10 +139,19 @@ TestCase {
         const tip = tipOf(cut);
         verify(tip !== null, "the tooltip lives over the window's content");
         compare(tip.text, tc.longText);
-        verify(tip.y >= row.y + row.height, "under its host");
-        verify(tip.x >= 0 && tip.x + tip.width <= tc.width, "inside the window");
+        const at = tip.mapToItem(tc, 0, 0);
+        verify(at.y >= row.y + row.height, "under its host");
+        verify(at.x >= 0 && at.x + tip.width <= tc.width, "inside the window");
         mouseMove(tc, tc.width - 2, tc.height - 2);
         tryVerify(() => !cut.tipShown);
+        tryVerify(() => tipOf(cut) === null, 1000, "gone after its fade: no tooltip at rest");
+    }
+
+    function test_noTooltipExistsAtRest() {
+        // (after an earlier test's hover, its fade first)
+        tryVerify(() => tipOf(cut) === null, 1000);
+        compare(tipOf(focused), null);
+        compare(tipOf(whole), null);
     }
 
     function test_textThatFitsShowsNoTooltip() {

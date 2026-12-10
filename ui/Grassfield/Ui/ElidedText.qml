@@ -25,7 +25,7 @@ Text {
     readonly property var hostObject: root.effectiveHost
     // The pointer is over the host.
     property bool hostHovered: hover.hovered
-    readonly property bool tipShown: tip.visibleNow
+    readonly property bool tipShown: (tipLoader.item as Tooltip)?.visibleNow ?? false
 
     property Item foundHost: null
 
@@ -77,19 +77,37 @@ Text {
         enabled: root.truncated && root.tipEnabled
     }
 
+    // Whether the whole text is wanted in the tooltip now.
+    readonly property bool tipWanted: root.tipEnabled && root.truncated && root.text !== "" && root.visible && (root.hostHovered || root.hostFocused)
+
+    // The tooltip exists only while it is wanted, and for its fade after: a list of cut names holds no tooltips at rest.
+    Timer {
+        id: linger
+        interval: Appearance.duration(Tokens.motionFast)
+    }
+    onTipWantedChanged: {
+        if (!root.tipWanted)
+            linger.restart();
+    }
+
     // Over the window's content, just under the text and kept inside the window; above it when there is no room below.
-    Tooltip {
-        id: tip
+    Loader {
+        id: tipLoader
         readonly property Item window: root.Window.contentItem ? root.Window.contentItem : root
-        readonly property point below: tip.shown ? root.mapToItem(tip.window, 0, root.height + Tokens.spacingXs) : Qt.point(0, 0)
-        readonly property point above: tip.shown ? root.mapToItem(tip.window, 0, -Tokens.spacingXs) : Qt.point(0, 0)
-        parent: tip.window
+        readonly property point below: tipLoader.active ? root.mapToItem(tipLoader.window, 0, root.height + Tokens.spacingXs) : Qt.point(0, 0)
+        readonly property point above: tipLoader.active ? root.mapToItem(tipLoader.window, 0, -Tokens.spacingXs) : Qt.point(0, 0)
+        parent: tipLoader.window
         z: Number.MAX_SAFE_INTEGER
-        maxWidth: tip.window.width
-        delay: root.tipDelay
-        x: Math.max(0, Math.min(tip.window.width - tip.width, tip.below.x))
-        y: tip.below.y + tip.height <= tip.window.height ? tip.below.y : Math.max(0, tip.above.y - tip.height)
-        text: root.text
-        shown: root.tipEnabled && root.truncated && root.text !== "" && root.visible && (root.hostHovered || root.hostFocused)
+        active: root.tipWanted || linger.running
+        x: Math.max(0, Math.min(tipLoader.window.width - tipLoader.width, tipLoader.below.x))
+        y: tipLoader.below.y + tipLoader.height <= tipLoader.window.height ? tipLoader.below.y : Math.max(0, tipLoader.above.y - tipLoader.height)
+
+        sourceComponent: Tooltip {
+            maxWidth: tipLoader.window.width
+            delay: root.tipDelay
+            text: root.text
+            // From false once it exists: the tooltip's delay starts on the change.
+            shown: root.tipWanted && tipLoader.status === Loader.Ready
+        }
     }
 }
