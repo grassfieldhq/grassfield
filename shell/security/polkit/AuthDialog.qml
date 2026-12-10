@@ -284,7 +284,8 @@ FocusScope {
             Column {
                 id: identityColumn
                 width: identityList.width
-                padding: Tokens.controlFocusOutline
+                // Room for the focus ring outside a row (FocusRing's outset: the gap, then the ring), so the list never cuts it.
+                padding: Tokens.controlFocusOutline + Tokens.controlFocusGap
 
                 Repeater {
                     model: root.model.identities.length > 1 ? root.model.identities : []

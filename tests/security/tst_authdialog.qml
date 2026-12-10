@@ -296,7 +296,7 @@ TestCase {
             verify(row.activeFocus);
             verify(rings[1].visible, "the focused row shows its ring, chosen or not");
             verify(!rings[0].visible);
-            compare(rings[1].anchors.margins, -Tokens.controlFocusOutline, "outside the row");
+            compare(rings[1].anchors.margins, -(Tokens.controlFocusOutline + Tokens.controlFocusGap), "outside the row, the focus gap off it");
             compare(rings[1].shapeRadius, Tokens.radiusHighlight);
             rings[0].parent.forceActiveFocus();
             verify(rings[0].visible, "the chosen row's ring");

@@ -64,9 +64,10 @@ check bash -c '! grep -qE "Animation \{|Behavior on |easing\.|Appearance\.curve"
 desc="Banner: dropped short of dismissing, it is back in place at once under Reduce Motion"
 check bash -c 'grep -B1 -A1 "else if (Appearance.reduceMotion)" "$0" | grep -q "card.dragX = 0;"' shell/notifications/Banner.qml
 
-desc="What's New: under Reduce Motion it does not sprout (scale 1) and fades within motion.reducedMax (R-7.3)"
-check bash -c 'grep -q "scale: root.opened || Appearance.reduceMotion ? 1 : Tokens.motionSproutFrom" "$0" \
-  && grep -q "duration: Appearance.reduceMotion ? Tokens.motionReducedMax : " "$0"' shell/whatsnew/WhatsNewPanel.qml
+desc="What's New: it is an alert (AlertFrame); under Reduce Motion the alert does not grow (scale from 1) and fades within motion.reducedMax through Appearance.duration (R-7.3)"
+check bash -c 'grep -q "AlertFrame {" "$0" && grep -q "entrance: root.opened" "$0" \
+  && grep -q "from: Appearance.reduceMotion ? 1 : Tokens.motionAlertFrom" "$1" \
+  && grep -q "duration: Appearance.duration(Tokens.motionNormal)" "$1"' shell/whatsnew/WhatsNewPanel.qml ui/Grassfield/Ui/AlertFrame.qml
 
 desc="Saver: the slides' crossfade stays a whole dissolve under Reduce Motion"
 check grep -q "duration: Tokens.saverSlideFadeMs$" shell/saver/SaverView.qml
