@@ -51,6 +51,10 @@ TestCase {
             property string filterText: ""
             property int groupBy: 0
             property var groups: []
+            // FolderModel::grouped: Grassfield's Choose Application lists the recommended applications first, in two groups.
+            readonly property bool grouped: listing.groupBy !== 0 || listing.chooserGrouped
+            readonly property bool chooserGrouped: listing.chooser.recommendedFirst === true && (listing.chooser.groupTitles || []).length === 2
+                                                   && String(listing.url).startsWith("grassfield-apps:")
             property int sortKey: 0
             property bool sortDescending: false
             property bool foldersFirst: true
@@ -90,13 +94,29 @@ TestCase {
                     listing.loading = true;
                 const keep = listing.selectedUrls().map(String);
                 listing.clear();
-                const entries = test.entries(String(listing.url)) || [];
+                let entries = (test.entries(String(listing.url)) || []).slice();
+                // FolderModel's recommendedFirst: only what the panel takes until every one is shown, the listed ones first.
+                const grouped = listing.chooser.recommendedFirst === true && (listing.chooser.groupTitles || []).length === 2
+                    && String(listing.url).startsWith("grassfield-apps:");
+                const listed = listing.chooser.listed || [];
+                if (grouped) {
+                    if (listing.chooser.allApplications !== true)
+                        entries = entries.filter(e => (listing.chooser.applications || []).indexOf(e[0]) >= 0);
+                    entries = entries.filter(e => listed.indexOf(e[0]) >= 0).concat(entries.filter(e => listed.indexOf(e[0]) < 0));
+                }
+                const groups = [];
                 for (const e of entries) {
                     const url = String(listing.url).startsWith("grassfield-apps:") ? "grassfield-app:/" + e[0] : String(listing.url) + "/" + e[0];
+                    const group = grouped ? listing.chooser.groupTitles[listed.indexOf(e[0]) >= 0 ? 0 : 1] : "";
+                    if (grouped && (groups.length === 0 || groups[groups.length - 1].title !== group))
+                        groups.push({title: group, first: listing.count, count: 0});
+                    if (grouped)
+                        groups[groups.length - 1].count += 1;
                     listing.append({name: e[0], url: url, iconName: "", thumbnail: "", largeThumbnail: "", emblem: "", isDir: e[1], canPreview: false,
                                     hidden: false, cut: false, dimmed: listing.dimmedFor(e[0], e[1]), tagColors: [], folderColor: "", folderGlyph: "",
-                                    selected: keep.indexOf(url) >= 0 && !listing.dimmedFor(e[0], e[1]), modifiedText: "", sizeText: "", kind: "", group: ""});
+                                    selected: keep.indexOf(url) >= 0 && !listing.dimmedFor(e[0], e[1]), modifiedText: "", sizeText: "", kind: "", group: group});
                 }
+                listing.groups = groups;
                 listing.countSelected();
             }
             function countSelected(): void {
@@ -491,6 +511,18 @@ TestCase {
         panel.requestActivate();
         tryVerify(() => panel.active, 2000, "the panel is active");
         return panel;
+    }
+
+    // The first item under `item` (depth first) that `check` takes.
+    function find(item: var, check: var): var {
+        if (check(item))
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const t = test.find(item.children[i], check);
+            if (t)
+                return t;
+        }
+        return null;
     }
 
     function findTab(item: var): var {
@@ -1062,26 +1094,55 @@ TestCase {
         compare(recommended.listed, ["org.gnome.TextEditor", "org.kde.kate"]);
         compare(all.listed, ["a"], "All Applications lists them too");
         compare(PanelLogic.applicationFilter(["a"], "imv", 1).listed, ["a", "imv"], "the last choice as well");
+        verify(!recommended.recommendedFirst, "no groups without their titles");
+        const grouped = PanelLogic.applicationFilter(["a"], "b", 0, ["Recommended", "Other apps"]);
+        verify(grouped.recommendedFirst, "Grassfield's Choose Application: the recommended ones first");
+        compare(grouped.groupTitles, ["Recommended", "Other apps"]);
+        compare(grouped.applications, ["a", "b"]);
     }
 
-    // The macOS panel: an Open panel in the Applications location, the document named over it, "Recommended Applications"
-    // enabling the frontend's candidates and its last choice, the others dimmed.
+    // Grassfield's Choose Application (UI audit 2026-12-09 10.4, owner decision Q-35): one list of the applications under a
+    // search field (no sidebar, no location or view controls, the list view), the document named over it, the frontend's
+    // candidates and its last choice under "Recommended", the others not listed until "Show all apps", a switch row (no
+    // "Enable:" pop-up).
     function test_choose_application_opens_in_applications(): void {
         const panel = test.openPanel(test.appRequest({}));
         const tab = test.findTab(panel.contentItem);
-        tryVerify(() => tab.isApplications, 2000, "it opens in Applications");
+        tryVerify(() => tab.isApplications, 2000, "it lists the applications");
         compare(panel.title, "Choose Application");
         compare(panel.message, "Choose an application to open the document “notes.txt”.");
-        compare(panel.filterIndex, 0, "Recommended Applications");
-        compare(panel.formatEntries.length, 2, "the Enable pop-up");
+        compare(panel.filterIndex, 0, "the recommended ones");
+        compare(panel.formatEntries.length, 0, "no Enable pop-up");
+        compare(test.find(panel.contentItem, it => it.accessibleName === "Enable"), null);
+        const showAll = test.find(panel.contentItem, it => it.accessibleName === "Show all apps" && it.checked !== undefined);
+        verify(showAll !== null && showAll.visible, "the Show all apps switch row");
+        verify(!showAll.checked);
+        compare(tab.viewMode, "list", "one list");
+        const sidebar = test.find(panel.contentItem, it => it instanceof Sidebar);
+        verify(sidebar === null || !sidebar.visible, "no sidebar");
+        const search = test.find(panel.contentItem, it => it instanceof SearchCapsule);
+        verify(search !== null && search.visible, "the search field over the list");
+        const nav = test.find(panel.contentItem, it => it instanceof NavCapsule);
+        verify(nav === null || !nav.visible, "no Back and Forward");
+        const views = test.find(panel.contentItem, it => it instanceof ViewSwitcher);
+        verify(views === null || !views.visible, "no view controls");
         compare(panel.acceptText, "Open", "Open, never Save (review of step 5b, M1)");
         verify(!panel.canMakeFolder, "no New Folder in Choose Application");
         const m = tab.folder;
-        verify(!m.get(test.rowOf(m, "org.gnome.TextEditor")).dimmed, "a candidate");
-        verify(!m.get(test.rowOf(m, "org.kde.kate")).dimmed, "the last choice");
-        verify(m.get(test.rowOf(m, "org.example.Other")).dimmed, "not recommended");
+        verify(m.grouped, "in groups");
+        compare(m.groups.map(g => g.title), ["Recommended"], "the recommended ones under their header");
+        verify(test.rowOf(m, "org.gnome.TextEditor") >= 0 && !m.get(test.rowOf(m, "org.gnome.TextEditor")).dimmed, "a candidate");
+        verify(test.rowOf(m, "org.kde.kate") >= 0 && !m.get(test.rowOf(m, "org.kde.kate")).dimmed, "the last choice");
+        compare(test.rowOf(m, "org.example.Other"), -1, "not recommended: not listed");
         verify(!panel.acceptEnabled, "nothing selected yet");
         tryVerify(() => m.expected.indexOf("grassfield-app:/org.kde.kate") >= 0, 2000, "the last choice is selected once listed");
+        showAll.toggled(true);
+        compare(panel.filterIndex, 1, "every application");
+        tryVerify(() => test.rowOf(m, "org.example.Other") >= 0, 2000, "the others listed");
+        compare(m.groups.map(g => g.title), ["Recommended", "Other apps"], "after the recommended ones, under Other apps");
+        verify(test.rowOf(m, "org.example.Other") > test.rowOf(m, "org.kde.kate"));
+        showAll.toggled(false);
+        compare(panel.filterIndex, 0);
     }
 
     // Open answers the selected application's desktop id; the panel keeps nothing in FileChooser's memory.
@@ -1099,16 +1160,15 @@ TestCase {
         compare(fakeHost.remembered.length, 0, "and keeps nothing");
     }
 
-    // "All Applications" enables every one; a double-click chooses it.
+    // "Show all apps" lists every one; a double-click chooses it.
     function test_all_applications_and_a_double_click(): void {
         const panel = test.openPanel(test.appRequest({}));
         const tab = test.findTab(panel.contentItem);
         tryVerify(() => tab.isApplications, 2000);
         const m = tab.folder;
-        tab.activate(test.rowOf(m, "org.example.Other"), m, 0);
-        compare(fakeAppHost.answers.length, 0, "dimmed: nothing chosen");
+        compare(test.rowOf(m, "org.example.Other"), -1, "not listed yet: nothing to choose");
         panel.filterIndex = 1;
-        tryVerify(() => !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "All Applications");
+        tryVerify(() => test.rowOf(m, "org.example.Other") >= 0 && !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "Show all apps");
         tab.activate(test.rowOf(m, "org.example.Other"), m, 0);
         compare(fakeAppHost.answers.length, 1);
         compare(fakeAppHost.answers[0].map.choice, "org.example.Other");
@@ -1117,14 +1177,14 @@ TestCase {
     // With no candidate and no last choice, the panel opens on All Applications; UpdateChoices changes the candidates.
     function test_no_candidates_and_new_ones(): void {
         const panel = test.openPanel(test.appRequest({applications: [], lastChoice: ""}));
-        compare(panel.filterIndex, 1, "All Applications");
+        compare(panel.filterIndex, 1, "Show all apps on");
         panel.filterIndex = 0;
         panel.recommended = ["org.example.Other"];
         const tab = test.findTab(panel.contentItem);
         tryVerify(() => tab.isApplications, 2000);
         const m = tab.folder;
-        tryVerify(() => !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "the new candidate");
-        verify(m.get(test.rowOf(m, "org.gnome.TextEditor")).dimmed);
+        tryVerify(() => test.rowOf(m, "org.example.Other") >= 0 && !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "the new candidate");
+        compare(test.rowOf(m, "org.gnome.TextEditor"), -1, "no longer recommended: not listed");
         compare(panel.message, "Choose an application to open the document “notes.txt”.");
     }
 
@@ -1170,20 +1230,22 @@ TestCase {
         compare(malformed.message, "Choose an application to open “https://example.org/100%”.", "a malformed escape stays as it is");
     }
 
-    // In the column view, the panel reads the shown column's listing: the click there enables Open, and the last choice is
-    // selected in it (integrator nested pass of f9a25ce, follow-up 1: the column view's active column stayed unset when the
-    // panel started in its location, so the panel read another listing; Open stayed disabled).
-    function test_the_column_view_is_the_panels_listing(): void {
+    // Choose Application is one list whatever Files' own view (UI audit 2026-12-09 10.4): the list view, the last choice selected in
+    // it, Open with the one chosen; the view keys change nothing there.
+    function test_choose_application_is_one_list_whatever_the_view(): void {
         // Files' own view setting (a Choose Application panel keeps no view of its own).
         fakeApp.viewMode = "columns";
         const panel = test.openPanel(test.appRequest({}));
         const tab = test.findTab(panel.contentItem);
         tryVerify(() => tab.isApplications, 2000);
-        compare(tab.viewMode, "columns");
-        tryVerify(() => tab.view && tab.view.activeModel !== null, 2000, "the shown column is the active listing");
-        verify(tab.activeFolder === tab.view.activeModel, "the panel reads the column");
+        compare(tab.viewMode, "list");
         const m = tab.activeFolder;
-        tryVerify(() => m.expected.indexOf("grassfield-app:/org.kde.kate") >= 0, 2000, "the last choice is selected in the column");
+        verify(m === tab.folder, "the panel reads the list");
+        tryVerify(() => m.expected.indexOf("grassfield-app:/org.kde.kate") >= 0, 2000, "the last choice is selected in it");
+        panel.requestActivate();
+        tryVerify(() => panel.active, 1000);
+        keyClick(Qt.Key_3, Qt.ControlModifier);
+        compare(tab.viewMode, "list", "Ctrl+3 changes nothing: one list");
         m.select(test.rowOf(m, "org.gnome.TextEditor"), 0);
         verify(panel.acceptEnabled, "Open");
         panel.pressDefault();
@@ -1207,34 +1269,34 @@ TestCase {
         tryVerify(() => m.expected.indexOf("grassfield-app:/org.kde.kate") >= 0, 2000, "the last choice is selected in the column");
     }
 
-    // In each view, a click and a right-click on a dimmed application keep the application selected (FolderModel::select's
-    // pointer; review of step 5c's PR, NIT 3).
+    // In each view, a click and a right-click on a dimmed item keep the item selected (FolderModel::select's pointer; review of
+    // step 5c's PR, NIT 3). An Open panel's file its filter refuses (Choose Application no longer lists what it cannot take).
     function test_a_click_on_a_dimmed_item_in_each_view(): void {
         const half = {icons: Tokens.filesIconSize / 2, list: Tokens.filesListRowHeight / 2, columns: Tokens.filesColumnRowHeight / 2, gallery: 0};
         for (const mode of ["icons", "list", "columns", "gallery"]) {
-            const panel = test.openPanel(test.appRequest({}));
+            const panel = test.openPanel({currentFolder: "file:///home/u/Documents", currentFilter: 0, filters: [{name: "Text", globs: ["*.txt"], mimeTypes: []}]});
             const tab = test.findTab(panel.contentItem);
-            tryVerify(() => tab.isApplications, 2000);
+            tryVerify(() => String(tab.url) === "file:///home/u/Documents", 2000);
             tab.setViewMode(mode);
             tryVerify(() => tab.view && tab.view.rowPosition && (mode !== "columns" || tab.view.activeModel !== null), 2000, mode);
             const m = tab.activeFolder;
-            tryVerify(() => test.rowOf(m, "org.example.Other") >= 0, 2000, mode + ": listed");
+            tryVerify(() => test.rowOf(m, "b.png") >= 0, 2000, mode + ": listed");
             tryVerify(() => tab.view.width > 0 && tab.view.height > 0, 2000, mode + ": laid out");
             verify(waitForRendering(panel.contentItem, 2000));
-            const other = test.rowOf(m, "org.example.Other");
+            const other = test.rowOf(m, "b.png");
             verify(m.get(other).dimmed, mode);
             const click = (row, button) => {
                 const p = tab.view.rowPosition(m, row);
                 mouseClick(panel.contentItem, p.x, p.y - half[mode], button);
             };
-            // The click lands on its row: on an application it may open, it selects it.
-            click(test.rowOf(m, "org.kde.kate"), Qt.LeftButton);
-            compare(m.selectedRows(), [test.rowOf(m, "org.kde.kate")], mode + ": a click selects");
-            m.select(test.rowOf(m, "org.gnome.TextEditor"), 0);
+            // The click lands on its row: on an item it may take, it selects it.
+            click(test.rowOf(m, "a.txt"), Qt.LeftButton);
+            compare(m.selectedRows(), [test.rowOf(m, "a.txt")], mode + ": a click selects");
+            m.select(test.rowOf(m, "Sub"), 0);
             click(other, Qt.LeftButton);
-            compare(m.selectedRows(), [test.rowOf(m, "org.gnome.TextEditor")], mode + ": a click on a dimmed one keeps the selection");
+            compare(m.selectedRows(), [test.rowOf(m, "Sub")], mode + ": a click on a dimmed one keeps the selection");
             click(other, Qt.RightButton);
-            compare(m.selectedRows(), [test.rowOf(m, "org.gnome.TextEditor")], mode + ": and so does a right-click");
+            compare(m.selectedRows(), [test.rowOf(m, "Sub")], mode + ": and so does a right-click");
             panel.menuLayer.close();
             m.select(other, 0);
             compare(m.selectedRows(), [], mode + ": a key that lands there selects nothing");

@@ -21,7 +21,7 @@ FocusScope {
     readonly property int columns: Math.max(1, Math.floor(grid.width / Tokens.filesIconCellWidth))
     readonly property real cellWidth: Math.floor(grid.width / root.columns)
     readonly property int pageRows: Math.max(1, Math.floor(grid.height / grid.cellHeight))
-    readonly property bool grouped: root.model !== null && root.model.groupBy > 0
+    readonly property bool grouped: root.model !== null && (root.model.groupBy > 0 || root.model.grouped === true)
     readonly property var groups: root.grouped ? root.model.groups : []
     // Groups shown in full (Show All), by title; forgotten with the folder.
     property var expanded: ({})

@@ -45,7 +45,7 @@ FocusScope {
             return;
         root.banding = true;
         root.bandEnd = p;
-        const groups = root.model.groupBy > 0 ? root.model.groups : [];
+        const groups = root.model.groupBy > 0 || root.model.grouped === true ? root.model.groups : [];
         const rows = groups.length > 0 ? Nav.groupedRowsInSpan(root.bandOrigin.y, p.y, Tokens.filesListRowHeight, Tokens.filesListGroupHeight, groups)
                                        : Nav.cellsInRect(0, root.bandOrigin.y, 0, p.y, 1, Tokens.filesListRowHeight, 1, list.count);
         const covered = rows.join(",");
@@ -259,7 +259,7 @@ FocusScope {
         Keys.onPressed: event => root.tab.handleViewKey(event, root.model, key => Nav.listMove(root.model.currentRow, key, list.count, root.pageRows))
 
         // View > Group By: a header above each group (no capture of the Finder's grouped list: visual NOT verified).
-        section.property: root.model && root.model.groupBy > 0 ? "group" : ""
+        section.property: root.model && (root.model.groupBy > 0 || root.model.grouped === true) ? "group" : ""
         section.criteria: ViewSection.FullString
         section.delegate: Item {
             id: groupHeader
