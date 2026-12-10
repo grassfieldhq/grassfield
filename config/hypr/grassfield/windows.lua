@@ -79,8 +79,13 @@ hl.window_rule({ name = "gf-client-chrome-third-party", match = { class = "^(chr
 hl.window_rule({ name = "gf-client-chrome-panel", match = { xdg_tag = "^file-panel$" }, tag = "+grassfield-client-chrome" })
 
 -- The permission alerts (grassfield-portal, ADR-0035 D-5) draw the alert shape, its own buttons and no lights: no plugin
--- titlebar. Their radius is every window's (17, R-4.5.1): a rule cannot go past decoration.rounding (ADR-0035 5a-4).
+-- titlebar.
 hl.window_rule({ name = "gf-client-chrome-alert", match = { xdg_tag = "^access-alert$" }, tag = "+grassfield-client-chrome" })
+-- They draw the one form of every alert themselves (Grassfield.Ui's AlertFrame: radius.alert 26 on its own paper with its own
+-- matt edge; docs/design-system.md section 12.10, the UI audit of 2026-12-09, section 10.5), in a window transparent outside
+-- the alert's corners, since a rule cannot round a window past 20 (ADR-0035 5a-4): no border round the window (its corner, 17,
+-- would show outside the alert's) and no blur behind those transparent corners. The window's shadow stays.
+hl.window_rule({ name = "gf-access-alert-frame", match = { xdg_tag = "^access-alert$" }, border_size = 0, no_blur = true })
 
 -- Get Info and Customize Folder draw the titlebar-only style (role "info"). One radius for every window (cahier des charges
 -- R-4.5.1, owner decision Q-11; ADR-0024 C-1 replaced ADR-0015 Q5's 26 / 12): 17, the global decoration.rounding
