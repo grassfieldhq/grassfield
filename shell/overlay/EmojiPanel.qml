@@ -4,12 +4,14 @@ import Grassfield.Ui
 import qs.services
 import "../services/EmojiLogic.js" as Logic
 
-// Emoji & Symbols (ADR-0045 OC-3; docs/specs/clipboard.md ES-2, ES-5, ES-6): macOS 27's compact Character Viewer, popup kind
-// "emoji" of the Overlay, opened by services/Emoji at the pointer. From the top: the search field (it keeps the focus: typing
-// searches), the grid of glyphs under their section titles (Recently Used, then macOS's categories; a search shows its results
-// as one untitled section) and the category bar (a glyph per section, the one in view checked; a click scrolls there). The
-// arrows, Page Up and Page Down, Tab and Shift+Tab move the keyboard selection, Return inserts it, a click inserts the glyph
-// under the pointer (Emoji.choose); Esc clears the search, then closes. Glyphs are drawn as plain text.
+// Emoji & Characters (owner decision Q-25; ADR-0045 OC-3; docs/specs/clipboard.md ES-2, ES-5, ES-6): Grassfield's character
+// popover, popup kind "emoji" of the Overlay, opened by services/Emoji at the pointer, in the Mist panel class. From the top: the
+// search field (it keeps the focus, with its focus ring: typing searches), the grid of glyphs under their section titles
+// (Recently Used, then the categories; a search shows its results as one untitled section) and the category bar (a glyph per
+// section, the one in view checked; a click scrolls there). The arrows, Page Up and Page Down, Tab and Shift+Tab move the
+// keyboard selection, Return inserts it, a click inserts the glyph under the pointer (Emoji.choose); Esc clears the search,
+// then closes. Glyphs are drawn as plain text; each cell is named with its glyph and its first keyword. A Spinner while the
+// list is read.
 FocusScope {
     id: root
 
@@ -43,7 +45,7 @@ FocusScope {
     width: 2 * Tokens.emojiPadding + root.columns * Tokens.emojiCellSize
     height: Tokens.emojiHeight
     Accessible.role: Accessible.Pane
-    Accessible.name: qsTr("Emoji & Symbols")
+    Accessible.name: qsTr("Emoji & Characters")
 
     // Esc in an empty field (the field clears a search first, SearchField).
     Keys.onEscapePressed: Popups.close()
@@ -112,15 +114,15 @@ FocusScope {
         x: Tokens.emojiPadding
         y: Tokens.emojiPadding
         width: root.width - 2 * Tokens.emojiPadding
+        // The popover's one text input holds the keyboard focus and shows the focus ring (R-8.3): the ring says where typing goes,
+        // the selected cell says what Return inserts.
         focus: true
-        // macOS 27 keeps the app's window key under the picker and draws no ring round its field (the caret shows the focus).
-        focusRing: false
         enabled: Emoji.state !== "missing"
         Accessible.name: qsTr("Search")
         onTextChanged: root.setQuery(text)
 
-        // The grid's keys go to the grid while the field keeps the typing (macOS); Esc is the field's (it clears, then lets the
-        // popover close).
+        // The grid's keys go to the grid while the field keeps the typing; Esc is the field's (it clears, then lets the popover
+        // close).
         Keys.onPressed: event => {
             const key = Logic.keyName(event.key, (event.modifiers & Qt.ShiftModifier) !== 0);
             if (key !== "") {
@@ -159,7 +161,7 @@ FocusScope {
             width: grid.width
             height: row.header ? Tokens.emojiHeaderHeight : Tokens.emojiCellSize
 
-            // A section's title (macOS 27: small, bold, in the secondary colour), aligned with the selection squares.
+            // A section's title (the caption size, bold, in the secondary colour), aligned with the selection squares.
             Text {
                 visible: row.header
                 x: Tokens.emojiCellInset
@@ -195,17 +197,36 @@ FocusScope {
                         width: Tokens.emojiCellSize
                         height: Tokens.emojiCellSize
                         Accessible.role: Accessible.Button
-                        Accessible.name: cell.modelData
+                        // The glyph and its first keyword (a grinning face, "grinning"): more than the raw glyph (R-8.2).
+                        Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])
                         Accessible.selected: cell.selected
                         Accessible.onPressAction: Emoji.choose(cell.modelData)
 
-                        // The keyboard selection in the menus' selection role (MenuItem's fill, never the text highlight
-                        // colour the user may set apart); the pointer's square neutral.
+                        // The pointer's square, neutral; it fades in and out (docs/design-system.md section 8).
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: Tokens.emojiCellInset
                             radius: Tokens.emojiCellRadius
-                            color: cell.selected ? Appearance.colors.selection : cellMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+                            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+                            opacity: cellMouse.containsMouse && !cell.selected ? 1 : 0
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Appearance.duration(Tokens.motionFast)
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Appearance.curve
+                                }
+                            }
+                        }
+
+                        // The keyboard selection in the menus' selection role (MenuItem's fill, never the text highlight
+                        // colour the user may set apart): it shows at once, as the keys move it.
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: Tokens.emojiCellInset
+                            radius: Tokens.emojiCellRadius
+                            visible: cell.selected
+                            color: Appearance.colors.selection
                         }
 
                         Text {
@@ -232,6 +253,14 @@ FocusScope {
         }
     }
 
+    // While the list is read (ES-3): the shared Spinner in the grid's place.
+    Spinner {
+        objectName: "emojiSpinner"
+        x: grid.x + (grid.width - width) / 2
+        y: grid.y + (grid.height - height) / 2
+        visible: Emoji.state === "loading" || Emoji.state === "idle"
+    }
+
     // What the grid says instead of glyphs: the list is missing (ES-3), or a search found nothing (ES-5).
     Text {
         x: grid.x
@@ -250,7 +279,7 @@ FocusScope {
         font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
     }
 
-    // The category bar (macOS 27: the sections' glyphs along the bottom edge, spread over the width).
+    // The category bar: the sections' glyphs along the bottom edge, spread over the width.
     Row {
         id: bar
 
