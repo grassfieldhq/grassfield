@@ -372,7 +372,8 @@ TestCase {
     }
 
     // Software Update (U19): the releases the shell found show as a red count on the sidebar's General row and on the hub's
-    // Software Update row; the pane's (i), More Info… and Log Out… open their sheets.
+    // Software Update row; the pane's Release Notes…, Show All… and Log Out… open their sheets (owner decision Q-40: the pane
+    // has no (i) sheet; its options are switch rows).
     function test_softwareUpdateBadgeAndSheets() {
         const backend = fakeBackend.createObject(testCase);
         backend.files = {
@@ -394,7 +395,7 @@ TestCase {
         compare(win.sectionTitle, "Updates");
         const pane = find(win.contentItem, i => i.infoRequested !== undefined && i.endSessionRequested !== undefined);
         verify(pane);
-        for (const topic of ["automatic", "beta", "notes", "others"]) {
+        for (const topic of ["notes", "others"]) {
             for (const x of win.sheets)
                 x.close();
             pane.infoRequested(topic);

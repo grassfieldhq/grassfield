@@ -121,8 +121,9 @@ TestCase {
         verify(preview.tint >= Appearance.mistAlpha("panel", preview.transparency, "", none) - 1e-9, "never clearer");
     }
 
-    // Software Update's three files on the same rules (ADR-0039 step 26): its sheet's lists are groups (radius.group), its page
-    // is built from the shared pieces (Button, InfoButton, the shared Spinner and ProgressBar), no colour or radius of its own.
+    // Software Update's files on the same rules (ADR-0039 step 26): its sheet's lists are groups (radius.group), its page and its
+    // status (owner decision Q-40) are built from the shared pieces (Button, Toggle, StateMessage, the shared Spinner,
+    // ProgressRing and ProgressBar), no colour or radius of their own, no info button (UI audit 2026-12-09, section 10.5).
     function test_softwareUpdateOnTheSettingsRules() {
         const read = path => {
             const xhr = new XMLHttpRequest();
@@ -136,7 +137,12 @@ TestCase {
         const page = read("SoftwareUpdatePage.qml");
         compare(page.indexOf("colors.textSecondary"), -1);
         compare(page.indexOf("radius:"), -1, "no radius of its own");
-        verify(page.indexOf("Spinner {") > 0 && page.indexOf("ProgressBar {") > 0, "the shared indicators");
+        compare(page.indexOf("InfoButton"), -1, "no (i) button");
+        const status = read("UpdateStatus.qml") + read("UpdateNote.qml");
+        compare(status.indexOf("colors.textSecondary"), -1);
+        compare(status.indexOf("radius:"), -1, "no radius of their own");
+        verify(status.indexOf("Spinner {") > 0 && status.indexOf("ProgressBar {") > 0 && status.indexOf("ProgressRing {") > 0, "the shared indicators");
+        verify(status.indexOf("StateMessage {") > 0, "the shared state form");
     }
 
     function test_errorNoteIsInTheWindowsSecondary() {
