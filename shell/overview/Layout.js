@@ -251,7 +251,7 @@ function freeArea(size, r) {
     };
 }
 
-// ---- Minimized windows (macOS Mission Control: a row of smaller tiles below a divider) ----
+// ---- Minimized windows (a row of smaller tiles below a divider) ----
 
 // Height of the minimized strip at the bottom of the free area: tile, title and the room above and below. 0 without any.
 // t = {w, h, label, gap, pad}.

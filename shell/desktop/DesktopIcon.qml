@@ -33,7 +33,7 @@ Item {
     // Names carried with the internal-rearrange marker format (the selection).
     property var dragNames: []
 
-    // The label follows the wallpaper's tone under it, as the menu bar does (ADR-0039 step 25; macOS: dark labels without a
+    // The label follows the wallpaper's tone under it, as the menu bar does (ADR-0039 step 25; dark labels without a
     // halo on a bright wallpaper): black text where the wallpaper under the label is at least menubar.toneLightBelow (the
     // menu bar's dark foreground holds 4.5:1 from there, gate A2's role "desktop label, dark foreground"), else white text
     // with the soft dark halo. The range is the luminance grid's cells under the label (Backdrop, reported with the
@@ -105,7 +105,7 @@ Item {
         property bool read: false
     }
 
-    // Shown whole (macOS): invisible until the image is in and a launcher's file was read, so no label stands without
+    // Shown whole, never in pieces: invisible until the image is in and a launcher's file was read, so no label stands without
     // its icon and no launcher changes its name once drawn. Latched; Tokens.desktopIconLoadTimeout bounds the wait.
     readonly property var iconItem: iconLoader.item as Item
     readonly property bool imageDone: thumbnail ? (thumb.status === Image.Ready || thumb.status === Image.Error) : (iconItem !== null && (iconItem.status === Image.Ready || iconItem.status === Image.Error))
@@ -276,7 +276,7 @@ Item {
                 width: root.width - 2 * Tokens.spacingXs - Tokens.spacingXs
                 horizontalAlignment: Text.AlignHCenter
                 // Two lines at most, wrapped at words, a long name cut in the middle of the second line so its extension stays
-                // (IconsLogic.labelLines; macOS Finder). Qt's own elide cuts wrapped text only at its end.
+                // (IconsLogic.labelLines). Qt's own elide cuts wrapped text only at its end.
                 wrapMode: Text.NoWrap
                 maximumLineCount: Tokens.desktopIconLabelMaxLines
                 text: Logic.labelLines(DisplayName.text(root.label), t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
@@ -383,7 +383,7 @@ Item {
             field.focus = false;
     }
 
-    // Focus leaving the field: the grid commits the rename (renameFocusLost), as macOS does.
+    // Focus leaving the field: the grid commits the rename (renameFocusLost), so what was typed is kept.
     Connections {
         target: field
 

@@ -12,7 +12,7 @@ import qs.services
 // `policy` is the result of WallpaperConfig.playbackState for this output, re-evaluated by its owner on every event (never polled):
 //   - "play":   the video plays at full rate;
 //   - "settle": the user is idle, so the rate eases to Tokens.wallpaperVideoSettleRate over Tokens.wallpaperVideoSettleMs and then
-//               the video pauses (the macOS "settles" feel);
+//               the video pauses (the desktop comes to rest);
 //   - "pause":  locked, a full-screen window, Reduce Motion, the Reduced profile, or battery power without `videoOnBattery`:
 //               the player is paused at once. A paused player decodes nothing and keeps its frame.
 // Crash safety: before the video first starts, the marker (WallpaperState.markVideoStarting) is written; it is cleared after

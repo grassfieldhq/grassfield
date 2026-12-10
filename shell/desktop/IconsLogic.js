@@ -3,7 +3,7 @@
 // Desktop icons (pure logic, docs/specs/desktop.md): grid placement, rename validation, positions
 // file, names, URI lists, icon names. No QML types, no I/O.
 // Grid: slot (col, row); col 0 is the right-most column, col grows to the left, row 0 is the top row.
-// New icons fill column-first from the top-right corner (the macOS order).
+// New icons fill column-first from the top-right corner (the habit kept: icons gather along the right edge).
 
 const VERSION = 1;
 
@@ -16,7 +16,7 @@ function darkLabelOver(range, lightBelow) {
     return range !== null && range !== undefined && typeof range.lumMin === "number" && range.lumMin >= lightBelow;
 }
 
-// The visible label under an icon (macOS: Finder's desktop): two lines at most, wrapped at words, and what does not fit is cut
+// The visible label under an icon: two lines at most, wrapped at words, and what does not fit is cut
 // in the MIDDLE of the second line, so the end of the name (its extension) stays (Qt's own elide does not cut wrapped text in
 // the middle). A first word wider than the label breaks anywhere, as Text.WrapAtWordBoundaryOrAnywhere did. `fits(text)`: the
 // text is no wider than the label; `elide(text)`: the text cut in the middle to that width (FontMetrics.elidedText). The same
@@ -352,7 +352,7 @@ function uniqueName(name, existing) {
     return name;
 }
 
-// Name of a duplicate (macOS: "Report copy.pdf", then "Report copy 2.pdf"; a folder "Projects copy").
+// Name of a duplicate ("Report copy.pdf", then "Report copy 2.pdf"; a folder "Projects copy").
 function copyName(name, existing, isDir) {
     const p = isDir ? {base: name, ext: ""} : splitExt(name);
     let candidate = p.base + " copy" + p.ext;
@@ -370,13 +370,13 @@ function aliasName(name, existing) {
     return candidate;
 }
 
-// Name of the archive Compress makes (macOS: "Report.pdf.zip" for one item, "Archive.zip" for several, numbered when taken).
+// Name of the archive Compress makes ("Report.pdf.zip" for one item, "Archive.zip" for several, numbered when taken).
 function archiveName(names, existing) {
     return uniqueName(names.length === 1 ? names[0] + ".zip" : "Archive.zip", existing);
 }
 
 // Clean Up By order: `meta` maps a name to {isDir, size, modified, created} (seconds). Kind: folders first, then by
-// extension; size: largest first; dates: newest first (macOS); ties by name.
+// extension; size: largest first; dates: newest first; ties by name.
 function orderBy(names, key, meta) {
     const byName = sortNames(names);
     const rank = new Map(byName.map((n, i) => [n, i]));
