@@ -8,7 +8,8 @@ integrator's request of 2026-10-28, on PR #10: the owner's French session showed
 
 Whether a French name may be used at all (no banned name) is tests/ci/ui_names.py's. A [Desktop Action] group is not
 required to be localized: the shell shows only the entry's own name. An SDDM theme's metadata.desktop (a [SddmGreeterTheme]
-group and no [Desktop Entry], ADR-0042) is not a desktop entry: nothing shows its name.
+group and no [Desktop Entry]) is not a desktop entry: nothing shows its name (Grassfield ships none since owner decision Q-30;
+the rule stays for a file a contributor might add).
 """
 import subprocess
 import sys

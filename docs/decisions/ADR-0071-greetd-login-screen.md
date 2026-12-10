@@ -190,7 +190,7 @@ that started before the drop-in was installed (restart once).
 - The greeter depends on Grassfield.Ui, Hyprland's Lua config and Quickshell's Greetd service: a break there is caught by
   the crash fallback (D-2), not by a locked-out user.
 - The boot splash's hand-off: see the amendment (A-5): the splash's mode is adopted, its last frame is not held.
-- SDDM (Omarchy 4.5) is unchanged.
+- SDDM (Omarchy 4.5) is unchanged. (Superseded by A-13: SDDM was dropped, owner decision Q-30.)
 
 ## Amendment 2026-12-09 (review round 1: the R12 review and the design review both FAILED the first version)
 
@@ -271,6 +271,46 @@ that started before the drop-in was installed (restart once).
   floor instead: every role of the login screen meets A2 at default contrast over the backdrops it names
   (`tests/visual/contrast-roles.json`, `just check-contrast`), dark only and Reduce Motion forced as before. The session
   honours the user's own settings from the first frame after login.
+
+## Amendment 2026-12-10 (owner decisions Q-30 and Q-31; R12: needs the dedicated security review)
+
+- **A-13. SDDM is dropped; greetd is the only login path** (owner decision Q-30: « SDDM abandonné : toutes les installations
+  passent par greetd ; l'installeur bascule les anciennes »). It supersedes D-5's "anything else SDDM (as before)", the
+  Decision's "SDDM stays supported for Omarchy 4.5" and ADR-0042 section 2. Removed: `packaging/sddm/` (the theme, the
+  `/etc/sddm.conf.d/grassfield.conf` drop-in, the "Grassfield (uwsm)" session entry), their PKGBUILD lines and `backup=`
+  entry (grassfield-login-themes keeps its name and holds the Plymouth theme only), the install script's SDDM theme step and
+  `grassfield-login-check`'s SDDM checks.
+
+  *How an install from before Omarchy 4.6 moves to greetd.* Grassfield never switches the login manager itself: enabling
+  greetd and disabling SDDM is a root change of the boot path that Omarchy owns, and a half-done switch would leave a machine
+  without a login screen. Omarchy 4.6's own update carries its own move from SDDM to greetd (its migration and
+  `omarchy-system-login --from-sddm`, ADR-0071 Context; read from Omarchy's source by the first version of this ADR, not run
+  here). So:
+  1. *Install, login manager not greetd, updates waiting* (an Omarchy before 4.6 that can update): the preflight says so and
+     the Omarchy update the script already offers (`offer_updates`, `omarchy-update -y`, its own question) runs first. Then
+     the script reads `display-manager.service` again: greetd now, the install goes on; still not greetd, it stops before
+     anything of Grassfield is installed: "restart the computer (Omarchy may finish moving its login screen to greetd at the
+     next start), then run this script again" (the update is said as done, never "nothing was changed").
+  2. *Install, login manager not greetd, nothing waiting*: a preflight problem with its exact fix, nothing changed, no root
+     command: Omarchy before 4.6, "update Omarchy to 4.6 or newer with its own update, restart, run this again"; Omarchy 4.6 or
+     later still on SDDM, "let Omarchy move its login screen to greetd with its own command (`sudo omarchy-system-login
+     --from-sddm`), restart, run this again".
+  3. *A machine that already runs Grassfield with SDDM* (installed before this change): the package upgrade removes the SDDM
+     theme, the session entry and the drop-in (pacman deletes an unmodified backup= file the new package no longer holds and
+     keeps an edited one as `.pacsave`). SDDM itself is untouched and still shows a login screen: Omarchy's own theme, which
+     starts Omarchy; the theme drop-in the earlier install script wrote (`/etc/sddm.conf.d/zz-grassfield-theme.conf`) would
+     make SDDM draw its built-in theme instead, so `post_upgrade` says to delete it (never deletes it: the file is not the
+     package's) and `--uninstall` removes it. `grassfield-login-check` (run after every install and upgrade) warns on any login
+     manager but greetd: "this login screen starts Omarchy", and how Omarchy moves to greetd. In practice Grassfield updates
+     with Omarchy's own update (the [grassfield] repository is in Omarchy's pacman), so the upgrade to 4.6 and its move to
+     greetd come in the same run.
+  No path removes or disables a login manager; every machine keeps a login screen at every step.
+
+  *Not verified here*: Omarchy's move itself (whether `display-manager.service` points at greetd at the end of
+  `omarchy-update`, or only after a restart: the script handles both), `omarchy-system-login --from-sddm` on a real 4.6
+  machine, and SDDM's built-in theme with a theme drop-in whose theme is gone. Tested in the container: the install script's
+  four paths (`tests/shell/public_install.sh`, a stub `omarchy-update` that moves `display-manager.service` or not) and the
+  login check on SDDM and with no login manager (`tests/shell/login_session.sh`).
 
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 

@@ -1,6 +1,8 @@
 # ADR-0042 — Login and boot themes (ADR-0040 step 10, IQ-L1 C)
 
-Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0). Before:
+Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0); **the SDDM theme
+(section 2 and every SDDM line below) is withdrawn by owner decision Q-30 of 2026-12-10 (ADR-0071 A-13): Grassfield's login
+screen is its greetd greeter only; the Plymouth theme stays.** Before:
 Proposed (2026-10-31), under the owner's IQ-L1 C (« SDDM et Plymouth », 2026-10-29, with the integrator's
 conditions; repeated on 2026-10-31 for the one pull request #79). Needs the opus security review before any merge, and
 the owner runs every root step.

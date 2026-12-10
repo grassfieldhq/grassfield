@@ -59,7 +59,7 @@ ShellRoot {
         id: switchLayout
     }
 
-    // Restart and Shut Down, as the SDDM theme offers them: logind decides (polkit's org.freedesktop.login1.reboot and power-off,
+    // Restart and Shut Down, at the foot of the login screen: logind decides (polkit's org.freedesktop.login1.reboot and power-off,
     // allowed to the active session's user, the greeter's on its seat).
     Process {
         id: reboot

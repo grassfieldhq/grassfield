@@ -6,105 +6,40 @@
 # Prints one line per check, "ok:" or "WARN:". Exit status 0 unless --strict and a check warned. The package runs it after
 # install and upgrade (grassfield-desktop.install); the owner can run it any time, for example after an Omarchy update.
 #
-# Test hooks: GRASSFIELD_LOGIN_ROOT (prefix of /usr and /etc), GRASSFIELD_LOGIN_SDDM_START (epoch seconds when the SDDM daemon
-# started, instead of asking the process table; empty or 0 means no daemon to compare), GRASSFIELD_LOGIN_GREETD_START (the same
-# for greetd). They act only in a development process (ADR-0019: GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is not
-# root: the package's scriptlet runs this as root and must check the real system, where grassfield-greetd-start runs under
-# the prefix (R12 review, round 2). The login manager is the one display-manager.service names: greetd (Omarchy 4.6 and
-# later, ADR-0071) or SDDM.
+# Test hooks: GRASSFIELD_LOGIN_ROOT (prefix of /usr and /etc), GRASSFIELD_LOGIN_GREETD_START (epoch seconds when the greetd
+# daemon started, instead of asking the process table; empty or 0 means no daemon to compare). They act only in a
+# development process (ADR-0019: GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is not root: the package's scriptlet
+# runs this as root and must check the real system, where grassfield-greetd-start runs under the prefix (R12 review, round
+# 2). The login manager is the one display-manager.service names; Grassfield's login screen runs on greetd only (Omarchy 4.6
+# and later, ADR-0071; SDDM was dropped: owner decision Q-30, A-13).
 
 if [ "$(id -u)" = 0 ] || [ "${GRASSFIELD_DEV:-}" != 1 ] || [ "${GRASSFIELD_SESSION:-}" = 1 ]; then
-  unset GRASSFIELD_LOGIN_ROOT GRASSFIELD_LOGIN_SDDM_START GRASSFIELD_LOGIN_GREETD_START
+  unset GRASSFIELD_LOGIN_ROOT GRASSFIELD_LOGIN_GREETD_START
 fi
 root=${GRASSFIELD_LOGIN_ROOT:-}
 warned=0
 ok() { echo "ok: $*"; }
 warn() { echo "WARN: $*"; warned=1; }
 
-# The login manager: the unit enabled as display-manager.service (Omarchy 4.6 and later: greetd; 4.5: SDDM).
-dm=sddm
-case $(readlink "$root/etc/systemd/system/display-manager.service" 2>/dev/null) in
+# The login manager: the unit enabled as display-manager.service (Omarchy 4.6 and later: greetd).
+target=$(readlink "$root/etc/systemd/system/display-manager.service" 2>/dev/null)
+case $target in
   *greetd.service) dm=greetd ;;
+  *) dm=other ;;
 esac
 
 # 1. The session entries and the launcher.
 [ -r "$root/usr/share/wayland-sessions/grassfield.desktop" ] && ok "session file grassfield.desktop" ||
   warn "/usr/share/wayland-sessions/grassfield.desktop is missing"
-if [ "$dm" = sddm ]; then
-  [ -r "$root/usr/share/grassfield/sddm/wayland-sessions/grassfield-login.desktop" ] && ok "login entry 'Grassfield (uwsm)'" ||
-    warn "/usr/share/grassfield/sddm/wayland-sessions/grassfield-login.desktop is missing"
-fi
 [ -x "$root/usr/lib/grassfield/grassfield-login" ] && ok "launcher grassfield-login" || warn "/usr/lib/grassfield/grassfield-login is missing"
 command -v uwsm >/dev/null 2>&1 && ok "uwsm installed" || warn "uwsm is not installed (both sessions start through it)"
 
-sddm_checks() {
-  # 2. SDDM reads our drop-in and it is the last word on SessionDir and the autologin session.
-  dropin=$root/etc/sddm.conf.d/grassfield.conf
-  if [ -r "$dropin" ]; then
-    ok "drop-in /etc/sddm.conf.d/grassfield.conf present"
-    last_dir=
-    last_session=
-    user=
-    for f in "$root"/usr/lib/sddm/sddm.conf.d/*.conf "$root"/etc/sddm.conf.d/*.conf "$root"/etc/sddm.conf; do
-      [ -r "$f" ] || continue
-      v=$(sed -n 's/^SessionDir=//p' "$f" | tail -n 1)
-      [ -n "$v" ] && last_dir=$v
-      v=$(sed -n 's/^Session=//p' "$f" | tail -n 1)
-      [ -n "$v" ] && last_session=$v
-      v=$(sed -n 's/^User=//p' "$f" | tail -n 1)
-      [ -n "$v" ] && user=$v
-    done
-    case $last_dir in
-      /usr/share/grassfield/sddm/wayland-sessions,*) ok "SDDM lists the Grassfield login entry first" ;;
-      *) warn "another SDDM file overrides SessionDir ($last_dir): the login screen may not start Grassfield" ;;
-    esac
-    if [ -n "$user" ]; then
-      [ "$last_session" = grassfield-login.desktop ] && ok "a boot (autologin) starts Grassfield" ||
-        warn "autologin starts '$last_session', not grassfield-login.desktop (a file sorted after grassfield.conf sets it)"
-    else
-      ok "no autologin: a boot shows the login screen, which starts the session described below"
-    fi
-    # SDDM reads its configuration once, when the daemon starts: a daemon older than the drop-in still starts the old session
-    # (autologin) and lists the old session directories. Only a restart of the computer applies it (never restart SDDM from
-    # inside a session: it ends the session).
-    start=${GRASSFIELD_LOGIN_SDDM_START-}
-    if [ -z "${GRASSFIELD_LOGIN_SDDM_START+x}" ]; then
-      pid=$(pgrep -xo sddm 2>/dev/null)
-      [ -n "$pid" ] && start=$(( $(date +%s) - $(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ' || echo 0) ))
-    fi
-    # The change time, not the modification time: pacman keeps the package's build mtime, the install moves ctime.
-    mtime=$(stat -c %Z "$dropin" 2>/dev/null || echo 0)
-    if [ -n "$start" ] && [ "$start" != 0 ] && [ "$start" -lt "$mtime" ]; then
-      warn "SDDM has been running since before the drop-in was installed: restart the computer once to apply it (until then the login screen still starts the previous session)"
-    fi
-  else
-    warn "/etc/sddm.conf.d/grassfield.conf is missing: the login screen starts Omarchy (run: grassfield-login set grassfield after restoring it)"
-  fi
-
-  # 3. The greeter theme heuristic Grassfield relies on, and whether the theme grew a session picker.
-  theme=
-  for f in "$root"/usr/lib/sddm/sddm.conf.d/*.conf "$root"/etc/sddm.conf.d/*.conf "$root"/etc/sddm.conf; do
-    [ -r "$f" ] || continue
-    v=$(sed -n '/^\[Theme\]/,/^\[/{s/^Current=//p}' "$f" | tail -n 1)
-    [ -n "$v" ] && theme=$v
-  done
-  qml=$root/usr/share/sddm/themes/$theme/Main.qml
-  if [ -z "$theme" ] || [ ! -r "$qml" ]; then
-    ok "SDDM theme '${theme:-default}' has no readable Main.qml here (nothing to check)"
-  elif [ "$theme" = grassfield ] && grep -q 'Strings.pickSession' "$qml"; then
-    # Grassfield's own theme (ADR-0042, grassfield-login-themes): Strings.js picks "Grassfield (uwsm)" first, then the first
-    # "*uwsm*" session, then the remembered one; its Session button at the bottom goes to the next session.
-    ok "login screen (logout): Grassfield's theme selects 'Grassfield (uwsm)' first; its Session button chooses another"
-  elif grep -q 'indexOf("uwsm")' "$qml"; then
-    # Main.qml: sessionIndex is the first session whose name contains "uwsm"; only without such a session does it fall back to
-    # sessionModel.lastIndex, the remembered one (SDDM RememberLastSession=true by default). The list order is SessionDir's.
-    ok "login screen (logout): theme '$theme' starts the first listed session named '*uwsm*', 'Grassfield (uwsm)' once SDDM applies the drop-in; the remembered session only when no name has uwsm"
-  elif grep -q 'sessionModel' "$qml" && grep -qi 'ComboBox\|ListView\|session.*select' "$qml"; then
-    ok "theme '$theme' offers a session picker: choose 'Grassfield (uwsm)'"
-  else
-    warn "theme '$theme' selects sessions in a way Grassfield does not know; check that the login screen reaches Grassfield (grassfield-login get)"
-  fi
-
+# 2. Not greetd: SDDM (an Omarchy from before 4.6) or another login manager. Grassfield ships no login theme or session entry
+# for them any more (owner decision Q-30, ADR-0071 A-13): their login screen starts Omarchy, never Grassfield.
+other_dm() {
+  name=${target##*/}
+  name=${name%.service}
+  warn "the login manager is ${name:-not set} (display-manager.service), not greetd: Grassfield's login screen runs on greetd only, so this login screen starts Omarchy. Omarchy 4.6 and later moves its login screen to greetd (its own update; on 4.6 and later still on SDDM: sudo omarchy-system-login --from-sddm), then restart"
 }
 
 # 2g. greetd (Omarchy 4.6 and later, ADR-0071): the packaged drop-in starts greetd through grassfield-greetd-start, which
@@ -168,7 +103,7 @@ greetd_checks() {
 if [ "$dm" = greetd ]; then
   greetd_checks
 else
-  sddm_checks
+  other_dm
 fi
 
 # 4. Bluetooth (ADR-0035 decision 10-15). In the Grassfield session the shell's pairing sheet is bluetoothd's only agent, and

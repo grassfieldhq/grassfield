@@ -2,8 +2,10 @@
 # Grassfield's public installation script (ADR-0043). TEMPLATE: packaging/install/render.py fills the two @...@ values from
 # packaging/pacman/repository.conf and refuses while they are placeholders; the published file is the rendered one.
 #
-# What it does is ADR-0033 b.3a plus the login and boot themes: trust the pinned key, write the [grassfield] section, install
-# the packages, hand over to grassfield-channel-set, activate the themes. It runs as the user and uses sudo only for the
+# What it does is ADR-0033 b.3a plus the boot theme: trust the pinned key, write the [grassfield] section, install the
+# packages, hand over to grassfield-channel-set, activate the boot theme. The login screen is Grassfield's own on greetd and
+# comes with grassfield-desktop (ADR-0071); a machine whose login manager is not greetd yet is refused (owner decision Q-30,
+# ADR-0071 A-13) unless Omarchy's own update, offered first, moves it to greetd. It runs as the user and uses sudo only for the
 # commands listed by `--dry-run`. It never edits the ORDER of pacman.conf's repositories: when [omarchy] is not before
 # [extra] it prints the remedy. A failure between adding the repository and installing the packages rolls everything back.
 #
@@ -31,10 +33,15 @@ GF_ROOT=${GRASSFIELD_INSTALL_ROOT:-} # @TEST-HOOK@
 PACMAN_CONF=$GF_ROOT/etc/pacman.conf
 GF_CONF=$GF_ROOT/etc/pacman.d/grassfield.conf
 GF_INCLUDE_LINE='Include = /etc/pacman.d/grassfield.conf'
+# The SDDM theme drop-in the script of earlier versions wrote (SDDM was dropped: owner decision Q-30, ADR-0071 A-13). Nothing
+# writes it any more; --uninstall still removes it.
 GF_SDDM_DROPIN=$GF_ROOT/etc/sddm.conf.d/zz-grassfield-theme.conf
 # ADR-0071: on greetd (Omarchy 4.6 and later) grassfield-desktop's drop-in is the login screen; nothing is written in /etc.
 GF_GREETD_DROPIN=/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf
-LOGIN_DM=sddm
+# The unit display-manager.service names, without .service ("greetd", "sddm", ...; "" when there is none).
+LOGIN_DM=''
+# 1 when the login manager is not greetd and the Omarchy update offered before the plan may move it there: checked again after it.
+LOGIN_RECHECK=0
 GF_BAK_SUFFIX=.grassfield-install-bak
 
 # The default channel and whether stable is empty are fixed at render time from VERSION (ADR-0043 h, owner decision of
@@ -92,13 +99,13 @@ grassfield-install.sh: install Grassfield on Omarchy (as your user; sudo only wh
   --channel C              beta or stable (default: @GRASSFIELD_DEFAULT_CHANNEL@; stable only once a plain version is published)
   --session S              which session the next login starts: grassfield (default) or omarchy (you switch later with
                            `grassfield-login set grassfield`)
-  --without-login-themes   do not install and activate the Grassfield login theme (SDDM) and boot screen (Plymouth);
-                           on greetd (Omarchy 4.6) the login screen is Grassfield's own and comes with grassfield-desktop
+  --without-login-themes   do not install and activate the Grassfield boot screen (Plymouth); the login screen is
+                           Grassfield's own on greetd (Omarchy 4.6 and later) and comes with grassfield-desktop
   --no-snapshot            go on without an Omarchy snapshot
   --yes                    no confirmation: also accepts the Omarchy system update when updates are pending (pacman's own
                            questions are answered by pacman's defaults)
   --dry-run                checks and the plan only: nothing is changed, no root, two HEAD requests to the host
-  --uninstall              back to stock Omarchy: themes, packages, [grassfield] section, key, session choice, login screen
+  --uninstall              back to stock Omarchy: boot theme, packages, [grassfield] section, key, session choice, login screen
 
 Log: ${XDG_STATE_HOME:-~/.local/state}/grassfield/install.log
 EOF
@@ -157,12 +164,16 @@ as_root() {
   sudo "$@"
 }
 
-# The login manager (ADR-0071): display-manager.service is greetd's on Omarchy 4.6 and later, SDDM's before.
+# The login manager (ADR-0071): the unit display-manager.service names, greetd's on Omarchy 4.6 and later (SDDM's before).
+# Grassfield's login screen runs on greetd only (owner decision Q-30, ADR-0071 A-13); the script never switches the login
+# manager itself: Omarchy's own update moves its login screen to greetd.
 login_manager() {
-  case $(readlink -- "$GF_ROOT/etc/systemd/system/display-manager.service" 2>/dev/null) in
-    *greetd.service) echo greetd ;;
-    *) echo sddm ;;
-  esac
+  local unit
+  unit=$(readlink -- "$GF_ROOT/etc/systemd/system/display-manager.service" 2>/dev/null) || unit=''
+  unit=${unit##*/}
+  unit=${unit%.service}
+  [[ $unit =~ ^[A-Za-z0-9@._-]*$ ]] || unit=other
+  printf '%s\n' "$unit"
 }
 
 # greetd's configuration is one Omarchy wrote (omarchy-system-login): its login screen is Omarchy's greeter. Only such a
@@ -503,9 +514,52 @@ preflight_install() {
       note "login manager: greetd, with a configuration Omarchy did not write: greetd keeps running it and the login screen will not start Grassfield (Omarchy writes its own with: sudo omarchy-system-login YOUR_USER)" \
         "gestionnaire de connexion : greetd, avec une configuration qu Omarchy n a pas ecrite : greetd continue de l utiliser et l ecran de connexion ne demarrera pas Grassfield (Omarchy ecrit la sienne avec : sudo omarchy-system-login TON_UTILISATEUR)"
     fi
+  elif ((PENDING_N > 0)); then
+    # Omarchy 4.6's own update moves its login screen from SDDM to greetd: offered below, then the login manager is read again.
+    LOGIN_RECHECK=1
+    note "login manager: ${LOGIN_DM:-none}, not greetd. Grassfield's login screen runs on greetd only (Omarchy 4.6 and later): the Omarchy update offered below may move it there, and the login manager is checked again after it" \
+      "gestionnaire de connexion : ${LOGIN_DM:-aucun}, pas greetd. L'écran de connexion de Grassfield ne fonctionne qu'avec greetd (Omarchy 4.6 et plus récent) : la mise à jour d'Omarchy proposée plus bas peut l'y faire passer, et le gestionnaire de connexion est vérifié de nouveau après elle"
   else
-    ok 'login manager: SDDM' 'gestionnaire de connexion : SDDM'
+    login_manager_refused
   fi
+}
+
+# The login manager is not greetd (SDDM: an Omarchy from before 4.6) and no update is waiting that could change it. Grassfield
+# ships no login screen for it any more (owner decision Q-30, ADR-0071 A-13), and the script never switches it: the machine
+# keeps the login screen it has, and the fix is Omarchy's own way to greetd.
+login_manager_refused() {
+  local v
+  v=$(pacman_version omarchy)
+  if [[ -n $v ]] && (($(vercmp "$v" 4.6.0) < 0)); then
+    bad "login manager: ${LOGIN_DM:-none}, not greetd. Grassfield's login screen runs on greetd only, which Omarchy brings from 4.6 on (Omarchy $v here); this script never changes the login manager itself" \
+      "gestionnaire de connexion : ${LOGIN_DM:-aucun}, pas greetd. L'écran de connexion de Grassfield ne fonctionne qu'avec greetd, qu'Omarchy apporte à partir de la version 4.6 (Omarchy $v ici) ; ce script ne change jamais lui-même de gestionnaire de connexion" \
+      'update Omarchy to 4.6 or newer with its own update (it moves its login screen to greetd), restart the computer, then run this again' \
+      "mettez Omarchy à jour vers la version 4.6 ou plus récente avec sa propre mise à jour (elle fait passer son écran de connexion à greetd), redémarrez l'ordinateur, puis relancez ce script"
+  else
+    bad "login manager: ${LOGIN_DM:-none}, not greetd. Grassfield's login screen runs on greetd only; this script never changes the login manager itself" \
+      "gestionnaire de connexion : ${LOGIN_DM:-aucun}, pas greetd. L'écran de connexion de Grassfield ne fonctionne qu'avec greetd ; ce script ne change jamais lui-même de gestionnaire de connexion" \
+      "let Omarchy move its login screen to greetd with its own command (sudo omarchy-system-login --from-sddm), restart the computer, then run this again" \
+      "laissez Omarchy faire passer son écran de connexion à greetd avec sa propre commande (sudo omarchy-system-login --from-sddm), redémarrez l'ordinateur, puis relancez ce script"
+  fi
+}
+
+# After the Omarchy update (offer_updates): the login manager is read again. greetd now: the install goes on. Still not greetd:
+# stop before anything of Grassfield is installed (Omarchy may finish moving its login screen at the next start).
+recheck_login_manager() {
+  ((LOGIN_RECHECK)) || return 0
+  if ((DRY)); then
+    note 'a real run reads the login manager again after the Omarchy update, and stops there unless it is greetd' \
+      "un vrai lancement relit le gestionnaire de connexion après la mise à jour d'Omarchy, et s'arrête là s'il n'est pas greetd"
+    return 0
+  fi
+  LOGIN_DM=$(login_manager)
+  if [[ $LOGIN_DM == greetd ]]; then
+    ok "login manager: greetd (Omarchy's update moved its login screen there)" \
+      "gestionnaire de connexion : greetd (la mise à jour d'Omarchy y a fait passer son écran de connexion)"
+    return 0
+  fi
+  die "the login manager is still ${LOGIN_DM:-none}, not greetd: restart the computer (Omarchy may finish moving its login screen to greetd at the next start), then run this script again. Nothing was changed." \
+    "le gestionnaire de connexion est toujours ${LOGIN_DM:-aucun}, pas greetd : redémarrez l'ordinateur (Omarchy peut finir de faire passer son écran de connexion à greetd au prochain démarrage), puis relancez ce script. Rien n a ete modifie."
 }
 
 # The number of pending updates other than Grassfield's own (0 when checkupdates finds none); status 1 when checkupdates fails.
@@ -581,16 +635,11 @@ plan_install() {
     " 5. passage de relais grassfield-channel-set $CHANNEL (sa propre invite polkit : l assistant possede ensuite le fichier et lie le hook d Omarchy)"
   say " 6. session       grassfield-login set $SESSION (next login starts $SESSION; nothing runs now)" \
     " 6. session        grassfield-login set $SESSION (la prochaine ouverture de session demarre $SESSION ; rien ne tourne maintenant)"
-  if [[ $LOGIN_DM == greetd ]]; then
-    say "    login screen  greetd shows Grassfield's login screen from the next restart, and its autologin (if Omarchy set one) starts grassfield-login: grassfield-desktop's $GF_GREETD_DROPIN derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start, which is never edited (nothing to do in step 7)" \
+  say "    login screen  greetd shows Grassfield's login screen from the next restart, and its autologin (if Omarchy set one) starts grassfield-login: grassfield-desktop's $GF_GREETD_DROPIN derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start, which is never edited (nothing to do in step 7)" \
       "    ecran de connexion  greetd affiche l ecran de connexion de Grassfield des le prochain redemarrage, et sa connexion automatique (si Omarchy en a une) demarre grassfield-login : $GF_GREETD_DROPIN de grassfield-desktop derive la configuration de greetd de /etc/greetd/config.toml d Omarchy a chaque demarrage, sans jamais le modifier (rien a faire a l etape 7)"
-  fi
-  if ((THEMES)) && [[ $LOGIN_DM == greetd ]]; then
+  if ((THEMES)); then
     say " 7. themes (root) boot screen: plymouth-set-default-theme grassfield, then Omarchy's own boot-image rebuild (limine-mkinitcpio, else mkinitcpio -P); the previous boot theme is remembered. /boot (the ESP) is NOT in the snapshot and no image is copied or restored: if the rebuild fails the previous theme is set back and the rebuild is run again; recovery is Omarchy's rebuild or Limine's menu" \
       " 7. themes (root) ecran de demarrage : plymouth-set-default-theme grassfield puis la reconstruction de l image de demarrage d Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l ancien theme est memorise. /boot (l ESP) n est PAS dans le snapshot et aucune image n est copiee ni restauree : si la reconstruction echoue l ancien theme est remis et la reconstruction relancee ; la reprise passe par la reconstruction d Omarchy ou le menu de Limine"
-  elif ((THEMES)); then
-    say " 7. themes (root) login screen: $GF_SDDM_DROPIN (Current=grassfield); boot screen: plymouth-set-default-theme grassfield, then Omarchy's own boot-image rebuild (limine-mkinitcpio, else mkinitcpio -P); the previous boot theme is remembered. /boot (the ESP) is NOT in the snapshot and no image is copied or restored: if the rebuild fails the previous theme is set back and the rebuild is run again; recovery is Omarchy's rebuild or Limine's menu" \
-      " 7. themes (root) ecran de connexion : $GF_SDDM_DROPIN (Current=grassfield) ; ecran de demarrage : plymouth-set-default-theme grassfield puis la reconstruction de l image de demarrage d Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l ancien theme est memorise. /boot (l ESP) n est PAS dans le snapshot et aucune image n est copiee ni restauree : si la reconstruction echoue l ancien theme est remis et la reconstruction relancee ; la reprise passe par la reconstruction d Omarchy ou le menu de Limine"
   fi
   say "Log: $LOG" "Journal : $LOG"
   say 'Undo: run this script again with --uninstall.' 'Annuler : relance ce script avec --uninstall.'
@@ -604,8 +653,8 @@ plan_uninstall() {
     ' 2. Desactiver          grassfield-channel-set off (retire [grassfield], son fichier, les cles Grassfield, le lien du hook Omarchy)'
   say ' 3. session            grassfield-login set omarchy, then your choice file is deleted' \
     ' 3. session             grassfield-login set omarchy, puis ton fichier de choix est supprime'
-  say " 4. themes (root)      $GF_SDDM_DROPIN removed; if the boot theme is Grassfield's: back to the remembered one (else omarchy) and Omarchy's boot-image rebuild" \
-    " 4. themes (root)       $GF_SDDM_DROPIN supprime ; si le theme de demarrage est celui de Grassfield : retour a celui memorise (sinon omarchy) et reconstruction de l image de demarrage d Omarchy"
+  say " 4. themes (root)      if the boot theme is Grassfield's: back to the remembered one (else omarchy) and Omarchy's boot-image rebuild$([[ -e $GF_SDDM_DROPIN ]] && printf '; %s (the SDDM theme drop-in of an earlier version) removed' "$GF_SDDM_DROPIN")" \
+    " 4. themes (root)       si le theme de demarrage est celui de Grassfield : retour a celui memorise (sinon omarchy) et reconstruction de l image de demarrage d Omarchy$([[ -e $GF_SDDM_DROPIN ]] && printf ' ; %s (le fichier du thème SDDM d une version précédente) supprimé' "$GF_SDDM_DROPIN")"
   say " 5. remove (root)      pacman -Rns of the installed ones among: ${GF_ALL_PKGS[*]} (their pre_remove removes [grassfield] and the key too)" \
     " 5. retrait (root)      pacman -Rns de ceux installes parmi : ${GF_ALL_PKGS[*]} (leur pre_remove retire aussi [grassfield] et la cle)"
   if [[ $LOGIN_DM == greetd ]]; then
@@ -850,27 +899,10 @@ plymouth_current() { { plymouth-set-default-theme 2>/dev/null || true; } | awk '
 
 do_themes() {
   ((THEMES)) || return 0
-  step 'Login and boot themes' 'Themes de connexion et de demarrage'
+  step 'Login screen and boot theme' 'Écran de connexion et thème de démarrage'
   local cur
-  if [[ $LOGIN_DM == greetd ]]; then
-    note "login screen: greetd shows Grassfield's own from the next restart (no SDDM theme to activate)" \
-      "ecran de connexion : greetd affiche celui de Grassfield des le prochain redemarrage (pas de theme SDDM a activer)"
-  elif [[ -d $GF_ROOT/usr/share/sddm/themes/grassfield ]]; then
-    if [[ -f $GF_SDDM_DROPIN ]] && [[ $(cat -- "$GF_SDDM_DROPIN") == "$(printf '[Theme]\nCurrent=grassfield')" ]]; then
-      note 'login theme already active' 'theme de connexion deja actif'
-    else
-      as_root mkdir -p -- "${GF_SDDM_DROPIN%/*}"
-      printf '[Theme]\nCurrent=grassfield\n' | as_root tee "$GF_SDDM_DROPIN" >/dev/null
-      ok 'login theme active from the next restart' 'theme de connexion actif des le prochain redemarrage'
-    fi
-    if grep -Eq '^[[:space:]]*Current=' "$GF_ROOT/etc/sddm.conf" 2>/dev/null; then
-      note '/etc/sddm.conf sets its own Current= and wins over the drop-in: edit that line to use the Grassfield login theme' \
-        '/etc/sddm.conf fixe son propre Current= et l emporte sur le fichier : modifie cette ligne pour utiliser le theme de connexion Grassfield'
-    fi
-  else
-    THEMES_FAILED=1
-    note 'the login theme is not installed: skipped' 'le theme de connexion n est pas installe : ignore'
-  fi
+  note "login screen: greetd shows Grassfield's own from the next restart" \
+    "écran de connexion : greetd affiche celui de Grassfield dès le prochain redémarrage"
   if ! command -v plymouth-set-default-theme >/dev/null || [[ ! -d $GF_ROOT/usr/share/plymouth/themes/grassfield ]]; then
     note 'no plymouth or no Grassfield boot theme: boot theme skipped' 'pas de plymouth ou pas de theme de demarrage Grassfield : theme de demarrage ignore'
     return 0
@@ -898,16 +930,11 @@ end_install() {
   printf '\n'
   say '== Done ==' '== Termine =='
   say "Grassfield $CHANNEL is installed. Next:" "Grassfield $CHANNEL est installe. Ensuite :"
-  if [[ $SESSION == grassfield && $LOGIN_DM == greetd ]]; then
+  if [[ $SESSION == grassfield ]]; then
     say '  1. Restart the computer once (greetd reads its configuration at start).' \
       '  1. Redemarre l ordinateur une fois (greetd lit sa configuration au demarrage).'
     say "  2. The login screen is Grassfield's: type your password and Grassfield starts. Omarchy stays one command away: grassfield-login set omarchy" \
       "  2. L ecran de connexion est celui de Grassfield : saisis ton mot de passe et Grassfield demarre. Omarchy reste a une commande : grassfield-login set omarchy"
-  elif [[ $SESSION == grassfield ]]; then
-    say '  1. Restart the computer once (the login screen reads its configuration at start).' \
-      '  1. Redemarre l ordinateur une fois (l ecran de connexion lit sa configuration au demarrage).'
-    say '  2. At the login screen choose "Grassfield (uwsm)" (it is the default). Omarchy stays one command away: grassfield-login set omarchy' \
-      '  2. A l ecran de connexion choisis "Grassfield (uwsm)" (par defaut). Omarchy reste a une commande : grassfield-login set omarchy'
   else
     say '  1. Your next login still starts Omarchy. To try Grassfield: grassfield-login set grassfield, restart, log in.' \
       '  1. Ta prochaine connexion demarre encore Omarchy. Pour essayer Grassfield : grassfield-login set grassfield, redemarre, connecte-toi.'
@@ -933,9 +960,11 @@ installed_pkgs() { local p; for p in "${GF_ALL_PKGS[@]}"; do pacman -Q "$p" >/de
 
 revert_themes() {
   local cur prev=omarchy
+  # The SDDM theme drop-in an earlier version of this script wrote (SDDM was dropped: owner decision Q-30): gone with Grassfield.
   if [[ -e $GF_SDDM_DROPIN ]]; then
     as_root rm -f -- "$GF_SDDM_DROPIN"
-    ok 'login theme back to the Omarchy one' 'theme de connexion remis sur celui d Omarchy'
+    ok "the SDDM theme drop-in of an earlier version is removed ($GF_SDDM_DROPIN)" \
+      "le fichier du thème SDDM d'une version précédente est supprimé ($GF_SDDM_DROPIN)"
   fi
   command -v plymouth-set-default-theme >/dev/null || return 0
   cur=$(plymouth_current)
@@ -1013,7 +1042,7 @@ do_uninstall() {
   rm -f -- "$session_file"
   ok 'next login starts Omarchy' 'la prochaine connexion demarre Omarchy'
 
-  step 'Login and boot themes' 'Themes de connexion et de demarrage'
+  step 'Boot theme' 'Thème de démarrage'
   revert_themes
 
   if ((${#pkgs[@]})); then
@@ -1117,6 +1146,7 @@ main() {
     preflight_install
     finish_preflight
     offer_updates
+    recheck_login_manager
     plan_install
     confirm_plan
     as_root -v

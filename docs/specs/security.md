@@ -1733,9 +1733,12 @@ deadline locks at the deadline.
 
 ## The login screen on greetd (ADR-0071; GF-015, D-2; owner decision "Écran Grassfield", 2026-12-08)
 
-Omarchy 4.6 and later log in through greetd, not SDDM (Omarchy 4.5 keeps the SDDM path above: `grassfield.conf`, the
-entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own login screen, which starts
-`grassfield-login`; Omarchy's configuration is never edited and comes back exactly when grassfield-desktop is removed.
+Omarchy 4.6 and later log in through greetd, and greetd is Grassfield's only login path: SDDM (Omarchy before 4.6) was
+dropped by owner decision Q-30 (ADR-0071 A-13): no SDDM theme, drop-in or session entry is shipped, the install script refuses a
+login manager other than greetd unless Omarchy's own update, offered first, moves it there, and `grassfield-login-check` warns
+on one ("this login screen starts Omarchy"). Nothing of Grassfield ever enables, disables or removes a login manager. On greetd
+Grassfield shows its own login screen, which starts `grassfield-login`; Omarchy's configuration is never edited and comes back
+exactly when grassfield-desktop is removed.
 
 - **Start.** `/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf` (sorted after Omarchy's `10-` and `20-`
   drop-ins) resets ExecStart to `/usr/lib/grassfield/greetd/grassfield-greetd-start`, guarded by `[ -x ]` with `exec greetd`
@@ -1779,8 +1782,8 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   private runtime directory removed after; about 0.1 s, at most 30 s then killed): anything but "config ok" with exit 0, or no `greeter` user, starts
   Omarchy's login screen (tests/fixtures/greetd/broken-greeter-*.lua). Hyprland offers no switch that turns the emergency
   binds off (its headers name only that one code path).
-- **Its form.** Dark only: the greeter user has no settings, and the lock screen and the SDDM theme draw the dark palette
-  on the default artwork. **Increase Contrast and Reduce Transparency** are not read: before a login no user preference
+- **Its form.** Dark only: the greeter user has no settings, and the lock screen draws the dark palette on the default
+  artwork. **Increase Contrast and Reduce Transparency** are not read: before a login no user preference
   exists that the greeter may read (the settings are the user's own, in their home, which the `greeter` user cannot and
   must not read), and Grassfield has no machine-wide accessibility file. What the default guarantees instead: every role
   of the login screen meets A2 at default contrast over every Mist level and backdrop (`tests/visual/contrast-roles.json`,
@@ -1822,8 +1825,8 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
 
 Tests: `tests/shell/greetd_start.sh` (the derived file against Omarchy 4.6's own outputs, every fail-safe path, the crash
 fallback, the drop-in parsed by `systemd-analyze verify`, the greeter launcher), `tests/shell/login_session.sh` (the 4.6
-Omarchy session, the check on greetd), `tests/shell/public_install.sh` (greetd and SDDM plans, install, `--session`,
-uninstall), `tests/shell/greeter_nested.sh` (the UI in the nested session against a fake greetd: never PAM, see below).
+Omarchy session, the check on greetd, on SDDM and with no login manager), `tests/shell/public_install.sh` (greetd plans,
+install, `--session`, uninstall; SDDM refused, or moved to greetd by Omarchy's update first, ADR-0071 A-13), `tests/shell/greeter_nested.sh` (the UI in the nested session against a fake greetd: never PAM, see below).
 A real greetd boot on Omarchy 4.6 is the owner's check (`docs/install.md`).
 
 ## Test safety: never submit to PAM in nested
@@ -1934,8 +1937,9 @@ goes through the security review (R12), visual ones included.
   digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
   separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
-  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` and `lock.clockWeight` are now read by the
-  login greeter alone (`packaging/sddm/theme/Main.qml`, ADR-0042).
+  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` and `lock.clockWeight` are now read by no
+  surface but through the screen saver's `saver.clockSize` reference (ADR-0032); the SDDM greeter that drew them was dropped
+  (owner decision Q-30).
 - **Password field**: unchanged behaviour; corner `lock.fieldRadius` 26 (docs/design-system.md 12.16; a capsule on the 32 px
   field); the return arrow's disc at `lock.submitFillOpacity` 0.22, twice when hovered (was the glass rim's
   `material.highlightOpacity`, retired with the glass).
@@ -2303,9 +2307,8 @@ Decisions:
   on the selection band, which is 4.23 against the field; Opaque: text 13.88; text where the grain is brightest 4.87
   (`test_lock_text_holds_under_the_grain`). `lock.mistBandAlpha` is at least the legibility floor of the lock's text over
   any wallpaper (0.64 on the dark Mist, black to white: `test_lock_mist_band_holds_the_floor`, `tst_lockmist.qml` through
-  `GlassTint.legibleFloor`), with the margin the grain and the other roles need. The SDDM greeter keeps the
-  former shadow-colour scrim (`lock.dimOpacity` 0.6 under its text, `lock.scrimClearOpacity` 0.25 between) and its white ring
-  at `lock.focusRingOpacity` (the "login" roles on the "scrim" backdrop: text 5.28, ring 3.51). Rendered at rest by
+  `GlassTint.legibleFloor`), with the margin the grain and the other roles need. (The SDDM greeter that kept
+  the former shadow-colour scrim and its "login" roles on the "scrim" backdrop was dropped: owner decision Q-30.) Rendered at rest by
   `tests/visual/contrast.sh` (surface `lock`; not re-run since lot 6). Display only: no binding of the field's geometry, focus
   or input depends on these tokens or on an effect (the field has no layer); a missing colour, Mist or shadow token only loses
   that colour, the grain or the shadow. Checked in nested before lot 6 (2026-10-18), with the seven lock display tokens of the

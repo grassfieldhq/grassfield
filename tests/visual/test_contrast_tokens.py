@@ -46,7 +46,7 @@ sRGB, as Qt does. Backdrops:
                  screen's against the same parts (test_login_screen_draws_the_lock_face); the text shadow and the Mist's grain are
                  decoration and not counted.
   scrim          the shadow-colour scrim at lock.dimOpacity (saver.wallpaperDimOpacity) over the wallpaper: the screen saver's dimmed
-                 wallpaper and the login greeter's bands (packaging/sddm/theme/Main.qml, ADR-0042), which keep it
+                 wallpaper, which keeps it
 The role table is cross-checked against the QML (tests/visual/qml_scan.py, a structural scan: palette aliases, colors["textSecondary"],
 opacity on any ancestor, one-line items, Qt.darker/lighter/alpha/tint/rgba, `opacity :`): a new secondary-text, danger-colour, derived
 text-colour (alpha), computed-palette-key (dynamic) or text-opacity use without a role fails. Inside shell/security/ every palette

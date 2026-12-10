@@ -172,7 +172,7 @@ TestCase {
         verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\)\)\)\n/.test(clock));
         verify(/color: root\.textColor\n/.test(clock));
         verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string (its context is LockClock now)");
-        // The former Inter clock tokens are not the lock's any more (the SDDM greeter still reads them: ADR-0042).
+        // The former Inter clock tokens are not the lock's any more (the screen saver's clock still refers to them: ADR-0032).
         verify(v.indexOf("lockClockSize") < 0 && v.indexOf("lockClockWeight") < 0);
         verify(top.indexOf("lockClockSize") < 0 && top.indexOf("lockClockWeight") < 0);
         // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.

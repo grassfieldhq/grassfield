@@ -21,8 +21,8 @@ stand=$pk/session-bin/chromium
 body=$(grep -vE '^[[:space:]]*#' "$pk/arch/PKGBUILD")
 desc="the package installs nothing under /etc/chromium or /etc/opt/chrome (the Omarchy session keeps its browsers as shipped)"
 check bash -c '! grep -qE "etc/(chromium|opt/chrome|opt/edge|brave)|policies/managed|zz-grassfield-gtk" <<<"$1"' _ "$body"
-desc="backup= holds the SDDM drop-in only (a removed file is not kept as a config file)"
-check bash -c 'b=$(sed -n "/^  backup=(/,/)/p" "$1/arch/PKGBUILD" | tr "()\n" "   ") && [[ " $b " == *" etc/sddm.conf.d/grassfield.conf "* && $b != *policies* && $b != *zz-grassfield* ]]' _ "$pk"
+desc="no backup= entry (nothing in /etc since the SDDM drop-in went with Q-30; a removed file is not kept as a config file)"
+check bash -c '! grep -qE "^[[:space:]]*backup=" "$1/arch/PKGBUILD"' _ "$pk"
 desc="the stand-in is an executable regular file in session-bin, and the PKGBUILD links google-chrome-stable to it"
 lnline='ln -s chromium "$pkgdir/usr/lib/grassfield/session-bin/google-chrome-stable"'
 check bash -c '[[ -f $1 && -x $1 ]] && grep -qF "$3" "$2/arch/PKGBUILD"' _ "$stand" "$pk" "$lnline"

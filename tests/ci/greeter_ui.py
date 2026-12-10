@@ -4,8 +4,8 @@
   python3 -I tests/ci/greeter_ui.py             check packaging/greetd/ui (and the Grassfield.Ui lock face it draws)
   python3 -I tests/ci/greeter_ui.py --selftest  the checks on planted mutants of the real files
 
-packaging/greetd/ui is run by Quickshell as the `greeter` user (no home) under greetd. The same discipline as the SDDM theme
-(tests/ci/login_themes.py), written for a Quickshell greeter:
+packaging/greetd/ui is run by Quickshell as the `greeter` user (no home) under greetd, Grassfield's only login screen (the SDDM
+theme it took its discipline from was dropped: owner decision Q-30):
   - exactly shell.qml, Login.qml, Login.js and GreeterScreen.qml; imports from a short list (QtQuick, QtQuick.Effects, Quickshell,
     Quickshell.Io, Quickshell.Wayland, Quickshell.Services.Greetd, Grassfield.I18n, Grassfield.Ui, Login.js);
   - no log call (console.*, print), network, URL, dynamic code, Loader, local storage or key handler but Escape;

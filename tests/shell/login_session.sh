@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GF-015 / D-2: the login screen leads into Grassfield, Omarchy stays reachable, and a check reports when that stops
-# being true. packaging/bin/grassfield-login and grassfield-login-check against a fixture root (no SDDM, no session).
+# being true. packaging/bin/grassfield-login and grassfield-login-check against a fixture root (no login manager runs, no session).
 set -euo pipefail
 # grassfield-login-check's test hooks act only in a development process that is not root (ADR-0019); the owner's terminal
 # says GRASSFIELD_SESSION=1.
@@ -15,10 +15,8 @@ pk=$root/packaging
 
 # A fixture root: the files Omarchy and Grassfield install.
 fx=$tmp/root
-mkdir -p "$fx/usr/share/wayland-sessions" "$fx/usr/local/share/wayland-sessions" "$fx/etc/sddm.conf.d" \
-  "$fx/usr/share/grassfield/sddm/wayland-sessions" "$fx/usr/lib/grassfield" "$fx/usr/share/sddm/themes/omarchy" "$fx/usr/lib/sddm/sddm.conf.d"
+mkdir -p "$fx/usr/share/wayland-sessions" "$fx/usr/local/share/wayland-sessions" "$fx/usr/lib/grassfield" "$fx/etc/systemd/system"
 cp "$pk/wayland-sessions/grassfield.desktop" "$fx/usr/share/wayland-sessions/"
-cp "$pk/sddm/grassfield-login.desktop" "$fx/usr/share/grassfield/sddm/wayland-sessions/"
 cp "$pk/bin/grassfield-login" "$fx/usr/lib/grassfield/"
 cat >"$fx/usr/local/share/wayland-sessions/omarchy.desktop" <<'EOF'
 [Desktop Entry]
@@ -26,12 +24,6 @@ Name=Omarchy (Hyprland uwsm)
 Exec=uwsm start -g -1 -e -D Hyprland hyprland.desktop
 Type=Application
 EOF
-# Omarchy's own SDDM files as they are on a stock install (theme heuristic, autologin).
-cp /usr/share/sddm/themes/omarchy/Main.qml "$fx/usr/share/sddm/themes/omarchy/Main.qml" 2>/dev/null ||
-  printf 'property int sessionIndex: { if (name.indexOf("uwsm") !== -1) return i }\n' >"$fx/usr/share/sddm/themes/omarchy/Main.qml"
-printf '[Theme]\nCurrent=omarchy\n' >"$fx/etc/sddm.conf.d/99-omarchy-login.conf"
-printf '[Autologin]\nUser=someone\nSession=omarchy.desktop\n' >"$fx/etc/sddm.conf.d/autologin.conf"
-cp "$pk/sddm/grassfield.conf" "$fx/etc/sddm.conf.d/grassfield.conf"
 
 login() { HOME=$tmp/home XDG_CONFIG_HOME=$tmp/home/.config GRASSFIELD_LOGIN_ROOT=$fx GRASSFIELD_LOGIN_DRY_RUN=1 sh "$pk/bin/grassfield-login" "$@"; }
 mkdir -p "$tmp/home"
@@ -136,44 +128,17 @@ sleep 1; kill -TERM "$lp"; t=0; while kill -0 "$lp" 2>/dev/null && [ $t -lt 50 ]
 check bash -c '! kill -0 "$1" 2>/dev/null && [[ $(tail -n 2 "$2/sessions.log" | tr "\n" " ") == "grassfield grassfield TERM " ]]' _ "$lp" "$tmp"
 wait "$lp" 2>/dev/null || true
 
-desc="the SDDM drop-in sorts after Omarchy's autologin.conf and 99-omarchy-login.conf (later files win)"
-check bash -c 'first=$(printf "%s\n" autologin.conf 99-omarchy-login.conf 10-theme.conf 10-wayland.conf grassfield.conf | LC_ALL=C sort | tail -n 1); [[ $first == grassfield.conf ]]'
-desc="the drop-in lists the Grassfield login directory first, keeps Omarchy's, and sets the autologin session"
-check bash -c 'grep -qx "SessionDir=/usr/share/grassfield/sddm/wayland-sessions,/usr/local/share/wayland-sessions,/usr/share/wayland-sessions" "$1" && grep -qx "Session=grassfield-login.desktop" "$1"' _ "$pk/sddm/grassfield.conf"
-desc="the login entry's name contains uwsm (Omarchy's theme picks the first such session) and it runs the launcher"
-check bash -c 'grep -q "^Name=.*uwsm" "$1" && grep -qx "Exec=/usr/lib/grassfield/grassfield-login" "$1"' _ "$pk/sddm/grassfield-login.desktop"
-
-export GRASSFIELD_LOGIN_SDDM_START=
 chk() { GRASSFIELD_LOGIN_ROOT=$fx sh "$pk/bin/grassfield-login-check" "$@"; }
 mkdir -p "$tmp/fakebin"; printf '#!/bin/sh\n' >"$tmp/fakebin/uwsm"; chmod +x "$tmp/fakebin/uwsm"
-desc="login-check on a good install: no warning, exit 0 even with --strict"
-out=$(PATH="$tmp/fakebin:$PATH" chk --strict); status=$?
-check bash -c '! grep -q "^WARN" <<<"$1" && grep -q "a boot (autologin) starts Grassfield" <<<"$1" && grep -q "first listed session named" <<<"$1"' _ "$out"
-desc="login-check warns when the SDDM daemon started before the drop-in was installed (reboot once), not when it started after"
-# The install changes the file's ctime; its mtime is the package's build time (an old one here): only ctime counts.
-touch -d '2020-01-01 00:00:00' "$fx/etc/sddm.conf.d/grassfield.conf"
-ct=$(stat -c %Z "$fx/etc/sddm.conf.d/grassfield.conf")
-out=$(GRASSFIELD_LOGIN_SDDM_START=$((ct - 100)) PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^WARN: SDDM has been running since before the drop-in.*restart the computer once" <<<"$1"' _ "$out"
-desc="login-check: a daemon started after the build but before the install (old mtime, newer ctime) still warns"
-out=$(GRASSFIELD_LOGIN_SDDM_START=$((ct - 1)) PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^WARN: SDDM has been running since before the drop-in" <<<"$1"' _ "$out"
-desc="login-check: no warning when the daemon started after the install, or when no daemon time is known"
-out=$(GRASSFIELD_LOGIN_SDDM_START=$((ct + 100)) PATH="$tmp/fakebin:$PATH" chk)
-check bash -c '! grep -q "since before the drop-in" <<<"$1"' _ "$out"
-out=$(GRASSFIELD_LOGIN_SDDM_START= PATH="$tmp/fakebin:$PATH" chk)
-check bash -c '! grep -q "since before the drop-in" <<<"$1"' _ "$out"
-desc="login-check warns when another SDDM file takes over SessionDir or the autologin session"
-printf '[Wayland]\nSessionDir=/usr/share/wayland-sessions\n' >"$fx/etc/sddm.conf.d/zz-other.conf"
+# Owner decision Q-30 (ADR-0071 A-13): Grassfield's login screen runs on greetd only; any other login manager starts Omarchy.
+desc="login-check without greetd (no display-manager.service): says the login screen starts Omarchy, and --strict fails"
+out=$(PATH="$tmp/fakebin:$PATH" chk); status=0; PATH="$tmp/fakebin:$PATH" chk --strict >/dev/null || status=$?
+check bash -c 'grep -q "^WARN: the login manager is not set (display-manager.service), not greetd: Grassfield.s login screen runs on greetd only, so this login screen starts Omarchy" <<<"$1" && [[ $2 == 1 ]]' _ "$out" "$status"
+desc="login-check on SDDM (an Omarchy before 4.6): names it, says how Omarchy moves to greetd, checks no SDDM file of Grassfield's"
+ln -sf /usr/lib/systemd/system/sddm.service "$fx/etc/systemd/system/display-manager.service"
 out=$(PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^WARN: another SDDM file overrides SessionDir" <<<"$1"' _ "$out"
-status=0; PATH="$tmp/fakebin:$PATH" chk --strict >/dev/null || status=$?
-check test "$status" = 1
-rm "$fx/etc/sddm.conf.d/zz-other.conf"
-printf '[Autologin]\nSession=omarchy.desktop\n' >"$fx/etc/sddm.conf.d/zz-autologin.conf"
-out=$(PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^WARN: autologin starts .omarchy.desktop" <<<"$1"' _ "$out"
-rm "$fx/etc/sddm.conf.d/zz-autologin.conf"
+check bash -c 'grep -q "^WARN: the login manager is sddm (display-manager.service), not greetd" <<<"$1" && grep -q "moves its login screen to greetd" <<<"$1" && ! grep -q "grassfield-login.desktop\|sddm.conf.d\|uwsm)" <<<"$1"' _ "$out"
+rm "$fx/etc/systemd/system/display-manager.service"
 # ADR-0035 decision 10-15: bluetoothd's AlwaysPairable (BlueZ 5.87 reads /etc/bluetooth/main.conf as a GLib key file).
 mkdir -p "$fx/etc/bluetooth"
 desc="login-check: no /etc/bluetooth/main.conf, or BlueZ's own file with AlwaysPairable commented out: no warning"
@@ -204,23 +169,7 @@ printf '[General]\nAlwaysPairable=yes\n' >"$fx/etc/bluetooth/main.conf"
 out=$(PATH="$tmp/fakebin:$PATH" chk)
 check bash -c '! grep -q "^WARN: /etc/bluetooth" <<<"$1"' _ "$out"
 rm -r "$fx/etc/bluetooth"
-desc="login-check warns when the greeter theme changed in a way it does not know"
-printf 'import QtQuick 2.0\nRectangle {}\n' >"$fx/usr/share/sddm/themes/omarchy/Main.qml"
-out=$(PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^WARN: theme .omarchy. selects sessions" <<<"$1"' _ "$out"
-desc="login-check knows Grassfield's own theme (ADR-0042) when the owner made it the current one"
-mkdir -p "$fx/usr/share/sddm/themes/grassfield"
-cp "$pk/sddm/theme/Main.qml" "$pk/sddm/theme/Strings.js" "$fx/usr/share/sddm/themes/grassfield/"
-printf '[Theme]\nCurrent=grassfield\n' >"$fx/etc/sddm.conf.d/zz-grassfield-theme.conf"
-out=$(PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^ok: login screen (logout): Grassfield.s theme selects .Grassfield (uwsm). first" <<<"$1" && ! grep -q "^WARN: theme" <<<"$1"' _ "$out"
-rm "$fx/etc/sddm.conf.d/zz-grassfield-theme.conf"
-desc="login-check warns when the drop-in is missing (login starts Omarchy)"
-rm "$fx/etc/sddm.conf.d/grassfield.conf"
-out=$(PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^WARN: /etc/sddm.conf.d/grassfield.conf is missing" <<<"$1"' _ "$out"
-
-# ADR-0071: the check on greetd (Omarchy 4.6): display-manager.service is greetd's, the SDDM checks give way to greetd's.
+# ADR-0071: the check on greetd (Omarchy 4.6): display-manager.service is greetd's.
 mkdir -p "$fx/etc/systemd/system" "$fx/etc/greetd" "$fx/usr/lib/systemd/system/greetd.service.d" "$fx/usr/lib/grassfield/greetd" \
   "$fx/usr/share/grassfield/greeter/ui" "$fx/etc/systemd/system/greetd.service.d" "$fx/run"
 ln -sf /usr/lib/systemd/system/greetd.service "$fx/etc/systemd/system/display-manager.service"
@@ -278,12 +227,5 @@ check test ! -e "$hk/ran"
 desc="login-check: in a development run the prefix is used (control: the prefix's script runs)"
 GRASSFIELD_LOGIN_ROOT=$hk PATH="$tmp/fakebin:$PATH" sh "$pk/bin/grassfield-login-check" >/dev/null 2>&1 || true
 check test -e "$hk/ran"
-
-if [[ -r /usr/share/sddm/themes/omarchy/Main.qml ]]; then
-  desc="the installed Omarchy theme still uses the heuristic Grassfield relies on (indexOf uwsm)"
-  check grep -q 'indexOf("uwsm")' /usr/share/sddm/themes/omarchy/Main.qml
-else
-  echo "SKIP: the Omarchy SDDM theme is not installed here"
-fi
 
 exit $fail
