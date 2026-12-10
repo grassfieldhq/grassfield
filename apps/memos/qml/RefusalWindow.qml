@@ -16,8 +16,19 @@ Window {
     minimumHeight: content.implicitHeight + 2 * Tokens.spacingLg
     color: Appearance.windowFill
     visible: true
+    Component.onCompleted: quitButton.forceActiveFocus()
 
     onClosing: Qt.quit()
+
+    // The alert's keys (docs/specs/system-dialogs.md section 3): Quit, its one button, has the focus when the window maps;
+    // Return, Enter and Esc quit.
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onReturnPressed: Qt.quit()
+        Keys.onEnterPressed: Qt.quit()
+        Keys.onEscapePressed: Qt.quit()
+    }
 
     Column {
         id: content
@@ -31,7 +42,7 @@ Window {
 
         Text {
             width: parent.width
-            text: win.reason === "newer" ? qsTr("Your memos were saved by a newer version of Memos.") : qsTr("Memos can't read your memos.")
+            text: win.reason === "newer" ? qsTr("Your memos were saved by a newer version of Memos.") : qsTr("Memos can’t read your memos.")
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             color: Appearance.colors.text
@@ -52,9 +63,12 @@ Window {
         }
 
         Button {
+            id: quitButton
+            objectName: "refusalQuit"
             anchors.right: parent.right
             primary: true
             push: true
+            focus: true
             text: qsTr("Quit")
             onClicked: Qt.quit()
         }

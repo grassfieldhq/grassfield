@@ -13181,7 +13181,7 @@
         <translation>Vos mémos ont été enregistrés par une version plus récente de Mémos.</translation>
     </message>
     <message>
-        <source>Memos can&apos;t read your memos.</source>
+        <source>Memos can’t read your memos.</source>
         <translation>Mémos ne peut pas lire vos mémos.</translation>
     </message>
     <message>
