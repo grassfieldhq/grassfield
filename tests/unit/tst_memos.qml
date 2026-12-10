@@ -232,7 +232,13 @@ TestCase {
         find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
         verify(alert.visible);
         const del = find(t.win.contentItem, "memoConfirmDelete");
-        verify(del.destructive && del.primary, "Delete, the default, loses the text: the destructive default");
+        verify(del.destructive && !del.primary, "Delete loses the text: destructive, never the default");
+        // Return cancels (system-dialogs.md section 3): the memo stays.
+        keyClick(Qt.Key_Return);
+        verify(!alert.visible);
+        compare(t.manager.deleted, []);
+        find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
+        verify(alert.visible);
         compare(del.width, find(t.win.contentItem, "memoCancelDelete").width, "the alert's buttons share its width");
         mouseClick(del);
         compare(t.manager.deleted, ["a"]);

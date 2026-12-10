@@ -536,9 +536,10 @@ Window {
         visible: memo.confirmingClose
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
         focus: memo.confirmingClose
+        // A destructive button is never the default (docs/specs/system-dialogs.md section 3): Return and Esc cancel.
         Keys.onEscapePressed: memo.cancelClose()
-        Keys.onReturnPressed: memo.manager.deleteMemo(memo)
-        Keys.onEnterPressed: memo.manager.deleteMemo(memo)
+        Keys.onReturnPressed: memo.cancelClose()
+        Keys.onEnterPressed: memo.cancelClose()
 
         // The text below is not reachable through the alert.
         MouseArea {
@@ -599,8 +600,7 @@ Window {
                     objectName: "memoConfirmDelete"
                     width: Math.max(implicitWidth, (deleteButtons.width - deleteButtons.spacing) / 2)
                     push: true
-                    // The default action (Return), and it loses the text: the destructive default.
-                    primary: true
+                    // It loses the text: destructive, never the default.
                     destructive: true
                     text: qsTr("Delete")
                     onClicked: memo.manager.deleteMemo(memo)
@@ -625,6 +625,8 @@ Window {
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
         focus: memo.confirmingQuit
         Keys.onEscapePressed: memo.manager.cancelQuit()
+        Keys.onReturnPressed: memo.manager.cancelQuit()
+        Keys.onEnterPressed: memo.manager.cancelQuit()
 
         MouseArea {
             anchors.fill: parent
@@ -664,7 +666,7 @@ Window {
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
-            // Quit Anyway loses the latest changes: destructive, the buttons at the alert's full width.
+            // Quit Anyway loses the latest changes: destructive and never the default; the buttons at the alert's full width.
             Row {
                 id: quitButtons
                 width: parent.width
@@ -684,7 +686,6 @@ Window {
                     objectName: "memoQuitAnyway"
                     width: Math.max(implicitWidth, (quitButtons.width - quitButtons.spacing) / 2)
                     push: true
-                    primary: true
                     destructive: true
                     text: qsTr("Quit Anyway")
                     onClicked: memo.manager.quitAnyway()

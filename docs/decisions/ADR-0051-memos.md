@@ -161,6 +161,7 @@ system's desktop notes and broke R-4.1.3 and R-4.1.6 (one capsule, the same visu
 line while key, the first line as its title while collapsed. The capsule's close keeps D-5's Close (an empty memo goes,
 one with text asks); a double-click on the titlebar's empty space still collapses. A memo window takes the light
 appearance, its paper being light in both. Translucent applies to the paper alone and gives way to Reduce Transparency
-(R-5.2.1). The alerts' Delete and Quit Anyway are destructive defaults with full-width buttons. Still open: the six paper
+(R-5.2.1). The alerts' Delete and Quit Anyway are destructive and never the default (Return and Esc cancel, as
+docs/specs/system-dialogs.md section 3 requires), with full-width buttons. Still open: the six paper
 colours keep their order and their Ctrl+1 to Ctrl+6 keys; drawing them from Grassfield's palette is the next step
 (docs/design-system.md section 16.3).

@@ -905,6 +905,11 @@ evidence behind it: `docs/testing/ui-audit-2026-12-09.md`.
 "Gaps" points to the section of the UI audit that lists them. No surface is declared finished yet: the captures of 16.2 on a
 Hyprland session are still to be made for every one.
 
+The second pass of 2026-12-10 (UI audit, section 10) adds gaps the first one did not cover: sounds, cursors and the screen
+saver; the clipboard, Emoji & Symbols, the print sheet and the wallpaper chooser; the portals, the security prompts (R12),
+boot and login; edge states (empty, loading, error, missing service, battery), keyboard paths, drag and drop; several
+displays, long translations, plurals and right-to-left; Omarchy coexistence. Its priorities are 16 to 25 there.
+
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
