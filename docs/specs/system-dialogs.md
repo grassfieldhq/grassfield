@@ -1224,7 +1224,13 @@ apply to every app.
   GTK 4 window controls are the capsule (R-4.1.3): one 26 px group, the three symbols of the shared geometry
   (`window.capsuleGlyph*`, SVG files under `gtk-3.0/assets`, which GTK 3 needs: it reads no `data:` URL; `data:` URLs in GTK 4;
   1x and 2x) in the colour of each state, GTK's own icons hidden, Terre with a white symbol and the accent under the pointer, the
-  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads.
+  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads. What draws the
+  title buttons, or a close button, from the icon theme instead (browsers, GTK's close buttons on tabs, bars and dialogs) gets the
+  same three symbols: `window-close-symbolic`, `window-minimize-symbolic`, `window-maximize-symbolic` and
+  `window-restore-symbolic` (the zoom square) in `branding/icons/theme/scalable/actions`, filled outlines of the shared geometry
+  that GTK recolours (`ui/tools/gen-gtk-themes.py --icons`), in the first layer of `grassfield-icons`
+  (`packaging/arch/icons-compose.py`), ahead of every other theme's chevrons or dots (`tests/ci/gtk_themes.py`,
+  `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
 - AP4b (owner decision Q-26) the libadwaita sheet: `Grassfield-<accent>/gtk-4.0/libadwaita.css`, one per accent, generated with the
   themes: libadwaita's named colours for both appearances (`@media (prefers-color-scheme: dark)`: accent and its text colour,
   4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour; window, view, header bar,

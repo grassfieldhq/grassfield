@@ -54,8 +54,16 @@ and the plugin's glyphMask), as SVG images in the colour of each state: files un
 data: URLs in GTK 4 and in the libadwaita sheet; a 1x and a 2x drawing (-gtk-scaled), each on its own device grid. GTK's own
 symbolic icons in the buttons are hidden.
 
-Usage: gen-gtk-themes.py OUTDIR     write OUTDIR/Grassfield-*/{index.theme,gtk-3.0/...,gtk-4.0/...}
-       gen-gtk-themes.py --list     print the theme names
+The window symbols of the icon theme (UI audit of 2026-12-09, section 9, lot G): window-close-symbolic,
+window-minimize-symbolic, window-maximize-symbolic and window-restore-symbolic, the same three drawings as filled outlines
+(GTK recolours a symbolic icon by its fill), for what draws the title buttons from the icon theme rather than from the theme's
+CSS (browsers, GTK's own close buttons on tabs, bars and dialogs): written to branding/icons/theme/scalable/actions, the first
+layer of the session's icon theme (packaging/arch/icons-compose.py), so no other theme's chevrons or coloured dots answer to
+those names.
+
+Usage: gen-gtk-themes.py OUTDIR         write OUTDIR/Grassfield-*/{index.theme,gtk-3.0/...,gtk-4.0/...}
+       gen-gtk-themes.py --list         print the theme names
+       gen-gtk-themes.py --icons DIR    write the window symbols DIR/window-*-symbolic.svg
 """
 import json
 import math
@@ -269,6 +277,64 @@ def symbol_svg(tokens, kind, colour, alpha=1.0, scale=1):
     return (f"<svg xmlns='http://www.w3.org/2000/svg' width='{num(box * scale)}' height='{num(box * scale)}' "
             f"viewBox='0 0 {num(box)} {num(box)}'><g fill='none' stroke='{colour}' stroke-width='{num(stroke)}'{opacity}>"
             f"{shape}</g></svg>")
+
+
+# A symbolic icon's nominal size, and the size GTK asks of a title button's icon (GTK_ICON_SIZE_MENU, 16 px); the capsule's
+# symbol sits centred in it at its own size (window.capsuleGlyphSize), as in the capsule.
+ICON_SIZE = 16
+# The icon names of the title buttons, and the capsule symbol each one draws (restore: the same zoom square, R-4.1.3).
+WINDOW_ICONS = {"window-close-symbolic": "close", "window-minimize-symbolic": "minimize",
+                "window-maximize-symbolic": "maximize", "window-restore-symbolic": "maximize"}
+
+
+def rounded_rect(x, y, w, h, r):
+    """A closed rounded rectangle as SVG path data (r clamped to half the shorter side)."""
+    r = max(0.0, min(r, w / 2, h / 2))
+    if r == 0:
+        return f"M{num(x)} {num(y)}H{num(x + w)}V{num(y + h)}H{num(x)}Z"
+    arc = f"A{num(r)} {num(r)} 0 0 1 "
+    return (f"M{num(x + r)} {num(y)}H{num(x + w - r)}{arc}{num(x + w)} {num(y + r)}V{num(y + h - r)}{arc}{num(x + w - r)} {num(y + h)}"
+            f"H{num(x + r)}{arc}{num(x)} {num(y + h - r)}V{num(y + r)}{arc}{num(x + r)} {num(y)}Z")
+
+
+def symbolic_icon_svg(tokens, kind):
+    """One capsule symbol as a symbolic icon: the drawing of symbol_svg (1x device grid) as filled outlines of its stroke
+    (round caps and corners kept), centred in an ICON_SIZE box, in the light appearance's text colour (GTK and KDE recolour
+    it to the text of its context)."""
+    w = tokens["window"]
+    box, stroke = value(w["capsuleGlyphSize"]), value(w["capsuleGlyphStroke"])
+    off = (ICON_SIZE - box) / 2
+    mid = off + box / 2
+    half = stroke / 2
+
+    def on_grid(v):  # symbol_svg's grid at scale 1, in the icon's coordinates
+        device = max(1, round(stroke))
+        return (math.floor(v) + 0.5) if device % 2 == 1 else round(v)
+
+    if kind == "close":
+        h = value(w["capsuleCloseSpan"]) / 2
+        length = 2 * h * math.sqrt(2) + stroke
+        bar = rounded_rect(mid - length / 2, mid - half, length, stroke, half)
+        shape = "".join(f"<path transform='rotate({angle} {num(mid)} {num(mid)})' d='{bar}'/>" for angle in (45, -45))
+    elif kind == "minimize":
+        h = value(w["capsuleMinimizeSpan"]) / 2
+        y = on_grid(mid)
+        shape = f"<path d='{rounded_rect(mid - h - half, y - half, 2 * h + stroke, stroke, half)}'/>"
+    else:
+        low = on_grid(mid - value(w["capsuleZoomSpan"]) / 2)
+        side = 2 * mid - 2 * low
+        r = value(w["capsuleZoomRadius"])
+        outer = rounded_rect(low - half, low - half, side + stroke, side + stroke, r + half)
+        inner = rounded_rect(low + half, low + half, side - stroke, side - stroke, r - half)
+        shape = f"<path fill-rule='evenodd' d='{outer}{inner}'/>"
+    ink = value(tokens["color"]["light"]["text"])
+    return (f"<svg xmlns='http://www.w3.org/2000/svg' width='{ICON_SIZE}' height='{ICON_SIZE}' viewBox='0 0 {ICON_SIZE} {ICON_SIZE}'>"
+            f"<g fill='{ink}'>{shape}</g></svg>\n")
+
+
+def window_icons(tokens):
+    """{file name: SVG text} of the icon theme's window symbols."""
+    return {f"{name}.svg": symbolic_icon_svg(tokens, kind) for name, kind in WINDOW_ICONS.items()}
 
 
 def symbol_colour(p, kind, state):
@@ -854,6 +920,13 @@ def main(argv):
     tokens = load()
     if argv[1:] == ["--list"]:
         print("\n".join(name for name, _ in themes(tokens)))
+        return 0
+    if len(argv) == 3 and argv[1] == "--icons":
+        out = pathlib.Path(argv[2])
+        out.mkdir(parents=True, exist_ok=True)
+        for rel, text in window_icons(tokens).items():
+            (out / rel).write_text(text)
+        print(f"gen-gtk-themes: {len(WINDOW_ICONS)} window symbols in {out}")
         return 0
     if len(argv) != 2 or argv[1].startswith("-"):
         print(__doc__, file=sys.stderr)
