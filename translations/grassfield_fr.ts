@@ -1077,7 +1077,11 @@
     </message>
 </context>
 <context>
-    <name>AppHistoryWindow</name>
+    <name>AppHistoryView</name>
+    <message>
+        <source>App History</source>
+        <translation>Historique des apps</translation>
+    </message>
     <message>
         <source>Name</source>
         <translation>Nom</translation>
@@ -1097,10 +1101,6 @@
     <message>
         <source>Last Used</source>
         <translation>Dernière utilisation</translation>
-    </message>
-    <message>
-        <source>App History</source>
-        <translation>Historique des apps</translation>
     </message>
     <message>
         <source>Period</source>
@@ -4558,40 +4558,6 @@
     </message>
 </context>
 <context>
-    <name>CpuHistoryWindow</name>
-    <message>
-        <source>GPU History</source>
-        <translation>Historique du GPU</translation>
-    </message>
-    <message>
-        <source>CPU History</source>
-        <translation>Historique du processeur</translation>
-    </message>
-    <message>
-        <source>No app is using a GPU.</source>
-        <translation>Aucune app n’utilise de GPU.</translation>
-    </message>
-    <message>
-        <source>%1: %2%</source>
-        <translation>%1&#xa0;: %2&#xa0;%</translation>
-    </message>
-    <message>
-        <source>Processor %1: %2%</source>
-        <translation>Processeur %1&#xa0;: %2&#xa0;%</translation>
-    </message>
-</context>
-<context>
-    <name>CpuUsageWindow</name>
-    <message>
-        <source>CPU Usage</source>
-        <translation>Utilisation du processeur</translation>
-    </message>
-    <message>
-        <source>Processor %1: %2%</source>
-        <translation>Processeur %1&#xa0;: %2&#xa0;%</translation>
-    </message>
-</context>
-<context>
     <name>CurrentNetworkRow</name>
     <message>
         <source>Secured</source>
@@ -7882,8 +7848,8 @@
         <translation>Mode efficacité</translation>
     </message>
     <message>
-        <source>Activity</source>
-        <translation>Activité</translation>
+        <source>Processes</source>
+        <translation>Processus</translation>
     </message>
     <message>
         <source>CPU Usage</source>
@@ -10796,6 +10762,22 @@
         <translation>Copier</translation>
     </message>
     <message>
+        <source>View</source>
+        <translation>Présentation</translation>
+    </message>
+    <message>
+        <source>Processes</source>
+        <translation>Processus</translation>
+    </message>
+    <message>
+        <source>Performance</source>
+        <translation>Performances</translation>
+    </message>
+    <message>
+        <source>App History</source>
+        <translation>Historique des apps</translation>
+    </message>
+    <message>
         <source>Process actions</source>
         <translation>Actions sur les processus</translation>
     </message>
@@ -10812,8 +10794,8 @@
         <translation>Rechercher des processus</translation>
     </message>
     <message>
-        <source>UDP traffic, such as some video, is counted only in the totals below.</source>
-        <translation>Le trafic UDP, comme certaines vidéos, n’est compté que dans les totaux ci-dessous.</translation>
+        <source>UDP traffic, such as some video, is counted only in the totals above.</source>
+        <translation>Le trafic UDP, comme certaines vidéos, n’est compté que dans les totaux ci-dessus.</translation>
     </message>
     <message>
         <source>Choose the resource the table shows</source>
@@ -12153,14 +12135,14 @@
     </message>
 </context>
 <context>
-    <name>PerformanceWindow</name>
-    <message>
-        <source>Performance</source>
-        <translation>Performances</translation>
-    </message>
+    <name>PerformanceView</name>
     <message>
         <source>Resources</source>
         <translation>Ressources</translation>
+    </message>
+    <message>
+        <source>No app is using a GPU.</source>
+        <translation>Aucune app n’utilise de GPU.</translation>
     </message>
     <message>
         <source>CPU graph</source>
@@ -12173,6 +12155,10 @@
     <message>
         <source>Logical Processors</source>
         <translation>Processeurs logiques</translation>
+    </message>
+    <message>
+        <source>CPU Usage</source>
+        <translation>Utilisation du processeur</translation>
     </message>
     <message>
         <source>Processor %1: %2%</source>
