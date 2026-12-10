@@ -510,10 +510,13 @@ package_grassfield-desktop() {
   # The Dock's Apps tile: Grassfield's own drawing (ADR-0040 IQ-B5 C), found through any icon theme's hicolor fallback.
   install -Dm644 "$root/branding/icons/apps/org.grassfield.Apps.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.grassfield.Apps.svg"
 
-  # grassfield-cursors: /usr/share/icons/grassfield-cursors/{index.theme,manifest.hl,hyprcursors,cursors}
+  # grassfield-cursors: /usr/share/icons/grassfield-cursors/{index.theme,manifest.hl,hyprcursors,cursors}, and its still twin
+  # grassfield-cursors-still for Reduce Motion (the busy pair as one frame; the shell switches to it, ADR-0014 amendment 2026-12-10).
   install -d "$pkgdir/usr/share/icons"
   cp -a --no-preserve=ownership "$srcdir/icons/grassfield-cursors" "$pkgdir/usr/share/icons/grassfield-cursors"
+  cp -a --no-preserve=ownership "$srcdir/icons/grassfield-cursors-still" "$pkgdir/usr/share/icons/grassfield-cursors-still"
   install -Dm644 "$root/branding/cursors/build.sh" "$pkgdir/usr/share/grassfield/cursors/build.sh"
+  install -Dm644 "$root/branding/cursors/tokens.sh" "$pkgdir/usr/share/grassfield/cursors/tokens.sh"
   install -Dm644 "$root/branding/cursors/xcursor-pack.py" "$pkgdir/usr/share/grassfield/cursors/xcursor-pack.py"
   install -Dm644 "$root/branding/cursors/cursors.tsv" "$pkgdir/usr/share/grassfield/cursors/cursors.tsv"
   install -d "$pkgdir/usr/share/grassfield/cursors/src"

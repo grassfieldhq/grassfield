@@ -3,9 +3,9 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/preview/qml" as PreviewQml
 
-// Reduce Motion replaces motion instead of shortening it (ADR-0039 step 5, G10; macOS: slides become fades): a switch's knob
-// jumps to its side, Settings' spinner and Preview's animated images stand still. Without the setting the knob slides and the
-// spinner steps. The shell's surfaces (banners, the Notification Center, the Overview tiles, Search, the stack panel, the OSD,
+// Reduce Motion replaces motion instead of shortening it (ADR-0039 step 5, G10: slides become fades): a switch's knob
+// jumps to its side, the spinner's arc and Preview's animated images stand still. Without the setting the knob slides and the
+// spinner's arc turns. The shell's surfaces (banners, the Notification Center, the Overview tiles, Search, the stack panel, the OSD,
 // the saver) need Quickshell: tests/shell/reduce_motion_wiring.sh holds their gating, the nested pass their look.
 TestCase {
     id: tc
@@ -82,14 +82,14 @@ TestCase {
         compare(knob.x, off);
     }
 
+    // The horizon arc (UI audit 2026-12-10, section 10.3): it turns, and under Reduce Motion it rests at the top.
     function test_spinnerStandsStill() {
         Appearance.reduceMotion = false;
-        const first = spinner.step;
-        tryVerify(() => spinner.step !== first, Tokens.controlSpinnerStepMs * 4, "the spinner steps");
+        tryVerify(() => spinner.angle > 0, Tokens.controlSpinnerTurnMs, "the arc turns");
         Appearance.reduceMotion = true;
-        const still = spinner.step;
-        wait(Tokens.controlSpinnerStepMs * 3);
-        compare(spinner.step, still, "the spinner stands still under Reduce Motion");
+        compare(spinner.angle, 0, "the arc rests at the top under Reduce Motion");
+        wait(Tokens.controlSpinnerTurnMs / 4);
+        compare(spinner.angle, 0, "and stays there");
     }
 
     // The AnimatedImage of the view (the animated kind).
