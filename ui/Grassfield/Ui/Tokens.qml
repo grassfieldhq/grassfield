@@ -228,7 +228,7 @@ QtObject {
     // captions, px: Caption, Inter 11/400, labels under icons and metadata (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyCaptionSize: Math.round(11 * Appearance.textScale)
     // estimate: a pressed light darkens by this much
-    readonly property real typographyPressedOpacity: 0.2
+    readonly property real typographyPressedOpacity: opacityO20
     // titles, px: Title, Inter 15 (docs/design-system.md section 5: window titles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyTitleSize: Math.round(15 * Appearance.textScale)
     // small text (Callout, Caption) is regular (docs/design-system.md section 5: Callout 12/400, Caption 11/400) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
@@ -263,6 +263,12 @@ QtObject {
     readonly property int typographyClockSize: Math.round(96 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int typographyHeadlineSize: Math.round(13 * Appearance.textScale)
+    // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Caption (11): its lines 14 apart, the room a second line of a label or of metadata takes (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int typographyCaptionLineHeight: Math.round(14 * Appearance.textScale)
+    // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Callout (12): its lines 15 apart, a secondary line's paragraph (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int typographyCalloutLineHeight: Math.round(15 * Appearance.textScale)
+    // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Body (13): its lines 17 apart, a paragraph of running text (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int typographyBodyLineHeight: Math.round(17 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int typographyCalloutSize: Math.round(12 * Appearance.textScale)
 
@@ -312,12 +318,37 @@ QtObject {
     // R-4.5.1 (owner decision Q-11): windows and sheets 16.7 (Hyprland rounding 17, rounding_power 2.6), one window radius everywhere [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusSheet: 17
 
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. the faintest wash: a table's stripe, a band behind a group, a field's fill in the dark appearance (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO05: 0.05
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. a quiet rim or fill: a capsule's or a tile's hairline, a dark tile's fill, an idle track (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO10: 0.1
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. the material's own fill and rim on the Mist (material.fillOpacity, material.borderOpacity), the hover tint of the window capsule (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO14: 0.14
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. a pressed or marked plate: a rubber band, a selection plate under an icon, a toolbar divider (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO20: 0.2
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. the neutral selection of an item on the Mist (material.selectionOpacity), an inactive control's fill (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO25: 0.25
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. a scroll bar's thumb, the Dock's separator, a chevron that only points (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO30: 0.3
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. a selection over the wallpaper or a picture (desktop icons, selected text in a screenshot), the outline of a lit tile (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO35: 0.35
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. an item that is not ready: a launching app, a progress track, a fading failure (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO40: 0.4
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. half: a dragged item, a disabled knob, a scrim over a crop (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO50: 0.5
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. a dim over the wallpaper or the desktop: the lock's dim, the Dock's veil (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO60: 0.6
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. a strong fill that still lets the surface through: the toolbar's capsules in the light appearance, a plate over a wallpaper (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO70: 0.7
+    // R-5.1.3: a step of the opacity scale, defined once; component opacities refer to it. nearly opaque: a glyph or a title just under the text colour, a rename field over the desktop (docs/design-system.md section 3.1; UI audit of 2026-12-09, T3: 56 distinct opacities) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3.1 Opacity scale; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real opacityO85: 0.85
+
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 measurement of a shadow exists]
     readonly property int shadowBlur: 18
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 measurement of a shadow exists]
     readonly property int shadowOffsetY: 6
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 measurement of a shadow exists]
-    readonly property real shadowOpacity: 0.3
+    readonly property real shadowOpacity: opacityO30
     // docs/design-system.md section 7 (Elevation and shadow; cahier des charges 6.3, the shadows of the windows and surfaces): a menu or a popover casts 0 18 44 at 24 % with the Mist edge: the blur [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int shadowMenuBlur: 44
     // docs/design-system.md section 7 (Elevation and shadow; cahier des charges 6.3, the shadows of the windows and surfaces): the same: the drop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -335,7 +366,7 @@ QtObject {
     // docs/design-system.md section 7 (Elevation and shadow; cahier des charges 6.3, the shadows of the windows and surfaces): the same: the drop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int shadowNotificationOffsetY: 12
     // docs/design-system.md section 7 (Elevation and shadow; cahier des charges 6.3, the shadows of the windows and surfaces): the same: the opacity of the shadow colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real shadowNotificationOpacity: 0.2
+    readonly property real shadowNotificationOpacity: opacityO20
 
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
     readonly property int motionFast: 120
@@ -401,15 +432,15 @@ QtObject {
     // GF-125: ms the shell waits for the request socket's answer to a blur push before it judges it unanswered (the same wait as the pointer request, settings.pointerAnswerMs) [ref: docs/specs/ui.md § Material blur follows transparency]
     readonly property int materialBlurAnswerMs: 1000
     // the Mist's 1 px edge: the edge colour at this opacity (docs/design-system.md section 4.1: Edge, 1 px, Foret at 14 %), doubled under Increase Contrast (docs/design-system.md section 4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/ui.md § Highland Mist]
-    readonly property real materialBorderOpacity: Appearance.increaseContrast ? 0.5 : 0.14
+    readonly property real materialBorderOpacity: Appearance.increaseContrast ? 0.5 : opacityO14
     // the hover fill of every control: the hover ink (black in light, white in dark) at this opacity, fading in and out on motion.fast (docs/design-system.md section 8: Hover) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real materialHoverOpacity: 0.12
     // the neutral selection of an item on the Mist (one role, ADR-0039 step 12, G6): the current tile of the switcher and of a stack's grid, an Overview's minimized window under the pointer or the keyboard, the tiling suggestions' window; the hover ink (black in light, white in dark) at this opacity, with a ring or the horizon line beside it so the state is not colour alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/ui.md § Highland Mist]
-    readonly property real materialSelectionOpacity: 0.25
+    readonly property real materialSelectionOpacity: opacityO25
     // separators: the separator colour at this opacity, the dark appearance and the light worst case; raised under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real materialSeparatorOpacity: Appearance.increaseContrast ? 0.45 : 0.16
     // quiet fills (secondary buttons, wells, tracks): the fill colour at this opacity, the dark appearance and A2's worst case (docs/design-system.md section 12.7: Secondary) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real materialFillOpacity: 0.14
+    readonly property real materialFillOpacity: opacityO14
     // a disabled control's content at this opacity, the same 38 % the capsule's glyphs take in an inactive window (docs/design-system.md section 12.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real materialDisabledOpacity: 0.38
     // the hover fill of an item that is open or active (a menu bar title whose menu is open, a toolbar button that is on) is the hover opacity times this, one step stronger than a plain hover [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -419,13 +450,13 @@ QtObject {
     // separators in the light appearance: black at this opacity, a hairline; non-text, outside A2's text scope; raised under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real materialSeparatorOpacityLight: Appearance.increaseContrast ? 0.45 : 0.08
     // light appearance: the category chips (Search, Apps) are white at this opacity, so a light control stays visible on the light Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real materialChipFillOpacityLight: 0.85
+    readonly property real materialChipFillOpacityLight: opacityO85
     // light appearance: the Apps field, the Stop an App list and the Overview's add button are white at this opacity, a well that reads on the light Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real materialWellFillOpacityLight: 0.7
+    readonly property real materialWellFillOpacityLight: opacityO70
 
     // the menu bar's height, px: one of the base metrics the direction change kept (docs/design-system.md sections 3 and 12.5: menu bar 24 px); compact mode scales it with the density (R-5.4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarHeight: 24
-    // the room on each side of a menu title, px: two titles' ink 20 apart, and with menubar.insetLeft the Grassfield mark centred at 27 and the app name from 55 (tests/unit/tst_visualaudit.qml); the open title's plate takes the same room (docs/design-system.md section 12.5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
+    // the room on each side of a menu title, px: two titles' ink 20 apart, and with menubar.insetLeft the Grassfield mark centred at 27 and the app name from 55 (tests/unit/tst_visualaudit.qml); the open title's plate takes the same room (docs/design-system.md section 12.5); off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarItemPadding: 10
     // the status glyphs' size, px: the symbol grid's smallest optical size (docs/design-system.md section 10: 16, 20, 24), one size for every status glyph, none scaled beside the others (docs/design-system.md section 12.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarIconSize: 16
@@ -433,13 +464,13 @@ QtObject {
     readonly property int menubarHoverInsetTop: 1
     // the open title's plate stops this far above the bar's bottom edge, px (docs/design-system.md section 12.5: the open item's plate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarHoverInsetBottom: 1
-    // the room on each side of a status glyph, px: with the 16 px glyph one glyph every 33, wide enough to hit (density.minHit) and to tell the glyphs apart; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
+    // the room on each side of a status glyph, px: with the 16 px glyph one glyph every 33, wide enough to hit (density.minHit) and to tell the glyphs apart; off the spacing scale (docs/design-system.md section 3), kept at 8.5, a half pixel off the grid at 1x: one pixel per glyph adds up along the status area (one glyph every 33 px) (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarStatusItemPadding: 8.5
     // the open item's plate reaches this far beyond its content, titles, status glyphs and the clock alike (spacing.sm), so the bar has one margin (UI audit 2026-12-09, 5.1: 14, 8.5 or 12.5 by item before); the plate takes the menus' highlight radius (radius.menu less menu.padding) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int menubarHighlightPad: 8
-    // the screen edge to the Grassfield mark, px: with menubar.itemPadding the mark is centred at 27 and the app name starts at 55 (tests/unit/tst_visualaudit.qml); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
+    // the screen edge to the Grassfield mark, px: with menubar.itemPadding the mark is centred at 27 and the app name starts at 55 (tests/unit/tst_visualaudit.qml); off the spacing scale (docs/design-system.md section 3), kept at 19: the nearest step (16) would move it by 3, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarInsetLeft: 19
-    // the clock's end to the screen edge, px; kept from the first layout, a half pixel off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
+    // the clock's end to the screen edge, px; off the spacing scale (docs/design-system.md section 3), kept at 18.5, a half pixel off the grid at 1x: the nearest step (16) would move it by 2.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property real menubarInsetRight: 18.5
     // the longest wait of a minute clock between two checks (WallClock), ms: a Timer stops counting while the machine sleeps, so this bounds how long the time can be stale after a wake, at 6 wakeups a minute per clock [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property int menubarClockMaxWaitMs: 10000
@@ -456,7 +487,7 @@ QtObject {
     // the transparent bar (Q-19): rows of the downscaled grab of the wallpaper strip under the bar [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarToneSampleRows: 4
     // A2 on the transparent bar (Q-19): alpha of the soft shadow (dark under light text, light under dark text) under the bar's text and glyphs while no band is shown; a single pass, the foreground adapts to the wallpaper [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
-    readonly property real menubarTextShadowOpacity: 0.5
+    readonly property real menubarTextShadowOpacity: opacityO50
     // A2 on the transparent bar (Q-19): the MultiEffect shadowBlur of the bar text's shadow pass, soft enough to read as a halo, not an outline [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property real menubarTextShadowBlur: 0.22
     // A2 on the transparent bar (Q-19): the bar text's shadow sits under the glyphs, not below them (no lift: the bar is flat) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
@@ -486,9 +517,9 @@ QtObject {
     readonly property int dockSizeMax: 96
     // the room round the icons inside the Dock's footprint, px: the shelf (Mist shelf form) is the icon plus twice this (68 at the default size), the horizon line and the indicators sit in it; a value of the first layout kept by the direction change, a whole pixel so the tiles stay crisp [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property int dockPadding: 10
-    // the gap between two tiles along the Dock, px: with the 48 px tile, one icon every 55 px, room for the Mist veil (dock.veilInset) to rise behind a hovered icon without touching its neighbours (R-4.2.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
+    // the gap between two tiles along the Dock, px: with the 48 px tile, one icon every 55 px, room for the Mist veil (dock.veilInset) to rise behind a hovered icon without touching its neighbours (R-4.2.1); off the spacing scale (docs/design-system.md section 3), kept at 7: one pixel per tile adds up along the Dock (one icon every 55 px), the Dock grows by its tile count (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockSpacing: 7
-    // the Dock's distance from the screen edge it floats on, px: the Dock stays floating, never docked to the edge (R-4.2.6); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
+    // the Dock's distance from the screen edge it floats on, px: the Dock stays floating, never docked to the edge (R-4.2.6); off the spacing scale (docs/design-system.md section 3), kept at 6: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockBottomMargin: 6
     // the indicator's size in the Dock's geometry set (shell/dock/Geometry.js, DockModel.js), px: the open-app line at its thick form, the 4 px of docs/design-system.md section 12.4 (dock.indicatorThickness draws it); a line whose length tells the window count, never a dot (R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
     readonly property int dockIndicatorSize: 4
@@ -525,9 +556,9 @@ QtObject {
     // the Trash symbol's size as a share of the tile: a symbol of the shared set drawn inside the tile, smaller than an app's full tile so it reads as a place, not an app (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/dock.md § Look]
     readonly property real dockTrashIconScale: 0.6
     // the clear tint of the glass shelf retired in lot 3: no surface draws it (the Mist shelf takes the dock class, 0.60 and 0.58, docs/design-system.md section 4.3); the icon-shader tests still read it as the clearest backdrop a Dock icon can sit on (tests/unit/tst_iconshader.qml, tests/unit/tst_bartone.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.3 Classes; docs/specs/dock.md § Look]
-    readonly property real dockTintAlphaLight: 0.05
+    readonly property real dockTintAlphaLight: opacityO05
     // as dock.tintAlphaLight in the dark appearance: the retired glass shelf's tint, read only by the icon-shader tests (tests/unit/tst_iconshader.qml); the Mist shelf takes the dock class (docs/design-system.md section 4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.3 Classes; docs/specs/dock.md § Look]
-    readonly property real dockTintAlphaDark: 0.05
+    readonly property real dockTintAlphaDark: opacityO05
     // at most this many recent applications after the separator when Show recent applications is on: few enough that the pinned apps stay the Dock's content (the habit kept, R-0.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockRecentMax: 3
     // recent documents listed in an app's Dock menu: five keep the menu short [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
@@ -567,7 +598,7 @@ QtObject {
     // the longest the Dock waits at startup for the apps model and the focused output once the settings file is in (the file itself it always waits for), ms; inside gate P5's 2 s [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Stuck states and stale data]
     readonly property int dockSettleTimeout: 1000
     // the static plate behind the icon of an app asking for attention, after its three pulses and at once under Reduce Motion: the accent at this opacity (R-4.2.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
-    readonly property real dockAttentionHighlightOpacity: 0.35
+    readonly property real dockAttentionHighlightOpacity: opacityO35
     // a launching app's pale pulsing line stops after this long without a window, ms (R-4.2.2: no bounce, the indicator says the launch; docs/design-system.md section 8, Launching) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
     readonly property int dockLaunchTimeout: 12000
     // pressing and holding an icon this long opens its menu, ms; a shorter press is a click (the habit kept, R-0.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § What takes the pointer]
@@ -591,11 +622,11 @@ QtObject {
     // the progress bar's distance from the bottom of the icon, px; on the 4 px grid (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Functional requirements]
     readonly property int dockProgressBottomOffset: 4
     // the progress bar's track: the appearance's fill colour (white in dark, black in light) at this opacity, so the filled part (the accent) reads by contrast, not by hue alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
-    readonly property real dockProgressTrackOpacity: 0.4
+    readonly property real dockProgressTrackOpacity: opacityO40
     // the base of the Dock menu's tail, px: the popover tail of docs/design-system.md section 12.10 (a tail of 19 x 13), shared with a folder's panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/dock.md § Look]
-    readonly property int dockMenuTailWidth: 19
+    readonly property int dockMenuTailWidth: popoverTailWidth
     // the height of the Dock menu's tail, px: the popover tail of docs/design-system.md section 12.10 (19 x 13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/dock.md § Look]
-    readonly property int dockMenuTailHeight: 13
+    readonly property int dockMenuTailHeight: popoverTailHeight
     // the room between the Dock's edge and the tip of the Dock menu's tail, px, so the menu floats clear of the line or the shelf; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Look]
     readonly property int dockMenuTailGap: 16
     // the distance from the icon's edge to the horizon line, px (shell/dock/Indicators.js across()): the thin line and the thick indicator share a middle, so the indicator reads as the line thickening (R-4.2.4, docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Look]
@@ -605,7 +636,7 @@ QtObject {
     // the width of the separator's tile along the Dock, px: the 1 px line (docs/design-system.md section 12.4) with room on each side so the apps after it read as another group; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property int dockSeparatorSpace: 17
     // the separator line: the Dock's ground colour (the one the horizon line takes) at this opacity, quieter than the line under the icons so it parts groups without reading as an indicator [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
-    readonly property real dockSeparatorOpacity: 0.3
+    readonly property real dockSeparatorOpacity: opacityO30
     // own value: the room between an app tile's edge and the live graph Activity Monitor gives it (View > Dock Icon, ADR-0038 AM62) [ref: docs/specs/activity.md; docs/specs/dock.md]
     readonly property int dockTileGraphInset: 3
     // own value: the graph's dark plate over the tile, opaque enough for its bars to read over any icon (AM62) [ref: docs/specs/activity.md; docs/specs/dock.md]
@@ -631,7 +662,7 @@ QtObject {
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockIndicatorThickness: 4
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real dockLaunchingOpacity: 0.4
+    readonly property real dockLaunchingOpacity: opacityO40
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockLaunchingPulseMs: 1200
     // R-4.2.4: the launching line is pale and pulses: its opacity runs from dock.launchingOpacity down to this and back every dock.launchingPulseMs, still visible at its lowest [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -643,7 +674,7 @@ QtObject {
     // the Dock's role (docs/design-system.md section 6.1): the hover veil behind an icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dockVeilRadius: radiusDock
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real dockVeilOpacity: 0.6
+    readonly property real dockVeilOpacity: opacityO60
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockShelfLift: 3
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -664,7 +695,7 @@ QtObject {
     readonly property int menuNameMaxWidth: 160
     // the room between a menu's edge and its rows, px: one of the base metrics the direction change kept (docs/design-system.md section 3: menu rows 24 px with 5 px padding); the highlight nests in it (radius.menu less this, docs/design-system.md section 6.1, Nested) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuPadding: 5
-    // the room on each side of a menu row's label inside the highlight, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // the room on each side of a menu row's label inside the highlight, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuItemPadding: 10
     // a menu separator's block, px: a 1 px line with 5 above and below, the menu's padding on each side [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSeparatorHeight: 11
@@ -682,7 +713,7 @@ QtObject {
     readonly property int menuSwatchRing: 2
     // the longest window title in a Dock menu's window list, characters: the same limit as the menu bar's Window menu (AppMenuModel.titleMax) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuWindowTitleMax: 40
-    // the label's inset from the row's edge in a menu section that holds a checkable row, px: room for the check column, the label 24 from the menu's edge with the 5 of menu.padding; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // the label's inset from the row's edge in a menu section that holds a checkable row, px: room for the check column, the label 24 from the menu's edge with the 5 of menu.padding; off the spacing scale (docs/design-system.md section 3), kept at 19: the nearest step (16) would move it by 3, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuCheckInset: 19
     // the check or dash drawn on a swatch: the interface's dark text colour, 4.1:1 or more on every Files tag colour (A2 asks 3:1 for a glyph, computed); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates; ADR-0040]
     readonly property string menuSwatchMark: "#1D1B18"
@@ -726,13 +757,13 @@ QtObject {
     // a switch's pill knob height, px: inside the 16 px track with 2 on each side; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlToggleKnobHeight: 12
     // the track of a switch that is off, light appearance: black at this opacity, so the off track reads on the group fill (UI audit 2026-11-05 U35: material.fillOpacityLight drew it too faint); the dark appearance keeps material.fillOpacity; a state with a shape too, the knob's side (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real controlToggleOffTrackOpacity: 0.1
+    readonly property real controlToggleOffTrackOpacity: opacityO10
     // in an app window that is not key, an on switch's track, a slider's fill and a prominent segment's selected fill turn a neutral grey, the fill colour (black) at this opacity, light appearance: clearly darker than the off track (control.toggleOffTrackOpacity), so the inactive window reads as inactive without losing the state (docs/design-system.md section 12.2: an inactive window's selection in inactiveSelection); checked boxes, radio buttons and the default button take their plain look then (UI audit 2026-11-05 U17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real controlInactiveFillOpacity: 0.25
+    readonly property real controlInactiveFillOpacity: opacityO25
     // estimate: the same, dark appearance, the fill colour (white) at this opacity over the dark window, clearly lighter than the off track at material.fillOpacity (UI audit 2026-11-05 U17) [ref: docs/audits/ui-audit-2026-11-05.md § State consistency]
-    readonly property real controlInactiveFillOpacityDark: 0.3
+    readonly property real controlInactiveFillOpacityDark: opacityO30
     // a disabled switch keeps its track (visible when off, on white too) and fades its knob, and its accent when on, to this opacity, so its state stays readable while it says it cannot be changed [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real controlToggleDisabledKnobOpacity: 0.5
+    readonly property real controlToggleDisabledKnobOpacity: opacityO50
     // a slider's pill knob width, px: a pill a little wider than tall (control.sliderKnob 16); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderKnobWidth: 20
     // a compact slider's track (Quick Settings' levels), px: thinner than the windows' slider (control.sliderTrack) inside a card (docs/design-system.md section 12.12); on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -759,8 +790,8 @@ QtObject {
     readonly property int controlPushPadding: 12
     // the control role (docs/design-system.md section 6.1): a sheet's buttons are push buttons, one corner with every button [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int controlSheetButtonRadius: radiusControl
-    // the switch knob's drop shadow: the shadow colour at this opacity, so the white knob separates from a light track; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real controlKnobShadowOpacity: 0.22
+    // the switch knob's drop shadow: the shadow colour at this opacity, so the white knob separates from a light track; on the opacity scale's 0.2 (opacity.o20, docs/design-system.md section 3.1), moved from 0.22: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/ui.md § Controls on QtQuick.Templates]
+    readonly property real controlKnobShadowOpacity: opacityO20
     // its blur (the measured shadow fades into the track over about 5 pt; 3 matches its first three device pixels) [ref: docs/audits/design-polish-2026-10-29.md § 3.24 The switch knob's shadow]
     readonly property int controlKnobShadowBlur: 3
     // its offset down (darker under the knob than above it) [ref: docs/audits/design-polish-2026-10-29.md § 3.24 The switch knob's shadow]
@@ -771,8 +802,8 @@ QtObject {
     readonly property int controlAlertButtonHeight: 28
     // the gap between two alert buttons, side by side or stacked, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlAlertButtonGap: 8
-    // a tooltip capsule's room on each side of its text, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property int controlTooltipPaddingX: 13
+    // a tooltip capsule's room on each side of its text, px; on the spacing scale's 12 (spacing.md, docs/design-system.md section 3), moved from 13: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
+    readonly property int controlTooltipPaddingX: 12
     // a tooltip capsule's room above and below its 13 px text, px: the capsule about a menu row tall (24, docs/design-system.md section 3); on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlTooltipPaddingY: 4
     // the base of a tooltip's tail, px: a smaller tail than a popover's (19 x 13, docs/design-system.md section 12.10) for a smaller capsule; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -784,12 +815,12 @@ QtObject {
     // the glyph inside a tool button, px (GF-085): the symbol grid's 24-unit drawings at 18, a regular stroke of 1.3 px; between the optical sizes 16 and 20 of docs/design-system.md section 10, kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlToolIconSize: 18
     // a toolbar glyph is a dark grey, not the full text colour: ss-004-005 back chevron #4C4C4C and gs-010-011 glyphs #393939 to #404040 on white, the text colour #1D1B18 at about 0.85 (so a disabled glyph at 0.38 of it reads about #B6B6B6, the 181 to 190 measured) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real controlToolGlyphOpacity: 0.85
+    readonly property real controlToolGlyphOpacity: opacityO85
     // the small role (docs/design-system.md section 6.1): a check box's 14 px box [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int controlCheckRadius: radiusSmall
     // a check box and a radio button's disc, one size for both, px: the symbol grid's smallest optical size (16, docs/design-system.md section 10), so a box lines up with a row's symbols (control.checkSize 14 removed, UI audit 2026-11-05 LOW) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlCheckBoxSize: 16
-    // a check box's name starts this far after its box, px; kept from the first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // a check box's name starts this far after its box, px; off the spacing scale (docs/design-system.md section 3), kept at 5.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3), off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlCheckBoxGap: 5.5
     // a text field's height (TextField, GF-085), px: inside the 24 px row of a form, its radius the control's 6 (docs/design-system.md section 12.8); the shared search field is 26 (toolbar.searchHeight); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlFieldHeight: 22
@@ -808,7 +839,7 @@ QtObject {
     // estimate, as the Apps launcher's scrollbarIdleMs: the overlay scroll bar stays this long after the view stops or the pointer leaves, then fades out over motion.normal (Reduce Motion caps it) [ref: docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlScrollbarHideDelayMs: 800
     // the scroll bar thumb: the text colour at this opacity (GF-085), quiet over the content and the Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real controlScrollbarThumbOpacity: 0.3
+    readonly property real controlScrollbarThumbOpacity: opacityO30
     // a dragged scroll bar thumb: the text colour at this opacity (GF-085), darker than at rest, so the drag shows at once (docs/design-system.md section 8: a press shows at once) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlScrollbarPressedOpacity: 0.55
     // a sheet's width (Sheet, GF-085; moved from files.sheetWidth), px: a sheet drops from the toolbar in the panel Mist (docs/design-system.md section 12.10); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -881,7 +912,7 @@ QtObject {
     readonly property int panelAppearanceGlyphSize: 18
     // a Quick Settings cell, px (docs/design-system.md section 12.12: cells of 63); a 2 x 1 tile is one cell high [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelTileHeight: 63
-    // the gap kept between a popup (a Dock menu, a folder's panel, a desktop menu) and the screen's edges or its anchor, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // the gap kept between a popup (a Dock menu, a folder's panel, a desktop menu) and the screen's edges or its anchor, px; off the spacing scale (docs/design-system.md section 3), kept at 6: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int panelPopupMargin: 6
     // the width of a status item's menu from the menu bar (the sound menu), px: a slider and a list of devices in one column; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int panelStatusPopupWidth: 260
@@ -913,7 +944,7 @@ QtObject {
     readonly property int panelAlertIconGlyph: 48
     // the alert's bold title and text are left-aligned this far from its edges, px (docs/design-system.md section 12.10: panel.alertTextInset); on the spacing scale (24, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAlertTextInset: 24
-    // the room inside a sheet's edges (the print sheet, a panel's sheet, a shell dialog), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
+    // the room inside a sheet's edges (the print sheet, a panel's sheet, a shell dialog), px; off the spacing scale (docs/design-system.md section 3), kept at 20: the nearest step (16) would move it by 4, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelSheetPadding: 20
     // a sheet's footer under its full-width hairline, px: the buttons' row with its margins; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelSheetFooterHeight: 64
@@ -925,17 +956,17 @@ QtObject {
     readonly property int panelAlertFieldHeight: controlAlertButtonHeight
 
     // the shared search field (SearchField, docs/design-system.md section 12.8) in the light appearance: a flat fill of the text colour at this opacity on the sidebar or the toolbar, no rim and no shadow, so the field reads as a recess in the Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real toolbarFieldFillOpacity: 0.1
+    readonly property real toolbarFieldFillOpacity: opacityO10
     // the shared search field in the dark appearance: the text colour (light) at this opacity; more would lighten the dark window past the 4.5:1 of the accent text (A2, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real toolbarFieldFillOpacityDark: 0.05
+    readonly property real toolbarFieldFillOpacityDark: opacityO05
     // a toolbar group is a flat capsule of the window capsule's family: white (colors.knob) at this opacity in the light appearance, no shadow, its edge a hairline (toolbar.capsuleRimOpacity); the accent text on it keeps 4.5:1 (pink without its ink, ADR-0040 amendment 2026-11-03): the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property real toolbarCapsuleFillOpacity: 0.7
+    readonly property real toolbarCapsuleFillOpacity: opacityO70
     // the same in the dark appearance: white at this opacity over the dark window, a step lighter than the window, no shadow: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real toolbarCapsuleFillOpacityDark: 0.06
     // the group's hairline: the text colour at this opacity, the window capsule's edge; Increase Contrast draws the control outline instead: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' white capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property real toolbarCapsuleRimOpacity: 0.1
+    readonly property real toolbarCapsuleRimOpacity: opacityO10
     // the hairline between back and forward: #C7C7C7 on #FAFAFA, black at 0.2 (moved from settings.toolbarDividerOpacity: one toolbar and search capsule for every app window, ADR-0039 step 14) [ref: docs/audits/settings-parity-2026-10-26.md § Window and sidebar]
-    readonly property real toolbarDividerOpacity: 0.2
+    readonly property real toolbarDividerOpacity: opacityO20
     // the hairline between two buttons of a group, 6 short of the group's edge at each end: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' white capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int toolbarDividerHeight: 14
     // a toolbar group as tall as the window capsule, so the two align along the toolbar: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: six toolbars, Files' white capsules lifted by a shadow were another system's glass toolbar) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -964,13 +995,13 @@ QtObject {
     // cahier des charges 5.2 (Deux reliefs), docs/design-system.md 12.12 and 12.3: a Quick Settings tile at rest, the near plane on the panel's Mist: the text colour at 6 % in the light appearance, the window capsule's rest fill (one language for Grassfield's controls) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real quicksettingsTileFillOpacityLight: 0.06
     // cahier des charges 5.2 (Deux reliefs), docs/design-system.md 12.12 and 12.3: the same in the dark appearance, the text colour at 10 % (the capsule's dark rest fill) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real quicksettingsTileFillOpacityDark: 0.1
+    readonly property real quicksettingsTileFillOpacityDark: opacityO10
     // docs/design-system.md 12.12 and 12.3: a Quick Settings tile's one-pixel outline at rest, the text colour at 10 % (the capsule's outline), doubled by Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real quicksettingsTileOutlineOpacity: 0.1
+    readonly property real quicksettingsTileOutlineOpacity: opacityO10
     // docs/design-system.md 12.12 and 12.3: a toggle tile that is on takes the accent's tint at 14 %, as the capsule does under the pointer; its disk and its state line say the state too (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real quicksettingsTileOnTintOpacity: 0.14
+    readonly property real quicksettingsTileOnTintOpacity: opacityO14
     // docs/design-system.md 12.12 and 12.3: the outline of a toggle tile that is on, the accent at 35 % (the capsule's hover outline), doubled by Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real quicksettingsTileOnOutlineOpacity: 0.35
+    readonly property real quicksettingsTileOnOutlineOpacity: opacityO35
     // docs/design-system.md 12.12: one row of the Quick Settings levels tile (a 22 slider and its 22 controls with room above and below; at least density.minHit at every density, R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsLevelRowHeight: 32
     // docs/design-system.md 12.12: the glyph that names a level in the levels tile (sun, keyboard, the sound's mute button), between the menu icon (14) and the disk glyph (20) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -1002,7 +1033,7 @@ QtObject {
     // docs/design-system.md 12.12: the glyph inside the 36 disk of a toggle tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsDiskGlyph: 20
     // a level's track in the dark appearance: the fill colour (white) at this opacity, a lighter groove, 2.0:1 or more against the module, the white fill 4.5:1 against it (tests/visual/test_contrast_tokens.py WindowSurfacePairs) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion; tests/visual/test_contrast_tokens.py]
-    readonly property real quicksettingsSliderTrackOpacityDark: 0.25
+    readonly property real quicksettingsSliderTrackOpacityDark: opacityO25
 
     // the Auto appearance turns dark at this local hour: Grassfield has no location service, so a fixed schedule stands for the evening [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
     readonly property int autoAppearanceDarkFromHour: 19
@@ -1023,16 +1054,16 @@ QtObject {
     readonly property int notificationDndCheckMs: 60000
     // ms to wait after the set of sender apps changes before notification-apps.json is rewritten, so a burst of new senders makes one write [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationAppsWriteMs: 500
-    // the gap between two stacked banners or two cards of the Feed, px: tight enough that a stack reads as one column (docs/design-system.md section 12.11); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
+    // the gap between two stacked banners or two cards of the Feed, px: tight enough that a stack reads as one column (docs/design-system.md section 12.11); off the spacing scale (docs/design-system.md section 3), kept at 6: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationBannerGap: 6
     // the app icon in a banner and a card, px (docs/design-system.md section 12.11: app icon 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationBannerIconSize: 32
     // the tile role (docs/design-system.md section 6.1): a notification's 32 px app icon tile while its image loads [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real notificationIconRadius: (radiusTileRatio) * notificationBannerIconSize
-    // added to the card's padding before the app icon, px, so the icon sits a little further in than the text's edges; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
+    // added to the card's padding before the app icon, px, so the icon sits a little further in than the text's edges; off the spacing scale (docs/design-system.md section 3), kept at 2: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationIconInset: 2
-    // the gap between the app icon and the text column of a banner or a card, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
-    readonly property int notificationTextGap: 11
+    // the gap between the app icon and the text column of a banner or a card, px; on the spacing scale's 12 (spacing.md, docs/design-system.md section 3), moved from 11: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
+    readonly property int notificationTextGap: 12
     // no extra gap between a notification's title and body lines: they share one line pitch (docs/design-system.md section 12.11: title 13/600, body 13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationLineGap: 0
     // a banner stays this long before it leaves for the Feed, ms (requirement N2: default 5 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
@@ -1044,7 +1075,7 @@ QtObject {
     // the close disc of a banner and of a card on hover, px: the one close symbol (CloseGlyph, docs/design-system.md section 12.7) on a small filled disc; the click target is at least density.minHit around it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCloseSize: 20
     // the label of the Feed's footer pill (Edit Widgets), px: Callout, the type scale's size for secondary lines (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/notifications.md § Le Fil and the banners]
-    readonly property int notificationPillTextSize: Math.round(12 * Appearance.textScale)
+    readonly property int notificationPillTextSize: typographyCalloutSize
     // docs/design-system.md 12.11: Clear All in the head of Le Fil, a round x the size of a card's x (notification.closeSize) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationTitleCloseSize: 20
     // docs/design-system.md 12.11 (cahier des charges 6.7: the title line is redrawn): the head of Le Fil, one Mist plate of the notification class holding its name (Fraunces, the small heading), Calm's switch and Clear All; it grows with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -1138,7 +1169,7 @@ QtObject {
     // the selected row's neutral fill under the selection ring: at most material.fillOpacity, so the A2 material roles cover the text on it (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real searchSelectionFillOpacity: 0.06
     // the selected row wears the one selection ring, the horizon line's colour at the Overview's width, inside the row so it never covers its neighbours: the fill alone was about 1.14:1 (UI audit 5.7, A2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int searchSelectionRingWidth: overviewSelectionWidth
+    readonly property int searchSelectionRingWidth: selectionRingWidth
     // the chip row to the first result, the smallest step of the spacing scale (the rows carry their own margins) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchChipBottom: spacingXs
     // the notice area under the field when a query finds nothing (StateMessage, docs/design-system.md section 12.20), px; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/search.md § Functional requirements]
@@ -1227,9 +1258,9 @@ QtObject {
     // a category's glyph (clock, face, paw, cup, ball, car, light bulb, number sign, flag): the symbol grid's 16 optical size (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiBarGlyphSize: 16
 
-    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date and clock block's distance below the screen's top, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date and clock block's distance below the screen's top, px; on the 4 px grid; off the spacing scale (docs/design-system.md section 3), kept at 64: the nearest step (32) would move it by 32, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockTopMargin: 64
-    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date above the clock, px: the text family (the clock is Fraunces, typography.clockSize), a size of its own between Title (15) and Heading small (26) of docs/design-system.md section 5; the screen saver's date refers to it (saver.dateSize, ADR-0032); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date above the clock, px: the text family (the clock is Fraunces, typography.clockSize), a size of its own between Title (15) and Heading small (26) of docs/design-system.md section 5; the screen saver's date refers to it (saver.dateSize, ADR-0032); off the type scale (docs/design-system.md section 5), kept at 22: the nearest step (26) would move it by 4, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockDateSize: 22
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date's weight: semibold, the title weight (typography.titleWeight); the screen saver's date refers to it (saver.dateWeight) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockDateWeight: 600
@@ -1240,7 +1271,7 @@ QtObject {
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the account picture (AccountPicture: the picture or the initials), px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockAvatarSize: 64
     // A2: was 0.3 (initials 2.7:1 over a white wallpaper); light disc (dark-palette fill) over the lock scrim, white initials 3.4:1 or more over any wallpaper (large text), tested in tests/visual/test_contrast_tokens.py
-    readonly property real lockAvatarFillOpacity: 0.2
+    readonly property real lockAvatarFillOpacity: opacityO20
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the initials in an account picture with no photo, px: in the text family at the size of Heading small (26, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockInitialsSize: 26
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the user's name and the initials: semibold, the title weight (typography.titleWeight, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
@@ -1254,25 +1285,25 @@ QtObject {
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): A2: the password field is a dark inset (the shadow colour at this opacity) over the scrim: placeholder 8.6:1, typed dots and caret 10.7:1, the return arrow 3.1:1 when hovered, over any wallpaper (tests/visual/test_contrast_tokens.py); it was a white fill at 0.22 (placeholder 1.4:1 over a white wallpaper) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look; tests/visual/test_contrast_tokens.py]
     readonly property real lockFieldFillOpacity: 0.45
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): A2: the white ring of the login foot's capsules (the keyboard layout, Restart and Shut Down) at this opacity: 3.5:1 or more against the scrim over any wallpaper, where the accent ring would fall to 2.06:1; the password field wears no ring (U23) (docs/design-system.md section 12.16: lock.focusRingOpacity, 3.48:1 over the Mist; tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look; tests/visual/test_contrast_tokens.py]
-    readonly property real lockFocusRingOpacity: 0.7
-    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the soft shadow under the white lock text: a decoration, the contrast comes from the scrim alone; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
-    readonly property real lockTextShadowOpacity: 0.4
+    readonly property real lockFocusRingOpacity: opacityO70
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the soft shadow under the white lock text: a decoration, the contrast comes from the scrim alone; on the opacity scale's 0.4 (opacity.o40, docs/design-system.md section 3.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
+    readonly property real lockTextShadowOpacity: opacityO40
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the MultiEffect shadowBlur (0..1) of the lock text's shadow; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property real lockTextShadowBlur: 0.5
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): px the lock text's shadow is pushed down; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockTextShadowOffsetY: 1
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the return arrow at the password field's end, px, inside the field's height; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockSubmitSize: 22
-    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the account block's (picture, name, message, field) distance above the screen's bottom, px, room for the login foot (the keyboard layout, Restart and Shut Down); on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the account block's (picture, name, message, field) distance above the screen's bottom, px, room for the login foot (the keyboard layout, Restart and Shut Down); on the 4 px grid; off the spacing scale (docs/design-system.md section 3), kept at 112: the nearest step (32) would move it by 80, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockBottomMargin: 112
     // ADR-0040 section 4 (IQ-T2 A): the lock's scrim and text fade in over this long once its surface shows (the wallpaper does not fade; the lock is engaged at once and the field takes input from the first frame); Reduce Motion caps it (Appearance.duration)
     readonly property int lockFadeInMs: 200
     // ADR-0040 section 4 (IQ-T2 A): after a PAM success the lock's scrim and text fade out over this long while the session is still locked (state releasing), then the lock is released; Reduce Motion caps it
     readonly property int lockFadeOutMs: 200
     // A2: was 0.28 (clock 1.8:1 over a white wallpaper); shadow-colour scrim under the two text bands over the wallpaper (sharp since ADR-0040 step 4a; blurred before), white text 5.3:1 or more over any wallpaper (white is the worst case), tested in tests/visual/test_contrast_tokens.py
-    readonly property real lockDimOpacity: 0.6
+    readonly property real lockDimOpacity: opacityO60
     // ADR-0040 section 4 (IQ-W4 A, sharp backdrop, banded scrim): the shadow-colour scrim between the date and clock band and the account band, where no text lies; the text bands stay at lock.dimOpacity (gate A2 per band, tests/visual/test_contrast_tokens.py)
-    readonly property real lockScrimClearOpacity: 0.25
+    readonly property real lockScrimClearOpacity: opacityO25
     // ADR-0040 section 4 (IQ-W4 A): px of the ramp from lock.dimOpacity to lock.scrimClearOpacity, on the clear side of each text band (outside every text line at every text scale)
     readonly property int lockScrimFeather: 48
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the wrong-password cue (ShakeCue): the field shakes sideways this far, px, four legs (docs/design-system.md section 8: lock.shakeDistance 12); under Reduce Motion it dims instead (lock.failureFadeOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/security.md § The lock screen's look]
@@ -1286,9 +1317,9 @@ QtObject {
     // the alert and search field's role (docs/design-system.md section 6.1): the lock's password field (docs/design-system.md section 12.16) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int lockFieldRadius: radiusAlert
     // cahier des charges 6.8 and docs/design-system.md section 12.16 (Lock and login): the one size of the line under the lock face's password field, the error, the Caps Lock hint, a notice and what PAM says, on the lock screen and on the login screen alike (Grassfield.Ui LockMessage); the size of the caption role, so the line keeps the place it had on the lock, and it follows Text size as all text does (section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0071]
-    readonly property int lockMessageSize: Math.round(11 * Appearance.textScale)
+    readonly property int lockMessageSize: typographyCaptionSize
     // R-7.3 (every animation has a fade of at most 100 ms under Reduce Motion) and docs/design-system.md section 8 (Wrong password): the Reduce Motion form of the password field's wrong-password shake, the field dims to this opacity and back within motion.reducedMax, a cue that does not rest on colour; the login screen always draws it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0071]
-    readonly property real lockFailureFadeOpacity: 0.4
+    readonly property real lockFailureFadeOpacity: opacityO40
     // docs/design-system.md section 12.16 (Lock and login) and ADR-0071 (the login screen's Restart and Shut Down ask twice): a first press arms the button, which then says what a second press does ("Restart now?"); a second press within this window confirms, after it the button disarms by itself; long enough to read the new label and press again, short enough that a stray Return later does nothing [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0071]
     readonly property int lockPowerConfirmMs: 4000
     // owner decision Q-31 (cahier des charges section 13: an account picker on the login screen when the machine has several accounts, by keyboard) and docs/design-system.md section 12.16 (Lock and login): one tile of the picker, the account picture over the name, is half the password field wide, so that a row of eight accounts fits 1366 px with the lock face's spacing and a long French name elides inside its own tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0071]
@@ -1359,10 +1390,20 @@ QtObject {
     // the secret sheet's pairing code (docs/design-system.md section 12.10): its digits set apart by the smallest step of the spacing scale, so a six-digit code reads in pairs and is compared digit by digit on the device; its own token, no longer a spacing borrowed for a letter spacing [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int secretCodeTracking: spacingXs
 
+    // the base of a popover's tail, px (Popover; docs/design-system.md section 12.10: a tail of 19 x 13): wide enough to read as pointing at a 16 px status glyph or a Dock icon, narrower than the 18 corner beside it so the tail never reaches the curve (UI audit of 2026-12-09, T4: one popover form) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int popoverTailWidth: 19
+    // the height of a popover's tail, px (docs/design-system.md section 12.10: 19 x 13), so the popover floats clear of what opened it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int popoverTailHeight: 13
+
+    // the one selection ring (SelectionRing, docs/design-system.md section 12.13: the horizon-line selection ring), px: as wide as the keyboard focus ring (control.focusOutline), so a chosen item reads as firmly as a focused one, in the horizon line's colour; the Overview, the Switcher, Search's selected row and every drop target (DropRing, section 12.19) wear it (UI audit of 2026-12-09, T4: one component, never redrawn) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/design-system.md § 12.19 Drop target; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int selectionRingWidth: 3
+    // the selection ring stands this far outside the shape it rings, px, so the ring never covers the picture or the icon (docs/design-system.md section 12.13); a ring inside a row (Search) has no gap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/design-system.md § 12.19 Drop target; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int selectionRingGap: 1
+
     // the one drop target of every surface (Files, the Dock, the Overview, Plateaus, the desktop): the selection ring outside the target's shape, as wide as the Overview's selection (design-system 12, Drop target; the UI audit of 2026-12-10, 10.6: five looks, none specified) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int dropRingWidth: overviewSelectionWidth
+    readonly property int dropRingWidth: selectionRingWidth
     // the drop ring's gap outside the target's edge, the selection ring's (design-system 12, Drop target) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int dropRingGap: overviewRingGap
+    readonly property int dropRingGap: selectionRingGap
     // the refusal mark of a drop target that does not take this drop: a no-entry sign of the symbol grid's small size, so a refusal is told by shape, not colour alone (R-8.4; design-system 12, Drop target) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dropMarkSize: 16
     // the refusal mark's stroke, the symbol grid's regular weight (design-system section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -1413,9 +1454,9 @@ QtObject {
     // the widest a window's name pill grows, px; a longer name ends with an ellipsis (French, +30 %) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewLabelMaxWidth: 280
     // the Overview's selection ring, px: the horizon-line selection ring of docs/design-system.md section 12.13, in accentLine, the ring the drop targets share (drop.ringWidth, docs/design-system.md section 12.19) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
-    readonly property int overviewSelectionWidth: 3
+    readonly property int overviewSelectionWidth: selectionRingWidth
     // the selection ring sits this far outside the miniature or the window, px, so the ring never covers the picture (docs/design-system.md section 12.13; drop.ringGap refers to it) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
-    readonly property int overviewRingGap: 1
+    readonly property int overviewRingGap: selectionRingGap
     // the picture role (docs/design-system.md section 6.1): a window's thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int overviewThumbRadius: radiusArtwork
     // px a pressed window or miniature must move before the press becomes a drag, so a click stays a click; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
@@ -1445,7 +1486,7 @@ QtObject {
     // the plus symbol of the add-desktop button, px: a bare plus with no circle at rest, its ink about 20 (the 24-unit grid's plus inks 16 of 24) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewAddGlyphSize: 30
     // the add-desktop button's circle shows only under the pointer: white at this opacity in the light appearance (the hover fill, docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
-    readonly property real overviewAddFillOpacity: 0.5
+    readonly property real overviewAddFillOpacity: opacityO50
     // the add-desktop button's circle under the pointer: white at this opacity in the dark appearance [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property real overviewAddFillOpacityDark: 0.18
     // windows drawn in a desktop miniature, the topmost ones, so a crowded desktop stays a picture, not noise [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Desktop miniatures and backdrop]
@@ -1482,11 +1523,11 @@ QtObject {
     readonly property int settingsContentMaxWidth: 468
     // a plain row of a Settings group, px: a 24 px control (docs/design-system.md section 12.7) with room above and below; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 1: General]
     readonly property int settingsRowHeight: 38
-    // the room between a pane's edges and its groups, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
+    // the room between a pane's edges and its groups, px; off the spacing scale (docs/design-system.md section 3), kept at 20: the nearest step (16) would move it by 4, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsContentMargin: 20
     // the first group's distance below the 52 px toolbar, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsContentTop: 12
-    // labels, controls and separators sit this far inside a group, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
+    // labels, controls and separators sit this far inside a group, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsRowInset: 10
     // the selection plate and the search field this far from both sidebar edges, so the row plate (radius.highlight) sits inside the Mist with the same margin as the field (docs/design-system.md sections 6.1 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarInset: 10
@@ -1496,7 +1537,7 @@ QtObject {
     readonly property string settingsSidebarTileGlyph: "#FFFFFF"
     // a sidebar section's symbol at the symbol grid's smallest optical size (docs/design-system.md section 10), monochrome on the Mist in the window's secondary ink, the selection's text colour on the accent (the UI audit of 2026-12-09, 5.10: no coloured tile) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarGlyphSize: 16
-    // the gap between two groups of a pane, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
+    // the gap between two groups of a pane, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsGroupGap: 10
     // the label column of a form group, px; longer French labels wrap; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsGroupLabelWidth: 150
@@ -1528,7 +1569,7 @@ QtObject {
     readonly property int settingsPointerBuildTimeoutMs: 60000
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the wait for a cancelled build to stop on SIGTERM before it is killed, ms (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerBuildKillMs: 3000
-    // Wallpaper pane: the gap between two wallpaper thumbnails, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    // Wallpaper pane: the gap between two wallpaper thumbnails, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperTileGap: 10
     // the picture role (docs/design-system.md section 6.1): a wallpaper tile (107.5 x 71) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperTileRadius: radiusArtwork
@@ -1550,23 +1591,23 @@ QtObject {
     readonly property int settingsWallpaperHeaderTop: 4
     // Wallpaper pane: the top group's left edge from the preview's, px: the preview's width and a gap; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperGroupX: 170
-    // Wallpaper pane: the push buttons (Screen Saver..., Clock Appearance...) under the top group, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    // Wallpaper pane: the push buttons (Screen Saver..., Clock Appearance...) under the top group, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperButtonsGap: 10
     // Wallpaper pane: the gap between two push buttons, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperButtonSpacing: 8
     // Wallpaper pane: the pane-wide separator under the buttons, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperSeparatorGap: 16
-    // Wallpaper pane: the pane-wide separator under the preview, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsWallpaperSeparatorPreviewGap: 25
+    // Wallpaper pane: the pane-wide separator under the preview, px; on the spacing scale's 24 (spacing.xl, docs/design-system.md section 3), moved from 25: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsWallpaperSeparatorPreviewGap: 24
     // Wallpaper pane: the first section title's baseline under the separator, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperTitleBaseline: 33.5
     // Wallpaper pane: a section's thumbnails below its title's baseline, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperTilesTop: 13
     // Wallpaper pane: a thumbnail's name, its baseline below the picture, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperLabelBaseline: 13.5
-    // Wallpaper pane: the next section title's baseline below the names' baseline, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    // Wallpaper pane: the next section title's baseline below the names' baseline, px; off the spacing scale (docs/design-system.md section 3), kept at 47.5, a half pixel off the grid at 1x: the nearest step (32) would move it by 15.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperSectionGap: 47.5
-    // Wallpaper pane: the next section title's baseline below a row without names (Add Photo...), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    // Wallpaper pane: the next section title's baseline below a row without names (Add Photo...), px; off the spacing scale (docs/design-system.md section 3), kept at 43: the nearest step (32) would move it by 11, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperAddSectionGap: 43
     // the chosen wallpaper's selection ring is the selection ring of every chosen picture in Settings, in colors.accentLine like the horizon line (3:1 or more on the window paper in every accent and appearance, gate A2); it was a 2 px ring of the text colour at 15 %, about 1.3:1 (UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperRingWidth: settingsChoiceRingWidth
@@ -1624,8 +1665,8 @@ QtObject {
     readonly property real settingsBannerTitleBaseline: 22.5
     // a pane's header card (PaneBanner): its text, the first baseline under the card's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
     readonly property real settingsBannerTextBaseline: 38.5
-    // a pane's header card (PaneBanner): its text's line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
-    readonly property int settingsBannerTextLineHeight: Math.round(14 * Appearance.textScale)
+    // a pane's header card (PaneBanner): its text's line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); on the line-height scale's 14 (typography.captionLineHeight, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
+    readonly property int settingsBannerTextLineHeight: typographyCaptionLineHeight
     // a pane's header card (PaneBanner): the card ends this far under the text's last baseline, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
     readonly property int settingsBannerBottom: 13
     // a large row (Notifications, Calm): a row with a 28 px picture, px (and its 1 px separator); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
@@ -1644,7 +1685,7 @@ QtObject {
     readonly property int settingsFocusRowTileX: 12
     // Calm pane (docs/design-system.md section 13: Calm): a mode's name from the group's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsFocusRowTitleX: 53
-    // Lock Screen pane: the gap between a switch and its Set... push button, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
+    // Lock Screen pane: the gap between a switch and its Set... push button, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccessoryGap: 10
     // Search pane: the Search Results header (its title and explanation) above its separator, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsResultsHeaderHeight: 51.5
@@ -1691,9 +1732,9 @@ QtObject {
     // the header title's baseline below the card top [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property real settingsHeroTitleBaseline: 107.5
     // header text 12 pt (cap 8.5) in the window's secondary grey (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroTextSize: Math.round(12 * Appearance.textScale)
+    readonly property int settingsHeroTextSize: typographyCalloutSize
     // header text line pitch (follows Text size with its text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroTextLineHeight: Math.round(17 * Appearance.textScale)
+    readonly property int settingsHeroTextLineHeight: typographyBodyLineHeight
     // the header text's first baseline below the card top [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsHeroTextBaseline: 124
     // the header text's last baseline to the card bottom [ref: docs/audits/settings-parity-2026-10-26.md § General]
@@ -1720,14 +1761,14 @@ QtObject {
     readonly property int settingsNavCompactRowHeight: 42
     // Accessibility hub: a compact hub row's tile, px (the Tile role, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavCompactTileSize: 23
-    // Accessibility hub: a compact hub row's tile from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsNavCompactTileInset: 8.5
-    // Accessibility hub: a compact hub row's name from the group's edge, px; on the 4 px grid; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    // Accessibility hub: a compact hub row's tile from the group's edge, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 8.5: under a pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsNavCompactTileInset: 8
+    // Accessibility hub: a compact hub row's name from the group's edge, px; on the 4 px grid; off the spacing scale (docs/design-system.md section 3), kept at 40: the nearest step (32) would move it by 8, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavCompactLabelInset: 40
-    // a navigation row's value ends this far before its chevron, px (Privacy and Security's Location Services); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsNavValueGap: 5
+    // a navigation row's value ends this far before its chevron, px (Privacy and Security's Location Services); on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 5: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsNavValueGap: 4
     // the row chevron #B7B7B7 on #F7F7F7: the text colour (#262626) at 0.3 [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property real settingsNavChevronOpacity: 0.3
+    readonly property real settingsNavChevronOpacity: opacityO30
     // a pop-up button in a row: a 20-pt disc after its value [ref: docs/audits/settings-parity-2026-10-26.md § Controls]
     readonly property int settingsPopupIndicatorSize: 20
     // the pop-up value's right end 12.5 before the disc [ref: docs/audits/settings-parity-2026-10-26.md § Controls]
@@ -1779,15 +1820,15 @@ QtObject {
     // the preview's second line: its baseline 16 below the first [ref: docs/audits/settings-parity-2026-10-26.md § Language & Region]
     readonly property int settingsPreviewLineGap: 16
     // a section title's explanation under it: 12-pt text in the secondary colour (caps 8.5 tall) (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
-    readonly property int settingsCaptionDetailSize: Math.round(12 * Appearance.textScale)
-    // a section title's explanation, its line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsCaptionDetailLineHeight: Math.round(14 * Appearance.textScale)
+    readonly property int settingsCaptionDetailSize: typographyCalloutSize
+    // a section title's explanation, its line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); on the line-height scale's 14 (typography.captionLineHeight, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsCaptionDetailLineHeight: typographyCaptionLineHeight
     // the explanation's baseline 16.5 below the section title's [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property real settingsCaptionDetailGap: 16.5
     // a list's + / − footer: 23.5 tall with its top line [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsFooterHeight: 24
-    // Login Items: the table's footer (+ and -) fill, the text colour at this opacity over the group fill, a step quieter than the rows; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
-    readonly property real settingsFooterFillOpacity: 0.034
+    // Login Items: the table's footer (+ and -) fill, the text colour at this opacity over the group fill, a step quieter than the rows; on the opacity scale's 0.05 (opacity.o05, docs/design-system.md section 3.1), moved from 0.034: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
+    readonly property real settingsFooterFillOpacity: opacityO05
     // the footer's + and − buttons: 24 wide each, a 1-pt divider after each [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsFooterButtonWidth: 24
     // the footer's + and −: ink 9 x 9 (our plus spans 16 of its 24 units) [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
@@ -1810,8 +1851,8 @@ QtObject {
     readonly property int settingsStorageSegmentGap: 1
     // Storage: a category of a few bytes still shows 1 px wide in the bar, so the legend never names a category the bar hides [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 1: General]
     readonly property int settingsStorageSegmentMin: 1
-    // Storage: the bar's free space, the text colour at this opacity over the group fill; the used categories are told apart by the legend's words too (R-8.4); kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 1: General]
-    readonly property real settingsStorageFreeOpacity: 0.14
+    // Storage: the bar's free space, the text colour at this opacity over the group fill; the used categories are told apart by the legend's words too (R-8.4); on the opacity scale's 0.14 (opacity.o14, docs/design-system.md section 3.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 1: General]
+    readonly property real settingsStorageFreeOpacity: opacityO14
     // the legend: its baseline 78 below the card's top [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
     readonly property int settingsStorageLegendBaseline: 78
     // the legend: 10-pt text (caps 7 tall) (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
@@ -1899,9 +1940,9 @@ QtObject {
     // an empty list's group (VPN: No VPN configurations): 36 tall, the text centred in the secondary colour [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
     readonly property int settingsEmptyListHeight: 36
     // Bluetooth's header text: 12 pt (cap 9), larger than Wi-Fi's 11 (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsBtHeaderTextSize: Math.round(12 * Appearance.textScale)
+    readonly property int settingsBtHeaderTextSize: typographyCalloutSize
     // Bluetooth's header text: lines 15 apart (follows Text size with its text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsBtHeaderTextLineHeight: Math.round(15 * Appearance.textScale)
+    readonly property int settingsBtHeaderTextLineHeight: typographyCalloutLineHeight
     // Bluetooth's header text: first baseline 40 below the group top [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
     readonly property int settingsBtHeaderTextBaseline: 40
     // Bluetooth's header row: 13 under the text's last baseline (68 tall with two lines) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
@@ -1949,7 +1990,7 @@ QtObject {
     // a chart's value labels (100 %, 50 %, 0 %) at 415 from the group edge, centred on their line [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property int settingsChartLabelInset: 415
     // a chart's labels: 12 pt, secondary colour (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
-    readonly property int settingsChartLabelSize: Math.round(12 * Appearance.textScale)
+    readonly property int settingsChartLabelSize: typographyCalloutSize
     // a chart's time labels: baseline 37.5 below the plot, 3 after their line [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property real settingsChartAxisBaseline: 37.5
     // a time label 3 after its vertical line [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
@@ -1963,7 +2004,7 @@ QtObject {
     // the dashed time lines: 2 on, 2 off [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property int settingsChartDash: 2
     // the plot's lines: the text colour at 0.14 (#D7D7D7 on the group) [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
-    readonly property real settingsChartGridOpacity: 0.14
+    readonly property real settingsChartGridOpacity: opacityO14
     // the date under the last chart's time labels, a line lower [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property int settingsChartDateGap: 22
     // the charts' group: 20 under the date's baseline [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
@@ -1989,11 +2030,11 @@ QtObject {
     // the header band and every second row: the fill colour at 0.03 (239 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
     readonly property real settingsSoundTableStripeOpacity: 0.03
     // the line above the column header: the separator colour at 0.05 (235 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property real settingsSoundTableTopLineOpacity: 0.05
+    readonly property real settingsSoundTableTopLineOpacity: opacityO05
     // the line under the column header: the separator colour at 0.075 (229 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
     readonly property real settingsSoundTableHeaderLineOpacity: 0.075
     // the selected device while the table does not have the focus: the fill colour at 0.1 (223 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property real settingsSoundTableSelectionOpacity: 0.1
+    readonly property real settingsSoundTableSelectionOpacity: opacityO10
     // a row with a slider (Alert volume): 39.5 apart [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
     readonly property int settingsSliderRowHeight: 40
     // a row's slider from 228 to 433 [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
@@ -2058,9 +2099,9 @@ QtObject {
     readonly property real settingsAppearanceThumbTop: 13.5
     // Appearance pane: from one thumbnail's left edge to the next one's, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbPitch: 82
-    // Appearance pane: the last thumbnail's right edge from the group's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    // Appearance pane: the last thumbnail's right edge from the group's, px; off the spacing scale (docs/design-system.md section 3), kept at 13.5, a half pixel off the grid at 1x: the nearest step (12) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbInset: 13.5
-    // Appearance pane: between a chosen thumbnail and its accent ring, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
+    // Appearance pane: between a chosen thumbnail and its accent ring, px; off the spacing scale (docs/design-system.md section 3), kept at 0.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 3.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbRingGap: 0.5
     // Appearance pane: a thumbnail's name, its baseline below the picture, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceCaptionBaseline: 16
@@ -2076,9 +2117,9 @@ QtObject {
     readonly property real settingsAppearanceThumbMenuHeight: 0.3
     // the drawing role (docs/design-system.md section 6.1): the tiny menu drawn in an appearance thumbnail, a share of its height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real settingsAppearanceThumbMenuRadius: 0.06
-    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu bar and the menu: the appearance's Mist tint at this opacity; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsAppearanceThumbMenuOpacity: 0.72
-    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's selection bar in from the menu's edges, a fraction of the picture's width; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu bar and the menu: the appearance's Mist tint at this opacity; on the opacity scale's 0.7 (opacity.o70, docs/design-system.md section 3.1), moved from 0.72: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
+    readonly property real settingsAppearanceThumbMenuOpacity: opacityO70
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's selection bar in from the menu's edges, a fraction of the picture's width; off the spacing scale (docs/design-system.md section 3), kept at 0.035: the nearest step (4) would move it by 3.965, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbSelectionInset: 0.035
     // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's selection bar's height, a fraction of the picture's; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbSelectionHeight: 0.11
@@ -2124,8 +2165,8 @@ QtObject {
     readonly property int settingsGlassPreviewRadius: radiusArtwork
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the Mist controls on the preview (a two-button pill, a round button, a search capsule), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassControlHeight: 35
-    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the Mist controls' distance from the preview's top and sides, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsGlassControlInset: 8.5
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the Mist controls' distance from the preview's top and sides, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 8.5: under a pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsGlassControlInset: 8
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the gap between the Mist controls, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassControlGap: 8
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the two-button pill, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
@@ -2138,7 +2179,7 @@ QtObject {
     readonly property real settingsGlassCaptionX: 16.5
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's baseline below the band's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassCaptionBaseline: 31.5
-    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's size (bold), px: a size of its own above Title (15, docs/design-system.md section 5), read over the artwork; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's size (bold), px: a size of its own above Title (15, docs/design-system.md section 5), read over the artwork; off the type scale (docs/design-system.md section 5), kept at 17: the nearest step (15) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassCaptionSize: 17
     // estimate: the caption band's fill over the picture (the window colour, almost opaque) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsGlassCaptionOpacity: 0.9
@@ -2148,7 +2189,7 @@ QtObject {
     readonly property real settingsGlassSliderWidth: 221.5
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the clear and tinted symbols at the slider's ends, px: the symbol grid's smallest optical size (16, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassSymbolWidth: 16
-    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the gap between a symbol and the slider, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the gap between a symbol and the slider, px; off the spacing scale (docs/design-system.md section 3), kept at 5.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassSymbolGap: 5.5
     // Appearance pane: the Color row (the eight swatches, R-5.5.4, and the chosen one's name), px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAccentRowHeight: 61.5
@@ -2164,8 +2205,8 @@ QtObject {
     readonly property int settingsAccentCaptionBaseline: 15
     // Appearance pane: the colour dot before a pop-up's value (Text highlight colour, Folder colour), px: the symbol grid's smallest optical size (16, docs/design-system.md section 10); the value's name says the colour too (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsColorDotSize: 16
-    // Appearance pane: the gap between the colour dot and the pop-up's value, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsColorDotGap: 7
+    // Appearance pane: the gap between the colour dot and the pop-up's value, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 7: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsColorDotGap: 8
     // Appearance pane: the Icon and widget style row (the sample icons and their names), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsIconStyleRowHeight: 88
     // Appearance pane: an icon style's sample icon, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
@@ -2174,7 +2215,7 @@ QtObject {
     readonly property real settingsIconStyleTop: 13.5
     // Appearance pane: from one sample icon's centre to the next one's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsIconStylePitch: 51.5
-    // Appearance pane: the last sample icon's centre from the group's right edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    // Appearance pane: the last sample icon's centre from the group's right edge, px; off the spacing scale (docs/design-system.md section 3), kept at 27.5, a half pixel off the grid at 1x: the nearest step (24) would move it by 3.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsIconStyleInset: 27.5
     // The icon styles on their own line under the title (when they do not fit beside it): their top below the row's, the title's baseline (23) plus spacingMd [ref: ADR-0024 spacing scale]
     readonly property int settingsIconStyleStackedTop: 35
@@ -2259,7 +2300,7 @@ QtObject {
     // the device drawings' line, 2 wide [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsDeviceLineWidth: 2
     // the device drawings' line in the text colour at 0.25 (185 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property real settingsDeviceLineOpacity: 0.25
+    readonly property real settingsDeviceLineOpacity: opacityO25
     // the smallest a drawn part of a picture gets (a device's foot, a thumbnail's window lights), so it never vanishes at a small scale; unchanged value, was a literal in DevicePicture.qml and AppearanceThumbnail.qml (ADR-0039 step 3, the literals guard)
     readonly property int settingsPictureMinimumPart: 2
     // a finger of the gesture: a dot 9 across [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
@@ -2332,7 +2373,7 @@ QtObject {
     readonly property real widgetDimBrightness: -0.12
     // the widgets dim on the motion scale (UI audit 2026-12-09, T5: 300 off the scale) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetDimMs: motionNormal
-    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery's distance from the screen's left edge, px, anchored at the bottom left; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery's distance from the screen's left edge, px, anchored at the bottom left; off the spacing scale (docs/design-system.md section 3), kept at 41: the nearest step (32) would move it by 9, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGalleryInsetLeft: 41
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the single-column widget gallery, px: a column of previews as wide as the Feed's (344) with room for the size choice; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGalleryWidth: 360
@@ -2391,7 +2432,7 @@ QtObject {
     readonly property int desktopIconCellWidth: 112
     // a slot of the desktop's icon grid, px (square); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconCellHeight: 112
-    // the desktop icon column's distance from the screen edge, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
+    // the desktop icon column's distance from the screen edge, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconMargin: 10
     // a desktop icon's edge, px: the squircle tile (R-4.9.1), larger than the Dock's default; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconSize: 64
@@ -2402,9 +2443,9 @@ QtObject {
     // the control role (docs/design-system.md section 6.1): a desktop icon's selection plate and label highlight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int desktopIconSelectionRadius: radiusControl
     // the accent at this opacity: the rubber band's edge on the desktop and the chosen cell of Customize Folder's suggestions (docs/design-system.md section 12.18: selection in accent) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
-    readonly property real desktopIconSelectionOpacity: 0.35
+    readonly property real desktopIconSelectionOpacity: opacityO35
     // docs/design-system.md section 12.18: a selected desktop icon sits on one plate of the accent at 20 %, behind the icon and its label, on the key desktop (the unemphasized form, a desktop that does not hold the keyboard, is the inactive selection's colour at the same opacity); the label keeps its ink over the wallpaper, white with its halo or dark (cahier des charges section 6.12; UI audit 2026-12-09, 5.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
-    readonly property real desktopIconSelectionPlateOpacity: 0.2
+    readonly property real desktopIconSelectionPlateOpacity: opacityO20
     // A2 on any wallpaper (cahier section 6.12: labels readable on every ground): the alpha of the label's drop shadow (three stacked passes); white label text over the shadow's core is tested over white and black wallpapers, and measured on the nested screenshots (4.8:1 on white) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconLabelShadowOpacity: 1.0
     // A2 on any wallpaper: the MultiEffect shadowBlur (0..1) of each label shadow pass; 0.06 to 0.35 measured on the white wallpaper, 0.22 is the best [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
@@ -2412,7 +2453,7 @@ QtObject {
     // A2 on any wallpaper: px the label's shadow is pushed down; 0 measured better than 1 on the white wallpaper [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconLabelShadowOffsetY: 0
     // the backing of the inline rename field (color.*.fieldFill at this opacity), so a name being edited reads over any wallpaper (was materialBodyOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
-    readonly property real desktopIconRenameFillOpacity: 0.85
+    readonly property real desktopIconRenameFillOpacity: opacityO85
     // the rubber band's fill: the accent at this opacity, the icons under it still visible (docs/design-system.md section 12.18: selection in accent) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconRubberBandOpacity: 0.18
     // the largest side image thumbnails on the desktop are decoded at (sourceSize), px: twice the icon's edge, sharp at 2x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
@@ -2444,12 +2485,12 @@ QtObject {
     readonly property int filesSidebarIconSize: 18
     // Files' sidebar: a section header row (Favourites, Locations, Tags) over the rows, px: Inter 11/600 uppercase (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarHeaderHeight: 34
-    // Files' sidebar: the selected row's plate sits this far from both sidebar edges, px (the Row role, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
+    // Files' sidebar: the selected row's plate sits this far from both sidebar edges, px (the Row role, docs/design-system.md section 6.1); off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarInset: 10
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesSidebarItemRadius: radiusHighlight
-    // Files' sidebar: the current place, a neutral fill of the fill colour at this opacity under a bold label (the sidebar marks where you are, the content what you chose), and the plate of a row being dragged; docs/design-system.md section 12.9 asks the accent for a sidebar's selection, a gap kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
-    readonly property real filesSidebarSelectionOpacity: 0.09
+    // Files' sidebar: the current place, a neutral fill of the fill colour at this opacity under a bold label (the sidebar marks where you are, the content what you chose), and the plate of a row being dragged; docs/design-system.md section 12.9 asks the accent for a sidebar's selection, a gap; on the opacity scale's 0.1 (opacity.o10, docs/design-system.md section 3.1), moved from 0.09: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
+    readonly property real filesSidebarSelectionOpacity: opacityO10
     // Files' toolbar: the unified toolbar, px: the windows' 52 px row (docs/design-system.md sections 3 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesToolbarHeight: 52
     // the sidebar eject glyph keeps its pre-batch-6 size, 16, smaller than the 18-pt row icon (no Finder eject capture to measure) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -2470,9 +2511,9 @@ QtObject {
     readonly property int filesTabPlusGap: 4
     // Files' tab bar: the selected tab's pill sits this far inside the track, px: nested in the track as the capsule's buttons are in theirs (docs/design-system.md section 12.9: concentric) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabPillInset: 2
-    // Files' tab bar: the track in the light appearance: black at this opacity on the window; the dark appearance uses material.fillOpacity; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
-    readonly property real filesTabTrackOpacityLight: 0.13
-    // Files' tab bar: the selected tab's pill in the light appearance: white at this opacity over the track; the dark appearance uses material.fillOpacity; the selected tab's title says it is selected too (R-8.4); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the track in the light appearance: black at this opacity on the window; the dark appearance uses material.fillOpacity; on the opacity scale's 0.14 (opacity.o14, docs/design-system.md section 3.1), moved from 0.13: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
+    readonly property real filesTabTrackOpacityLight: opacityO14
+    // Files' tab bar: the selected tab's pill in the light appearance: white at this opacity over the track; the dark appearance uses material.fillOpacity; the selected tab's title says it is selected too (R-8.4); off the opacity scale (docs/design-system.md section 3.1), kept at 0.76: the nearest step (0.7) would move it by 0.06, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property real filesTabPillOpacityLight: 0.76
     // Files' tab bar: the + button's glyph box, px: arms of 0.75 of the box (ViewGlyph); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabPlusGlyph: 14
@@ -2551,7 +2592,7 @@ QtObject {
     // Files: the insertion line of a drag over the sidebar's Favourites, px: an accent line where the folders will go (docs/design-system.md section 12.19: the drop target's look) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesDropBorder: 2
     // Files: the rubber band's fill: the accent at this opacity, the items under it still visible (as desktopIcon.rubberBandOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
-    readonly property real filesRubberBandOpacity: 0.2
+    readonly property real filesRubberBandOpacity: opacityO20
     // Files: thumbnail pixels per icon point, so thumbnails stay sharp at 2x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesThumbnailOversample: 2
     // Files: hidden files, when shown, are drawn at this opacity, so they read as hidden by their look and not only by their dot name [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
@@ -2570,7 +2611,7 @@ QtObject {
     readonly property int filesGalleryIconSize: 160
     // Files' preview pane: its width, px: the small preview and name, Information, Tags and the quick actions in one column; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewPaneWidth: 250
-    // Files' preview pane: its content sits this far from both pane edges, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
+    // Files' preview pane: its content sits this far from both pane edges, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewInset: 10
     // Files' preview pane: the name's first line box under the top of the content, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewTop: 14
@@ -2586,10 +2627,10 @@ QtObject {
     readonly property int filesPreviewThumbShadowBlur: 2
     // Files' preview pane: the small preview's shadow sits this much lower than the picture, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/files.md § Preview pane]
     readonly property real filesPreviewThumbShadowY: 0.5
-    // Files' preview pane: the small preview's shadow: the shadow colour at this opacity; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/files.md § Preview pane]
-    readonly property real filesPreviewThumbShadowOpacity: 0.2
-    // Files' preview pane: the name starts this far after the small preview's box, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
-    readonly property int filesPreviewThumbGap: 11
+    // Files' preview pane: the small preview's shadow: the shadow colour at this opacity; on the opacity scale's 0.2 (opacity.o20, docs/design-system.md section 3.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/files.md § Preview pane]
+    readonly property real filesPreviewThumbShadowOpacity: opacityO20
+    // Files' preview pane: the name starts this far after the small preview's box, px; on the spacing scale's 12 (spacing.md, docs/design-system.md section 3), moved from 11: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
+    readonly property int filesPreviewThumbGap: 12
     // Files' preview pane: the kind and size line sits right under the name's last line box [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewNameGap: 0
     // Files' Open and Save panels: their width, px, narrower than a Files window's default (files.windowWidth), so the panel reads as a sheet of the window that asked; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § 1. Open and Save panels]
@@ -2622,19 +2663,19 @@ QtObject {
     readonly property int filesPrintScreenRoom: 96
     // estimate: a panel that first gets the keyboard this long after it opened (it waited behind the lock) takes keys only after a click, the hold rule of the system dialogs [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelLateFocusMs: 1500
-    // Files' preview pane: the name's line pitch, px; the pane scales it by the text size with the name (ADR-0039 step 23; a textScale token would round it to a whole pixel); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Preview pane]
+    // Files' preview pane: the name's line pitch, px; the pane scales it by the text size with the name (ADR-0039 step 23; a textScale token would round it to a whole pixel); off the line-height scale (docs/design-system.md section 5), kept at 21.5, a half pixel off the grid at 1x: the nearest step (17) would move it by 4.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Preview pane]
     readonly property real filesPreviewNameLineHeight: 21.5
     // the icon view's file names and their rename field, a point above the caption (it was typography.captionSize + 1 in the views); follows Text size (ADR-0039 step 23) [ref: docs/specs/files.md § Views and selection]
-    readonly property int filesIconLabelSize: Math.round(12 * Appearance.textScale)
+    readonly property int filesIconLabelSize: typographyCalloutSize
     // own value: the name wraps on at most three lines (two in the capture) [ref: docs/specs/files.md § Preview pane]
     readonly property int filesPreviewNameLines: 3
-    // Files' preview pane: the gap between the name block and Information, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
+    // Files' preview pane: the gap between the name block and Information, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewSectionGap: 10
     // Files' preview pane: an Information row, px, a hairline at the top of every row but the first; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewRowHeight: 23
-    // Files' preview pane: the gap between the last Information row and the Tags heading row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
-    readonly property int filesPreviewTagsGap: 9
-    // Files' preview pane: the tags field sits this far under the Tags heading row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
+    // Files' preview pane: the gap between the last Information row and the Tags heading row, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 9: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
+    readonly property int filesPreviewTagsGap: 8
+    // Files' preview pane: the tags field sits this far under the Tags heading row, px; off the spacing scale (docs/design-system.md section 3), kept at 2: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewTagsFieldGap: 2
     // Files' preview pane: the tags field, the content's full width, on the window background, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewTagsFieldHeight: 33
@@ -2642,8 +2683,8 @@ QtObject {
     readonly property int filesPreviewActionsHeight: 70
     // Files' preview pane: the action glyphs' box under the top of the bar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionTop: 15
-    // Files' preview pane: an action's label under its glyph box, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
-    readonly property int filesPreviewActionGap: 9
+    // Files' preview pane: an action's label under its glyph box, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 9: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
+    readonly property int filesPreviewActionGap: 8
     // Files' preview pane: an action's glyph box, px: Grassfield's own symbols at the tool glyph size (control.toolIconSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionIcon: 18
     // Files' preview pane: the bar's inner width is shared by three action slots (Rotate Left, Markup, More), centred whatever is offered [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
@@ -2692,10 +2733,10 @@ QtObject {
     readonly property int filesGroupGlyphSquare: 5
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the outline of the groups glyph's squares, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupGlyphStroke: 1
-    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between a rule and its squares, and between the two groups, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between a rule and its squares, and between the two groups, px; off the spacing scale (docs/design-system.md section 3), kept at 1.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 2.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesGroupGlyphGap: 1.5
-    // Files' toolbar, the Group By button: the chevron's box starts this far after the glyph, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
-    readonly property int filesGroupChevronGap: 3
+    // Files' toolbar, the Group By button: the chevron's box starts this far after the glyph, px; on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 3: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
+    readonly property int filesGroupChevronGap: 4
     // Files' toolbar, the Group By button: the chevron's box, px (Grassfield's chevron-down symbol); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar capsules]
     readonly property real filesGroupChevronSize: 12.5
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the view glyphs' outlines, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
@@ -2706,11 +2747,11 @@ QtObject {
     readonly property real filesViewGlyphFrameRadius: 2.5
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the icon view glyph's four squares, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewIconsSquare: 7
-    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between the icon view glyph's squares, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between the icon view glyph's squares, px; off the spacing scale (docs/design-system.md section 3), kept at 1: the nearest step (4) would move it by 3, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewIconsGap: 1
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the list view glyph's bullets, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewListBullet: 2
-    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between a bullet and its line, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between a bullet and its line, px; off the spacing scale (docs/design-system.md section 3), kept at 2: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewListGap: 2
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the list view glyph's lines, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewListLine: 13
@@ -2726,7 +2767,7 @@ QtObject {
     readonly property int filesViewGalleryWidth: 19
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gallery view glyph's frame height, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGalleryFrameHeight: 10.5
-    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between the gallery view glyph's frame and its strip, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between the gallery view glyph's frame and its strip, px; off the spacing scale (docs/design-system.md section 3), kept at 1.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 2.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGalleryGap: 1.5
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the cells of the gallery view glyph's strip [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewGalleryCells: 5
@@ -2736,10 +2777,10 @@ QtObject {
     readonly property real filesViewGalleryCellHeight: 2.5
     // Files' toolbar, the view switcher as one pop-up button while the search field is open: its width, px: the current view's glyph and the up and down chevrons in one capsule; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupWidth: 46
-    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the current view's glyph from the pop-up's left end, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the current view's glyph from the pop-up's left end, px; off the spacing scale (docs/design-system.md section 3), kept at 10.5, a half pixel off the grid at 1x: the nearest step (12) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewPopupInset: 10.5
-    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the chevrons' box starts this far after the glyph, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
-    readonly property real filesViewPopupChevronGap: 3.75
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the chevrons' box starts this far after the glyph, px; on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 3.75: under a pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
+    readonly property int filesViewPopupChevronGap: 4
     // Files' toolbar, the view switcher as one pop-up button while the search field is open: each chevron's box, px (Grassfield's chevron-down symbol); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupChevronSize: 12
     // estimate: the room the folder title keeps before the view switcher folds into its pop-up (no capture of a narrow Finder window) [ref: docs/specs/files.md § Views and selection]
@@ -2750,23 +2791,23 @@ QtObject {
     readonly property int filesScopeBarHeight: 32
     // Files' search scope bar: the scope pills (This Computer, the folder) and the Save and + buttons, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopePillHeight: 20
-    // Files' search scope bar: a pill's text sits this far inside its edges, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
-    readonly property int filesScopePillPadding: 13
+    // Files' search scope bar: a pill's text sits this far inside its edges, px; on the spacing scale's 12 (spacing.md, docs/design-system.md section 3), moved from 13: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
+    readonly property int filesScopePillPadding: 12
     // the control role (docs/design-system.md section 6.1): the search scope's buttons are controls [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesScopePillRadius: radiusControl
     // Files' search scope bar: from "Search:" to the first pill and from pill to pill, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Search]
     readonly property int filesScopePillGap: 8
-    // Files' search scope bar: the chosen pill: the text colour at this opacity; the pills are radio buttons whose checked state is announced, so the choice is not colour alone (R-8.4); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
-    readonly property real filesScopePillOpacity: 0.125
+    // Files' search scope bar: the chosen pill: the text colour at this opacity; the pills are radio buttons whose checked state is announced, so the choice is not colour alone (R-8.4); on the opacity scale's 0.14 (opacity.o14, docs/design-system.md section 3.1), moved from 0.125: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
+    readonly property real filesScopePillOpacity: opacityO14
     // Files' search scope bar: the Save button's room on each side of its text, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Search]
     readonly property int filesScopeButtonPadding: 12
     // Files' search scope bar: the + button, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeAddWidth: 32
-    // Files' search scope bar: from Save to +, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
+    // Files' search scope bar: from Save to +, px; off the spacing scale (docs/design-system.md section 3), kept at 2: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeButtonGap: 2
     // UI audit 2026-11-05 (found with U13): Save and + on a light grey, the text colour at half the chosen pill's 12.5% so that pressed (12.5%) reads darker; they borrowed toolbar.capsuleFillOpacity, which became 0.7 of white on 2026-11-03 and turned them dark grey [ref: docs/specs/files.md § Search]
     readonly property real filesScopeButtonOpacity: 0.06
-    // Files' search scope bar: from + to the window edge, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
+    // Files' search scope bar: from + to the window edge, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeTrailingInset: 10
     // estimate: a filter row as tall as the scope bar (no capture of the Finder's + rows) [ref: docs/specs/files.md § Search]
     readonly property int filesCriteriaRowHeight: 32
@@ -2784,8 +2825,8 @@ QtObject {
     readonly property int filesGoFieldHeight: 35
     // Files' Go to Folder panel: the typed text and the clear button sit this far inside the panel, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Functional requirements]
     readonly property int filesGoFieldInset: 16
-    // Files' Go to Folder panel: the typed path's size, px: a size of its own above Title (15, docs/design-system.md section 5), read at a glance; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Functional requirements]
-    readonly property int filesGoFieldTextSize: 16
+    // Files' Go to Folder panel: the typed path's size, px: Title, read at a glance; on the type scale's 15 (typography.titleSize, docs/design-system.md section 5), moved from 16 (off the scale): one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Functional requirements]
+    readonly property int filesGoFieldTextSize: 15
     // Files' Go to Folder panel: the field's clear button, px (CloseGlyph at control.closeSpanField inside it, docs/design-system.md section 12.7); its click target is at least density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesGoClearSize: 14
     // Files' Go to Folder panel: from the hairline to the first row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
@@ -2794,17 +2835,17 @@ QtObject {
     readonly property real filesGoHeaderCenter: 21.5
     // Files' Go to Folder panel: a row of recent folders, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoRowHeight: 22
-    // Files' Go to Folder panel: the chosen row's plate sits this far inside the panel, px (the Row role, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Functional requirements]
+    // Files' Go to Folder panel: the chosen row's plate sits this far inside the panel, px (the Row role, docs/design-system.md section 6.1); off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Functional requirements]
     readonly property int filesGoRowInset: 10
-    // Files' Go to Folder panel: the row's text sits this far inside the chosen row's plate, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
-    readonly property int filesGoRowTextInset: 9
-    // Files' Go to Folder panel: the list area under the field row: the text colour at this opacity, a step apart from the field; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
+    // Files' Go to Folder panel: the row's text sits this far inside the chosen row's plate, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 9: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
+    readonly property int filesGoRowTextInset: 8
+    // Files' Go to Folder panel: the list area under the field row: the text colour at this opacity, a step apart from the field; off the opacity scale (docs/design-system.md section 3.1), kept at 0.02: the nearest step (0.05) would move it by 0.03, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property real filesGoListOpacity: 0.02
     // Files' Connect to Server window: its width, px: the address field, the favourite servers and the buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectWindowWidth: 486
     // Files' Connect to Server window: its height below the plugin's titlebar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectWindowHeight: 202
-    // Files' Connect to Server window: the field, the list and the buttons sit this far inside the window, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
+    // Files' Connect to Server window: the field, the list and the buttons sit this far inside the window, px; off the spacing scale (docs/design-system.md section 3), kept at 20: the nearest step (16) would move it by 4, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectInset: 20
     // Files' Connect to Server window: a favourite server's row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectRowHeight: 19
@@ -2820,9 +2861,9 @@ QtObject {
     readonly property int filesProgressRowHeight: 56
     // Files' copy and move progress window: the document's icon, px (docs/design-system.md section 12.11's app icon size, 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § File operations]
     readonly property int filesProgressIconSize: 32
-    // Files' copy and move progress window: the icon sits this far inside the window, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
-    readonly property int filesProgressIconInset: 23
-    // Files' copy and move progress window: the title, the bar and the detail sit this far inside the window, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the icon sits this far inside the window, px; on the spacing scale's 24 (spacing.xl, docs/design-system.md section 3), moved from 23: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
+    readonly property int filesProgressIconInset: 24
+    // Files' copy and move progress window: the title, the bar and the detail sit this far inside the window, px; off the spacing scale (docs/design-system.md section 3), kept at 62: the nearest step (32) would move it by 30, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressTextInset: 62
     // Files' copy and move progress window: the title is centred this far below the titlebar, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressTitleCenter: 9.5
@@ -2836,7 +2877,7 @@ QtObject {
     readonly property real filesProgressBarEnd: 33.5
     // Files' copy and move progress window: the stop button, px (its click target is at least density.minHit); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § File operations]
     readonly property int filesProgressStopSize: 11
-    // Files' copy and move progress window: the stop button sits this far inside the window edge, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the stop button sits this far inside the window edge, px; off the spacing scale (docs/design-system.md section 3), kept at 13.5, a half pixel off the grid at 1x: the nearest step (12) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressStopInset: 13.5
     // estimate: ms Go to Folder waits for the typed text's completions after a Return before it resolves the text as it stands [ref: docs/specs/files.md § File operations]
     readonly property int filesGoReturnWait: 300
@@ -2937,8 +2978,8 @@ QtObject {
     readonly property int previewGlanceGlyphSize: 13
     // Glance (docs/design-system.md section 13): the open-with capsule in the header, px: a push button's 24 (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceOpenButtonHeight: 24
-    // Glance (docs/design-system.md section 13): the content's inset inside the Glance window, px, so a picture never touches the window's rounded edge; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
-    readonly property int previewGlanceContentInset: 5
+    // Glance (docs/design-system.md section 13): the content's inset inside the Glance window, px, so a picture never touches the window's rounded edge; on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 5: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
+    readonly property int previewGlanceContentInset: 4
     // estimate: font size of the text lines in a text file's sidebar thumbnail (tiny, like the page it stands for)
     readonly property int previewThumbnailTextSize: 6
     // estimate: ink of the text lines in the sidebar thumbnail of a text file (drawn on the white paper, in both themes); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #4A4A4A at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
@@ -2946,7 +2987,7 @@ QtObject {
     // the time one picture stays in a slideshow, ms: long enough to look at it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewSlideshowInterval: 3000
     // Select Text in Images: the text highlight colour over the words of a picture at this opacity, translucent so the text stays readable under it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
-    readonly property real previewTextSelectionOpacity: 0.4
+    readonly property real previewTextSelectionOpacity: opacityO40
     // the small role (docs/design-system.md section 6.1): a selected line of text in a picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int previewTextSelectionRadius: radiusSmall
     // Select Text in Images: the highlight reaches this far past the ink boxes tesseract gives, px, so it covers the letters whole (the Small role's corner, docs/design-system.md section 6.1: a selected line of text in a picture) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/preview.md § Behavior]
@@ -2997,7 +3038,7 @@ QtObject {
     // estimate: the highlighter is this many times as wide as the pen's stroke, a marker's broad tip [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotHighlighterFactor: 4
     // estimate: the highlighter's alpha, so that the text under it reads (checked on the nested screenshots) [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
-    readonly property real screenshotHighlighterOpacity: 0.4
+    readonly property real screenshotHighlighterOpacity: opacityO40
     // estimate: the options strip under the unified toolbar (colour, width, text style and the crop's presets), one row of 32-pt controls in a 40-pt band [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotStyleBarHeight: 40
     // estimate: the diameter of a colour swatch of the style bar, a disc as Settings' accent swatches [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
@@ -3005,11 +3046,11 @@ QtObject {
     // estimate: the narrowest the text editor on the picture gets while it is empty, in points [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotTextEditorMinWidth: 48
     // estimate: the dim over the part of the picture the crop leaves out [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
-    readonly property real screenshotCropScrimOpacity: 0.5
+    readonly property real screenshotCropScrimOpacity: opacityO50
     // estimate: the crop rectangle's border, in points [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotCropBorderWidth: 2
     // estimate: the alpha of the selection in the text editor on the picture (its letters are drawn by the preview layer, not by the editor) [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
-    readonly property real screenshotTextSelectionOpacity: 0.35
+    readonly property real screenshotTextSelectionOpacity: opacityO35
     // estimate: the side of a Pixelate block, in points; the file's block is this times the capture's scale and never under 12 device pixels (ADR-0066 D-9) [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotPixelateBlock: 16
     // estimate: a Blur's Gaussian sigma, in points, times the capture's scale [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
@@ -3029,7 +3070,7 @@ QtObject {
     readonly property int launcherMinHeight: 320
     // room kept free at the bottom of the output for the Dock, px, so the Apps panel never covers it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherBottomClearance: 96
-    // the room inside the Apps panel's sides, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    // the room inside the Apps panel's sides, px; off the spacing scale (docs/design-system.md section 3), kept at 20: the nearest step (16) would move it by 4, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherPadding: 20
     // the Apps panel's columns on a large screen; fewer on a narrow output (launcher.minColumns, launcher.minCellWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherColumns: 7
@@ -3042,14 +3083,14 @@ QtObject {
     // an app's tile in the Apps grid, px: the squircle tile of the app icons (R-4.9.1), larger than the Dock's so the grid reads at a glance; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/apps.md § Functional requirements]
     readonly property int launcherIconSize: 62
     // the app's name under its tile, px: on the type scale (Callout, 12, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/apps.md § Functional requirements]
-    readonly property int launcherLabelSize: Math.round(12 * Appearance.textScale)
+    readonly property int launcherLabelSize: typographyCalloutSize
     // the app's name under its tile takes one or two lines, then ends with an ellipsis (French names, +30 %) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherLabelLines: 2
     // the name's line height relative to its size, so two lines stay inside the cell [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property real launcherLabelLineHeight: 1.2
-    // from the tile to its name, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    // from the tile to its name, px; off the spacing scale (docs/design-system.md section 3), kept at 6: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherLabelGap: 6
-    // from the category chips to the first row of tiles, px, the grid's own focus-ring room (3 px outside, docs/design-system.md section 11) adding the rest; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    // from the category chips to the first row of tiles, px, the grid's own focus-ring room (3 px outside, docs/design-system.md section 11) adding the rest; off the spacing scale (docs/design-system.md section 3), kept at 30: the nearest step (32) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherGridGap: 30
     // the category chips of the Apps panel and Search, px: the window capsule's height (26, docs/design-system.md section 12.3), so a chip is one more capsule of the same family [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipHeight: 26
@@ -3057,14 +3098,14 @@ QtObject {
     readonly property int launcherChipGap: 8
     // the room inside a chip on each side of its label, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipPadding: 12
-    // the category chips' labels, px: on the type scale's 15 (the title size, docs/design-system.md section 5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/apps.md § Functional requirements]
-    readonly property int launcherChipTextSize: Math.round(15 * Appearance.textScale)
+    // the category chips' labels, px: on the type scale's 15 (the title size, docs/design-system.md section 5); on the type scale's 15 (typography.titleSize, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherChipTextSize: typographyTitleSize
     // the tile role (docs/design-system.md section 6.1): the hover and focus plate round an app icon keeps the icon tile's proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real launcherHighlightRadiusScale: radiusTileRatio
     // the Apps grid's overlay scroll indicator, px: a thin bar that shows only while scrolling, on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
     readonly property int launcherScrollbarWidth: 4
     // the overlay scroll indicator: the fill colour at this opacity, quiet over the Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
-    readonly property real launcherScrollbarOpacity: 0.5
+    readonly property real launcherScrollbarOpacity: opacityO50
     // the card role (docs/design-system.md section 6.1): the plate of Mist under an app the Store may remove, in the Apps panel's static delete mode (UI audit of 2026-12-09, 5.7: the rocking icons and the red badge were a copy; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
     readonly property int launcherRemovePlateRadius: radiusGroup
     // estimate: how long a press holds on an icon before the delete mode starts, ms (ADR-0046 D6): well past a click, short of a deliberate wait [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
@@ -3133,7 +3174,7 @@ QtObject {
     // ADR-0014 Clear in the light appearance: lightness of the smoked plate (dark grey rather than black, so that a black folder on a black background still shows its plate at the same faint level as over the bare wallpaper; white and bright materials see it as the smoke it is: A2 changes by under 0.1 on every cell, modelled)
     readonly property real iconModeClearPlateLightLuma: 0.3
     // ADR-0014 Clear over the bare wallpaper (desktop icons): opacity of the smoked glass plate, strong so that white ink and the plate edge hold on a white and on a black wallpaper
-    readonly property real iconModeClearPlateAlphaWallpaper: 0.7
+    readonly property real iconModeClearPlateAlphaWallpaper: opacityO70
     // the Dark mode's graphite system plate, lightness (sRGB 0..1): a near-black plate on which every icon reads as one family (ADR-0014) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes; ADR-0014]
     readonly property real iconModeDarkPlateLuma: 0.13
     // ADR-0014 Dark: the artwork keeps this share of its colour (1 = unchanged, 0 = grey): a modest desaturation, colour identity kept
@@ -3145,7 +3186,7 @@ QtObject {
     // ADR-0014 Clear: opacity of the white glass plate in the dark appearance (the material shows through)
     readonly property real iconModeClearPlateAlphaDark: 0.22
     // ADR-0014 Clear: opacity of the dark glass plate in the light appearance (the material shows through)
-    readonly property real iconModeClearPlateAlphaLight: 0.14
+    readonly property real iconModeClearPlateAlphaLight: opacityO14
     // ADR-0014 Clear: luma of the glyph in the dark appearance (near white)
     readonly property real iconModeClearInkDark: 0.97
     // ADR-0014 Clear: luma of the glyph in the light appearance (near black)
@@ -3289,9 +3330,9 @@ QtObject {
     // the panel's margin round the row of tiles: with the tile's own margin the selection ring stands spacing.lg from the panel's edge, the name under the row as far from its foot [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherPadding: spacingMd
     // the horizon ring on the selected app (docs/design-system.md section 12.13: the Overview's selection ring, in the horizon line's colour), as wide as the Overview's: one selection ring for the Overview and the Switcher (UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
-    readonly property int switcherRingWidth: overviewSelectionWidth
+    readonly property int switcherRingWidth: selectionRingWidth
     // the horizon ring stands this far outside the selected app's card, as the Overview's ring outside a window [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
-    readonly property int switcherRingGap: overviewRingGap
+    readonly property int switcherRingGap: selectionRingGap
     // the selected app's name under the row in the headline role, Inter 13/600 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherNameSize: typographyHeadlineSize
     // the row of tiles to the app's name: one step of the spacing scale [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
@@ -3358,9 +3399,9 @@ QtObject {
     // ADR-0040 IQ-W3 A (step 9): how much of the glow's opacity the slow light change takes away at its softest (estimate)
     readonly property real wallpaperMovingLightDepth: 0.25
     // ADR-0040 IQ-W3 A (step 9): the clouds' opacity over a sky of the light set (artwork.cloudLight)
-    readonly property real wallpaperMovingCloudOpacityLight: 0.5
+    readonly property real wallpaperMovingCloudOpacityLight: opacityO50
     // ADR-0040 IQ-W3 A (step 9): the clouds' opacity over a sky of the dark set (artwork.cloudDark): faint, so the night stays dark
-    readonly property real wallpaperMovingCloudOpacityDark: 0.14
+    readonly property real wallpaperMovingCloudOpacityDark: opacityO14
     // ADR-0040 section 6 (ID-3): the wallpaper window maps with its first frame (the output's last picture from the cache, else what the feed decides) at most this long after the shell starts or the output appears; then the artwork
     readonly property int wallpaperFirstShowTimeoutMs: 1500
     // ADR-0040 section 6 (IQ-W1 C): the slow crossfade between two phases of the Grassfield artwork through the two-slot model; Reduce Motion cuts
@@ -3505,7 +3546,7 @@ QtObject {
     // R-4.1.3: accent tint of the capsule on hover [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string windowZoomColor: "#27723F"
     // the toolbar's window title, px: Title, Inter 15/600 (docs/design-system.md sections 5 and 12.1; section 12.9: the title is the window title size; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
-    readonly property int windowTitleSize: Math.round(15 * Appearance.textScale)
+    readonly property int windowTitleSize: typographyTitleSize
     // estimate: gap between toolbar items and groups
     readonly property int windowItemsGap: 8
     // the toolbar's trailing inset to its last group, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/ui.md § The capsule and the horizon line]
@@ -3516,7 +3557,7 @@ QtObject {
     readonly property string windowEdgeDark: "#000000"
     // the window's contact edge in the light appearance: black (C-4), at the edge opacities of docs/design-system.md section 7 (1 px edge at 12 %, inactive 10 %) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; ADR-0039 step 6]
     readonly property string windowEdgeLight: "#000000"
-    // the active window's edge, dark appearance: Hyprland's one-point border, one device pixel at 1.25, at this opacity of window.edgeDark, darker than the light appearance's so it reads against the dark shadow (docs/design-system.md section 7: active, dark 50 %); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
+    // the active window's edge, dark appearance: Hyprland's one-point border, one device pixel at 1.25, at this opacity of window.edgeDark, darker than the light appearance's so it reads against the dark shadow (docs/design-system.md section 7: active, dark 50 %); off the opacity scale (docs/design-system.md section 3.1), kept at 0.58: the active window's Hyprland border, measured against the titlebar in tests/compositor/chrome_measure.py (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     readonly property real windowEdgeActiveOpacityDark: 0.58
     // an inactive window's edge, dark appearance: 0.83 over its shadow in the same captures (the inactive Settings window), 0.83 x 0.5 / 0.8 [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
     readonly property real windowEdgeInactiveOpacityDark: 0.52
@@ -3526,8 +3567,8 @@ QtObject {
     readonly property real windowEdgeInactiveOpacityLight: 0.11
     // the dark appearance's light inner rim, in points: a 1 pt line just inside every window's edge, continuous round the corner arcs, so a dark window parts from the dark window under it; the compositor plugin draws it over the window and its titlebar (CGrassfieldRim), in whole device pixels as Hyprland's border is (1 at 1 and 1.25, 2 at 1.5 and 2); none in the light appearance, none in full screen; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     readonly property int windowRimDarkWidth: 1
-    // the dark inner rim's white per point, active window: quiet enough to be an edge, not a highlight (no specular rim, R-4.4.1); the plugin draws the same light per point in its whole device pixels (0.125 in the one device pixel, 0.8 pt, at 1.25); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
-    readonly property real windowRimDarkActiveOpacity: 0.1
+    // the dark inner rim's white per point, active window: quiet enough to be an edge, not a highlight (no specular rim, R-4.4.1); the plugin draws the same light per point in its whole device pixels (0.125 in the one device pixel, 0.8 pt, at 1.25); on the opacity scale's 0.1 (opacity.o10, docs/design-system.md section 3.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
+    readonly property real windowRimDarkActiveOpacity: opacityO10
     // the same, a window that is not key: white 0.08 per point (the inactive Settings window of the same captures; 0.10 in one device pixel at 1.25) [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
     readonly property real windowRimDarkInactiveOpacity: 0.08
     // a window that is not key, light appearance: its toolbar title and glyphs in the text colour at this opacity, so the key window reads at a glance (docs/design-system.md section 12.2: inactive, no line); an inactive control, exempt from WCAG 1.4.3 (ADR-0039 step 17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
@@ -3541,7 +3582,7 @@ QtObject {
     // a selected row, cell or icon of a content view (list, columns, icons, gallery, processes) that is not focused or whose window is not key, light appearance: the hover ink at this opacity over the white content, one neutral fill in every app; a sidebar keeps window.inactiveSelectionOpacityLight (UI audit 2026-11-05 U16) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     readonly property real windowUnemphasizedSelectionOpacityLight: 0.137
     // the same, dark appearance: white at this opacity over the window background (UI audit 2026-11-05 U16) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
-    readonly property real windowUnemphasizedSelectionOpacityDark: 0.14
+    readonly property real windowUnemphasizedSelectionOpacityDark: opacityO14
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int windowCapsuleHeight: 26
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -3569,13 +3610,13 @@ QtObject {
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real windowCapsuleFillOpacityLight: 0.06
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real windowCapsuleFillOpacityDark: 0.1
+    readonly property real windowCapsuleFillOpacityDark: opacityO10
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real windowCapsuleOutlineOpacity: 0.1
+    readonly property real windowCapsuleOutlineOpacity: opacityO10
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real windowCapsuleHoverTintOpacity: 0.14
+    readonly property real windowCapsuleHoverTintOpacity: opacityO14
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real windowCapsuleHoverOutlineOpacity: 0.35
+    readonly property real windowCapsuleHoverOutlineOpacity: opacityO35
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real windowCapsuleInactiveGlyphOpacity: 0.38
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -3603,13 +3644,13 @@ QtObject {
     // R-4.1.8: inactive window shadow, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real windowShadowInactiveOpacity: 0.16
     // R-4.1.8, R-4.5.2: active window shadow, dark (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real windowShadowActiveOpacityDark: 0.5
+    readonly property real windowShadowActiveOpacityDark: opacityO50
     // R-4.1.8, R-4.5.2: inactive window shadow, dark (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real windowShadowInactiveOpacityDark: 0.35
+    readonly property real windowShadowInactiveOpacityDark: opacityO35
     // R-4.1.8, R-4.5.2: the 1 px edge of an active window (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real windowShadowActiveEdgeOpacity: 0.12
     // R-4.1.8, R-4.5.2: the 1 px edge of an inactive window (the Elevation and shadow table of the design system) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real windowShadowInactiveEdgeOpacity: 0.1
+    readonly property real windowShadowInactiveEdgeOpacity: opacityO10
 
     // cahier des charges section 6.5 and R-4.8.2, docs/design-system.md 12.14 (the current group in front, the others behind on tiers, each a little smaller): the live-thumbnail box of the front tier, the largest, where the plugin fits the most recent group's windows (docs/specs/stages.md contract 3: sides 16 to 800) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int plateausTileWidth: 192
@@ -3650,7 +3691,7 @@ QtObject {
     // estimate: pointer travel (px) before a press on a tier becomes a drag
     readonly property int plateausDragThreshold: 6
     // estimate: opacity of the ghost that follows the pointer while a tier is dragged (an icon, no text)
-    readonly property real plateausDragOpacity: 0.5
+    readonly property real plateausDragOpacity: opacityO50
     // estimate: the ghost that follows the pointer while a tier is dragged, a small plate with the group's icon
     readonly property int plateausGhostSize: 32
     // estimate: the app icon on the drag ghost
@@ -3672,7 +3713,7 @@ QtObject {
     // the window title on the plugin's light titlebar, drawn at titlebar.titleOpacity (docs/design-system.md section 12.1); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #28282C at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/compositor.md § Functional requirements]
     readonly property string titlebarTitleLight: "#2A2824"
     // the plugin titlebar's title a little softer than full ink, both appearances, so the capsule's glyphs lead [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/compositor.md § Functional requirements]
-    readonly property real titlebarTitleOpacity: 0.85
+    readonly property real titlebarTitleOpacity: opacityO85
     // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string titlebarPreviewTintDark: "#17221C"
     // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -3725,7 +3766,7 @@ QtObject {
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeSidebarRowRadius: radiusHighlight
     // the Store: a selected sidebar row while the window is key: the text colour at this opacity, a neutral pill (ADR-0039 step 24), not key the inactive selection; docs/design-system.md section 12.9 asks the accent for an active selection, a gap kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
-    readonly property real storeSidebarSelectionOpacity: 0.1
+    readonly property real storeSidebarSelectionOpacity: opacityO10
     // estimate: the reference's glyph ink is 17 to 20 pt (Discover's 17.5); ours fills about 4/5 of its box (the sparkle's ink 17.4 at 22) [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeSidebarIconSize: 22
     // the Store: the sidebar symbols' centre from the window's left edge, px: monochrome symbols on no tile (docs/design-system.md section 12.9); kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
@@ -3753,7 +3794,7 @@ QtObject {
     // the Store: the hero's text column, where its lines wrap and end with an ellipsis (French, +30 %), px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTextWidth: 300
     // the Store: the hero's eyebrow, px: Headline, Inter 13 (docs/design-system.md section 5: group headers, list headers) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
-    readonly property int storeHeroEyebrowSize: Math.round(13 * Appearance.textScale)
+    readonly property int storeHeroEyebrowSize: typographyBodySize
     // the Store: the eyebrow's baseline under the hero's top, px; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property real storeHeroEyebrowBaseline: 59.5
     // the Store: the hero title's first baseline under the hero's top, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
@@ -3793,7 +3834,7 @@ QtObject {
     // the Store: a card's text column ends this far before its artwork, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTextGap: 15
     // the Store: a card's eyebrow, px: Caption, Inter 11 (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
-    readonly property int storeCardEyebrowSize: Math.round(11 * Appearance.textScale)
+    readonly property int storeCardEyebrowSize: typographyCaptionSize
     // the Store: a card eyebrow's baseline under the card's top, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardEyebrowBaseline: 36
     // the Store: a card's title, px: Inter, a size of its own under Heading small (26, docs/design-system.md section 5, which is Fraunces); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
@@ -3807,7 +3848,7 @@ QtObject {
     // the Store: a card's secondary line's baseline under the title's last, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTextGapBelowTitle: Math.round(29 * Appearance.textScale)
     // the Store: a card's secondary line, px: Body, Inter 13 (docs/design-system.md section 5), in the secondary colour [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
-    readonly property int storeCardBodySize: Math.round(13 * Appearance.textScale)
+    readonly property int storeCardBodySize: typographyBodySize
     // the Store: a card's round artwork, px: a picture drawn round (the Full role of a disc, docs/design-system.md section 6.1), its right edge store.cardArtworkInset from the card's; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardArtwork: 170
     // the Store: a card's artwork sits this far from the card's right edge, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
@@ -3837,7 +3878,7 @@ QtObject {
     // estimate: a row item's name, semibold [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeLockupNameWeight: 600
     // estimate: a row item's summary [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeLockupSummarySize: Math.round(13 * Appearance.textScale)
+    readonly property int storeLockupSummarySize: typographyBodySize
     // estimate: a column of row items: three at the reference width [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeLockupMinWidth: 280
     // estimate: a row item's hover outside its content [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3849,7 +3890,7 @@ QtObject {
     // estimate: under a row block's title [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeShelfTitleGap: 12
     // estimate: the source, a licence, small notes [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeBadgeSize: Math.round(12 * Appearance.textScale)
+    readonly property int storeBadgeSize: typographyCalloutSize
     // estimate: a description, the Updates lines [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeBodySize: Math.round(14 * Appearance.textScale)
     // estimate: a description's line height (proportional) [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3899,7 +3940,7 @@ QtObject {
     // estimate: a category tile's glyph [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeCategoryIconSize: 28
     // estimate: a category tile's name [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryTextSize: Math.round(15 * Appearance.textScale)
+    readonly property int storeCategoryTextSize: typographyTitleSize
     // estimate: a product page's header under the toolbar [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeProductTop: 72
     // estimate: a product page's icon [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3909,9 +3950,9 @@ QtObject {
     // estimate: between the header's lines [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeProductLineGap: 4
     // estimate: the app's name [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeProductNameSize: Math.round(26 * Appearance.textScale)
+    readonly property int storeProductNameSize: typographyHeadingSmall
     // estimate: the app's summary [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeProductSummarySize: Math.round(15 * Appearance.textScale)
+    readonly property int storeProductSummarySize: typographyTitleSize
     // estimate: above the button row [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeProductButtonGap: 8
     // estimate: between the button, the source and the licence [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3933,9 +3974,9 @@ QtObject {
     // estimate: between an item's label and value [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeInfoLineGap: 2
     // estimate: an Information label [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeInfoLabelSize: Math.round(12 * Appearance.textScale)
+    readonly property int storeInfoLabelSize: typographyCalloutSize
     // estimate: an Information value [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeInfoValueSize: Math.round(13 * Appearance.textScale)
+    readonly property int storeInfoValueSize: typographyBodySize
     // the Store: a column of the product page's permission cards (ADR-0049), px: three per row at the default width; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storePermissionCardMinWidth: 260
     // estimate: between permission cards, as between category tiles [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
@@ -3947,7 +3988,7 @@ QtObject {
     // estimate: a permission card's glyph above its title [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
     readonly property int storePermissionIconSize: 22
     // estimate: a permission card's title, bold, the Information value's size [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
-    readonly property int storePermissionTitleSize: Math.round(13 * Appearance.textScale)
+    readonly property int storePermissionTitleSize: typographyBodySize
     // estimate: between a permission card's items [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
     readonly property int storePermissionItemGap: 6
     // estimate: the offline notice's inset [ref: docs/audits/store-2026-10-27/parity.md]
@@ -4028,7 +4069,7 @@ QtObject {
     // estimate: the readout sits this far right of and below the pointer, clear of the crosshair's arms [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutOffset: 14
     // Capture Selected Window lays the accent colour at this opacity over the window under the pointer, so the window to capture is the one that changes, with the frame round it (not colour alone, R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property real captureWindowHighlightOpacity: 0.3
+    readonly property real captureWindowHighlightOpacity: opacityO30
     // the window and sheet's role (docs/design-system.md section 6.1): the highlight follows the window's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int captureWindowHighlightRadius: radiusSheet
     // the window highlight's corner is the window's own superellipse: Hyprland draws a corner of rounding x power / 2 points at decoration.rounding_power 2.6 (config/hypr/grassfield/looknfeel.lua), so a circular radius leaves notches at the title bar [ref: docs/specs/system-dialogs.md § Capture toolbar]
@@ -4098,7 +4139,7 @@ QtObject {
     readonly property int tilingHoverDelay: 1000
     // the tiling popover's width (pt; owner's captures gs-068-161 and gs-069-175, parity row M19: 230 x 251) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property int tilingPopoverWidth: 230
-    // the capsule's zoom button's centre from the tiling menu's left edge, pt: the menu opens under the button that called it (R-4.1.4, docs/design-system.md section 12.3: the zoom button opens the tiling menu); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
+    // the capsule's zoom button's centre from the tiling menu's left edge, pt: the menu opens under the button that called it (R-4.1.4, docs/design-system.md section 12.3: the zoom button opens the tiling menu); off the spacing scale (docs/design-system.md section 3), kept at 25: it lines the menu up under the capsule's zoom button: a position, not a gap (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
     readonly property int tilingPopoverLightInset: 25
     // a tiling glyph of the popover, the miniature screen's width (pt; parity row M19: 26-pt glyphs) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property int tilingGlyphWidth: 26
@@ -4115,7 +4156,7 @@ QtObject {
     // the drawing role (docs/design-system.md section 6.1): the miniature screen of the layout menu [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int tilingGlyphRadius: 4
     // the zones of an arrangement glyph other than the window's own (the window's own area dark, the others light: parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
-    readonly property real tilingGlyphOtherOpacity: 0.35
+    readonly property real tilingGlyphOtherOpacity: opacityO35
     // the Center glyph's window, in twelfths of the miniature screen, one zone [x, y, w, h] (a window smaller than the screen, in its middle) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property var tilingGlyphCenter: [[3, 3, 6, 6]]
     // estimate until measured: a row of glyphs in the popover (pt; 251 pt in all for two headed rows, Full Screen and the separators, parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
@@ -4306,13 +4347,13 @@ QtObject {
     // estimate: the resize grip's lines, one point like the memo's own fine lines [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int memosBoxStroke: 1
     // estimate: the resize grip's ink, the memo ink at this opacity on the paper [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property real memosBoxOpacity: 0.6
+    readonly property real memosBoxOpacity: opacityO60
     // estimate: the resize grip in the memo's bottom-right corner, its three diagonal lines [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosGripSize: 12
     // estimate: the gap between the resize grip's diagonal lines [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosGripLineGap: 3
     // estimate: the memo text's default size, the system body size of the apps [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property int memosTextSize: Math.round(13 * Appearance.textScale)
+    readonly property int memosTextSize: typographyBodySize
     // estimate: Font > Smaller stops at this pixel size, still readable [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosTextSizeMin: 9
     // estimate: Font > Bigger stops at this pixel size, a headline on a large memo [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
@@ -4383,9 +4424,9 @@ QtObject {
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int mistRimWidth: 1
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real mistEdgeOpacityLight: 0.14
+    readonly property real mistEdgeOpacityLight: opacityO14
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real mistEdgeOpacityDark: 0.1
+    readonly property real mistEdgeOpacityDark: opacityO10
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real mistSaturation: 1.15
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

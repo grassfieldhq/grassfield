@@ -105,8 +105,42 @@ Measured on `design-tokens.json` merged into main `ffab149`: **181 chromatic col
 
 ## 3. Space, size and density
 
-**Spacing primitives**: 4 · 8 · 12 · 16 (`spacing.xs` to `spacing.lg`), plus 24 and 32 to be added in lot 1 as `spacing.xl`
-and `spacing.xxl`. Component tokens refer to primitives.
+**Spacing primitives**: 4 · 8 · 12 · 16 · 24 · 32 (`spacing.xs`, `sm`, `md`, `lg`, `xl`, `xxl`), marked `density`. Component
+tokens refer to primitives.
+
+**Scales are referred to, never copied** (R-5.1.3; UI audit of 2026-12-09, T3). Spacing (above), opacity (3.1), corners
+(section 6), text sizes and line heights (section 5) are defined once, as primitives. A component token whose value is a step
+says so with `"ref"` in `tokens.json`; `Tokens.qml` binds it to the step, and the token follows the step's `density` or
+`textScale` mark. A token on a step whose surface does not yet follow Density or Text Size refers to it with `"fixed": true`:
+it keeps the step's number without the scaling, and the reference still names the step (Density and Text Size reach those
+surfaces with their own checks, R-5.4.2 and R-8.1). A value between two steps that a step would visibly move (a sum along a
+row, an alignment, a gap of 10 between 8 and 12) stays, and its source says why. `tests/ci/token_primitives.py` (in
+`just check-literals`) fails on a token of a scale's kind (told by its name: gap, padding, inset, margin, spacing, radius,
+opacity, alpha, a text size, a line height) that equals a step without a reference; the coincidences are listed with their
+reason in `tests/ci/token-primitives-allowlist.txt`.
+
+### 3.1 Opacity scale
+
+One ladder for every opacity drawn in the interface (the UI audit of 2026-12-09 counted 56 distinct values): `opacity.o05`
+0.05 · `o10` 0.1 · `o14` 0.14 · `o20` 0.2 · `o25` 0.25 · `o30` 0.3 · `o35` 0.35 · `o40` 0.4 · `o50` 0.5 · `o60` 0.6 ·
+`o70` 0.7 · `o85` 0.85. By role:
+
+| Step | Role |
+|---|---|
+| 0.05 | the faintest wash: a table's stripe, a band behind a group, a field's fill in the dark appearance |
+| 0.1 | a quiet rim or fill: a capsule's or a tile's hairline, a dark tile's fill |
+| 0.14 | the material's fill and rim on the Mist (`material.fillOpacity`, `borderOpacity`) |
+| 0.2 | a pressed or marked plate: a rubber band, a selection plate, a toolbar divider |
+| 0.25 | the neutral selection of an item on the Mist (`material.selectionOpacity`) |
+| 0.3 · 0.35 | a scroll bar's thumb, a separator; a selection over the wallpaper or a picture |
+| 0.4 | an item that is not ready: a launching app, a progress track |
+| 0.5 | half: a dragged item, a disabled knob, a scrim |
+| 0.6 · 0.7 | a dim over the wallpaper; a strong fill that still lets the surface through |
+| 0.85 | nearly opaque: a glyph or a title just under the text colour |
+
+0 and 1 (none, whole) are not steps. The Highland Mist's own levels and classes (section 4) and the contrast-tuned opacities
+of text (a secondary ink measured for A2) keep their values; an opacity between two steps stays where moving it would change
+a measured contrast or the look.
 
 **Density** (`density.*`, R-5.4): Comfort 1.0 (default) · Compact 0.875 · Dense 0.75. The multiplier applies to tokens
 marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Hit targets
@@ -193,6 +227,9 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 - Tokens: `typography.headingFamily` ("Fraunces"), `headingWeight` 500, `headingSoft` 50, `headingWonk` 0,
   `headingLarge` 44, `heading` 34, `headingSmall` 26, `clockSize` 96, `clockWeight` 400, `headlineSize` 13,
   `calloutSize` 12. Inter keeps its tokens and its dynamic tracking; Inter Display from 20 px where no heading applies.
+- Line heights (the distance between two lines of one size): `typography.captionLineHeight` 14 (Caption),
+  `calloutLineHeight` 15 (Callout), `bodyLineHeight` 17 (Body). They follow Text Size with their text (`textScale`).
+- Every text size and line height of a component refers to these (section 3, "Scales are referred to, never copied").
 - Fraunces axes: optical size follows the size; weight 500; softness 50; wonky off.
 - **Never** Fraunces in running text, menus, controls, tables or the menu bar.
 - The clock uses fixed-width digits from the component if Fraunces' tabular figures are missing (lot 1 check).
@@ -200,7 +237,7 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 
 ---
 
-## 6. Radii (macOS 27, owner decision Q-11)
+## 6. Radii (owner decision Q-11)
 
 | Element | Radius | Token |
 |---|---|---|
@@ -468,6 +505,12 @@ full width. **A destructive button is never the default** (docs/specs/system-dia
 destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
 conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
 
+**The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
+two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
+`popover.tailHeight`) on one edge pointing at what opened it, kept clear of the corners, filled with the body's Mist and
+overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it; the sound menu,
+the In Progress popover and the layout menu stay menus of the menu class until the bar's popovers are reshaped (lot C).
+
 **One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
 the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:
 `panel.alertWidth` 260, `radius.alert`, the panel Mist with the alert elevation, the symbol in a 64 frame at the top left, the
@@ -499,6 +542,15 @@ A row of **named desktops** at the top (rename in place, + to add), windows of t
 label, and the **minimized strip** under a divider (O7: 144 × 90 thumbnails, gap 16, up to 10). Mist overlay class. What
 makes it Grassfield's: names, the Mist, the horizon-line selection ring, the staggered motion of section 8. The Switcher wears
 the same ring round the chosen app, its name under the row in Inter 13/600 (UI audit 5.8; owner decision Q-35).
+
+**The selection ring** is Grassfield.Ui's `SelectionRing`, one component for every chosen item a keyboard moves through (the
+Overview's desktops, their names, windows and minimized strip, the Switcher's app, Search's selected row, the share picker's
+tile): `selection.ringWidth` 3 (the focus ring's width) in `colors.accentLine` where it holds `control.focusRingMinContrast`
+on the surface under it, else the text colour; outside the item by `selection.ringGap` 1, concentric with its corner, so the
+item keeps its size; or `inside`, on a row's own edge, so it never covers a neighbour. `DropRing` (12.19) is the same ring
+for a drop target, `FocusRing` (section 11) the keyboard focus. No surface draws a ring by hand: `tests/ci/rings.py` (in
+`just check-literals`) fails on a `border.width` taken from a ring width outside the three components (the security process
+and the login screens excepted, R12).
 
 ### 12.14 Plateaux
 Window groups staged on tiers in depth (not a strip of thumbnails on the left). The current group in front, others behind
@@ -541,8 +593,8 @@ plate in accent at 20 %. Widgets in the Mist panel class, sizes S / M / L. Third
 
 ### 12.19 Drop target
 One look for every drop target (Files' rows, icons, columns, sidebar and path bar, the Dock, the Overview's desktops,
-Plateaus, the desktop): `DropRing`, the selection ring outside the target's shape (`drop.ringWidth`, `drop.ringGap`, ref the
-Overview's selection), in `colors.accentLine`, fading in and out on `motion.fast` (a fade within `motion.reducedMax` under
+Plateaus, the desktop): `DropRing`, the selection ring outside the target's shape (`drop.ringWidth`, `drop.ringGap`, ref
+`selection.ringWidth` and `selection.ringGap`: the `SelectionRing` of 12.13), in `colors.accentLine`, fading in and out on `motion.fast` (a fade within `motion.reducedMax` under
 Reduce Motion). A target that does not take the drag over it shows the ring in the secondary colour with a no-entry mark at
 its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
 never drawn in the keyboard focus colour. A target that opens under a resting drag (a Files tab, folder or sidebar place)
@@ -555,6 +607,13 @@ callout detail; one optional action, and after a failure Show Details for the sy
 most 320 px (`stateMessage.*`), or `leading` under a list or in a menu. A failure that needs an answer is an alert; work with a
 known length is a progress bar. Never Fraunces, never colour alone. A missing service: the shell hides the control and
 Settings explains (`docs/specs/ui.md`, States). A failed action in the shell is said in the Feed (`Failures`). (UI audit 10.6.)
+
+### 12.21 Section header
+`SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
+the title in the Headline role, Inter 13/600 in the text colour, in sentence case, with an optional description under it in
+Callout (12) in the surface's secondary colour, wrapping on the callout line height; both start at the labels' inset of the
+group below (`inset`). Never Fraunces, never bold 700, never capitals, never a header card that repeats the page's title. It
+is a heading for assistive technologies. The sidebar's own section headers (12.9) are the sidebar's, not this caption.
 
 ## 13. Words
 
