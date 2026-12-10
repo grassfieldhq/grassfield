@@ -86,12 +86,15 @@ def real():
     errors = gen.provenance_errors(data)
     for e in errors:
         print("FAIL:", e)
-    # Mutation: renaming one real pointer of each kind makes the lint fail on the real file.
+    # Mutation: renaming one real pointer of each kind makes the lint fail on the real file. No token cites the F1 analysis
+    # any more (cahier R-5.1.2: every source cites a Grassfield decision), so its compound sections are proven on the samples
+    # of selftest(); the design-system section pointer that replaced them is mutated here, with letters added after a real
+    # heading (a heading is matched whole, never as a prefix).
     text = (ROOT / "ui" / "tokens" / "tokens.json").read_text()
     for needle, renamed in (("docs/specs/ui.md \u00a7 Material blur follows transparency", "docs/specs/ui.md \u00a7 Material blur follows"),
                             *((("master-prompt \u00a7 5.5", "master-prompt \u00a7 5.99"),) if HAVE_MP else ()),
                             ("ADR-0016 section 5", "ADR-0016 section 99"),
-                            ("f1-reference-gaps.md \u00a7 Menu bar", "f1-reference-gaps.md \u00a7 Menu barX"),
+                            ("docs/design-system.md \u00a7 12.4 Dock", "docs/design-system.md \u00a7 12.4 DockX"),
                             ("docs/specs/dock.md", "docs/specs/dockX.md")):
         if needle not in text:
             print("FAIL: mutation needle not in tokens.json:", needle)
