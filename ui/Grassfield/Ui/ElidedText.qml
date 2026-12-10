@@ -14,13 +14,15 @@ Text {
     // The control the text labels (null: found as above).
     property Item host: null
     // Whether the host holds the keyboard's focus, never after a click: a Control's visualFocus by default.
-    property bool hostFocused: root.effectiveHost !== root && root.effectiveHost.visualFocus === true
+    property bool hostFocused: root.effectiveHost !== root && root.hostObject.visualFocus === true
     // False keeps the tooltip off (a host that already shows the whole text in a tooltip of its own).
     property bool tipEnabled: true
     // The tooltip's delay: the shared one, none for the keyboard's focus.
     property int tipDelay: root.hostFocused ? 0 : Tokens.controlTooltipDelay
 
     readonly property Item effectiveHost: root.host !== null ? root.host : (root.foundHost !== null ? root.foundHost : root)
+    // The host as any object: a Control's visualFocus, a MouseArea's hover, read without a type of their own.
+    readonly property var hostObject: root.effectiveHost
     // The pointer is over the host.
     property bool hostHovered: hover.hovered
     readonly property bool tipShown: tip.visibleNow
@@ -30,7 +32,12 @@ Text {
     // How many levels up a hovering MouseArea is still the text's own (further up it is a surface's, not a row's).
     readonly property int hoverAreaDepth: 3
 
-    function isHoverArea(item: Item): bool {
+    // An item read without a type of its own (a Control's or a MouseArea's properties, looked up by name).
+    function untyped(item: var): var {
+        return item;
+    }
+
+    function isHoverArea(item: var): bool {
         return item.containsMouse !== undefined && item.hoverEnabled === true;
     }
 
@@ -38,7 +45,7 @@ Text {
     // else null.
     function findHost(): Item {
         let depth = 0;
-        for (let item = root.parent; item !== null; item = item.parent) {
+        for (let item = root.untyped(root.parent); item !== null; item = item.parent) {
             if (item.visualFocus !== undefined && item.down !== undefined)
                 return item;
             if (depth < root.hoverAreaDepth) {

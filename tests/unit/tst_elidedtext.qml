@@ -184,7 +184,7 @@ TestCase {
     }
 
     function test_coveringMouseAreaDoesNotHideIt() {
-        verify(covered.effectiveHost !== covered && covered.effectiveHost.hoverEnabled, "the covering MouseArea is the host");
+        verify(String(covered.effectiveHost).indexOf("QQuickMouseArea") === 0, "the covering MouseArea is the host");
         mouseMove(tc, coveredRow.x + 4, coveredRow.y + coveredRow.height / 2);
         tryVerify(() => covered.tipShown, Tokens.controlTooltipDelay * 4);
     }
