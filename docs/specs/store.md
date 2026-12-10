@@ -52,7 +52,7 @@ Non-goals:
 
 ## Functional requirements
 Window and navigation (step 2)
-- SR1. One window `org.grassfield.Store`: the sidebar edge to edge in Mist, the search field at its top, the sections, then
+- SR1. One window `org.grassfield.Store` (first height: the token's (`store.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5)): the sidebar edge to edge in Mist, the search field at its top, the sections, then
   Categories, Updates and **Installed**, a row like the others (there is no account: the user's picture and name at the
   bottom, which opened Installed, were another store's form; the UI audit of 2026-12-09, 5.12). Tokens only (`ui/Grassfield/Ui/Tokens.qml`,
   new `store.*` tokens with their source note); the shared components first (`SearchField`, `Material`, `Button`,

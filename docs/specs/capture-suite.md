@@ -267,7 +267,7 @@ Reduce Motion: the card fades instead of sliding in.
 The app is named **Capture** in English and French (owner decision Q-25); its Spotlight tool is shown as **Halo** (the internal id
 `spotlight` and the annotation format are unchanged).
 
-**Editor window**
+**Editor window** (first height: the token's (`screenshot.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5))
 - A unified toolbar:
   - left: the tool group (Select, Arrow, Line, Rectangle, Ellipse, Pen, Highlighter, Text, Counter, Redact, Pixelate, Blur,
     Halo, Crop, Eyedropper);

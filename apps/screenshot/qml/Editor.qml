@@ -44,6 +44,13 @@ Window {
     visible: true
     color: Appearance.windowFill
 
+    Component.onCompleted: {
+        // The first height fits the screen's free area (UI audit 2026-12-09 § 10.2, R-8.5; WindowActions.initialExtent, the free area
+        // of placement.lua's fit): once, at creation, so a later change of screen never resizes a window the person sized.
+        if (editorWin.height === Tokens.screenshotWindowHeight) // a height given at creation is kept
+            editorWin.height = WindowActions.initialExtent(Tokens.screenshotWindowHeight, Tokens.screenshotWindowMinHeight, Screen.desktopAvailableHeight, Tokens.placementReservedHeight);
+    }
+
     Theme {
         backend: editorWin.backend
     }

@@ -9,6 +9,16 @@
 const MAXIMIZED = 4;
 const FULL_SCREEN = 5;
 
+// A window's first extent on its screen (UI audit 2026-12-09 § 10.2, R-8.5): the size its token asks for, made smaller to fit
+// the screen's free area (`available`: the screen's available extent, less `reserved`: what the menu bar, the Dock and the
+// title-bar margin of config/hypr/grassfield/placement.lua's fit keep), never under the window's minimum. No screen known
+// (0): the token's size.
+function initialExtent(want, minimum, available, reserved) {
+    if (!(available > 0))
+        return want;
+    return Math.max(minimum, Math.min(want, Math.floor(available - reserved)));
+}
+
 function isFullScreen(win) {
     return !!win && win.visibility === FULL_SCREEN;
 }

@@ -230,9 +230,11 @@ TestCase {
         return findChild(editor.contentItem, "keepSheet");
     }
 
+    // The tokens' size, made smaller to fit the screen's free area (UI audit 2026-12-09 § 10.2: 680 did not fit 1366 x 768).
     function test_windowFollowsTheTokens() {
         compare(editor.width, Tokens.screenshotWindowWidth);
-        compare(editor.height, Tokens.screenshotWindowHeight);
+        compare(editor.height, WindowActions.initialExtent(Tokens.screenshotWindowHeight, Tokens.screenshotWindowMinHeight, editor.Screen.desktopAvailableHeight, Tokens.placementReservedHeight));
+        verify(editor.height <= Tokens.screenshotWindowHeight);
         verify(editor.minimumWidth >= Tokens.screenshotWindowMinWidth);
         compare(editor.minimumHeight, Tokens.screenshotWindowMinHeight);
         compare(editor.gfChromeRole, "editor", "the compositor plugin draws no title bar on it");

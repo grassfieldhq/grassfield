@@ -4250,6 +4250,9 @@ QtObject {
     // a run whose state says it started up to this long before Update Now was clicked is that click's (the runner's clock is in whole seconds) (U25) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.5]
     readonly property int softwareUpdateRunClockSlackMs: 2000
 
+    // what a Grassfield app's first height leaves free on its screen, the free area of config/hypr/grassfield/placement.lua's fit: the menu bar (menubar.height 24), the Dock's room at its default size (dock.iconSize 48 + 2 x dock.padding 10 + dock.bottomMargin 6 = 74) and the 32-point title-bar margin fit keeps below the menu bar; a Wayland compositor gives a client no work area, so the app keeps them free itself (at 1366 x 768 a window opens at most 638 tall: R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/settings.md]
+    readonly property int placementReservedHeight: 130
+
     // the battery is low at this charge or less while it does not charge: the menu bar's low glyph (an exclamation beside the body, a shape and not a colour, R-8.4), the widget's ring and the spoken word, at the first warning of grassfield-battery-watch [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
     readonly property int batteryLowPercent: 20
     // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
