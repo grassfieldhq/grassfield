@@ -257,7 +257,8 @@ bind("SUPER + CTRL + V", "Clipboard history", shell("search", "clipboard"))
 -- Emoji & Symbols (macOS Control-Command-Space; ADR-0045 OC-3, docs/specs/clipboard.md ES-1): the panel at the pointer; again
 -- closes it. The shell refuses it while the session is locked.
 bind("SUPER + CTRL + SPACE", "Emoji & Symbols", shell("emoji", "toggle"))
--- Apps (the dedicated Apps / Launchpad media key; plain F4 stays with the applications, docs/specs/apps.md A11).
+-- Apps: F4 (owner decision Q-36) and the dedicated Apps media key (docs/specs/apps.md A11).
+bind("F4", "Apps", shell("apps", "toggle"))
 bind("XF86LaunchA", "Apps", shell("apps", "toggle"))
 bind("CTRL + UP", "Overview", shell("overview", "toggle"))
 bind("SUPER + CTRL + Q", "Lock screen", security("lock", "lock"))

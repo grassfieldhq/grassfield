@@ -196,7 +196,7 @@ Platform.MenuBar {
             }
         }
         Platform.MenuItem {
-            text: qsTr("Focus")
+            text: qsTr("Halo")
             shortcut: "S"
             checkable: true
             checked: bar.win.backend.tool === "spotlight"

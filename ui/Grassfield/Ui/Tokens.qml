@@ -357,8 +357,8 @@ QtObject {
     readonly property var motionCurveStandard: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
     // R-7.7: a panel, a sheet and Le Fil come in from their edge in 650 ms with a slight overshoot (the panel curve), the longest motion there is; menus stay instant; Reduce Motion caps it at motion.reducedMax (Appearance.duration, R-7.3) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int motionPanel: 650
-    // Easing.BezierSpline control points of the panel motion: the default spring's stand-in, cubic-bezier (0.24, 0.24, 0.15, 1.04) (ADR-0039 Q6 (a)) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]
-    readonly property var motionCurvePanel: [0.24, 0.24, 0.15, 1.04, 1.0, 1.0]
+    // Easing.BezierSpline control points of the panel motion: panels and the Feed enter from their edge in motion.panel with a slight overshoot of about 1.7 % of the travel, then settle (owner decision Q-23 of 2026-12-10; R-7.7); Reduce Motion replaces it with a fade [ref: docs/cahier-des-charges.md; docs/design-system.md]
+    readonly property var motionCurvePanel: [0.3, 0.9, 0.3, 1.08, 1.0, 1.0]
     // estimate: an element arriving (decelerating), one curve for the role: the compositor's own windows and layers open on it (looknfeel.lua gfDecelerate) (ADR-0039 step 20) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]
     readonly property var motionCurveEnter: [0.32, 0.72, 0.0, 1.0, 1.0, 1.0]
     // estimate: an element leaving (accelerating), one curve for the role: the compositor's windows and layers close on it (looknfeel.lua gfAccelerate) (ADR-0039 step 20) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]

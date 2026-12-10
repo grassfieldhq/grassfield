@@ -263,10 +263,14 @@ Accessibility: each card has an accessible name ("Screenshot, 1145 × 630"), and
 Reduce Motion: the card fades instead of sliding in.
 
 ### 3.3 The Screenshot app
+
+The app is named **Capture** in English and French (owner decision Q-25); its Spotlight tool is shown as **Halo** (the internal id
+`spotlight` and the annotation format are unchanged).
+
 **Editor window**
 - A unified toolbar:
   - left: the tool group (Select, Arrow, Line, Rectangle, Ellipse, Pen, Highlighter, Text, Counter, Redact, Pixelate, Blur,
-    Spotlight, Crop, Eyedropper);
+    Halo, Crop, Eyedropper);
   - centre: style (colour swatches from tokens, width, fill, text style);
   - right: Undo, Redo, Background, Copy Text, then Copy and the primary button Done.
 - An inspector sidebar for the Background tool.
@@ -334,7 +338,7 @@ Reduce Motion: the card fades instead of sliding in.
     the block means. **The seed is drawn from the system's random source (getrandom) when the layer is made** and kept in the layer, so the offset and
     noise differ between layers and captures and cannot be predicted from the picture, while the screen, the file and a re-edit agree. A pixelate
     whose seed does not read hides with seed 0. **Blur** (`radius`, the Gaussian's sigma): three box passes reading the picture around the area. Blur is
-    **for looks and does not hide text**: its tooltip and the style bar say so, and it is no part of the safe pair (Redact, Pixelate). **Spotlight** (`dim`): a dark veil over everything but the area; it hides nothing.
+    **for looks and does not hide text**: its tooltip and the style bar say so, and it is no part of the safe pair (Redact, Pixelate). **Halo** (id `spotlight`, `dim`): a dark veil over everything but the area; it hides nothing.
   - **The file.** A Done that hides pixels (a Redact, Pixelate or Blur layer) writes the picture in the original's format (opaque stays opaque, so there is no alpha
     channel to hold hidden values) and keeps no text chunk of the original but `Grassfield-Scale`. The layers file holds boxes, colours,
     blocks and seeds, never pixels.

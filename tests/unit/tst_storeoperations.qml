@@ -358,7 +358,13 @@ TestCase {
         compare(s.message, "Its data in ~/.var/app/org.example.Notes stays. Runtimes no other app needs are removed too.");
         compare(s.confirmText, "Uninstall");
         verify(s.destructive);
+        // A destructive button is never the default (system-dialogs.md section 3): Return cancels.
+        verify(s.returnCancels);
         keyClick(Qt.Key_Return);
+        verify(t.backend.calls.indexOf("uninstall:org.example.Notes") < 0);
+        t.win.requestUninstall(Object.assign({}, app, {installed: true}));
+        t.backend.planReady("org.example.Notes", "remove", {refusal: "", packages: [{name: "org.example.Notes", version: "", repo: "flathub", size: ""}]});
+        s.confirm();
         verify(t.backend.calls.indexOf("uninstall:org.example.Notes") >= 0);
     }
 

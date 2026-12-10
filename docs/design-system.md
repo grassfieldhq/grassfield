@@ -434,7 +434,9 @@ window capsule's form carries across the whole bar:
 
 ### 12.10 Sheets, alerts, popovers
 Sheets drop from the toolbar, radius 16.7, Mist panel class. Alerts: radius 26, Fraunces never; title Inter 13/600; buttons
-full width. Popovers: radius 18, a tail of 19 × 13.
+full width. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
+destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
+conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
 
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
@@ -514,6 +516,9 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Spotlight | Recherche | Search |
 | Traffic lights | Capsule | Capsule |
 | Liquid Glass | Brume | Mist |
+| Screenshot (the app) | Capture | Capture |
+| Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
+| Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
 
 English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,
 Window, Help, Favourites, Tags) stay.

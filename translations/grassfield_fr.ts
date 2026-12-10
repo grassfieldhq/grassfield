@@ -5499,10 +5499,6 @@
 <context>
     <name>Editor</name>
     <message>
-        <source>Screenshot</source>
-        <translation>Capture d’écran</translation>
-    </message>
-    <message>
         <source>Zoom Out</source>
         <translation>Zoom arrière</translation>
     </message>
@@ -5575,10 +5571,6 @@
         <translation>Assombrit tout ce qui est hors du cadre.</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Focalisation</translation>
-    </message>
-    <message>
         <source>Crop</source>
         <translation>Recadrer</translation>
     </message>
@@ -5619,8 +5611,16 @@
         <translation>Refaire</translation>
     </message>
     <message>
+        <source>Capture</source>
+        <translation>Capture</translation>
+    </message>
+    <message>
         <source>Hides the area in the saved picture. Use it for secrets.</source>
         <translation>Masque la zone dans l’image enregistrée. À utiliser pour les secrets.</translation>
+    </message>
+    <message>
+        <source>Halo</source>
+        <translation>Halo</translation>
     </message>
     <message>
         <source>Revert</source>
@@ -8161,8 +8161,8 @@
         <translation>Flouter</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Focalisation</translation>
+        <source>Halo</source>
+        <translation>Halo</translation>
     </message>
     <message>
         <source>Eyedropper</source>

@@ -52,11 +52,13 @@ Dialog {
             id: cancel
             text: qsTr("Cancel")
             focus: root.info.destructive === true
+            // A destructive action is never the default (docs/specs/system-dialogs.md section 3): Cancel is, drawn as such.
+            primary: root.info.destructive === true
             onClicked: Popups.close()
         },
         Button {
             text: root.info.confirmLabel ? root.info.confirmLabel : qsTr("OK")
-            primary: true
+            primary: root.info.destructive !== true
             destructive: root.info.destructive === true
             focus: root.info.destructive !== true
             onClicked: root.confirm()
