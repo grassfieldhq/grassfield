@@ -555,16 +555,11 @@ FocusScope {
         anchors.margins: Tokens.spacingXs
     }
 
-    Text {
-        textFormat: Text.PlainText
-        anchors.centerIn: list
-        visible: list.count === 0 && root.model && !root.model.loading
-        text: root.tab.searchText !== "" || (root.model && root.model.isFileSearch && root.model.error === "") ? qsTr("No Results") : root.model && root.model.error !== "" ? root.model.error : qsTr("This folder is empty.")
-        width: list.width - 2 * Tokens.spacingLg
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+    FolderState {
+        objectName: "folderState"
+        anchors.fill: list
+        visible: list.count === 0 && !!root.model && !root.model.loading
+        tab: root.tab
+        model: root.model
     }
 }

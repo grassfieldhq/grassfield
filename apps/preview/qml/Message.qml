@@ -1,43 +1,29 @@
 import QtQuick
 import Grassfield.Ui
 
-// Centered notice in place of a view (nothing to show, file too large, unsupported, error).
+// A notice in place of a view (nothing to show, a file too large, a kind it cannot show, a failure, a document loading), in the
+// shared state form (StateMessage; UI audit 2026-12-09, section 10.6): `title` is its first line (the file's name, or what
+// happened), `text` the line under it; `busy` puts the shared Spinner above them; `details` is a tool's own text (a decoder's,
+// the media framework's) behind Show Details, never one of the lines.
 Item {
     id: root
 
     property string title: ""
     property string text: ""
+    property bool busy: false
+    property bool alert: false
+    property string details: ""
 
-    Accessible.role: Accessible.StaticText
-    Accessible.name: root.title !== "" ? root.title + ". " + root.text : root.text
+    Accessible.role: message.Accessible.role
+    Accessible.name: message.Accessible.name
 
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 2 * Tokens.spacingLg, Tokens.panelDialogWidth)
-        spacing: Tokens.spacingSm
-
-        Text {
-            width: parent.width
-            visible: root.title !== ""
-            textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            text: root.title
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyTitleSize
-            font.weight: Tokens.typographyTitleWeight
-        }
-
-        Text {
-            width: parent.width
-            textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            text: root.text
-            color: Appearance.windowSecondary
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-        }
+    StateMessage {
+        id: message
+        anchors.fill: parent
+        busy: root.busy
+        alert: root.alert
+        text: root.title !== "" ? root.title : root.text
+        detail: root.title !== "" ? root.text : ""
+        details: root.details
     }
 }

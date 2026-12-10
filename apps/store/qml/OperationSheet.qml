@@ -93,9 +93,9 @@ Sheet {
 
     title: {
         if (root.updating && root.app.id === "store:flatpak-updates") // Update All of the Flatpak group: its own words
-            return root.refusal === "" ? qsTr("Update the Flatpak apps?") : qsTr("The Flatpak apps can't be updated now");
+            return root.refusal === "" ? qsTr("Update the Flatpak apps?") : qsTr("The Flatpak apps can’t be updated now");
         if (root.updating)
-            return root.refusal === "" ? qsTr("Update “%1”?").arg(root.appName) : qsTr("“%1” can't be updated now").arg(root.appName);
+            return root.refusal === "" ? qsTr("Update “%1”?").arg(root.appName) : qsTr("“%1” can’t be updated now").arg(root.appName);
         if (root.refusal === "" && root.getFlatpak)
             return qsTr("Install Flatpak?");
         if (root.refusal === "")
@@ -109,23 +109,23 @@ Sheet {
         case "busy":
             return qsTr("Another installation or an update is running");
         case "offline":
-            return qsTr("You're offline");
+            return qsTr("This computer is offline");
         case "dependency":
-            return qsTr("“%1” can't be uninstalled").arg(root.appName);
+            return qsTr("“%1” can’t be uninstalled").arg(root.appName);
         case "protected":
-            return root.removing ? qsTr("Uninstalling it would also remove part of the system") : qsTr("“%1” can't be installed from the AUR").arg(root.appName);
+            return root.removing ? qsTr("Uninstalling it would also remove part of the system") : qsTr("“%1” can’t be installed from the AUR").arg(root.appName);
         case "repository":
             return qsTr("“%1” is in a repository").arg(root.appName);
         }
-        return root.removing ? qsTr("“%1” can't be uninstalled now").arg(root.appName) : qsTr("“%1” can't be installed now").arg(root.appName);
+        return root.removing ? qsTr("“%1” can’t be uninstalled now").arg(root.appName) : qsTr("“%1” can’t be installed now").arg(root.appName);
     }
     message: {
         if (!root.plan)
             return qsTr("Checking what this changes…");
         if (root.updating) {
             if (root.refusal !== "")
-                return root.plan.detail === "none" ? qsTr("There's nothing to update now.")
-                     : root.plan.detail === "queued" ? qsTr("It's already waiting to be updated.")
+                return root.plan.detail === "none" ? qsTr("There’s nothing to update now.")
+                     : root.plan.detail === "queued" ? qsTr("It’s already waiting to be updated.")
                      : root.plan.detail === "held" ? qsTr("Each of these apps asks for more than before. Update them one by one to see what they ask for.")
                      : Store.getBlockText(root.plan.detail || "", "flatpak") || qsTr("The Store could not read what this would change.");
             // What each update changes in what its app can reach (ADR-0049): what it newly reaches, then what it no longer
@@ -140,8 +140,8 @@ Sheet {
             }
             if ((root.plan.unknown || []).length > 0)
                 parts.push(qsTr("What this update lets %1 reach could not be read.").arg((root.plan.unknown || []).join(", ")));
-            parts.push(root.app.id === "store:flatpak-updates" ? qsTr("They're updated in your own folder, for you alone, without administrator rights.")
-                                                               : qsTr("It's updated in your own folder, for you alone, without administrator rights."));
+            parts.push(root.app.id === "store:flatpak-updates" ? qsTr("They’re updated in your own folder, for you alone, without administrator rights.")
+                                                               : qsTr("It’s updated in your own folder, for you alone, without administrator rights."));
             return parts.join("\n\n");
         }
         switch (root.refusal) {
@@ -161,7 +161,7 @@ Sheet {
                 // Omarchy's recipe, in its terminal: it asks for the password there (sudo), as Omarchy's own menu does.
                 const recipe = root.removing ? (root.setupInfo.remove || "") : (root.setupInfo.install || "");
                 const parts = root.removing ? [] : [root.setupInfo.changes || ""];
-                parts.push(qsTr("Omarchy's “%1” runs in a Terminal window, which asks for your password.").arg(recipe));
+                parts.push(qsTr("Omarchy’s “%1” runs in a Terminal window, which asks for your password.").arg(recipe));
                 // The user data the removal recipe deletes, as our catalog says (nothing said when it says nothing).
                 if (root.removing && root.setupInfo.removes)
                     parts.push(qsTr("It also deletes: %1").arg(root.setupInfo.removes));
@@ -178,7 +178,7 @@ Sheet {
                 // Short (macOS's way, the details are on its page): the groups on one line, then only the real warnings
                 // (a reassurance is not one: Store.js marks it calm).
                 const summary = grants === null ? null : Store.permissionSummary(grants);
-                return [qsTr("It's installed in your own folder, for you alone, without administrator rights."),
+                return [qsTr("It’s installed in your own folder, for you alone, without administrator rights."),
                         summary === null ? "" : summary.titles.length === 0 ? qsTr("It can reach only its own window and files.")
                                                                            : qsTr("It can reach: %1.").arg(summary.titles.join(qsTr(", "))),
                         summary === null || summary.warnings.length === 0 ? "" : qsTr("Take care:") + "\n" + summary.warnings.join("\n"),
@@ -209,14 +209,14 @@ Sheet {
             return qsTr("Other apps need it: %1.").arg((root.plan.dependents || []).join(", "));
         case "protected":
             if (!root.removing)
-                return qsTr("It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn't install it.").arg(root.plan.protected || "");
+                return qsTr("It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn’t install it.").arg(root.plan.protected || "");
             return qsTr("Uninstalling “%1” would also remove %2, which the system, Omarchy or Grassfield needs. It stays installed.").arg(root.appName).arg(root.plan.protected || "");
         case "omarchyChanged":
             return Store.omarchyChangedText(root.app.kind);
         case "repository":
             return qsTr("A repository has this package, or one that provides it: the Store installs it from there, without building it.");
         case "notOnAur":
-            return root.plan.detail === root.app.package ? qsTr("The AUR doesn't have this package (anymore).")
+            return root.plan.detail === root.app.package ? qsTr("The AUR doesn’t have this package (anymore).")
                                                        : qsTr("It needs %1, which neither the repositories nor the AUR have.").arg(root.plan.detail || "");
         case "unavailable":
             return Store.getBlockText(root.plan.detail || "", root.app.kind) || Store.uninstallReasonText(root.plan.detail || "", root.app.kind);

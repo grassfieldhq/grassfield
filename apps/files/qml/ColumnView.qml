@@ -665,18 +665,12 @@ FocusScope {
             }
         }
 
-        // A column that could not be listed says why, centred in it, as the list view's empty text (U33).
-        Text {
-            textFormat: Text.PlainText
-            anchors.centerIn: lv
+        // A column that could not be listed says why, centred in it, in the views' shared state form (FolderState, U33).
+        FolderState {
+            objectName: "columnState"
+            anchors.fill: lv
             visible: lv.count === 0 && col.model !== null && !col.model.loading && col.model.error !== ""
-            text: col.model ? col.model.error : ""
-            width: lv.width - 2 * Tokens.spacingSm
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            color: Appearance.windowSecondary
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
+            model: col.model
         }
     }
 }

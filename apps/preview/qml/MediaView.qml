@@ -27,6 +27,8 @@ FocusScope {
     readonly property bool isVideo: (root.info.kind ?? "") === "video"
     readonly property bool playing: player.playbackState === MediaPlayer.PlayingState
     property string failure: ""
+    // The media framework's own text about the failure (Show Details), "" when it did not fail.
+    property string failureDetail: ""
 
     Accessible.role: Accessible.Window
     Accessible.name: root.isVideo ? qsTr("Video %1").arg(DisplayName.text(root.info.name)) : qsTr("Audio %1").arg(DisplayName.text(root.info.name))
@@ -63,7 +65,16 @@ FocusScope {
         audioOutput: AudioOutput {
         }
         onMediaStatusChanged: root.startIfAutoplay()
-        onErrorOccurred: (error, errorString) => root.failure = errorString
+        // A written sentence for the kind of error; the media framework's own words go to the journal and behind Show Details
+        // (UI audit 2026-12-09, section 10.6).
+        onErrorOccurred: (error, errorString) => {
+            console.warn("viewer: the media player failed (" + error + "): " + errorString);
+            root.failureDetail = errorString;
+            root.failure = error === MediaPlayer.FormatError ? qsTr("This kind of audio or video cannot be played here.")
+                : error === MediaPlayer.AccessDeniedError ? qsTr("You do not have permission to open this file.")
+                : error === MediaPlayer.NetworkError ? qsTr("The file could not be reached.")
+                : qsTr("The file could not be read.");
+        }
     }
 
     VideoOutput {
@@ -85,8 +96,10 @@ FocusScope {
             bottom: bar.top
         }
         visible: !video.visible
-        title: root.failure === "" ? DisplayName.text(root.info.name) : qsTr("This file cannot be played")
+        title: root.failure === "" ? DisplayName.text(root.info.name) : qsTr("This file cannot be played.")
         text: root.failure === "" ? root.info.size ?? "" : root.failure
+        alert: root.failure !== ""
+        details: root.failureDetail
     }
 
     Item {

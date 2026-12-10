@@ -144,13 +144,16 @@ FocusScope {
     Message {
         anchors.fill: parent
         visible: doc.status === PdfDocument.Error
-        title: root.locked ? qsTr("Password protected") : qsTr("This PDF cannot be opened")
+        alert: !root.locked
+        title: root.locked ? qsTr("Password protected") : qsTr("This PDF cannot be opened.")
         text: root.locked ? qsTr("Encrypted documents are not supported yet.") : qsTr("The file is damaged or not a PDF document.")
     }
 
+    // Loading: the shared Spinner with its word (the state form of every surface).
     Message {
         anchors.fill: parent
         visible: doc.status === PdfDocument.Loading
+        busy: true
         text: qsTr("Loading…")
     }
 }

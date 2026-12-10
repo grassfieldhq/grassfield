@@ -317,7 +317,8 @@ TestCase {
         const failure = findChild(editor.contentItem, "failure");
         verify(failure);
         compare(failure.visible, true);
-        verify(failure.Accessible.name.indexOf("changed since it was opened") >= 0);
+        verify(failure.Accessible.name.indexOf("changed by another app after it was opened") >= 0, "a written sentence for the kind of failure");
+        verify(failure.Accessible.name.indexOf("the picture file changed") < 0, "never the backend's own words");
         backendItem.lastError = "";
         compare(failure.visible, false);
     }

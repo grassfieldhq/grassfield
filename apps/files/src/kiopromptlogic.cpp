@@ -1,6 +1,9 @@
 #include "kiopromptlogic.h"
 
+#include <QCoreApplication>
 #include <QTextDocumentFragment>
+
+#include <kio/global.h> // KIO::Error
 
 #include <kio/workerbase.h> // ButtonCode
 
@@ -142,6 +145,43 @@ QString plainText(const QString &text)
             out += c;
     }
     return out;
+}
+
+QString folderError(int kioError)
+{
+    switch (kioError) {
+    case KIO::ERR_USER_CANCELED:
+    case KIO::ERR_ABORTED:
+        return QString(); // stopped on purpose: nothing went wrong
+    case KIO::ERR_DOES_NOT_EXIST:
+    case KIO::ERR_MALFORMED_URL:
+        return QCoreApplication::translate("FolderModel", "This folder can’t be found.");
+    case KIO::ERR_ACCESS_DENIED:
+    case KIO::ERR_CANNOT_ENTER_DIRECTORY:
+        return QCoreApplication::translate("FolderModel", "You don’t have permission to see what’s in this folder.");
+    case KIO::ERR_CANNOT_OPEN_FOR_READING:
+    case KIO::ERR_CANNOT_READ:
+        return QCoreApplication::translate("FolderModel", "This folder can’t be read.");
+    case KIO::ERR_IS_FILE:
+        return QCoreApplication::translate("FolderModel", "This is a file, not a folder.");
+    case KIO::ERR_UNKNOWN_HOST:
+        return QCoreApplication::translate("FolderModel", "The server can’t be found.");
+    case KIO::ERR_CANNOT_CONNECT:
+    case KIO::ERR_CONNECTION_BROKEN:
+    case KIO::ERR_SERVER_TIMEOUT:
+        return QCoreApplication::translate("FolderModel", "The server isn’t responding.");
+    case KIO::ERR_CANNOT_LOGIN:
+    case KIO::ERR_CANNOT_AUTHENTICATE:
+        return QCoreApplication::translate("FolderModel", "The server didn’t accept the name or the password.");
+    case KIO::ERR_CANNOT_MOUNT:
+        return QCoreApplication::translate("FolderModel", "The disk can’t be opened.");
+    case KIO::ERR_UNSUPPORTED_PROTOCOL:
+        return QCoreApplication::translate("FolderModel", "Files can’t open this kind of location.");
+    case KIO::ERR_WORKER_DIED:
+        return QCoreApplication::translate("FolderModel", "This folder stopped responding. Try again.");
+    default:
+        return QCoreApplication::translate("FolderModel", "This folder can’t be shown.");
+    }
 }
 
 } // namespace KioPromptLogic

@@ -72,6 +72,9 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(qint64 freeSpace READ freeSpace NOTIFY freeSpaceChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    // What KIO said when the listing failed (its errorString(), a developer's text), "" otherwise: the view's Show Details only;
+    // `error` is the written sentence (KioPromptLogic::folderError).
+    Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY rootChanged)
     Q_PROPERTY(QString title READ title NOTIFY rootChanged)
@@ -158,6 +161,7 @@ public:
     bool loading() const { return m_loading; }
     qint64 freeSpace() const { return m_freeSpace; }
     QString error() const { return m_error; }
+    QString errorDetail() const { return m_errorDetail; }
     bool isTrash() const { return m_url.scheme() == QLatin1String("trash"); }
     bool writable() const;
     QString title() const;
@@ -299,7 +303,7 @@ private:
     // A file the panel cannot take (see chooser).
     bool dimmed(const KFileItem &item) const;
     void setCurrent(const QUrl &url);
-    void setError(const QString &error);
+    void setError(const QString &error, const QString &detail = QString());
     void checkExpected();
     void dropExpiredExpectations();
     // A selection made in the listing (not by checkExpected) ends expectAlone's wish.
@@ -409,6 +413,7 @@ private:
     QElapsedTimer m_listTimer;
     qint64 m_freeSpace = -1;
     QString m_error;
+    QString m_errorDetail;
     QSet<QUrl> m_selected;
     QUrl m_current;
     QUrl m_anchor;

@@ -344,7 +344,7 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
     blocks and seeds, never pixels.
   - **The copies of the unredacted picture.** (1) The clipboard: the capture helper's automatic copy is `--sensitive` (not in clipboard history). After a Done that
     hid pixels the app ALWAYS replaces it (owner decision, "toujours remplacer": no check of what the clipboard holds, so a later copy of the user's is replaced too and no stale export can stay). The copy is `wl-copy --type image/png --sensitive` with the saved file's own bytes on its stdin, blocking for two seconds at most (no event loop, so a close request cannot cut it); if that fails or times out it runs
-    `wl-copy --clear`, keeps the window open with the error, and the next Done tries again. A Done that hides nothing, and a Done with no change, leave the clipboard alone.
+    `wl-copy --clear`, keeps the window open with the error (a written sentence for the kind of failure, the backend's own English reason in the journal only: UI audit 2026-12-09, section 10.6), and the next Done tries again. A Done that hides nothing, and a Done with no change, leave the clipboard alone.
     (2) The saved file is the redacted export. (3) **The history keeps the picture as captured** (private 0600 file in a 0700 folder, for Revert and re-editing, ADR-0066 D-9);
     the layers are editable, so a redaction can be moved off its secret there: Redact hides the area **in the saved picture**, and the history original stays until B14's Clear History. B14 adds the history's retention and Clear History; until then the original stays until the entry is removed.
     The floating thumbnail copies the file's current bytes (`capture-thumb.sh`), which are the redacted ones after a Done.

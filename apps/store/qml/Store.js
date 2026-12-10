@@ -67,11 +67,11 @@ function getBlockText(reason, kind) {
     case "dev":
         return qsTr("dev: not applied");
     case "offline":
-        return qsTr("You're offline.");
+        return qsTr("This computer is offline.");
     case "missing":
-        return qsTr("This computer can't install apps from the Store: Omarchy's commands or Grassfield's installer are missing.");
+        return qsTr("This computer can’t install apps from the Store: Omarchy’s commands or Grassfield’s installer are missing.");
     case "icon":
-        return qsTr("This web app's icon hasn't been downloaded yet. Refresh the Store, then try again.");
+        return qsTr("This web app’s icon hasn’t been downloaded yet. Refresh the Store, then try again.");
     case "omarchyChanged":
         return omarchyChangedText(kind);
     case "aurUnchecked":
@@ -79,15 +79,15 @@ function getBlockText(reason, kind) {
     case "flatpakUnchecked":
         return omarchyChangedText("getFlatpak");
     case "aurOff":
-        return qsTr("Turn on the AUR in the Store's settings to install from it.");
+        return qsTr("Turn on the AUR in the Store’s settings to install from it.");
     case "aurProtected":
-        return qsTr("The system, Omarchy or Grassfield uses this name, so the Store doesn't build it from the AUR.");
+        return qsTr("The system, Omarchy or Grassfield uses this name, so the Store doesn’t build it from the AUR.");
     case "listsMissing":
-        return qsTr("Omarchy's package lists can't be read, so the Store installs nothing from the AUR.");
+        return qsTr("Omarchy’s package lists can’t be read, so the Store installs nothing from the AUR.");
     case "repository":
         return qsTr("A repository has this package: the Store installs it from there, from its own page.");
     case "flathubOff":
-        return qsTr("Turn on Flathub in the Store's settings to install from it.");
+        return qsTr("Turn on Flathub in the Store’s settings to install from it.");
     case "checking":
         return qsTr("Checking what this update changes…");
     case "noFlatpak":
@@ -101,10 +101,10 @@ function getBlockText(reason, kind) {
 // A setup, or an AUR app, while the installed Omarchy differs from the release the catalog checked (ADR-0037 b.2, g).
 function omarchyChangedText(kind) {
     if (kind === "aur")
-        return qsTr("Installing from the AUR hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        return qsTr("Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
     if (kind === "getFlatpak")
-        return qsTr("Flathub needs Flatpak, and getting it hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
-    return qsTr("This setup hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        return qsTr("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+    return qsTr("This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
 }
 
 // An AUR result's line (SR7): its votes, and the out-of-date flag; "" for any other app.
@@ -185,10 +185,10 @@ function resultText(result) {
         return qsTr("Your system needs to be updated before you can install apps.");
     case "refused":
         // The AUR's plan checked again in the terminal (a repository has the package now, or it is protected or needed).
-        return removing ? qsTr("This app can't be uninstalled from the Store.")
+        return removing ? qsTr("This app can’t be uninstalled from the Store.")
                         : qsTr("The installation was refused: the system changed since the Store checked it. Try again from its page.");
     case "notApp":
-        return qsTr("This package isn't an app: the Store installs only apps.");
+        return qsTr("This package isn’t an app: the Store installs only apps.");
     case "failed":
         return removing ? qsTr("The uninstallation failed.") : qsTr("The installation failed.");
     case "omarchyChanged":
@@ -226,19 +226,19 @@ function uninstallReasonText(reason, kind) {
     case "notFromRepository":
         return qsTr("Not from a repository: uninstalling it comes in a later version of the Store");
     case "listsMissing":
-        return qsTr("Omarchy's package lists can't be read, so the Store uninstalls nothing");
+        return qsTr("Omarchy’s package lists can’t be read, so the Store uninstalls nothing");
     case "dev":
         return qsTr("dev: not applied");
     case "missing":
-        return qsTr("This computer can't uninstall apps from the Store: Omarchy's commands or Grassfield's installer are missing.");
+        return qsTr("This computer can’t uninstall apps from the Store: Omarchy’s commands or Grassfield’s installer are missing.");
     case "omarchyChanged":
         return omarchyChangedText(kind);
     case "aurUnchecked":
         return omarchyChangedText("aur");
     case "aurOff":
-        return qsTr("Turn on the AUR in the Store's settings to uninstall it from the Store.");
+        return qsTr("Turn on the AUR in the Store’s settings to uninstall it from the Store.");
     case "flathubOff":
-        return qsTr("Turn on Flathub in the Store's settings to uninstall it from the Store.");
+        return qsTr("Turn on Flathub in the Store’s settings to uninstall it from the Store.");
     case "noFlatpak":
         return qsTr("Flathub needs the flatpak package.");
     }
@@ -334,9 +334,9 @@ function placeWords(place) {
     if (place === "/" || place === "host-root")
         return qsTr("All files on this computer");
     if (place === "host-os")
-        return qsTr("The system's programs and libraries");
+        return qsTr("The system’s programs and libraries");
     if (place === "host-etc")
-        return qsTr("The system's settings");
+        return qsTr("The system’s settings");
     if (place === "~")
         return qsTr("Your home folder");
     if (place === "*")
@@ -347,7 +347,7 @@ function placeWords(place) {
     if (folder !== "")
         return rest === "" ? folder : folder + "/" + rest;
     if (head === "$RUN")
-        return rest === "" ? qsTr("Your session's runtime folder") : qsTr("Your session's runtime folder: %1").arg(rest);
+        return rest === "" ? qsTr("Your session’s runtime folder") : qsTr("Your session’s runtime folder: %1").arg(rest);
     if (/^\/(run\/media|media|mnt)(\/|$)/.test(place))
         return qsTr("Removable drives");
     return place;
@@ -366,10 +366,10 @@ function permissionItem(g) {
     case "home":
     case "folders": {
         const all = key === "allFiles" && (name === "/" || name === "host-root"), home = key === "home";
-        const note = all ? (write ? qsTr("It can read and change any file you can, including other apps' data and connected drives.")
-                                  : qsTr("It can read any file you can, including other apps' data and connected drives."))
-                   : home ? (write ? qsTr("It can read and change everything in your home folder, including other apps' data and settings.")
-                                   : qsTr("It can read everything in your home folder, including other apps' data and settings."))
+        const note = all ? (write ? qsTr("It can read and change any file you can, including other apps’ data and connected drives.")
+                                  : qsTr("It can read any file you can, including other apps’ data and connected drives."))
+                   : home ? (write ? qsTr("It can read and change everything in your home folder, including other apps’ data and settings.")
+                                   : qsTr("It can read everything in your home folder, including other apps’ data and settings."))
                    : "";
         return {group: "files", text: mode(placeWords(name)), note: note};
     }
@@ -413,7 +413,7 @@ function permissionItem(g) {
         return {group: "services", text: qsTr("Every service of your session"),
                 note: qsTr("Including services that can start programs outside its sandbox.")};
     case "systemBus":
-        return {group: "services", text: qsTr("Every service of the system"), note: qsTr("Including services that change the system's settings.")};
+        return {group: "services", text: qsTr("Every service of the system"), note: qsTr("Including services that change the system’s settings.")};
     case "sessionService":
     case "systemService": {
         const wildcard = name.endsWith(".*");
@@ -441,7 +441,7 @@ function permissionItem(g) {
     case "more":
         return {group: "other", text: qsTr("%1 more permissions").arg(name), note: ""};
     }
-    return {group: "other", text: qsTr("A permission the Store can't describe: %1").arg(key === "other" ? name : key), note: ""};
+    return {group: "other", text: qsTr("A permission the Store can’t describe: %1").arg(key === "other" ? name : key), note: ""};
 }
 
 // The product page's cards: [{id, title, icon, items [{text, note}], footnote}] in the groups' order, only those present.
@@ -526,7 +526,7 @@ function asksForMoreText(app) {
     if (!app || !app.asksForMore)
         return "";
     if (app.permissionsUnknown)
-        return qsTr("What this update can reach couldn't be checked.");
+        return qsTr("What this update can reach couldn’t be checked.");
     const words = [];
     for (const c of app.permissionChanges || []) {
         if (c.change !== "added" && c.change !== "widened")
@@ -636,14 +636,14 @@ function updatesStatus(u) {
     case "busy":
         return qsTr("Update in progress");
     case "failed":
-        return u.error === "offline" ? qsTr("Updates could not be checked: you're offline.") : qsTr("Updates could not be checked.");
+        return u.error === "offline" ? qsTr("Updates could not be checked: this computer is offline.") : qsTr("Updates could not be checked.");
     case "blocking":
         return qsTr("System updates are blocked. Open Updates in Settings to see why.");
     case "not-set-up":
     case "repair":
         return qsTr("Grassfield updates are not set up. Open Updates in Settings to set them up.");
     }
-    return u.askFailed ? qsTr("Grassfield couldn't check for updates. Open Updates in Settings to check.") : qsTr("Grassfield has not checked for updates yet.");
+    return u.askFailed ? qsTr("Grassfield couldn’t check for updates. Open Updates in Settings to check.") : qsTr("Grassfield has not checked for updates yet.");
 }
 
 // What the system part of Updates offers (SR24, SD32): "update" (Update All… opens Software Update, which updates the whole
@@ -672,7 +672,7 @@ function flatpakUpdatesLine(f) {
     if (f.state === "checking")
         return qsTr("Checking Flathub for updates…");
     if (f.state === "failed")
-        return qsTr("Flathub's updates couldn't be checked. Check your connection to the internet, then try again.");
+        return qsTr("Flathub’s updates couldn’t be checked. Check your connection to the internet, then try again.");
     if ((f.apps || []).length === 0 && (f.runtimes || 0) === 0)
         return qsTr("Your Flatpak apps are up to date.");
     if ((f.apps || []).length === 0)
@@ -690,14 +690,14 @@ function hostOf(url) {
 // then what would bring it.
 function unavailableReason(catalog, appData, online) {
     if (!online)
-        return qsTr("You're offline, and this computer has no saved catalog or app data yet.");
+        return qsTr("This computer is offline, and it has no saved catalog or app data yet.");
     const parts = [];
     switch (catalog ? catalog.problem : "") {
     case "unconfigured":
         parts.push(qsTr("This version of Grassfield has no catalog host yet."));
         break;
     case "untrusted":
-        parts.push(qsTr("The Grassfield catalog can't be verified: no trusted Grassfield key is installed yet."));
+        parts.push(qsTr("The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet."));
         break;
     case "refused":
         parts.push(qsTr("The Grassfield catalog could not be verified."));
@@ -707,10 +707,10 @@ function unavailableReason(catalog, appData, online) {
         break;
     }
     if (appData && appData.problem === "download")
-        parts.push(qsTr("Arch's app data couldn't be downloaded. Check for updates, then try again."));
+        parts.push(qsTr("Arch’s app data couldn’t be downloaded. Check for updates, then try again."));
     else if (appData && appData.problem === "unverified")
-        parts.push(qsTr("Arch's app data could not be verified."));
+        parts.push(qsTr("Arch’s app data could not be verified."));
     else if (!appData || appData.origin === "none")
-        parts.push(qsTr("Arch's app data isn't installed and could not be fetched."));
+        parts.push(qsTr("Arch’s app data isn’t installed and could not be fetched."));
     return parts.join(" ");
 }

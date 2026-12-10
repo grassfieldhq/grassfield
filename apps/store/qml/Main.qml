@@ -163,7 +163,7 @@ Window {
         const id = root.backend.appForEntry(entry);
         const app = id === "" ? null : root.backend.app(id);
         if (!app || app.id === undefined) {
-            root.transientNotice = qsTr("The Store can't uninstall this app.");
+            root.transientNotice = qsTr("The Store can’t uninstall this app.");
             return;
         }
         opSheet.show(Object.assign({}, app, root.backend.app(id)), "remove", true);
@@ -255,7 +255,7 @@ Window {
     function showBuildScript(app: var): void {
         root.buildScriptFor = app.id;
         textSheet.show(qsTr("Build Script of “%1”").arg(app.name),
-                       qsTr("The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package's other files, such as a script run with administrator rights when it is installed, are not shown here."),
+                       qsTr("The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package’s other files, such as a script run with administrator rights when it is installed, are not shown here."),
                        qsTr("Loading…"));
         root.backend.requestBuildScript(app.id);
     }
@@ -632,7 +632,7 @@ Window {
                     root.backend.dismiss(app);
                 } else if (id === "lock") {
                     textSheet.show(qsTr("A package manager stopped mid-way"),
-                                   qsTr("pacman's lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:"),
+                                   qsTr("pacman’s lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:"),
                                    "sudo rm /var/lib/pacman/db.lck");
                 }
             }
@@ -648,12 +648,12 @@ Window {
             text: {
                 const c = root.backend.catalog;
                 if (!root.backend.online)
-                    return c.inUse ? qsTr("You're offline. The catalog is from %1.").arg(c.date) : qsTr("You're offline.");
+                    return c.inUse ? qsTr("This computer is offline. The catalog is from %1.").arg(c.date) : qsTr("This computer is offline.");
                 if (c.inUse && c.old)
                     return qsTr("The catalog is from %1 and may be out of date.").arg(c.date);
                 // No catalog, Discover from Arch's app data alone (ADR-0037 "Offline"); an empty page says it itself.
                 if (!c.inUse && root.sections.length > 0 && (root.sections[0].blocks || []).length > 0)
-                    return qsTr("The Grassfield catalog isn't available: Arch's apps are shown.");
+                    return qsTr("The Grassfield catalog isn’t available: Arch’s apps are shown.");
                 return "";
             }
         }
@@ -708,7 +708,7 @@ Window {
                         for (const op of root.backend.operations) {
                             items.push({id: "", text: (op.name || op.app) + " — " + Store.operationText(op), enabled: false});
                             if (op.state === "waiting")
-                                items.push({id: op.id, text: op.kind === "remove" ? qsTr("Don't Uninstall “%1”").arg(op.name) : qsTr("Don't Install “%1”").arg(op.name)});
+                                items.push({id: op.id, text: op.kind === "remove" ? qsTr("Don’t Uninstall “%1”").arg(op.name) : qsTr("Don’t Install “%1”").arg(op.name)});
                             else if (op.stoppable)
                                 items.push({id: "stop:" + op.id, text: op.kind === "update" ? qsTr("Stop Updating “%1”").arg(op.name)
                                                                                          : qsTr("Stop Installing “%1”").arg(op.name)});

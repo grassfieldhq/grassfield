@@ -69,4 +69,9 @@ bool deleteNeedsAsking(KIO::AskUserActionInterface::DeletionType deletionType, K
 // and tabs stay.
 QString plainText(const QString &text);
 
+// What a folder says when KIO could not list it (KIO::Error of the listing job): one written, translated sentence per kind of
+// failure (UI audit 2026-12-09, section 10.6). KIO's own errorString() is a developer's text naming workers and protocols: the
+// journal and the view's Show Details get it, never this sentence.
+QString folderError(int kioError);
+
 } // namespace KioPromptLogic

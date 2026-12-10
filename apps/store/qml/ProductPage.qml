@@ -342,7 +342,7 @@ ScrollPage {
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
                         text: !root.backend.sources.screenshots ? qsTr("Screenshots are turned off.")
-                            : !root.backend.online ? qsTr("Screenshots are not loaded while you're offline.")
+                            : !root.backend.online ? qsTr("Screenshots are not loaded while this computer is offline.")
                             : picture.status === Image.Error ? qsTr("This screenshot could not be loaded.") : ""
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
@@ -399,7 +399,7 @@ ScrollPage {
         spacing: Tokens.storeProductLineGap
 
         SectionHeading {
-            text: qsTr("What's New")
+            text: qsTr("What’s New")
         }
 
         Text {
@@ -503,7 +503,7 @@ ScrollPage {
             width: parent.width
             visible: root.app.kind === "aur" && root.app.aurUnknown === true
             textFormat: Text.PlainText
-            text: qsTr("The AUR doesn't have this package anymore.")
+            text: qsTr("The AUR doesn’t have this package anymore.")
             wrapMode: Text.Wrap
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

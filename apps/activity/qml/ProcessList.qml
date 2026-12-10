@@ -208,21 +208,14 @@ FocusScope {
         }
     }
 
-    // A search that matches no process says so in the list, as Files' list does (ADR-0039 step 27's checklist).
-    Text {
+    // A search that matches no process says so in the list, in the shared state form as Files' views do (StateMessage; UI audit
+    // 2026-12-09, section 10.6; ADR-0039 step 27's checklist).
+    StateMessage {
         objectName: "noResults"
-        anchors.centerIn: list
+        anchors.fill: list
         visible: list.count === 0 && String(root.backend.search || "") !== ""
-        width: list.width - 2 * Tokens.spacingLg
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-        text: qsTr("No Results")
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
+        glyph: "search"
+        text: qsTr("No results")
     }
 
     ListView {
