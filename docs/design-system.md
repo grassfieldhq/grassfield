@@ -921,6 +921,11 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `dockfeel_mutants.sh` (auto-hide only), `tst_dockindicators` and `tst_iconmodes` (the retired tokens stay undefined),
   `tests/shell/dock_forms.sh` (no scale at all), the security scan's remote-import mutant (anchored on `DockModel.js`);
   `tst_magnify` went with the module (inventory updated).
+- Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
+  focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
+  accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
+  1 and 4d plus `tst_portalvalues` (button-layout, text-scaling-factor, the sheet link); `tests/integration/qt_platform_theme.sh`
+  A3 (Qt palette from the tokens through the real backend).
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -1009,4 +1014,4 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` 14 awaits R12 |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
-| Third-party apps | Gaps (audited 2026-12-09) | 9 (lot G; owner decision 7) |
+| Third-party apps | GTK 3, GTK 4, libadwaita and Qt (non-KDE) verified on Xvfb in light, dark and HC (2026-12-10) | Not yet on Hyprland or at 1.25; KDE apps keep Breeze (a Grassfield KDE colour scheme is not done) |
