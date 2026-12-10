@@ -426,6 +426,10 @@
         <translation>130&#xa0;%</translation>
     </message>
     <message>
+        <source>The fill and the outline are close in brightness (%1:1, under %2:1): the pointer may be hard to see. Your colours are kept.</source>
+        <translation>Le remplissage et le contour ont une luminosité trop proche (%1:1, sous %2:1)&#xa0;: le pointeur risque d’être difficile à voir. Vos couleurs sont conservées.</translation>
+    </message>
+    <message>
         <source>Pointer</source>
         <translation>Pointeur</translation>
     </message>
@@ -12216,6 +12220,10 @@
     <message>
         <source>Pointer preview</source>
         <translation>Aperçu du pointeur</translation>
+    </message>
+    <message>
+        <source>Outline %1, fill %2, hard to tell apart</source>
+        <translation>Contour %1, remplissage %2, difficiles à distinguer</translation>
     </message>
     <message>
         <source>Outline %1, fill %2</source>
