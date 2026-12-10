@@ -1302,7 +1302,7 @@ Window {
 
     Sheet {
         id: renameSheet
-        title: qsTr("Rename %1 Items").arg(browserWin.renameUrls.length)
+        title: qsTr("Rename %n Items", "", browserWin.renameUrls.length)
         confirmText: qsTr("Rename")
         focusBack: browserWin.tab ? browserWin.tab.view : null
         confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)

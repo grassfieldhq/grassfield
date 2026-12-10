@@ -70,7 +70,7 @@ PopupMenu {
             enabled: !several
         }, {
             id: "compress",
-            text: several ? qsTr("Compress %1 Items").arg(count) : qsTr("Compress “%1”"),
+            text: several ? qsTr("Compress %n Items", "", count) : qsTr("Compress “%1”"),
             // A long name is drawn shortened in its middle (menu.nameMaxWidth, MenuItem.name): the menu keeps its width.
             name: several ? "" : singleName
         }, {
@@ -82,14 +82,14 @@ PopupMenu {
             text: qsTr("Make Link")
         }, {
             id: "quickLook",
-            text: several ? qsTr("Glance at %1 Items").arg(count) : qsTr("Glance at “%1”"),
+            text: several ? qsTr("Glance at %n Items", "", count) : qsTr("Glance at “%1”"),
             name: several ? "" : singleName,
             shortcut: showKeyHints ? "Space" : ""
         }, {
             separator: true
         }, {
             id: "copy",
-            text: several ? qsTr("Copy %1 Items").arg(count) : qsTr("Copy"),
+            text: several ? qsTr("Copy %n Items", "", count) : qsTr("Copy"),
             shortcut: showKeyHints ? "Ctrl+C" : ""
         });
         return items;
