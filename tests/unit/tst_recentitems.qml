@@ -3,7 +3,7 @@ import QtTest
 import "../../shell/services/RecentItemsLogic.js" as Logic
 import "../../shell/search/Files.js" as Files
 
-// Recent Items of the Grassfield menu (macOS Apple menu > Recent Items): launch history, Clear Menu, the submenu rows.
+// Recent Items of the Grassfield menu: launch history, Clear Menu, the submenu rows.
 TestCase {
     name: "RecentItems"
 

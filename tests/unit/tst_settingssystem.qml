@@ -525,7 +525,7 @@ TestCase {
         t.backend.finished("wifi.state", true, wifiJson([ap("486F6D65", 50, 1, 0, 0x188), ap("43616665", 60, 0, 0, 0), ap("4F6666696365", 40, 1, 0, 0x188, true)], [{uuid: uuidA, hex: "486F6D65"}]));
         page.activate(page.networks.find(n => n.ssid === "Home"));
         page.activate(page.networks.find(n => n.ssid === "Cafe"));
-        // A click on the current network changes nothing (macOS); Disconnect is in its (…) menu.
+        // A click on the current network changes nothing; Disconnect is in its (…) menu.
         page.activate(page.networks.find(n => n.ssid === "Office"));
         page.menuChosen(page.networks.find(n => n.ssid === "Office"), "disconnect");
         // Opening the pane asks for a fresh scan first (never in a dev session); then one action per click.

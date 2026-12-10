@@ -14,7 +14,7 @@
 #     Dock gains a tile; back-to-back screenshots of the whole layout during the animation (frames/, contact
 #     sheets minimize-frames.png / restore-frames.png, count of frames showing the animation);
 #   2 restore A with a click on its Dock tile: `restored` event, A back on its display, on the Desktop that display shows,
-#     at its geometry, focused (owner decision D-1, the macOS model: never on the display of the Dock that was clicked);
+#     at its geometry, focused (owner decision D-1: never on the display of the Dock that was clicked);
 #   2b two displays (D-1, audit GF-001): the Dock moved to another output (the pointer rests on its bottom edge), A
 #     minimized, A's display switched to another Desktop, a click on A's tile on the other output: A comes back on its
 #     own display, on the Desktop it shows now, at its geometry, focused; then A, its Desktop and the Dock go back;
@@ -407,7 +407,7 @@ say "  restore animation on screen: $(intermediate_frames restore "$run/before-r
 # 2b two displays (D-1): the Dock on another output than A's, A's display on another Desktop when the tile is clicked
 say "2b two displays: the Dock on the other display, A's display on another Desktop (D-1)"
 second=$(query monitors | jq -r --arg o "$out" '[.[] | select(.name != $o and (.disabled | not))][0].name // ""')
-# Brings the Dock to <display> (macOS: it moves to the display whose bottom edge the pointer rests on; the dwell is
+# Brings the Dock to <display> (it moves to the display whose bottom edge the pointer rests on; the dwell is
 # Tokens.dockRevealDwell, as in tests/visual/dock-geometry.sh "onedock"), then lifts the pointer off the edge.
 dock_to() { # <display>
   local dw dh

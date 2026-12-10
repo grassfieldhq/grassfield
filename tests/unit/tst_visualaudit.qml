@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../shell/menubar/ClockFormat.js" as Clock
 
-// Values of the visual audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, "Priorities" 1-7): the measured macOS
+// Values of the visual audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, "Priorities" 1-7): the measured
 // numbers the tokens now carry, and the geometry derived from them. A change here is a design decision, not a refactor.
 TestCase {
     name: "VisualAudit"
@@ -42,8 +42,8 @@ TestCase {
         verify(Tokens.notificationCenterInset >= Tokens.notificationBannerGap);
     }
 
-    // Priority 5: Dock. No band under the icons, the dot inside the padding with its centre 6 above the shelf edge (macOS 27,
-    // docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock; macOS 26 read 5).
+    // Priority 5: Dock. No band under the icons, the dot inside the padding with its centre 6 above the shelf edge (
+    // docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock).
     function test_dockMetrics() {
         compare(Tokens.dockIndicatorArea, 0);
         verify(Tokens.dockIndicatorGap >= 0 && Tokens.dockIndicatorGap + Tokens.dockIndicatorSize <= Tokens.dockPadding);
@@ -75,7 +75,7 @@ TestCase {
         Appearance.dark = dark;
     }
 
-    // Priority 8: Quick Settings. The glyph in a disk is about 20 (macOS), a 1x1 module is a circle one cell wide.
+    // Priority 8: Quick Settings. The glyph in a disk is about 20, a 1x1 module is a circle one cell wide.
     function test_quickSettingsMetrics() {
         compare(Tokens.quicksettingsDiskGlyph, 20);
         verify(Tokens.quicksettingsDiskGlyph < Tokens.quicksettingsIconDisk);
@@ -115,8 +115,8 @@ TestCase {
         verify(Tokens.filesSearchWidth >= 180);
     }
 
-    // Priority 12: Overview. The wallpaper is not dimmed (macOS 27, docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission
-    // Control; macOS 26 read about 0.1), a desktop is a miniature of its windows.
+    // Priority 12: Overview. The wallpaper is not dimmed (docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission
+    // Control), a desktop is a miniature of its windows.
     function test_overviewMetrics() {
         compare(Tokens.overviewBackdropOpacity, 0);
         // Reduce Transparency keeps its opaque dim.
@@ -138,7 +138,7 @@ TestCase {
     // 10 from the edge.
     function test_menuBarMetrics() {
         compare(Tokens.menubarIconSize, 16);
-        // The app name starts at 55 and the mark is centred at 27 (macOS): inset + icon + two paddings.
+        // The app name starts at 55 and the mark is centred at 27: inset + icon + two paddings.
         compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize + 2 * Tokens.menubarItemPadding, 55);
         compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize / 2, 27);
         // The speaker's body fills the grid: its ink (17 units and the stroke, 18.75 of 24) is 12-13.5 tall at the one size.

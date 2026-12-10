@@ -249,8 +249,8 @@ TestCase {
     // ---- Energy (no battery) and Battery > Options… (the owner's report of rc1-22: no power modes and no way to keep a
     // desktop PC awake) ----
 
-    // macOS 27 Energy Mode over power-profiles-daemon: Automatic = balanced, Low Power = power-saver, High Power = performance,
-    // only the profiles the daemon offers, in macOS's order.
+    // Energy Mode over power-profiles-daemon: Automatic = balanced, Low Power = power-saver, High Power = performance,
+    // only the profiles the daemon offers, in menu order.
     function test_energyModeMapping() {
         const all = ["performance", "balanced", "power-saver"];
         compare(Power.energyModes(all), ["automatic", "low", "high"]);
@@ -272,7 +272,7 @@ TestCase {
         compare(Power.energyMode("balanced", []), "", "no daemon: no mode");
     }
 
-    // Battery on a computer with a battery, Energy without one (macOS 27); asked for the other, this one.
+    // Battery on a computer with a battery, Energy without one; asked for the other, this one.
     function test_paneChoice() {
         compare(Power.paneFor("battery", true), "battery");
         compare(Power.paneFor("battery", false), "energy");
@@ -402,7 +402,7 @@ TestCase {
         compare(comp.status, Component.Ready, comp.errorString());
         const sheet = createTemporaryObject(comp, testCase, {store: store});
         sheet.open();
-        // One switch, macOS's desktop wording, on battery and on the power adapter alike (integrator decision 2026-11-04); the
+        // One switch, the desktop wording, on battery and on the power adapter alike (integrator decision 2026-11-04); the
         // footnote says so.
         const sw = find(sheet, i => i.accessibleName === "Prevent automatic sleeping when the display is off" && i.toggled !== undefined);
         verify(sw);

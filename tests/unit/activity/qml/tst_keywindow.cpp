@@ -1,4 +1,4 @@
-// apps/keywindow.h, shared by the five apps (ADR-0039 step 17; the integrator's macOS decision on #88): a window keeps its key
+// apps/keywindow.h, shared by the five apps (ADR-0039 step 17; the integrator's decision on #88): a window keeps its key
 // look while a shell menu or the Control Center holds the keyboard, and only another window taking the focus makes it inactive.
 // Here because this binary is the apps' offscreen QML suite with Qt's private window-system API, which is how a test takes the
 // focus away as the compositor does when a shell layer takes the keyboard. The shell's side: tests/unit/tst_keywindowfile.qml.

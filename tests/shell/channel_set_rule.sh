@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The channel rule of ADR-0033 O15b (owner decision of 2026-11-04, the macOS model): an installed VERSION that is a prerelease
+# The channel rule of ADR-0033 O15b (owner decision of 2026-11-04): an installed VERSION that is a prerelease
 # (-betaN, -rcN), or missing, empty, unreadable or malformed, can only follow beta; a plain X.Y.Z can follow stable. Tested on
 # copies of packaging/bin/grassfield-channel-set (the user's command) and packaging/pacman/grassfield-channel.sh (the root helper's
 # library, whose gf_set is the real enforcement) with their paths pointed at a temporary tree; the privileged runner of the dev

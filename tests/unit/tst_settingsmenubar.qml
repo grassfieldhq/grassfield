@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Menu Bar as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Menu Bar): the first group's pop-ups
+// Settings > Menu Bar (docs/audits/settings-parity-2026-10-26.md § Menu Bar): the first group's pop-ups
 // and switch, the Menu Bar Controls list (a check box per control at the measured places, the clock without one, Battery only
 // with a battery), the option sheets asked for, and Battery Options writing the percentage. The store is a fake.
 TestCase {
@@ -192,7 +192,7 @@ TestCase {
         compare(asked, 2);
     }
 
-    // Screen Capture (macOS 26/27: the control added to the menu bar, owner 2026-11-07): off by default, the last control, its
+    // Screen Capture (owner 2026-11-07): off by default, the last control, its
     // check box writing menubar.showScreenCapture.
     function test_screenCaptureControl() {
         const t = make(true);

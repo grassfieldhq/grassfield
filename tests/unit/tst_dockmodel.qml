@@ -155,7 +155,7 @@ TestCase {
         compare(DockModel.pushRecent(["a", "b", "c"], "d", 3).join(","), "d,a,b");
         const apps = DockModel.merge(["foot"], [{appId: "chromium", ref: "c"}], lookup);
         const out = DockModel.withRecents(apps, ["foot", "chromium", "ghost", "org.gnome.Nautilus"], lookup, 3);
-        // macOS: the recent applications are their own section, after a divider.
+        // The recent applications are their own section, after a divider.
         compare(out.map(i => i.kind === "separator" ? "|" : i.key).join(","), "foot,chromium,|,org.gnome.Nautilus");
         verify(out[2].divider === true);
         verify(out[3].recent === true && !out[3].pinned && out[3].windows.length === 0);
@@ -605,7 +605,7 @@ TestCase {
     function test_runningAppIsRemovable() {
         const running = DockModel.merge(["foot"], [{appId: "foot", ref: "w"}], lookup)[0];
         verify(running.pinned && running.windows.length === 1);
-        verify(DockModel.removable(running), "a running pinned app is dragged out (macOS)");
+        verify(DockModel.removable(running), "a running pinned app is dragged out");
         verify(DockModel.removable({kind: "app", pinned: false, recent: true, windows: []}));
         verify(!DockModel.removable({kind: "app", pinned: false, windows: ["w"]}), "a running app that is not kept has nothing to remove");
         verify(!DockModel.removable({kind: "files", pinned: true, fixed: true, windows: []}), "Files is fixed");

@@ -210,7 +210,7 @@ fi
 
 # 1. Copy alpha.txt (type-to-select, Ctrl+C), go up (Alt+Up), open dest (type-to-select, Ctrl+O: Return renames, as in
 #    the Finder), paste. Up is Alt+Up, Files' other key for Enclosing Folder: Ctrl+Up is also the compositor's Overview bind
-#    in a Grassfield session (macOS Mission Control, config/hypr/grassfield/bindings.lua; the user's Super+Up reaches Files
+#    in a Grassfield session (Overview, config/hypr/grassfield/bindings.lua; the user's Super+Up reaches Files
 #    as a forwarded Ctrl+Up), the one key of this scenario that is, and in the review's run Files never left src after it
 #    (11 failures). Three Ctrl+Up through wtype did not open the Overview in the nested session of 2026-10-31, so that cause
 #    is not proven; whatever misses a step now stops the run there (expect_at).

@@ -76,7 +76,7 @@ TEST(Memory, SummaryAddsUpAndNamesZramCompressed)
     EXPECT_EQ(m.used, 10000000ull * 1024);
     EXPECT_EQ(m.compressed, 314572800ull);
     EXPECT_EQ(m.wired, (300000ull + 20000 + 60000 + 20000) * 1024);
-    EXPECT_EQ(m.app + m.wired + m.compressed, m.used); // AD7: the three add up, as on macOS
+    EXPECT_EQ(m.app + m.wired + m.compressed, m.used); // AD7: the three add up
     EXPECT_EQ(m.cached, 3000000ull * 1024);
     EXPECT_EQ(m.swapUsed, 0u); // zram is Compressed, not Swap Used
     EXPECT_TRUE(m.swapIsZramOnly);

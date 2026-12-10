@@ -170,7 +170,7 @@ TestCase {
         compare(size.value, "1");
         size.picked("1.2");
         compare(last(t.store), {"accessibility.textSize": 1.2});
-        // The pointer stays with the display, as on macOS.
+        // The pointer stays with the display.
         verify(named(t.page.contentItem, "Pointer size"));
         verify(named(t.page.contentItem, "Pointer outline colour"));
         verify(named(t.page.contentItem, "Pointer fill colour"));

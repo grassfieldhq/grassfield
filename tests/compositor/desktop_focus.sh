@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Desktop focus policy scenario (feature "desktop-focus", ADR-0012 amendment, docs/specs/desktop.md "Compositor focus
-# policy"): grassfield-compositor makes the desktop surface click-to-focus like macOS.
+# policy"): grassfield-compositor makes the desktop surface click-to-focus.
 #
 # Usage: tests/compositor/desktop_focus.sh [check]     the policy with the plugin loaded (default)
 #        tests/compositor/desktop_focus.sh baseline    the same presses with the plugin unloaded: shows the Hyprland

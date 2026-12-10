@@ -364,7 +364,7 @@ TestCase {
     }
 
     // The owner's rc6 report: "there is no way to set the main display with several displays". The display shown first is the
-    // main one, and its "Use as" pop-up offered only "Main display". macOS 27: every display's pop-up offers Main display and
+    // main one, and its "Use as" pop-up offered only "Main display". Now every display's pop-up offers Main display and
     // Extended display; Extended display on the main one hands the role on (the built-in panel, else the next display). The
     // row is the first of the display's settings, and the band names the main display.
     function test_page_useAsOnEveryDisplay() {
@@ -406,7 +406,7 @@ TestCase {
         compare(one.page.useAsChoices.length, 0);
     }
 
-    // macOS 27 Arrange: drag the menu bar to another display to make it the main display. The sheet hands the choice back on
+    // Arrange: drag the menu bar to another display to make it the main display. The sheet hands the choice back on
     // Done, with the moved displays; Cancel drops it.
     function test_arrangeMovesTheMenuBar() {
         const monitors = [{name: "DP-1", model: "A", width: 1920, height: 1080, x: 0, y: 0, scale: 1, transform: 0},
@@ -513,7 +513,7 @@ TestCase {
     }
 
     // The external display's row is the built-in one's (LevelRow): shown once the display answered, nothing before or without an
-    // answer (macOS shows no slider for a display it cannot control); a drag sends one command at a time, the last value once the
+    // answer (no slider for a display that cannot be controlled); a drag sends one command at a time, the last value once the
     // running one answered; then the level is read again. The built-in panel is never asked over DDC/CI.
     function test_page_ddcBrightness() {
         const t = makePage(false, [panelIpc, externalIpc]);
@@ -676,7 +676,7 @@ TestCase {
     }
 
     function test_defaultScaleAndChoices() {
-        // 14" 2880 x 1800: 243 ppi, Hyprland's default 2; macOS's span: 1152 x 720 … 1800 x 1125.
+        // 14" 2880 x 1800: 243 ppi, Hyprland's default 2; the span: 1152 x 720 … 1800 x 1125.
         compare(Displays.defaultScale(panel), 2);
         const c = Displays.scaleChoices(panel);
         compare(c.map(x => x.width + "x" + x.height), ["1152x720", "1200x750", "1440x900", "1728x1080", "1800x1125"]);
@@ -695,8 +695,8 @@ TestCase {
 
     // The owner's report (rc6, development laptop): a 15.6" 1920 x 1080 panel (144 ppi, Hyprland's default 1.5) kept at 1.25 by
     // displays.conf, and 100 % could not be chosen: the span stopped at the default / 1.25 = 1.2. A display below
-    // Displays.NATIVE_MAX_PPI (150) always offers its native resolution as More Space, as macOS does for a display that is not
-    // Retina; a denser one keeps macOS's span (review of e0a6e922: the 4K 27" lost its 3072 x 1728 step to native 3840 x 2160).
+    // Displays.NATIVE_MAX_PPI (150) always offers its native resolution as More Space, for a display that is not
+    // high-density; a denser one keeps the span (review of e0a6e922: the 4K 27" lost its 3072 x 1728 step to native 3840 x 2160).
     function test_nativeResolutionOffered() {
         compare(Displays.defaultScale(ownerPanel), 1.5);
         verify(Math.abs(Displays.ppi(ownerPanel) - 143.7) < 0.5, String(Displays.ppi(ownerPanel)));
@@ -715,9 +715,9 @@ TestCase {
         const at1 = Displays.scaleChoices(Object.assign({}, ownerPanel, {scale: 1}));
         compare(at1[at1.length - 1].scale, 1);
         compare(Displays.currentChoice(at1, 1), at1.length - 1);
-        // A high-density panel (default 2) keeps macOS's span: no native resolution.
+        // A high-density panel (default 2) keeps the span: no native resolution.
         verify(!Displays.scaleChoices(panel).some(x => x.scale === 1));
-        // A 4K 27" (163 ppi) and a 4K 24" (185 ppi): Hyprland's default 1.5 too, but above 150 ppi: macOS's span, unchanged from
+        // A 4K 27" (163 ppi) and a 4K 24" (185 ppi): Hyprland's default 1.5 too, but above 150 ppi: the span, unchanged from
         // rc6, More Space 3072 x 1728, no native 3840 x 2160.
         const k27 = {name: "DP-1", description: "Dell U2723QE", width: 3840, height: 2160, physicalWidth: 597, physicalHeight: 336, refreshRate: 60,
             x: 0, y: 0, scale: 1.5, transform: 0, modes: []};

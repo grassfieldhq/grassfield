@@ -884,7 +884,7 @@ TEST(SystemBusBluetooth, ActionsMakeExactlyTheirCalls)
 
 TEST(SystemBusBluetooth, ADeviceThatIsNotPairedIsNeverConnected)
 {
-    // macOS pairs first; Settings has no pairing agent: a seen-but-unpaired device is refused with a reason, and no Connect is sent.
+    // Pairing comes first; Settings has no pairing agent: a seen-but-unpaired device is refused with a reason, and no Connect is sent.
     BtFixture f;
     EXPECT_EQ(runAction(f.bus, {{"op", "bt.connect"}, {"mac", "66:66:66:66:66:66"}, {"connect", true}}), QStringLiteral("that device is not paired yet"));
     for (const Call &c : f.bus.calls)

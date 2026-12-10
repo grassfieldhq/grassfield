@@ -262,7 +262,7 @@ TestCase {
         tryVerify(() => !t.win.active, 2000);
         verify(Qt.colorEqual(fill.color, Appearance.colors.inactiveSelection), "not key: neutral");
         // A shell menu or the Control Center holds the keyboard for this window (the app holds it key, apps/keywindow.h): the
-        // accent stays (the integrator's macOS decision on #88).
+        // accent stays (the integrator's decision on #88).
         Appearance.heldKeyWindow = t.win;
         verify(Qt.colorEqual(fill.color, Appearance.colors.selection), "held key: the accent");
         Appearance.heldKeyWindow = null;
@@ -290,7 +290,7 @@ TestCase {
     }
 
     // The pane choice (the owner's report of rc1-22, a desktop PC: no power modes, no way to keep it awake): without a battery
-    // the sidebar has Energy in Battery's place (macOS 27), with one Battery; Battery asked for without a battery shows
+    // the sidebar has Energy in Battery's place, with one Battery; Battery asked for without a battery shows
     // Energy and the other way round; a battery that appears moves the selection without a new history entry.
     function test_energyInPlaceOfBattery() {
         const t = make(testCase.touchpad);

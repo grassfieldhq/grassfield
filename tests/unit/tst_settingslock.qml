@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Lock Screen as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Lock Screen): the display-off
+// Settings > Lock Screen (docs/audits/settings-parity-2026-10-26.md § Lock Screen): the display-off
 // pop-ups (the battery one only with a battery), the password delay, what the lock screen shows, and the message sheet that
 // refuses anything but one line of plain text. The store is a fake.
 TestCase {
@@ -108,7 +108,7 @@ TestCase {
     }
 
     // A computer without a battery (the owner's report of rc1-22: a desktop PC): "Turn display off when inactive" offers Never,
-    // first as on macOS, and picking it writes 0 (the shell never turns the displays off for inactivity then).
+    // first, and picking it writes 0 (the shell never turns the displays off for inactivity then).
     function test_withoutBatteryOffersNever() {
         const t = make(false);
         const power = named(t.page.contentItem, "Turn display off when inactive");
@@ -133,7 +133,7 @@ TestCase {
     }
 
     // A dark display is not a locked one: the note under the delays says so when a display turns off before the session locks.
-    // ADR-0040 IQ-T4 A: the display-off lock (macOS's Require password after the display is turned off), Immediately by
+    // ADR-0040 IQ-T4 A: the display-off lock (Require password after the display is turned off), Immediately by
     // default, and the note that follows it.
     function test_requirePasswordAfterDisplayOff() {
         const t = make(true);

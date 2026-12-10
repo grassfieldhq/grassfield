@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pointer focus on a Grassfield layer surface that maps (or takes the keyboard, or unmaps) under a resting pointer (macOS
-# model: what appears or disappears under a still pointer gets the next click; a trackpad tap does not move the pointer).
+# Pointer focus on a Grassfield layer surface that maps (or takes the keyboard, or unmaps) under a resting pointer (the
+# rule: what appears or disappears under a still pointer gets the next click; a trackpad tap does not move the pointer).
 # Integrator finding 2026-10-22 (docs/specs/menubar.md "Known limitations"): with a bar menu open, a click with no pointer
 # motion since the menu opened reached no surface; 1 px of motion first and it reached the menu's overlay and closed it.
 # Cause (docs/specs/compositor.md FR51): Hyprland 0.56.2 gives a layer that takes the keyboard the pointer focus with the
@@ -22,7 +22,7 @@
 #
 # Cases:
 #   map-same      one pointer: click the app menu title (the menu opens on the press, while the button is down), then click
-#                 again on the same pixel without any motion: the menu closes (macOS: a click on the open title closes it)
+#                 again on the same pixel without any motion: the menu closes (a click on the open title closes it)
 #   map-new       the same with the second click from a new pointer device and no motion event at all
 #   map-ipc       the menu opened over a resting pointer by IPC (no press), then a click without motion closes it
 #   control       the same with 1 px of motion before the second click (Hyprland alone handles it)
@@ -143,7 +143,7 @@ reset_menus() {
   ms 400
 }
 
-# map-same: one virtual pointer for both clicks; the menu opens on the first press (macOS), the overlay maps under the
+# map-same: one virtual pointer for both clicks; the menu opens on the first press, the overlay maps under the
 # pointer, and the second click comes from the same pixel with no motion in between.
 reset_menus
 pointer abs "$app_x" 12 sleep 200 click sleep 700 click sleep 300

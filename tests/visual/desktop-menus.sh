@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The desktop's context menus (macOS model, shell/desktop/IconMenu.qml) on GF-REF, dark and light at the default
+# The desktop's context menus (shell/desktop/IconMenu.qml) on GF-REF, dark and light at the default
 # transparency: the empty-desktop menu, its Clean Up By submenu and the menu of an icon. Captures for the visual check
 # ($VS_SHOTS/dmenu-*.png) plus measured checks: the menu is a real blur, so the edge of the Projects folder behind
 # the icon menu does not show through. The menu is an xdg popup of the icons layer, blurred only by the layer rule

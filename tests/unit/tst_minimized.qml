@@ -533,7 +533,7 @@ TestCase {
         compare(tiles[0].name, "Foot");
     }
 
-    // D-1 (macOS; audit GF-001), without the plugin: the Desktop that the display the window was minimized from shows now,
+    // D-1 (audit GF-001), without the plugin: the Desktop that the display the window was minimized from shows now,
     // never the display of the Dock that was clicked (the focused one).
     function test_restoreWorkspaceIsTheOwnDisplaysCurrentDesktop() {
         const monitors = [{name: "WAYLAND-1", workspace: 1}, {name: "GF-REF", workspace: 4}];

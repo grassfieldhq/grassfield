@@ -5,7 +5,7 @@ import Grassfield.Ui
 import "platform/MenuBridge.js" as Bridge
 
 // An application's menu shortcut in the shell's language (capture defect 2): the bridge's key names are translated with the
-// shipped catalog, the way the shell's own menus carry theirs, and the macOS style turns the same words into the symbols
+// shipped catalog, the way the shell's own menus carry theirs, and the "mac" style turns the same words into the symbols
 // (MenuShortcut.label), so an app's menu and the shell's look the same in French. Run by scripts/dev/test.sh (offscreen,
 // a dev session for the catalog); prints "menu-shortcut-fr: PASS" or the failures.
 ShellRoot {
@@ -39,7 +39,7 @@ ShellRoot {
             root.check("fr: home", root.text(["Home"]), "Début");
             root.check("fr: plus stays", root.text(["Control", "plus"]), "Ctrl++");
             root.check("fr: letters stay upper case", root.text(["Control", "n"]), "Ctrl+N");
-            // The macOS style reads those French names back as the symbols (language neutral).
+            // The "mac" style reads those French names back as the symbols (language neutral).
             const mac = k => MenuShortcut.label(root.text(k), "mac");
             root.check("mac: new folder", mac(["Control", "Shift", "N"]), "⌃⇧N");
             root.check("mac: backspace", mac(["Control", "BackSpace"]), "⌃⌫");

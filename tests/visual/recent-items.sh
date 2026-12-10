@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recent Items of the Grassfield menu (macOS Apple menu > Recent Items, docs/specs/menubar.md requirement 3) on GF-REF:
+# Recent Items of the Grassfield menu (docs/specs/menubar.md requirement 3) on GF-REF:
 #   recorded     an application launched from the Dock is in the state file ($VS_DEV/state/recent-items.json)
 #   capture      the Grassfield menu with Recent Items open ($VS_SHOTS/recent-items-*.png, checked by eye)
 #   clear        Clear Menu (chosen with the keyboard) empties the applications in the state file

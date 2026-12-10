@@ -729,7 +729,7 @@ TEST_F(BackendTest, TheDefaultBrowserRowWritesItsTwoFilesAndNothingElse)
 }
 
 // Default Apps (owner report 2026-11-22): the kinds and Mail go to the session list through Files' writer, every other line kept
-// and any application accepted (one whose desktop file lists none of the types: macOS's Other…); the terminal goes to
+// and any application accepted (one whose desktop file lists none of the types: Other…); the terminal goes to
 // grassfield-xdg-terminals.list; nothing malformed is written, nor anything through a link.
 TEST_F(BackendTest, DefaultAppsWriteTheSessionListAndTheSessionTerminal)
 {

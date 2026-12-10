@@ -538,7 +538,7 @@ for win in "${measured[@]}"; do
   done
 done
 
-# For the record: the dark edge and rim in levels (macOS 27, Notes: window 41, rim 62, outer pixel 11, shadow 153).
+# For the record: the dark edge and rim in levels (window 41, rim 62, outer pixel 11, shadow 153).
 levels() { # <json> <side>: window, rim, contact pixel and the next one outside, in levels (mean of the channels)
   jq -r --arg s "$2" --argjson n "$rim_px" '.sides[$s].rgb | [.[7 - $n], .[8 - $n], .[8], .[9]] | map(add / 3 | floor)
     | "window \(.[0]), rim \(.[1]), contact \(.[2]), shadow \(.[3])"' "$1"

@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 import "../../apps/settings/qml/TerminalThemes.js" as TerminalThemes
 
-// Settings > Appearance as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Appearance): every control writes
+// Settings > Appearance (docs/audits/settings-parity-2026-10-26.md § Appearance): every control writes
 // its key (the appearance thumbnails, the glass slider from clear to tinted, the accent swatches and their keys, the text
 // highlight, the icon style, the tint and folder colours as pop-ups), the tint row shows only with Tinted, and a stored colour
 // in another case still names its palette entry. Terminal and Developer Apps (ADR-0045 OC-11): Omarchy's theme names read with
@@ -188,7 +188,7 @@ TestCase {
         const t = make();
         const slider = named(t.page, "Transparency");
         verify(slider);
-        // macOS: clear glass on the left, tinted on the right; the stored value is the transparency.
+        // Clear glass on the left, tinted on the right; the stored value is the transparency.
         compare(slider.value, 0.75);
         compare(slider.ticks, 2);
         slider.moved(0.4);
@@ -211,8 +211,8 @@ TestCase {
         compare(last(t.store), ["accent.color", "graphite"]);
     }
 
-    // ADR-0040 step 1c (IQ-B3 A): the default is named "Grassfield" and drawn as one swatch of the brand green, in place of
-    // macOS's Multicolour wheel; the pickable Green is a light green apart from it (the owner's choice B of 2026-10-30).
+    // ADR-0040 step 1c (IQ-B3 A): the default is named "Grassfield" and drawn as one swatch of the brand green;
+    // the pickable Green is a light green apart from it (the owner's choice B of 2026-10-30).
     function test_theDefaultAccentIsGrassfield() {
         const t = make();
         const swatches = named(t.page, "Accent colour");
@@ -373,7 +373,7 @@ TestCase {
         }
     }
 
-    // A choice row never overlaps its title (macOS): at Settings' minimum window width (its rows are 288 wide), in French as in
+    // A choice row never overlaps its title: at Settings' minimum window width (its rows are 288 wide), in French as in
     // English, the icon styles sit beside the title when they fit and on their own line under it when they do not, never over
     // the title, never past the row, and no two names touch.
     function checkIconRow(title, names) {

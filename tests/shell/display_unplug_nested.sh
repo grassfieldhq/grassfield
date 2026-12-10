@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nested scenario (L1): a display goes away while the shell runs (monitor unplugged, lid closed with an external display), the
-# macOS model: its windows move to a remaining display, and the switcher, Show Desktop, popups and notifications keep working
+# Its windows move to a remaining display, and the switcher, Show Desktop, popups and notifications keep working
 # at once, without restarting the shell. Bare command, nested session only. A headless output GF-SD2 plays the display that
 # goes away (nest output remove GF-SD2), twice: removed, added back, removed again. At the end GF-SD2 is removed and every
 # window of the test (app ids gf-ud-*) is closed, also when the test fails.

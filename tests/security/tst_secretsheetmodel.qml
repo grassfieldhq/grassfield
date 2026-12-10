@@ -8,7 +8,7 @@ import "../../shell/security/secret"
 // the Wi-Fi alert of a NetworkManager request (its sentence, who asked, Join's length rule, the name, Show password) and the
 // disk role of grassfield-askpass; step 9e: the server sheet of a KIO request (its sentence, who asked, the realm framed as
 // unverified, the name field's modes, Remember this password and the keyring's line, retry, Connect's rule); step 10: a BlueZ
-// pairing step (macOS's connection request: the device's name as a field, its address, each mode's sentence and code, the
+// pairing step (the connection request: the device's name as a field, its address, each mode's sentence and code, the
 // digits typed on the device, Connect's rule and the code's form, a code shown never answered ok, the hold reasons).
 TestCase {
     id: test

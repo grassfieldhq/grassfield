@@ -8,7 +8,7 @@
 #   2. Automatically hide on in "All Displays" (the global key): both outputs hide, and no Dock is drawn on either;
 #   3. an override for one output (dock.outputs, autohide false) keeps that output's Dock shown and drawn while the other hides;
 #   4. the override removed: both hide again; autohide off again: both shown;
-#   5. dock.allDisplays off (macOS): one output only has the Dock, the other is hidden.
+#   5. dock.allDisplays off: one output only has the Dock, the other is hidden.
 # Screenshots of both outputs are kept in .dev/visual/dock-displays/.
 # Run as a BARE command (reference machine only). The nested session this script starts is torn down on exit; a session that is
 # already running keeps its own scale, so stop it first.
@@ -127,7 +127,7 @@ edit '.dock.autohide = false'
 want off "$a" shown
 want off "$b" shown
 
-# 5. The macOS model: one Dock.
+# 5. One Dock.
 edit '.dock.allDisplays = false'
 shown=0
 for o in "$a" "$b"; do [[ $(state "$o") == shown ]] && shown=$((shown + 1)); done

@@ -7,7 +7,7 @@ import "../../apps/files/qml"
 // The real Files windows offscreen (Main.qml, BrowserWindow.qml, BrowserTab.qml, InfoWindow.qml, CustomizeFolderWindow.qml,
 // GlobalMenu.qml) over a stand-in FilesApp.
 // - The window the browser opens for itself (Get Info, Customize Folder) is the key window once it opens: Ctrl+W closes it
-//   alone and the browser window stays with its tab (macOS: Cmd+W closes the key window only), with and without the
+//   alone and the browser window stays with its tab (Cmd+W closes the key window only), with and without the
 //   global menu, whose items carry the same keys. Meanwhile none of the browser's keys is live (BrowserWindow.childIsKey).
 //   The other way round, the browser the key window with such a window open: its keys act on the browser only.
 // - A tab keeps the view a drag started from until the drag has ended (BrowserTab.dragView): the view chosen meanwhile

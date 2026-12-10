@@ -3,7 +3,7 @@
 and of 0edece99, MINOR-1 and NITs 1-3).
 
 Since S4 the security host binds Appearance.dark to Settings.dark, so the polkit sheet, the secret sheets and the safe-mode
-alert follow light and dark. The lock must not: on macOS the lock screen is the same dark one in both appearances, and its
+alert follow light and dark. The lock must not: the lock screen is the same dark one in both appearances, and its
 white text is what gate A2 measures over the wallpaper. This check is an allowlist over every file that can draw on the lock
 or compute what it draws: the closure of the roots (shell/security/lock/*.qml, the shared password field
 ui/Grassfield/Ui/PasswordField.qml and idle's dim, shell/security/idle/IdleDim.qml) under

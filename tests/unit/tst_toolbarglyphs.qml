@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "../../apps/files/qml" as FilesQml
 
 // Toolbar glyphs (refinement batch 6): 18 pt boxes, a dark grey rather than the full text colour, and Back / Forward as an
-// 8 x 14 pt drawn chevron (macOS 27: ss-004-005, gs-010-011).
+// 8 x 14 pt drawn chevron (ss-004-005, gs-010-011).
 TestCase {
     id: tc
     name: "ToolbarGlyphs"

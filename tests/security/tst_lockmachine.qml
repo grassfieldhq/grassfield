@@ -449,7 +449,7 @@ TestCase {
             verify(!Machine.fingerprintOfferedOnResume(true, false, junk[i]), "unknown state " + String(junk[i]));
     }
 
-    // D-4: the lid locks unless a physical external display is active (clamshell, macOS); unreadable input locks.
+    // D-4: the lid locks unless a physical external display is active (clamshell); unreadable input locks.
     function test_lidShouldLock() {
         verify(Machine.lidShouldLock(["eDP-1"]));
         verify(Machine.lidShouldLock([]));

@@ -16,7 +16,7 @@
 #     0.56.2: 4 at rounding 12, 6 at 20, 8 at 26); the lights coloured; bar and
 #     content join square (no pixel of the content's cut top corners differs from the content next to them)
 #   2 pointer in the gap between A's close and minimize lights (no light under the cursor image): glyphs on all three
-#     lights (the whole group, macOS); pointer away again: no glyph
+#     lights (the whole group); pointer away again: no glyph
 #   3 foot B opened and moved aside (A inactive): pointer on A's close light: lights coloured, glyphs on all three;
 #     pointer away: grey lights (titlebarPalette inactiveLight), no glyph
 #   3b the light appearance (audit UX-06; plugin feature "appearance"): the dev settings file says "light", the shell pushes
@@ -25,7 +25,7 @@
 #   4 Grassfield Settings (org.grassfield.Settings, when .dev/build/grassfield-settings exists): a window that draws its own
 #     chrome (ADR-0015, tag grassfield-client-chrome): no plugin bar above it (0 rows of the bar colour), its own lights at
 #     their own geometry (centres 26 px from the surface's top-left, 23 px apart, 14 px across, coloured while active)
-#     and glyphs on all three while the pointer is between two of them (macOS); the window's corner radius as before;
+#     and glyphs on all three while the pointer is between two of them; the window's corner radius as before;
 #     decoration.rounding (the global default; the same corner inset), square join, glyphs with the pointer between its minimize
 #     and zoom lights
 # Without grassfield-compositor (C2: nested-up.sh --no-plugin, or scripts/nestctl plugin unload): no titlebar; only the

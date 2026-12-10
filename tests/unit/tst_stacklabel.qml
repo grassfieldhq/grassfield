@@ -3,7 +3,7 @@ import QtTest
 import "../../shell/dock/Stacks.js" as Stacks
 
 // Capture defect 8 and review MINOR 3: a label of the Dock stack's Grid view wraps at word boundaries onto two lines and is cut in
-// the MIDDLE of the second line, keeping the end of the name (its extension), as macOS stack labels do; never split inside a word
+// the MIDDLE of the second line, keeping the end of the name (its extension); never split inside a word
 // ("Présentation.od/p"). Stacks.labelLines decides the visible text; the real font metrics measure it here as in the cell of
 // shell/overlay/StackPopup.qml (76 pt wide at the caption size). The tests read the text that is shown, not a "truncated" flag.
 TestCase {

@@ -3,7 +3,7 @@
 #   tests/visual/f1-audit.sh [--only a,b]   -> .dev/f1-audit/<name>.en.png
 # Every scenario of tests/visual/scenarios plus states the suite does not capture (Dock tooltip and icon menu without
 # magnification, desktop widgets and context menu, the volume overlay, more Settings panes), all in the LIGHT
-# appearance at transparency 0.25: the macOS 26 reference captures (design/reference/macos) are light only.
+# appearance at transparency 0.25: the reference captures (design/reference/macos) are light only.
 # The banners, Search states, alerts and widget gallery come from f2c.sh (light and dark, .dev/f2c/*-f1audit-*).
 # The nested session this script starts is torn down at the end (the lock scenario, last, does it).
 set -uo pipefail

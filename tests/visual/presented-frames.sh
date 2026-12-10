@@ -30,8 +30,8 @@
 #                                   PERF_DRAG=1: one `perf record -g` of Hyprland's main thread during the first glide of
 #                                   each (shared-edge.perf.txt, edge-baseline.perf.txt; needs perf)
 # The Dock and the Launchpad in the same run tell the nested output's own pacing apart from the cost of an animation.
-# The window measured is the animation itself (ADR-0006 amendment, integrator decision 2026-10-24 under D-5, the macOS
-# model: a static screen owes no frames, so sparse frames once the animation is over are not misses): from the first frame
+# The window measured is the animation itself (ADR-0006 amendment, integrator decision 2026-10-24 under D-5:
+# a static screen owes no frames, so sparse frames once the animation is over are not misses): from the first frame
 # presented after the request (the request's own latency, the qs ipc process and the shell's reaction, is printed, not
 # measured) to that frame + the animation's token duration + one refresh period (tests/visual/animation-windows.py), or to
 # the plugin's end mark of the Overview's phase when later (its windows start moving once the chrome holds the keyboard).
@@ -273,7 +273,7 @@ python3 -I "$VS_HERE/animation-windows.py" "$out/frames.all" "$out/events.txt" "
   "overview=$slow_ms,launchpad=$normal_ms,dock-hover=$((1200 + fast_ms)),shared-edge=$((900 + fast_ms)),edge-baseline=$((900 + fast_ms))" \
   "$window" "$out/events.anim" | tee "$out/windows.txt"
 # The shared edge's drag is judged on its own cost and against Hyprland's own resize (ADR-0036 D34 as amended by the
-# integrator: the windows show each app's buffer at its own pace, macOS's live resize); its share on time and the
+# integrator: the windows show each app's buffer at its own pace, a live resize); its share on time and the
 # baseline's are information.
 python3 -I "$VS_HERE/frame-stats.py" "$out/frames.txt" "$out/events.anim" "$hz" --info=shared-edge --info=edge-baseline | tee "$out/stats.txt"
 rc=${PIPESTATUS[0]}

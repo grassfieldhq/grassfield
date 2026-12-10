@@ -421,7 +421,7 @@ TestCase {
     }
 
     // The owner's report (2026-11-22, 3 displays): the Dock, its auto-hide and its glass were on one display only. With
-    // dock.allDisplays (default) every output shows a Dock; off, only the one that has it (macOS).
+    // dock.allDisplays (default) every output shows a Dock; off, only the one that has it.
     function test_hasDockOnEveryOutputWithAllDisplays() {
         verify(Geometry.hasDock(true, false, "DP-1"));
         verify(Geometry.hasDock(true, true, "eDP-1"));

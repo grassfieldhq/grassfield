@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Notifications and Focus as macOS 27 lays them out (docs/audits/settings-parity-2026-10-26.md § Notifications,
+// Settings > Notifications and Focus (docs/audits/settings-parity-2026-10-26.md § Notifications,
 // § Focus): the header card at the measured places, Notification Center's pop-ups, the apps as rows that open their sub-pane
 // (an untrusted name never becomes a path to an icon), the app's sub-pane writing its keys, and Do Not Disturb in Focus.
 TestCase {

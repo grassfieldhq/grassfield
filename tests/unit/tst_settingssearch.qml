@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Search as macOS 27 lays out its Spotlight pane (docs/audits/settings-parity-2026-10-26.md § Search): one switch
+// Settings > Search (docs/audits/settings-parity-2026-10-26.md § Search): one switch
 // per kind of result, each writing its search.show* key, and Delete Search History…, which only asks (Main confirms, then
 // writes search.historyResetAt). The clipboard history's group (ADR-0034 step 3): Results from Clipboard, the time the history
 // is available, Keep clipboard history after logging out (both inactive while the history is off), and Clear Clipboard
@@ -103,7 +103,7 @@ TestCase {
         verify(!toggle.checked);
     }
 
-    // The rows keep macOS's pitch: 42 from one separator to the next, the switches 14 under each.
+    // The rows keep their pitch: 42 from one separator to the next, the switches 14 under each.
     function test_rowPitch() {
         const t = make();
         const a = named(t.page.contentItem, "Show Applications in Search");

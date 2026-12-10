@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Scenario (FR39-FR40; Settings > Accessibility > Pointer, ADR-0014): with the plugin feature "cursor-refresh", a pointer
-# that does not move is drawn at the new size as soon as the shell applies it (macOS: the pointer grows while the slider
+# that does not move is drawn at the new size as soon as the shell applies it (the pointer grows while the slider
 # moves), keeps its shape and does not move. Without the feature the shell still applies the size and sends no refresh.
 #
 # Usage: tests/compositor/cursor_refresh.sh [check | baseline | stress [seconds]]

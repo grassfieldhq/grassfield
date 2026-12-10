@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../ui/Grassfield/Ui/MenuPlace.js" as MenuPlace
 
-// Menu placement (macOS model): a menu never moves once open; a submenu opens beside its row, to the right or, with no
+// Menu placement: a menu never moves once open; a submenu opens beside its row, to the right or, with no
 // room, to the left, and the parent stays put. Screen 1920x1080, margin 6, menu 220x300, submenu 200x160, overlap 4.
 TestCase {
     name: "MenuPlace"

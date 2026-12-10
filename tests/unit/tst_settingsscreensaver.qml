@@ -129,7 +129,7 @@ TestCase {
         compare(folderLabel().text, "Photos");
     }
 
-    // macOS's note: the session locks, or the display turns off, before the saver would start.
+    // The note: the session locks, or the display turns off, before the saver would start.
     function test_timingNote() {
         const t = make(true);
         compare(t.sheet.timingNote, "", "never: no note");

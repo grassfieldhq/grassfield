@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless scenario for grassfield-files --info (the desktop's Get Info, macOS model): for a file, a folder and the
+# Headless scenario for grassfield-files --info (the desktop's Get Info): for a file, a folder and the
 # desktop folder itself, the app opens only the Get Info window of that location, with the item's own name, and no QML
 # error. Runs on QT_QPA_PLATFORM=offscreen with a private session bus and isolated homes (scripts/dev/isolated.sh,
 # ADR-0011); only the process groups started here are signalled. Files are under .dev/files-info.

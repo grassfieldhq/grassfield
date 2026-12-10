@@ -5,7 +5,7 @@ import Grassfield.Ui
 import "../../apps/files/qml"
 
 // Files' sidebar eject: with the toolbar buttons out of the Tab chain, the keyboard reaches Eject through File > Eject (Ctrl+E)
-// and the sidebar item's context menu (macOS Finder). Sidebar.ejectRow names the volume the sidebar points at (the row
+// and the sidebar item's context menu. Sidebar.ejectRow names the volume the sidebar points at (the row
 // the keyboard is on while the sidebar has the focus, else the one whose folder is shown); it is -1 for anything else.
 TestCase {
     id: tc

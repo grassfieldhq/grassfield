@@ -157,7 +157,7 @@ TestCase {
         compare(entries[0].set.length, 2);
     }
 
-    // macOS: "Use as > Extended display" on the main display hands the role to another display (the owner's rc6 report: the main
+    // "Use as > Extended display" on the main display hands the role to another display (the owner's rc6 report: the main
     // display's pop-up had nothing else to choose). The built-in panel takes it, else the first other display in the compositor's
     // order; with no other display nothing changes.
     function test_successorOfTheMainDisplay() {

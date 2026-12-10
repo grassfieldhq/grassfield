@@ -35,7 +35,7 @@ ShellRoot {
                 // region.formats: the default locale changes, the words do not.
                 Translator.formats = "de_DE";
             } else if (root.phase === 3) {
-                // English in Germany: the German formats, the English words (macOS: the region never changes the words).
+                // English in Germany: the German formats, the English words (the region never changes the words).
                 root.check("formats de_DE: Qt.locale() formats", Qt.locale().name === "en_DE" && Qt.locale().toString(1234.5, "f", 1) === "1.234,5");
                 root.check("formats de_DE: the words stay", Translator.language === "en" && root.rename === "Rename" && Qt.locale().dayName(1) === "Monday");
                 Translator.language = "fr";

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The menu bar's pointer and keyboard behaviour against the macOS model (docs/specs/menubar.md), on GF-REF with one foot
+# The menu bar's pointer and keyboard behaviour against the menu bar habits (docs/specs/menubar.md), on GF-REF with one foot
 # window focused (app name, File/Window titles). Each check prints PASS/FAIL; the captures are in $VS_SHOTS/mbm-*.png.
-#   press-opens       a press on a title opens its menu before the release (macOS opens on mouse down)
+#   press-opens       a press on a title opens its menu before the release (it opens on mouse down)
 #   press-drag-release  press on Window, drag onto its first row (Minimize), release: the item runs (foot minimized)
 #   hover-switch      with the app menu open, moving onto Window (no click) opens the Window menu
 #   status-switch     with the volume menu open, moving onto the network item opens the network menu
@@ -9,7 +9,7 @@
 #   keyboard-right    with the app menu open, Right moves to the next title's menu (no submenu on the current row)
 #   keyboard-walk     keyboard only (no pointer): Right walks the titles and the status menus and wraps, Left wraps back
 #   keyboard-status   `menubar open status` (Ctrl+F8) opens the first status menu
-#   no-hover-idle    hovering a title with no menu open draws nothing (macOS has no hover highlight in the bar)
+#   no-hover-idle    hovering a title with no menu open draws nothing (no hover highlight in the bar)
 #   fullscreen-reveal with foot full screen the bar is hidden, and the pointer at the top edge reveals it over the window
 #   fullscreen-hidden  the IPC state of that bar: hidden (away) on the overlay layer with the exclusive zone kept, shown at the edge, away again
 # Usage (bare command): tests/visual/menubar-macos.sh

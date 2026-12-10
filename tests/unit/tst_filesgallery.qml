@@ -165,7 +165,7 @@ TestCase {
                 tabItem.glances++;
                 event.accepted = true;
             } else if (event.key === Qt.Key_Return) {
-                // BrowserTab: Return renames the selected item (macOS, docs/specs/files.md F-4).
+                // BrowserTab: Return renames the selected item (docs/specs/files.md F-4).
                 tabItem.renamed = model.currentRow;
                 event.accepted = true;
             }

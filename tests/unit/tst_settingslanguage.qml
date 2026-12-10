@@ -4,7 +4,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > General > Language & Region: the Select Text in Images row (macOS: Live Text; ADR-0045 OC-2,
+// Settings > General > Language & Region: the Select Text in Images row (ADR-0045 OC-2,
 // docs/specs/settings.md), on by default, writing preview.textInImages. The store, the backend and the system are fakes (a
 // dev session: Omarchy's language commands are never asked).
 TestCase {
@@ -93,7 +93,7 @@ TestCase {
         compare(row.subtitle, "Viewer and Glance recognise the text and QR codes in images, so you can copy the text or open the link.", "what the row does, not its title again");
         const toggle = find(page.contentItem, i => i.accessibleName === "Select Text in Images" && i.checked !== undefined);
         verify(toggle, "its switch");
-        verify(toggle.checked, "on by default, as on macOS");
+        verify(toggle.checked, "on by default");
         toggle.toggled(false);
         compare(store.writes[store.writes.length - 1], {"preview.textInImages": false});
         verify(!toggle.checked);

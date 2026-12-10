@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GF-024 / A11Y-04 (macOS model): Ctrl+arrows and Ctrl+1..9 stay Spaces, Ctrl+Up stays Overview; every application still gets
+# GF-024 / A11Y-04: Ctrl+arrows and Ctrl+1..9 stay Spaces, Ctrl+Up stays Overview; every application still gets
 # word navigation through Alt+arrows (forwarded as the Ctrl chord), terminals keep their Alt+arrows, and Super+1..9 /
 # Super+Up reach the keys Grassfield Files and Preview advertise (Ctrl+1..4, Ctrl+9, Ctrl+Up). bindings.lua and forwarding.lua in config/hypr/grassfield
 # run by a plain Lua interpreter against a stub of Hyprland's `hl` table: what each bind sends is checked, not whether
@@ -98,7 +98,7 @@ sent("SUPER + A", "org.grassfield.Notes", both("CTRL", "A"))
 sent("SUPER + Z", "firefox", both("CTRL", "Z"))
 for _, k in ipairs({ "SUPER + X", "SUPER + A", "SUPER + Z", "SUPER + SHIFT + Z" }) do sent(k, "kitty", ""); sent(k, "org.omarchy.btop", "") end
 sent("SUPER + SHIFT + Z", "firefox", both("CTRL SHIFT", "Z"))
--- Command+arrows (macOS text model); Grassfield Files keeps Enclosing Folder / Open on Command+Up / Down.
+-- Command+arrows (the text habit); Grassfield Files keeps Enclosing Folder / Open on Command+Up / Down.
 sent("SUPER + UP", "org.grassfield.Files", both("CTRL", "Up"))
 sent("SUPER + DOWN", "org.grassfield.Files", both("CTRL", "Down"))
 sent("SUPER + UP", "firefox", both("CTRL", "Home"))
@@ -144,7 +144,7 @@ LUA
 
 out=$(env -i PATH="$PATH" lua "$tmp/run.lua" "$root")
 echo "$out" | sed 's/^/    /'
-desc="Spaces and Overview binds are still dispatchers (CTRL+LEFT/RIGHT, CTRL+1..9 focus Spaces, CTRL+UP sends the Overview request in-process, CIO-01): the macOS keys are kept"
+desc="Spaces and Overview binds are still dispatchers (CTRL+LEFT/RIGHT, CTRL+1..9 focus Spaces, CTRL+UP sends the Overview request in-process, CIO-01): those keys are kept"
 check grep -q "^spaces dsp.focus dsp.focus dsp.focus dsp.focus dsp.event$" <<<"$out"
 desc="every forwarded key sends exactly the expected chord (no BAD line)"
 check bash -c '! grep -q "^BAD" <<<"$1" && [[ $(grep -c "^ok " <<<"$1") == 64 ]]' _ "$out"
@@ -164,7 +164,7 @@ check bash -c 'grep -q "forwarding.lua" "$1/apps/settings/qml/KeyboardPage.qml" 
 
 f2=$(sed -n 's/^menubar-f2 //p' <<<"$out")
 f8=$(sed -n 's/^menubar-f8 //p' <<<"$out")
-desc="R7-A11Y-02: Ctrl+F8 (macOS Move focus to status menus) is bound, and runs exactly Ctrl+F2's request with 'open status' for 'open system' (the shell's MenuBar.openFirstStatus)"
+desc="R7-A11Y-02: Ctrl+F8 (Move focus to status menus) is bound, and runs exactly Ctrl+F2's request with 'open status' for 'open system' (the shell's MenuBar.openFirstStatus)"
 want=$(sed -e 's/^Focus the menu bar | /Focus the status menus | /' -e "s/ menubar open system\$/ menubar open status/" <<<"$f2")
 check bash -c '[[ $1 == *"| gfkey/1 menubar open system" && $2 == *"| gfkey/1 menubar open status" && $2 == "$3" ]]' _ "$f2" "$f8" "$want"
 desc="R7-A11Y-02: Settings > Keyboard lists Ctrl+F8 (a literal bind() line, its description listed for translation, with a French text)"
