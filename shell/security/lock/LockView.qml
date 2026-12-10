@@ -286,8 +286,8 @@ Item {
     LockClock {
         id: dateClock
         date: FixedTime.date(clock.date)
-        hours: root.clockHours
         textColor: root.colors.text
+        hours: root.clockHours
         anchors.horizontalCenter: parent.horizontalCenter
         y: Tokens.lockTopMargin
         opacity: root.contentOpacity

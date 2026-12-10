@@ -47,7 +47,8 @@ Item {
         }
 
         function test_tilesAndNames() {
-            compare(picker.currentTile.shownName, "Ada Lovelace");
+            compare(tile(0).shownName, "Ada Lovelace");
+            verify(picker.currentTile === tile(0));
             // An account without a full name shows its login name, and its initials come from it.
             compare(tile(1).shownName, "builder");
             compare(tile(1).Accessible.name, "Account: builder");
