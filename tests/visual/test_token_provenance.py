@@ -31,7 +31,9 @@ D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from the macOS c
 DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system\.md")
 
 # The count on 2026-12-10 after the sources of the Dock, the menu bar, Search, Quick Settings, the notifications, the Apps
-# panel, the panels and the menus were rewritten by role (lot B of the UI audit remediation; 931 before); 931 after Settings'
+# panel, the panels, the menus, the controls, the neutral and accent colours, the type, the Mist's opacities, the window
+# chrome and the plugin titlebar were rewritten by role (lot B of the UI audit remediation; 749 after the first groups, 931
+# before); 931 after Settings'
 # About lost its device picture (its measured header tokens retired) and its sidebar
 # its tiles (its tile tokens retired, the tile family's sources by role; UI audit 2026-12-09, 5.10; 993 after the sidebar alone,
 # 1013 before both; 1023 on 2026-12-03 after the glass was retired (glass.menu, glass.contrastFrost, material.highlightOpacity,
@@ -43,7 +45,7 @@ DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system
 # the Dock's bounce, puff, dot, fan and pile tokens; 1205 after lot 2, which retired the traffic lights' tokens; 1219 after
 # lot 1, which merged the direction's tokens and moved the spacing scale, the push button height and the D1a swatches to
 # Grassfield sources; 1261 on main ffab149 before it). Lower it when it drops.
-REFERENCE_CITING_MAX = 749
+REFERENCE_CITING_MAX = 605
 
 
 def leaves(node, path=()):
