@@ -684,7 +684,8 @@ class ContrastTokens(unittest.TestCase):
                      "property color selectedTextColor: Appearance.colors.accentText\n",
                      "color: root.placeholderColor",
                      "color: root.fillColor",
-                     "visible: root.focusRing && input.activeFocus"):
+                     "edgeShown: root.focusRing\n",
+                     "ringShown: root.focusRing && input.activeFocus"):
             self.assertIn(line, field)
         # Every text item on the Mist and the disc uses the primary text colour: the date and clock (LockClock), the user's
         # message, the initials (AccountPicture), the name, the error and notice lines (LockMessage).

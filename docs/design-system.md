@@ -449,6 +449,20 @@ full width. **A destructive button is never the default** (docs/specs/system-dia
 destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
 conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
 
+**One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
+the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:
+`panel.alertWidth` 260, `radius.alert`, the panel Mist with the alert elevation, the symbol in a 64 frame at the top left, the
+bold title and the text left-aligned `panel.alertTextInset` from the edges, a little above the middle (`panel.dialogRaise`), the
+alert's entrance (section 8). Its buttons are `AlertButtons`: capsules of one width filling the row, stacked at the row's width
+with the default on top when the widest does not fit in its share (long labels, French, text size 1.3), in the order given
+where none is the default. Identifiers (a polkit action, a program's path, the service that asked) are never on the alert
+itself: a plain sentence says who asks, `AlertDetails` ("Details", closed, reached with Tab) holds the identifiers. An
+application window's alert keeps the window opaque (`paper`: the Mist without blur over its paper). What tells the security
+process's prompts apart is their content, never their frame: the authorization sheet alone shows the lock and the title
+"Authentication required"; every system prompt dims the whole screen from the overlay layer, which no app window can. Their
+fields are one style (`FieldFrame` under `TextField` and `PasswordField`) and one height, `panel.alertFieldHeight` (the
+capsules' 28). A refused password reads "Incorrect password. Try again." everywhere (lock, login, authorization).
+
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
 from the right edge; groups by app; Silence and Calm toggles at its top. Calm has one mode, Quiet: its switch is on the

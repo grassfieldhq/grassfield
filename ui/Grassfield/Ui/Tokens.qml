@@ -309,8 +309,6 @@ QtObject {
     readonly property int radiusArtwork: 10
     // R-4.5.1 (owner decision Q-11): popovers, panels and banners 18 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusPanel: 18
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Window chrome, Dock, Menus and popovers)
-    readonly property int radiusDialog: 14
     // R-4.5.1 (owner decision Q-11): popovers, panels and banners 18 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int radiusBanner: 18
     // R-4.5.1 (owner decision Q-11): alerts and the search field 26 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -931,7 +929,7 @@ QtObject {
     readonly property int panelCcNoteTimeout: 3000
     // estimate: width of a percentage readout [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
     readonly property int panelPercentWidth: 36
-    // estimate: centred dialogs sit this fraction of the screen height above centre [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // an alert's place (docs/design-system.md section 12.10): a little above the middle of its output, this fraction of the output's height, for the shell's centred alerts and the system prompts alike, so the eye meets every alert at one height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real panelDialogRaise: 0.08
     // F1 gap 13: alert app icon in a ~64 frame at the top left (low confidence) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
     readonly property int panelAlertIconFrame: 64
@@ -943,10 +941,12 @@ QtObject {
     readonly property int panelSheetPadding: 20
     // F1 gap 13: sheet footer 64 tall under a full-width hairline [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
     readonly property int panelSheetFooterHeight: 64
-    // F1 gap 13: alert width 260 +-2 (panel.dialogWidth 380 stays for the polkit dialog and Preview messages) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
+    // the alert's width (docs/design-system.md section 12.10): every alert and every system prompt, the polkit and secret sheets, the safe-mode alert and the portal's permission alerts included, one form (UI audit of 2026-12-09, section 10.5); room for a long French line at the body size in the alert's text column (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int panelAlertWidth: 260
     // estimate: a permission alert takes no click, key or close this long after it became the active window, so one meant for what was there before never answers it (ADR-0035 5a-5) [ref: docs/specs/system-dialogs.md § 2. Open With and permission alerts]
     readonly property int panelAlertArmMs: 500
+    // an alert's text and password fields (docs/design-system.md sections 12.8 and 12.10): one height for every field of an alert, the height of its capsule buttons, so its controls form one column (UI audit of 2026-12-09, section 10.5: two field styles in the secret sheet) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int panelAlertFieldHeight: controlAlertButtonHeight
 
     // the sidebar search field: a flat #E1E1E1 on the #FAFAFA sidebar at 2 px/pt, no rim and no shadow (macOS 27 ss-004-005, measured 2026-11-03), the text colour at 0.10; was 0.012 inside a dark and a light rim [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md § Amendment 2026-11-03 toolbar capsules have no dark rim]
     readonly property real toolbarFieldFillOpacity: 0.1
@@ -1352,10 +1352,11 @@ QtObject {
     // ADR-0032: the drift of the artwork and of the slideshow's pictures advances in steps of the moving artwork's period, never every frame (under 1 px a step at its fastest on a 1920 px display), and stands still while the displays are off (UI audit of 2026-12-09, 10.3; gate P1) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032; ADR-0040]
     readonly property int saverDriftFrameMs: wallpaperMovingFrameMs
 
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
-    readonly property int polkitIconSize: 40
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
-    readonly property int polkitFieldHeight: 28
+    // the authorization alert (docs/design-system.md section 12.10; UI audit of 2026-12-09, section 10.5): the icon the polkit action names, drawn on its own at the end of the symbol row, the Grassfield lock in the alert's symbol frame at the start; the size of an app's icon in a banner (section 12.11), half the symbol frame, so it reads as the subject and never as the alert's own symbol (no badge on it) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int polkitIconSize: 32
+
+    // the secret sheet's pairing code (docs/design-system.md section 12.10): its digits set apart by the smallest step of the spacing scale, so a six-digit code reads in pairs and is compared digit by digit on the device; its own token, no longer a spacing borrowed for a letter spacing [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int secretCodeTracking: spacingXs
 
     // the one drop target of every surface (Files, the Dock, the Overview, Plateaus, the desktop): the selection ring outside the target's shape, as wide as the Overview's selection (design-system 12, Drop target; the UI audit of 2026-12-10, 10.6: five looks, none specified) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dropRingWidth: overviewSelectionWidth
