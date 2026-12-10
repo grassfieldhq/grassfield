@@ -79,8 +79,13 @@ Item {
         return lights.overControls(p.x, p.y);
     }
 
+    // A double-click on the empty space, before the action `doubleClickAction` names runs (a host with an action of its own,
+    // a memo's collapse, sets "none" and acts on this).
+    signal emptyDoubleClicked
+
     // The double-click, also callable by a host (a keyboard route to the same action).
     function doubleClicked(): void {
+        root.emptyDoubleClicked();
         root.lastDoubleClick = Actions.doubleClick(root.window, root.doubleClickAction, root.canMinimize);
     }
 

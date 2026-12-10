@@ -2,11 +2,12 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// About This Computer (apps/settings/qml/AboutWindow.qml, ADR-0040 ID-19): the window maps once hostname1 and lspci (a
-// query, off the GUI thread) have answered, or after settings.aboutWindowRevealTimeout with what it has, a late line then
-// filling in (P-2, P-6); computer first (the drawing by chassis, the model name), then processor, memory, graphics and the
-// product line, whose mark keeps the brand green whatever the accent; a line with nothing to say is not shown; a window of
-// fixed size that Esc and Ctrl+W close; More Info… asks the running Settings (src/settingsinstance.h) for General > About.
+// About Grassfield (apps/settings/qml/AboutWindow.qml, ADR-0040 ID-19 as amended on 2026-12-09): the window maps once
+// hostname1 and lspci (a query, off the GUI thread) have answered, or after settings.aboutWindowRevealTimeout with what it
+// has, a late line then filling in (P-2, P-6); Grassfield first (the artwork band, the mark in the brand green whatever the
+// accent beside "Grassfield" in Fraunces, the version), then the computer, processor, memory and graphics; a line with
+// nothing to say is not shown; a window of fixed size that Esc and Ctrl+W close; More Info… asks the running Settings
+// (src/settingsinstance.h) for General > About.
 // The backend and the instance are fakes in a dev session: nothing reaches a bus, a tool or a file.
 TestCase {
     id: testCase
@@ -136,8 +137,8 @@ TestCase {
         return find(win.contentItem, i => i.text === value && i.font !== undefined);
     }
 
-    function picture(win) {
-        return find(win.contentItem, i => i.kind !== undefined && i.laptop !== undefined);
+    function named(win, name) {
+        return find(win.contentItem, i => i.objectName === name);
     }
 
     function row(win, label) {
@@ -154,8 +155,8 @@ TestCase {
         verify(!t.win.visible, "nothing shows before lspci answers");
         t.backend.finished("facts.lspci", true, testCase.lspci);
         verify(t.win.visible);
-        verify(text(t.win, "LENOVO ThinkPad X1 Carbon Gen 11"));
-        compare(picture(t.win).kind, "laptop");
+        compare(row(t.win, "Computer").value, "LENOVO ThinkPad X1 Carbon Gen 11");
+        verify(row(t.win, "Computer").visible);
         // A late second answer changes nothing.
         t.backend.finished("about.host", false, "");
         verify(t.win.visible);
@@ -165,8 +166,9 @@ TestCase {
         const t = make();
         verify(!t.win.visible);
         tryVerify(() => t.win.visible, Tokens.settingsAboutWindowRevealTimeout * 3);
-        verify(text(t.win, "Computer"));
-        compare(picture(t.win).kind, "desktop");
+        // hostname1 has not named the computer: no Computer line; Grassfield's heading and version are there.
+        verify(!row(t.win, "Computer").visible);
+        verify(named(t.win, "aboutHeading").visible);
         // Graphics is not known yet: no line for it; lspci's late answer fills it in and the window grows to fit.
         verify(!row(t.win, "Graphics").visible);
         const before = t.win.height;
@@ -187,7 +189,7 @@ TestCase {
         verify(row(t.win, "Processor").visible);
         verify(!row(t.win, "Memory").visible);
         verify(!row(t.win, "Graphics").visible);
-        verify(row(t.win, "Software").visible);
+        verify(row(t.win, "Computer").visible);
     }
 
     function test_escAndCtrlWClose() {
@@ -207,8 +209,7 @@ TestCase {
         compare(row(t.win, "Processor").value, "AMD Ryzen 7 7840U", "the processor's name alone (About This Mac names the chip alone)");
         compare(row(t.win, "Memory").value, "32 GB");
         compare(row(t.win, "Graphics").value, "Intel Iris Xe Graphics");
-        compare(row(t.win, "Software").value, "Grassfield Desktop 1.0.0-rc1");
-        verify(row(t.win, "Software").mark);
+        verify(text(t.win, "Version 1.0.0-rc1"));
         verify(text(t.win, "Built for Omarchy · based on Arch Linux"));
         // A window of fixed size, the titlebar-only style.
         compare(t.win.width, Tokens.settingsAboutWindowWidth);
@@ -239,7 +240,7 @@ TestCase {
         compare(tip.text, full);
         verify(tip.x >= 0 && tip.x + tip.width <= t.win.width, "inside the window: " + tip.x + " + " + tip.width);
         verify(tip.y >= processor.mapToItem(t.win.contentItem, 0, processor.height).y, "under the value");
-        mouseMove(row(t.win, "Software"), 4, 4);
+        mouseMove(row(t.win, "Memory"), 4, 4);
         tryVerify(() => !tip.shown, 1000);
         // Other rows wrap as before and show no tooltip.
         compare(find(row(t.win, "Graphics"), i => i.text === "Intel Iris Xe Graphics" && i.lineCount !== undefined).wrapMode, Text.Wrap);
@@ -366,6 +367,31 @@ TestCase {
         button.clicked();
         page.backend.finished("report.act", true, "not a path\n");
         compare(row.subtitle, "The report could not be created.");
+    }
+
+    // Grassfield first (cahier des charges R-5.3.2, R-0.4): the brand's artwork, then the mark and "Grassfield" in Fraunces at
+    // the large heading role, centred, the version under them, then the facts.
+    function test_grassfieldFirst() {
+        const t = make();
+        testCase.answer(t);
+        const art = named(t.win, "aboutArtwork");
+        const heading = named(t.win, "aboutHeading");
+        const version = named(t.win, "aboutVersion");
+        verify(art && heading && version);
+        compare(heading.text, "Grassfield");
+        compare(heading.role, "large");
+        compare(heading.font.family, HeadingFont.family);
+        compare(art.height, Tokens.settingsAboutWindowArtHeight);
+        const top = item => item.mapToItem(t.win.contentItem, 0, 0).y;
+        verify(top(art) < top(heading));
+        tryVerify(() => top(heading) + heading.height <= top(version) + 1, 1000, "heading " + top(heading) + " + " + heading.height + ", version " + top(version));
+        verify(top(version) < top(row(t.win, "Computer")));
+        // The lockup is centred in the window.
+        const lockup = heading.parent;
+        const left = lockup.mapToItem(t.win.contentItem, 0, 0).x;
+        verify(Math.abs(left + lockup.width / 2 - t.win.width / 2) <= 1, left + " + " + lockup.width + " in " + t.win.width);
+        // No picture of a computer any more.
+        verify(!find(t.win.contentItem, i => i.kind !== undefined && i.laptop !== undefined));
     }
 
     function test_markKeepsTheBrandGreen() {

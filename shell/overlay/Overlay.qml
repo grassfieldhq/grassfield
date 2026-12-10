@@ -366,14 +366,31 @@ Variants {
             x: Math.round(Math.max(margin, Math.min(win.width - width - margin, wantedX)) * dpr) / dpr
             y: Math.round(Math.max(0, Math.min(win.height - height - margin, wantedY)) * dpr) / dpr
             opacity: item ? 1 : 0
+            // A centred dialog (About, Force Quit, a confirmation) is an alert: it grows from motion.alertFrom (96 %) while it fades
+            // in, in motion.normal on the enter curve (docs/design-system.md section 8, Alert; the UI audit of 2026-12-09, T5: it
+            // only faded in 120 ms). Under Reduce Motion it fades where it stands within motion.reducedMax.
+            readonly property bool alertEntrance: Popups.align === "center" && !Appearance.reduceMotion
+            scale: alertEntrance && !item ? Tokens.motionAlertFrom : 1
 
             // Menus and the menu bar's popovers appear at once (cahier des charges R-7.7: menus are instant; Quick Settings runs its
-            // own entrance); centred dialogs (About, Force Quit, confirmations) keep their short fade in.
+            // own entrance).
             Behavior on opacity {
                 enabled: Popups.align === "center"
 
                 NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
+                    duration: Appearance.duration(Tokens.motionNormal)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curveEnter
+                }
+            }
+
+            Behavior on scale {
+                enabled: holder.alertEntrance
+
+                NumberAnimation {
+                    duration: Appearance.duration(Tokens.motionNormal)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curveEnter
                 }
             }
 
@@ -568,7 +585,7 @@ Variants {
             TilingSuggestions {}
         }
 
-        // Emoji & Symbols at the pointer (ADR-0045 OC-3, docs/specs/clipboard.md ES-2).
+        // Emoji & Characters at the pointer (owner decision Q-25; ADR-0045 OC-3, docs/specs/clipboard.md ES-2).
         Component {
             id: emojiPanel
             EmojiPanel {}

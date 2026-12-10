@@ -12,7 +12,8 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
   Locations with volumes and the network, Tags), a unified toolbar (back/forward, folder title, view switcher for
   icons/list/columns/gallery, action menu, search field), the folder contents, and optional path and status bars
   at the bottom ("12 items, 120 GB available").
-- Toolbar (macOS 26/27, ADR-0024 lot 5, C-12): the items sit in 36-pt capsules (see "Toolbar capsules" below); the last
+- Toolbar (ADR-0024 lot 5, C-12; the toolbar's one grammar, docs/design-system.md section 12.9): the items sit in the
+  shared 26-pt groups (see "Toolbar capsules" below); the last
   item is 8 from the trailing edge (`window.itemsInset`), and there is no line under the toolbar until the icons or the
   list scroll under it (or a tab bar sits there).
 - Window and sidebar (macOS 27 Finder, ADR-0024 lot 2): a white content area (#292929 in the dark appearance); the sidebar
@@ -958,17 +959,16 @@ Finder-Home and Finder-Search (toolbar), the macOS
   icon cell takes drops on its icon and name, like clicks; elsewhere a drop goes to the shown folder. Groups are cached
   per item and dropped item by item when an item changes, goes or is renamed (KDirModel reports each type it finds); at
   midnight (or the first grouping after it) the date groups are made again.
-- **Group By button** (FP-19, measured on Finder-Home at 2 px/pt): a 46.5 x 36 capsule after the view switcher, the
+- **Group By button** (FP-19): a 46.5 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
   groups glyph (two rules over three 5-pt squares, 18 x 17.5, rules 1.5, outlines 1) 8 from its left end and a chevron;
   its menu lists Group By, then Sort By. Disabled in the column view and the gallery. Tokens `files.group*`.
-- **View switcher** (FP-18, measured on Finder-Home at 2 px/pt): a 161 x 36 capsule of four segments 39.5 apart (1.5
-  from its ends); the selected view a 34 x 28 pill darker than the capsule (the fill colour at 0.09: 230 on the
-  reference's 252), a 1 x 20 rule between two views that are not selected (the fill colour at 0.22); outlined glyphs
+- **View switcher** (FP-18; docs/design-system.md section 12.9): a `ToolbarGroup` of four radio buttons, 128 x 26; the
+  selected view shows its 28 x 22 plate, the group's divider stands between two views that are not selected; outlined glyphs
   (strokes 1.5): icons four 7-pt squares 1 apart, list three bullets of 2 with lines 13 x 1.25 every 5, columns a
   19.5 x 15 frame in three panes, gallery a 19 x 10.5 frame over five 2.75 x 2.5 cells. While the search field is open
   (Finder-Search), or where the whole switcher would leave the title less than its room (`files.toolbarTitleMinWidth`,
-  estimate), it is one 46 x 36 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
-  View As as its menu. Tokens `files.view*`.
+  estimate), it is one 46 x 26 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
+  View As as its menu. Tokens `toolbar.*`, the glyphs `files.view*`.
 - **Rubber band** (FP-41): icon view (also grouped; from any point outside an item's icon and name, between icons
   included: an icon cell takes clicks on its icon and name only), list view (from the empty space or a row outside its
   icon and name; a click there selects the row), column view (from a column's empty space; the columns after it follow
@@ -1067,6 +1067,6 @@ one service is LocalSend, which Omarchy installs (`install/omarchy-base.packages
   send to a device.
 
 ## Toolbar capsules (visual audit 2026-10-25, priority 11)
-macOS model, measured: back/forward are one 72 x 36 capsule (`toolbar.groupButton` 34 each), the view switcher a 36-pt capsule whose selected view is a lighter pill, the search a 36-pt circle that expands to `files.searchWidth` 200 while it has the focus or text. Settings has the same back/forward capsule over its detail pane (history of the panes, `apps/settings/qml/NavHistory.js`, `tst_navhistory.qml`). Fills are `Appearance.buttonFill` (6 % grey in light), the pill `Appearance.chipFill`; contrast in `WindowSurfacePairs`.
+The toolbar's one grammar (docs/design-system.md section 12.9; UI audit 2026-12-09, 8.2, which retired the 36-pt lifted capsules and the bare glyphs): back and forward are one `ToolbarGroup` with its divider (`NavCapsule.qml`, 64 x 26), as Settings' and the Store's; the view switcher a group of four radio buttons; Share, Tags and Action one group (`tagsGroup`); the closed search a single-button group (32 x 26) that opens to `files.searchWidth` 200 while it has the focus or text, with the shared focus ring outside it and a clear button. Every group is the flat `RimmedCapsule` (white at `toolbar.capsuleFillOpacity`, a hairline rim, no shadow; Increase Contrast draws the control outline), its buttons 32 x 26 with their plate nested 2 inside. Settings has the same back/forward group over its detail pane (history of the panes, `apps/settings/qml/NavHistory.js`, `tst_navhistory.qml`). Tests: `tst_toolbargroup.qml`, `tst_filesfinish.qml`.
 
-Design polish step 23 (ADR-0039): every toolbar capsule is the shared `RimmedCapsule` (`toolbar.*`: a white fill lifted by a soft shadow, no outline; ADR-0024 amendment 2026-11-03), Tags and Action are two bare glyphs with no capsule (as Finder draws Share, Tags and Action on a white window), and the search circle is a lifted capsule that stays one once open, with the shared focus ring outside it and a clear button. A folder that has listed nothing after `files.loadingDelay` shows the shared `Spinner` and "Loading…" in its view. Files reads Increase Contrast and Text size; the path bar's segments and the preview pane's actions take the keyboard.
+Design polish step 23 (ADR-0039): A folder that has listed nothing after `files.loadingDelay` shows the shared `Spinner` and "Loading…" in its view. Files reads Increase Contrast and Text size; the path bar's segments and the preview pane's actions take the keyboard.

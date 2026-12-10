@@ -1,7 +1,8 @@
 .pragma library
 .import "../platform/Minimized.js" as Minimized
 
-// Emoji & Symbols (ADR-0045 OC-3, docs/specs/clipboard.md "Emoji & Symbols"): the panel's decisions. Pure functions, unit-tested
+// Emoji & Characters (owner decision Q-25; ADR-0045 OC-3, docs/specs/clipboard.md "Emoji & Characters"): the panel's decisions.
+// Pure functions, unit-tested
 // (tests/unit/tst_emoji.qml); shell/services/Emoji.qml and shell/overlay/EmojiPanel.qml run them.
 //
 // The data is Omarchy's own list, $OMARCHY_PATH/shell/plugins/emojis/emojis.json (MIT; read at run time, never copied): an
@@ -10,8 +11,8 @@
 // guessed.
 
 // The first emoji of each CLDR group in Unicode's order, and the panel category it belongs to (Smileys & Emotion and People &
-// Body are macOS's one Smileys & People). Checked on Omarchy v4.0.6's file: indices 0, 166, 529, 681, 814, 1032, 1117, 1378,
-// 1601 of 1870.
+// Body are one Smileys & People here: faces and people are looked for together). Checked on Omarchy v4.0.6's file: indices 0,
+// 166, 529, 681, 814, 1032, 1117, 1378, 1601 of 1870.
 const GROUPS = [
     {group: "Smileys & Emotion", first: String.fromCodePoint(0x1F600), category: "smileys"},     // grinning face
     {group: "People & Body", first: String.fromCodePoint(0x1F44B), category: "smileys"},         // waving hand
@@ -24,8 +25,9 @@ const GROUPS = [
     {group: "Flags", first: String.fromCodePoint(0x1F3C1), category: "flags"}                    // chequered flag
 ];
 
-// The sections in macOS's order (its category bar): Recently Used first, Activity before Travel & Places (Unicode has them the
-// other way round); "all" stands for the whole list when the groups are unknown.
+// The sections in the panel's order (its category bar, the tabs of ADR-0045 OC-3): Recently Used first, then the categories,
+// Activity before Travel & Places (Unicode has those two the other way round); "all" stands for the whole list when the
+// groups are unknown.
 const ORDER = ["recents", "smileys", "animals", "food", "activity", "travel", "objects", "symbols", "flags", "all"];
 
 // The glyph of each section in the category bar (branding/icons/symbolic).
@@ -131,7 +133,7 @@ function categories(list) {
     return out;
 }
 
-// The sections the panel shows with an empty search, in macOS's order: Recently Used (the recents that are still in the list,
+// The sections the panel shows with an empty search, in the panel's order (ORDER): Recently Used (the recents that are still in the list,
 // none when there is none), then each category. `titles` maps a section id to its (translated) title.
 // [{id, title, items: [glyph]}]
 function sections(list, cats, recents, titles) {
@@ -145,6 +147,32 @@ function sections(list, cats, recents, titles) {
     for (const c of ordered)
         out.push({id: c.id, title: names[c.id] || "", items: list.slice(c.start, c.end).map(item => item.e)});
     return out;
+}
+
+// The first keyword of an entry's keywords (Omarchy's `k`: the CLDR name's words first, then tags, joined by spaces; a word may
+// join its parts with underscores, "sweat_smile"): the first word, its underscores read as spaces. "" when there is none.
+function firstKeyword(k) {
+    const first = String(k === undefined || k === null ? "" : k).trim().split(/\s+/)[0] || "";
+    return first.replace(/_+/g, " ").trim();
+}
+
+// Each glyph's first keyword, {glyph: keyword} (no prototype: a glyph is never a property name of Object), for the cells'
+// accessible names. `list` is parse()'s entries.
+function keywordMap(list) {
+    const out = Object.create(null);
+    for (const item of list || []) {
+        if (item && typeof item.e === "string" && out[item.e] === undefined)
+            out[item.e] = firstKeyword(item.k);
+    }
+    return out;
+}
+
+// A cell's accessible name: the glyph and its first keyword ("<glyph> grinning"), the glyph alone without one (R-8.2: the raw
+// glyph alone named the cell).
+function cellName(glyph, keyword) {
+    const g = String(glyph === undefined || glyph === null ? "" : glyph);
+    const k = typeof keyword === "string" ? keyword.trim() : "";
+    return k === "" ? g : g + " " + k;
 }
 
 // The folded form every comparison uses (as Search's Ranking.norm, GF-104): lower case, the accents dropped, so "activites"

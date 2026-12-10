@@ -212,7 +212,7 @@ Item {
         width: root.renaming ? root.width - Tokens.spacingXs : Math.min(root.width - Tokens.spacingXs, labelText.contentWidth + 2 * Tokens.spacingXs)
         height: (field.visible ? field.height : labelText.implicitHeight) + Tokens.spacingXs
         // The name's pill has Files' radius (radius.control / 2); the rename field keeps its own.
-        radius: root.renaming ? Tokens.desktopIconSelectionRadius : Tokens.radiusControl / 2
+        radius: root.renaming ? Tokens.desktopIconSelectionRadius : Tokens.radiusSmall
         color: root.renaming ? Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity)
             : root.emphasized ? Appearance.colors.selection
             : root.selected ? Appearance.withAlpha(root.groundColors.hover, root.brightUnder ? Tokens.windowUnemphasizedSelectionOpacityLight : Tokens.windowUnemphasizedSelectionOpacityDark)

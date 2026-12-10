@@ -24,12 +24,85 @@ PLUGIN_DST = UI.parent / "compositor" / "src" / "core" / "ThemeTokens.hpp"
 PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the capsule the apps draw (ADR-0015 P7, R-4.1.6); tiling: ADR-0036
 # Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp).
 PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDuration", "motion.reducedMax", "motion.curveEnter",
-                 "motion.curveExit")
+                 "motion.curveExit", "motion.slow")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
 
 
 def is_leaf(node):
     return isinstance(node, dict) and "value" in node
+
+
+def leaf_at(data, path):
+    """The leaf a dotted token path names (radius.group), or SystemExit."""
+    node = data
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            raise SystemExit(f"tokens.json: a reference names {path}, which is not a token")
+        node = node[part]
+    if not is_leaf(node):
+        raise SystemExit(f"tokens.json: a reference names {path}, which is not a token")
+    return node
+
+
+def resolve_refs(data):
+    """Component tokens that point at a primitive (cahier des charges R-5.1.3: scales defined once, component tokens refer to
+    them). A leaf may say
+        "ref": "radius.group"                  it is that token,
+        "minus": "search.rowInset"             less another token (a shape nested at that inset: concentric),
+        "times": 0.5 or "notification.iconSize" times a number or a token (half a height: full; a ratio: an icon tile),
+    and keeps its "value", which must equal what the reference gives (readers of tokens.json see the number). Tokens.qml binds
+    the property to the referenced ones, so changing a primitive moves every token that refers to it."""
+    exprs = {}
+
+    def walk(node, path):
+        if is_leaf(node):
+            if "ref" in node:
+                exprs[".".join(path)] = node
+            return
+        if isinstance(node, dict):
+            for key, child in node.items():
+                if not key.startswith("_") and isinstance(child, dict):
+                    walk(child, path + [key])
+
+    walk(data, [])
+
+    def value_of(path, seen):
+        leaf = leaf_at(data, path)
+        if "ref" not in leaf:
+            return leaf["value"]
+        if path in seen:
+            raise SystemExit(f"tokens.json: {path} refers to itself through {' -> '.join(seen)}")
+        return computed(path, leaf, seen + (path,))
+
+    def operand(x, seen):
+        return x if isinstance(x, (int, float)) and not isinstance(x, bool) else value_of(x, seen)
+
+    def computed(path, leaf, seen):
+        v = value_of(leaf["ref"], seen)
+        if "minus" in leaf:
+            v = v - operand(leaf["minus"], seen)
+        if "times" in leaf:
+            v = v * operand(leaf["times"], seen)
+        return v
+
+    def qml_name(path):
+        return camel(*path.split("."))
+
+    for path, leaf in exprs.items():
+        v = computed(path, leaf, (path,))
+        if abs(float(v) - float(leaf["value"])) > 1e-9:
+            raise SystemExit(f"tokens.json: {path} says {leaf['value']} but {leaf['ref']} gives {v}: update its value")
+        expr = qml_name(leaf["ref"])
+        if "minus" in leaf:
+            m = leaf["minus"]
+            expr += f" - {m!r}" if isinstance(m, (int, float)) else f" - {qml_name(m)}"
+        if "times" in leaf:
+            t = leaf["times"]
+            expr = f"({expr}) * {t!r}" if isinstance(t, (int, float)) else f"({expr}) * {qml_name(t)}"
+        for mark in ("density", "textScale", "increaseContrast"):
+            if mark in leaf:
+                raise SystemExit(f"tokens.json: {path}: a reference follows its primitive; it takes no \"{mark}\" mark")
+        leaf["_qml"] = expr
 
 
 def qml_literal(value):
@@ -89,7 +162,7 @@ def generate(data):
             if not is_leaf(leaf):
                 raise SystemExit(f"tokens.json: {group}.{name} is not a {{value, source}} leaf")
             v = leaf["value"]
-            expr = qml_literal(v)
+            expr = leaf.get("_qml", qml_literal(v))
             typ = qml_type(v)
             # Optional leaf keys make a token follow an Appearance setting (Settings > Accessibility > Display, Appearance):
             #   "textScale": true        the size is scaled by Appearance.textScale and rounded (Text Size)
@@ -383,6 +456,7 @@ def provenance_errors(data):
 
 def main():
     data = json.loads(SRC.read_text())
+    resolve_refs(data)
     unsourced = provenance_errors(data)
     if private_skipped:
         print("gen-tokens: note: %d cited private provenance file(s) are not in this checkout (public repository); those pointers are not followed" % len(private_skipped), file=sys.stderr)

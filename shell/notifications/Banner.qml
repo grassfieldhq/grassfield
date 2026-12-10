@@ -64,6 +64,8 @@ Item {
         enabled: Appearance.reduceMotion
         NumberAnimation {
             duration: Appearance.duration(Tokens.motionNormal)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
     }
 
@@ -144,6 +146,8 @@ Item {
             property: "dragX"
             to: 0
             duration: Appearance.duration(Tokens.motionFast)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
 
         // Close button, top-left corner, only on hover.
@@ -162,6 +166,8 @@ Item {
             Behavior on opacity {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
@@ -182,15 +188,18 @@ Item {
                 visible: closeArea.pressed
             }
 
-            Icon {
+            CloseGlyph {
+
                 anchors.centerIn: parent
-                size: parent.width - Tokens.notificationCloseGlyphInset
-                name: "close-glyph"
+
             }
 
             MouseArea {
                 id: closeArea
-                anchors.fill: parent
+                anchors.centerIn: parent
+                // The click target reaches density.minHit around the symbol (R-5.4.3).
+                width: Math.max(parent.width, Tokens.densityMinHit)
+                height: Math.max(parent.height, Tokens.densityMinHit)
                 enabled: close.opacity > 0
                 cursorShape: Qt.ArrowCursor
                 onClicked: Notifications.dismissBanner(root.key)

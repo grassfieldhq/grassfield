@@ -8,7 +8,9 @@ Rectangle {
 
     property string icon: ""
     property string tileColor: "graphite"
+    // Optional: the pane's heading already says it (SettingsPage); a card without a title starts its text where the title was.
     property string title: ""
+    readonly property bool hasTitle: root.title !== ""
     property string text: ""
 
     width: parent ? parent.width : implicitWidth
@@ -20,8 +22,8 @@ Rectangle {
     border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
     border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     Accessible.role: Accessible.Grouping
-    Accessible.name: root.title
-    Accessible.description: root.text
+    Accessible.name: root.hasTitle ? root.title : root.text
+    Accessible.description: root.hasTitle ? root.text : ""
 
     Rectangle {
         id: tile
@@ -47,6 +49,7 @@ Rectangle {
         textFormat: Text.PlainText
         x: Tokens.settingsHeroTextInset
         y: Tokens.settingsHeroTitleBaseline - baselineOffset
+        visible: root.hasTitle
         width: root.width - 2 * Tokens.settingsHeroTextInset
         horizontalAlignment: Text.AlignHCenter
         text: root.title
@@ -66,7 +69,7 @@ Rectangle {
         x: Tokens.settingsHeroTextInset
         // The text's first baseline its measured gap under the title's, the gap growing with Text size as the text does
         // (ADR-0039 step 18); the tile and the title's baseline stay.
-        y: Tokens.settingsHeroTitleBaseline + (Tokens.settingsHeroTextBaseline - Tokens.settingsHeroTitleBaseline) * Appearance.textScale - baselineOffset
+        y: (root.hasTitle ? Tokens.settingsHeroTitleBaseline + (Tokens.settingsHeroTextBaseline - Tokens.settingsHeroTitleBaseline) * Appearance.textScale : Tokens.settingsHeroTitleBaseline) - baselineOffset
         width: root.width - 2 * Tokens.settingsHeroTextInset
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap

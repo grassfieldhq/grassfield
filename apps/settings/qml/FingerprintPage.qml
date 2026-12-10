@@ -98,7 +98,6 @@ SettingsPage {
     PaneBanner {
         icon: "fingerprint"
         tileColor: "red"
-        title: qsTr("Fingerprint & Key")
         text: qsTr("Use your fingerprint or a security key instead of your password to unlock this computer, approve administrator prompts and run sudo.")
     }
 

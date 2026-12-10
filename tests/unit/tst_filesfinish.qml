@@ -120,12 +120,12 @@ TestCase {
 
     function test_theToolbarCapsulesAreRimmed() {
         compare(nav.fillOpacity, Tokens.toolbarCapsuleFillOpacity);
-        verify(!nav.field, "a lifted capsule, not a field");
-        compare(nav.border.width, Appearance.increaseContrast ? Tokens.controlBorderWidth : 0, "no outline in the standard appearance");
+        verify(!nav.field, "a group, not a field");
+        compare(nav.border.width, Appearance.increaseContrast ? Tokens.controlBorderWidth : nav.hairline, "the group's hairline rim");
         tc.forceActiveFocus(); // the window may give the field the first focus
         tryVerify(() => !search.expanded, 1000, "collapsed without the focus or text");
         compare(search.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
-        tryCompare(search, "width", Tokens.toolbarCapsule);
+        tryCompare(search, "width", Tokens.toolbarGroupButtonWidth, 1000, "closed: a single-button group");
     }
 
     function test_theSearchOpensRingsAndClears() {
@@ -207,10 +207,9 @@ TestCase {
         const tab = source("apps/files/qml/BrowserTab.qml");
         verify(/id: loadingNote[\s\S]*?Tokens\.filesLoadingDelay[\s\S]*?Spinner \{/.test(tab), "a slow listing shows the shared spinner in the view");
         const win = source("apps/files/qml/BrowserWindow.qml");
-        // Share, Tags and Action are bare glyphs with no capsule, as macOS 27 Finder draws them on a white window (Share since
-        // ADR-0045 OC-13, while LocalSend is installed).
-        verify(/Item \{[^}]*?\n\s*Row \{[^}]*?ToolButton \{\s*id: shareButton[\s\S]*?ToolButton \{\s*id: tagsButton[\s\S]*?ToolButton \{\s*id: actionButton/.test(win), "Share, Tags and Action in a row");
-        verify(!/RimmedCapsule \{\s*width: 2 \* Tokens\.toolbarCapsule/.test(win), "no capsule round Tags and Action");
+        // Share, Tags and Action are one toolbar group, as every toolbar's buttons (docs/design-system.md section 12.9; Share
+        // since ADR-0045 OC-13, while LocalSend is installed).
+        verify(/ToolbarGroup \{\s*id: tagsGroup[\s\S]*?ToolButton \{\s*id: shareButton[\s\S]*?ToolButton \{\s*id: tagsButton[\s\S]*?ToolButton \{\s*id: actionButton/.test(win), "Share, Tags and Action in one group");
         compare(win.indexOf("Appearance.buttonFill"), -1, "no plain capsule left in the toolbar");
         const tabs = source("apps/files/qml/TabBar.qml");
         verify(tabs.indexOf("!Appearance.reduceMotion") > 0 && tabs.indexOf("Easing.OutQuad") < 0, "the tabs do not slide under Reduce Motion, and move on the move curve");

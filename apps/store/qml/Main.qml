@@ -43,7 +43,8 @@ Window {
                 title: s.builtIn ? qsTr("Discover") : s.title,
                 icon: Store.symbolIcon(s.symbol)
             })).concat([{key: "categories", page: "categories", id: "", title: qsTr("Categories"), icon: "grid"},
-                {key: "updates", page: "updates", id: "", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0}])
+                {key: "updates", page: "updates", id: "", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0},
+                {key: "installed", page: "installed", id: "", title: qsTr("Installed"), icon: "checkmark"}])
 
     // A new snapshot (SU-06): the page shown is not made again; its data bindings read the backend again (dataRevision),
     // and its lists change in place (AppGrid's keyed model), so nothing under the pointer is re-created and the scroll stays.
@@ -106,7 +107,7 @@ Window {
 
     function openInstalled(): void {
         sidebar.search.text = "";
-        root.visit({page: "installed", id: "", tab: ""});
+        root.visit({page: "installed", id: "", tab: "installed"});
     }
 
     function goBack(): void {
@@ -515,10 +516,7 @@ Window {
         win: root
         items: root.sidebarItems
         selectedKey: root.current.tab || ""
-        user: root.backend.user
-        installedShown: root.current.page === "installed"
         onPicked: key => root.pick(key)
-        onAccountPicked: root.openInstalled()
         onQueryEdited: text => root.search(text)
         onQueryAccepted: {
             if (pageLoader.page === "search" && pageLoader.item) {
@@ -669,53 +667,40 @@ Window {
             canMinimize: root.backend.canMinimize
             doubleClickAction: root.backend.titlebarDoubleClick
 
-            // Back and forward: one glass capsule with a hairline between them (macOS 27), shown once there is somewhere to go.
-            leading: RimmedCapsule {
+            // Back and forward: the toolbar's one group with its divider (docs/design-system.md section 12.9), shown once there is
+            // somewhere to go.
+            leading: ToolbarGroup {
                 visible: root.canBack || root.canForward
-                width: navRow.width + Tokens.spacingXs
-                height: Tokens.toolbarCapsule
-                fillOpacity: Tokens.toolbarCapsuleFillOpacity
+                dividers: true
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Navigation")
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.hairline
-                    height: Tokens.toolbarDividerHeight
-                    color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.toolbarDividerOpacity)
+                ToolButton {
+                    capsule: true
+                    navigation: "back"
+                    enabled: root.canBack
+                    accessibleName: qsTr("Back")
+                    onClicked: root.goBack()
                 }
 
-                Row {
-                    id: navRow
-                    anchors.centerIn: parent
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "back"
-                        enabled: root.canBack
-                        accessibleName: qsTr("Back")
-                        onClicked: root.goBack()
-                    }
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "forward"
-                        enabled: root.canForward
-                        accessibleName: qsTr("Forward")
-                        onClicked: root.goForward()
-                    }
+                ToolButton {
+                    capsule: true
+                    navigation: "forward"
+                    enabled: root.canForward
+                    accessibleName: qsTr("Forward")
+                    onClicked: root.goForward()
                 }
             }
 
-            trailing: Row {
-                spacing: Tokens.spacingXs
+            // The queue and the settings: one toolbar group (docs/design-system.md section 12.9).
+            trailing: ToolbarGroup {
+                visible: root.backend.operations.length > 0 || !root.globalMenu
 
                 // The queue (SR18): what runs and what waits; a waiting operation can leave it, a running Flatpak install stop.
                 ToolButton {
                     id: queueButton
                     visible: root.backend.operations.length > 0
+                    capsule: true
                     iconName: "arrow-down-circle"
                     accessibleName: qsTr("Installations: %1").arg(root.backend.operations.length)
                     onClicked: {
@@ -737,7 +722,9 @@ Window {
 
                 // Without a global menu bar (no registrar), the way to the settings that File > Settings… gives.
                 ToolButton {
+                    id: settingsButton
                     visible: !root.globalMenu
+                    capsule: true
                     iconName: "gear"
                     accessibleName: qsTr("Store Settings")
                     onClicked: root.openSettings()

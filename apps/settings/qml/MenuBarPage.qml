@@ -60,7 +60,7 @@ SettingsPage {
             anchors.verticalCenter: parent.verticalCenter
             width: Tokens.settingsMenuBarTileSize
             height: width
-            radius: Math.round(width * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+            radius: Math.round(width * Tokens.radiusTileRatio)
             gradient: TileGradient {
                 name: control.tileColor
             }

@@ -146,6 +146,14 @@
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
         <source>Computer</source>
         <translation>Ordinateur</translation>
     </message>
@@ -160,14 +168,6 @@
     <message>
         <source>Graphics</source>
         <translation>Graphismes</translation>
-    </message>
-    <message>
-        <source>Software</source>
-        <translation>Logiciel</translation>
-    </message>
-    <message>
-        <source>Grassfield Desktop %1</source>
-        <translation>Grassfield Desktop %1</translation>
     </message>
     <message>
         <source>More Info…</source>
@@ -2502,10 +2502,6 @@
         <translation>Historique du presse-papiers</translation>
     </message>
     <message>
-        <source>Emoji &amp; Symbols</source>
-        <translation>Emojis et symboles</translation>
-    </message>
-    <message>
         <source>Previous input source</source>
         <translation>Méthode de saisie précédente</translation>
     </message>
@@ -2584,6 +2580,10 @@
     <message>
         <source>Keyboard brightness up</source>
         <translation>Luminosité du clavier +</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
     </message>
     <message>
         <source>Keyboard brightness down</source>
@@ -4134,14 +4134,10 @@
     </message>
 </context>
 <context>
-    <name>CarouselArrow</name>
+    <name>CarouselPager</name>
     <message>
-        <source>Previous</source>
-        <translation>Précédent</translation>
-    </message>
-    <message>
-        <source>Next</source>
-        <translation>Suivant</translation>
+        <source>%1 %2 of %3</source>
+        <translation>%1 %2 sur %3</translation>
     </message>
 </context>
 <context>
@@ -5503,10 +5499,6 @@
 <context>
     <name>Editor</name>
     <message>
-        <source>Screenshot</source>
-        <translation>Capture d’écran</translation>
-    </message>
-    <message>
         <source>Zoom Out</source>
         <translation>Zoom arrière</translation>
     </message>
@@ -5579,10 +5571,6 @@
         <translation>Assombrit tout ce qui est hors du cadre.</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Focalisation</translation>
-    </message>
-    <message>
         <source>Crop</source>
         <translation>Recadrer</translation>
     </message>
@@ -5623,8 +5611,16 @@
         <translation>Refaire</translation>
     </message>
     <message>
+        <source>Capture</source>
+        <translation>Capture</translation>
+    </message>
+    <message>
         <source>Hides the area in the saved picture. Use it for secrets.</source>
         <translation>Masque la zone dans l’image enregistrée. À utiliser pour les secrets.</translation>
+    </message>
+    <message>
+        <source>Halo</source>
+        <translation>Halo</translation>
     </message>
     <message>
         <source>Revert</source>
@@ -5644,7 +5640,7 @@
     </message>
     <message>
         <source>Do you want to keep the changes to “%1”?</source>
-        <translation>Voulez-vous conserver les modifications de « %1 » ?</translation>
+        <translation>Voulez-vous conserver les modifications de « %1 »&#xa0;?</translation>
     </message>
     <message>
         <source>Your changes are lost if you do not keep them.</source>
@@ -5705,8 +5701,8 @@
 <context>
     <name>EmojiPanel</name>
     <message>
-        <source>Emoji &amp; Symbols</source>
-        <translation>Emojis et symboles</translation>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
     </message>
     <message>
         <source>Search</source>
@@ -8049,28 +8045,28 @@
         <translation>Couleur</translation>
     </message>
     <message>
-        <source>Yellow</source>
-        <translation>Jaune</translation>
+        <source>Gold</source>
+        <translation>Or</translation>
     </message>
     <message>
-        <source>Blue</source>
-        <translation>Bleu</translation>
+        <source>Sage</source>
+        <translation>Sauge</translation>
     </message>
     <message>
-        <source>Green</source>
-        <translation>Vert</translation>
+        <source>Lichen</source>
+        <translation>Lichen</translation>
     </message>
     <message>
-        <source>Pink</source>
-        <translation>Rose</translation>
+        <source>Lake</source>
+        <translation>Lac</translation>
     </message>
     <message>
-        <source>Purple</source>
-        <translation>Violet</translation>
+        <source>Earth</source>
+        <translation>Terre</translation>
     </message>
     <message>
-        <source>Grey</source>
-        <translation>Gris</translation>
+        <source>Light</source>
+        <translation>Clair</translation>
     </message>
     <message>
         <source>Note</source>
@@ -8165,8 +8161,8 @@
         <translation>Flouter</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Focalisation</translation>
+        <source>Halo</source>
+        <translation>Halo</translation>
     </message>
     <message>
         <source>Eyedropper</source>
@@ -8720,7 +8716,7 @@
     </message>
     <message>
         <source>Apply these permissions to the items in “%1”?</source>
-        <translation>Appliquer ces autorisations aux éléments de « %1 » ?</translation>
+        <translation>Appliquer ces autorisations aux éléments de « %1 »&#xa0;?</translation>
     </message>
     <message>
         <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
@@ -8802,8 +8798,8 @@
         <translation>Menu de saisie</translation>
     </message>
     <message>
-        <source>Show Emoji &amp; Symbols</source>
-        <translation>Afficher les emojis et symboles</translation>
+        <source>Emoji &amp; Characters…</source>
+        <translation>Émojis et caractères…</translation>
     </message>
     <message>
         <source>Open Keyboard Settings…</source>
@@ -10176,7 +10172,7 @@
     </message>
     <message>
         <source>Delete your search history?</source>
-        <translation>Supprimer votre historique de recherche ?</translation>
+        <translation>Supprimer votre historique de recherche&#xa0;?</translation>
     </message>
     <message>
         <source>Search forgets the results you picked, so it no longer puts them first.</source>
@@ -10343,6 +10339,10 @@
         <translation>Fermer</translation>
     </message>
     <message>
+        <source>Installed</source>
+        <translation>Installées</translation>
+    </message>
+    <message>
         <source>A package manager stopped mid-way</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route</translation>
     </message>
@@ -10493,20 +10493,8 @@
         <translation>Mémo</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Fermer</translation>
-    </message>
-    <message>
         <source>Not saved</source>
         <translation>Non enregistré</translation>
-    </message>
-    <message>
-        <source>Expand</source>
-        <translation>Déplier</translation>
-    </message>
-    <message>
-        <source>Collapse</source>
-        <translation>Replier</translation>
     </message>
     <message>
         <source>Memo text</source>
@@ -11408,12 +11396,8 @@
         <translation>Impossible de mettre à jour «&#xa0;%1&#xa0;» maintenant</translation>
     </message>
     <message>
-        <source>Get Flatpak?</source>
-        <translation>Obtenir Flatpak&#xa0;?</translation>
-    </message>
-    <message>
         <source>Delete “%1”?</source>
-        <translation>Supprimer « %1 » ?</translation>
+        <translation>Supprimer « %1 »&#xa0;?</translation>
     </message>
     <message>
         <source>“%1” can&apos;t be installed from the AUR</source>
@@ -11538,6 +11522,10 @@
     <message>
         <source>The Store could not read what this would change.</source>
         <translation>Le Store n’a pas pu lire ce que cela changerait.</translation>
+    </message>
+    <message>
+        <source>Install Flatpak?</source>
+        <translation>Installer Flatpak&#xa0;?</translation>
     </message>
     <message>
         <source>Each of these apps asks for more than before. Update them one by one to see what they ask for.</source>
@@ -12667,10 +12655,6 @@
         <translation>%1 apps</translation>
     </message>
     <message>
-        <source>Privacy</source>
-        <translation>Confidentialité</translation>
-    </message>
-    <message>
         <source>Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.</source>
         <translation>Choisissez ce que peuvent faire les apps qui passent par le portail de bureau&#xa0;: utiliser votre position et votre appareil photo, continuer à s’exécuter en arrière-plan et partager un écran choisi auparavant.</translation>
     </message>
@@ -12810,6 +12794,10 @@
     <message>
         <source>This screenshot could not be loaded.</source>
         <translation>Cette capture d’écran n’a pas pu être chargée.</translation>
+    </message>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
     </message>
     <message>
         <source>What&apos;s New</source>
@@ -13325,6 +13313,13 @@
     </message>
 </context>
 <context>
+    <name>Saver</name>
+    <message>
+        <source>Screen Saver</source>
+        <translation>Économiseur d’écran</translation>
+    </message>
+</context>
+<context>
     <name>SaverView</name>
     <message>
         <source>dddd d MMMM</source>
@@ -13483,16 +13478,22 @@
         <translation>Pendant 1 heure</translation>
     </message>
     <message>
-        <source>For %1 hours</source>
-        <translation>Pendant %1 heures</translation>
-    </message>
-    <message>
         <source>For 1 minute</source>
         <translation>Pendant 1 minute</translation>
     </message>
-    <message>
-        <source>For %1 minutes</source>
-        <translation>Pendant %1 minutes</translation>
+    <message numerus="yes">
+        <source>For %n hours</source>
+        <translation>
+            <numerusform>Pendant %n heure</numerusform>
+            <numerusform>Pendant %n heures</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>For %n minutes</source>
+        <translation>
+            <numerusform>Pendant %n minute</numerusform>
+            <numerusform>Pendant %n minutes</numerusform>
+        </translation>
     </message>
     <message>
         <source>The session locks before the screen saver starts. You can change the timing in Lock Screen settings.</source>
@@ -14208,16 +14209,28 @@
         <translation>Presse-papiers</translation>
     </message>
     <message>
+        <source>Clear your clipboard history?</source>
+        <translation>Effacer votre historique du presse-papiers&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The items you copied are deleted from Search. Pinned items stay.</source>
+        <translation>Les éléments que vous avez copiés sont supprimés de la Recherche. Les éléments épinglés restent.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
         <source>The item could not be copied</source>
         <translation>L’élément n’a pas pu être copié</translation>
     </message>
     <message>
-        <source>Pinned items are full</source>
-        <translation>Le nombre maximal d’éléments épinglés est atteint</translation>
+        <source>The item could not be pinned: pinned items are full</source>
+        <translation>L’élément n’a pas pu être épinglé&#xa0;: les éléments épinglés sont au complet</translation>
     </message>
     <message>
-        <source>Couldn&apos;t pin the item</source>
-        <translation>Impossible d’épingler l’élément</translation>
+        <source>The item could not be pinned</source>
+        <translation>L’élément n’a pas pu être épinglé</translation>
     </message>
 </context>
 <context>
@@ -14412,10 +14425,6 @@
         <translation>Supprimer l’élément</translation>
     </message>
     <message>
-        <source>Clear History</source>
-        <translation>Effacer l’historique</translation>
-    </message>
-    <message>
         <source>Settings…</source>
         <translation>Réglages…</translation>
     </message>
@@ -14456,8 +14465,12 @@
         <translation>Copié le %1</translation>
     </message>
     <message>
-        <source>Clipboard history needs a compositor with ext-data-control and lock notifications</source>
-        <translation>L’historique du presse-papiers nécessite un compositeur compatible ext-data-control et notifications de verrouillage</translation>
+        <source>Clear History…</source>
+        <translation>Effacer l’historique…</translation>
+    </message>
+    <message>
+        <source>Clipboard history isn’t available in this session</source>
+        <translation>L’historique du presse-papiers n’est pas disponible dans cette session</translation>
     </message>
     <message>
         <source>Clipboard history is off in development (set GRASSFIELD_CLIPBOARD_DISPLAY)</source>
@@ -14514,6 +14527,10 @@
     <message>
         <source>Preview</source>
         <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>No Preview</source>
+        <translation>Aucun aperçu</translation>
     </message>
     <message>
         <source>Clipboard item</source>
@@ -15069,6 +15086,10 @@
         <translation>Des apps de Flathub, installées dans votre propre dossier, sans droits d’administrateur.</translation>
     </message>
     <message>
+        <source>Install Flatpak…</source>
+        <translation>Installer Flatpak…</translation>
+    </message>
+    <message>
         <source>Open Updates</source>
         <translation>Ouvrir Mises à jour</translation>
     </message>
@@ -15095,10 +15116,6 @@
     <message>
         <source>The apps you get from Flathub show in your app launcher after you log in again.</source>
         <translation>Les apps obtenues sur Flathub apparaissent dans votre lanceur d’apps après votre prochaine connexion.</translation>
-    </message>
-    <message>
-        <source>Get Flatpak…</source>
-        <translation>Obtenir Flatpak…</translation>
     </message>
     <message>
         <source>Screenshots</source>
@@ -15388,10 +15405,6 @@
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>%1: Installed apps</source>
-        <translation>%1&#xa0;: apps installées</translation>
     </message>
 </context>
 <context>
@@ -16653,10 +16666,6 @@
         <translation>Installée</translation>
     </message>
     <message>
-        <source>Get</source>
-        <translation>Obtenir</translation>
-    </message>
-    <message>
         <source>Update</source>
         <translation>Mettre à jour</translation>
     </message>
@@ -17053,6 +17062,10 @@
         <translation>lecture seule</translation>
     </message>
     <message>
+        <source>Install</source>
+        <translation>Installer</translation>
+    </message>
+    <message>
         <source>System updates are blocked. Open Updates in Settings to see why.</source>
         <translation>Les mises à jour du système sont bloquées. Ouvrez Mises à jour dans les Réglages pour en connaître la raison.</translation>
     </message>
@@ -17191,12 +17204,12 @@
         <translation>%1 est installée</translation>
     </message>
     <message>
-        <source>Get %1</source>
-        <translation>Obtenir %1</translation>
-    </message>
-    <message>
         <source>Update %1</source>
         <translation>Mettre à jour %1</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>Installer %1</translation>
     </message>
     <message>
         <source>Remove %1 from the queue</source>
@@ -18391,6 +18404,13 @@
     <message>
         <source>No VPN configurations</source>
         <translation>Aucune configuration VPN</translation>
+    </message>
+</context>
+<context>
+    <name>WallpaperGrid</name>
+    <message>
+        <source>%1, can’t be read</source>
+        <translation>%1, illisible</translation>
     </message>
 </context>
 <context>

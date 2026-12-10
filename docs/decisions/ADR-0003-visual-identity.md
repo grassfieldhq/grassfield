@@ -98,7 +98,7 @@ SF Pro and SF Symbols are Apple-licensed and must not be used or redistributed.
   cannot read (a scaling transform, a non-scaling stroke, a style sheet, `use`). Open: Preview and Screenshot keep drawings
   of their own for info, rotate, zoom in, play and pause that differ from the shared set's (one drawing per symbol needs
   their `Glyph` to read the shared set); the optical sizes 16 and 20 of the design system are not drawn (one file per symbol
-  is scaled to every size); the capsule's symbols (`WindowGlyph`, `window.capsuleGlyphStroke` 1.6 at 12 px, 3.2 grid units)
+  is scaled to every size); the capsule's symbols (`WindowGlyph`, `window.capsuleGlyphStroke` 1.4 at 10 px since the UI audit of 2026-12-09: the chrome weight of docs/design-system.md section 10)
   and the QML-drawn glyph strokes (`toolbar.navChevronStroke`, `files.viewGlyphStroke`, `files.groupGlyphStroke`,
   `tiling.glyphStroke`) are tokens, outside this scan.
 - **Traffic lights**: own glyphs and own colors (close #E83A52, minimize #E6C619, zoom #2DC47A since 2026-11-03: as vivid as

@@ -199,9 +199,11 @@ hl.curve("gfLinear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 -- by 1.1 % of the travel, which no one sees on a window growing by 15 %.
 hl.curve("gfSprout", { type = "bezier", points = { { 0.5, 1.86 }, { 0.7, 1.0 } } })
 
--- Speeds are in Hyprland units (1 = 100 ms).
-hl.animation({ leaf = "global", enabled = true, speed = 3, bezier = "gfDecelerate" })
-hl.animation({ leaf = "border", enabled = true, speed = 2, bezier = "gfStandard" })
+-- Speeds are in Hyprland units (1 = 100 ms), every one on the motion scale of docs/design-system.md section 8 (fast 1.2, normal
+-- 2.2, slow 3.5; the UI audit of 2026-12-09, T5: 2, 3 and 4 were off it). What is not named below moves in motion.normal on
+-- the standard curve; the border's colour (the horizon line of the key window) changes in motion.fast.
+hl.animation({ leaf = "global", enabled = true, speed = 2.2, bezier = "gfStandard" })
+hl.animation({ leaf = "border", enabled = true, speed = 1.2, bezier = "gfStandard" })
 -- The sprout (R-7.2): a new window grows from motion.sproutFrom (85 %) of its size, rises past it to 1 + motion.sproutOvershoot
 -- (103 %) and settles, in motion.sproutDuration (350 ms: speed 3.5); it fades in meanwhile (fadeIn). Hyprland's popin grows
 -- from the window's centre: the core has no style that starts where the action came from (0.56.2: popin, slide, gnomed).
@@ -209,12 +211,20 @@ hl.animation({ leaf = "border", enabled = true, speed = 2, bezier = "gfStandard"
 -- replaces both with a fade of at most motion.reducedMax (shell/platform/Minimized.js motionLeaves, tests/unit/tst_sprout.qml).
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 3.5, bezier = "gfSprout", style = "popin 85%" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.2, bezier = "gfAccelerate", style = "popin 96%" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 3, bezier = "gfDecelerate" })
-hl.animation({ leaf = "zoomFactor", enabled = true, speed = 3, bezier = "gfDecelerate" })
-hl.animation({ leaf = "fadeIn", enabled = true, speed = 2, bezier = "gfDecelerate" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 2.2, bezier = "gfStandard" })
+hl.animation({ leaf = "zoomFactor", enabled = true, speed = 2.2, bezier = "gfStandard" })
+hl.animation({ leaf = "fadeIn", enabled = true, speed = 2.2, bezier = "gfDecelerate" })
 hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.2, bezier = "gfAccelerate" })
-hl.animation({ leaf = "layersIn", enabled = true, speed = 2, bezier = "gfDecelerate", style = "fade" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 1.6, bezier = "gfAccelerate", style = "fade" })
--- Spaces slide horizontally, like swiping between desktops.
-hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "gfDecelerate", style = "slide" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3, bezier = "gfDecelerate", style = "fade" })
+-- The shell's layers (cahier des charges R-7.7, docs/design-system.md section 8; the UI audit of 2026-12-09, T5): they appear at
+-- once, since each surface runs its own entrance (menus are instant, panels come in from their edge, the alerts and banners
+-- move by themselves), and the compositor's fade-in made menus fade and doubled every panel's entrance. They leave by a fade
+-- of motion.fast (120 ms) on the exit curve, the menus' fade-out of section 8. The fade's alpha is the fadeLayers leaves,
+-- which otherwise follow "global" (motion.normal). Reduce Motion: the same, the fade-out at most motion.reducedMax (Minimized.js).
+hl.animation({ leaf = "layersIn", enabled = false, speed = 1, bezier = "gfStandard", style = "fade" })
+hl.animation({ leaf = "fadeLayersIn", enabled = false, speed = 1, bezier = "gfStandard" })
+hl.animation({ leaf = "layersOut", enabled = true, speed = 1.2, bezier = "gfAccelerate", style = "fade" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.2, bezier = "gfAccelerate" })
+-- Desktops slide horizontally in motion.slow on the standard curve (docs/design-system.md section 8, "Switch desktop": it was
+-- 400 ms on the decelerating curve); the scratchpad desktop fades in motion.normal.
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3.5, bezier = "gfStandard", style = "slide" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.2, bezier = "gfStandard", style = "fade" })

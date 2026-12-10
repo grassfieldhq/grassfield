@@ -16,7 +16,6 @@ SettingsPage {
     PaneBanner {
         icon: "person"
         tileColor: "blue"
-        title: qsTr("Accessibility")
         text: qsTr("Adapt this computer to the way you see and the way you move: zoom, the display, motion and the keyboard.")
     }
 

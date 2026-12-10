@@ -65,7 +65,7 @@ SettingsPage {
             y: result.middle - height / 2
             width: Tokens.settingsResultIconSize
             height: width
-            radius: Math.round(width * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+            radius: Math.round(width * Tokens.radiusTileRatio)
             gradient: TileGradient {
                 name: result.tileColor
             }
@@ -104,7 +104,6 @@ SettingsPage {
     PaneBanner {
         icon: "search"
         tileColor: "blue"
-        title: qsTr("Search")
         text: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type never leaves this computer.")
     }
 

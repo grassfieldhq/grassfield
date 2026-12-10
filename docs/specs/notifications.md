@@ -54,6 +54,11 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 - Widgets placed in the Feed follow the cards as Mist tiles (the panel class); the footer (Edit Widgets pill, 24 pt close
   circle) is centred under the column, `spacing.lg` below the last card (at the bottom when the list fills the column).
 - Quiet (from the Feed's head or Quick Settings) holds the banners back; the menu bar shows a moon while it is on.
+- While the screen saver shows (ADR-0032), the banners wait (`Notifications.bannersHeld`, bound in `shell.qml` to the saver's
+  `shown`; UI audit 2026-12-09, 10.3): the banner window is not shown, so no sender and no preview appear on an unattended
+  screen, and no banner timer runs. Nothing is dropped: the queue keeps them (at most `bannerQueueMax`, as always), a banner
+  that was on screen when the saver came up starts its time again, and they show once the saver ends. The Feed has them all
+  along. Tests: `tests/unit/tst_savermodel.qml` (`test_bannersWaitWhileTheSaverShows`, the wiring read from the sources).
 - Tests: `tests/unit/tst_feedform.qml` (the head's and the groups' form as source, the entrance, the words),
   `tests/shell/quick_feed` (the real head: its name in Fraunces, Calm's switch asking the host, Clear All only with something to
   clear), `tests/shell/notif_center_list` scene 37 (a group not opened: its newest card and "2 more", no header; opened: the

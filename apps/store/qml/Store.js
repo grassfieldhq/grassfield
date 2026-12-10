@@ -540,7 +540,7 @@ function asksForMoreText(app) {
 }
 
 function buttonText(state) {
-    return state === "open" ? qsTr("Open") : state === "installed" ? qsTr("Installed") : state === "update" ? qsTr("Update") : qsTr("Get");
+    return state === "open" ? qsTr("Open") : state === "installed" ? qsTr("Installed") : state === "update" ? qsTr("Update") : qsTr("Install");
 }
 
 // The content rating (SR11): "Not rated" without OARS data, "None" when it lists nothing, else each group at its level.

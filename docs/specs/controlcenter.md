@@ -22,21 +22,27 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
   the "menu" elevation (a popover's shadow, section 7), `quicksettings.panelPadding` (one gap) round its content. It is the
   only surface: `QuickSettings.surfaces` is `[panel]` and the Overlay gives it one blur region on the panel itself. The tiles
   are its near plane (cahier § 5.2, "Deux reliefs"), never surfaces of their own (no blur, grain or shadow: `Tile.qml`).
-  Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`).
+  Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`), 16 from both,
+  the Feed's and the banners' inset (`notification.centerInset`; UI audit 2026-12-09, 5.4).
 - **The grid** (12.12): 4 columns of `quicksettings.cell` 63, `quicksettings.gap` 13 (`panel.controlCenterWidth` 291). From the
   top:
-  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Quiet and Appearance as 2x1 tiles, then
+  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Quiet (the moon) and Appearance (its
+     own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too)
+     as 2x1 tiles, then
      Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles. A toggle with nothing behind it (no Wi-Fi device or
      NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
-  2. The levels: one tile (corner `quicksettings.radiusSlider` 20) with a row each (`quicksettings.levelRowHeight` 32, at least
+  2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
      `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,
      whose glyph is its mute button and whose chevron opens the sound devices. Each row: its glyph (`quicksettings.levelGlyph`
      18), the knobless slider shared with the sound menu (`Slider.knobless`, `control.sliderTrackCompact`), named by its
-     accessible name. The tile is hidden when no level has a device.
+     accessible name. Every row keeps one leading column (the mute button's width) and one trailing column (the devices
+     chevron's), empty where the row has no control there, so the tracks start and end on one vertical (UI audit 2026-12-09,
+     5.4). The tile is hidden when no level has a device.
   3. Now Playing, a strip across the panel (a 4x1 tile, corner `quicksettings.radiusTile`): the artwork (`panel.ccArtSize`,
-     `radius.artwork`), the title and the artist on two lines, previous / play-pause / next; "Not playing" with its controls
-     disabled while nothing plays. The artwork and the title open the app that plays. The Now Playing status item's popover
+     `radius.artwork`), the title and the artist on two lines, previous / play-pause / next; shown only while something plays
+     or a track is paused (`StatusLogic.nowPlayingShown`, the bar item's rule; UI audit 2026-12-09, 5.4: the empty strip was
+     noise), "Not playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
      shows the same tile on a panel of Mist of its own (`NowPlayingPopover.qml`, the tile's corner: `PopupKinds.blurCorner`).
   4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (Inter 13/600) and where the
      power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why

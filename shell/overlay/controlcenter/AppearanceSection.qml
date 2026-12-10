@@ -48,7 +48,7 @@ Column {
                 {id: "light", text: qsTr("Light"), icons: ["sun"]},
                 {id: "dark", text: qsTr("Dark"), icons: ["moon"]},
                 // Auto: light by day, dark at night (docs/specs/controlcenter.md, CC8); drawn as both glyphs.
-                {id: "auto", text: qsTr("Auto"), icons: ["sun", "moon"]}
+                {id: "auto", text: qsTr("Auto"), icons: ["appearance"]}
             ]
 
             delegate: Item {

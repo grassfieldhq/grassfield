@@ -54,13 +54,15 @@ T.ProgressBar {
                     from: 0
                     to: root.width - fill.sweep
                     duration: Appearance.duration(Tokens.motionSlow)
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
                 NumberAnimation {
                     from: root.width - fill.sweep
                     to: 0
                     duration: Appearance.duration(Tokens.motionSlow)
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
         }

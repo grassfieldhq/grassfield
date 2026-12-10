@@ -1576,7 +1576,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   session locks.
 - SC7 Layout (macOS 27): a floating bar of Highland Mist (the panel class, ADR-0068 lot 4; `capture.toolbarHeight` 48 with round ends,
   `capture.toolbarPadding` 8 inside), centred `capture.toolbarBottomGap` above the Dock's band (or the display's bottom edge):
-  Close (`xmark-circle-fill`: a grey filled disc, the secondary text colour, with the cross knocked out) | Capture Entire
+  Close (the one close symbol, `CloseGlyph` through `ToolButton`'s `close-glyph`, on the button's hover disc, the secondary text colour; R-4.9.2) | Capture Entire
   Screen, Capture Selected Window, Capture Selected Portion | Record Entire Screen, Record Selected Portion | Options and its
   chevron, then the action, Capture or Record (the shared `Button`, primary capsule, as tall as the bar's other controls,
   `capture.toolbarButtonHeight` 32). The mode buttons are the shared `ToolButton` (capsules

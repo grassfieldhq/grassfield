@@ -1,12 +1,13 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
+import "../../ui/Grassfield/Ui/Accent.js" as Accent
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Wallpaper as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Wallpaper): the preview and the
-// group of the current wallpaper's options at the measured places, a line across the pane, then sections of fixed tiles in
-// one row with Show All, add tiles first, the chosen tile in its ring, and the choices written to their keys. The backend is a
-// fake: nothing runs, nothing is read from the machine.
+// Settings > Wallpaper (docs/specs/settings.md): the preview and the group of the current wallpaper's options at their places,
+// a line across the pane, then sections of fixed tiles in one row with Show All, add tiles first, the chosen tile in the accent
+// selection ring, a tile's loading and failed thumbnail, its hover plate and tooltip, and the choices written to their keys.
+// The backend is a fake: nothing runs, nothing is read from the machine.
 TestCase {
     id: testCase
     name: "SettingsWallpaper"
@@ -47,7 +48,7 @@ TestCase {
                 return "";
             }
             function query(argv: var, tag: string, timeout: int): void {
-                queries.push({argv: argv, tag: tag});
+                queries.push({argv: argv, tag: tag, timeout: timeout});
             }
             function act(what: string, argv: var, tag: string): bool {
                 return false;
@@ -140,14 +141,15 @@ TestCase {
         const fit = find(t.page.contentItem, i => i.accessibleName === "Fit" && i.picked !== undefined);
         verify(fit);
         verify(fit.visible);
-        // The group of the options: its left edge 170 right of the preview, which is 16 from the pane's edge, 4 under the content top.
+        // The group of the options: its left edge 170 right of the preview, which is 16 from the pane's edge, 4 under the top of
+        // the groups (under the pane's heading).
         let group = fit;
         while (group && group.caption === undefined)
             group = group.parent;
         verify(group);
         const at = group.mapToItem(t.page.contentItem, 0, 0);
         compare(at.x, Tokens.settingsWallpaperHeaderInset + Tokens.settingsWallpaperGroupX);
-        compare(at.y, Tokens.settingsContentTop + Tokens.settingsWallpaperHeaderTop);
+        compare(at.y, t.page.groupsTop + Tokens.settingsWallpaperHeaderTop);
         compare(group.width, 508 - 2 * Tokens.settingsWallpaperHeaderInset - Tokens.settingsWallpaperGroupX);
         const preview = find(t.page.contentItem, i => i.width === Tokens.settingsWallpaperPreviewWidth && i.height === Tokens.settingsWallpaperPreviewHeight);
         verify(preview);
@@ -157,7 +159,7 @@ TestCase {
         verify(line);
         const lineAt = line.mapToItem(t.page.contentItem, 0, 0);
         compare(lineAt.x, 0);
-        compare(lineAt.y, Tokens.settingsContentTop + Tokens.settingsWallpaperHeaderTop + Tokens.settingsWallpaperPreviewHeight + Tokens.settingsWallpaperSeparatorPreviewGap);
+        compare(lineAt.y, t.page.groupsTop + Tokens.settingsWallpaperHeaderTop + Tokens.settingsWallpaperPreviewHeight + Tokens.settingsWallpaperSeparatorPreviewGap);
         // The name row shows the picture's name without its extension.
         verify(find(group, i => i.text === "Dunes"));
     }
@@ -304,6 +306,75 @@ TestCase {
         // The chosen picture sits inside its tile.
         const picture = find(ring.parent, i => i.inset !== undefined);
         compare(picture.inset, Tokens.settingsWallpaperChosenInset);
+        // UI audit 2026-12-09, 10.4: the accent selection ring of every chosen picture (the horizon line's colour), 3:1 or more
+        // on the window paper (A2), where the 15 % text ring was about 1.3:1.
+        compare(ring.objectName, "wallpaperSelectionRing");
+        compare(Tokens.settingsWallpaperRingWidth, Tokens.settingsChoiceRingWidth);
+        verify(Qt.colorEqual(ring.border.color, Appearance.colors.accentLine), "the ring is colors.accentLine");
+        verify(Accent.contrast(Appearance.colors.accentLine, Appearance.colors.windowBackground) >= 3, "3:1 on the window paper");
+        verify(Accent.contrast(Tokens.colorLight.accentLine, Tokens.colorLight.windowBackground) >= 3 && Accent.contrast(Tokens.colorDark.accentLine, Tokens.colorDark.windowBackground) >= 3, "in both appearances");
+        // Focused, the chosen tile keeps its selection ring; the focus ring stands outside it.
+        pics.forceActiveFocus();
+        pics.currentIndex = 1;
+        waitForRendering(pics);
+        verify(ring.visible, "the selection ring stays with the focus");
+        const focusRing = find(ring.parent, i => i.shapeRadius !== undefined && i.visible);
+        verify(focusRing, "the focus ring shows");
+        const at = focusRing.mapToItem(ring.parent, 0, 0);
+        compare(at.x, -(Tokens.settingsWallpaperRingOutset + Tokens.settingsWallpaperFocusGap + Tokens.controlFocusOutline), "outside the selection ring, set off from it");
+    }
+
+    // A thumbnail being made shows the shared Spinner; one that could not be made the "can't read" glyph, and its tile says so.
+    function test_thumbnailStates() {
+        const t = make();
+        listPictures(t);
+        const pics = grid(t.page, "Pictures");
+        waitForRendering(pics);
+        const asked = t.backend.queries.filter(q => q.tag.indexOf("wp.thumb:") === 0);
+        verify(asked.length > 0);
+        compare(asked[0].timeout, Tokens.wallpaperThumbTimeoutMs, "the helper's thumbnail timeout is a token");
+        compare(Tokens.wallpaperThumbTimeoutMs, 20000);
+        const first = testCase.pictures[0];
+        compare(pics.model[0].thumbed, true, "a picture that comes as a thumbnail");
+        compare(pics.model[0].thumb, "", "not yet made");
+        const spinner = () => find(pics, i => i.objectName === "wallpaperTileLoading" && i.visible);
+        const failedGlyph = () => find(pics, i => i.objectName === "wallpaperTileFailed" && i.visible);
+        verify(spinner(), "a tile still loading shows the Spinner");
+        verify(!failedGlyph());
+        // The helper fails on the first picture.
+        t.backend.finished("wp.thumb:" + first, false, "");
+        compare(pics.model[0].failed, true);
+        waitForRendering(pics);
+        const tile = find(pics, i => i.modelData !== undefined && i.modelData.label === "Dunes");
+        verify(tile);
+        verify(find(tile, i => i.objectName === "wallpaperTileFailed" && i.visible), "the failed tile shows the warning glyph");
+        verify(!find(tile, i => i.objectName === "wallpaperTileLoading" && i.visible), "never the Spinner");
+        compare(tile.Accessible.name, "Dunes, can’t be read");
+    }
+
+    // A tile under the pointer stands on its hover plate (fading on motion.fast); a name cut by elision has a tooltip.
+    function test_hoverAndTooltip() {
+        const files = {};
+        files["/home/u/.local/state/grassfield/wallpaper-recent.json"] = JSON.stringify([{kind: "file", path: "/home/u/Pictures/A very long name for a picture of the harbour at dawn.jpg"}]);
+        const t = make({}, files);
+        const added = grid(t.page, "Folders and Pictures");
+        waitForRendering(added);
+        const tile = find(added, i => i.modelData !== undefined && i.modelData.kind === "image");
+        verify(tile);
+        verify(!tile.hovered);
+        mouseMove(tile, tile.width / 2, Tokens.settingsWallpaperTileHeight / 2);
+        tryVerify(() => tile.hovered, 1000, "hovered");
+        compare(tile.z, 1, "over its neighbours");
+        const plate = find(tile, i => i.objectName === "wallpaperHoverPlate");
+        verify(plate, "the hover plate");
+        compare(plate.radius, Tokens.settingsWallpaperHoverRadius);
+        tryCompare(plate, "opacity", 1, 1000);
+        const tip = find(tile, i => i.Accessible.role === Accessible.ToolTip);
+        verify(tip, "a tooltip");
+        compare(tip.text, tile.name);
+        verify(tip.shown, "shown for a cut name");
+        mouseMove(testCase, 1, testCase.height - 1);
+        tryCompare(plate, "opacity", 0, 1000);
     }
 
     function test_addTilesComeFirst() {

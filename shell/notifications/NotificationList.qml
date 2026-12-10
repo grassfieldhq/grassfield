@@ -92,6 +92,8 @@ ListView {
         Behavior on opacity {
             NumberAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
@@ -184,6 +186,8 @@ ListView {
                 property: "opacity"
                 to: 0
                 duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
     }
@@ -762,6 +766,8 @@ ListView {
                 from: 0
                 to: 1
                 duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
@@ -864,6 +870,8 @@ ListView {
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Appearance.duration(Tokens.motionFast)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
                     }
                 }
 
@@ -902,15 +910,18 @@ ListView {
                     visible: closeFocus.active
                 }
 
-                Icon {
+                CloseGlyph {
+
                     anchors.centerIn: parent
-                    size: parent.width - Tokens.notificationCloseGlyphInset
-                    name: "close-glyph"
+
                 }
 
                 MouseArea {
                     id: cardCloseArea
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    // The click target reaches density.minHit around the symbol (R-5.4.3).
+                    width: Math.max(parent.width, Tokens.densityMinHit)
+                    height: Math.max(parent.height, Tokens.densityMinHit)
                     enabled: parent.opacity > 0
                     cursorShape: Qt.ArrowCursor
                     onClicked: item.clearCard(false, false)
@@ -1039,6 +1050,8 @@ ListView {
                                     Behavior on opacity {
                                         NumberAnimation {
                                             duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
                                         }
                                     }
                                 }

@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Motion roles (ADR-0039 Q6 and step 20; audit §3.16): panels and sheets on Apple's default spring as a 650-ms stand-in, one
+// Motion roles (ADR-0039 Q6 and step 20; audit §3.16): panels and sheets enter in motion.panel with the slight overshoot of Q-23, one
 // curve per role (move, enter, exit) that the compositor's windows and layers share (looknfeel.lua's gfStandard, gfDecelerate,
 // gfAccelerate: read here and held equal to the tokens), and the free surfaces moved off Qt's ease types.
 TestCase {
@@ -24,8 +24,16 @@ TestCase {
     }
 
     function test_thePanelMotion() {
-        compare(Tokens.motionPanel, 650, "Apple's default spring as a fixed-duration stand-in");
-        compare(Tokens.motionCurvePanel.slice(0, 4), [0.24, 0.24, 0.15, 1.04]);
+        compare(Tokens.motionPanel, 650, "the panel duration (R-7.7)");
+        compare(Tokens.motionCurvePanel.slice(0, 4), [0.3, 0.9, 0.3, 1.08], "a slight overshoot (Q-23, R-7.7)");
+        // The overshoot stays slight: the cubic's highest point is under 2 % past its end.
+        let peak = 0;
+        const c = Tokens.motionCurvePanel;
+        for (let i = 0; i <= 200; i++) {
+            const t = i / 200, u = 1 - t;
+            peak = Math.max(peak, 3 * u * u * t * c[1] + 3 * u * t * t * c[3] + t * t * t);
+        }
+        verify(peak > 1.01 && peak < 1.02, "overshoot " + peak);
         compare(Appearance.curvePanel, Tokens.motionCurvePanel);
     }
 

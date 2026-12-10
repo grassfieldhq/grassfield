@@ -21,7 +21,7 @@ TestCase {
         compare(Tokens.searchTitleSize, 17);
         compare(Tokens.searchSubtitleSize, 15);
         compare(Tokens.searchRowTextInset, 80);
-        compare(Tokens.searchRowRadius, 18);
+        compare(Tokens.searchRowRadius, Tokens.radiusSearch - Tokens.searchRowInset, "nested in the panel");
         compare(Tokens.searchRowInset, 12);
         compare(Tokens.searchRowHeight, 63);
         // Two lines of the row type fit the row.
@@ -111,10 +111,11 @@ TestCase {
         verify(Tokens.settingsSidebarItemRadius > Tokens.radiusControl);
     }
 
-    // Priority 11: toolbar capsules are 36 pt; two 34-pt buttons make the 72-pt back/forward capsule.
+    // Priority 11, amended by the UI audit of 2026-12-09 (section 8.2): toolbar capsules are as tall as the window capsule,
+    // and their buttons fill them.
     function test_toolbarCapsules() {
-        compare(Tokens.toolbarCapsule, 36);
-        compare(2 * Tokens.toolbarGroupButton + Tokens.spacingXs, 72);
+        compare(Tokens.toolbarCapsule, Tokens.windowCapsuleHeight);
+        compare(Tokens.toolbarGroupButton, Tokens.toolbarCapsule);
         verify(Tokens.filesSearchWidth >= 180);
     }
 
@@ -136,16 +137,19 @@ TestCase {
     }
 
     // Priority 7: menu bar. 16-pt glyphs with heavier strokes (our own SVGs, icons-bar/ copies of branding/icons/symbolic with
-    // only the stroke changed), a wider Wi-Fi glyph, a floating capsule, desktop icons 10 from the edge.
+    // only the stroke changed), every status glyph at that one size (the UI audit of 2026-12-09, 5.1: the Wi-Fi and the speaker
+    // were scaled 1.3 and 1.25 beside the others; they are drawn to fill the grid instead), a floating highlight, desktop icons
+    // 10 from the edge.
     function test_menuBarMetrics() {
         compare(Tokens.menubarIconSize, 16);
         // The app name starts at 55 and the mark is centred at 27 (macOS): inset + icon + two paddings.
         compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize + 2 * Tokens.menubarItemPadding, 55);
         compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize / 2, 27);
-        // The speaker is drawn larger than the others: ink 12-13.5 tall (the drawing is 15/24 of the box).
-        const speakerInk = Tokens.menubarIconSize * Tokens.menubarVolumeIconScale * 15 / 24;
+        // The speaker's body fills the grid: its ink (17 units and the stroke, 18.75 of 24) is 12-13.5 tall at the one size.
+        const speakerInk = Tokens.menubarIconSize * 18.75 / 24;
         verify(speakerInk >= 12 && speakerInk <= 13.5, String(speakerInk));
-        verify(Tokens.menubarIconSize * Tokens.menubarWifiIconScale * 19 / 24 >= 16);
+        const bar = readFile(Qt.resolvedUrl("../../shell/menubar/MenuBar.qml"));
+        verify(!/IconScale/.test(bar), "no status glyph is scaled beside the others");
         verify(Tokens.menubarHoverInsetTop >= 1 && Tokens.menubarHoverInsetBottom >= 1);
         compare(Tokens.desktopIconMargin, 10);
     }

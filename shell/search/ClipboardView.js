@@ -142,3 +142,18 @@ function menuIds(item) {
     ids.push("copy", "-", item.pinned === true ? "unpin" : "pin", "-", "delete");
     return ids;
 }
+
+// Where the item preview (CB-11) stands: never over the results panel (UI audit 2026-12-09, 10.4; R-8.5). Beside the panel on
+// its right, `gap` from it and `edge` from the window's edge, at most `maxWidth` wide, narrowed to the room there; when that
+// room is under `minWidth`, under the panel, as wide as it, down to `edge` from the window's bottom (at most `maxWidth` tall).
+// `panel` is {x, y, w, h} in the window; `minHeight` is the least height beside the panel. Returns {x, y, w, h, beside}.
+// (1366 wide: a 520 panel at 423 leaves 1366 - 16 - 954 = 396 beside it.)
+function previewPlace(winWidth, winHeight, panel, gap, edge, maxWidth, minWidth, minHeight) {
+    const right = panel.x + panel.w + gap;
+    const room = Number(winWidth) - edge - right;
+    if (room >= minWidth)
+        return {x: right, y: panel.y, w: Math.min(maxWidth, room), h: Math.max(panel.h, minHeight), beside: true};
+    const top = panel.y + panel.h + gap;
+    const height = Math.max(0, Math.min(maxWidth, Number(winHeight) - edge - top));
+    return {x: panel.x, y: top, w: panel.w, h: height, beside: false};
+}

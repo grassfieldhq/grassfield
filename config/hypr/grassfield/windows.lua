@@ -108,7 +108,8 @@ hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menu
 -- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels.
 hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
 
--- The menu bar and dock must appear instantly; panels fade.
+-- The menu bar and dock must appear instantly, and never fade out either (they are not unmapped in use). The other shell layers
+-- appear at once too and leave by a fade of motion.fast (looknfeel.lua layersIn, fadeLayersOut).
 hl.layer_rule({ name = "gf-bar-no-anim", match = { namespace = "^grassfield-(menubar|dock)$" }, no_anim = true })
 -- The wallpaper maps with its final first frame and changes by the shell's own crossfade (ADR-0040 ID-3, ID-4): the
 -- compositor never fades it in under that.

@@ -39,7 +39,7 @@ DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system
 # the Dock's bounce, puff, dot, fan and pile tokens; 1205 after lot 2, which retired the traffic lights' tokens; 1219 after
 # lot 1, which merged the direction's tokens and moved the spacing scale, the push button height and the D1a swatches to
 # Grassfield sources; 1261 on main ffab149 before it). Lower it when it drops.
-REFERENCE_CITING_MAX = 1130
+REFERENCE_CITING_MAX = 1023
 
 
 def leaves(node, path=()):

@@ -6,6 +6,7 @@ MistGrain 1.0 MistGrain.qml
 singleton HeadingFont 1.0 HeadingFont.qml
 Heading 1.0 Heading.qml
 ClockText 1.0 ClockText.qml
+CloseGlyph 1.0 CloseGlyph.qml
 LockMist 1.0 LockMist.qml
 LockClock 1.0 LockClock.qml
 AccountPicture 1.0 AccountPicture.qml
@@ -72,8 +73,10 @@ WindowActions 1.0 WindowActions.js
 WindowControls 1.0 WindowControls.qml
 UnifiedToolbar 1.0 UnifiedToolbar.qml
 RimmedCapsule 1.0 RimmedCapsule.qml
+ToolbarGroup 1.0 ToolbarGroup.qml
 internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
+internal AppIconFallback AppIconFallback.qml
 AutoAppearance 1.0 AutoAppearance.js
 NotificationPrefs 1.0 NotificationPrefs.js
 SettingsContract 1.0 SettingsContract.js

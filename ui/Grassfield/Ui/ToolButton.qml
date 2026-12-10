@@ -10,7 +10,9 @@ import QtQuick.Window
 T.ToolButton {
     id: root
 
+    // A symbolic icon's name; "close-glyph" draws the one close symbol (CloseGlyph, R-4.9.2) at `closeVariant`.
     property string iconName: ""
+    property string closeVariant: "regular"
     property real iconRotation: 0
     // "back" or "forward": the toolbar's navigation chevron (8 x 14 pt, drawn; the Back and Forward of a capsule) instead of an icon.
     property string navigation: ""
@@ -19,11 +21,16 @@ T.ToolButton {
     property bool radio: false
     // Fully rounded shape (a capsule group) instead of the control radius.
     property bool capsule: false
+    // How far inside the button its hover, pressed and checked plate is drawn: a button of a toolbar group (ToolbarGroup)
+    // draws it nested in the group, as the window capsule's buttons sit in theirs (docs/design-system.md section 12.9).
+    property real plateInset: 0
     // Fill of a checked button (a capsule group draws its selected pill lighter than the group).
     property color checkedColor: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity * Tokens.materialHoverActiveFactor)
     // Icon and caption colour (a button on the destructive banner uses destructiveText).
     property color tint: Appearance.colors.text
     property real buttonSize: Tokens.controlToolButtonSize
+    // Its width without a caption (a toolbar group's buttons are wider than tall: toolbar.groupButtonWidth).
+    property real buttonWidth: root.buttonSize
     property real glyphSize: Tokens.controlToolIconSize
     // Glyphs drawn by the app (a view glyph, a theme icon): centred in the button, in `glyphColor`.
     default property alias glyph: slot.data
@@ -53,9 +60,13 @@ T.ToolButton {
     // by default (Appearance.glyphTint); a host that colours its own glyph uses this.
     readonly property color glyphColor: Appearance.withAlpha(root.tint, Tokens.controlToolGlyphOpacity * root.dimAlpha)
 
-    implicitWidth: root.text !== "" ? Math.max(root.buttonSize, caption.implicitWidth + 2 * Tokens.spacingSm) : root.buttonSize
+    implicitWidth: root.text !== "" ? Math.max(root.buttonWidth, caption.implicitWidth + 2 * Tokens.spacingSm) : root.buttonWidth
     implicitHeight: root.buttonSize
     autoExclusive: root.radio
+    topInset: root.plateInset
+    bottomInset: root.plateInset
+    leftInset: root.plateInset
+    rightInset: root.plateInset
     hoverEnabled: true
     // Never takes the focus by a click or by Tab: a toolbar button does not take the focus from the view it acts on, and is
     // outside the Tab chain unless Full Keyboard Access is on (macOS; that setting is not offered here). Space after a click
@@ -101,16 +112,33 @@ T.ToolButton {
              : (root.enabled && root.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"))
         border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+
+        // Hover fades in and out in motion.fast (docs/design-system.md section 8, Hover); a press shows at once.
+        Behavior on color {
+            enabled: !root.down
+            ColorAnimation {
+                duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
     }
 
     contentItem: Item {
         Icon {
-            visible: root.iconName !== "" && root.navigation === ""
+            visible: root.iconName !== "" && root.iconName !== "close-glyph" && root.navigation === ""
             anchors.centerIn: parent
             name: root.iconName
             size: root.glyphSize
             color: root.glyphColor
             rotation: root.iconRotation
+        }
+
+        CloseGlyph {
+            visible: root.iconName === "close-glyph" && root.navigation === ""
+            anchors.centerIn: parent
+            variant: root.closeVariant
+            ink: root.glyphColor
         }
 
         NavChevron {

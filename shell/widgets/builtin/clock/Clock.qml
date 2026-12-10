@@ -135,14 +135,22 @@ WidgetBase {
             font.weight: Tokens.typographyMenuBoldWeight
         }
 
-        WidgetLabel {
+        // The time in the heading face's clock role (cahier des charges R-5.3.2: Fraunces for the clock; R-5.3.4: digits in
+        // cells of one width), at the widget's figure size, shrunk to the tile's width when it does not fit.
+        Item {
             width: parent.width
-            text: root.timeText
-            size: root.isSmall ? Tokens.widgetBigSize : Tokens.widgetGlyphSize
-            font.weight: Tokens.typographyMenuBoldWeight
-            horizontalAlignment: root.isLarge ? Text.AlignHCenter : Text.AlignLeft
-            fontSizeMode: Text.Fit
-            minimumPixelSize: Tokens.typographyBodySize
+            height: time.height
+
+            ClockText {
+                id: time
+                objectName: "widgetTime"
+                x: root.isLarge ? Math.round((parent.width - width) / 2) : 0
+                text: root.timeText
+                color: Appearance.colors.text
+                pixelSize: root.isSmall ? Tokens.widgetBigSize : Tokens.widgetGlyphSize
+                fitWidth: parent.width
+                Accessible.ignored: true
+            }
         }
 
         WidgetLabel {

@@ -60,7 +60,8 @@ Item {
             from: 0
             to: 1
             duration: Tokens.settingsGestureTravelMs
-            easing.type: Easing.InOutQuad
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
         PauseAnimation {
             duration: Tokens.settingsGesturePauseMs

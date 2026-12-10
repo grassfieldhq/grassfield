@@ -6,8 +6,9 @@ import qs.services
 import qs.overlay.controlcenter
 
 // Now Playing (CC7; docs/design-system.md section 12.12): one strip across the panel, a 4x1 tile: the artwork, the title and the
-// artist on two lines, then previous / play-pause / next of the active MPRIS player. Always shown; while nothing plays it reads
-// "Not playing" and its controls are disabled. The Now Playing status item's popover shows the same tile on a Mist of its own
+// artist on two lines, then previous / play-pause / next of the active MPRIS player. Quick Settings shows it only while something
+// plays or a track is paused (StatusLogic.nowPlayingShown, the bar item's rule); it still reads "Not playing" with its controls
+// disabled if the player goes while it is shown. The Now Playing status item's popover shows the same tile on a Mist of its own
 // (NowPlayingPopover.qml).
 Tile {
     id: root

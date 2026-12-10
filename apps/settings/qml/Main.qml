@@ -62,7 +62,7 @@ Window {
         {id: "energy", group: 1, title: qsTr("Energy"), icon: "bolt", keywords: qsTr("energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap")},
         {id: "general", group: 2, title: qsTr("General"), icon: "gear", keywords: qsTr("about updates software update storage date time language region login items startup")},
         {id: "accessibility", group: 2, title: qsTr("Accessibility"), icon: "person", keywords: qsTr("vision physical motor zoom display motion keyboard")},
-        {id: "appearance", group: 2, title: qsTr("Appearance"), icon: "sun", keywords: qsTr("dark light theme transparency material motion icons tint terminal")},
+        {id: "appearance", group: 2, title: qsTr("Appearance"), icon: "appearance", keywords: qsTr("dark light theme transparency material motion icons tint terminal")},
         {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "overview", keywords: qsTr("dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins plateaus window groups")},
         {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness external display ddc")},
         {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm quiet focus now playing background transparent")},
@@ -104,6 +104,11 @@ Window {
     property string query: ""
     // The state a pane shows under its title in the toolbar (Battery), "" for none.
     readonly property string pageSubtitle: (root.pageItem as BatteryPage)?.subtitle ?? ""
+    // The pane shows its title as its heading (SettingsPage, cahier des charges R-5.3.2): the toolbar shows the title only once
+    // that heading has scrolled under it, so the title is never shown twice.
+    readonly property SettingsPage settingsPage: root.pageItem as SettingsPage
+    readonly property bool headingInView: root.settingsPage !== null && root.settingsPage.showHeading
+        && root.settingsPage.contentY < root.settingsPage.headingBottom
     // Battery is there only on a computer with a laptop battery (macOS shows it on a laptop only); Energy on the others (UPower
     // reports no battery, or does not answer).
     property bool hasBattery: false
@@ -750,6 +755,7 @@ Window {
 
         UnifiedToolbar {
             id: detailToolbar
+            objectName: "detailToolbar"
             width: parent.width
             window: root
             edges: "right"
@@ -757,51 +763,35 @@ Window {
             canMinimize: root.canMinimize
             doubleClickAction: cfg.value("windows.titlebarDoubleClick")
 
-            // Back and forward: one 72 x 36 glass capsule with a hairline between them (macOS 27).
-            leading: RimmedCapsule {
-                width: navRow.width + Tokens.spacingXs
-                height: Tokens.toolbarCapsule
-                fillOpacity: Tokens.toolbarCapsuleFillOpacity
+            // Back and forward: the toolbar's one group with its divider (docs/design-system.md section 12.9).
+            leading: ToolbarGroup {
+                dividers: true
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Navigation")
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.hairline
-                    height: Tokens.toolbarDividerHeight
-                    color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.toolbarDividerOpacity)
+                ToolButton {
+                    capsule: true
+                    navigation: "back"
+                    enabled: NavHistory.canBack(root.navState)
+                    accessibleName: qsTr("Back")
+                    onClicked: root.navBack()
                 }
 
-                Row {
-                    id: navRow
-                    anchors.centerIn: parent
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "back"
-                        enabled: NavHistory.canBack(root.navState)
-                        accessibleName: qsTr("Back")
-                        onClicked: root.navBack()
-                    }
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "forward"
-                        enabled: NavHistory.canForward(root.navState)
-                        accessibleName: qsTr("Forward")
-                        onClicked: root.navForward()
-                    }
+                ToolButton {
+                    capsule: true
+                    navigation: "forward"
+                    enabled: NavHistory.canForward(root.navState)
+                    accessibleName: qsTr("Forward")
+                    onClicked: root.navForward()
                 }
             }
 
             // A pane with a state to show under its title (macOS 27 Battery: "Fully Charged" with the battery glyph): the title
             // moves up and the state goes under it.
-            showTitle: root.pageSubtitle === ""
+            showTitle: root.pageSubtitle === "" && !root.headingInView
 
             Item {
-                visible: root.pageSubtitle !== ""
+                visible: root.pageSubtitle !== "" && !root.headingInView
                 x: detailToolbar.titleStart
                 width: detailToolbar.titleEnd - x
                 height: detailToolbar.height

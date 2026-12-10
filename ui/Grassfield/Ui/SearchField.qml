@@ -12,8 +12,8 @@ TextField {
 
     // In a window's toolbar: a lifted white capsule instead of the sidebar's flat field.
     property bool toolbar: false
-    // The 3-px focus ring while the field has the focus (default). A field that holds the focus as the only text input of a
-    // popover over a window that stays key (Emoji & Symbols, ADR-0045 OC-3) draws none, as macOS 27's picker does.
+    // The 3-px focus ring while the field has the focus (default, R-8.3). A host that shows the keyboard focus another way may
+    // turn it off; no shipped field does (Emoji & Characters shows it since the UI audit of 2026-12-09, 10.4).
     property bool focusRing: true
 
     implicitHeight: Tokens.toolbarSearchHeight
@@ -71,10 +71,12 @@ TextField {
         Accessible.name: qsTr("Clear search")
         onClicked: root.clear()
 
-        contentItem: Icon {
-            name: "close-glyph"
-            size: Tokens.menuIconSize - Tokens.spacingXs
-            color: clearButton.hovered ? Appearance.colors.text : Appearance.colors.textSecondary
+        contentItem: Item {
+            CloseGlyph {
+                anchors.centerIn: parent
+                variant: "field"
+                ink: clearButton.hovered ? Appearance.colors.text : Appearance.colors.textSecondary
+            }
         }
     }
 }

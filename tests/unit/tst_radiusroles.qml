@@ -31,19 +31,65 @@ TestCase {
         return xhr.responseText.replace(/\/\/.*$/gm, "");
     }
 
+    // The scale of R-4.5.1 and the roles of docs/design-system.md section 6.1 (the UI audit of 2026-12-09: 44 corners were off the
+    // scale): every radius token is a scale value, a role that refers to one, or a drawing's own corner.
     function test_theTokens() {
-        compare(Tokens.radiusGroup, 12, "macOS 27's Settings groups: 11.9");
-        compare(Tokens.radiusArtwork, 10, "macOS 27's Control Center art: 10.2");
-        compare(Tokens.switcherPanelRadius, 60, "macOS 27's App Switcher: 59.7");
-        compare(Tokens.switcherSelectionRadius, 33, "macOS 27's App Switcher selection: 32.4-34.1");
+        compare(Tokens.radiusControl, 6);
+        compare(Tokens.radiusHighlight, 7);
+        compare(Tokens.radiusMenu, 12);
+        compare(Tokens.radiusGroup, 12);
+        compare(Tokens.radiusSheet, 17);
+        compare(Tokens.radiusPanel, 18);
+        compare(Tokens.radiusBanner, 18);
+        compare(Tokens.radiusDock, 24);
+        compare(Tokens.radiusAlert, 26);
+        compare(Tokens.radiusSearch, 26);
+        compare(Tokens.radiusHighlight, Tokens.radiusMenu - Tokens.menuPadding, "the menu highlight is nested in the menu");
+        compare(Tokens.radiusSmall, Tokens.radiusControl / 2);
+        compare(Tokens.radiusArtwork, 10, "the picture role");
+        // The Switcher floats (a panel) and its selection is a card inside it.
+        compare(Tokens.switcherPanelRadius, Tokens.radiusPanel);
+        compare(Tokens.switcherSelectionRadius, Tokens.radiusGroup);
     }
 
-    // The switcher's selection square sits concentric in its panel's corner: the corner less the square's inset (the panel's
-    // padding and the pitch's margin round the square), within the 45-degree measure's 1 pt.
-    function test_theSwitchersSelectionIsConcentric() {
-        const inset = Tokens.switcherPadding + (Tokens.switcherPitch - Tokens.switcherSelectionSize) / 2;
-        verify(Math.abs(Tokens.switcherPanelRadius - inset - Tokens.switcherSelectionRadius) <= 1,
-               "panel " + Tokens.switcherPanelRadius + " less inset " + inset + " against selection " + Tokens.switcherSelectionRadius);
+    // Each role's tokens take their primitive (a sample of every role; tokens.json's "ref" binds them, gen-tokens.py checks the
+    // values agree).
+    function test_theRoles() {
+        // Row: a selected row, whatever the sidebar or list.
+        for (const r of [Tokens.settingsSidebarItemRadius, Tokens.filesSidebarItemRadius, Tokens.storeSidebarRowRadius, Tokens.previewPlateRadius, Tokens.emojiCellRadius])
+            compare(r, Tokens.radiusHighlight);
+        // Nested: Search's selected row hugs the panel.
+        compare(Tokens.searchRowRadius, Tokens.radiusSearch - Tokens.searchRowInset);
+        // Card: boxes in a window or a panel.
+        for (const r of [Tokens.quicksettingsRadiusTile, Tokens.quicksettingsRadiusSlider, Tokens.storeCardRadius, Tokens.storeHeroRadius, Tokens.storeCategoryRadius, Tokens.storeNoticeRadius, Tokens.storeLockupHoverRadius, Tokens.plateausRingRadius])
+            compare(r, Tokens.radiusGroup);
+        // Picture: 10, or the control's 6 under 64 px.
+        for (const r of [Tokens.overviewThumbRadius, Tokens.settingsWallpaperTileRadius, Tokens.settingsWallpaperPreviewRadius, Tokens.settingsGlassPreviewRadius, Tokens.storeScreenshotRadius, Tokens.tilingSuggestThumbRadius])
+            compare(r, Tokens.radiusArtwork);
+        for (const r of [Tokens.settingsAppearanceThumbRadius, Tokens.notificationThumbnailRadius, Tokens.filesPreviewThumbRadius, Tokens.settingsDisplayChoiceRadius])
+            compare(r, Tokens.radiusControl);
+        // Floating: over the desktop.
+        for (const r of [Tokens.widgetRadius, Tokens.captureThumbnailRadius])
+            compare(r, Tokens.radiusBanner);
+        // Tile: 0.225 of the edge.
+        fuzzyCompare(Tokens.notificationIconRadius, Tokens.notificationBannerIconSize * Tokens.radiusTileRatio, 1e-9);
+        fuzzyCompare(Tokens.settingsNavTileRadius, Tokens.settingsNavTileSize * Tokens.radiusTileRatio, 1e-9);
+        compare(Tokens.iconModeSysPlateRadius, Tokens.radiusTileRatio);
+        compare(Tokens.storeIconRadiusRatio, Tokens.radiusTileRatio);
+        compare(Tokens.radiusDockIcon, Math.round(48 * Tokens.radiusTileRatio));
+        // Full: half the height.
+        compare(Tokens.windowCapsuleRadius, Tokens.windowCapsuleHeight / 2);
+        compare(Tokens.captureCountdownRadius, Tokens.captureCountdownSize / 2);
+        // Small.
+        compare(Tokens.controlCheckRadius, Tokens.radiusSmall);
+    }
+
+    // A corner inside another is never rounder than its container: the Switcher's selection, Quick Settings' tiles.
+    function test_noInnerCornerIsRounderThanItsContainer() {
+        verify(Tokens.switcherSelectionRadius < Tokens.switcherPanelRadius);
+        verify(Tokens.quicksettingsRadiusTile < Tokens.radiusPanel);
+        verify(Tokens.storeCardRadius <= Tokens.radiusSheet);
+        verify(Tokens.searchRowRadius < Tokens.radiusSearch);
     }
 
     // A Settings group draws the group's corner.

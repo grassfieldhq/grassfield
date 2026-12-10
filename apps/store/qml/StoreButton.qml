@@ -4,8 +4,9 @@ import QtQuick.Window
 import Grassfield.Ui
 import "Store.js" as Store
 
-// An app's button (spec SR13, SR17-SR19): "Get", "Open" or "Installed" on a grey capsule with the label in the accent
-// colour, bold (macOS 27); while the app's operation runs or waits in the queue, a progress ring in its place (a square in
+// An app's button (spec SR13, SR17-SR19): "Install", "Open", "Update" or "Installed", Grassfield's push button (the control's
+// corner and height, the secondary fill, the label in the accent ink at the title weight; docs/design-system.md section 12.7);
+// while the app's operation runs or waits in the queue, a progress ring in its place (a square in
 // it while it can still leave the queue, or stop: a Flatpak install that runs, SD26). Get asks the window for the confirmation sheet (Main.qml requestGet), Open starts
 // the app (launchApp). A button that cannot act says why in its tooltip (the pointer is read by the item around it: a
 // disabled control gets no hover). The backend is the window's (Main.qml): a button in a window without one shows its
@@ -54,7 +55,7 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.name: root.state_ === "open" ? qsTr("Open %1").arg(root.appName)
                        : root.state_ === "installed" ? qsTr("%1 is installed").arg(root.appName)
-                       : root.state_ === "update" ? qsTr("Update %1").arg(root.appName) : qsTr("Get %1").arg(root.appName)
+                       : root.state_ === "update" ? qsTr("Update %1").arg(root.appName) : qsTr("Install %1").arg(root.appName)
         Accessible.description: root.blockText
 
         onClicked: {
@@ -69,16 +70,27 @@ Item {
         // The shared push button's states (ADR-0039 step 24): the hover ink over the grey while hovered, denser while pressed;
         // the control outline under Increase Contrast.
         background: Rectangle {
-            radius: height / 2
+            radius: Tokens.radiusControl
             color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
             border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
+            // The shared hover: it fades in and out in motion.fast; a press shows at once.
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: Appearance.withAlpha(Appearance.colors.hover, button.down ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-                visible: button.enabled && (button.hovered || button.down)
+                opacity: button.enabled && (button.hovered || button.down) ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    enabled: !button.down
+                    NumberAnimation {
+                        duration: Appearance.duration(Tokens.motionFast)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
+                    }
+                }
             }
         }
 
@@ -93,12 +105,12 @@ Item {
             readonly property int size: root.large ? Tokens.storeButtonLargeTextSize : Tokens.storeButtonTextSize
             font.family: Appearance.fontFamily
             font.pixelSize: size
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             font.letterSpacing: Appearance.tracking(size)
         }
 
         FocusRing {
-            shapeRadius: button.height / 2
+            shapeRadius: Tokens.radiusControl
             visible: button.visualFocus
         }
     }

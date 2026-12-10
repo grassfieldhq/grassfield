@@ -67,7 +67,6 @@ SettingsPage {
     PaneBanner {
         icon: "hand"
         tileColor: "blue"
-        title: qsTr("Privacy")
         text: qsTr("Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.")
     }
 

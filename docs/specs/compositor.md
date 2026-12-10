@@ -166,10 +166,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   inside their squares (the capsule's padding and the gaps are drag area). Never three coloured discs (R-4.1.1).
 - **FR4b** Look (R-4.1.2, R-4.1.3, R-4.1.7): monochrome at rest, the ink (the title colour at full strength) at
   `window.capsuleFillOpacity*` inside and `window.capsuleOutlineOpacity` round it, drawn as two opaque rounded rects
-  composited over the bar's opaque background; the symbols × − and a square always shown (`glyphMask`, 12 px box, 1.6 px
-  strokes, round caps, cached per colour); with the pointer over the capsule of the topmost window under it, the accent at
+  composited over the bar's opaque background; the symbols × − and a rounded square always shown (`glyphMask`: one optical size in a 10 px box, the cross 7, the
+  bar 8, the square 7 with a 1.25 corner, 1.4 px strokes with round caps, the straight strokes on the device grid; cached per
+  colour; docs/design-system.md, the Capsule component); with the pointer over the capsule of the topmost window under it, the accent at
   `window.capsuleHoverTintOpacity` (outline `window.capsuleHoverOutlineOpacity`; `window.capsulePressedOpacity` while a
-  button is pressed) and the button under the pointer filled: Terre (`window.closeColor`) with a white symbol for close,
+  button is pressed, when the pressed button's disc also darkens by `window.capsulePressedShade`) and the button under the pointer filled: Terre (`window.closeColor`) with a white symbol for close,
   the accent with its text colour for minimize and zoom. The accent is the user's: the shell pushes
   `config("accentColors", "#accent,#accentText,#accentLine")` (lower case; the tokens' default accent until then). An
   unavailable button (`core/ClientChrome.hpp` lightAvailable) keeps a dimmed symbol and no disc. Only the titlebars whose hover state or button changes are

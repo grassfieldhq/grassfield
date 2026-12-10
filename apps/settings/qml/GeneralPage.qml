@@ -17,7 +17,6 @@ SettingsPage {
     PaneHero {
         icon: "gear"
         tileColor: "graphite"
-        title: qsTr("General")
         text: qsTr("Manage your overall setup and preferences for this computer, such as storage, language, the date and time, and more.")
     }
 

@@ -182,7 +182,8 @@ Sheet {
                             Behavior on sweepAngle {
                                 NumberAnimation {
                                     duration: Appearance.duration(Tokens.motionNormal)
-                                    easing.type: Easing.OutCubic
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Appearance.curve
                                 }
                             }
                         }

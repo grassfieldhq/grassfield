@@ -749,7 +749,8 @@ Scope {
                 win.markHoldMenu(index);
         }
 
-        // The luminance the live Dock icons follow, per output (JSON; fixtures only, read-only): {output: {luma, dark, alpha, source}}. source: "tint" (an opaque shelf: its own tint), "wallpaper" (Backdrop.wallpaperUnder),
+        // The luminance the live Dock icons follow, per output (JSON; fixtures only, read-only): {output: {luma, dark, alpha, line, lineInk, separatorInk, source}}
+        // (line: the luminance span under the lines, or null; lineInk and separatorInk: the grounds they took). source: "tint" (an opaque shelf: its own tint), "wallpaper" (Backdrop.wallpaperUnder),
         // "backdrop" (bare output), "appearance" (nothing known: the icons follow the system appearance). tests/visual/icon-modes-surfaces.sh asserts it against the wallpaper.
         function iconsurface(): string {
             if (!VisualFixtures.active)
@@ -759,7 +760,7 @@ Scope {
             for (let i = 0; i < all.length; i++) {
                 const w = all[i];
                 const r3 = v => Math.round(v * 1000) / 1000;
-                out[w.screen.name] = {luma: r3(w.surfaceLuma), dark: w.iconDark, alpha: r3(w.tintAlpha), source: w.tintAlpha >= 1 ? "tint" : (w.wallpaperStrip && Appearance.surfaceLumaOver(w.wallpaperStrip, w.tintAlpha) >= 0 ? "wallpaper" : (w.surfaceLuma >= 0 ? "backdrop" : "appearance"))};
+                out[w.screen.name] = {luma: r3(w.surfaceLuma), dark: w.iconDark, alpha: r3(w.tintAlpha), line: w.lineSpan ? [r3(w.lineSpan.lumMin), r3(w.lineSpan.lumMax)] : null, lineInk: String(w.lineInk), separatorInk: String(w.separatorGround), source: w.tintAlpha >= 1 ? "tint" : (w.wallpaperStrip && Appearance.surfaceLumaOver(w.wallpaperStrip, w.tintAlpha) >= 0 ? "wallpaper" : (w.surfaceLuma >= 0 ? "backdrop" : "appearance"))};
             }
             return JSON.stringify(out);
         }
@@ -1273,9 +1274,44 @@ Scope {
             // The luminance the icons are drawn for: the same with a hysteresis around the plate and tone edge (IconModes.heldSurface).
             property real heldSurface: win.surfaceLuma
             property bool iconDark: IconModes.surfaceIsDark(Appearance.dark, win.surfaceLuma, Appearance.dark, Tokens)
-            // The lines' ground colour (R-4.2.4, R-4.2.6; Indicators.ink): of the light and the deep ground, the one that stands out most from
-            // the surface the icons are read on. The horizon line takes it at dock.lineOpacity, the indicators whole.
-            readonly property color lineGround: Indicators.ink(win.surfaceLuma, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+            // The strip the horizon line and the indicators are drawn on (R-4.2.4, R-4.2.6): from the icons' edge to the screen's edge, along the
+            // resting shelf (output px). The lines are judged on it, not on the whole shelf: on the default artwork a dark band lies under the
+            // icons while lighter hills fill the shelf's top, and the shelf's middle luminance picked the deep ground there (1.05:1, 2026-12-09 audit).
+            readonly property rect lineStrip: {
+                const t = Tokens.dockPadding + Tokens.dockBottomMargin;
+                const s = win.shelfStrip;
+                switch (edge) {
+                case "left":
+                    return Qt.rect(s.x, s.y, t, s.height);
+                case "right":
+                    return Qt.rect(s.x + s.width - t, s.y, t, s.height);
+                case "top":
+                    return Qt.rect(s.x, s.y, s.width, t);
+                default:
+                    return Qt.rect(s.x, s.y + s.height - t, s.width, t);
+                }
+            }
+            // The luminance span of what lies under a strip as the Dock draws it: the wallpaper's span there (Backdrop.wallpaperUnder: the grid cells
+            // under it) with the horizon line, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
+            // there (auto-hide, full screen) or is not measured (a video, a picture without statistics).
+            function spanUnder(strip: rect): var {
+                const r = win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
+                if (!r)
+                    return null;
+                const lo = Appearance.surfaceLumaOver({lumMin: r.lumMin, lumMax: r.lumMin}, win.tintAlpha);
+                const hi = Appearance.surfaceLumaOver({lumMin: r.lumMax, lumMax: r.lumMax}, win.tintAlpha);
+                return lo >= 0 && hi >= 0 ? {lumMin: Math.min(lo, hi), lumMax: Math.max(lo, hi)} : null;
+            }
+            readonly property var lineSpan: win.spanUnder(win.lineStrip)
+            readonly property var shelfSpan: win.spanUnder(win.shelfStrip)
+            // The lines' ground colour (R-4.2.4, R-4.2.6, R-8.4; Indicators.inkOver): of the light and the deep ground, the one with the better worst
+            // case over the strip under the lines; without a measured span, the one that stands out most from the surface the icons are read on
+            // (Indicators.ink). The horizon line takes it at dock.lineOpacity, the indicators whole.
+            readonly property color lineGround: win.lineSpan ? Indicators.inkOver(win.lineSpan.lumMin, win.lineSpan.lumMax, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+                : Indicators.ink(win.surfaceLuma, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+            // The separator stands across the whole shelf: the same ground, judged over the shelf's span (R-4.2.6).
+            readonly property color separatorGround: win.shelfSpan ? Indicators.inkOver(win.shelfSpan.lumMin, win.shelfSpan.lumMax, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+                : win.lineGround
             readonly property color lineInk: win.lineGround
             readonly property color horizonInk: Appearance.withAlpha(win.lineGround, Tokens.dockLineOpacity)
             // From an icon's edge to the middle of the lines: the thin horizon line and the thick indicator share a middle.
@@ -1685,6 +1721,8 @@ Scope {
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Appearance.duration(Tokens.sessionRevealMs)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
                     }
                 }
 
@@ -2074,7 +2112,8 @@ Scope {
                                             height: win.vertical ? Tokens.dockSeparatorWidth : win.dockMetrics.separatorHeight
                                             x: win.vertical ? (win.edge === "left" ? win.indicatorArea : 0) + (win.iconSize - width) / 2 : (parent.width - width) / 2
                                             y: win.vertical ? (parent.height - height) / 2 : (win.iconSize - height) / 2
-                                            color: Appearance.withAlpha(Appearance.colors.separator, Tokens.dockSeparatorOpacity)
+                                            // In the lines' ground, judged over the shelf (win.separatorGround), not the system appearance's black or white.
+                                            color: Appearance.withAlpha(win.separatorGround, Tokens.dockSeparatorOpacity)
                                         }
 
                                         // Resize (requirement 25): the separator is a handle. The pointer shows the resize cursor over it (across the Dock, along
@@ -2125,6 +2164,8 @@ Scope {
                                 Behavior on veilAmount {
                                     NumberAnimation {
                                         duration: Appearance.duration(Tokens.motionFast)
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: Appearance.curve
                                     }
                                 }
 
@@ -2254,6 +2295,8 @@ Scope {
                                             oversample: appIcon.modeActive ? Tokens.dockIconOversample : appIcon.defaultOversample
                                             anchors.fill: parent
                                             source: tile.isApp ? ThemeIcons.appIcon(tile.modelData.icon, "application-x-executable") : ""
+                                            fallback: tile.isApp ? "app" : ""
+                                            fallbackLabel: tile.label
                                             asynchronous: true
 
                                             // Held button: darker by Tokens.dockPressDim (an offscreen layer only while pressed).
@@ -2385,6 +2428,8 @@ Scope {
                                             anchors.right: parent.right
                                             anchors.bottom: parent.bottom
                                             source: minimizedTile.iconSource
+                                            fallback: "app"
+                                            fallbackLabel: tile.label
                                             asynchronous: true
                                         }
                                     }

@@ -83,7 +83,7 @@ TestCase {
     function test_theTokens() {
         compare(Tokens.radiusSheet, 17, "a sheet has the window's corner (rounding 17 at power 2.6: 16.7 circle-equivalent)");
         compare(Tokens.radiusAlert, 26, "an alert is rounder, as macOS 27's");
-        compare(Tokens.controlSheetButtonRadius, 7);
+        compare(Tokens.controlSheetButtonRadius, Tokens.radiusControl, "a sheet's buttons have every push button's corner");
         compare(Tokens.controlButtonHeight, 24);
         compare(Tokens.controlAlertButtonHeight, 28);
     }

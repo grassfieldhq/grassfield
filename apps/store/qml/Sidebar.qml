@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import Grassfield.Ui
 
-// The Store's sidebar (spec SR1, macOS 27): flush with the window, the lights over it, the search field under them, then
-// Discover, the catalog's sections, Categories and Updates (rows 38 pt apart, the glyph in the accent colour, the selected
-// row a grey pill with its label in bold), and at the bottom the local user's row, which opens Installed.
+// The Store's sidebar (spec SR1): edge to edge in Mist, the capsule over it, the search field under them, then Discover, the
+// catalog's sections, Categories, Updates and Installed (the glyph in the accent colour, the selected row on the row plate of
+// docs/design-system.md section 6.1). There is no account: Installed is a row like the others (the UI audit of 2026-12-09,
+// 5.12: the user's picture and name at the bottom were another store's form).
 FocusScope {
     id: root
 
@@ -17,13 +17,10 @@ FocusScope {
     // [{key, title, icon}]
     property var items: []
     property string selectedKey: ""
-    property var user: ({})
-    property bool installedShown: false
     readonly property alias search: search
     readonly property alias list: list
 
     signal picked(string key)
-    signal accountPicked
     signal queryEdited(string text)
     signal queryAccepted
 
@@ -95,7 +92,7 @@ FocusScope {
         x: Tokens.storeSidebarInset
         y: Tokens.storeSidebarListTop
         width: parent.width - 2 * Tokens.storeSidebarInset
-        height: account.y - y - Tokens.spacingSm
+        height: parent.height - y - Tokens.spacingSm
         model: root.items
         spacing: 0
         clip: true
@@ -213,114 +210,6 @@ FocusScope {
                     root.picked(row.modelData.key);
                 }
             }
-        }
-    }
-
-    // The local user (SR1): the picture of AccountsService, else the initials in a grey circle, and the full name in bold.
-    // It opens Installed: the closest real list to macOS's account page (there is no account).
-    FocusScope {
-        id: account
-        x: Tokens.storeSidebarInset
-        y: parent.height - Tokens.storeAccountBottom - Tokens.storeAccountCircle - (Tokens.storeAccountRowHeight - Tokens.storeAccountCircle) / 2
-        width: parent.width - 2 * Tokens.storeSidebarInset
-        height: Tokens.storeAccountRowHeight
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("%1: Installed apps").arg(root.user.name || "")
-        Accessible.onPressAction: root.accountPicked()
-        Keys.onPressed: event => {
-            if (ActivationKeys.activation(event.key)) {
-                root.accountPicked();
-                event.accepted = true;
-            }
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Tokens.storeSidebarRowRadius
-            color: root.installedShown ? root.selectionFill
-                 : (accountHover.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
-        }
-
-        // The keyboard's ring only (ADR-0039 step 24, G7).
-        FocusRing {
-            shapeRadius: Tokens.storeSidebarRowRadius
-            visible: accountFocus.active
-        }
-
-        KeyFocus {
-            id: accountFocus
-        }
-
-        Rectangle {
-            id: circle
-            x: Tokens.storeAccountInset - Tokens.storeSidebarInset
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.storeAccountCircle
-            height: width
-            radius: width / 2
-            color: Tokens.storeAccountCircleFill
-
-            Text {
-                anchors.centerIn: parent
-                visible: picture.status !== Image.Ready
-                textFormat: Text.PlainText
-                text: root.user.initials || ""
-                color: Tokens.storeAccountInitials
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.storeAccountInitialsSize
-                font.weight: Tokens.typographyMenuBoldWeight
-            }
-
-            Image {
-                id: picture
-                anchors.fill: parent
-                source: root.user.picture || ""
-                sourceSize: Qt.size(width * 2, height * 2)
-                asynchronous: true
-                fillMode: Image.PreserveAspectCrop
-                visible: false
-            }
-
-            // The picture cut to the circle.
-            Rectangle {
-                id: mask
-                anchors.fill: parent
-                radius: width / 2
-                visible: false
-                layer.enabled: true
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                visible: picture.status === Image.Ready
-                source: picture
-                maskEnabled: true
-                maskSource: mask
-            }
-        }
-
-        Text {
-            anchors.left: circle.right
-            anchors.leftMargin: Tokens.storeAccountNameGap
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: root.user.name || ""
-            elide: Text.ElideRight
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.storeSidebarLabelSize
-            // The title weight, as Settings' account name (UI audit 2026-11-05, LOW).
-            font.weight: Tokens.typographyTitleWeight
-        }
-
-        HoverHandler {
-            id: accountHover
-        }
-
-        TapHandler {
-            onTapped: root.accountPicked()
         }
     }
 }

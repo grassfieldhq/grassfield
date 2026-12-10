@@ -82,6 +82,25 @@ TestCase {
         compare(Indicators.luminance("#000000"), 0);
     }
 
+    // The ink judged over the strip under the lines (Indicators.inkOver, Dock.qml lineSpan; 2026-12-09 audit): the worst case over the
+    // span decides, never its middle.
+    function test_theInkOverASpan() {
+        const light = Tokens.colorBrand.surface, deep = Tokens.colorBrand.forest;
+        // The default artwork under a bottom Dock: the dark band under the icons (#16391F, about 0.033) with lighter hill cells around it
+        // (about 0.17): the middle of the whole shelf (0.451 there) picked the deep ground, 1.05:1 against the band.
+        compare(Indicators.inkOver(0.033, 0.17, false, light, deep), light, "a dark band under light hills: the light ground");
+        verify(Indicators.worstRatio(Indicators.luminance(light), 0.033, 0.17) >= 3, "and it holds 3:1 over the whole span");
+        compare(Indicators.inkOver(0.7, 0.95, true, light, deep), deep, "a light span: the deep ground");
+        compare(Indicators.inkOver(-1, 0.5, true, light, deep), light, "no reading: the appearance's");
+        compare(Indicators.inkOver(0.5, 0.2, false, light, deep), deep, "no span (high under low): the appearance's");
+        // A span that holds a ground's own luminance gives that ground 1:1, so the other one wins.
+        compare(Indicators.worstRatio(0.5, 0.2, 0.8), 1);
+        compare(Indicators.inkOver(0.03, 0.95, false, light, deep), Indicators.worstRatio(Indicators.luminance(light), 0.03, 0.95) >= Indicators.worstRatio(Indicators.luminance(deep), 0.03, 0.95) ? light : deep);
+        // ink() of one luminance is inkOver() of a span of one.
+        for (const l of [0, 0.05, 0.18, 0.4, 0.7, 1])
+            compare(Indicators.ink(l, false, light, deep), Indicators.inkOver(l, l, false, light, deep), "luminance " + l);
+    }
+
     function ratio(a, b) {
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     }

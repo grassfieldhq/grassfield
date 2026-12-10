@@ -48,13 +48,64 @@ local displays_ok, displays_err = pcall(require, "grassfield.displays")
 if not displays_ok then
   print("grassfield: displays: " .. tostring(displays_err))
 end
--- ADR-0001: a failed include is announced once (details in the journal, lines start with "grassfield: Omarchy include").
-if not omarchy.ok or #omarchy.problems > 0 then
+-- The session's language for the few notices this file posts (the shell's own strings are translated by Qt; Lua has
+-- none): French when LC_ALL, LC_MESSAGES or LANG start with "fr", English otherwise.
+local function french()
+  local lang = os.getenv("LC_ALL") or os.getenv("LC_MESSAGES") or os.getenv("LANG") or ""
+  if lang == "" then lang = os.getenv("LANG") or "" end
+  return lang:sub(1, 2) == "fr"
+end
+local function notice(urgency, en, fr)
+  local text = (french() and fr or en):gsub("'", "’")
   hl.on("hyprland.start", function()
-    hl.exec_cmd("sleep 8; notify-send -a Grassfield -u critical Grassfield "
-      .. "'Some Omarchy settings (keyboard, monitors, environment) could not be loaded. "
-      .. "See: journalctl --user -b | grep grassfield:'")
+    hl.exec_cmd("sleep 8; notify-send -a Grassfield -u " .. urgency .. " Grassfield '" .. text .. "'")
   end)
+end
+-- ADR-0001: a failed include is announced once, in plain words (the details go to the journal, lines starting with
+-- "grassfield: Omarchy include"; a command line is not something to show on screen).
+if not omarchy.ok or #omarchy.problems > 0 then
+  notice("critical", "Some of your Omarchy settings (keyboard, displays, environment) could not be loaded. Grassfield uses its defaults for them.",
+    "Certains de vos réglages Omarchy (clavier, écrans, environnement) n’ont pas pu être chargés. Grassfield utilise ses réglages par défaut.")
+end
+
+-- Owner decision Q-39: the person's own Hyprland additions for this session go in ~/.config/grassfield/hypr/user.lua,
+-- loaded last so they win; a failure there costs only that file. The Omarchy files in ~/.config/hypr other than monitors.lua
+-- and input.lua (bindings, autostart, look and feel) are not read here: Grassfield has its own; the person is told once.
+local home = os.getenv("HOME") or ""
+local user_lua = home .. "/.config/grassfield/hypr/user.lua"
+local uf = io.open(user_lua, "r")
+if uf then
+  uf:close()
+  local user_ok, user_err = pcall(dofile, user_lua)
+  if not user_ok then
+    print("grassfield: user.lua: " .. tostring(user_err))
+    notice("normal", "Your additions in ~/.config/grassfield/hypr/user.lua could not be loaded. The rest of the session is unaffected.",
+      "Vos ajouts dans ~/.config/grassfield/hypr/user.lua n’ont pas pu être chargés. Le reste de la session n’est pas touché.")
+  end
+end
+local state_dir = (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/grassfield"
+local told = state_dir .. "/hypr-user-notice"
+local tf = io.open(told, "r")
+if tf then
+  tf:close()
+elseif (function()
+      for _, name in ipairs({ "bindings.lua", "autostart.lua", "looknfeel.lua" }) do
+        local h = io.open(home .. "/.config/hypr/" .. name, "r")
+        if h then
+          h:close()
+          return true
+        end
+      end
+      return false
+    end)() then
+  os.execute("mkdir -p '" .. state_dir .. "'")
+  local mark = io.open(told, "w")
+  if mark then
+    mark:write("1\n")
+    mark:close()
+    notice("normal", "Grassfield has its own shortcuts, start-up apps and look. Your Hyprland changes in ~/.config/hypr (other than displays and input) apply in the Omarchy session only; put additions for Grassfield in ~/.config/grassfield/hypr/user.lua.",
+      "Grassfield a ses propres raccourcis, apps au démarrage et apparence. Vos changements Hyprland dans ~/.config/hypr (hors écrans et saisie) ne s’appliquent que dans la session Omarchy ; mettez vos ajouts pour Grassfield dans ~/.config/grassfield/hypr/user.lua.")
+  end
 end
 -- GF-032: the Omarchy shell must never start inside this session (updates, theme and font changes try to start it).
 -- The stand-ins' directory is fixed: a stray GRASSFIELD_SHIM_DIR would have let Omarchy's sleep-lock call Omarchy's own

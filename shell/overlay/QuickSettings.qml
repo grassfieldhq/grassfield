@@ -6,6 +6,7 @@ import qs.services
 import qs.overlay.controlcenter
 import "controlcenter/Model.js" as Model
 import "../services/BrightnessLogic.js" as BrightnessLogic
+import "../menubar/StatusLogic.js" as StatusLogic
 
 // Quick Settings (cahier des charges § 6.7, R-7.7; docs/design-system.md sections 4.3, 8 and 12.12; spec controlcenter.md): ONE
 // panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
@@ -196,6 +197,8 @@ FocusScope {
         enabled: Appearance.reduceMotion
         NumberAnimation {
             duration: Appearance.duration(Tokens.motionNormal)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
     }
 
@@ -244,10 +247,36 @@ FocusScope {
     }
 
     // One level: a leading glyph (or control), a knobless slider, an optional trailing control. Its height keeps the hit target.
+    // Every row keeps the same leading and trailing columns (the mute button's and the devices chevron's widths), so the tracks
+    // of all the levels start and end on one vertical (the UI audit of 2026-12-09, 5.4: they started 4 px apart and the sound's
+    // ended 26 px short).
     component LevelRow: Row {
+        readonly property real leadWidth: Tokens.quicksettingsLevelGlyph + Tokens.spacingXs
+        readonly property real trailWidth: Tokens.menuIconSize + Tokens.spacingXs
+        readonly property real trackWidth: width - leadWidth - trailWidth - 2 * spacing
         width: parent ? parent.width : 0
         height: Tokens.quicksettingsLevelRowHeight
         spacing: Tokens.spacingSm
+    }
+
+    // A level's leading glyph, centred in the leading column.
+    component LevelGlyph: Item {
+        property alias name: glyph.name
+        anchors.verticalCenter: parent.verticalCenter
+        width: Tokens.quicksettingsLevelGlyph + Tokens.spacingXs
+        height: width
+
+        Icon {
+            id: glyph
+            anchors.centerIn: parent
+            size: Tokens.quicksettingsLevelGlyph
+        }
+    }
+
+    // The empty trailing column of a level without a control there.
+    component LevelTrail: Item {
+        width: Tokens.menuIconSize + Tokens.spacingXs
+        height: 1
     }
 
     Material {
@@ -319,10 +348,14 @@ FocusScope {
                     onToggled: Notifications.setDnd(!Notifications.dnd)
                 }
 
+                // Its own symbol, a sun on the horizon line (light and dark at once): the moon is Quiet's, and one symbol has one
+                // meaning (UI audit 2026-12-09, 5.4).
                 ToggleTile {
                     id: appearance
                     cols: 2
-                    iconName: Appearance.dark ? "moon" : "sun"
+                    iconName: "appearance"
+                    // Not a switch: the tile opens the Appearance detail and says so (role Button).
+                    switches: false
                     title: qsTr("Appearance")
                     subtitle: Model.appearanceLabel(Settings.appearance, {light: qsTr("Light"), dark: qsTr("Dark"), auto: qsTr("Auto")})
                     // Not a switch: the disk and the text open the Appearance detail.
@@ -393,10 +426,7 @@ FocusScope {
                         id: displayRow
                         visible: root.brightnessTarget.kind !== "none"
 
-                        Icon {
-                            id: displayIcon
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: Tokens.quicksettingsLevelGlyph
+                        LevelGlyph {
                             name: "sun"
                         }
 
@@ -405,7 +435,7 @@ FocusScope {
                             trackHeight: Tokens.controlSliderTrackCompact
                             knobless: true
                             verticalKeys: false
-                            width: parent.width - displayIcon.width - parent.spacing
+                            width: displayRow.trackWidth
                             anchors.verticalCenter: parent.verticalCenter
                             accessibleName: qsTr("Display brightness")
                             value: root.brightnessTarget.kind === "ddc" ? Math.max(0, Brightness.outputLevel(root.brightnessTarget.output)) : Brightness.level
@@ -421,16 +451,15 @@ FocusScope {
                                 }
                             }
                         }
+
+                        LevelTrail {}
                     }
 
                     LevelRow {
                         id: keyboardRow
                         visible: Brightness.kbdAvailable
 
-                        Icon {
-                            id: kbdIcon
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: Tokens.quicksettingsLevelGlyph
+                        LevelGlyph {
                             name: "keyboard"
                         }
 
@@ -439,7 +468,7 @@ FocusScope {
                             trackHeight: Tokens.controlSliderTrackCompact
                             knobless: true
                             verticalKeys: false
-                            width: parent.width - kbdIcon.width - parent.spacing
+                            width: keyboardRow.trackWidth
                             anchors.verticalCenter: parent.verticalCenter
                             accessibleName: qsTr("Keyboard brightness")
                             value: Brightness.kbdLevel
@@ -451,6 +480,8 @@ FocusScope {
                                 }
                             }
                         }
+
+                        LevelTrail {}
                     }
 
                     LevelRow {
@@ -461,7 +492,7 @@ FocusScope {
                         NavItem {
                             id: mute
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Tokens.quicksettingsLevelGlyph + Tokens.spacingXs
+                            width: soundRow.leadWidth
                             height: width
                             ringRadius: width / 2
                             accessibleName: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
@@ -488,7 +519,7 @@ FocusScope {
                             trackHeight: Tokens.controlSliderTrackCompact
                             knobless: true
                             verticalKeys: false
-                            width: parent.width - mute.width - soundChevron.width - 2 * parent.spacing
+                            width: soundRow.trackWidth
                             anchors.verticalCenter: parent.verticalCenter
                             accessibleName: qsTr("Output volume")
                             value: Audio.volume
@@ -501,7 +532,7 @@ FocusScope {
                         NavItem {
                             id: soundChevron
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Tokens.menuIconSize + Tokens.spacingXs
+                            width: soundRow.trailWidth
                             height: width
                             ringRadius: width / 2
                             accessibleName: qsTr("Sound devices")
@@ -536,9 +567,11 @@ FocusScope {
                 }
             }
 
+            // Only while something plays or a track is paused (the bar's Now Playing item's rule): an empty strip with disabled
+            // controls was noise (the UI audit of 2026-12-09, 5.4; cahier des charges R-7.1).
             NowPlaying {
                 id: nowPlaying
-                visible: root.expanded === ""
+                visible: root.expanded === "" && StatusLogic.nowPlayingShown(true, Media.available, Media.playing, Media.title)
             }
 
             // The opened detail, in place: Wi-Fi and Bluetooth lists, sound devices, Appearance and Material.

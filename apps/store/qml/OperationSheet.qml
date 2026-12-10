@@ -12,7 +12,7 @@ import "Store.js" as Store
 // beside Cancel, which is the default (Return cancels: the build runs the package's script before any password; common
 // rule 3); for a Flatpak (SD25), what it can reach and flatpak's own plan (the runtimes it pulls, each at most its
 // download), installed in the user's own folder without a password, and for a removal that its data stays and the runtimes
-// no other app needs go with it (SD27); for "Get Flatpak…" (SD24, from the settings), what Flatpak is, that Omarchy
+// no other app needs go with it (SD27); for "Install Flatpak…" (SD24, from the settings), what Flatpak is, that Omarchy
 // installs it in its terminal, which asks for the password, and when Flathub's apps reach the launcher, then pacman's plan.
 // A plan that cannot run says why instead, and offers Software Update when the system must be updated first; Esc
 // or Cancel close it and nothing runs. A Flatpak's update (step 4) asks only when it lets an app reach more than before, or
@@ -97,7 +97,7 @@ Sheet {
         if (root.updating)
             return root.refusal === "" ? qsTr("Update “%1”?").arg(root.appName) : qsTr("“%1” can't be updated now").arg(root.appName);
         if (root.refusal === "" && root.getFlatpak)
-            return qsTr("Get Flatpak?");
+            return qsTr("Install Flatpak?");
         if (root.refusal === "")
             return root.handedOver ? qsTr("Delete “%1”?").arg(root.appName)
                  : root.removing ? qsTr("Uninstall “%1”?").arg(root.appName) : qsTr("Install “%1”?").arg(root.appName);
@@ -232,7 +232,8 @@ Sheet {
     }
     destructive: root.removing && root.refusal === ""
     // An AUR install is never the default: a click, or Tab and Space, on "Install from the AUR".
-    returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "")
+    // A removal is destructive: Cancel is the default (docs/specs/system-dialogs.md section 3).
+    returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "") || (root.removing && root.refusal === "")
     showCancel: root.refusal === "" || root.updateFirst
     confirmEnabled: root.plan !== null
 

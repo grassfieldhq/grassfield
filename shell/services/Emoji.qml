@@ -8,9 +8,9 @@ import qs.platform
 import qs.platform.shortcuts
 import "EmojiLogic.js" as Logic
 
-// Emoji & Symbols (ADR-0045 OC-3; docs/specs/clipboard.md "Emoji & Symbols", ES-1 to ES-9): Ctrl+Super+Space (bindings.lua, IPC
-// `emoji toggle`) opens macOS 27's compact Character Viewer as a popover of the Overlay (popup kind "emoji",
-// shell/overlay/EmojiPanel.qml) at the pointer, on the output under it. This service holds what the panel shows (Omarchy's own
+// Emoji & Characters (owner decision Q-25; ADR-0045 OC-3; docs/specs/clipboard.md "Emoji & Characters", ES-1 to ES-9):
+// Ctrl+Super+Space (bindings.lua, IPC `emoji toggle`) and the input menu's Emoji & Characters… open Grassfield's character
+// popover of the Overlay (popup kind "emoji", shell/overlay/EmojiPanel.qml) at the pointer, on the output under it. This service holds what the panel shows (Omarchy's own
 // list, read at run time and never copied; Recently Used, kept private on the disk) and does what a choice asks: the panel
 // closes, FocusReturn gives the keyboard back to the window that was active when it opened, and once that window is active
 // again Omarchy's omarchy-menu-emoji-insert copies the glyph (sensitive: the clipboard history does not record it) and sends
@@ -24,6 +24,8 @@ Singleton {
     // Omarchy's entries [{e, k}] and their categories [{id, start, end}] (EmojiLogic.categories).
     property var list: []
     property var groups: []
+    // Each glyph's first keyword (EmojiLogic.keywordMap), for the cells' accessible names.
+    property var keywords: ({})
     // Recently Used, newest first (at most EmojiLogic.RECENTS_MAX).
     property var recents: []
     property bool recentsRead: false
@@ -49,7 +51,8 @@ Singleton {
     property bool insertExpired: false
     property string lastInsert: ""
 
-    // The sections' titles (macOS's names, ADR-0045 OC-0.5): shown over the grid and in the category bar's tooltips, and searched.
+    // The sections' titles (the tabs of ADR-0045 OC-3, the CLDR groups in everyday words): shown over the grid and in the
+    // category bar's tooltips, and searched.
     readonly property var titles: ({
             recents: qsTr("Recently Used"),
             smileys: qsTr("Smileys & People"),
@@ -145,11 +148,12 @@ Singleton {
         const parsed = Logic.parse(text);
         root.list = parsed;
         root.groups = Logic.categories(parsed);
+        root.keywords = Logic.keywordMap(parsed);
         root.state = parsed.length > 0 ? "ready" : "missing";
         if (parsed.length === 0)
-            console.info("grassfield: Emoji & Symbols: no emoji list at", root.dataPath);
+            console.info("grassfield: Emoji & Characters: no emoji list at", root.dataPath);
         else if (root.groups.length === 1 && root.groups[0].id === "all")
-            console.info("grassfield: Emoji & Symbols: the list's groups are not where they were, one group shown (" + parsed.length + " emoji)");
+            console.info("grassfield: Emoji & Characters: the list's groups are not where they were, one group shown (" + parsed.length + " emoji)");
     }
 
     FileView {

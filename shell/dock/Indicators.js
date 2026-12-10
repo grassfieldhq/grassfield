@@ -69,11 +69,27 @@ function luminance(hex) {
 // the shelf; the Dock's own reading of it). By contrast ratio, not by the icons' tone threshold: the ratio holds 3:1 for an opaque
 // line over any uniform surface (tests/unit/tst_dockindicators.qml). With no reading (luma < 0) the one for the appearance.
 function ink(luma, appearanceDark, light, deep) {
-    if (!(luma >= 0))
+    return inkOver(luma, luma, appearanceDark, light, deep);
+}
+
+// The worst contrast ratio of an ink of relative luminance `inkLum` over any luminance of [lo, hi]: 1 when the ink's own
+// luminance lies in the span, else the ratio against its nearer end.
+function worstRatio(inkLum, lo, hi) {
+    if (inkLum >= lo && inkLum <= hi)
+        return 1;
+    const near = inkLum < lo ? lo : hi;
+    return (Math.max(inkLum, near) + 0.05) / (Math.min(inkLum, near) + 0.05);
+}
+
+// The ink of the lines over a surface whose luminance spans [lo, hi] (cahier des charges R-4.2.4, R-4.2.6, R-8.4): of the two
+// ground colours, the one with the better worst-case contrast over the whole span. The span is the strip the lines are drawn
+// on (Dock.qml lineSpan: from the icons' edge to the screen's edge), never the whole shelf: a dark band under light hills
+// takes the light ground although the shelf's middle luminance is light (2026-12-09 audit: the deep ground there gave the
+// default wallpaper's line 1.05:1). With no reading (lo < 0, or no span) the one for the appearance.
+function inkOver(lo, hi, appearanceDark, light, deep) {
+    if (!(lo >= 0) || !(hi >= lo))
         return appearanceDark ? light : deep;
-    const overLight = (luminance(light) + 0.05) / (luma + 0.05);
-    const overDeep = (luma + 0.05) / (luminance(deep) + 0.05);
-    return overLight >= overDeep ? light : deep;
+    return worstRatio(luminance(light), lo, hi) >= worstRatio(luminance(deep), lo, hi) ? light : deep;
 }
 
 // The distance from the icon's edge to the middle of the lines: `gap` (dock.indicatorGap), then half the thick line, so the thin

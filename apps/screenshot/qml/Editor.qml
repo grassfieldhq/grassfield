@@ -36,7 +36,7 @@ Window {
     readonly property bool typing: editorWin.backend.textEditing
     readonly property real toolbarMin: Math.max(toolbar.contentStart, Tokens.windowItemsInset) + editorWin.toolbarRest + toolbar.contentEnd - Tokens.windowItemsInset
 
-    title: editorWin.backend.fileName !== "" ? DisplayName.text(editorWin.backend.fileName) : qsTr("Screenshot")
+    title: editorWin.backend.fileName !== "" ? DisplayName.text(editorWin.backend.fileName) : qsTr("Capture")
     width: Tokens.screenshotWindowWidth
     height: Tokens.screenshotWindowHeight
     minimumWidth: Math.max(Tokens.screenshotWindowMinWidth, Math.ceil(editorWin.toolbarMin))
@@ -369,7 +369,7 @@ Window {
                         {tool: "redact", name: qsTr("Redact"), key: "X", hint: qsTr("Hides the area in the saved picture. Use it for secrets.")},
                         {tool: "pixelate", name: qsTr("Pixelate"), key: "M", hint: qsTr("Hides detail, but short text can still be guessed. Use Redact for secrets.")},
                         {tool: "blur", name: qsTr("Blur"), key: "B", hint: qsTr("For looks only. Does not hide text.")},
-                        {tool: "spotlight", name: qsTr("Focus"), key: "S", hint: qsTr("Dims everything outside the box.")},
+                        {tool: "spotlight", name: qsTr("Halo"), key: "S", hint: qsTr("Dims everything outside the box.")},
                         {tool: "crop", name: qsTr("Crop"), key: "C"}
                     ]
 
@@ -395,7 +395,7 @@ Window {
             }
         }
 
-        // The file name and the zoom, in the toolbar's own title place (as Preview's two-line title block).
+        // The file name and the zoom, in the toolbar's title place, in the one title style of every app (design-system §12.9).
         Column {
             id: titleBlock
             anchors {
@@ -412,10 +412,10 @@ Window {
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 text: editorWin.title
-                // Dimmed while the window is not key (macOS 27; ADR-0039 step 17).
+                // Dimmed while the window is not key (ADR-0039 step 17).
                 color: editorWin.keyLook ? Appearance.colors.text : Appearance.withAlpha(Appearance.colors.text, Appearance.inactiveTextOpacity)
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                font.pixelSize: Tokens.windowTitleSize
                 font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
@@ -427,7 +427,7 @@ Window {
                 text: qsTr("%1 × %2 pixels, %3").arg(editorWin.backend.imageWidth).arg(editorWin.backend.imageHeight).arg(view.zoomLabel)
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                font.pixelSize: Tokens.typographyCalloutSize
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

@@ -484,8 +484,7 @@ PanelWindow {
                 height: Tokens.captureThumbnailButtonSize
                 capsule: true
                 buttonSize: Tokens.captureThumbnailButtonSize
-                glyphSize: Tokens.captureThumbnailButtonIconSize
-                iconName: "xmark-circle-fill"
+                iconName: "close-glyph"
                 accessibleName: qsTr("Close")
                 onClicked: win.controller.dismiss(win.cardId)
             }

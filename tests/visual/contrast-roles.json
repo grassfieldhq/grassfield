@@ -49,7 +49,7 @@
    {"file": "shell/overlay/controlcenter/Caption.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/RadioRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
-   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 8},
+   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 9},
    {"file": "ui/Grassfield/Ui/PasswordField.qml", "class": "secondary", "count": 1},
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "secondary", "count": 4},
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "secondary", "count": 1},
@@ -114,7 +114,7 @@
     {"file": "shell/overlay/StackPopup.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/overview/OverviewWindow.qml", "class": "opacity-dynamic", "count": 5},
     {"file": "shell/saver/Saver.qml", "class": "opacity-dynamic", "count": 1},
-    {"file": "shell/search/SearchPanel.qml", "class": "opacity-dynamic", "count": 15},
+    {"file": "shell/search/SearchPanel.qml", "class": "opacity-dynamic", "count": 16},
     {"file": "shell/desktop/DesktopIcon.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/dock/Dock.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/Tooltip.qml", "class": "opacity-dynamic", "count": 1},
@@ -188,6 +188,7 @@
   {"id": "inline pop-up disc (text colour at the disc opacity)", "fg": "colors.text", "opacity": ["settings.popupIndicatorOpacity"], "backdrop": "material", "kind": "icon", "exempt": "the background of the pop-up's two-chevron glyph, which is drawn in the full text colour; the control is named by its value text (docs/specs/settings.md, macOS 27 pop-up in a row)", "sites": [{"file": "ui/Grassfield/Ui/ComboBox.qml", "class": "alpha", "count": 1}]},
   {"id": "stepped slider stops (text colour at the stop opacity)", "fg": "colors.text", "opacity": ["control.sliderStopOpacity"], "backdrop": "material", "kind": "icon", "exempt": "decoration under a stepped slider's track, as macOS 27 draws it (183 on 247): the knob's position and the slider's accessible value give the stop; its contrast is listed, not asserted", "sites": [{"file": "ui/Grassfield/Ui/Slider.qml", "class": "alpha", "count": 1}]},
   {"id": "segmented control hairline (text colour at the divider opacity)", "fg": "colors.text", "opacity": ["control.segmentDividerOpacity"], "backdrop": "material", "kind": "icon", "exempt": "decoration between two unselected tabs, as macOS 27 draws it (181 on 236): each tab's label and the control's accessible value tell them apart; its contrast is listed, not asserted", "sites": [{"file": "ui/Grassfield/Ui/SegmentedControl.qml", "class": "alpha", "count": 1}]},
+  {"id": "toolbar group hairline (text colour at the rim opacity)", "fg": "colors.text", "opacity": ["toolbar.capsuleRimOpacity"], "backdrop": "window", "kind": "icon", "exempt": "decoration: the hairline round a toolbar group (RimmedCapsule; the UI audit of 2026-12-09, 8.2), the window capsule's edge; the group's buttons carry their glyphs and accessible names with their roles, and Increase Contrast draws the control outline in its place; its contrast is listed, not asserted", "sites": [{"file": "ui/Grassfield/Ui/RimmedCapsule.qml", "class": "alpha", "count": 1}]},
   {"id": "scroll bar thumb (text colour at the thumb opacity)", "fg": "colors.text", "opacity": ["control.scrollbarThumbOpacity"], "backdrop": "material", "kind": "icon", "exempt": "overlay scroll bar thumb: a redundant, transient position indicator (the view also scrolls by wheel, keys and touch); its contrast is listed, not asserted", "sites": [
     {"file": "ui/Grassfield/Ui/ScrollBar.qml", "class": "alpha", "count": 1}
   ]},

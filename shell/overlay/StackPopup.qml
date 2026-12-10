@@ -400,7 +400,7 @@ FocusScope {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: Tokens.radiusMenu - Tokens.menuPadding
+                    radius: Tokens.radiusHighlight
                     color: Appearance.colors.selection
                     visible: row.current
                 }

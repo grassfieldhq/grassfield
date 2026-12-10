@@ -1,11 +1,14 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../shell/services/ClipboardLogic.js" as Logic
 import "../../shell/search/ClipboardView.js" as View
 
 // The clipboard history on the shell side (ADR-0034): when a copy may be recorded, which display the helper is given, the
 // helper's lines and items, when the paste may be sent and the Lua function sent for it. Pure logic of
-// shell/services/ClipboardLogic.js; the helper itself is tests/unit/clipboard-helper and tests/shell/clipboard_helper.sh.
+// shell/services/ClipboardLogic.js; the helper itself is tests/unit/clipboard-helper and tests/shell/clipboard_helper.sh. And the
+// Clipboard view's finish (ClipboardView.previewPlace, and read from the sources: Clear History… confirmed, Q-37; plain words;
+// the More button's hit target and fade; the prompt's buttons on Tab; the preview's states; the thumbnails; the notices).
 TestCase {
     name: "Clipboard"
 
@@ -384,5 +387,72 @@ TestCase {
             const all = Logic.applyOps(base, ops);
             compare(all.map(x => x.id + ":" + x.copiedAt + ":" + x.pinned), one.map(x => x.id + ":" + x.copiedAt + ":" + x.pinned), "round " + round);
         }
+    }
+
+    // ---- the Clipboard view's finish (UI audit 2026-12-09, 10.4; owner decision Q-37) ----
+
+    // The preview never covers the results panel: beside it, narrowed to the room there, or under it.
+    function test_previewPlace() {
+        const panelAt = w => ({x: (w - 520) / 2, y: 230, w: 520, h: 300});
+        // 1920 wide: the whole 440 beside the panel.
+        let p = View.previewPlace(1920, 1080, panelAt(1920), 11, 16, 440, 240, 88);
+        verify(p.beside);
+        compare(p.x, 700 + 520 + 11);
+        compare(p.w, 440);
+        compare(p.y, 230);
+        compare(p.h, 300);
+        // 1366 wide (R-8.5): narrowed to the 396 left beside the panel, never over it, 16 from the edge.
+        p = View.previewPlace(1366, 768, panelAt(1366), 11, 16, 440, 240, 88);
+        verify(p.beside);
+        compare(p.x, 423 + 520 + 11);
+        compare(p.w, 396);
+        compare(p.x + p.w, 1366 - 16);
+        verify(p.x >= 423 + 520, "right of the panel");
+        // A short panel: the preview keeps its least height.
+        p = View.previewPlace(1366, 768, {x: 423, y: 230, w: 520, h: 40}, 11, 16, 440, 240, 88);
+        compare(p.h, 88);
+        // 1024 wide: less than 240 beside, so under the panel, as wide as it, down to the edge at most.
+        p = View.previewPlace(1024, 768, panelAt(1024), 11, 16, 440, 240, 88);
+        verify(!p.beside);
+        compare(p.x, 252);
+        compare(p.w, 520);
+        compare(p.y, 230 + 300 + 11);
+        compare(p.h, 768 - 16 - 541);
+        verify(p.y >= 230 + 300, "under the panel");
+        // A tall display under the panel: at most the preview's width tall.
+        p = View.previewPlace(1024, 2000, panelAt(1024), 11, 16, 440, 240, 88);
+        compare(p.h, 440);
+        // No room at all: nothing negative.
+        p = View.previewPlace(600, 400, {x: 40, y: 230, w: 520, h: 300}, 11, 16, 440, 240, 88);
+        compare(p.h, 0);
+    }
+
+    function test_clearHistoryAsksFirst() {
+        const search = readRepo("shell/search/Search.qml");
+        verify(/function clipClearHistory\(\): void \{\s*hide\(\);\s*Popups\.confirm\(qsTranslate\("Search", "Clear your clipboard history\?"\), qsTranslate\("Search", "The items you copied are deleted from Search\. Pinned items stay\."\), qsTranslate\("Search", "Clear"\), "clearclipboard", \{\}, true, screenName\);/.test(search),
+               "Clear History… always asks, destructive, on Search's display (Q-37)");
+        verify(search.indexOf("Clipboard.clearHistory()") < 0, "Search never clears without the confirmation");
+        verify(/case "clearclipboard":[\s\S]{0,200}Clipboard\.clearHistory\(\);/.test(readRepo("shell/services/Power.qml")), "the confirmed action clears");
+        verify(readRepo("shell/overlay/ConfirmDialog.qml").indexOf("\"clearclipboard\": \"clipboard\"") >= 0, "the dialog shows the clipboard's symbol");
+        verify(readRepo("shell/search/SearchPanel.qml").indexOf("text: qsTr(\"Clear History…\")") >= 0, "the menu item says that it asks");
+    }
+
+    function test_viewFinish() {
+        const panel = readRepo("shell/search/SearchPanel.qml");
+        verify(panel.indexOf("ext-data-control") < 0, "no protocol name on the screen");
+        verify(readRepo("shell/services/Clipboard.qml").indexOf("console.warn(\"grassfield: clipboard history unavailable") >= 0, "the detail goes to the journal");
+        verify(panel.indexOf("width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)") >= 0, "the More button's hit target");
+        compare(Tokens.searchClipMoreHit, Tokens.densityMinHit);
+        verify(/name: capsuleButton\.more \? "ellipsis-circle" : "clipboard"[\s\S]{0,400}Behavior on color \{\s*ColorAnimation \{\s*duration: Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "its colour fades");
+        verify(/id: notNowButton[\s\S]{0,800}FocusRing \{[\s\S]{0,120}visible: notNowButton\.ringed/.test(panel) && /id: allowButton[\s\S]{0,800}FocusRing \{[\s\S]{0,120}visible: allowButton\.ringed/.test(panel), "the prompt's buttons show the ring");
+        verify(panel.indexOf("c.zone = \"notNow\";") >= 0 && panel.indexOf("c.zone = button === \"notNow\" ? \"allow\" : \"more\";") >= 0, "Tab reaches them");
+        verify(/Spinner \{\s*objectName: "clipPreviewSpinner"[\s\S]{0,80}visible: preview\.waiting/.test(panel), "the preview loads with the Spinner");
+        verify(/text: qsTr\("No Preview"\)/.test(panel), "and says when it has nothing");
+        verify(/readonly property bool shown: row\.buttons \|\| \(pin && pinned\)[\s\S]{0,1500}Behavior on opacity \{\s*NumberAnimation \{\s*duration: Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "the pin and copy discs fade");
+        compare(Tokens.searchClipThumbRadius, Tokens.radiusControl);
+        verify(panel.indexOf("radius: Tokens.searchClipThumbRadius") >= 0 && /maskSource: thumbMask/.test(panel) && panel.indexOf("fillMode: Image.PreserveAspectCrop") >= 0, "thumbnails cut to the picture role");
+        compare(Tokens.searchClipButtonGlyph, 16, "the symbol grid's 16");
+        const search = readRepo("shell/search/Search.qml");
+        verify(search.indexOf("qsTr(\"The item could not be pinned: pinned items are full\")") >= 0 && search.indexOf("qsTr(\"The item could not be pinned\")") >= 0, "one voice for the pin notices");
     }
 }

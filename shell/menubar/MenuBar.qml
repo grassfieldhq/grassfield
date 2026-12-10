@@ -329,11 +329,11 @@ Scope {
             readonly property var bridgeMenus: MenuBridge.menus.length > 0 && hasApp && MenuBridge.windowAppId.toLowerCase() === shownAppId.toLowerCase() ? MenuBridge.menus : []
             // T0 File (desktop entry actions) gives way to the app's own menus; the actions stay in the Dock menu.
             readonly property bool hasFileMenu: hasApp && bridgeMenus.length === 0 && AppMenus.model.hasFileMenu(AppMenus.context(shownAppId))
-            // Transparent by default (like macOS 26/27); `menubar.showBackground` restores the frosted band, and so does a wallpaper
-            // strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: shown on that output until the wallpaper changes).
-            // Over a full-screen window the bar is drawn on that window's content, not on the wallpaper the tone was measured on: the frosted band then (macOS does the same).
-            // Reduce Transparency and Increase Contrast show the band too, as macOS does (ADR-0039 step 25): the opaque band under
-            // the first, the frosted one under the second.
+            // Transparent by default (cahier des charges § 6.1, owner decision Q-19 of 2026-12-09); `menubar.showBackground` shows the
+            // Mist band, and so does a wallpaper strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: shown on that
+            // output until the wallpaper changes). Over a full-screen window the bar is drawn on that window's content, not on the
+            // wallpaper the tone was measured on: the band then. Reduce Transparency and Increase Contrast show the band too (A2,
+            // ADR-0039 step 25): the opaque band under the first, the Mist one under the second.
             readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || BarTone.assistOf(win.outputName) || win.fullscreen
                 || Appearance.reduceTransparency || Appearance.increaseContrast
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this
@@ -576,12 +576,15 @@ Scope {
                 })
             readonly property var hideTiming: ({
                     hideGrace: Tokens.menubarHideGrace,
-                    hideDuration: Appearance.reduceMotion ? 0 : Tokens.menubarHideDuration,
+                    hideDuration: Appearance.duration(Tokens.menubarHideDuration),
                     revealDwell: Tokens.menubarRevealDwell,
-                    revealDuration: Appearance.reduceMotion ? 0 : Tokens.menubarRevealDuration
+                    revealDuration: Appearance.duration(Tokens.menubarRevealDuration)
                 })
             readonly property bool away: autoHides && hideMachine.state === "hidden" && !AutoHide.forcing(hideInhibitors)
-            readonly property real slideY: BarHide.slideOffset(Tokens.menubarHeight, AutoHide.ease(hideMachine.visible))
+            // Under Reduce Motion the bar does not slide: it fades within motion.reducedMax where it stands (cahier des charges
+            // R-7.3; it was cut at once), as the Dock does.
+            readonly property real slideY: Appearance.reduceMotion ? (hideMachine.visible > 0 ? 0 : -Tokens.menubarHeight) : BarHide.slideOffset(Tokens.menubarHeight, AutoHide.ease(hideMachine.visible))
+            readonly property real hideFade: Appearance.reduceMotion ? AutoHide.ease(hideMachine.visible) : 1
             // The screen-sharing indicator stays in view when the bar goes (ADR-0035 7-14): over a full-screen window, or on the
             // desktop with a bar that hides there, its own piece of the band at the bar's right end comes as the bar leaves and
             // goes as it comes back with its status item, as macOS keeps its privacy indicator in the corner of a full-screen app.
@@ -849,6 +852,8 @@ Scope {
             Behavior on entrance {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.sessionRevealMs)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
@@ -1106,6 +1111,8 @@ Scope {
             Behavior on dimOpacity {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
@@ -1116,7 +1123,7 @@ Scope {
                 height: parent.height
                 // Dimmed with the bar on a display that is not the active one, but never made see-through under Reduce
                 // Transparency (ADR-0039 step 25): the opaque band stays opaque, its content dims. It comes in with the bar.
-                opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance
+                opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance * win.hideFade
                 visible: win.showBackground
                 // The band is Mist of the bar class (cahier des charges § 6.1, docs/design-system.md sections 4.3 and 12.5): its density,
                 // raised to keep the text at 4.5:1 over the wallpaper strip; the strip under the bar is what lies behind it.
@@ -1151,7 +1158,7 @@ Scope {
                 y: win.slideY
                 width: parent.width
                 height: parent.height
-                opacity: win.dimOpacity * win.entrance
+                opacity: win.dimOpacity * win.entrance * win.hideFade
 
                     Row {
                         id: leftRow
@@ -1168,7 +1175,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             accessibleName: qsTr("Grassfield menu")
                             active: win.isOpen("system")
                             onActivated: win.popup("system")
@@ -1188,7 +1194,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-app"
                             accessibleName: qsTr("Application menu: %1").arg(win.appName)
                             active: win.isOpen("app")
@@ -1220,7 +1225,6 @@ Scope {
                                 tint: win.barTint
                                 shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
 
                                 required property var modelData
                                 required property int index
@@ -1277,7 +1281,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-file"
                             visible: win.hasFileMenu
                             accessibleName: qsTr("File menu")
@@ -1301,7 +1304,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-window"
                             visible: win.hasApp
                             accessibleName: qsTr("Window menu")
@@ -1601,7 +1603,7 @@ Scope {
                             onEntered: win.hoverSwitch("network")
 
                             Icon {
-                                size: Connectivity.iconName.indexOf("wifi") === 0 ? Tokens.menubarIconSize * Tokens.menubarWifiIconScale : Tokens.menubarIconSize
+                                size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
                                 name: Connectivity.iconName
@@ -1624,7 +1626,7 @@ Scope {
                             onScrolled: delta => Audio.adjust(delta > 0 ? 0.05 : -0.05)
 
                             Icon {
-                                size: Tokens.menubarIconSize * Tokens.menubarVolumeIconScale
+                                size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
                                 name: Audio.iconName
@@ -1713,7 +1715,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             leftPadding: Tokens.menubarStatusItemPadding
                             accessibleName: qsTr("Date and time: %1. Open the Feed").arg(win.clockString(win.clockDateShown, false))
                             active: Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")
@@ -1806,7 +1807,7 @@ Scope {
             }
 
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on
-            // a capsule of the band's Mist (the bar class), where a status item's capsule sits, at the bar's right inset. Never dimmed with an
+            // a plate of the band's Mist (the bar class) shaped as the bar's highlight plate, where a status item sits, at the bar's right inset. Never dimmed with an
             // inactive display's bar; it takes no input (the edge strip still brings the bar, and its status item, back).
             Material {
                 id: pinnedShare
@@ -1815,7 +1816,7 @@ Scope {
                 y: Tokens.menubarHoverInsetTop
                 width: win.statusIconWidth
                 height: Tokens.menubarHeight - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
-                radius: height / 2
+                radius: Tokens.radiusHighlight
                 opacity: win.pinnedShareOpacity
                 visible: win.pinnedShareOpacity > 0
                 mistClass: "bar"

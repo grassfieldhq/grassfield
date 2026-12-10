@@ -141,7 +141,7 @@ FocusScope {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -Tokens.spacingXs
-                    radius: Tokens.radiusMenu - Tokens.menuPadding
+                    radius: Tokens.radiusHighlight
                     color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
                     visible: tile.highlighted
                 }

@@ -855,6 +855,7 @@ Window {
                                 anchors.fill: parent
                                 capsule: true
                                 buttonSize: Tokens.toolbarCapsule
+                                plateInset: Tokens.toolbarButtonInset
                                 accessibleName: qsTr("Location: %1").arg(DisplayName.text(tab.title))
                                 onClicked: {
                                     const segments = tab.segments;

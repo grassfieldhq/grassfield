@@ -76,6 +76,8 @@ T.ScrollBar {
         Behavior on opacity {
             NumberAnimation {
                 duration: Appearance.duration(Tokens.motionNormal)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
     }

@@ -83,6 +83,8 @@ Item {
         y: root.iconTop
         size: Tokens.launcherIconSize
         source: ThemeIcons.appIcon(root.info.rec.icon, "application-x-executable")
+        fallback: "app"
+        fallbackLabel: root.info.name
         asynchronous: true
         rotation: root.jiggling ? UninstallLogic.jiggleAngle(root.jiggleClock * Tokens.launcherJigglePeriod, root.position, Tokens.launcherJiggleAngle, Tokens.launcherJigglePeriod) : 0
     }
@@ -110,16 +112,17 @@ Item {
             visible: badgeArea.pressed
         }
 
-        Icon {
+        CloseGlyph {
             anchors.centerIn: parent
-            name: "close-glyph"
-            size: Math.round(badge.width * Tokens.launcherDeleteBadgeGlyphScale)
-            color: Appearance.colors.destructiveText
+            ink: Appearance.colors.destructiveText
         }
 
         MouseArea {
             id: badgeArea
-            anchors.fill: parent
+            anchors.centerIn: parent
+            // The click target reaches density.minHit around the symbol (R-5.4.3).
+            width: Math.max(parent.width, Tokens.densityMinHit)
+            height: Math.max(parent.height, Tokens.densityMinHit)
             onClicked: root.deleteRequested()
         }
     }

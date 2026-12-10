@@ -97,6 +97,8 @@ add PasswordField
 add LockMessage
 add ShakeCue
 add LockFace
+add CloseGlyph
+add ToolbarGroup
 ```
 
 ## Property changes of public types
@@ -187,6 +189,31 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `lock.focusRingOpacity`, 3.48:1 where the accent ring falls to 2.06:1; ADR-0071). Existing users unchanged (the default is the
   former binding). Test: `tests/visual/test_contrast_tokens.py` `test_login_screen_draws_the_lock_face` and the role "login
   screen foot buttons' focus ring".
+
+- 2026-12-09 `ToolButton.closeVariant` (string, default `"regular"`): with `iconName: "close-glyph"` the button draws the one
+  close symbol, `CloseGlyph` (R-4.9.2), instead of the icon file, at that variant ("regular" or "field"). Existing users of
+  `close-glyph` now draw the capsule's cross. Test: `tests/unit/tst_closeglyph.qml`.
+
+- 2026-12-09 `ClockText.pixelSize` (int, default `typography.clockSize`; was read-only) and `ClockText.fitWidth` (real, default
+  0): a smaller clock (the Feed's widget, the screen saver) and a width it shrinks to fit, never under `typography.bodySize`.
+  Existing users unchanged. Test: `tests/unit/tst_clocktext.qml` `test_aSmallerSizeFitsAWidth`.
+
+- 2026-12-09 `ToolButton.plateInset` (real, default `0`): how far inside the button its hover, pressed and checked plate is
+  drawn; `ToolbarGroup` sets `toolbar.buttonInset` so the plate is nested in the group. Existing users unchanged. Test:
+  `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `ToolButton.buttonWidth` (real, default `buttonSize`): the button's width without a caption; `ToolbarGroup`
+  sets `toolbar.groupButtonWidth`. Existing users unchanged. Test: `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `ToolbarGroup.dividers` (bool, default `true`): the group's divider between two shown buttons, neither of
+  them checked (docs/design-system.md section 12.9). Test: `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `UnifiedToolbar.emptyDoubleClicked` (signal): a double-click on the toolbar's empty space, before
+  `doubleClickAction` runs; a memo (`doubleClickAction: "none"`) collapses on it (ADR-0051 D-5). Existing users unchanged.
+  Test: `tests/unit/tst_memos.qml`.
+
+- 2026-12-10 `SearchField.focusRing`: false only for a host that shows the focus another way; no shipped field sets it any more
+  (Emoji & Characters shows the ring since the UI audit of 2026-12-09, 10.4).
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

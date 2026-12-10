@@ -6,7 +6,7 @@ import "Store.js" as Store
 
 // The Store's settings (Ctrl+,; spec SR27, SR28): the optional sources (both off until turned on, owner ST2) and the
 // screenshots' switch (owner ST6, on), written to grassfield.json's "store" keys (SD20; turning Flathub on adds it to the
-// user's own Flatpak installation, step 3c; without flatpak, "Get Flatpak…" has Omarchy install it in its terminal, SD24);
+// user's own Flatpak installation, step 3c; without flatpak, "Install Flatpak…" has Omarchy install it in its terminal, SD24);
 // the catalog in use and why one is not; Arch's app data; what the Store fetches and from where, in plain words; Refresh.
 Window {
     id: root
@@ -19,7 +19,7 @@ Window {
     readonly property var sources: root.backend.sources
     // Why the last switch could not be saved ("" when it was): the switch shows the file's value again.
     property string saveError: ""
-    // "Get Flatpak…" (SD24): its operation while it waits or runs, and what it ended with when it did not install it.
+    // "Install Flatpak…" (SD24): its operation while it waits or runs, and what it ended with when it did not install it.
     readonly property var flatpakOperation: (root.backend.operations || []).find(o => o.app === "store:flatpak") || null
     readonly property var flatpakResult: (root.backend.results || {})["store:flatpak"] || null
 
@@ -161,7 +161,7 @@ Window {
                 Button {
                     visible: !root.sources.flatpak && root.sources.getFlatpak !== "installed"
                     push: true
-                    text: qsTr("Get Flatpak…")
+                    text: qsTr("Install Flatpak…")
                     enabled: root.sources.getFlatpak === "" && root.flatpakOperation === null
                     onClicked: {
                         root.backend.dismiss("store:flatpak");
@@ -256,7 +256,7 @@ Window {
         }
     }
 
-    // "Get Flatpak…"'s sheet, over this window (SD24).
+    // "Install Flatpak…"'s sheet, over this window (SD24).
     OperationSheet {
         id: getFlatpakSheet
         backend: root.backend

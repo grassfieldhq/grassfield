@@ -172,7 +172,7 @@ TestCase {
                "the separator is one point, through the token, snapped to device pixels");
         for (const [path, id] of [["apps/store/qml/CardShelf.qml", "shelfFocus"], ["apps/store/qml/CategoriesPage.qml", "tileFocus"],
                                   ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/ProductPage.qml", "moreFocus"],
-                                  ["apps/store/qml/Sidebar.qml", "accountFocus"], ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
+                                  ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
             const text = source(path);
             verify(text.indexOf("id: " + id) > 0 && text.indexOf(id + ".active") > 0, path + ": its ring on keyboard focus only");
         }

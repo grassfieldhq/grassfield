@@ -140,9 +140,12 @@ TEST(ButtonGroup, ElsewhereOnTheBarIsNotOverTheCapsule) {
 }
 
 TEST(GlyphSize, AboutTheRatioWithTheLightsParity) {
-    EXPECT_EQ(glyphSizePx(14), 8);  // 7.7 -> 8: (14 - 8) / 2 = 3 px each side
-    EXPECT_EQ(glyphSizePx(28), 16); // scale 2: 15.4 -> 16
-    EXPECT_EQ(glyphSizePx(21), 11); // scale 1.5: 11.55 -> 11, odd like 21
+    // The ratio is window.capsuleGlyphSize / window.capsuleButtonSize = 10 / 22.
+    EXPECT_EQ(glyphSizePx(22), 10); // scale 1: 10, (22 - 10) / 2 = 6 px each side
+    EXPECT_EQ(glyphSizePx(28), 12); // scale 1.25 (27.5 -> 28) and 2 (a 14 pt button): 12.7 -> 12
+    EXPECT_EQ(glyphSizePx(44), 20); // scale 2: 20
+    EXPECT_EQ(glyphSizePx(14), 6);  // 6.4 -> 6: (14 - 6) / 2 = 4 px each side
+    EXPECT_EQ(glyphSizePx(21), 9);  // scale 1.5 of a 14 pt button: 9.5 -> 9, odd like 21
     EXPECT_EQ(glyphSizePx(1), 1);
     EXPECT_EQ(glyphSizePx(0), 0);
     EXPECT_EQ(glyphSizePx(-4), 0);
@@ -168,9 +171,24 @@ TEST(GlyphMask, CloseIsASymmetricCross) {
         }
     }
     EXPECT_EQ(at(mask, n, 7, 7), 255);  // the crossing
-    EXPECT_GT(at(mask, n, 0, 0), 100);  // the arms reach the corners (round caps)
+    EXPECT_GT(at(mask, n, 3, 3), 200);  // the arms run to window.capsuleCloseSpan of the box (7 of 10)
+    EXPECT_EQ(at(mask, n, 0, 0), 0);    // and stop short of its corners (one optical size: the UI audit of 2026-12-09, 8.1)
     EXPECT_EQ(at(mask, n, 7, 0), 0);    // nothing in the middle of an edge
     EXPECT_EQ(at(mask, n, 0, 7), 0);
+}
+
+TEST(GlyphMask, AtOneTheBarIsOneCrispRow) {
+    // At scale 1 the 1.4 stroke is one device pixel wide: the bar sits on a pixel's centre, one row whole, its neighbours faint.
+    const int  n    = 10;
+    const auto mask = glyphMask(Button::Minimize, n, gf::theme::kGlyphStroke);
+    ASSERT_EQ(mask.size(), static_cast<size_t>(n * n));
+    for (int x = 2; x < n - 2; ++x) {
+        EXPECT_EQ(at(mask, n, x, 5), 255) << x;
+        EXPECT_LT(at(mask, n, x, 4), 64) << x;
+        EXPECT_LT(at(mask, n, x, 6), 64) << x;
+    }
+    EXPECT_LT(at(mask, n, 0, 5), 255) << "the bar spans window.capsuleMinimizeSpan: only its round cap reaches the box's first pixel";
+    EXPECT_EQ(at(mask, n, 5, 0), 0) << "nothing above it";
 }
 
 TEST(GlyphMask, MinimizeIsOneHorizontalBar) {
@@ -188,15 +206,20 @@ TEST(GlyphMask, MinimizeIsOneHorizontalBar) {
 }
 
 TEST(GlyphMask, ZoomIsASquare) {
-    // The square's outline (R-4.1.7: told apart by its symbol), never a plus: its sides are drawn, its middle is empty.
+    // The square's outline (R-4.1.7: told apart by its symbol), never a plus: its sides are drawn, its middle is empty. Its centre
+    // line spans window.capsuleZoomSpan (7 of 10, here 8.4 of 12 put on the grid: 8), sides on pixel edges for a 2 px stroke,
+    // a rounded corner (window.capsuleZoomRadius).
     const int  n    = 12;
     const auto mask = glyphMask(Button::Zoom, n, 1.6);
     ASSERT_EQ(mask.size(), static_cast<size_t>(n * n));
     EXPECT_EQ(at(mask, n, 6, 6), 0) << "an empty middle";
-    EXPECT_GT(at(mask, n, 6, 0), 200) << "the top side";
-    EXPECT_GT(at(mask, n, 0, 6), 200) << "the left side";
-    EXPECT_GT(at(mask, n, n - 1, 6), 200) << "the right side";
-    EXPECT_GT(at(mask, n, 6, n - 1), 200) << "the bottom side";
+    EXPECT_GT(at(mask, n, 6, 1), 200) << "the top side";
+    EXPECT_GT(at(mask, n, 6, 2), 200);
+    EXPECT_GT(at(mask, n, 1, 6), 200) << "the left side";
+    EXPECT_GT(at(mask, n, n - 2, 6), 200) << "the right side";
+    EXPECT_GT(at(mask, n, 6, n - 2), 200) << "the bottom side";
+    EXPECT_EQ(at(mask, n, 6, 0), 0) << "inside its box, not on its edge";
+    EXPECT_LT(at(mask, n, 1, 1), at(mask, n, 6, 1)) << "a rounded corner";
     for (int y = 0; y < n; ++y) {
         for (int x = 0; x < n; ++x) {
             EXPECT_EQ(at(mask, n, x, y), at(mask, n, y, x)) << x << "," << y;
@@ -293,6 +316,20 @@ TEST(CapsuleLook, AnUnavailableButtonHasNoDiscAndADimmedSymbol) {
                                   Appearance::Light);
     EXPECT_FALSE(look.disc[1]);
     EXPECT_FLOAT_EQ(look.glyph[1].a, static_cast<float>(tokens::kWindowCapsuleInactiveGlyphOpacity));
+}
+
+TEST(CapsuleLook, APressShowsOnTheButton) {
+    // The disc of the pressed button darkens by window.capsulePressedShade (the UI audit of 2026-12-09, section 8.1).
+    using namespace gf::theme;
+    const auto pal     = titlebarPalette(Appearance::Light);
+    const auto hovered = capsuleLook(CapsuleState{.hovered = true, .under = Button::Close}, pal.background, pal.ink, AccentColors{}, Appearance::Light);
+    const auto pressed = capsuleLook(CapsuleState{.hovered = true, .pressed = true, .under = Button::Close}, pal.background, pal.ink, AccentColors{}, Appearance::Light);
+    ASSERT_TRUE(hovered.disc[0] && pressed.disc[0]);
+    EXPECT_TRUE(sameColor(hovered.discColor[0], kCloseColor));
+    EXPECT_NEAR(pressed.discColor[0].r, kCloseColor.r * (1.0 - kPressedShade), 1e-4);
+    EXPECT_NEAR(pressed.discColor[0].g, kCloseColor.g * (1.0 - kPressedShade), 1e-4);
+    EXPECT_NEAR(pressed.discColor[0].b, kCloseColor.b * (1.0 - kPressedShade), 1e-4);
+    EXPECT_TRUE(sameColor(pressed.discColor[1], hovered.discColor[1])) << "only the pressed button darkens";
 }
 
 TEST(CapsuleLook, TheWhiteSymbolHoldsOnTerre) {

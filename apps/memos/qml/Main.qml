@@ -26,8 +26,10 @@ QtObject {
     property int newMemosWaiting: 0
     property string newMemoFront: ""
 
+    // The memos are paper (Theme.paper); the refusal alert, a window of its own, follows the appearance.
     property Theme theme: Theme {
         backend: root.backend
+        paper: root.refusalWindow === null
     }
 
     // Every save (Quit, SIGTERM, a memo left, the debounce) first takes the text each window still holds: the backend asks,
@@ -68,7 +70,7 @@ QtObject {
             backend: root.backend,
             manager: root,
             memoId: m.id,
-            colorName: m.color,
+            colorName: MemoLogic.validColor(m.color),
             initialHtml: m.html,
             collapsed: m.collapsed,
             translucent: m.translucent,

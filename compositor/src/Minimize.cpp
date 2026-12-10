@@ -6,6 +6,7 @@
 #include "Outputs.hpp"
 #include "Plugin.hpp"
 #include "core/Protocol.hpp"
+#include "core/RunMode.hpp"
 #include "core/Theme.hpp"
 
 #include <hyprland/src/config/shared/actions/ConfigActions.hpp>
@@ -33,6 +34,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <format>
 #include <optional>
 #include <string>
@@ -434,9 +436,12 @@ namespace {
         s.watchdog->updateTimeout(WATCHDOG_DELAY);
     }
 
-    // Shift held on any keyboard: the minimize or restore plays in slow motion (kSlowMotionFactor).
+    // Shift held on any keyboard in a development run (ADR-0019, core/RunMode.hpp): the minimize or restore plays in slow
+    // motion (kSlowMotionFactor), to look at the fold frame by frame. Never in a Grassfield session: a Shift held by chance
+    // turned a fold into five seconds (the UI audit of 2026-12-09, T5).
     bool shiftHeld() {
-        return (gf::compat::heldModifiers() & gf::compat::kModShift) != 0;
+        static const bool dev = gf::runmode::dev(std::getenv("GRASSFIELD_DEV"), std::getenv("GRASSFIELD_SESSION"));
+        return dev && (gf::compat::heldModifiers() & gf::compat::kModShift) != 0;
     }
 
     // `elapsedMs`: where the animation starts, in animation time (an interrupted fold continues from its place on the

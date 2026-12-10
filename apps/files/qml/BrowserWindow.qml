@@ -38,14 +38,14 @@ Window {
     readonly property bool compactViews: {
         if (searchCapsule.expanded)
             return true;
-        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + (browserWin.shareShown ? shareButton.width : 0) + tagsButton.width + actionButton.width + searchCapsule.width + 4 * Tokens.spacingSm;
+        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + tagsGroup.implicitWidth + searchCapsule.width + 4 * Tokens.spacingSm;
         const room = toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - trailing - toolbar.contentEnd;
         return room < Math.min(titleMetrics.advanceWidth, Tokens.filesToolbarTitleMinWidth);
     }
     // The room the open search field and the title share right of back and forward (the view switcher folded), with Tags and
     // Action or without them (UI audit 2026-11-05 U11).
     function searchRoom(withTags: bool): real {
-        const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? (browserWin.shareShown ? 3 : 2) * Tokens.toolbarCapsule + Tokens.spacingSm : 0);
+        const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? tagsGroup.implicitWidth + Tokens.spacingSm : 0);
         return toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - others - toolbar.contentEnd;
     }
     // The title's room beside a search's field while there is room for both.
@@ -844,7 +844,7 @@ Window {
                 }
             }
 
-            // Back and forward: one 72 x 36 capsule (macOS).
+            // Back and forward: the toolbar's one group with its divider.
             leading: NavCapsule {
                 tab: browserWin.tab
             }
@@ -873,6 +873,7 @@ Window {
                         anchors.fill: parent
                         capsule: true
                         buttonSize: Tokens.toolbarCapsule
+                        plateInset: Tokens.toolbarButtonInset
                         enabled: browserWin.tab !== null && browserWin.tab.groupsShown
                         accessibleName: qsTr("Group By")
                         onClicked: {
@@ -904,79 +905,72 @@ Window {
                     }
                 }
 
-                // Share, Tags and Action as bare glyphs with no capsule, as macOS 27 Finder draws them on a white window (the
-                // hover and pressed pills stay; refinement audit 2026-11-02). Share only while there is something to share with
-                // (ADR-0045 OC-13: LocalSend installed; FP-20). Tags: the colour tags of the selection, and Tags… for named
-                // ones (FP-21, FP-63).
-                Item {
+                // Share, Tags and Action: one toolbar group, as every toolbar's buttons (docs/design-system.md section 12.9;
+                // the UI audit of 2026-12-09, 8.2: they were bare glyphs beside capsules). Share only while there is something
+                // to share with (ADR-0045 OC-13: LocalSend installed; FP-20). Tags: the colour tags of the selection, and Tags…
+                // for named ones (FP-21, FP-63).
+                ToolbarGroup {
+                    id: tagsGroup
+                    objectName: "tagsGroup"
                     visible: browserWin.toolbarTagsShown
-                    width: (browserWin.shareShown ? 3 : 2) * Tokens.toolbarCapsule
-                    height: Tokens.toolbarCapsule
                     anchors.verticalCenter: parent.verticalCenter
 
-                    Row {
-                        anchors.fill: parent
-
-                        // The selection's Share menu (BrowserTab.shareMenu): "Send with LocalSend…" first, where macOS puts
-                        // its nearby-device sharing; dimmed without a selection, in the Trash and in Applications.
-                        ToolButton {
-                            id: shareButton
-                            visible: browserWin.shareShown
-                            capsule: true
-                            buttonSize: Tokens.toolbarCapsule
-                            accessibleName: qsTr("Share")
-                            enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
-                            onClicked: {
-                                const p = shareButton.mapToItem(null, 0, shareButton.height + Tokens.spacingXs);
-                                browserWin.menuLayer.open(browserWin.tab.shareMenu(browserWin.folder), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
-                            }
-
-                            ViewGlyph {
-                                anchors.centerIn: parent
-                                kind: "share"
-                                color: shareButton.glyphColor
-                            }
+                    // The selection's Share menu (BrowserTab.shareMenu): "Send with LocalSend…" first; dimmed without a
+                    // selection, in the Trash and in Applications.
+                    ToolButton {
+                        id: shareButton
+                        visible: browserWin.shareShown
+                        capsule: true
+                        accessibleName: qsTr("Share")
+                        enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
+                        onClicked: {
+                            const p = shareButton.mapToItem(null, 0, shareButton.height + Tokens.spacingXs);
+                            browserWin.menuLayer.open(browserWin.tab.shareMenu(browserWin.folder), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
                         }
 
-                        ToolButton {
-                            id: tagsButton
-                            capsule: true
-                            buttonSize: Tokens.toolbarCapsule
-                            accessibleName: qsTr("Tags")
-                            enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
-                            onClicked: {
-                                const p = tagsButton.mapToItem(null, 0, tagsButton.height + Tokens.spacingXs);
-                                const items = [browserWin.tab.tagRow(browserWin.folder), {separator: true}, {id: "tagsEditor", text: qsTr("Tags…")}];
-                                browserWin.menuLayer.open(items, p.x, p.y, id => {
-                                    if (id === "tagsEditor")
-                                        browserWin.editTags(browserWin.tab.selection());
-                                    else
-                                        browserWin.tab.runAction(id, browserWin.folder);
-                                }, browserWin.tab.view, false);
-                            }
+                        ViewGlyph {
+                            anchors.centerIn: parent
+                            kind: "share"
+                            color: shareButton.glyphColor
+                        }
+                    }
 
-                            ViewGlyph {
-                                anchors.centerIn: parent
-                                kind: "tag"
-                                size: Tokens.filesTagGlyphSize
-                                color: tagsButton.glyphColor
-                            }
+                    ToolButton {
+                        id: tagsButton
+                        capsule: true
+                        accessibleName: qsTr("Tags")
+                        enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
+                        onClicked: {
+                            const p = tagsButton.mapToItem(null, 0, tagsButton.height + Tokens.spacingXs);
+                            const items = [browserWin.tab.tagRow(browserWin.folder), {separator: true}, {id: "tagsEditor", text: qsTr("Tags…")}];
+                            browserWin.menuLayer.open(items, p.x, p.y, id => {
+                                if (id === "tagsEditor")
+                                    browserWin.editTags(browserWin.tab.selection());
+                                else
+                                    browserWin.tab.runAction(id, browserWin.folder);
+                            }, browserWin.tab.view, false);
                         }
 
-                        ToolButton {
-                            id: actionButton
-                            capsule: true
-                            buttonSize: Tokens.toolbarCapsule
-                            accessibleName: qsTr("Action")
-                            onClicked: {
-                                const p = actionButton.mapToItem(null, 0, actionButton.height + Tokens.spacingXs);
-                                browserWin.menuLayer.open(browserWin.tab.actionMenu(), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
-                            }
+                        ViewGlyph {
+                            anchors.centerIn: parent
+                            kind: "tag"
+                            size: Tokens.filesTagGlyphSize
+                            color: tagsButton.glyphColor
+                        }
+                    }
 
-                            ViewGlyph {
-                                anchors.centerIn: parent
-                                kind: "more"
-                            }
+                    ToolButton {
+                        id: actionButton
+                        capsule: true
+                        accessibleName: qsTr("Action")
+                        onClicked: {
+                            const p = actionButton.mapToItem(null, 0, actionButton.height + Tokens.spacingXs);
+                            browserWin.menuLayer.open(browserWin.tab.actionMenu(), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
+                        }
+
+                        ViewGlyph {
+                            anchors.centerIn: parent
+                            kind: "more"
                         }
                     }
                 }
@@ -1262,15 +1256,16 @@ Window {
                                 font.pixelSize: Tokens.typographyCaptionSize
                             }
 
-                            Icon {
+                            CloseGlyph {
                                 anchors.verticalCenter: parent.verticalCenter
-                                name: "close-glyph"
-                                size: Tokens.menuIconSize - Tokens.spacingXs
-                                color: Appearance.windowSecondary
+                                variant: "field"
+                                ink: Appearance.windowSecondary
 
+                                // The click target reaches density.minHit around the symbol (R-5.4.3).
                                 MouseArea {
-                                    anchors.fill: parent
-                                    anchors.margins: -Tokens.spacingXs
+                                    anchors.centerIn: parent
+                                    width: Tokens.densityMinHit
+                                    height: Tokens.densityMinHit
                                     onClicked: browserWin.app.removeTag(browserWin.tagUrls, chip.modelData)
                                 }
                             }

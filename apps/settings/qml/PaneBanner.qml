@@ -9,7 +9,9 @@ Rectangle {
 
     property string icon: ""
     property string tileColor: "graphite"
+    // Optional: the pane's heading already says it (SettingsPage); a card without a title starts its text where the title was.
     property string title: ""
+    readonly property bool hasTitle: root.title !== ""
     property string text: ""
 
     width: parent ? parent.width : implicitWidth
@@ -21,15 +23,15 @@ Rectangle {
     border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
     border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     Accessible.role: Accessible.Grouping
-    Accessible.name: root.title
-    Accessible.description: root.text
+    Accessible.name: root.hasTitle ? root.title : root.text
+    Accessible.description: root.hasTitle ? root.text : ""
 
     Rectangle {
         x: Tokens.settingsBannerTileX
         y: Tokens.settingsBannerTileTop
         width: Tokens.settingsBannerTileSize
         height: width
-        radius: Math.round(width * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+        radius: Math.round(width * Tokens.radiusTileRatio)
         gradient: TileGradient {
             name: root.tileColor
         }
@@ -46,6 +48,7 @@ Rectangle {
         textFormat: Text.PlainText
         x: Tokens.settingsBannerTextX
         y: Tokens.settingsBannerTitleBaseline - baselineOffset
+        visible: root.hasTitle
         width: root.width - x - Tokens.settingsRowInset
         text: root.title
         elide: Text.ElideRight
@@ -59,7 +62,7 @@ Rectangle {
         textFormat: Text.PlainText
         x: Tokens.settingsBannerTextX
         // The text's first baseline its measured gap under the title's, growing with Text size (ADR-0039 step 18).
-        y: Tokens.settingsBannerTitleBaseline + (Tokens.settingsBannerTextBaseline - Tokens.settingsBannerTitleBaseline) * Appearance.textScale - baselineOffset
+        y: (root.hasTitle ? Tokens.settingsBannerTitleBaseline + (Tokens.settingsBannerTextBaseline - Tokens.settingsBannerTitleBaseline) * Appearance.textScale : Tokens.settingsBannerTitleBaseline) - baselineOffset
         width: root.width - x - Tokens.settingsRowInset
         text: root.text
         wrapMode: Text.Wrap

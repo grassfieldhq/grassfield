@@ -86,7 +86,7 @@ T.AbstractButton {
             y: parent.middle - height / 2
             width: root.pictureSize
             height: width
-            radius: Math.round(width * Tokens.settingsNavTileRadius / Tokens.settingsNavTileSize)
+            radius: Math.round(width * Tokens.radiusTileRatio)
             gradient: TileGradient {
                 name: root.tileColor
             }

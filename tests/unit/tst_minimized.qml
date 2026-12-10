@@ -617,7 +617,7 @@ TestCase {
         const lua = xhr.responseText;
         for (const l of Minimized.motionLeaves.normal) {
             const style = l.style ? ", style = \"" + l.style + "\"" : "";
-            const line = "hl.animation({ leaf = \"" + l.leaf + "\", enabled = true, speed = " + l.speed + ", bezier = \"" + l.bezier + "\"" + style + " })";
+            const line = "hl.animation({ leaf = \"" + l.leaf + "\", enabled = " + (l.enabled === false ? "false" : "true") + ", speed = " + l.speed + ", bezier = \"" + l.bezier + "\"" + style + " })";
             verify(lua.indexOf(line) >= 0, "looknfeel.lua has: " + line);
         }
         const reduced = Minimized.motionCall(true);
@@ -631,6 +631,14 @@ TestCase {
         for (const l of Minimized.motionLeaves.reduced)
             verify(l.speed <= 1, l.leaf + " is at most 100 ms");
         compare(Minimized.motionCall(false).indexOf("slide") >= 0, true, "normal restores the Spaces slide");
+        // The shell's layers appear at once in both forms (menus are instant, R-7.7) and leave in motion.fast, at most reducedMax
+        // under Reduce Motion (the UI audit of 2026-12-09, T5).
+        for (const call of [Minimized.motionCall(false), reduced]) {
+            verify(call.indexOf("leaf = \"layersIn\", enabled = false") >= 0, call);
+            verify(call.indexOf("leaf = \"fadeLayersIn\", enabled = false") >= 0, call);
+        }
+        verify(Minimized.motionCall(false).indexOf("leaf = \"fadeLayersOut\", enabled = true, speed = 1.2, bezier = \"gfAccelerate\"") >= 0);
+        verify(reduced.indexOf("leaf = \"fadeLayersOut\", enabled = true, speed = 1, bezier = \"gfStandard\"") >= 0);
         // Lot 6 of ADR-0068: the window opens with the sprout (R-7.2), no longer the 94 % pop-in (tests/unit/tst_sprout.qml).
         compare(Minimized.motionCall(false).indexOf("leaf = \"windowsIn\", enabled = true, speed = 3.5, bezier = \"gfSprout\", style = \"popin 85%\"") >= 0, true);
     }

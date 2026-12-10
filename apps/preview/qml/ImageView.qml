@@ -298,7 +298,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.spacingLg
-        width: Tokens.toolbarCapsule
+        width: Tokens.toolbarGroupButtonWidth
         height: Tokens.toolbarCapsule
 
         Material {
@@ -307,9 +307,13 @@ Item {
             radius: height / 2
         }
 
+        // A single-button group's geometry (docs/design-system.md section 12.9) on Mist.
         ToolButton {
             anchors.centerIn: parent
             capsule: true
+            buttonSize: Tokens.toolbarGroupButton
+            buttonWidth: Tokens.toolbarGroupButtonWidth
+            plateInset: Tokens.toolbarButtonInset
             accessibleName: root.playRequested ? qsTr("Pause") : qsTr("Play")
             onClicked: root.playRequested = !root.playRequested
 

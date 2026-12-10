@@ -187,7 +187,7 @@ TestCase {
         compare(Store.buttonState({installed: false, launcher: true}), "get");
         compare(Store.buttonState({installed: true, launcher: true}), "open");
         compare(Store.buttonState({installed: true, launcher: false}), "installed");
-        compare(Store.buttonText("get"), "Get");
+        compare(Store.buttonText("get"), "Install", "Grassfield's word, not another store's");
         compare(Store.buttonText("open"), "Open");
         compare(Store.buttonText("installed"), "Installed");
     }
