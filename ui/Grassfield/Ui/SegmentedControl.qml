@@ -179,11 +179,29 @@ T.Control {
                     }
                 }
 
+                // In fill mode the segments share the control's width: a label longer than its segment ends in an ellipsis
+                // (it never runs onto the next segment) and the whole text shows in a tooltip (R-8.5); its accessible name is whole.
+                leftPadding: root.fill ? Tokens.spacingSm : 0
+                rightPadding: root.fill ? Tokens.spacingSm : 0
+
+                Tooltip {
+                    id: tip
+                    readonly property Item host: segment.Window.contentItem ? segment.Window.contentItem : segment
+                    readonly property point place: tip.shown ? segment.mapToItem(tip.host, segment.width / 2, segment.height + Tokens.spacingXs) : Qt.point(0, 0)
+                    parent: tip.host
+                    z: Number.MAX_SAFE_INTEGER
+                    x: Math.max(0, Math.min(tip.host.width - tip.width, tip.place.x - tip.width / 2))
+                    y: tip.place.y
+                    text: segment.text
+                    shown: label.truncated && segment.hovered && !segment.down && segment.visible
+                }
+
                 contentItem: Text {
                     id: label
                     textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
                     text: segment.text
                     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
                     color: segment.selected && root.prominent && root.keyLook ? Appearance.colors.selectionText : Appearance.colors.text

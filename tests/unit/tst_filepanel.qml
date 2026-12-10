@@ -757,6 +757,34 @@ TestCase {
         compare(fakeHost.answers[0].map.uris, ["file:///home/u/Documents/a.txt"]);
     }
 
+    // The Text whose text is `text` under `item`, or null.
+    function findText(item: var, text: string): var {
+        if (item.text === text && item.horizontalAlignment !== undefined && item.elide !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const t = test.findText(item.children[i], text);
+            if (t)
+                return t;
+        }
+        return null;
+    }
+
+    // UI audit 2026-12-09 § 10.2 (R-8.5): the Save panel's labels take a measured column, as wide as the widest of them and
+    // never past files.panelLabelMaxWidth; a label past it ends in an ellipsis, never over the field.
+    function test_save_labels_take_a_measured_column(): void {
+        const panel = test.openPanel({kind: "save", currentName: "a.txt", currentFolder: "file:///home/u/Documents"});
+        const saveAs = test.findText(panel.contentItem, "Save As:");
+        const where = test.findText(panel.contentItem, "Where:");
+        verify(saveAs !== null && where !== null);
+        compare(saveAs.width, where.width, "one column");
+        compare(saveAs.width, Math.ceil(Math.max(saveAs.implicitWidth, where.implicitWidth)), "as wide as the widest label");
+        verify(!saveAs.truncated && !where.truncated);
+        saveAs.text = "Enregistrer le document sous le nom suivant, très longuement :";
+        verify(saveAs.width <= Tokens.filesPanelLabelMaxWidth, "bounded: " + saveAs.width);
+        compare(where.width, saveAs.width, "the column follows the widest label");
+        verify(saveAs.truncated, "a label past the bound ends in an ellipsis");
+    }
+
     function test_save_with_a_folders_name_is_refused(): void {
         const panel = test.openPanel({kind: "save", currentName: "Sub", currentFolder: "file:///home/u/Documents"});
         panel.pressDefault();

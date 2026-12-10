@@ -98,6 +98,24 @@ Window {
         {label: qsTr("You can:"), value: qsTr("Read only")}
     ]
 
+    // The labels' column (UI audit 2026-12-09 § 10.2, R-8.5): as wide as the widest label shown (the rows' and Tags), never past
+    // files.infoLabelMaxWidth; a longer label ends in an ellipsis and its row's accessible name keeps it whole.
+    FontMetrics {
+        id: labelMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyCaptionSize
+        font.weight: Tokens.typographySmallWeight
+    }
+    readonly property real labelColumn: {
+        let widest = root.isApplication ? 0 : tagLabel.implicitWidth;
+        const size = labelMetrics.font.pixelSize; // follows the text size
+        for (const row of root.rows) {
+            if (row && row.header === undefined && row.value !== undefined && row.value !== "")
+                widest = Math.max(widest, labelMetrics.advanceWidth(row.label));
+        }
+        return size > 0 ? Math.ceil(Math.min(Tokens.filesInfoLabelMaxWidth, widest)) : 0;
+    }
+
     readonly property var rows: root.isApplication ? root.applicationRows : [
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
@@ -251,9 +269,10 @@ Window {
                 Text {
                     id: tagLabel
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     text: qsTr("Tags:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -262,7 +281,7 @@ Window {
 
                 SwatchRow {
                     id: tagSwatches
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm - Tokens.menuItemPadding
+                    x: root.labelColumn + Tokens.spacingSm - Tokens.menuItemPadding
                     width: parent.width - x
                     enabled: root.tagsReason === ""
                     caption: root.tagsReason === "" ? root.tagNames : root.tagNames === "" ? root.tagsReason : qsTr("%1 (%2)").arg(root.tagNames).arg(root.tagsReason)
@@ -303,8 +322,9 @@ Window {
                         textFormat: Text.PlainText
                         // Headers sit at the bottom of their taller row; labels align with the first value line.
                         y: line.isHeader ? line.height - implicitHeight : 0
-                        width: line.isHeader ? parent.width : Tokens.filesInfoLabelWidth
+                        width: line.isHeader ? parent.width : root.labelColumn
                         horizontalAlignment: line.isHeader ? Text.AlignLeft : Text.AlignRight
+                        elide: line.isHeader ? Text.ElideNone : Text.ElideRight
                         text: line.isHeader ? line.modelData.header : line.modelData.label
                         color: line.isHeader ? Appearance.colors.text : Appearance.windowSecondary
                         font.family: Appearance.fontFamily
@@ -316,7 +336,7 @@ Window {
                         id: valueText
                         textFormat: Text.PlainText
                         visible: !line.isHeader
-                        x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                        x: root.labelColumn + Tokens.spacingSm
                         width: parent.width - x
                         text: line.isHeader ? "" : (line.modelData.value ?? "")
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere

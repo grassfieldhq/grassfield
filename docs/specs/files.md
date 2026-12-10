@@ -31,7 +31,7 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
   when every item has it). Tagged items show small coloured dots next to their names in every view; the sidebar's
   Tags section lists the tags in use, and clicking one shows the tagged items.
 - Tabs appear from the second tab (Cmd+T), or always with View > Show Tab Bar (Shift+Cmd+T); a tab drags to reorder,
-  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window per item. Space opens
+  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window per item; its labels (and Customize Folder's) take a column as wide as the widest label, never past `files.infoLabelMaxWidth`, eliding past it (UI audit 2026-12-09 § 10.2). Space opens
   Glance. Type-to-select jumps to the first matching name. Drag and drop moves on the same volume and copies
   across volumes.
 

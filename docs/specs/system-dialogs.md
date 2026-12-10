@@ -62,7 +62,7 @@ measurements.
   (format pop-up, check boxes) when it has any, Cancel, the default button ("Open" or the app's label).
 - Folder mode: only folders can be chosen; the default button reads "Open" or the app's label ("Choose").
 - Multiple selection when the app allows it (Shift/Cmd click, Cmd-A).
-- Save panel: compact by default (Save As field with the name selected without its extension, Tags, Where pop-up with recent
+- Save panel: compact by default (its labels, Save As and Where, right-aligned in a column as wide as the widest of them and never past `files.panelLabelMaxWidth`, eliding past it: UI audit 2026-12-09 § 10.2; Save As field with the name selected without its extension, Tags, Where pop-up with recent
   places) with a disclosure button that expands it to the full browser (remembered per app). New Folder in the expanded panel.
   A Format pop-up when the app offers formats; changing it changes the extension. "Hide extension". Saving over an existing
   file asks "“name” already exists. Do you want to replace it?" with "A file or folder with the same name already exists in

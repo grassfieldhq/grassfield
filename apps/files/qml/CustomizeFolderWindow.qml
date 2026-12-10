@@ -14,6 +14,9 @@ Window {
     required property var urls
     property string folderName: ""
     property string iconName: "folder"
+    // The labels' column (UI audit 2026-12-09 § 10.2, R-8.5): as wide as the widest of Colour, Custom and Symbol, never past
+    // files.infoLabelMaxWidth (a longer label ends in an ellipsis).
+    readonly property real labelColumn: Math.ceil(Math.min(Tokens.filesInfoLabelMaxWidth, Math.max(colourLabel.implicitWidth, customLabel.implicitWidth, symbolLabel.implicitWidth)))
 
     // The edited look: "" = follows the global colour.
     property string pickedColor: ""
@@ -162,9 +165,11 @@ Window {
 
                 Text {
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    id: colourLabel
+                    width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     text: qsTr("Colour:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -174,7 +179,7 @@ Window {
                 SwatchRow {
                     id: swatches
                     objectName: "swatches"
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm - Tokens.menuItemPadding
+                    x: root.labelColumn + Tokens.spacingSm - Tokens.menuItemPadding
                     width: parent.width - x
                     accessibleName: qsTr("Folder colour")
                     caption: root.swatchModel.filter(m => m.state === 2).map(m => m.name).join("")
@@ -194,9 +199,11 @@ Window {
 
                 Text {
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    id: customLabel
+                    width: root.labelColumn
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     text: qsTr("Custom:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -204,7 +211,7 @@ Window {
                 }
 
                 Rectangle {
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                    x: root.labelColumn + Tokens.spacingSm
                     width: Tokens.filesCustomizeHexWidth
                     height: parent.height
                     radius: Tokens.radiusControl
@@ -262,9 +269,11 @@ Window {
 
                 Text {
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    id: symbolLabel
+                    width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     text: qsTr("Symbol:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -274,7 +283,7 @@ Window {
                 FocusScope {
                     id: glyphGrid
                     objectName: "glyphGrid"
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                    x: root.labelColumn + Tokens.spacingSm
                     width: parent.width - x
                     height: grid.height
                     activeFocusOnTab: true
@@ -373,7 +382,7 @@ Window {
                 height: Tokens.toolbarSearchHeight
 
                 Rectangle {
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                    x: root.labelColumn + Tokens.spacingSm
                     width: parent.width - x
                     height: parent.height
                     radius: Tokens.radiusControl

@@ -704,6 +704,9 @@ Window {
 
             Grid {
                 id: saveGrid
+                // The labels' column: as wide as the widest label, never past files.panelLabelMaxWidth (R-8.5: French runs
+                // longer; a label past it ends in an ellipsis, its field keeps its accessible name).
+                readonly property real labelWidth: Math.ceil(Math.min(Tokens.filesPanelLabelMaxWidth, Math.max(saveAsLabel.implicitWidth, whereLabel.implicitWidth)))
                 anchors.centerIn: parent
                 columns: 3
                 columnSpacing: Tokens.spacingSm
@@ -711,8 +714,10 @@ Window {
                 verticalItemAlignment: Grid.AlignVCenter
 
                 Text {
-                    width: Tokens.filesPanelLabelWidth
+                    id: saveAsLabel
+                    width: saveGrid.labelWidth
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: qsTr("Save As:")
                     color: Appearance.colors.text
@@ -743,9 +748,11 @@ Window {
                 }
 
                 Text {
+                    id: whereLabel
                     visible: !panel.expanded
-                    width: Tokens.filesPanelLabelWidth
+                    width: saveGrid.labelWidth
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: qsTr("Where:")
                     color: Appearance.colors.text

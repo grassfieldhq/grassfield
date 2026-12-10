@@ -2564,6 +2564,8 @@ QtObject {
     readonly property int filesInfoIconSize: 64
     // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
     readonly property int filesInfoLabelWidth: 100
+    // the card window's and Customize Folder's right-aligned labels take a column as wide as the widest of them, never wider than this, so the values keep their room in the 264-wide card; past it a label ends in an ellipsis and its row keeps the whole label in its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/files.md]
+    readonly property int filesInfoLabelMaxWidth: 120
     // estimate: Get Info's Privilege pop-up hugs its widest choice but not below this (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
     readonly property int filesInfoPrivilegeMinWidth: 96
     // estimate: Customize Folder window (macOS 26 style panel: preview, colour row, symbol grid) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
@@ -2640,8 +2642,8 @@ QtObject {
     readonly property int filesPanelMinHeight: 340
     // estimate: the compact Save panel's width (Save As and Where) [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelCompactWidth: 520
-    // estimate: the column of the Save panel's right-aligned labels (Save As, Where, Format) [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
-    readonly property int filesPanelLabelWidth: 96
+    // the Save panel's right-aligned labels (Save As, Where) take a column as wide as the widest of them, never wider than this (French runs about 30 % longer); past it a label ends in an ellipsis and its field keeps its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 1. Open and Save panels]
+    readonly property int filesPanelLabelMaxWidth: 160
     // estimate: the Save As field and the Where pop-up of the Save panel [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelFieldWidth: 300
     // estimate: the print sheet without its preview (step 6a), the width of macOS's print panel's settings column and its margins [ref: docs/specs/system-dialogs.md § 7. Print sheet]
