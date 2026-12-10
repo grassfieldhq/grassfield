@@ -1,4 +1,4 @@
--- Stacking (macOS model): the window that takes focus comes to the front, whole, above every other window.
+-- Stacking (floating-first windows): the window that takes focus comes to the front, whole, above every other window.
 --
 -- Hyprland 0.56 focuses a floating window on a click but does not raise it, so clicking the visible part of a
 -- window that sits behind another one left the front window on top. The Grassfield titlebar already raises on its
@@ -7,7 +7,7 @@
 --
 -- Windows that are not floating cannot overlap, and a full-screen window (or any window on a workspace that shows one)
 -- is left alone: raising there would draw a window over the full-screen one. A zoomed window (Grassfield Zoom is
--- Hyprland's maximized mode) is an ordinary window on macOS: it is raised when it takes focus, and a window activated
+-- Hyprland's maximized mode) is an ordinary window: it is raised when it takes focus, and a window activated
 -- over it comes in front of it (owner report 2026-10-23: a zoomed Spotify clicked behind Chrome took the focus and
 -- stayed behind). Hyprland's fullscreen value is a mode mask: 1 maximized, 2 full screen, 3 both.
 

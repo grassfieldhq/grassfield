@@ -24,8 +24,8 @@ hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "nega
 -- Grassfield Memos (ADR-0051) draws a memo's strip instead of lights; its tag is the memo's (`memo:<id>...`, any tag matches).
 hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })
 
--- Third-party apps that draw their own window controls (GF-056; ADR-0015 amendment 2026-10-25). macOS: a window has one
--- set of traffic lights, close, minimize, zoom, top-left; an app that draws its own title bar gets no second bar from the
+-- Third-party apps that draw their own window controls (GF-056; ADR-0015 amendment 2026-10-25). A window has one
+-- set of controls, close, minimize, zoom, top-left; an app that draws its own title bar gets no second bar from the
 -- system. Since the 1.0.0-rc6 report (two title bars on Telegram and the ArtCraft suite) the compositor plugin reads what each
 -- client negotiated (docs/specs/compositor.md P9) and gives the same tag, whatever the app id, only where the request proves a
 -- bar of the app's own: a KDE server-decoration client request (GTK header bars, Firefox's own frame) or a decoration
@@ -136,7 +136,7 @@ hl.layer_rule({ name = "gf-capture-selection-no-anim", match = { namespace = "^s
 hl.layer_rule({ name = "gf-capture-countdown-no-anim", match = { namespace = "^grassfield-capture-countdown$" }, no_anim = true })
 -- The capture toolbar's per-display surfaces are re-mapped when the keyboard follows the pointer to another display (a mapped
 -- layer set to Exclusive does not get the focus); Hyprland's layer fade made the bar blink for about half a second each time.
--- macOS shows and hides the screenshot toolbar at once, so its surfaces map and unmap without the compositor's fade.
+-- The capture toolbar shows and hides at once, so its surfaces map and unmap without the compositor's fade.
 hl.layer_rule({ name = "gf-capture-toolbar-no-anim", match = { namespace = "^grassfield-capture$" }, no_anim = true })
 -- The floating thumbnail's cards (ADR-0066 A2) are unmapped before the next picture is taken (the shooting acknowledgement):
 -- a fade would leave a card in that picture.

@@ -14,7 +14,7 @@
 -- Not ported, and why:
 --   - `float`, `center`: every window floats (windows.lua gf-float-all) and Hyprland centres a new floating window.
 --   - `size` of an application's own window (Steam 1100x700 and its Friends List, LocalSend 1100x700, Battle.net's
---     launcher 1280x800, the password managers' 875x600): macOS model, an application decides its own size and a window
+--     launcher 1280x800, the password managers' 875x600): an application decides its own size and a window
 --     that arrives with a size keeps it; placement.lua fits it to the screen.
 --   - `fullscreen` at map (DaVinci Resolve's main window, Moonlight, RetroArch): a window opens as a window, full screen is
 --     the user's choice (Ctrl-Super-F, the green button) or the application's own setting.
@@ -32,8 +32,8 @@
 --   - system.lua, terminals.lua, omarchy-shell.lua, qemu.lua (opacity), screenshot-selection.lua (already windows.lua
 --     gf-capture-selection-no-anim), 1password.lua and bitwarden.lua (their screen-share protection is privacy.lua's).
 --
--- `idle_inhibit = "fullscreen"`: the screen does not dim, lock or sleep while that window is full screen, as macOS keeps a
--- full-screen game or stream awake; the shell's idle (shell/security/idle, IdleMonitor with respectInhibitors) honours
+-- `idle_inhibit = "fullscreen"`: the screen does not dim, lock or sleep while that window is full screen, so a
+-- full-screen game or stream stays awake; the shell's idle (shell/security/idle, IdleMonitor with respectInhibitors) honours
 -- Hyprland's inhibitors. Loaded by core.lua in both the real and the nested session, after privacy.lua. Every rule is applied
 -- on its own (a rule Hyprland refuses is printed to its log and costs only that rule). Returns { rules = { <rule>... },
 -- failed = { "<name>: <error>"... } }.
@@ -73,13 +73,13 @@ local RULES = {
   { source = "steam.lua", name = "gf-app-steam-idle",
     match = { class = "steam" },
     idle_inhibit = "fullscreen" },
-  -- telegram.lua: a new message does not take the focus (macOS: an application asking for attention bounces in the Dock;
+  -- telegram.lua: a new message does not take the focus (
   -- Grassfield's misc.focus_on_activate is on for every other window, looknfeel.lua).
   { source = "telegram.lua", name = "gf-app-telegram-no-focus-steal",
     match = { class = "org.telegram.desktop" },
     focus_on_activate = false },
-  -- pip.lua: Picture-in-Picture stays above the other windows on every desktop and keeps its proportions when resized
-  -- (macOS). Its size is its own (above). Narrowed (security review, LOW 1): Omarchy's title regex is not anchored, so a
+  -- pip.lua: Picture-in-Picture stays above the other windows on every desktop and keeps its proportions when resized.
+  -- Its size is its own (above). Narrowed (security review, LOW 1): Omarchy's title regex is not anchored, so a
   -- window whose title only mentions the phrase (Preview showing "Picture-in-Picture.png", a Files folder of that name) could
   -- be pinned over every desktop. Here the title is a browser's own PiP window title exactly (Firefox "Picture-in-Picture",
   -- Chromium "Picture in picture") and the class one of the browsers Omarchy's browser.lua names (its chromium- and

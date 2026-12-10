@@ -9,7 +9,7 @@ hl.config({
     float_gaps = 0,
     border_size = 1,
     col = {
-      -- The window's contact edge, macOS 27's dark device pixel outside the window: the dark appearance's (tokens
+      -- The window's contact edge, a dark device pixel outside the window: the dark appearance's (tokens
       -- window.edgeDark and window.edge*OpacityDark). The shell pushes the current appearance's pair at start, on a change
       -- and after a reload (fainter in the light appearance; ADR-0039 step 6, C-4; ADR-0024 note 2026-11-03;
       -- shell/platform/Compositor.qml pushEdge). At 1.25 the border is one device pixel (0.8 pt). The dark appearance's light
@@ -90,11 +90,11 @@ hl.config({
     workspace_wraparound = false,
   },
 
-  -- VRR, direct scanout and tearing (CIO audit note, decision 2026-11-19, the macOS model): a full-screen game or video gets
-  -- variable refresh (ProMotion / Adaptive-Sync on macOS apply to the frontmost full-screen content, never as a desktop-wide
+  -- VRR, direct scanout and tearing (CIO audit note, decision 2026-11-19): a full-screen game or video gets
+  -- variable refresh (Adaptive-Sync applies to the frontmost full-screen content, never as a desktop-wide
   -- flicker risk on panels whose brightness wobbles at low refresh), and its surface goes straight to the display when it
   -- declares itself a game (content-type), which the plugin's decorations never defeat (none is drawn in full screen).
-  -- Tearing stays off: macOS never tears, and an app that asks for it gets vsync. The desktop itself keeps a fixed refresh.
+  -- Tearing stays off: nothing tears, and an app that asks for it gets vsync. The desktop itself keeps a fixed refresh.
   -- The owner checks it on a VRR display (docs/specs/compositor.md, owner checks).
   render = {
     direct_scanout = 2, -- auto: full-screen surfaces with content-type game
