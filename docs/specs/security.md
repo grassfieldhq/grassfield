@@ -1769,9 +1769,12 @@ deadline locks at the deadline.
 
 ## The login screen on greetd (ADR-0071; GF-015, D-2; owner decision "Écran Grassfield", 2026-12-08)
 
-Omarchy 4.6 and later log in through greetd, not SDDM (Omarchy 4.5 keeps the SDDM path above: `grassfield.conf`, the
-entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own login screen, which starts
-`grassfield-login`; Omarchy's configuration is never edited and comes back exactly when grassfield-desktop is removed.
+Omarchy 4.6 and later log in through greetd, and greetd is Grassfield's only login path: SDDM (Omarchy before 4.6) was
+dropped by owner decision Q-30 (ADR-0071 A-13): no SDDM theme, drop-in or session entry is shipped, the install script refuses a
+login manager other than greetd unless Omarchy's own update, offered first, moves it there, and `grassfield-login-check` warns
+on one ("this login screen starts Omarchy"). Nothing of Grassfield ever enables, disables or removes a login manager. On greetd
+Grassfield shows its own login screen, which starts `grassfield-login`; Omarchy's configuration is never edited and comes back
+exactly when grassfield-desktop is removed.
 
 - **Start.** `/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf` (sorted after Omarchy's `10-` and `20-`
   drop-ins) resets ExecStart to `/usr/lib/grassfield/greetd/grassfield-greetd-start`, guarded by `[ -x ]` with `exec greetd`
@@ -1815,8 +1818,8 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   private runtime directory removed after; about 0.1 s, at most 30 s then killed): anything but "config ok" with exit 0, or no `greeter` user, starts
   Omarchy's login screen (tests/fixtures/greetd/broken-greeter-*.lua). Hyprland offers no switch that turns the emergency
   binds off (its headers name only that one code path).
-- **Its form.** Dark only: the greeter user has no settings, and the lock screen and the SDDM theme draw the dark palette
-  on the default artwork. **Increase Contrast and Reduce Transparency** are not read: before a login no user preference
+- **Its form.** Dark only: the greeter user has no settings, and the lock screen draws the dark palette on the default
+  artwork. **Increase Contrast and Reduce Transparency** are not read: before a login no user preference
   exists that the greeter may read (the settings are the user's own, in their home, which the `greeter` user cannot and
   must not read), and Grassfield has no machine-wide accessibility file. What the default guarantees instead: every role
   of the login screen meets A2 at default contrast over every Mist level and backdrop (`tests/visual/contrast-roles.json`,
@@ -1828,6 +1831,19 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   the layout from `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency; XKB's English names, not
   translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
   development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
+- **Several accounts: the account picker** (owner decision Q-31, ADR-0071 A-14; R12). A person's account is a UID in
+  `/etc/login.defs`' `UID_MIN`..`UID_MAX` (1000..60000 when unset) with a shell that is not `nologin` or `false`: the
+  launcher picks the default account and lists the accounts by that one rule and exports them
+  (`GRASSFIELD_GREETER_ACCOUNTS`, `login:Full Name` lines, login names in its own form, at most 24). With two or more, the
+  account column starts as the picker (`AccountPicker.qml`): one tile per account, the lock face's `AccountPicture` (the
+  initials: the greeter user reads no picture) over the name, the full name or else the login name, on the default account.
+  Keyboard first: the arrows move (in the reading order, Up and Down between wrapped rows), Return or Space chooses, Tab
+  goes on to the foot; a click chooses; the tile with the keyboard shows the lock face's white ring (3 px outside, keyboard
+  only); the list is named "Accounts" and each tile "Account: <name>". Choosing shows that account's face and field; Escape
+  on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** goes back
+  to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
+  greetd is idle, and emptied only by `unchoose()`: greetd is only ever asked for an account the launcher listed or named.
+  One account: no picker, as before. The lock screen still offers no account switch (below, "The lock screen's look").
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
   `systemctl reboot` and `systemctl poweroff`, after two presses within `lock.powerConfirmMs` (the first arms and relabels
   the button, "Restart now?"; Escape, Tab away, a click, typing or the end of the window disarms it); only the confirmed
@@ -1840,7 +1856,13 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
 - **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
-  PAM's info and error messages and greetd's errors are shown. The UI starts exactly
+  What the screen says is a sentence of its own in the StateMessage voice (UI audit 2026-12-09, 10.5; ADR-0071 A-15): a
+  wrong password "Incorrect password. Try again."; any other PAM refusal (a locked or expired account) "Signing in was refused
+  for this account. Try again later, or ask the computer's administrator."; a greetd error before the session "The login
+  service stopped this attempt. Try again; if it happens again, restart the computer.", after it "Your session could not
+  start. …". PAM's or greetd's own words (cleaned, one paragraph, 160 characters at most) only go behind **Show Details**, a
+  foot capsule under the message (Tab after the field), never in the message; PAM's information lines (a fingerprint prompt)
+  are shown as PAM wrote them. Nothing is logged (no log call in the greeter, `tests/ci/greeter_ui.py`). The UI starts exactly
   `["/usr/lib/grassfield/greetd/login-session"]` (a constant). An empty account name is refused before greetd is asked.
 - **The session.** `login-session` runs `/usr/lib/grassfield/grassfield-login` under `systemd-cat`
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
@@ -1858,8 +1880,8 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
 
 Tests: `tests/shell/greetd_start.sh` (the derived file against Omarchy 4.6's own outputs, every fail-safe path, the crash
 fallback, the drop-in parsed by `systemd-analyze verify`, the greeter launcher), `tests/shell/login_session.sh` (the 4.6
-Omarchy session, the check on greetd), `tests/shell/public_install.sh` (greetd and SDDM plans, install, `--session`,
-uninstall), `tests/shell/greeter_nested.sh` (the UI in the nested session against a fake greetd: never PAM, see below).
+Omarchy session, the check on greetd, on SDDM and with no login manager), `tests/shell/public_install.sh` (greetd plans,
+install, `--session`, uninstall; SDDM refused, or moved to greetd by Omarchy's update first, ADR-0071 A-13), `tests/shell/greeter_nested.sh` (the UI in the nested session against a fake greetd: never PAM, see below).
 A real greetd boot on Omarchy 4.6 is the owner's check (`docs/install.md`).
 
 ## Test safety: never submit to PAM in nested
@@ -1964,14 +1986,23 @@ goes through the security review (R12), visual ones included.
   none of `Appearance.transparency`, `mistLevel` or `density`, so the lock (and the sheets) stay at the Mist level and the
   default transparency unless Reduce Transparency is on. A host change binding them is the security review's (Known
   limitations).
+- **12 or 24 h, and the name** (UI audit 2026-12-09, 5.9; R12). The lock's clock takes its 12 or 24 h from the menu bar
+  clock's own setting (`menubar.clockHours`: "12", "24", or "auto", the locale's short time format, as the menu bar reads
+  it): `Lock.qml` passes `Settings.menubarClockHours` (read-only, as `lock.showUser`) to `LockView.clockHours`, which gives
+  it to `LockClock.hours` (`LockFace.clockFormat(localeFormat, hours)`); the lock's own form stays (no AM/PM, no leading
+  zero). The login screen has no user settings and keeps "auto". An account without a full name shows its login name and
+  the initials from it (`LockFace.accountName`, `AccountPicture.loginName`, `LockView.loginName`): `Lock.qml`'s display
+  login is USER, else LOGNAME, else the `/etc/passwd` account whose home is HOME (`LockMachine.loginForHome`, read with the
+  file the lock already reads); display only, never the PAM user (`loginName`, from USER, is unchanged).
 - **Clock**: `ClockText` (Grassfield.Ui), the clock role of the heading face (R-5.3.2, R-5.3.5): Fraunces at
   `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400 with the heading axes (softness 50,
   wonky off, the optical size following the size). The shipped Fraunces has no tabular figures (ADR-0068, lot 1), so each
   digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
   separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
-  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` and `lock.clockWeight` are now read by the
-  login greeter alone (`packaging/sddm/theme/Main.qml`, ADR-0042).
+  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` and `lock.clockWeight` are now read by no
+  surface but through the screen saver's `saver.clockSize` reference (ADR-0032); the SDDM greeter that drew them was dropped
+  (owner decision Q-30).
 - **Password field**: unchanged behaviour; corner `lock.fieldRadius` 26 (docs/design-system.md 12.16; a capsule on the 32 px
   field); the return arrow's disc at `lock.submitFillOpacity` 0.22, twice when hovered (was the glass rim's
   `material.highlightOpacity`, retired with the glass).
@@ -1981,11 +2012,12 @@ goes through the security review (R12), visual ones included.
   picture of the user's own; not decided in lot 6.
 - **"Change user"** appears only when the machine has more than one account (cahier § 6.8, docs/design-system.md 12.16). The
   lock offers no account switch: a machine with one account shows none, as required, and one with several shows none either.
-  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (SDDM's
-  `org.freedesktop.DisplayManager` seat on the system bus is the candidate: NOT VERIFIED), counting the accounts as the greeter
-  does (its `userModel`: SDDM's UID range and shells), its strings (English and French) and an ADR (a new call from the
-  security process). `tests/security/tst_lockmist.qml` makes the absence visible. The SDDM greeter already shows its user
-  choice only with more than one user (ADR-0042).
+  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (greetd has
+  no switch-user call: a second greeter on another VT through logind is the candidate, NOT VERIFIED), counting the accounts as
+  the login screen does (`login.defs`' UID range, no `nologin` or `false` shell: "The login screen on greetd", account
+  picker), its strings (English and French) and an ADR (a new call from the security process).
+  `tests/security/tst_lockmist.qml` makes the absence visible. The login screen shows its account picker only with two or
+  more person accounts (owner decision Q-31, ADR-0071 A-14).
 - **The security process's other surfaces**: the authorization sheet (`AuthDialog`), the password sheets (`SecretSheet`), the
   notices that stand where they were ("Request cancelled", "Password sent") and the safe mode alert (`SafeModeCard`) are
   `Material` of the panel class with the alert elevation (docs/design-system.md 4.3, 7, 12.10), as every sheet and alert of the
@@ -2339,9 +2371,8 @@ Decisions:
   on the selection band, which is 4.23 against the field; Opaque: text 13.88; text where the grain is brightest 4.87
   (`test_lock_text_holds_under_the_grain`). `lock.mistBandAlpha` is at least the legibility floor of the lock's text over
   any wallpaper (0.64 on the dark Mist, black to white: `test_lock_mist_band_holds_the_floor`, `tst_lockmist.qml` through
-  `GlassTint.legibleFloor`), with the margin the grain and the other roles need. The SDDM greeter keeps the
-  former shadow-colour scrim (`lock.dimOpacity` 0.6 under its text, `lock.scrimClearOpacity` 0.25 between) and its white ring
-  at `lock.focusRingOpacity` (the "login" roles on the "scrim" backdrop: text 5.28, ring 3.51). Rendered at rest by
+  `GlassTint.legibleFloor`), with the margin the grain and the other roles need. (The SDDM greeter that kept
+  the former shadow-colour scrim and its "login" roles on the "scrim" backdrop was dropped: owner decision Q-30.) Rendered at rest by
   `tests/visual/contrast.sh` (surface `lock`; not re-run since lot 6). Display only: no binding of the field's geometry, focus
   or input depends on these tokens or on an effect (the field has no layer); a missing colour, Mist or shadow token only loses
   that colour, the grain or the shadow. Checked in nested before lot 6 (2026-10-18), with the seven lock display tokens of the

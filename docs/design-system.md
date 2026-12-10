@@ -334,7 +334,8 @@ Apple sound.
   `cursor.minContrast` 3:1 and kept. One rim: every shape stroked `cursor.rim` 2.8 in the outline colour under its fill; badge
   glyphs at 1.6. One arrow: `cursor.arrowPath`, hotspot (5,3), scaled `cursor.badgeArrowScale` 0.86 about its hotspot under a
   badge; badges on a 5.6 disc at (24.5,24.5) that ends inside the grid. One busy form, the horizon arc, shared with `Spinner`
-  and `ProgressRing`'s waiting state: track at `cursor.busyTrack` 0.45, a 100° arc, one turn in 1100 ms over 18 frames; `wait`
+  and `ProgressRing`'s waiting state (and the boot screen's throbber, ADR-0042 amendment): track at `cursor.busyTrack` 0.45, a
+  100° arc, one turn in 1100 ms over 18 frames; `wait`
   is the ring, `progress` the arrow with the ring in its badge. Reduce Motion: the still twin `NAME-still`, the arc at the top,
   switched live. Third-party apps: dconf locks the packaged theme; the Settings portal serves the live theme and size. Never:
   fading spokes, a spinning colour disc, a pointer traced from another set.
@@ -521,8 +522,12 @@ face's white ring (`lock.focusRingOpacity`, 3.48:1 over the Mist; the accent rin
 click never taking the keyboard from the field. Restart and Shut Down ask twice: the first press arms the button, whose word
 becomes the question ("Restart now?", its new name announced), a second press within `lock.powerConfirmMs` confirms; Escape,
 Tab away, a click elsewhere, typing or the window's end disarm it; the new word fades in (`motion.fast`, at most
-`reducedMax`). Any click focuses the field, as on the lock. What the lock or the login screen does with the password stays
-with each (PAM in shell/security, greetd in packaging/greetd).
+`reducedMax`). Any click focuses the field, as on the lock. With two or more person accounts (owner decision Q-31) the
+account column starts as the account picker: one tile per account, `AccountPicture` over the name (the full name, else the
+login name) in the lock face's white, `lock.accountTileWidth` wide, wrapping within the screen; the arrows move, Return or
+Space chooses, the tile with the keyboard wears the lock face's white ring; Escape on the empty field or the foot's
+Change User goes back to it. What the lock or the login screen does with the password stays with each (PAM in
+shell/security, greetd in packaging/greetd).
 
 ### 12.17 First run and Quoi de neuf
 First run belongs to the ISO (ADR-0045); the seven-step board is the reference for that work. Quoi de neuf shows the signed

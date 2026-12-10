@@ -338,6 +338,22 @@ function displayName(passwd, user) {
     return String(user || "");
 }
 
+// The login name of the account whose home is `home` (the first passwd line with that home and a plain login name), "" when
+// none or `home` is empty: what the lock draws when the session's environment has neither USER nor LOGNAME (UI audit
+// 2026-12-09, 5.9). Display only.
+function loginForHome(passwd, home) {
+    var h = String(home || "");
+    if (h === "")
+        return "";
+    var lines = String(passwd || "").split("\n");
+    for (var i = 0; i < lines.length; i++) {
+        var f = lines[i].split(":");
+        if (f.length >= 6 && f[5] === h && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}[$]?$/.test(f[0]))
+            return f[0];
+    }
+    return "";
+}
+
 // The AccountsService picture of login `user`: "" unless `user` is a plain login name (no "/", no leading ".").
 function accountsIconPath(user) {
     var name = String(user || "");

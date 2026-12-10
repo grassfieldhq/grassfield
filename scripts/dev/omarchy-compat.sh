@@ -8,13 +8,12 @@
 # Without Omarchy installed it prints SKIP and exits 0, unless --require (release check) is given.
 #
 # Test hooks (defaults are the system paths): OMARCHY_PATH, OMARCHY_COMPAT_UNITS, OMARCHY_COMPAT_SESSIONS,
-# OMARCHY_COMPAT_SDDM_THEME, OMARCHY_COMPAT_PAM, OMARCHY_COMPAT_HYPR_STUBS.
+# OMARCHY_COMPAT_PAM, OMARCHY_COMPAT_HYPR_STUBS.
 set -u
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 omarchy=${OMARCHY_PATH:-/usr/share/omarchy}
 units=${OMARCHY_COMPAT_UNITS:-/usr/lib/systemd/user}
 sessions=${OMARCHY_COMPAT_SESSIONS:-/usr/local/share/wayland-sessions}
-theme=${OMARCHY_COMPAT_SDDM_THEME:-/usr/share/sddm/themes/omarchy/Main.qml}
 pam=${OMARCHY_COMPAT_PAM:-/etc/pam.d}
 stubs=${OMARCHY_COMPAT_HYPR_STUBS:-/usr/share/hypr/stubs/hl.meta.lua}
 require=0
@@ -91,14 +90,8 @@ for u in "$units"/omarchy-*.service; do
   esac
 done
 
-# --- Login path (grassfield-login, SDDM) ------------------------------------------------------------------------------
-have "Omarchy's own session file exists with a uwsm Exec line (grassfield-login starts it for 'omarchy')" bash -c 'grep -q "^Exec=uwsm" "$1/omarchy.desktop" || grep -q "^Exec=uwsm" /usr/share/wayland-sessions/hyprland-uwsm.desktop' _ "$sessions"
-if [[ -r $theme ]]; then
-  have "SDDM theme still picks the first session named *uwsm* (the 'Grassfield (uwsm)' entry relies on it) or offers a picker" \
-    bash -c 'grep -q "indexOf(\"uwsm\")" "$1" || { grep -q sessionModel "$1" && grep -qi "ComboBox\|ListView" "$1"; }' _ "$theme"
-else
-  info "SDDM theme $theme not found (login heuristic not checked)"
-fi
+# --- Login path (grassfield-login on greetd, ADR-0071; SDDM was dropped: owner decision Q-30) ----------------------------
+have "Omarchy's own session exists (4.6's splash/login-session, or a session file with a uwsm Exec line): grassfield-login starts it for 'omarchy'" bash -c '[[ -x /usr/share/omarchy/default/splash/login-session ]] || grep -q "^Exec=uwsm" "$1/omarchy.desktop" || grep -q "^Exec=uwsm" /usr/share/wayland-sessions/hyprland-uwsm.desktop' _ "$sessions"
 
 # --- Lock screen PAM service ------------------------------------------------------------------------------------------
 have "shell/security/lock/Lock.qml still names the PAM service omarchy-lock-password" has_grep '"omarchy-lock-password"' "$root/shell/security/lock/Lock.qml"
@@ -171,7 +164,7 @@ done
 
 # --- Versions (information only; docs/compat.md records the last verified set) ---------------------------------------
 if command -v pacman >/dev/null; then
-  for p in omarchy omarchy-settings hyprland quickshell qt6-base uwsm sddm; do
+  for p in omarchy omarchy-settings hyprland quickshell qt6-base uwsm greetd; do
     v=$(pacman -Q "$p" 2>/dev/null) && info "$v" || info "$p: not installed"
   done
 fi

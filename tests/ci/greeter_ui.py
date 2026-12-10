@@ -4,9 +4,9 @@
   python3 -I tests/ci/greeter_ui.py             check packaging/greetd/ui (and the Grassfield.Ui lock face it draws)
   python3 -I tests/ci/greeter_ui.py --selftest  the checks on planted mutants of the real files
 
-packaging/greetd/ui is run by Quickshell as the `greeter` user (no home) under greetd. The same discipline as the SDDM theme
-(tests/ci/login_themes.py), written for a Quickshell greeter:
-  - exactly shell.qml, Login.qml, Login.js and GreeterScreen.qml; imports from a short list (QtQuick, QtQuick.Effects, Quickshell,
+packaging/greetd/ui is run by Quickshell as the `greeter` user (no home) under greetd, Grassfield's only login screen (the SDDM
+theme it took its discipline from was dropped: owner decision Q-30):
+  - exactly shell.qml, Login.qml, Login.js, GreeterScreen.qml and AccountPicker.qml; imports from a short list (QtQuick, QtQuick.Effects, Quickshell,
     Quickshell.Io, Quickshell.Wayland, Quickshell.Services.Greetd, Grassfield.I18n, Grassfield.Ui, Login.js);
   - no log call (console.*, print), network, URL, dynamic code, Loader, local storage or key handler but Escape;
   - three Processes, in shell.qml, each one fixed argv: `hyprctl switchxkblayout all <index>` (the index a number the file
@@ -14,7 +14,7 @@ packaging/greetd/ui is run by Quickshell as the `greeter` user (no home) under g
   - one FileView, in shell.qml, reading the one fixed path /usr/share/X11/xkb/rules/evdev.lst (the layouts' names), never
     writing (no setText, setData, adapter or write option);
   - the two absolute paths of the files are that list and the session command;
-  - a GRASSFIELD_* variable beyond the launcher's (GRASSFIELD_GREETER_USER, _NAME, _XKBLAYOUT, _XKBVARIANT) is a test hook: read
+  - a GRASSFIELD_* variable beyond the launcher's (GRASSFIELD_GREETER_USER, _NAME, _XKBLAYOUT, _XKBVARIANT, _ACCOUNTS) is a test hook: read
     only behind `root.devRun ? ... : ""`, devRun being ADR-0019's predicate (GRASSFIELD_DEV "1" and GRASSFIELD_SESSION not "1");
   - Greetd: createSession once with the validated account (begin() refuses an empty one before), respond once with the held copy
     (emptied in the next statement), launch once with exactly ["/usr/lib/grassfield/greetd/login-session"], [], true; no other
@@ -35,7 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "packaging" / "greetd" / "ui"
 FACE = ROOT / "ui" / "Grassfield" / "Ui"
-FILES = {"shell.qml", "Login.qml", "Login.js", "GreeterScreen.qml"}
+FILES = {"shell.qml", "Login.qml", "Login.js", "GreeterScreen.qml", "AccountPicker.qml"}
 FACE_FILES = ("LockMist.qml", "LockClock.qml", "AccountPicture.qml", "LockMessage.qml", "ShakeCue.qml", "PasswordField.qml", "LockFace.js")
 IMPORTS = {"QtQuick", "QtQuick.Effects", "Quickshell", "Quickshell.Io", "Quickshell.Wayland", "Quickshell.Services.Greetd",
            "Grassfield.I18n", "Grassfield.Ui", '"Login.js"'}
@@ -43,7 +43,8 @@ GREETD_MEMBERS = {"available", "state", "createSession", "respond", "cancelSessi
 SESSION_CALL = '["/usr/lib/grassfield/greetd/login-session"], [], true'
 XKB_RULES = "/usr/share/X11/xkb/rules/evdev.lst"
 COMMANDS = ['["hyprctl", "switchxkblayout", "all", String(root.layoutIndex)]', '["systemctl", "reboot"]', '["systemctl", "poweroff"]']
-LAUNCHER_ENV = {"GRASSFIELD_GREETER_USER", "GRASSFIELD_GREETER_NAME", "GRASSFIELD_GREETER_XKBLAYOUT", "GRASSFIELD_GREETER_XKBVARIANT"}
+LAUNCHER_ENV = {"GRASSFIELD_GREETER_USER", "GRASSFIELD_GREETER_NAME", "GRASSFIELD_GREETER_XKBLAYOUT", "GRASSFIELD_GREETER_XKBVARIANT",
+                "GRASSFIELD_GREETER_ACCOUNTS"}
 DEV_RUN = 'readonly property bool devRun: Quickshell.env("GRASSFIELD_DEV") === "1" && Quickshell.env("GRASSFIELD_SESSION") !== "1"'
 FIELD_MEMBERS = {"clear", "forceActiveFocus", "capsLock", "activeFocus"}
 # What no file of the greeter, and no part of the lock face it draws, does.
@@ -228,6 +229,42 @@ def check(files, face):
         problems.append("end() does not empty the held copy, cancel the session and empty the field")
     if function_body(login, "cancel") is None or "root.end(" not in function_body(login, "cancel"):
         problems.append("cancel() does not end the attempt")
+
+    # Errors (UI audit 2026-12-09, 10.5): the message is a sentence of the screen's own; greetd's and PAM's words only go to
+    # Login.details (Show Details), set after the attempt ended.
+    on_error = function_body(login, "onError") or ""
+    on_failure = function_body(login, "onAuthFailure") or ""
+    for handler, body, raw in (("onError", on_error, "error"), ("onAuthFailure", on_failure, "reason")):
+        ends = re.findall(r"\broot\.end\(([^;]*)\);", body)
+        if len(ends) != 1 or re.search(r"\b%s\b(?!\s*===)" % raw, ends[0].replace('reason === ""', "")) or "message" in ends[0]:
+            problems.append("%s puts greetd's or PAM's own words in the message (%s): only a fixed sentence" % (handler, ends))
+        if not re.search(r"\broot\.details\s*=", body) or body.find("root.details") < body.find("root.end("):
+            problems.append("%s does not put the service's words behind Show Details after ending the attempt" % handler)
+
+    # The account (owner decision Q-31, ADR-0071 A-14): set only by choose(), from the launcher's validated list by index while
+    # greetd is idle, and emptied by unchoose() after the attempt is cancelled; the picker only hands an index to its host.
+    choose = function_body(login, "choose") or ""
+    unchoose = function_body(login, "unchoose") or ""
+    for m in re.finditer(r"\broot\.user\s*=(?!=)\s*([^;]+);", login):
+        value = m.group(1).strip()
+        inside_choose = choose and m.start() >= login.find(choose) and m.end() <= login.find(choose) + len(choose)
+        inside_unchoose = unchoose and m.start() >= login.find(unchoose) and m.end() <= login.find(unchoose) + len(unchoose)
+        if not ((inside_choose and value == "root.accounts[index].user") or (inside_unchoose and value == '""')):
+            problems.append("Login.user is assigned %r outside choose() (an account of the list by index) and unchoose() (\"\")" % value)
+    if not re.search(r"if\s*\(\s*root\.busy\s*\|\|\s*!root\.canChoose\s*\|\|\s*index\s*<\s*0\s*\|\|\s*index\s*>=\s*root\.accounts\.length\s*\)\s*return\s*;", choose):
+        problems.append("choose() does not refuse while greetd works, without a picker, or an index outside the list")
+    if "root.cancel();" not in unchoose or unchoose.find("root.cancel();") > unchoose.find('root.user = ""'):
+        problems.append("unchoose() does not cancel the attempt before it forgets the account")
+    if not re.search(r'readonly property var accountList: Logic\.accounts\(Quickshell\.env\("GRASSFIELD_GREETER_ACCOUNTS"\) \?\? ""\)', shell) \
+            or not re.search(r"^\s*accounts\s*:\s*root\.accountList\s*$", shell, re.M):
+        problems.append("the accounts do not come from the launcher's list through Logic.accounts()")
+    picker = re.sub(r"^\s*import[^\n]*", "", code.get("AccountPicker.qml", ""), flags=re.M)
+    if re.search(r"\b(?:login|Login|Greetd|Process|FileView|Quickshell)\b", picker):
+        problems.append("AccountPicker.qml names the login, greetd, a process, a file or Quickshell (it only hands an index over)")
+    if len(re.findall(r"\broot\.chosen\s*\(", picker)) != 1 or not re.search(r"onClicked\s*:\s*root\.chosen\(tile\.index\)", picker):
+        problems.append("AccountPicker.qml hands over something else than the clicked tile's index")
+    if not re.search(r"onChosen\s*:\s*index\s*=>\s*\{[^}]*root\.login\.choose\(index\)\s*;", screen):
+        problems.append("the picker's choice does not go to Login.choose(index)")
     for handler, needle in (("onAuthFailure", "root.end("), ("onError", "root.end("), ("onReadyToLaunch", 'root.held = ""')):
         body = function_body(login, handler)
         if body is None or needle not in body:
@@ -265,8 +302,8 @@ def check(files, face):
             continue
         member = re.match(r"\s*\.\s*(\w+)", screen[m.end():])
         prev = screen[max(0, m.start() - 80):m.start()]
-        if re.search(r"\b(?:target|backtab|tab)\s*:\s*(?:[\w.]+\s*\?\s*[\w.]+\s*:\s*)?$", prev) and not member:
-            continue  # the field named as a target (the cue) or a Tab neighbour: it is not read
+        if re.search(r"\b(?:target|backtab|tab|formItem)\s*:\s*(?:[\w.]+\s*\?\s*[\w.]+\s*:\s*)?$", prev) and not member:
+            continue  # the field named as a target (the cue), a Tab neighbour or the column's Tab target: it is not read
         if not member or member.group(1) not in FIELD_MEMBERS:
             problems.append("the field is named as %r" % screen[m.start():m.end() + 12].split("\n")[0])
     if not re.search(r"function\s+onClearCountChanged\s*\([^)]*\)\s*(?::\s*\w+\s*)?\{[^}]*%s\s*\.\s*clear\(\)" % re.escape(fid), screen):
@@ -341,9 +378,18 @@ def mutants(files, face):
         mut("Login.qml", 'Greetd.respond(root.held);\n                root.held = "";', "Greetd.respond(root.held);", "the held copy kept after answering"),
         mut("Login.qml", 'root.held = secret;', 'root.held = secret + "x";', "the held copy altered"),
         mut("Login.qml", 'root.held = "";\n            root.launchSession();', "root.launchSession();", "the held copy kept at launch"),
-        mut("Login.qml", "root.end(Logic.failureText", "root.message = (Logic.failureText", "a failure that does not end the attempt"),
+        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused);", "root.message = (reason === \"\" ? root.wrongPassword : root.refused);", "a failure that does not end the attempt"),
+        mut("Login.qml", "            root.end(sentence);", "            root.end(sentence + Logic.clean(error));", "greetd's raw error as the message"),
+        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused);", "root.end(reason === \"\" ? root.wrongPassword : reason);", "PAM's raw words as the message"),
         mut("Login.qml", 'root.end(action === "refuse-secret"', 'root.message = (action === "refuse-secret"', "a refused prompt that does not end the attempt"),
         mut("Login.qml", "Greetd.createSession(root.user)", "Greetd.createSession(Quickshell.env(\"USER\"))", "another account"),
+        mut("Login.qml", "root.user = root.accounts[index].user;", "root.user = root.accounts[0].user + root.message;", "an account not from the list by index"),
+        mut("Login.qml", "if (root.busy || !root.canChoose || index < 0 || index >= root.accounts.length)", "if (!root.canChoose)", "a choice while greetd works"),
+        mut("Login.qml", "        root.cancel();\n        root.user = \"\";", "        root.user = \"\";", "the account forgotten without cancelling"),
+        mut("Login.qml", "    function cancel(): void {", "    function grab(): void {\n        root.user = \"root\";\n    }\n\n    function cancel(): void {", "an account set elsewhere"),
+        mut("shell.qml", "accounts: root.accountList", "accounts: [{user: \"root\", name: \"\"}]", "accounts not from the launcher"),
+        mut("AccountPicker.qml", "onClicked: root.chosen(tile.index)", "onClicked: root.chosen(tile.index + 1)", "another tile's index handed over"),
+        mut("GreeterScreen.qml", "root.login.choose(index);", "root.login.choose(0);", "the picker's choice ignored"),
         mut("Login.qml", "root.clearCount++;", "", "an attempt that leaves the field filled"),
         mut("Login.qml", "root.held = secret;", "root.held = secret; console.log(secret);", "a logged password"),
         mut("Login.qml", 'if (root.user === "") {\n            root.end(root.noAccount);\n            return;\n        }\n', "", "an empty account asked of greetd"),
@@ -354,7 +400,7 @@ def mutants(files, face):
         mut("GreeterScreen.qml", "capsLock: field.capsLock", "capsLock: field.text.length > 0", "a read of the field's text"),
         mut("GreeterScreen.qml", "            field.clear();\n", "            ;\n", "the field kept filled when an attempt ends"),
         mut("GreeterScreen.qml", "Keys.onEscapePressed: root.backOut()", "Keys.onReturnPressed: root.backOut()", "a key handler that is not Escape"),
-        mut("GreeterScreen.qml", "        if (restartButton.armed || shutDownButton.armed)\n            root.disarmPower();\n        else\n            root.login.cancel();",
+        mut("GreeterScreen.qml", "        if (restartButton.armed || shutDownButton.armed)\n            root.disarmPower();\n        else if (root.login.canChoose && !root.choosing && !root.login.busy)\n            root.login.unchoose();\n        else\n            root.login.cancel();",
             "        root.login.cancel();", "Escape that does not disarm"),
         mut("GreeterScreen.qml", "onConfirmed: root.restart()", "onClicked: root.restart()", "Restart on a single press"),
         mut("GreeterScreen.qml", "onConfirmed: root.shutDown()", "onConfirmed: root.shutDown()\n                onPressAndHold: root.shutDown()", "Shut Down from a second path"),

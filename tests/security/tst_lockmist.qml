@@ -166,13 +166,16 @@ TestCase {
         compare((v.match(/\bLockClock \{/g) || []).length, 1);
         const inst = block(v, "LockClock {");
         verify(/id: dateClock\n/.test(inst) && /date: FixedTime\.date\(clock\.date\)\n/.test(inst) && /textColor: root\.colors\.text\n/.test(inst), inst);
+        // 12 or 24 h by the menu bar clock's own setting, which Lock.qml passes (UI audit 2026-12-09, 5.9).
+        verify(/hours: root\.clockHours\n/.test(inst), inst);
+        verify(/clockHours: Settings\.menubarClockHours\n/.test(source("shell/security/lock/Lock.qml")));
         verify(/y: Tokens\.lockTopMargin\n/.test(inst) && /layer\.effect: TextShadow \{\}/.test(inst), inst);
         const top = source("ui/Grassfield/Ui/LockClock.qml");
         const clock = block(top, "ClockText {");
-        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\)\)\)\n/.test(clock));
+        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\), root\.hours\)\)\n/.test(clock));
         verify(/color: root\.textColor\n/.test(clock));
         verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string (its context is LockClock now)");
-        // The former Inter clock tokens are not the lock's any more (the SDDM greeter still reads them: ADR-0042).
+        // The former Inter clock tokens are not the lock's any more (the screen saver's clock still refers to them: ADR-0032).
         verify(v.indexOf("lockClockSize") < 0 && v.indexOf("lockClockWeight") < 0);
         verify(top.indexOf("lockClockSize") < 0 && top.indexOf("lockClockWeight") < 0);
         // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.

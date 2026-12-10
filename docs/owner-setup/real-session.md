@@ -1,5 +1,10 @@
 # Grassfield real-session test (L2), owner-run
 
+> **Since owner decision Q-30 (2026-12-10, ADR-0071 A-13) Grassfield no longer ships anything for SDDM**: its login screen is
+> the greetd greeter of ADR-0071 (Omarchy 4.6 and later). The SDDM steps below (the drop-in `/etc/sddm.conf.d/grassfield.conf`,
+> the "Grassfield (uwsm)" entry, restarting SDDM) describe installs from before that change; on a current install,
+> `grassfield-login-check` and [docs/install.md](../install.md) are the reference, and the TTY route stays the recovery path.
+
 Everything below is run by the owner. Agents install nothing and never touch your session. Verified read-only on
 2026-10-20 against: Omarchy 4, Hyprland 0.56.2-2, Quickshell 0.3.1, Qt 6.11.2, SDDM 0.21.0-7.
 

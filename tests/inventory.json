@@ -52,6 +52,7 @@
 "tests": [
  {"path": "tests/unit/tst_a11ypress.qml", "layer": "headless"},
  {"path": "tests/unit/tst_accent.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_accountpicker.qml", "layer": "headless"},
  {"path": "tests/unit/tst_alertframe.qml", "layer": "headless"},
  {"path": "tests/unit/tst_applaunch.qml", "layer": "headless"},
  {"path": "tests/unit/tst_appmenumodel.qml", "layer": "headless"},
@@ -173,7 +174,6 @@
  {"path": "tests/shell/audit_dark_nested.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/shell/show_desktop_record.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/unit/tst_localeformat.qml", "layer": "headless"},
- {"path": "tests/unit/tst_loginstrings.qml", "layer": "headless"},
  {"path": "tests/unit/tst_greeterlogic.qml", "layer": "headless"},
  {"path": "tests/unit/tst_shakecue.qml", "layer": "headless"},
  {"path": "tests/unit/tst_icontile.qml", "layer": "headless"},

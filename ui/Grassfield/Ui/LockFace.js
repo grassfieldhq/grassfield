@@ -6,6 +6,13 @@
 // time, never the field's text). Imports nothing (tests/security/lock_palette.py, rule 5). Moved from
 // shell/security/LockMachine.js unchanged.
 
+// The name the lock face draws for an account: its full name, else its login name (UI audit 2026-12-09, 5.9: an account
+// without a full name showed an empty disc and no name). "" only when both are empty.
+function accountName(name, login) {
+    var full = String(name || "").trim();
+    return full !== "" ? full : String(login || "").trim();
+}
+
 // Up to two initials for the avatar placeholder: "Ada Lovelace" -> "AL".
 function initials(name) {
     var parts = String(name || "").trim().split(/\s+/).filter(function (p) {
@@ -29,8 +36,15 @@ function capsLockFromKey(text, shift) {
     return upper !== !!shift;
 }
 
-// Lock-screen clock pattern: hours and minutes without AM/PM, in the locale's 12/24 h style.
-function clockFormat(localeTimeFormat) {
+// Lock-screen clock pattern: hours and minutes without AM/PM, 12 or 24 h as the menu bar's clock is (UI audit 2026-12-09, 5.9):
+// `hours` is the menu bar's own setting (menubar.clockHours: "12", "24", else "auto"), and "auto" follows the locale's short
+// time format, as the menu bar does (shell/menubar/ClockFormat.js timePattern). The lock's own form stays: no AM/PM, no
+// leading zero on the hour.
+function clockFormat(localeTimeFormat, hours) {
+    if (hours === "24")
+        return "H:mm";
+    if (hours === "12")
+        return "h:mm";
     return /a/i.test(String(localeTimeFormat || "")) ? "h:mm" : "H:mm";
 }
 

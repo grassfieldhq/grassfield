@@ -71,14 +71,17 @@ It never reorders your repositories and never touches Omarchy's files.
 
 ### After the install
 Restart the computer once. The first start shows the new boot screen: type the disk password as usual (Esc shows the plain text
-prompt). Updates then arrive from Settings > Software Update. The login screen depends on your Omarchy:
-- **Omarchy 4.6 and later (greetd).** The login screen is Grassfield's own: type your password and Grassfield starts; if
-  Omarchy signs you in by itself at boot (autologin), that starts Grassfield too. Omarchy's greetd configuration
-  (`/etc/greetd/config.toml`) is never edited: Grassfield reads it at each start of the login screen and keeps its user and
-  autologin. If Grassfield's login screen ever fails to come up, the next start shows Omarchy's for the rest of that boot.
-- **Omarchy 4.5 (SDDM).** At the login screen choose **Grassfield (uwsm)** (it is the default).
+prompt). Updates then arrive from Settings > Software Update. The login screen is Grassfield's own, on greetd (Omarchy 4.6
+and later): type your password and Grassfield starts; with several accounts on the computer, choose yours first (arrows, then
+Return). If Omarchy signs you in by itself at boot (autologin), that starts Grassfield too. Omarchy's greetd configuration
+(`/etc/greetd/config.toml`) is never edited: Grassfield reads it at each start of the login screen and keeps its user and
+autologin. If Grassfield's login screen ever fails to come up, the next start shows Omarchy's for the rest of that boot.
 
-`grassfield-login-check` says whether the login screen reaches Grassfield, on either.
+Grassfield no longer supports SDDM, the login manager of Omarchy before 4.6 (owner decision Q-30, ADR-0071 A-13). On such a
+machine the install script offers Omarchy's own update first (it moves the login screen to greetd) and stops, changing
+nothing of Grassfield, if the login manager is still not greetd afterwards: restart, then run it again.
+
+`grassfield-login-check` says whether the login screen reaches Grassfield.
 
 ### Go back to Omarchy
 - Only for the next login: `grassfield-login set omarchy`, then log out.
@@ -176,15 +179,19 @@ Il ne réordonne jamais tes dépôts et ne touche jamais aux fichiers d'Omarchy.
 ### Après l'installation
 Redémarre l'ordinateur une fois. Le premier démarrage affiche le nouvel écran de démarrage : saisis le mot de passe de disque comme
 d'habitude (Échap affiche l'invite texte simple). Les mises à jour arrivent ensuite depuis Réglages > Mise à jour. L'écran de
-connexion dépend de ton Omarchy :
-- **Omarchy 4.6 et plus récent (greetd).** L'écran de connexion est celui de Grassfield : saisis ton mot de passe et Grassfield
-  démarre ; si Omarchy t'ouvre la session tout seul au démarrage (connexion automatique), c'est aussi Grassfield qui démarre. La
-  configuration greetd d'Omarchy (`/etc/greetd/config.toml`) n'est jamais modifiée : Grassfield la lit à chaque démarrage de
-  l'écran de connexion et en garde l'utilisateur et la connexion automatique. Si l'écran de connexion de Grassfield ne s'affiche
-  pas, le démarrage suivant montre celui d'Omarchy jusqu'au prochain redémarrage.
-- **Omarchy 4.5 (SDDM).** À l'écran de connexion choisis **Grassfield (uwsm)** (c'est le choix par défaut).
+connexion est celui de Grassfield, avec greetd (Omarchy 4.6 et plus récent) : saisis ton mot de passe et Grassfield démarre ;
+s'il y a plusieurs comptes sur l'ordinateur, choisis d'abord le tien (flèches, puis Entrée). Si Omarchy t'ouvre la session tout
+seul au démarrage (connexion automatique), c'est aussi Grassfield qui démarre. La configuration greetd d'Omarchy
+(`/etc/greetd/config.toml`) n'est jamais modifiée : Grassfield la lit à chaque démarrage de l'écran de connexion et en garde
+l'utilisateur et la connexion automatique. Si l'écran de connexion de Grassfield ne s'affiche pas, le démarrage suivant montre
+celui d'Omarchy jusqu'au prochain redémarrage.
 
-`grassfield-login-check` dit si l'écran de connexion mène bien à Grassfield, dans les deux cas.
+Grassfield ne prend plus en charge SDDM, le gestionnaire de connexion d'Omarchy avant la 4.6 (décision Q-30, ADR-0071 A-13).
+Sur un tel ordinateur, le script d'installation propose d'abord la mise à jour d'Omarchy (elle fait passer l'écran de connexion
+à greetd) et s'arrête, sans rien installer de Grassfield, si le gestionnaire de connexion n'est toujours pas greetd ensuite :
+redémarre, puis relance-le.
+
+`grassfield-login-check` dit si l'écran de connexion mène bien à Grassfield.
 
 ### Revenir à Omarchy
 - Seulement pour la prochaine connexion : `grassfield-login set omarchy`, puis ferme la session.

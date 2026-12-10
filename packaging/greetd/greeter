@@ -5,6 +5,9 @@
 #
 # The greeter user has no home: caches and state go to its runtime directory. Nothing here reads a user's files.
 #   GRASSFIELD_GREETER_USER, GRASSFIELD_GREETER_NAME      the login name and its display name (GECOS), for the UI
+#   GRASSFIELD_GREETER_ACCOUNTS                            the person accounts, one "login:Full Name" line each (owner decision
+#                                                          Q-31, ADR-0071 A-14): the UI shows its account picker when there
+#                                                          are two or more
 #   GRASSFIELD_GREETER_XKBLAYOUT, GRASSFIELD_GREETER_XKBVARIANT   the keyboard layouts of /etc/vconsole.conf, for Hyprland
 #                                                          (greeter.lua) and the UI's layout button, index for index
 #   LANG                                                   /etc/locale.conf's, when greetd gave none (French strings)
@@ -23,15 +26,33 @@ fi
 root=${GRASSFIELD_GREETER_ROOT:-}
 name_pattern='^[a-z_][a-z0-9_-]*[$]?$'
 
+# A person's account: a UID in login.defs' UID_MIN..UID_MAX (useradd's range for people; 1000..60000 when unset), a shell that
+# is not nologin or false. The same rule picks the default account and lists the accounts of the picker.
+uid_min=1000 uid_max=60000
+if [[ -r $root/etc/login.defs ]]; then
+  while read -r key value _; do
+    case $key in
+      UID_MIN) [[ $value =~ ^[0-9]{1,9}$ ]] && uid_min=$value ;;
+      UID_MAX) [[ $value =~ ^[0-9]{1,9}$ ]] && uid_max=$value ;;
+    esac
+  done <"$root/etc/login.defs"
+fi
+people() { # "login:Full Name" of each person's account, in passwd order (GECOS cut at its first comma, no control character)
+  getent passwd | awk -F: -v lo="$uid_min" -v hi="$uid_max" \
+    '$3 >= lo && $3 <= hi && $7 !~ /(nologin|false)$/ { n = $5; sub(/,.*/, "", n); gsub(/[[:cntrl:]]/, "", n); print $1 ":" n }'
+}
+
 user=${1:-}
 if [[ ! $user =~ $name_pattern ]] || ! getent passwd "$user" >/dev/null 2>&1; then
   # None named (Omarchy's configuration before setup made a user), or an account gone since: the first person's account,
   # as Omarchy's own greeter does.
-  user=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }')
+  user=$(people | head -n 1 | cut -d: -f1)
 fi
 [[ $user =~ $name_pattern ]] || user=
 name=$(getent passwd "$user" 2>/dev/null | cut -d: -f5 | cut -d, -f1)
-export GRASSFIELD_GREETER_USER=$user GRASSFIELD_GREETER_NAME=$name
+# The picker's accounts: valid login names only, at most 24 (the UI's own limit); the UI validates them again.
+accounts=$(people | awk -F: -v pat="$name_pattern" '$1 ~ pat && n < 24 { print; n++ }')
+export GRASSFIELD_GREETER_USER=$user GRASSFIELD_GREETER_NAME=$name GRASSFIELD_GREETER_ACCOUNTS=$accounts
 
 # The keyboard layouts the password can be typed in. Omarchy's own helper orders them for a password (a Latin layout first,
 # the layout switch options dropped) when it is there; else vconsole.conf's XKB values as they are.
@@ -78,6 +99,8 @@ fi
 cmd=(Hyprland --config /usr/share/grassfield/greeter/greeter.lua)
 if [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]]; then
   env | grep -E '^(GRASSFIELD_GREETER_(USER|NAME|XKBLAYOUT|XKBVARIANT)|LANG|AQ_SPLASH_ADOPT)=' | sort
+  # The accounts on one line (their newlines as ;), after the sorted list.
+  printf 'GRASSFIELD_GREETER_ACCOUNTS=%s\n' "${GRASSFIELD_GREETER_ACCOUNTS//$'\n'/;}"
   echo "${cmd[*]}"
   exit 0
 fi
