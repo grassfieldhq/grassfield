@@ -1,6 +1,6 @@
 .pragma library
 
-// Menu bar clock text (macOS Clock options: show the date, the day of the week, a 24-hour time, seconds). Pure; the
+// Menu bar clock text (Clock options: show the date, the day of the week, a 24-hour time, seconds). Pure; the
 // QML side formats with the locale (Qt.locale().toString / Qt.formatTime) from the patterns chosen here.
 
 const HOURS = ["auto", "12", "24"];
@@ -34,7 +34,7 @@ function timePattern(localeShort, hours, seconds, showAmPm) {
 }
 
 // Flashing separators: on the "off" beat the colons of the time are blanks of the same kind (the digits do not move
-// in a monospaced-figure font; the width may change by a hair, which macOS accepts too).
+// in a monospaced-figure font; the width may change by a hair, which is accepted).
 function flash(timeText, off) {
     return off ? String(timeText).replace(/:/g, " ") : String(timeText);
 }
@@ -68,8 +68,8 @@ function orderDate(pattern, monthFirstOrder) {
     return p.replace(/(M{3,4}) (d{1,2})(?!d)/, "$2 $1");
 }
 
-// Date part and time part joined by `gap` (Tokens.menubarClockGap: an en space and a space, macOS 9.5 pt between them against 6 for a
-// word gap); an empty date part leaves the time alone.
+// Date part and time part joined by `gap` (Tokens.menubarClockGap: an en space and a space, wider than a
+// word gap so the two parts read apart); an empty date part leaves the time alone.
 function join(dateText, timeText, gap) {
     return dateText !== "" ? dateText + (gap === undefined ? " " : gap) + timeText : timeText;
 }

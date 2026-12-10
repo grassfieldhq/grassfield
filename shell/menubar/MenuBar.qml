@@ -337,7 +337,7 @@ Scope {
             readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || BarTone.assistOf(win.outputName) || win.fullscreen
                 || Appearance.reduceTransparency || Appearance.increaseContrast
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this
-            // output's bar (BarTone, the macOS model): white text over a dark wallpaper, black over a light one, with a faint
+            // output's bar (BarTone, ADR-0016): white text over a dark wallpaper, black over a light one, with a faint
             // shadow of the opposite colour (gate A2). On the material it is the appearance's text colour.
             // The Mist band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
             // (BarHide.bandOnWallpaper); else the appearance's own Mist at the worst case (Appearance.barBand).
@@ -359,7 +359,7 @@ Scope {
             readonly property color barTint: foreground.hover
             readonly property color barShadow: darkTone ? barPalette.materialHighlight : barPalette.shadow
             readonly property var battery: UPower.displayDevice
-            // Now Playing (macOS: "Show When Active"): while a player has a session (playing, or paused with a track).
+            // Now Playing ("Show When Active"): while a player has a session (playing, or paused with a track).
             readonly property bool showNowPlaying: Logic.nowPlayingShown(Settings.menubarShowNowPlaying, Media.available, Media.playing, Media.title)
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
@@ -394,10 +394,10 @@ Scope {
             // name, "Desktop N" by its position, or a full-screen pair's apps (Desktops.labelOf); "" when the display shows none.
             // It follows the display's desktop as it changes (Hyprland's active workspace of the output).
             readonly property string desktopLabel: Desktops.shownLabelOn(win.outputName, Compositor.topologyRevision)
-            // The Input menu (macOS: shown as soon as there are two input sources, Settings > Keyboard > Input Sources can hide
+            // The Input menu (shown as soon as there are two input sources, Settings > Keyboard > Input Sources can hide
             // it): the source in use, FR or US.
             readonly property bool showInput: InputSource.available && Settings.keyboardShowInputMenu
-            // Crowding (macOS: status items that would collide with the menus are hidden): the status area gets the width
+            // Crowding (status items that would collide with the menus are hidden): the status area gets the width
             // between the application menus and the right inset; optional items (third-party, Now Playing, Search) give way
             // leftmost first, never the system items, Quick Settings or the clock (StatusLogic.hiddenItems). Implicit widths
             // only: a hidden item never changes the decision.
@@ -413,7 +413,7 @@ Scope {
                 const kind = ClockFormat.dateKind(withDate, Settings.menubarClockShowDayOfWeek);
                 const d = FixedTime.date(clock.date);
                 let dateText = "";
-                // Day and month in the region's order (macOS: "Mon Oct 26" in the US, "Mon 26 Oct" in the UK).
+                // Day and month in the region's order ("Mon Oct 26" in the US, "Mon 26 Oct" in the UK).
                 const monthFirst = ClockFormat.monthFirst(Qt.locale().dateFormat(Locale.ShortFormat));
                 if (kind === "both")
                     dateText = Qt.locale().toString(d, ClockFormat.orderDate(qsTr("ddd MMM d"), monthFirst));
@@ -549,7 +549,7 @@ Scope {
                     Qt.callLater(Popups.close);
             }
 
-            // Auto-hide (macOS "Automatically hide and show the menu bar", BarHide.js): the Dock's state machine (AutoHide.js) per
+            // Auto-hide (setting "Automatically hide and show the menu bar", BarHide.js): the Dock's state machine (AutoHide.js) per
             // output. The bar window keeps its size; only the content slides, and only the edge strip takes input while it is
             // away. Over a full-screen window it sits on the overlay layer (Hyprland draws full-screen windows above the top layer).
             readonly property string hideMode: BarHide.normalize(Settings.menubarForScreen(win.outputName).autoHide)
@@ -557,7 +557,7 @@ Scope {
             readonly property bool autoHides: BarHide.hides(hideMode, fullscreen)
             property var hideMachine: AutoHide.create()
             // Over a full-screen window the bar comes and goes with that window's titlebar the plugin reveals at the top edge
-            // (ADR-0036 D65, macOS): in view at once while it is revealed, and leaving with it without the grace.
+            // (ADR-0036 D65): in view at once while it is revealed, and leaving with it without the grace.
             readonly property bool titlebarRevealed: fullscreen && Compositor.titlebarRevealedOn(win.outputName)
             onTitlebarRevealedChanged: {
                 if (!titlebarRevealed)
@@ -587,7 +587,7 @@ Scope {
             readonly property real hideFade: Appearance.reduceMotion ? AutoHide.ease(hideMachine.visible) : 1
             // The screen-sharing indicator stays in view when the bar goes (ADR-0035 7-14): over a full-screen window, or on the
             // desktop with a bar that hides there, its own piece of the band at the bar's right end comes as the bar leaves and
-            // goes as it comes back with its status item, as macOS keeps its privacy indicator in the corner of a full-screen app.
+            // goes as it comes back with its status item, so the privacy indicator stays in view over a full-screen app.
             readonly property real pinnedShareOpacity: BarHide.pinnedIndicatorOpacity(showScreenShare, AutoHide.ease(hideMachine.visible))
 
             // The Now Playing item went away (player closed, switched off in Settings): its open popover would act on nothing.
@@ -612,7 +612,7 @@ Scope {
                 return Popups.kind === kind && Popups.screenName === (win.screen ? win.screen.name : "");
             }
 
-            // macOS menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
+            // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (Notification Center) and the Do Not Disturb indicator are not menus.
             readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "input"]
             readonly property bool tracking: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
@@ -725,7 +725,7 @@ Scope {
                     win.popup(t.kind === "file" ? "appfile" : t.kind === "window" ? "appwindow" : t.kind);
             }
 
-            // Left/Right in an open menu (macOS): the previous or next item's menu, wrapping around.
+            // Left/Right in an open menu: the previous or next item's menu, wrapping around.
             function stepMenu(direction: int): void {
                 const titles = win.navEntries();
                 let at = -1;
@@ -738,7 +738,7 @@ Scope {
                 win.openEntry(titles[(at + direction + titles.length) % titles.length]);
             }
 
-            // Ctrl+F8 (macOS "move focus to the status menus"): the first status item's menu; no status menu: nothing.
+            // Ctrl+F8 ("move focus to the status menus"): the first status item's menu; no status menu: nothing.
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
@@ -1051,7 +1051,7 @@ Scope {
                     PointerTracker.report(win.screen.name, point.position.x, point.position.y)
             }
 
-            // Press, drag, release (macOS): a title opens its menu on the press and the button is still down, so the pointer
+            // Press, drag, release: a title opens its menu on the press and the button is still down, so the pointer
             // stays with this window (implicit grab) as it moves down onto the menu. Relay it to the open menu (it highlights
             // the row under the pointer) and, on the release, let it run that row; a release on no row leaves the menu open.
             PointHandler {
@@ -1101,7 +1101,7 @@ Scope {
                 text: ClockFormat.layoutText(win.clockString(false, false))
             }
 
-            // macOS: with several displays the menu bar of the one that is not active is dimmed (band and content). A single
+            // With several displays the menu bar of the one that is not active is dimmed (band and content). A single
             // output, no focused output known, or a bar with one of its menus open (the user is using it, whatever output
             // Hyprland counts as focused) is never dimmed.
             readonly property bool dimmed: Screens.list.length > 1 && Compositor.focusedScreenName !== "" && Compositor.focusedScreenName !== win.outputName
@@ -1365,7 +1365,7 @@ Scope {
                             }
                         }
 
-                        // Third-party status items (StatusNotifierItem), leftmost: macOS keeps them left of the system's.
+                        // Third-party status items (StatusNotifierItem), leftmost: the system's own items keep fixed places at the right.
                         Repeater {
                             model: Settings.menubarShowTrayItems ? TrayHost.items : []
 
@@ -1493,10 +1493,10 @@ Scope {
                             }
                         }
 
-                        // Screen Capture (macOS 26/27: the control added to the menu bar; Settings > Menu Bar, off by default): opens
+                        // Screen Capture (Settings > Menu Bar, off by default): opens
                         // the capture toolbar on this display, as Shift-Super-5. The open toolbar covers the display and takes its clicks
                         // (an Entire Screen mode captures the display clicked), so this item gets no second click: Esc or the toolbar's
-                        // Close button dismisses it, as macOS. Not a menu: Return or Space from the keyboard. Optional: it gives way first
+                        // Close button dismisses it. Not a menu: Return or Space from the keyboard. Optional: it gives way first
                         // when the bar is crowded.
                         BarButton {
                             id: captureButton
@@ -1667,7 +1667,7 @@ Scope {
                             }
                         }
 
-                        // Search (macOS shows the Spotlight magnifier by default): toggles Search, not a menu.
+                        // Search (shown by default: keyboard search is a habit kept, CLAUDE.md §2): toggles Search, not a menu.
                         BarButton {
                             id: searchButton
                             objectName: "menubar-search"

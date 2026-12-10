@@ -54,12 +54,12 @@ function accessibleName(item) {
     return "";
 }
 
-// Now Playing item (macOS: shown while the app has a session, i.e. playing or paused with a track loaded).
+// Now Playing item (shown while the app has a session, i.e. playing or paused with a track loaded).
 function nowPlayingShown(enabled, available, playing, title) {
     return !!enabled && !!available && (!!playing || (typeof title === "string" && title !== ""));
 }
 
-// Crowding (macOS: status items that would collide with the menus are hidden). items are in bar order, left to right:
+// Crowding (status items that would collide with the menus are hidden). items are in bar order, left to right:
 // [{key, width, optional}]. `available` is the width the status area may use (the space between the application
 // menus' right edge and the screen's right inset). Optional items are dropped leftmost first until the rest fits;
 // mandatory ones stay. Returns {key: true} for every hidden item. `gap` is the margin kept per item.
