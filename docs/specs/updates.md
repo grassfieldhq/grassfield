@@ -228,7 +228,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   update."); another run, or a `db.lck` a process holds ("Another update is running."); a `db.lck` no process holds, left by
   a pacman that stopped mid-way ("An earlier update stopped before it finished.", with Update in Terminal…, where pacman
   says how to clear it); Omarchy's signing key missing (U28, after the compatibility check of U27). A dismissed dialog says
-  nothing; a refused one says "Updating this computer was not allowed.". Right before the keyring step and
+  "The update was cancelled." and "Nothing was changed." (U41); a refused one says "Updating this computer was not
+  allowed.". Right before the keyring step and
   again right before `pacman -Su`, the helper re-hashes the system's sync databases against the checked copies (sha256):
   another `pacman -Sy` that replaced them after the swap ends the run with exit 9, nothing installed (`synced`), and the pane
   says "Another update is running." (the runner's `busy`): the transaction never installs a plan that was not checked.
@@ -318,6 +319,62 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   update could not be installed." and "The updates were not installed…" instead (and the terminal answer of U28 the same);
   one during the transaction "The update stopped before it finished.", and names the snapshot only when one was taken.
   Update Now stays available to try again after every outcome.
+- U41. Update Now never waits without end (rc11 field report: "it spins but nothing happens"). Each wait has a bound, and
+  each bound ends in a sentence with a next step; the run's state (`result`, `step`) and its log say which step stalled.
+  Nothing installed and the order of the steps are unchanged; the run keeps Omarchy's update lock throughout.
+  - The password request (the runner): 300 s (`AUTH_SECONDS`), long enough to notice the sheet, type a password and retry
+    a wrong one. While pkexec still runs as the user and the helper made no file of the operation, nobody has answered;
+    past the bound the runner stops pkexec (polkit withdraws the request) and the run is `noauth`: "No one answered the
+    password request." / "Nothing was changed. Try Update Now again, or update in Omarchy's terminal." with "Update in
+    Terminal…". pkexec's "No authentication agent found" (exit 127) is `noagent`: "The password request could not be
+    shown." / "Nothing was changed. Log out and back in, then try Update Now again, or update in Omarchy's terminal." with
+    "Update in Terminal…"; another 127 stays `denied`; 126 is `cancelled` (U26). Once pkexec runs as root (polkit said
+    yes) or the helper's files appear, the runner's phase is `installing` (with `phaseAt`, when each phase began) and it
+    waits for the helper, whose steps are bounded below. `omarchy-migrate --pending` and `pacman -Qqem` get 60 s each.
+  - The helper's downloads, each a pacman of its own (R12 re-review of c8afad5a): the copy's `-Sy`, the downloads read for
+    the checks, and before each pacman of the transaction (the keyring's `-S` and `-Su`) a download-only run of the same
+    plan, `--downloadonly` added to the transaction's own targets, flags, databases and configuration. libalpm resolves
+    it the same way (`--needed` and `IgnorePkg` included), fetches and checks the files (keyring and integrity), then
+    returns from the commit before any hook, scriptlet or package change; it takes `db.lck` as the transaction does.
+    Each is watched by a no-progress watchdog, never a wall clock, so a slow download is never cut, and it may be
+    stopped at any point (nothing it does changes the system).
+    No line from pacman and no byte written under its cache folders or the operation's databases for 600 s (libalpm's
+    own limit ends a dead transfer after 10 s below 1 byte/s; this covers `DisableDownloadTimeout`, a key or name lookup
+    that never returns): SIGINT (pacman's own interruption, which unlocks), then SIGTERM and SIGKILL 60 s apart; its
+    `db.lck`, when no process holds it, is removed (nothing was changed); exit 8 `stalled download`, the run `stalled`
+    with step `download`: "The download stopped making progress." / "Nothing was changed. Check that this computer is
+    online, then try Update Now again." ("The updates were not installed. …" once the checked databases became the
+    system's). `pacman-key --list-keys` gets 120 s (exit 8 `stalled prepare`: "The update stopped responding while it
+    was getting ready." / "Nothing was changed. Try Update Now again."); `paccache` 300 s and each `snapper` call 600 s,
+    after which the update goes on as after their failure. pacman's "unable to lock database" (another pacman took
+    `db.lck` after the check) is exit 3, "Another update is running.", as a held `db.lck` already was (U26).
+  - The transaction (the keyring's `-S` and `-Su`, from the cache the download-only run filled, each preceded again by
+    the check of the sync databases): never signalled by anything of the run (a cut transaction breaks the system, and a
+    pre-transaction hook may already have removed the boot images), no line buffering or preload of any kind, and no wall
+    clock on the helper's unit for the same reason. Its keyring and integrity checks run again there, unwatched. Should
+    its plan differ from the one just downloaded (a database changed in between), pacman downloads what is missing
+    itself, unwatched: accepted, the check before it makes this rare. A transaction silent for 1800 s is written to
+    `/run/grassfield-update/<op>.stalled` (`transaction`), removed when pacman prints again; meanwhile the pane says "The
+    update is taking much longer than expected." / "It is still installing. Keep this computer on and connected to power,
+    and don't restart it until the update ends.", with no bar, no Update Now and no Restart….
+  - The pane's own bounds, for what neither program can say: a runner that wrote no state 10 s after Update Now never
+    started ("The update could not start." / "Nothing was changed. Try Update Now again, or update in Omarchy's
+    terminal.", "Update in Terminal…"); a runner that ended without its last state while no helper runs ended without
+    saying how ("The update ended without saying how it went." / "Check for updates to see what is left to install.");
+    a runner alive past the bound of its own phase is stuck: `authorizing` 360 s with no helper ("The password request is
+    not responding." / "Nothing was changed. Log out and back in, then try Update Now again."), `installing` 180 s with
+    no helper ("The update is not responding." / "It may still start in the background. Log out and back in, then check
+    for updates before you try again.": polkit said yes, so the helper's root unit may still start, and nothing is said
+    to be unchanged); `configuring` 2400 s, the sum of Omarchy's steps' limits
+    and a margin ("Omarchy's last steps are not responding." / "The updates are installed. Log out and back in to
+    finish."). A stuck run is still read: its end replaces the sentence. While the helper runs, only its own watchdogs
+    decide. The pane never stops a process.
+  - An `update-running` answer is only as good as Omarchy's lock behind it (a flock: its holder's end releases it). While
+    the answer says so, the pane reads every 5 s whether a live process holds the lock, from `/proc/locks` without taking
+    it (`Backend.updateLockHeld`); when none does, the answer is stale: no spinner, Update Now available, "The update in
+    Omarchy's terminal has ended" / "Check for updates to see what is left to install.", and one check for that answer.
+  - A power cut leaves no stale state: the runtime folder, `/run/grassfield-update` and the flocks go with it; only
+    pacman's `db.lck` stays, which U26 already says ("An earlier update stopped before it finished.").
 - U32. One password (owner decision SU-M2, ADR-0033 "Step 5"). When the migrations this update adds need root and nothing
   that needs a person, the update goes on. After its transaction, the helper runs those migrations (by name, the loop of
   `omarchy-migrate`) as the person, without a terminal and without a second password: each `sudo` command runs as root in its
@@ -444,6 +501,8 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
 | `grassfield-update-helper` without root, with another verb, a bad operation id or migration name, more than 64 names, an operation id used before | refused (exit 2), nothing written but the reused operation's own files |
 | `grassfield-update-run` as root, or with an argument | refused (exit 2) |
 | Update Now while another run, an `omarchy update` or a Store operation holds Omarchy's update lock | "Another update is running.", nothing runs |
+| Update Now's password request unanswered for 300 s, or no authentication agent (U41) | pkexec stopped, nothing changed; "No one answered the password request." or "The password request could not be shown.", with Update in Terminal… |
+| The helper's pacman makes no progress for 600 s before its hooks (U41) | interrupted, nothing installed; "The download stopped making progress." |
 | A `db.lck` no process holds (a pacman that stopped mid-way) | nothing read or changed; "An earlier update stopped before it finished." with Update in Terminal… |
 | A pacman plan line the helper cannot read (a field too many) | nothing changed; "The update could not be installed. Nothing was changed." |
 | An update the compatibility check refuses (U27) | nothing changed, the system's sync databases untouched; "This update needs a newer version of Grassfield…" |
@@ -498,9 +557,11 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
 - `grassfield.json`: `updates.automaticCheck` (boolean, default true), schema-generated (ADR-0020).
 - Step 3: `/usr/share/grassfield/BUILD-DEPS` (`<name> <version>` lines, U27); `/run/grassfield-update/<op>.progress`
   (`checking | snapshot | keyring | downloading <done> <total> | installing <done> <total> | finishing`), `<op>.exit` (the code,
-  then `key value` lines: `packages`, `snapshot`, `restart`, `logout`, `bootimage`, `needs`, `incompatible`), `<op>.started`,
-  `last`; `$XDG_RUNTIME_DIR/grassfield/software-update-run.json` (version 1: `op`, `pid`, `startTime`, `phase`, `result`,
-  `restart`, `snapshot`, `deferred`, `startedAt`, `finishedAt`). The polkit action `org.grassfield.packages.update-system`.
+  then `key value` lines: `packages`, `snapshot`, `restart`, `logout`, `bootimage`, `needs`, `incompatible`, `stalled`), `<op>.started`,
+  `<op>.stalled` (U41: `transaction`), `last`; `$XDG_RUNTIME_DIR/grassfield/software-update-run.json` (version 1: `op`,
+  `pid`, `startTime`, `phase` (`authorizing`, `installing`, `configuring`, `done`), `phaseAt`, `result` (U41 adds `noauth`,
+  `noagent`, `stalled`), `step` (`download`, `prepare` for `stalled`), `restart`, `snapshot`, `deferred`, `startedAt`,
+  `finishedAt`; a reader ignores what it does not know). The polkit action `org.grassfield.packages.update-system`.
 - Shell IPC: `update check` (Settings → shell). The `omarchy-shell` shim forwards `omarchy.system-update refresh|clear` to it.
 
 ## Dependencies (verified versions)
@@ -534,6 +595,11 @@ owner decision O22). Omarchy's commands used:
 - Checker unit tests (A8), QML tests (A9), grassfield-packages end-to-end (A10).
 - Step 3 container test (`tests/integration/update_helper.sh [--omarchy DIR]`, a throwaway Arch container with network:
   Arch's mirrors and keys.openpgp.org for Omarchy's public key): A13. Never on the owner's machine.
+- U41 (logic layer, stubs, no root): `tests/shell/update_stall.sh` (the helper's pacman watchdog cut out of it on a stub
+  pacman; the runner's bounds on a copy pointed at a scratch folder with a stub pkexec), `tests/unit/tst_softwareupdate.qml`
+  (`runStall`, the new results), `tests/unit/tst_settingssoftwareupdate.qml` (what the pane says for each), `tst_backend`
+  (`updateLockHeld` on a real flock). Not covered: pkexec switching to root (needs root; the runner's other sign, the
+  helper's files, is tested), real pacman under SIGINT.
 - Step 2a container test (`tests/integration/update_hold.sh`, a throwaway Arch container, no network beyond Arch's mirrors): A18's
   transactions with the real channel helper, update helper and `grassfield-channel-set`. Never on the owner's machine.
 - Owner, real session (L2): Set Up… (Grassfield's polkit sheet), Update Now with a published test channel, Beta

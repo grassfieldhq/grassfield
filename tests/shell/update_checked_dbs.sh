@@ -4,7 +4,8 @@
 # `pacman -Sy` that replaced them in between ends the run with exit 9, nothing installed, and the runner says `busy`.
 #   1. checked_dbs (the helper's own function, cut out of it) against a temporary pair of folders: identical copies pass; a
 #      changed database, a signature gone, a signature that appeared, a database gone, a link in place of a file all fail.
-#   2. The helper calls it after no_db_lock and before each pacman run of the transaction, with exit 9.
+#   2. The helper calls it after no_db_lock and before each pacman run of the transaction, with exit 9: its download-only
+#      run and its transaction alike (U41: the downloads are a pacman of their own).
 #   3. grassfield-update-run maps 9 to `busy`.
 # Nothing here runs pacman or needs root.
 set -uo pipefail
@@ -57,11 +58,13 @@ echo "== 2. the transaction asks it first"
 n_runs=$(grep -c '^ *pacman_run [01] ' "$helper")
 n_checks=$(grep -c '^ *checked_dbs || finish 9 ' "$helper")
 expect "two pacman runs in the transaction" "$n_runs" 2
-expect "two checks, exit 9" "$n_checks" 2
+n_fetches=$(grep -c '^ *pacman_fetch [01] ' "$helper")
+expect "two download-only runs before them (U41)" "$n_fetches" 2
+expect "four checks, exit 9" "$n_checks" 4
 awk '
   /^ *checked_dbs \|\| finish 9 / { checked = 1; next }
   /^ *no_db_lock$/ { checked = 0; next }
-  /^ *pacman_run [01] / { if (!checked) bad = 1; checked = 0 }
+  /^ *pacman_(run|fetch) [01] / { if (!checked) bad = 1; checked = 0 }
   END { exit bad }' "$helper" && pass "each pacman run comes right after its check (none between no_db_lock and it without one)" ||
   fail "a pacman run of the transaction is not preceded by checked_dbs"
 grep -q '^# had already become the system.s); 9 the sync databases changed' "$helper" && pass "the helper's header documents exit 9" ||

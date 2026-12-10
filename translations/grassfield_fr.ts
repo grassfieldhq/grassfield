@@ -15570,8 +15570,92 @@
         <translation>Cet ordinateur est à jour</translation>
     </message>
     <message>
+        <source>The update is taking much longer than expected.</source>
+        <translation>La mise à jour prend beaucoup plus de temps que prévu.</translation>
+    </message>
+    <message>
+        <source>It is still installing. Keep this computer on and connected to power, and don&apos;t restart it until the update ends.</source>
+        <translation>Elle est toujours en cours d’installation. Laissez cet ordinateur allumé et branché, et ne le redémarrez pas avant la fin de la mise à jour.</translation>
+    </message>
+    <message>
+        <source>Omarchy&apos;s last steps are not responding.</source>
+        <translation>Les dernières étapes d’Omarchy ne répondent pas.</translation>
+    </message>
+    <message>
+        <source>The updates are installed. Log out and back in to finish.</source>
+        <translation>Les mises à jour sont installées. Fermez la session puis rouvrez-la pour terminer.</translation>
+    </message>
+    <message>
+        <source>The password request is not responding.</source>
+        <translation>La demande de mot de passe ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Log out and back in, then try Update Now again.</source>
+        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis réessayez Mettre à jour maintenant.</translation>
+    </message>
+    <message>
+        <source>The update is not responding.</source>
+        <translation>La mise à jour ne répond pas.</translation>
+    </message>
+    <message>
+        <source>It may still start in the background. Log out and back in, then check for updates before you try again.</source>
+        <translation>Elle peut encore démarrer en arrière-plan. Fermez la session puis rouvrez-la, puis recherchez les mises à jour avant de réessayer.</translation>
+    </message>
+    <message>
+        <source>The update was cancelled.</source>
+        <translation>La mise à jour a été annulée.</translation>
+    </message>
+    <message>
+        <source>No one answered the password request.</source>
+        <translation>Personne n’a répondu à la demande de mot de passe.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Try Update Now again, or update in Omarchy&apos;s terminal.</source>
+        <translation>Rien n’a été modifié. Réessayez Mettre à jour maintenant, ou mettez à jour dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>The password request could not be shown.</source>
+        <translation>La demande de mot de passe n’a pas pu s’afficher.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Log out and back in, then try Update Now again, or update in Omarchy&apos;s terminal.</source>
+        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis réessayez Mettre à jour maintenant, ou mettez à jour dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>The update could not start.</source>
+        <translation>La mise à jour n’a pas pu démarrer.</translation>
+    </message>
+    <message>
+        <source>The update stopped responding while it was getting ready.</source>
+        <translation>La mise à jour a cessé de répondre pendant sa préparation.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Try Update Now again.</source>
+        <translation>Rien n’a été modifié. Réessayez Mettre à jour maintenant.</translation>
+    </message>
+    <message>
+        <source>The download stopped making progress.</source>
+        <translation>Le téléchargement n’avance plus.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Check that this computer is online, then try Update Now again.</source>
+        <translation>Rien n’a été modifié. Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+    </message>
+    <message>
+        <source>The update ended without saying how it went.</source>
+        <translation>La mise à jour s’est terminée sans indiquer comment elle s’est déroulée.</translation>
+    </message>
+    <message>
+        <source>Check for updates to see what is left to install.</source>
+        <translation>Recherchez les mises à jour pour voir ce qu’il reste à installer.</translation>
+    </message>
+    <message>
         <source>It&apos;s taking longer than expected. You can allow system updates Grassfield hasn&apos;t tested.</source>
         <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n&apos;a pas testées.</translation>
+    </message>
+    <message>
+        <source>The update in Omarchy&apos;s terminal has ended</source>
+        <translation>La mise à jour dans le terminal d’Omarchy est terminée</translation>
     </message>
     <message>
         <source>Updates are available</source>

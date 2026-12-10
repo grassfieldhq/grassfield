@@ -4267,6 +4267,14 @@ QtObject {
     readonly property int softwareUpdateRunStartMs: 10000
     // a run whose state says it started up to this long before Update Now was clicked is that click's (the runner's clock is in whole seconds) (U25) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.5]
     readonly property int softwareUpdateRunClockSlackMs: 2000
+    // the runner stops a password request nobody answered after 300 s (AUTH_SECONDS) and pkexec 10 s later; a runner still waiting a minute past that is stuck, and the pane says so instead of waiting (U41) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.5]
+    readonly property int softwareUpdateRunAuthorizeStallMs: 360000
+    // once polkit said yes the helper writes its start record within seconds (its transient unit); none three minutes later is a run stuck before the helper, which the pane says (U41) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.5]
+    readonly property int softwareUpdateRunHelperStartStallMs: 180000
+    // Omarchy's steps for the user after the transaction have time limits that add up to 2260 s (migrate 910, post-update hook 310, mise 910, the two reads 65 each); a runner still configuring 40 minutes after it began is stuck, which the pane says (U41) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.6]
+    readonly property int softwareUpdateRunConfigureStallMs: 2400000
+    // while the answer is update-running the pane reads every 5 s whether a live process still holds Omarchy's update lock, from /proc/locks without taking it; a lock no one holds makes the answer stale (U41) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 d]
+    readonly property int softwareUpdateLockPollMs: 5000
 
     // estimate: the window wide enough for the CPU tab's eight default columns (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityWindowWidth: 980

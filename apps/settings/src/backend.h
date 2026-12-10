@@ -185,6 +185,14 @@ public:
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
+    // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
+    // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
+    // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
+    // missing; true when it cannot tell (no runtime folder, no /proc/locks).
+    Q_INVOKABLE bool updateLockHeld() const;
+    // The rule behind it: a FLOCK line of `procLocks` (the text of /proc/locks) on the file `path` (its device and inode),
+    // not a waiter's ("->"). tst_backend holds it on a real lock.
+    static bool flockHeld(const QString &path, const QByteArray &procLocks);
     // What runUpdateChecker runs: the installed checker, or in a dev session GRASSFIELD_UPDATE_CHECK_CMD when set; and the canned
     // answer it reads instead in a dev session (GRASSFIELD_UPDATE_FIXTURE, "" otherwise). Outside a dev session neither variable
     // counts (ADR-0019); tst_backend holds both without running anything.
