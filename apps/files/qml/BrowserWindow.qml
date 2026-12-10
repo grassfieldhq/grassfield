@@ -1113,13 +1113,12 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
-            Text {
+            ElidedText {
                 id: statusText
                 textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 2 * Tokens.spacingMd
                 horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -1394,7 +1393,7 @@ Window {
                 }
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
                 elide: Text.ElideMiddle

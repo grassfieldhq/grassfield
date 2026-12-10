@@ -475,7 +475,7 @@ FocusScope {
                     emblem: entry.emblem
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     visible: !entry.renaming
                     anchors.left: entryIcon.right

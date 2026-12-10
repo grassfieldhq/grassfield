@@ -61,7 +61,7 @@ Item {
             }
         }
 
-        Text {
+        ElidedText {
             id: pillText
             textFormat: Text.PlainText
             anchors.centerIn: parent
