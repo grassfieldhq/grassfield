@@ -1,6 +1,6 @@
 // Shared by the three Grassfield apps (R5: one copy). ADR-0015 Q4(b): minimize needs the compositor plugin (Hyprland has no
-// native path for xdg_toplevel.set_minimized), so an app greys its minimize light when the plugin is absent, as macOS greys an
-// action that is unavailable. The shell writes what it learned from the plugin's capabilities event to one small file:
+// native path for xdg_toplevel.set_minimized), so an app greys its minimize light when the plugin is absent, as every
+// unavailable action is greyed. The shell writes what it learned from the plugin's capabilities event to one small file:
 //
 //   $GRASSFIELD_STATE_HOME/capabilities.json (a dev session) or $XDG_RUNTIME_DIR/grassfield/capabilities.json
 //   {"v":1,"pluginPresent":true,"features":["decorations","minimize",...]}
