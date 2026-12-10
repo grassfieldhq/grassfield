@@ -4,9 +4,10 @@ import Quickshell
 import Quickshell.Io
 import qs.lib
 import Quickshell.Services.UPower
-import "BatteryLogic.js" as Logic
+import Grassfield.Ui
 
-// Battery of the laptop for Quick Settings (UPower display device; power profile through power-profiles-daemon).
+// Battery of the laptop for Quick Settings and the menu bar (UPower display device; power profile through
+// power-profiles-daemon). The words, the level and the glyph come from Grassfield.Ui's BatteryLogic, shared with Settings.
 // `present` is false without a laptop battery (desktops, VMs, visual fixtures): the module is then hidden.
 // In a GRASSFIELD_DEV session the power profile is never changed (it would change the owner's machine).
 Singleton {
@@ -14,15 +15,14 @@ Singleton {
 
     readonly property var device: UPower.displayDevice
     readonly property bool present: !VisualFixtures.active && device !== null && device.isPresent && device.isLaptopBattery
-    readonly property int percent: present ? Logic.percent(device.percentage) : 0
+    readonly property int percent: present ? BatteryLogic.percent(device.percentage) : 0
     readonly property int state: present ? device.state : 0
-    readonly property string source: Logic.source(state, UPower.onBattery)
-    readonly property var status: Logic.status(state, present ? device.timeToEmpty : 0, present ? device.timeToFull : 0)
-    readonly property string iconName: Logic.iconName(state)
+    readonly property string source: BatteryLogic.source(state, UPower.onBattery)
+    readonly property var status: BatteryLogic.status(state, present ? device.timeToEmpty : 0, present ? device.timeToFull : 0)
 
     // Low Power Mode = the power-saver profile (always on offer: when power-profiles-daemon is missing the switch has no effect
     // and the profile stays Balanced).
-    readonly property bool lowPower: Logic.lowPower(PowerProfiles.profile)
+    readonly property bool lowPower: BatteryLogic.lowPower(PowerProfiles.profile)
     readonly property bool devSession: Mode.dev
     signal devSuppressed
 
@@ -61,20 +61,21 @@ Singleton {
             devSuppressed();
             return;
         }
-        PowerProfiles.profile = Logic.profileFor(on);
+        PowerProfiles.profile = BatteryLogic.profileFor(on);
     }
 
-    // Second line of the module, e.g. "Power Adapter, 1:12 until full".
+    // The state in the shared words (BatteryLogic.stateText: the menu bar's menu, the widget and Settings say the same).
+    readonly property string stateText: present ? BatteryLogic.stateText(state, device.timeToEmpty, device.timeToFull, UPower.onBattery) : ""
+    // How full, as the menu bar's glyph shapes it: "normal", "low" or "critical" (tokens battery.lowPercent, battery.criticalPercent).
+    readonly property string level: BatteryLogic.level(percent, state, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent)
+    // The charge as written ("80%"), the menu bar's glyph (filled to the level; low, critical and charging shapes) and the
+    // battery in one spoken sentence.
+    readonly property string percentText: BatteryLogic.percentText(percent)
+    readonly property string glyphName: BatteryLogic.glyphName(percent, state, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent)
+    readonly property string spoken: present ? BatteryLogic.spoken(percent, state, device.timeToEmpty, device.timeToFull, UPower.onBattery, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent) : ""
+    // Second line of the module, e.g. "Power Adapter · 1:12 until full": where the power comes from, then the state.
     readonly property string description: {
         const sourceText = source === "adapter" ? qsTr("Power Adapter") : qsTr("Battery");
-        switch (status.kind) {
-        case "full":
-            return qsTr("%1, fully charged").arg(sourceText);
-        case "charging":
-            return status.time !== "" ? qsTr("%1, %2 until full").arg(sourceText).arg(status.time) : qsTr("%1, charging").arg(sourceText);
-        case "discharging":
-            return status.time !== "" ? qsTr("%1, %2 remaining").arg(sourceText).arg(status.time) : qsTr("%1, estimating time remaining").arg(sourceText);
-        }
-        return sourceText;
+        return stateText !== "" ? qsTr("%1 · %2", "where the power comes from, then the battery's state").arg(sourceText).arg(stateText) : sourceText;
     }
 }

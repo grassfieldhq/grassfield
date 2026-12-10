@@ -150,21 +150,21 @@ function deletion(request) {
         confirmText = qsTr("Empty Trash");
         break;
     case "trash":
-        title = one ? qsTr("Do you want to move “%1” to the Trash?").arg(name) : qsTr("Do you want to move these %1 items to the Trash?").arg(request.count);
+        title = one ? qsTr("Do you want to move “%1” to the Trash?").arg(name) : qsTr("Do you want to move these %n items to the Trash?", "", request.count);
         message = "";
         confirmText = qsTr("Move to Trash");
         destructive = false;
         break;
     case "trashFull":
-        title = one ? qsTr("“%1” can’t be moved to the Trash because the Trash is full.").arg(name) : qsTr("These %1 items can’t be moved to the Trash because the Trash is full.").arg(request.count);
+        title = one ? qsTr("“%1” can’t be moved to the Trash because the Trash is full.").arg(name) : qsTr("These %n items can’t be moved to the Trash because the Trash is full.", "", request.count);
         message = one ? qsTr("Do you want to delete it immediately? You can’t undo this action.") : qsTr("Do you want to delete them immediately? You can’t undo this action.");
         break;
     case "noTrash":
-        title = one ? qsTr("“%1” can’t be moved to the Trash.").arg(name) : qsTr("These %1 items can’t be moved to the Trash.").arg(request.count);
+        title = one ? qsTr("“%1” can’t be moved to the Trash.").arg(name) : qsTr("These %n items can’t be moved to the Trash.", "", request.count);
         message = one ? qsTr("Do you want to delete it immediately? You can’t undo this action.") : qsTr("Do you want to delete them immediately? You can’t undo this action.");
         break;
     default:
-        title = one ? qsTr("Are you sure you want to delete “%1”?").arg(name) : qsTr("Are you sure you want to delete these %1 items?").arg(request.count);
+        title = one ? qsTr("Are you sure you want to delete “%1”?").arg(name) : qsTr("Are you sure you want to delete these %n items?", "", request.count);
         break;
     }
     return {

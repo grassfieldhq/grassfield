@@ -68,17 +68,17 @@ function countsDown(action) {
     return countdowns.indexOf(action) >= 0;
 }
 
-// The sentence of a confirmation that counts down, `seconds` left; one and many are separate strings (docs/specs/i18n.md: no
-// numerus forms). "" for an action that does not count down.
+// The sentence of a confirmation that counts down, `seconds` left: English's one second is its own string, the others a %n
+// plural (docs/specs/i18n.md). "" for an action that does not count down.
 function countdownMessage(action, seconds) {
     const one = seconds === 1;
     switch (action) {
     case "logout":
-        return one ? qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in %1 seconds.").arg(seconds);
+        return one ? qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in %n seconds.", "", seconds);
     case "restart":
-        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in %1 seconds.").arg(seconds);
+        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in %n seconds.", "", seconds);
     case "shutdown":
-        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in %1 seconds.").arg(seconds);
+        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in %n seconds.", "", seconds);
     }
     return "";
 }

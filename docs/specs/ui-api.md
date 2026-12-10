@@ -101,6 +101,7 @@ add CloseGlyph
 add ToolbarGroup
 add DropRing
 add StateMessage
+add BatteryLogic
 ```
 
 ## Property changes of public types
@@ -220,6 +221,9 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-10 `SoundEffects.js`: `DURATION_MS`, `gapFor(name)`, `held`, `dataHome`, `bellLink`, `bellLinkArgvs`, the
   `notification` event and an optional `file` argument to `allowed` (audit 10.3; Q-27, Q-28, Q-38). Test:
   `tests/unit/tst_soundslogic.qml`, `tst_soundpalette.qml`.
+
+- 2026-12-10 `Tooltip.maxWidth` (real, default 0 = unbounded): past it the tooltip's text elides; the accessible name keeps the
+  whole text. The Dock sets `dock.tooltipMaxWidth`. Existing users unchanged. Test: `tests/unit/tst_dock*.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

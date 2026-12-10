@@ -26,13 +26,13 @@ SettingsPage {
         return all.map(m => ({id: String(m), text: name(m)}));
     }
 
-    // "For 2 minutes", "For 1 hour" (macOS's names for the display-off delays); 0 is Never.
+    // "For 2 minutes", "For 1 hour": the display-off delays; 0 is Never. English's one is its own string, the others %n plurals.
     function forText(m: int): string {
         if (m === 0)
             return qsTr("Never");
         if (m % 60 === 0)
-            return m === 60 ? qsTr("For 1 hour") : qsTr("For %1 hours").arg(m / 60);
-        return m === 1 ? qsTr("For 1 minute") : qsTr("For %1 minutes").arg(m);
+            return m === 60 ? qsTr("For 1 hour") : qsTr("For %n hours", "", m / 60);
+        return m === 1 ? qsTr("For 1 minute") : qsTr("For %n minutes", "", m);
     }
 
     // "After 5 minutes", "After 1 hour"; 0 is Never.
@@ -40,8 +40,8 @@ SettingsPage {
         if (m === 0)
             return qsTr("Never");
         if (m % 60 === 0)
-            return m === 60 ? qsTr("After 1 hour") : qsTr("After %1 hours").arg(m / 60);
-        return m === 1 ? qsTr("After 1 minute") : qsTr("After %1 minutes").arg(m);
+            return m === 60 ? qsTr("After 1 hour") : qsTr("After %n hours", "", m / 60);
+        return m === 1 ? qsTr("After 1 minute") : qsTr("After %n minutes", "", m);
     }
 
     readonly property var displayOffSteps: [0, 1, 2, 3, 5, 10, 20, 30, 60, 120, 180]

@@ -879,6 +879,13 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   replaces the 18-pt strip and its square boxes (`memos.stripHeight` ref `window.titlebarHeight`; `memos.boxSize`,
   `boxInset`, `collapsedTextSize` and `MemoBox.qml` retired; `windowMinHeight` 72 → 80); Translucent on the paper alone,
   opaque under Reduce Transparency; Delete and Quit Anyway destructive with full-width buttons (`tst_memos` updated).
+- Long text and plurals (audit 10.2, 10.6): the menu bar's hidden menus go in one "More menus" title in the keyboard cycle
+  (`tst_menubaroverflow`, new); the battery glyph is filled to its level with distinct low and critical shapes, one wording
+  and one duration in `BatteryLogic` (now in Grassfield.Ui; `battery.lowPercent`, `battery.criticalPercent`); about 65 count
+  strings use `%n` plurals with the English singular kept as its own string (`docs/specs/i18n.md`); whole-sentence patterns
+  for the Dock; measured label columns (`files.panelLabelWidth` 96 retired for `files.panelLabelMaxWidth`); SegmentedControl
+  elides with a tooltip; Store, Settings and Capture open no taller than the screen minus `placement.reservedHeight`; French
+  typography (no plain space before `: ; ! ? »`) checked by `check-i18n` part (g), 99 entries corrected.
 - Edge states (audit 10.6): `StateMessage` (new, section 12.20) in the Feed, Quick Settings, the Apps panel, the Weather
   widget, Settings, Files (`FolderState`), Viewer, Activity and the Store; written failure sentences instead of stderr, KIO,
   daemon or protocol text (Show Details keeps the raw text); the missing-service rule; silent shell failures said in the Feed

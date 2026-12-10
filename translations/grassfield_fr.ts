@@ -7,9 +7,12 @@
         <source>%1 (1 thread)</source>
         <translation>%1 (1 processeur logique)</translation>
     </message>
-    <message>
-        <source>%1 (%2 threads)</source>
-        <translation>%1 (%2 processeurs logiques)</translation>
+    <message numerus="yes">
+        <source>%1 (%n threads)</source>
+        <translation>
+            <numerusform>%1 (%n processeur logique)</numerusform>
+            <numerusform>%1 (%n processeurs logiques)</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -40,7 +43,7 @@
     </message>
     <message>
         <source>The name could not be changed: %1.</source>
-        <translation>Le nom n’a pas pu être modifié : %1.</translation>
+        <translation>Le nom n’a pas pu être modifié&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -596,9 +599,12 @@
         <source>Are you sure you want to quit this process?</source>
         <translation>Voulez-vous vraiment quitter ce processus&#xa0;?</translation>
     </message>
-    <message>
-        <source>Are you sure you want to quit these %1 processes?</source>
-        <translation>Voulez-vous vraiment quitter ces %1 processus&#xa0;?</translation>
+    <message numerus="yes">
+        <source>Are you sure you want to quit these %n processes?</source>
+        <translation>
+            <numerusform>Voulez-vous vraiment quitter ce processus&#xa0;?</numerusform>
+            <numerusform>Voulez-vous vraiment quitter ces %n processus&#xa0;?</numerusform>
+        </translation>
     </message>
     <message>
         <source>“%1” (PID %2)</source>
@@ -1670,7 +1676,7 @@
     <name>AppsCell</name>
     <message>
         <source>Delete “%1”</source>
-        <translation>Supprimer « %1 »</translation>
+        <translation>Supprimer «&#xa0;%1&#xa0;»</translation>
     </message>
 </context>
 <context>
@@ -1734,7 +1740,7 @@
     <name>ArchiveJob</name>
     <message>
         <source>There isn’t enough space on the disk: “%1” was stopped.</source>
-        <translation>Il n’y a plus assez d’espace sur le disque : « %1 » a été arrêté.</translation>
+        <translation>Il n’y a plus assez d’espace sur le disque&#xa0;: «&#xa0;%1&#xa0;» a été arrêté.</translation>
     </message>
     <message>
         <source>Compress and Expand need bsdtar (libarchive), which isn’t installed.</source>
@@ -1742,7 +1748,7 @@
     </message>
     <message>
         <source>“%1” can’t be created here.</source>
-        <translation>« %1 » ne peut pas être créé ici.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être créé ici.</translation>
     </message>
     <message>
         <source>Compress and Expand need bsdtar (libarchive), which can’t be started.</source>
@@ -1750,27 +1756,27 @@
     </message>
     <message>
         <source>“%1” couldn’t be created.</source>
-        <translation>« %1 » n’a pas pu être créé.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être créé.</translation>
     </message>
     <message>
         <source>“%1” couldn’t be expanded.</source>
-        <translation>« %1 » n’a pas pu être décompressé.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être décompressé.</translation>
     </message>
     <message>
         <source>“%1” is protected by a password: Files can’t expand it.</source>
-        <translation>« %1 » est protégé par un mot de passe : Fichiers ne peut pas le décompresser.</translation>
+        <translation>«&#xa0;%1&#xa0;» est protégé par un mot de passe&#xa0;: Fichiers ne peut pas le décompresser.</translation>
     </message>
     <message>
         <source>There isn’t enough space on the disk to expand “%1”.</source>
-        <translation>Il n’y a pas assez d’espace sur le disque pour décompresser « %1 ».</translation>
+        <translation>Il n’y a pas assez d’espace sur le disque pour décompresser «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>“%1” can’t be expanded here.</source>
-        <translation>« %1 » ne peut pas être décompressé ici.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être décompressé ici.</translation>
     </message>
     <message>
         <source>“%1” holds nothing to expand.</source>
-        <translation>« %1 » ne contient rien à décompresser.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne contient rien à décompresser.</translation>
     </message>
     <message>
         <source>“%1” couldn’t be expanded safely.</source>
@@ -1962,34 +1968,6 @@
         <translation>Pas de batterie</translation>
     </message>
     <message>
-        <source>Fully Charged</source>
-        <translation>Complètement chargée</translation>
-    </message>
-    <message>
-        <source>Charging</source>
-        <translation>En charge</translation>
-    </message>
-    <message>
-        <source>On Battery</source>
-        <translation>Sur batterie</translation>
-    </message>
-    <message>
-        <source>%1:%2 until full</source>
-        <translation>%1:%2 avant la charge complète</translation>
-    </message>
-    <message>
-        <source>%1:%2 remaining</source>
-        <translation>%1:%2 restantes</translation>
-    </message>
-    <message>
-        <source>Battery %1%, %2</source>
-        <translation>Batterie %1&#xa0;%, %2</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1&#xa0;%</translation>
-    </message>
-    <message>
         <source>Power Adapter</source>
         <translation>Adaptateur secteur</translation>
     </message>
@@ -1998,24 +1976,9 @@
         <translation>Batterie</translation>
     </message>
     <message>
-        <source>%1, fully charged</source>
-        <translation>%1, complètement chargée</translation>
-    </message>
-    <message>
-        <source>%1, %2 until full</source>
-        <translation>%1, %2 avant la charge complète</translation>
-    </message>
-    <message>
-        <source>%1, charging</source>
-        <translation>%1, en charge</translation>
-    </message>
-    <message>
-        <source>%1, %2 remaining</source>
-        <translation>%1, %2 restantes</translation>
-    </message>
-    <message>
-        <source>%1, estimating time remaining</source>
-        <translation>%1, estimation du temps restant</translation>
+        <source>%1 · %2</source>
+        <comment>where the power comes from, then the battery&apos;s state</comment>
+        <translation>%1 · %2</translation>
     </message>
 </context>
 <context>
@@ -2077,42 +2040,69 @@
     </message>
 </context>
 <context>
-    <name>BatteryMenu</name>
+    <name>BatteryLogic</name>
     <message>
-        <source>%1:%2</source>
-        <translation>%1:%2</translation>
+        <source>%1%</source>
+        <comment>a battery charge in percent</comment>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
-        <source>0:%1</source>
-        <translation>0:%1</translation>
+        <source>%1:%2</source>
+        <comment>a battery duration: hours, then minutes on two digits</comment>
+        <translation>%1:%2</translation>
     </message>
     <message>
         <source>Fully charged</source>
         <translation>Complètement chargée</translation>
     </message>
     <message>
-        <source>Time until full: %1</source>
-        <translation>Temps avant la charge complète&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>Charging</source>
         <translation>En charge</translation>
     </message>
     <message>
-        <source>Time remaining: %1</source>
-        <translation>Temps restant&#xa0;: %1</translation>
+        <source>Not charging</source>
+        <translation>Pas en charge</translation>
     </message>
     <message>
-        <source>On battery power</source>
+        <source>On battery</source>
         <translation>Sur batterie</translation>
     </message>
+    <message>
+        <source>%1 until full</source>
+        <translation>%1 avant la charge complète</translation>
+    </message>
+    <message>
+        <source>%1 remaining</source>
+        <translation>Encore %1</translation>
+    </message>
+    <message>
+        <source>Very low battery</source>
+        <translation>Batterie très faible</translation>
+    </message>
+    <message>
+        <source>Low battery</source>
+        <translation>Batterie faible</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3</source>
+        <comment>the battery&apos;s level in words, its charge, its state</comment>
+        <translation>%1, %2, %3</translation>
+    </message>
+    <message>
+        <source>Battery %1, %2</source>
+        <comment>the battery&apos;s charge, its state</comment>
+        <translation>Batterie %1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>BatteryMenu</name>
     <message>
         <source>Battery</source>
         <translation>Batterie</translation>
     </message>
     <message>
-        <source>Battery: %1%</source>
-        <translation>Batterie&#xa0;: %1&#xa0;%</translation>
+        <source>Battery: %1</source>
+        <translation>Batterie&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -2141,24 +2131,9 @@
         <translation>Batterie</translation>
     </message>
     <message>
-        <source>Fully Charged</source>
-        <translation>Chargée</translation>
-    </message>
-    <message>
-        <source>%1 % · %2 until full</source>
-        <translation>%1&#xa0;% · %2 avant charge complète</translation>
-    </message>
-    <message>
-        <source>%1 % · Charging</source>
-        <translation>%1&#xa0;% · En charge</translation>
-    </message>
-    <message>
-        <source>%1 % · %2 remaining</source>
-        <translation>%1&#xa0;% · %2 restantes</translation>
-    </message>
-    <message>
-        <source>%1 %</source>
-        <translation>%1&#xa0;%</translation>
+        <source>%1 · %2</source>
+        <comment>the battery&apos;s charge, then its state</comment>
+        <translation>%1 · %2</translation>
     </message>
     <message>
         <source>12 A</source>
@@ -2943,9 +2918,12 @@
         <source>Off</source>
         <translation>Désactivé</translation>
     </message>
-    <message>
-        <source>%1 devices</source>
-        <translation>%1 appareils</translation>
+    <message numerus="yes">
+        <source>%n devices</source>
+        <translation>
+            <numerusform>%n appareil</numerusform>
+            <numerusform>%n appareils</numerusform>
+        </translation>
     </message>
     <message>
         <source>On</source>
@@ -2958,16 +2936,16 @@
         <source>%1 menu</source>
         <translation>Menu %1</translation>
     </message>
+    <message>
+        <source>More menus</source>
+        <translation>Autres menus</translation>
+    </message>
 </context>
 <context>
     <name>BrowserTab</name>
     <message>
         <source>“%1” will be deleted immediately. You can’t undo this action.</source>
         <translation>«&#xa0;%1&#xa0;» sera supprimé immédiatement. Vous ne pouvez pas annuler cette action.</translation>
-    </message>
-    <message>
-        <source>%1 items will be deleted immediately. You can’t undo this action.</source>
-        <translation>%1 éléments seront supprimés immédiatement. Vous ne pouvez pas annuler cette action.</translation>
     </message>
     <message>
         <source>Delete immediately?</source>
@@ -2994,10 +2972,6 @@
         <translation>Tags</translation>
     </message>
     <message>
-        <source>%1 Folders</source>
-        <translation>%1 dossiers</translation>
-    </message>
-    <message>
         <source>The original item can’t be found.</source>
         <translation>L’élément original est introuvable.</translation>
     </message>
@@ -3020,10 +2994,6 @@
     <message>
         <source>Copy “%1”</source>
         <translation>Copier «&#xa0;%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Copy %1 Items</source>
-        <translation>Copier %1 éléments</translation>
     </message>
     <message>
         <source>Ctrl+C</source>
@@ -3053,9 +3023,30 @@
         <source>Rename</source>
         <translation>Renommer</translation>
     </message>
+    <message numerus="yes">
+        <source>%n items will be deleted immediately. You can’t undo this action.</source>
+        <translation>
+            <numerusform>%n élément sera supprimé immédiatement. Vous ne pouvez pas annuler cette action.</numerusform>
+            <numerusform>%n éléments seront supprimés immédiatement. Vous ne pouvez pas annuler cette action.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Folders</source>
+        <translation>
+            <numerusform>%n dossier</numerusform>
+            <numerusform>%n dossiers</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %n Items</source>
+        <translation>
+            <numerusform>Copier %n élément</numerusform>
+            <numerusform>Copier %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>F2</source>
@@ -3077,6 +3068,20 @@
         <source>Ctrl+Super+T</source>
         <translation>Ctrl+Super+T</translation>
     </message>
+    <message numerus="yes">
+        <source>Rename %n Items…</source>
+        <translation>
+            <numerusform>Renommer %n élément…</numerusform>
+            <numerusform>Renommer %n éléments…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Compress %n Items</source>
+        <translation>
+            <numerusform>Compresser %n élément</numerusform>
+            <numerusform>Compresser %n éléments</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
@@ -3094,12 +3099,36 @@
         <translation>Regard sur «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Glance at %1 Items</source>
-        <translation>Regard sur %1 éléments</translation>
-    </message>
-    <message>
         <source>Space</source>
         <translation>Espace</translation>
+    </message>
+    <message numerus="yes">
+        <source>Glance at %n Items</source>
+        <translation>
+            <numerusform>Regard sur %n élément</numerusform>
+            <numerusform>Regard sur %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>New Folder with Selection (%n Items)</source>
+        <translation>
+            <numerusform>Nouveau dossier avec la sélection (%n élément)</numerusform>
+            <numerusform>Nouveau dossier avec la sélection (%n éléments)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Cut %n Items</source>
+        <translation>
+            <numerusform>Couper %n élément</numerusform>
+            <numerusform>Couper %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %n Items as Pathnames</source>
+        <translation>
+            <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
+            <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
+        </translation>
     </message>
     <message>
         <source>Share…</source>
@@ -3122,12 +3151,22 @@
         <translation>Ctrl+Maj+N</translation>
     </message>
     <message>
-        <source>Paste %1 Items</source>
-        <translation>Coller %1 éléments</translation>
-    </message>
-    <message>
         <source>Ctrl+V</source>
         <translation>Ctrl+V</translation>
+    </message>
+    <message numerus="yes">
+        <source>Paste %n Items</source>
+        <translation>
+            <numerusform>Coller %n élément</numerusform>
+            <numerusform>Coller %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n Items Here</source>
+        <translation>
+            <numerusform>Déplacer %n élément ici</numerusform>
+            <numerusform>Déplacer %n éléments ici</numerusform>
+        </translation>
     </message>
     <message>
         <source>Use Groups</source>
@@ -3198,16 +3237,8 @@
         <translation>Toujours ouvrir avec</translation>
     </message>
     <message>
-        <source>Rename %1 Items…</source>
-        <translation>Renommer %1 éléments…</translation>
-    </message>
-    <message>
         <source>Compress “%1”</source>
-        <translation>Compresser « %1 »</translation>
-    </message>
-    <message>
-        <source>Compress %1 Items</source>
-        <translation>Compresser %1 éléments</translation>
+        <translation>Compresser «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Ctrl+Super+A</source>
@@ -3222,20 +3253,12 @@
         <translation>Ctrl+R</translation>
     </message>
     <message>
-        <source>New Folder with Selection (%1 Items)</source>
-        <translation>Nouveau dossier avec la sélection (%1 éléments)</translation>
-    </message>
-    <message>
         <source>Ctrl+Super+N</source>
         <translation>Ctrl+Super+N</translation>
     </message>
     <message>
         <source>Cut “%1”</source>
-        <translation>Couper « %1 »</translation>
-    </message>
-    <message>
-        <source>Cut %1 Items</source>
-        <translation>Couper %1 éléments</translation>
+        <translation>Couper «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Ctrl+X</source>
@@ -3243,11 +3266,7 @@
     </message>
     <message>
         <source>Copy “%1” as Pathname</source>
-        <translation>Copier « %1 » en tant que chemin d’accès</translation>
-    </message>
-    <message>
-        <source>Copy %1 Items as Pathnames</source>
-        <translation>Copier %1 éléments en tant que chemins d’accès</translation>
+        <translation>Copier «&#xa0;%1&#xa0;» en tant que chemin d’accès</translation>
     </message>
     <message>
         <source>Ctrl+Alt+C</source>
@@ -3264,10 +3283,6 @@
     <message>
         <source>Paste</source>
         <translation>Coller</translation>
-    </message>
-    <message>
-        <source>Move %1 Items Here</source>
-        <translation>Déplacer %1 éléments ici</translation>
     </message>
     <message>
         <source>Move Item Here</source>
@@ -3393,24 +3408,16 @@
         <translation>1 élément</translation>
     </message>
     <message>
-        <source>%1 items</source>
-        <translation>%1 éléments</translation>
-    </message>
-    <message>
-        <source>%1 of %2 selected</source>
-        <translation>%1 sur %2 sélectionnés</translation>
-    </message>
-    <message>
         <source>%1, searching…</source>
         <translation>%1, recherche en cours…</translation>
     </message>
     <message>
         <source>Contents can’t be searched: the search index (localsearch) isn’t available.</source>
-        <translation>Le contenu ne peut pas être recherché : l’index de recherche (localsearch) n’est pas disponible.</translation>
+        <translation>Le contenu ne peut pas être recherché&#xa0;: l’index de recherche (localsearch) n’est pas disponible.</translation>
     </message>
     <message>
         <source>%1 (the search stopped early: add words or rules to narrow it)</source>
-        <translation>%1 (la recherche s’est arrêtée tôt : ajoutez des mots ou des règles pour l’affiner)</translation>
+        <translation>%1 (la recherche s’est arrêtée tôt&#xa0;: ajoutez des mots ou des règles pour l’affiner)</translation>
     </message>
     <message>
         <source>%1 (the search stopped early: the folder holds too many items)</source>
@@ -3422,11 +3429,7 @@
     </message>
     <message>
         <source>Tags of “%1”</source>
-        <translation>Tags de « %1 »</translation>
-    </message>
-    <message>
-        <source>Tags of %1 Items</source>
-        <translation>Tags de %1 éléments</translation>
+        <translation>Tags de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Done</source>
@@ -3444,9 +3447,33 @@
         <source>Remove the tag %1</source>
         <translation>Retirer le tag %1</translation>
     </message>
-    <message>
-        <source>Rename %1 Items</source>
-        <translation>Renommer %1 éléments</translation>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of %1 selected</source>
+        <translation>
+            <numerusform>%n sur %1 sélectionné</numerusform>
+            <numerusform>%n sur %1 sélectionnés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Tags of %n Items</source>
+        <translation>
+            <numerusform>Tags de %n élément</numerusform>
+            <numerusform>Tags de %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Rename %n Items</source>
+        <translation>
+            <numerusform>Renommer %n élément</numerusform>
+            <numerusform>Renommer %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>Rename</source>
@@ -3522,7 +3549,7 @@
     </message>
     <message>
         <source>Example: %1</source>
-        <translation>Exemple : %1</translation>
+        <translation>Exemple&#xa0;: %1</translation>
     </message>
     <message>
         <source>Untitled Search</source>
@@ -3546,7 +3573,7 @@
     </message>
     <message>
         <source>A saved search named “%1” already exists. Save again to replace it.</source>
-        <translation>Une recherche enregistrée nommée « %1 » existe déjà. Enregistrez à nouveau pour la remplacer.</translation>
+        <translation>Une recherche enregistrée nommée «&#xa0;%1&#xa0;» existe déjà. Enregistrez à nouveau pour la remplacer.</translation>
     </message>
     <message>
         <source>Add To Sidebar</source>
@@ -4251,7 +4278,7 @@
     </message>
     <message>
         <source>When Space Allows drops the date when the menu bar is crowded.</source>
-        <translation>« Si la place le permet » retire la date quand la barre des menus est chargée.</translation>
+        <translation>«&#xa0;Si la place le permet&#xa0;» retire la date quand la barre des menus est chargée.</translation>
     </message>
     <message>
         <source>When Space Allows</source>
@@ -4393,7 +4420,7 @@
     </message>
     <message>
         <source>“%1” isn’t a server address Files can open (smb, sftp, ftp, webdav or nfs).</source>
-        <translation>« %1 » n’est pas une adresse de serveur que Fichiers peut ouvrir (smb, sftp, ftp, webdav ou nfs).</translation>
+        <translation>«&#xa0;%1&#xa0;» n’est pas une adresse de serveur que Fichiers peut ouvrir (smb, sftp, ftp, webdav ou nfs).</translation>
     </message>
     <message>
         <source>Server Address</source>
@@ -4413,7 +4440,7 @@
     </message>
     <message>
         <source>Favorite Servers:</source>
-        <translation>Serveurs favoris :</translation>
+        <translation>Serveurs favoris&#xa0;:</translation>
     </message>
     <message>
         <source>Favorite Servers</source>
@@ -4472,9 +4499,12 @@
         <source>1 update</source>
         <translation>1 mise à jour</translation>
     </message>
-    <message>
-        <source>%1 updates</source>
-        <translation>%1 mises à jour</translation>
+    <message numerus="yes">
+        <source>%n updates</source>
+        <translation>
+            <numerusform>%n mise à jour</numerusform>
+            <numerusform>%n mises à jour</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -4546,11 +4576,11 @@
     </message>
     <message>
         <source>Saved for your account only: this folder can’t store it.</source>
-        <translation>Enregistré pour votre compte uniquement : ce dossier ne peut pas le conserver.</translation>
+        <translation>Enregistré pour votre compte uniquement&#xa0;: ce dossier ne peut pas le conserver.</translation>
     </message>
     <message>
         <source>Colour:</source>
-        <translation>Couleur :</translation>
+        <translation>Couleur&#xa0;:</translation>
     </message>
     <message>
         <source>Folder colour</source>
@@ -4558,7 +4588,7 @@
     </message>
     <message>
         <source>Custom:</source>
-        <translation>Personnalisée :</translation>
+        <translation>Personnalisée&#xa0;:</translation>
     </message>
     <message>
         <source>Custom colour (#rrggbb)</source>
@@ -4570,7 +4600,7 @@
     </message>
     <message>
         <source>Symbol:</source>
-        <translation>Symbole :</translation>
+        <translation>Symbole&#xa0;:</translation>
     </message>
     <message>
         <source>Symbol</source>
@@ -4605,7 +4635,7 @@
     </message>
     <message>
         <source>The change could not be made: %1.</source>
-        <translation>La modification n’a pas pu être faite : %1.</translation>
+        <translation>La modification n’a pas pu être faite&#xa0;: %1.</translation>
     </message>
     <message>
         <source>MMM d, yyyy</source>
@@ -4798,7 +4828,7 @@
     </message>
     <message>
         <source>Choose the app for “%1”.</source>
-        <translation>Choisissez l’app pour « %1 ».</translation>
+        <translation>Choisissez l’app pour «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>Default web browser</source>
@@ -4942,7 +4972,7 @@
     </message>
     <message>
         <source>Off: the Dock is on one display at a time, the one where the pointer last reached its edge.</source>
-        <translation>Désactivé : le Dock est sur un seul écran à la fois, celui dont le pointeur a touché le bord en dernier.</translation>
+        <translation>Désactivé&#xa0;: le Dock est sur un seul écran à la fois, celui dont le pointeur a touché le bord en dernier.</translation>
     </message>
     <message>
         <source>Show recent apps in Dock</source>
@@ -5324,32 +5354,8 @@
         <translation>%1, en cours d’exécution</translation>
     </message>
     <message>
-        <source>, %1 notifications</source>
-        <translation>, %1 notifications</translation>
-    </message>
-    <message>
-        <source>, 1 notification</source>
-        <translation>, 1 notification</translation>
-    </message>
-    <message>
-        <source>, needs attention</source>
-        <translation>, demande votre attention</translation>
-    </message>
-    <message>
         <source>1 window</source>
         <translation>1 fenêtre</translation>
-    </message>
-    <message>
-        <source>%1 windows</source>
-        <translation>%1 fenêtres</translation>
-    </message>
-    <message>
-        <source>, 1 update</source>
-        <translation>, 1 mise à jour</translation>
-    </message>
-    <message>
-        <source>, %1 updates</source>
-        <translation>, %1 mises à jour</translation>
     </message>
     <message>
         <source>%1, folder</source>
@@ -5364,8 +5370,51 @@
         <translation>%1, ouverture en cours</translation>
     </message>
     <message>
+        <source>1 update</source>
+        <translation>1 mise à jour</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n updates</source>
+        <translation>
+            <numerusform>%n mise à jour</numerusform>
+            <numerusform>%n mises à jour</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 notification</source>
+        <translation>1 notification</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n notifications</source>
+        <translation>
+            <numerusform>%n notification</numerusform>
+            <numerusform>%n notifications</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>needs attention</source>
+        <translation>demande votre attention</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a Dock item&apos;s name and state, then one more thing it says</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Remove</source>
         <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>an app&apos;s name, then how many windows it has</comment>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n windows</source>
+        <translation>
+            <numerusform>%n fenêtre</numerusform>
+            <numerusform>%n fenêtres</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -5496,7 +5545,7 @@
     </message>
     <message>
         <source>%1 can’t open “%2”.</source>
-        <translation>%1 ne peut pas ouvrir « %2 ».</translation>
+        <translation>%1 ne peut pas ouvrir «&#xa0;%2&#xa0;».</translation>
     </message>
     <message>
         <source>This app</source>
@@ -5614,7 +5663,7 @@
     </message>
     <message>
         <source>%1 (%2): %3</source>
-        <translation>%1 (%2) : %3</translation>
+        <translation>%1 (%2)&#xa0;: %3</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -5690,7 +5739,7 @@
     </message>
     <message>
         <source>Do you want to keep the changes to “%1”?</source>
-        <translation>Voulez-vous conserver les modifications de « %1 »&#xa0;?</translation>
+        <translation>Voulez-vous conserver les modifications de «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>Your changes are lost if you do not keep them.</source>
@@ -6003,17 +6052,30 @@
         <source>Zero bytes</source>
         <translation>Zéro octet</translation>
     </message>
-    <message>
-        <source>%1 %2 items</source>
-        <translation>%1 %2 éléments</translation>
+    <message numerus="yes">
+        <source>%n bytes</source>
+        <translation>
+            <numerusform>%n octet</numerusform>
+            <numerusform>%n octets</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>About %n seconds</source>
+        <translation>
+            <numerusform>Environ %n seconde</numerusform>
+            <numerusform>Environ %n secondes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>About %n minutes</source>
+        <translation>
+            <numerusform>Environ %n minute</numerusform>
+            <numerusform>Environ %n minutes</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 “%2”</source>
         <translation>%1 «&#xa0;%2&#xa0;»</translation>
-    </message>
-    <message>
-        <source>%1 %2 items to “%3”</source>
-        <translation>%1 %2 éléments vers «&#xa0;%3&#xa0;»</translation>
     </message>
     <message>
         <source>%1 “%2” to “%3”</source>
@@ -6030,10 +6092,6 @@
     <message>
         <source>1 byte</source>
         <translation>1 octet</translation>
-    </message>
-    <message>
-        <source>%1 bytes</source>
-        <translation>%1 octets</translation>
     </message>
     <message>
         <source>%1 KB</source>
@@ -6055,21 +6113,27 @@
         <source>%1 PB</source>
         <translation>%1 Po</translation>
     </message>
+    <message numerus="yes">
+        <source>%1 %n items</source>
+        <translation>
+            <numerusform>%1 %n élément</numerusform>
+            <numerusform>%1 %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 %n items to “%2”</source>
+        <translation>
+            <numerusform>%1 %n élément vers «&#xa0;%2&#xa0;»</numerusform>
+            <numerusform>%1 %n éléments vers «&#xa0;%2&#xa0;»</numerusform>
+        </translation>
+    </message>
     <message>
         <source>About 1 second</source>
         <translation>Environ 1 seconde</translation>
     </message>
     <message>
-        <source>About %1 seconds</source>
-        <translation>Environ %1 secondes</translation>
-    </message>
-    <message>
         <source>About 1 minute</source>
         <translation>Environ 1 minute</translation>
-    </message>
-    <message>
-        <source>About %1 minutes</source>
-        <translation>Environ %1 minutes</translation>
     </message>
     <message>
         <source>Preparing…</source>
@@ -6109,10 +6173,6 @@
     <message>
         <source>Choose an application to open “%1”.</source>
         <translation>Choisissez une application pour ouvrir «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Choose an application to open the %1 selected documents.</source>
-        <translation>Choisissez une application pour ouvrir les %1 documents sélectionnés.</translation>
     </message>
     <message>
         <source>Choose an application.</source>
@@ -6174,13 +6234,26 @@
         <source>A folder in “%1” has the name of an item to save.</source>
         <translation>Un dossier de «&#xa0;%1&#xa0;» porte le nom d’un élément à enregistrer.</translation>
     </message>
-    <message>
-        <source>and %1 more</source>
-        <translation>et %1 autres</translation>
+    <message numerus="yes">
+        <source>Choose an application to open the %n selected documents.</source>
+        <translation>
+            <numerusform>Choisissez une application pour ouvrir le document sélectionné.</numerusform>
+            <numerusform>Choisissez une application pour ouvrir les %n documents sélectionnés.</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 items already exist in “%2”. Do you want to replace them?</source>
-        <translation>%1 éléments existent déjà dans «&#xa0;%2&#xa0;». Voulez-vous les remplacer&#xa0;?</translation>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et %n autre</numerusform>
+            <numerusform>et %n autres</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items already exist in “%1”. Do you want to replace them?</source>
+        <translation>
+            <numerusform>%n élément existe déjà dans «&#xa0;%1&#xa0;». Voulez-vous le remplacer&#xa0;?</numerusform>
+            <numerusform>%n éléments existent déjà dans «&#xa0;%1&#xa0;». Voulez-vous les remplacer&#xa0;?</numerusform>
+        </translation>
     </message>
     <message>
         <source>Replacing them will overwrite their current contents.</source>
@@ -6346,36 +6419,16 @@
         <translation>Copie de 1 élément…</translation>
     </message>
     <message>
-        <source>Moving %1 items…</source>
-        <translation>Déplacement de %1 éléments…</translation>
-    </message>
-    <message>
-        <source>Copying %1 items…</source>
-        <translation>Copie de %1 éléments…</translation>
-    </message>
-    <message>
         <source>Moving 1 item to the Trash…</source>
         <translation>Mise à la corbeille de 1 élément…</translation>
-    </message>
-    <message>
-        <source>Moving %1 items to the Trash…</source>
-        <translation>Mise à la corbeille de %1 éléments…</translation>
     </message>
     <message>
         <source>Putting back 1 item…</source>
         <translation>Remise en place de 1 élément…</translation>
     </message>
     <message>
-        <source>Putting back %1 items…</source>
-        <translation>Remise en place de %1 éléments…</translation>
-    </message>
-    <message>
         <source>Deleting 1 item…</source>
         <translation>Suppression de 1 élément…</translation>
-    </message>
-    <message>
-        <source>Deleting %1 items…</source>
-        <translation>Suppression de %1 éléments…</translation>
     </message>
     <message>
         <source>Emptying the Trash…</source>
@@ -6395,7 +6448,7 @@
     </message>
     <message>
         <source>“%1” couldn’t be moved into a new folder.</source>
-        <translation>« %1 » n’a pas pu être placé dans un nouveau dossier.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être placé dans un nouveau dossier.</translation>
     </message>
     <message>
         <source>Moving…</source>
@@ -6419,11 +6472,11 @@
     </message>
     <message>
         <source>Two items would both be named “%1”.</source>
-        <translation>Deux éléments seraient tous deux nommés « %1 ».</translation>
+        <translation>Deux éléments seraient tous deux nommés «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>The name “%1” is taken by another item being renamed. Rename them in two steps.</source>
-        <translation>Le nom « %1 » est pris par un autre élément en cours de renommage. Renommez-les en deux fois.</translation>
+        <translation>Le nom «&#xa0;%1&#xa0;» est pris par un autre élément en cours de renommage. Renommez-les en deux fois.</translation>
     </message>
     <message>
         <source>No name would change.</source>
@@ -6431,7 +6484,7 @@
     </message>
     <message>
         <source>“%1” couldn’t be renamed: %2.</source>
-        <translation>« %1 » n’a pas pu être renommé : %2.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être renommé&#xa0;: %2.</translation>
     </message>
     <message>
         <source>Only items on this computer can be compressed.</source>
@@ -6443,7 +6496,7 @@
     </message>
     <message>
         <source>Compressing “%1”…</source>
-        <translation>Compression de « %1 »…</translation>
+        <translation>Compression de «&#xa0;%1&#xa0;»…</translation>
     </message>
     <message>
         <source>Only archives on this computer can be expanded.</source>
@@ -6451,7 +6504,7 @@
     </message>
     <message>
         <source>Expanding “%1”…</source>
-        <translation>Décompression de « %1 »…</translation>
+        <translation>Décompression de «&#xa0;%1&#xa0;»…</translation>
     </message>
     <message>
         <source>System items can’t be changed here.</source>
@@ -6467,19 +6520,19 @@
     </message>
     <message>
         <source>The permissions of “%1” couldn’t be changed.</source>
-        <translation>Les autorisations de « %1 » n’ont pas pu être modifiées.</translation>
+        <translation>Les autorisations de «&#xa0;%1&#xa0;» n’ont pas pu être modifiées.</translation>
     </message>
     <message>
         <source>The permissions of “%1” couldn’t be changed: %2</source>
-        <translation>Les autorisations de « %1 » n’ont pas pu être modifiées : %2</translation>
+        <translation>Les autorisations de «&#xa0;%1&#xa0;» n’ont pas pu être modifiées&#xa0;: %2</translation>
     </message>
     <message>
         <source>The group of “%1” couldn’t be changed: %2</source>
-        <translation>Le groupe de « %1 » n’a pas pu être modifié : %2</translation>
+        <translation>Le groupe de «&#xa0;%1&#xa0;» n’a pas pu être modifié&#xa0;: %2</translation>
     </message>
     <message>
         <source>Some items in “%1” weren’t changed: they belong to someone else or can’t be changed.</source>
-        <translation>Certains éléments de « %1 » n’ont pas été modifiés : ils appartiennent à quelqu’un d’autre ou ne peuvent pas être modifiés.</translation>
+        <translation>Certains éléments de «&#xa0;%1&#xa0;» n’ont pas été modifiés&#xa0;: ils appartiennent à quelqu’un d’autre ou ne peuvent pas être modifiés.</translation>
     </message>
     <message>
         <source>The name “%1” is already taken. Please choose a different name.</source>
@@ -6642,10 +6695,6 @@
         <translation>LocalSend n’a pas pu être démarré.</translation>
     </message>
     <message>
-        <source>Rename %1 Items</source>
-        <translation>Renommer %1 éléments</translation>
-    </message>
-    <message>
         <source>Rename 1 Item</source>
         <translation>Renommer 1 élément</translation>
     </message>
@@ -6673,6 +6722,48 @@
         <source>“%1” can’t be moved or copied into itself.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être déplacé ou copié dans lui-même.</translation>
     </message>
+    <message numerus="yes">
+        <source> and %n more</source>
+        <translation>
+            <numerusform> et %n autre</numerusform>
+            <numerusform> et %n autres</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moving %n items…</source>
+        <translation>
+            <numerusform>Déplacement de %n élément…</numerusform>
+            <numerusform>Déplacement de %n éléments…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copying %n items…</source>
+        <translation>
+            <numerusform>Copie de %n élément…</numerusform>
+            <numerusform>Copie de %n éléments…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moving %n items to the Trash…</source>
+        <translation>
+            <numerusform>Mise à la corbeille de %n élément…</numerusform>
+            <numerusform>Mise à la corbeille de %n éléments…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Putting back %n items…</source>
+        <translation>
+            <numerusform>Remise en place de %n élément…</numerusform>
+            <numerusform>Remise en place de %n éléments…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n items…</source>
+        <translation>
+            <numerusform>Suppression de %n élément…</numerusform>
+            <numerusform>Suppression de %n éléments…</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Links can only be made to items on this computer.</source>
         <translation>Les liens ne peuvent être créés que vers des éléments de cet ordinateur.</translation>
@@ -6692,6 +6783,13 @@
     <message>
         <source>Make Links</source>
         <translation>Créer des liens</translation>
+    </message>
+    <message numerus="yes">
+        <source>Rename %n Items</source>
+        <translation>
+            <numerusform>Renommer %n élément</numerusform>
+            <numerusform>Renommer %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>A link keeps its own permissions: change the original item’s.</source>
@@ -6735,11 +6833,11 @@
     </message>
     <message>
         <source>The look of “%1” couldn’t be changed: %2</source>
-        <translation>L’apparence de « %1 » n’a pas pu être modifiée : %2</translation>
+        <translation>L’apparence de «&#xa0;%1&#xa0;» n’a pas pu être modifiée&#xa0;: %2</translation>
     </message>
     <message>
         <source>The look of %1 folders couldn’t be changed: %2</source>
-        <translation>L’apparence de %1 dossiers n’a pas pu être modifiée : %2</translation>
+        <translation>L’apparence de %1 dossiers n’a pas pu être modifiée&#xa0;: %2</translation>
     </message>
     <message>
         <source>Kind</source>
@@ -6950,12 +7048,8 @@
         <translation>Rien n’a été modifié.</translation>
     </message>
     <message>
-        <source> and %1 more</source>
-        <translation> et %1 de plus</translation>
-    </message>
-    <message>
         <source>These stayed changed: %1. Undo puts them back.</source>
-        <translation>Ces éléments sont restés modifiés : %1. Annuler les remet en place.</translation>
+        <translation>Ces éléments sont restés modifiés&#xa0;: %1. Annuler les remet en place.</translation>
     </message>
     <message>
         <source>Recents</source>
@@ -6967,19 +7061,19 @@
     </message>
     <message>
         <source>Searching “%1”</source>
-        <translation>Recherche dans « %1 »</translation>
+        <translation>Recherche dans «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>“%1” can’t be undone: something has changed since.</source>
-        <translation>« %1 » ne peut pas être annulé : quelque chose a changé depuis.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être annulé&#xa0;: quelque chose a changé depuis.</translation>
     </message>
     <message>
         <source>Part of it was undone; Undo again after fixing the items.</source>
-        <translation>Une partie a été annulée ; annulez de nouveau après avoir réglé les éléments.</translation>
+        <translation>Une partie a été annulée&#xa0;; annulez de nouveau après avoir réglé les éléments.</translation>
     </message>
     <message>
         <source>“%1” can’t be redone: something has changed since.</source>
-        <translation>« %1 » ne peut pas être rétabli : quelque chose a changé depuis.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être rétabli&#xa0;: quelque chose a changé depuis.</translation>
     </message>
     <message>
         <source>Links can’t carry tags.</source>
@@ -7282,7 +7376,7 @@
     </message>
     <message>
         <source>Searching “%1”</source>
-        <translation>Recherche dans « %1 »</translation>
+        <translation>Recherche dans «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>This Computer</source>
@@ -7376,11 +7470,11 @@
     <name>FolderStyleStore</name>
     <message>
         <source>the per-user folder style store (%1) can’t be read; it is left as it is</source>
-        <translation>le fichier personnel des aspects de dossiers (%1) est illisible ; il est laissé tel quel</translation>
+        <translation>le fichier personnel des aspects de dossiers (%1) est illisible&#xa0;; il est laissé tel quel</translation>
     </message>
     <message>
         <source>the list of folders customized for your account only would be too large (over %1 MiB, long folder paths); reset some of them first</source>
-        <translation>la liste des dossiers personnalisés pour votre compte seulement serait trop grande (plus de %1 Mio, chemins de dossiers longs) ; réinitialisez-en quelques-uns d’abord</translation>
+        <translation>la liste des dossiers personnalisés pour votre compte seulement serait trop grande (plus de %1 Mio, chemins de dossiers longs)&#xa0;; réinitialisez-en quelques-uns d’abord</translation>
     </message>
     <message>
         <source>not a folder on this computer</source>
@@ -7388,15 +7482,15 @@
     </message>
     <message>
         <source>the look stored on the folder is too large to edit safely; it is left as it is</source>
-        <translation>l’aspect enregistré sur le dossier est trop volumineux pour être modifié sans risque ; il est laissé tel quel</translation>
+        <translation>l’aspect enregistré sur le dossier est trop volumineux pour être modifié sans risque&#xa0;; il est laissé tel quel</translation>
     </message>
     <message>
         <source>%1 (the look saved for your account only was removed; the look stored on the folder stays)</source>
-        <translation>%1 (l’aspect enregistré pour votre compte uniquement a été retiré ; celui enregistré sur le dossier reste)</translation>
+        <translation>%1 (l’aspect enregistré pour votre compte uniquement a été retiré&#xa0;; celui enregistré sur le dossier reste)</translation>
     </message>
     <message>
         <source>the list of folders customized for your account only is full (%1 folders); reset some of them first</source>
-        <translation>la liste des dossiers personnalisés pour votre compte uniquement est pleine (%1 dossiers) ; réinitialisez-en quelques-uns d’abord</translation>
+        <translation>la liste des dossiers personnalisés pour votre compte uniquement est pleine (%1 dossiers)&#xa0;; réinitialisez-en quelques-uns d’abord</translation>
     </message>
 </context>
 <context>
@@ -7636,6 +7730,20 @@
         <source>Rename</source>
         <translation>Renommer</translation>
     </message>
+    <message numerus="yes">
+        <source>Rename %n Items…</source>
+        <translation>
+            <numerusform>Renommer %n élément…</numerusform>
+            <numerusform>Renommer %n éléments…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Compress %n Items</source>
+        <translation>
+            <numerusform>Compresser %n élément</numerusform>
+            <numerusform>Compresser %n éléments</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
@@ -7643,10 +7751,6 @@
     <message>
         <source>Make Link</source>
         <translation>Créer un lien</translation>
-    </message>
-    <message>
-        <source>Glance at %1 Items</source>
-        <translation>Regard sur %1 éléments</translation>
     </message>
     <message>
         <source>Glance at “%1”</source>
@@ -7659,6 +7763,13 @@
     <message>
         <source>Tags</source>
         <translation>Tags</translation>
+    </message>
+    <message numerus="yes">
+        <source>Glance at %n Items</source>
+        <translation>
+            <numerusform>Regard sur %n élément</numerusform>
+            <numerusform>Regard sur %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>Put Back</source>
@@ -7757,16 +7868,8 @@
         <translation>Ouverture de session…</translation>
     </message>
     <message>
-        <source>Copy %1 Items</source>
-        <translation>Copier %1 éléments</translation>
-    </message>
-    <message>
         <source>Copy “%1”</source>
         <translation>Copier «&#xa0;%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Paste %1 Items</source>
-        <translation>Coller %1 éléments</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -7841,12 +7944,15 @@
         <translation>Aucun</translation>
     </message>
     <message>
-        <source>New Folder with Selection (%1 Items)</source>
-        <translation>Nouveau dossier avec la sélection (%1 éléments)</translation>
-    </message>
-    <message>
         <source>New Folder with Selection</source>
         <translation>Nouveau dossier avec la sélection</translation>
+    </message>
+    <message numerus="yes">
+        <source>New Folder with Selection (%n Items)</source>
+        <translation>
+            <numerusform>Nouveau dossier avec la sélection (%n élément)</numerusform>
+            <numerusform>Nouveau dossier avec la sélection (%n éléments)</numerusform>
+        </translation>
     </message>
     <message>
         <source>New Smart Folder</source>
@@ -7873,16 +7979,8 @@
         <translation>Tags…</translation>
     </message>
     <message>
-        <source>Rename %1 Items…</source>
-        <translation>Renommer %1 éléments…</translation>
-    </message>
-    <message>
-        <source>Compress %1 Items</source>
-        <translation>Compresser %1 éléments</translation>
-    </message>
-    <message>
         <source>Compress “%1”</source>
-        <translation>Compresser « %1 »</translation>
+        <translation>Compresser «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Compress</source>
@@ -7897,16 +7995,8 @@
         <translation>Ajouter à la barre latérale</translation>
     </message>
     <message>
-        <source>Cut %1 Items</source>
-        <translation>Couper %1 éléments</translation>
-    </message>
-    <message>
         <source>Cut “%1”</source>
-        <translation>Couper « %1 »</translation>
-    </message>
-    <message>
-        <source>Copy %1 Items as Pathnames</source>
-        <translation>Copier %1 éléments en tant que chemins d’accès</translation>
+        <translation>Couper «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Copy as Pathname</source>
@@ -7916,13 +8006,44 @@
         <source>Paste Item</source>
         <translation>Coller l’élément</translation>
     </message>
-    <message>
-        <source>Move %1 Items Here</source>
-        <translation>Déplacer %1 éléments ici</translation>
+    <message numerus="yes">
+        <source>Cut %n Items</source>
+        <translation>
+            <numerusform>Couper %n élément</numerusform>
+            <numerusform>Couper %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %n Items</source>
+        <translation>
+            <numerusform>Copier %n élément</numerusform>
+            <numerusform>Copier %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %n Items as Pathnames</source>
+        <translation>
+            <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
+            <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Paste %n Items</source>
+        <translation>
+            <numerusform>Coller %n élément</numerusform>
+            <numerusform>Coller %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>Move Item Here</source>
         <translation>Déplacer l’élément ici</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n Items Here</source>
+        <translation>
+            <numerusform>Déplacer %n élément ici</numerusform>
+            <numerusform>Déplacer %n éléments ici</numerusform>
+        </translation>
     </message>
     <message>
         <source>Use Groups</source>
@@ -8313,7 +8434,7 @@
     <name>GoToFolderPanel</name>
     <message>
         <source>The folder “%1” can’t be found.</source>
-        <translation>Le dossier « %1 » est introuvable.</translation>
+        <translation>Le dossier «&#xa0;%1&#xa0;» est introuvable.</translation>
     </message>
     <message>
         <source>Go to Folder</source>
@@ -8337,7 +8458,7 @@
     </message>
     <message>
         <source>Go to:</source>
-        <translation>Aller à :</translation>
+        <translation>Aller à&#xa0;:</translation>
     </message>
 </context>
 <context>
@@ -8504,10 +8625,6 @@
         <translation>Compresser «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Compress %1 Items</source>
-        <translation>Compresser %1 éléments</translation>
-    </message>
-    <message>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
@@ -8516,16 +8633,8 @@
         <translation>Copier</translation>
     </message>
     <message>
-        <source>Copy %1 Items</source>
-        <translation>Copier %1 éléments</translation>
-    </message>
-    <message>
         <source>Paste Item</source>
         <translation>Coller l’élément</translation>
-    </message>
-    <message>
-        <source>Paste %1 Items</source>
-        <translation>Coller %1 éléments</translation>
     </message>
     <message>
         <source>Change Wallpaper…</source>
@@ -8563,21 +8672,45 @@
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
     </message>
+    <message numerus="yes">
+        <source>Compress %n Items</source>
+        <translation>
+            <numerusform>Compresser %n élément</numerusform>
+            <numerusform>Compresser %n éléments</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Make Link</source>
         <translation>Créer un lien</translation>
     </message>
     <message>
-        <source>Glance at %1 Items</source>
-        <translation>Regard sur %1 éléments</translation>
-    </message>
-    <message>
         <source>Glance at “%1”</source>
         <translation>Regard sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Glance at %n Items</source>
+        <translation>
+            <numerusform>Regard sur %n élément</numerusform>
+            <numerusform>Regard sur %n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %n Items</source>
+        <translation>
+            <numerusform>Copier %n élément</numerusform>
+            <numerusform>Copier %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>New Folder</source>
         <translation>Nouveau dossier</translation>
+    </message>
+    <message numerus="yes">
+        <source>Paste %n Items</source>
+        <translation>
+            <numerusform>Coller %n élément</numerusform>
+            <numerusform>Coller %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>About This Wallpaper</source>
@@ -8719,10 +8852,6 @@
         <translation>1 élément</translation>
     </message>
     <message>
-        <source>%1 items</source>
-        <translation>%1 éléments</translation>
-    </message>
-    <message>
         <source>Calculating…</source>
         <translation>Calcul en cours…</translation>
     </message>
@@ -8733,10 +8862,6 @@
     <message>
         <source>%1 for 1 item</source>
         <translation>%1 pour 1 élément</translation>
-    </message>
-    <message>
-        <source>%1 for %2 items</source>
-        <translation>%1 pour %2 éléments</translation>
     </message>
     <message>
         <source>Kind:</source>
@@ -8772,7 +8897,7 @@
     </message>
     <message>
         <source>Open with:</source>
-        <translation>Ouvrir avec :</translation>
+        <translation>Ouvrir avec&#xa0;:</translation>
     </message>
     <message>
         <source>Open with</source>
@@ -8836,7 +8961,7 @@
     </message>
     <message>
         <source>Apply these permissions to the items in “%1”?</source>
-        <translation>Appliquer ces autorisations aux éléments de « %1 »&#xa0;?</translation>
+        <translation>Appliquer ces autorisations aux éléments de «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
@@ -8885,6 +9010,20 @@
     <message>
         <source>%1 Card</source>
         <translation>Fiche de %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 for %n items</source>
+        <translation>
+            <numerusform>%1 pour %n élément</numerusform>
+            <numerusform>%1 pour %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>No Access</source>
@@ -9311,20 +9450,12 @@
         <translation>Voulez-vous mettre «&#xa0;%1&#xa0;» à la corbeille&#xa0;?</translation>
     </message>
     <message>
-        <source>Do you want to move these %1 items to the Trash?</source>
-        <translation>Voulez-vous mettre ces %1 éléments à la corbeille&#xa0;?</translation>
-    </message>
-    <message>
         <source>Move to Trash</source>
         <translation>Mettre à la corbeille</translation>
     </message>
     <message>
         <source>“%1” can’t be moved to the Trash because the Trash is full.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être mis à la corbeille, car elle est pleine.</translation>
-    </message>
-    <message>
-        <source>These %1 items can’t be moved to the Trash because the Trash is full.</source>
-        <translation>Ces %1 éléments ne peuvent pas être mis à la corbeille, car elle est pleine.</translation>
     </message>
     <message>
         <source>Do you want to delete it immediately? You can’t undo this action.</source>
@@ -9339,16 +9470,8 @@
         <translation>«&#xa0;%1&#xa0;» ne peut pas être mis à la corbeille.</translation>
     </message>
     <message>
-        <source>These %1 items can’t be moved to the Trash.</source>
-        <translation>Ces %1 éléments ne peuvent pas être mis à la corbeille.</translation>
-    </message>
-    <message>
         <source>Are you sure you want to delete “%1”?</source>
         <translation>Voulez-vous vraiment supprimer «&#xa0;%1&#xa0;»&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to delete these %1 items?</source>
-        <translation>Voulez-vous vraiment supprimer ces %1 éléments&#xa0;?</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -9361,6 +9484,34 @@
     <message>
         <source>OK</source>
         <translation>OK</translation>
+    </message>
+    <message numerus="yes">
+        <source>Do you want to move these %n items to the Trash?</source>
+        <translation>
+            <numerusform>Voulez-vous mettre cet élément à la corbeille&#xa0;?</numerusform>
+            <numerusform>Voulez-vous mettre ces %n éléments à la corbeille&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>These %n items can’t be moved to the Trash because the Trash is full.</source>
+        <translation>
+            <numerusform>Cet élément ne peut pas être mis à la corbeille, car elle est pleine.</numerusform>
+            <numerusform>Ces %n éléments ne peuvent pas être mis à la corbeille, car elle est pleine.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>These %n items can’t be moved to the Trash.</source>
+        <translation>
+            <numerusform>Cet élément ne peut pas être mis à la corbeille.</numerusform>
+            <numerusform>Ces %n éléments ne peuvent pas être mis à la corbeille.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Are you sure you want to delete these %n items?</source>
+        <translation>
+            <numerusform>Voulez-vous vraiment supprimer cet élément&#xa0;?</numerusform>
+            <numerusform>Voulez-vous vraiment supprimer ces %n éléments&#xa0;?</numerusform>
+        </translation>
     </message>
     <message>
         <source>Continue</source>
@@ -9543,11 +9694,11 @@
     </message>
     <message>
         <source>The language could not be changed: %1.</source>
-        <translation>La langue n’a pas pu être modifiée : %1.</translation>
+        <translation>La langue n’a pas pu être modifiée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Log out and back in to use %1 everywhere.</source>
-        <translation>Langue choisie : %1. Fermez la session puis rouvrez-la pour l’utiliser partout.</translation>
+        <translation>Langue choisie&#xa0;: %1. Fermez la session puis rouvrez-la pour l’utiliser partout.</translation>
     </message>
     <message>
         <source>Primary language</source>
@@ -9742,36 +9893,48 @@
         <translation>Pendant 1 heure</translation>
     </message>
     <message>
-        <source>For %1 hours</source>
-        <translation>Pendant %1 heures</translation>
-    </message>
-    <message>
         <source>For 1 minute</source>
         <translation>Pendant 1 minute</translation>
-    </message>
-    <message>
-        <source>For %1 minutes</source>
-        <translation>Pendant %1 minutes</translation>
     </message>
     <message>
         <source>After 1 hour</source>
         <translation>Après 1 heure</translation>
     </message>
     <message>
-        <source>After %1 hours</source>
-        <translation>Après %1 heures</translation>
-    </message>
-    <message>
         <source>After 1 minute</source>
         <translation>Après 1 minute</translation>
     </message>
-    <message>
-        <source>After %1 minutes</source>
-        <translation>Après %1 minutes</translation>
+    <message numerus="yes">
+        <source>For %n hours</source>
+        <translation>
+            <numerusform>Pendant %n heure</numerusform>
+            <numerusform>Pendant %n heures</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>For %n minutes</source>
+        <translation>
+            <numerusform>Pendant %n minute</numerusform>
+            <numerusform>Pendant %n minutes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>After %n hours</source>
+        <translation>
+            <numerusform>Après %n heure</numerusform>
+            <numerusform>Après %n heures</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>After %n minutes</source>
+        <translation>
+            <numerusform>Après %n minute</numerusform>
+            <numerusform>Après %n minutes</numerusform>
+        </translation>
     </message>
     <message>
         <source>The session locks when a display turns off for inactivity, as set below; otherwise it does not lock by itself.</source>
-        <translation>La session se verrouille quand un écran s’éteint faute d’activité, selon le réglage ci-dessous ; sinon, elle ne se verrouille pas d’elle-même.</translation>
+        <translation>La session se verrouille quand un écran s’éteint faute d’activité, selon le réglage ci-dessous&#xa0;; sinon, elle ne se verrouille pas d’elle-même.</translation>
     </message>
     <message>
         <source>The session locks after this much time without keyboard or pointer input, or as soon as a display turns off.</source>
@@ -9893,7 +10056,7 @@
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
-        <translation>La modification n’a pas pu être enregistrée : %1.</translation>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Added by you</source>
@@ -9921,7 +10084,7 @@
     </message>
     <message>
         <source>The change could not be made: %1.</source>
-        <translation>La modification n’a pas pu être faite : %1.</translation>
+        <translation>La modification n’a pas pu être faite&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Changing…</source>
@@ -10404,7 +10567,7 @@
     </message>
     <message>
         <source>Build Script of “%1”</source>
-        <translation>Script de construction de « %1 »</translation>
+        <translation>Script de construction de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Loading…</source>
@@ -10464,7 +10627,7 @@
     </message>
     <message>
         <source>The Grassfield catalog isn’t available: Arch’s apps are shown.</source>
-        <translation>Le catalogue Grassfield n’est pas disponible : les apps d’Arch sont affichées.</translation>
+        <translation>Le catalogue Grassfield n’est pas disponible&#xa0;: les apps d’Arch sont affichées.</translation>
     </message>
     <message>
         <source>Don’t Uninstall “%1”</source>
@@ -10488,7 +10651,7 @@
     </message>
     <message>
         <source>The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package’s other files, such as a script run with administrator rights when it is installed, are not shown here.</source>
-        <translation>Le script que yay exécute pour construire ce paquet, tel que l&apos;AUR le fournit maintenant. Lisez-le avant de l&apos;installer : yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d&apos;administrateur lors de son installation, ne sont pas montrés ici.</translation>
+        <translation>Le script que yay exécute pour construire ce paquet, tel que l&apos;AUR le fournit maintenant. Lisez-le avant de l&apos;installer&#xa0;: yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d&apos;administrateur lors de son installation, ne sont pas montrés ici.</translation>
     </message>
     <message>
         <source>A package manager stopped mid-way</source>
@@ -10704,6 +10867,10 @@
         <translation>Menu %1</translation>
     </message>
     <message>
+        <source>More menus</source>
+        <translation>Autres menus</translation>
+    </message>
+    <message>
         <source>File menu</source>
         <translation>Menu Fichier</translation>
     </message>
@@ -10737,7 +10904,7 @@
     </message>
     <message>
         <source>Now Playing: %1</source>
-        <translation>En cours de lecture : %1</translation>
+        <translation>En cours de lecture&#xa0;: %1</translation>
     </message>
     <message>
         <source>Now Playing</source>
@@ -10758,10 +10925,6 @@
     <message>
         <source>Volume: %1%</source>
         <translation>Volume&#xa0;: %1&#xa0;%</translation>
-    </message>
-    <message>
-        <source>Battery %1%</source>
-        <translation>Batterie %1&#xa0;%</translation>
     </message>
     <message>
         <source>%1%</source>
@@ -10800,7 +10963,7 @@
     </message>
     <message>
         <source>Show %1 in the menu bar</source>
-        <translation>Afficher « %1 » dans la barre des menus</translation>
+        <translation>Afficher «&#xa0;%1&#xa0;» dans la barre des menus</translation>
     </message>
     <message>
         <source>Automatically hide and show the menu bar</source>
@@ -10824,7 +10987,7 @@
     </message>
     <message>
         <source>The wallpaper is too busy under the menu bar for its text to be read, so a background is shown.</source>
-        <translation>Le fond d’écran est trop chargé sous la barre des menus pour que son texte reste lisible : un arrière-plan est donc affiché.</translation>
+        <translation>Le fond d’écran est trop chargé sous la barre des menus pour que son texte reste lisible&#xa0;: un arrière-plan est donc affiché.</translation>
     </message>
     <message>
         <source>Show menu bar background</source>
@@ -10888,7 +11051,7 @@
     </message>
     <message>
         <source>Choosing which application may show an item is not available: this switch covers all of them.</source>
-        <translation>Choisir application par application n’est pas disponible : cet interrupteur les couvre toutes.</translation>
+        <translation>Choisir application par application n’est pas disponible&#xa0;: cet interrupteur les couvre toutes.</translation>
     </message>
     <message>
         <source>Items from applications</source>
@@ -11358,7 +11521,7 @@
     </message>
     <message>
         <source>%1, previews: %2</source>
-        <translation>%1, aperçus : %2</translation>
+        <translation>%1, aperçus&#xa0;: %2</translation>
     </message>
     <message>
         <source>Choose how notifications appear, how long they are kept, and how each app’s notifications show.</source>
@@ -11533,11 +11696,11 @@
     </message>
     <message>
         <source>Delete “%1”?</source>
-        <translation>Supprimer « %1 »&#xa0;?</translation>
+        <translation>Supprimer «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>“%1” is in a repository</source>
-        <translation>« %1 » est dans un dépôt</translation>
+        <translation>«&#xa0;%1&#xa0;» est dans un dépôt</translation>
     </message>
     <message>
         <source>What this update lets %1 reach could not be read.</source>
@@ -11593,7 +11756,7 @@
     </message>
     <message>
         <source>Some of what the AUR lists for it could not be read: the build may install more than this.</source>
-        <translation>Une partie de ce que l&apos;AUR indique pour lui n&apos;a pas pu être lue : la construction peut installer davantage.</translation>
+        <translation>Une partie de ce que l&apos;AUR indique pour lui n&apos;a pas pu être lue&#xa0;: la construction peut installer davantage.</translation>
     </message>
     <message>
         <source>Try again when it has finished.</source>
@@ -11613,7 +11776,7 @@
     </message>
     <message>
         <source>A repository has this package, or one that provides it: the Store installs it from there, without building it.</source>
-        <translation>Un dépôt propose ce paquet, ou un autre qui le fournit : le Store l&apos;installe depuis ce dépôt, sans le construire.</translation>
+        <translation>Un dépôt propose ce paquet, ou un autre qui le fournit&#xa0;: le Store l&apos;installe depuis ce dépôt, sans le construire.</translation>
     </message>
     <message>
         <source>It needs %1, which neither the repositories nor the AUR have.</source>
@@ -12025,9 +12188,12 @@
         <source>1 window</source>
         <translation>1 fenêtre</translation>
     </message>
-    <message>
-        <source>%1 windows</source>
-        <translation>%1 fenêtres</translation>
+    <message numerus="yes">
+        <source>%n windows</source>
+        <translation>
+            <numerusform>%n fenêtre</numerusform>
+            <numerusform>%n fenêtres</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -12062,25 +12228,34 @@
         <source>If you do nothing, you will be logged out automatically in 1 second.</source>
         <translation>Si vous ne faites rien, votre session sera fermée automatiquement dans 1 seconde.</translation>
     </message>
-    <message>
-        <source>If you do nothing, you will be logged out automatically in %1 seconds.</source>
-        <translation>Si vous ne faites rien, votre session sera fermée automatiquement dans %1 secondes.</translation>
+    <message numerus="yes">
+        <source>If you do nothing, you will be logged out automatically in %n seconds.</source>
+        <translation>
+            <numerusform>Si vous ne faites rien, votre session sera fermée automatiquement dans %n seconde.</numerusform>
+            <numerusform>Si vous ne faites rien, votre session sera fermée automatiquement dans %n secondes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>If you do nothing, the computer will restart automatically in %n seconds.</source>
+        <translation>
+            <numerusform>Si vous ne faites rien, l’ordinateur redémarrera automatiquement dans %n seconde.</numerusform>
+            <numerusform>Si vous ne faites rien, l’ordinateur redémarrera automatiquement dans %n secondes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>If you do nothing, the computer will shut down automatically in %n seconds.</source>
+        <translation>
+            <numerusform>Si vous ne faites rien, l’ordinateur s’éteindra automatiquement dans %n seconde.</numerusform>
+            <numerusform>Si vous ne faites rien, l’ordinateur s’éteindra automatiquement dans %n secondes.</numerusform>
+        </translation>
     </message>
     <message>
         <source>If you do nothing, the computer will restart automatically in 1 second.</source>
         <translation>Si vous ne faites rien, l’ordinateur redémarrera automatiquement dans 1 seconde.</translation>
     </message>
     <message>
-        <source>If you do nothing, the computer will restart automatically in %1 seconds.</source>
-        <translation>Si vous ne faites rien, l’ordinateur redémarrera automatiquement dans %1 secondes.</translation>
-    </message>
-    <message>
         <source>If you do nothing, the computer will shut down automatically in 1 second.</source>
         <translation>Si vous ne faites rien, l’ordinateur s’éteindra automatiquement dans 1 seconde.</translation>
-    </message>
-    <message>
-        <source>If you do nothing, the computer will shut down automatically in %1 seconds.</source>
-        <translation>Si vous ne faites rien, l’ordinateur s’éteindra automatiquement dans %1 secondes.</translation>
     </message>
 </context>
 <context>
@@ -12187,10 +12362,6 @@
         <translation>Aperçu</translation>
     </message>
     <message>
-        <source>%1 items</source>
-        <translation>%1 éléments</translation>
-    </message>
-    <message>
         <source>%1 – %2</source>
         <translation>%1 – %2</translation>
     </message>
@@ -12237,6 +12408,13 @@
     <message>
         <source>1 byte</source>
         <translation>1 octet</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>Where</source>
@@ -12771,9 +12949,12 @@
         <source>1 saved choice</source>
         <translation>1 choix enregistré</translation>
     </message>
-    <message>
-        <source>%1 saved choices</source>
-        <translation>%1 choix enregistrés</translation>
+    <message numerus="yes">
+        <source>%n saved choices</source>
+        <translation>
+            <numerusform>%n choix enregistré</numerusform>
+            <numerusform>%n choix enregistrés</numerusform>
+        </translation>
     </message>
     <message>
         <source>No saved choices</source>
@@ -12805,10 +12986,6 @@
     <message>
         <source>1 app</source>
         <translation>1 app</translation>
-    </message>
-    <message>
-        <source>%1 apps</source>
-        <translation>%1 apps</translation>
     </message>
     <message>
         <source>Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.</source>
@@ -12849,6 +13026,13 @@
     <message>
         <source>Location Services</source>
         <translation>Service de localisation</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n apps</source>
+        <translation>
+            <numerusform>%n app</numerusform>
+            <numerusform>%n apps</numerusform>
+        </translation>
     </message>
     <message>
         <source>The permissions cannot be read: %1.</source>
@@ -13260,14 +13444,6 @@
         <source>Back</source>
         <translation>Retour</translation>
     </message>
-    <message>
-        <source>Battery %1%</source>
-        <translation>Batterie %1&#xa0;%</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1&#xa0;%</translation>
-    </message>
 </context>
 <context>
     <name>RecentItems</name>
@@ -13423,7 +13599,7 @@
     </message>
     <message>
         <source>Some apps are still open, so you weren’t logged out. Save your work and quit them, then log out.</source>
-        <translation>Certaines apps sont encore ouvertes : la session n’a pas été fermée. Enregistrez votre travail et quittez-les, puis fermez la session.</translation>
+        <translation>Certaines apps sont encore ouvertes&#xa0;: la session n’a pas été fermée. Enregistrez votre travail et quittez-les, puis fermez la session.</translation>
     </message>
     <message>
         <source>The session couldn’t be ended. Log out again in a moment.</source>
@@ -13475,7 +13651,7 @@
     </message>
     <message>
         <source>Search:</source>
-        <translation>Rechercher :</translation>
+        <translation>Rechercher&#xa0;:</translation>
     </message>
     <message>
         <source>This Computer</source>
@@ -13483,7 +13659,7 @@
     </message>
     <message>
         <source>“%1”</source>
-        <translation>« %1 »</translation>
+        <translation>«&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Save</source>
@@ -13839,10 +14015,6 @@
     <message>
         <source>Calculator</source>
         <translation>Calculatrice</translation>
-    </message>
-    <message>
-        <source>(Return copies the result)</source>
-        <translation>(Retour copie le résultat)</translation>
     </message>
     <message>
         <source>Conversion</source>
@@ -14294,6 +14466,11 @@
         <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
     </message>
     <message>
+        <source>%1 (Return copies the result)</source>
+        <comment>the typed expression, then a hint</comment>
+        <translation>%1 (Retour copie le résultat)</translation>
+    </message>
+    <message>
         <source>Best Result</source>
         <translation>Meilleur résultat</translation>
     </message>
@@ -14516,7 +14693,7 @@
     </message>
     <message>
         <source>The AUR has too many results for “%1”: type more of the name.</source>
-        <translation>L&apos;AUR a trop de résultats pour « %1 » : tapez une plus grande partie du nom.</translation>
+        <translation>L&apos;AUR a trop de résultats pour «&#xa0;%1&#xa0;»&#xa0;: tapez une plus grande partie du nom.</translation>
     </message>
     <message>
         <source>The AUR could not be searched. Try again later.</source>
@@ -14524,7 +14701,7 @@
     </message>
     <message>
         <source>The AUR has nothing for “%1”.</source>
-        <translation>L&apos;AUR n&apos;a rien pour « %1 ».</translation>
+        <translation>L&apos;AUR n&apos;a rien pour «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>No Results for “%1”</source>
@@ -14683,7 +14860,7 @@
     </message>
     <message>
         <source>No Results for “%1”</source>
-        <translation>Aucun résultat pour « %1 »</translation>
+        <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
     </message>
 </context>
 <context>
@@ -15312,7 +15489,7 @@
     </message>
     <message>
         <source>From the AUR (aur.archlinux.org), while it is on: what you search for after Return, the pages you open, the names of the packages installed from outside the repositories, and a build script when you ask to see it.</source>
-        <translation>Depuis l&apos;AUR (aur.archlinux.org), tant qu&apos;il est activé : ce que vous cherchez après avoir appuyé sur Entrée, les pages que vous ouvrez, les noms des paquets installés hors des dépôts, et un script de construction lorsque vous demandez à le voir.</translation>
+        <translation>Depuis l&apos;AUR (aur.archlinux.org), tant qu&apos;il est activé&#xa0;: ce que vous cherchez après avoir appuyé sur Entrée, les pages que vous ouvrez, les noms des paquets installés hors des dépôts, et un script de construction lorsque vous demandez à le voir.</translation>
     </message>
     <message>
         <source>Nothing on a metered connection unless you choose Refresh, press Return in the search field or open an AUR page. What you search for stays on this computer until you press Return, which sends it to the AUR.</source>
@@ -15576,9 +15753,12 @@
         <source>1 update</source>
         <translation>1 mise à jour</translation>
     </message>
-    <message>
-        <source>%1 updates</source>
-        <translation>%1 mises à jour</translation>
+    <message numerus="yes">
+        <source>%n updates</source>
+        <translation>
+            <numerusform>%n mise à jour</numerusform>
+            <numerusform>%n mises à jour</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -15733,11 +15913,11 @@
     </message>
     <message>
         <source>System updates were not allowed: %1</source>
-        <translation>Les mises à jour du système n&apos;ont pas été autorisées : %1</translation>
+        <translation>Les mises à jour du système n&apos;ont pas été autorisées&#xa0;: %1</translation>
     </message>
     <message>
         <source>System updates were not held back: %1</source>
-        <translation>Les mises à jour du système n&apos;ont pas été retenues : %1</translation>
+        <translation>Les mises à jour du système n&apos;ont pas été retenues&#xa0;: %1</translation>
     </message>
     <message>
         <source>Grassfield updates were not turned off: %1</source>
@@ -15878,6 +16058,13 @@
     <message>
         <source>Omarchy’s release notes are on its project page.</source>
         <translation>Les notes de version d’Omarchy sont sur la page de son projet.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other updates</source>
+        <translation>
+            <numerusform>%n autre mise à jour</numerusform>
+            <numerusform>%n autres mises à jour</numerusform>
+        </translation>
     </message>
     <message>
         <source>System packages, updated with Omarchy’s update.</source>
@@ -16022,10 +16209,6 @@
     <message>
         <source>1 other update</source>
         <translation>1 autre mise à jour</translation>
-    </message>
-    <message>
-        <source>%1 other updates</source>
-        <translation>%1 autres mises à jour</translation>
     </message>
     <message>
         <source>Other updates</source>
@@ -16511,7 +16694,7 @@
     </message>
     <message>
         <source>A repository has this package: the Store installs it from there, from its own page.</source>
-        <translation>Un dépôt propose ce paquet : le Store l&apos;installe depuis ce dépôt, à partir de sa propre page.</translation>
+        <translation>Un dépôt propose ce paquet&#xa0;: le Store l&apos;installe depuis ce dépôt, à partir de sa propre page.</translation>
     </message>
     <message>
         <source>Flathub needs the flatpak package.</source>
@@ -16524,10 +16707,6 @@
     <message>
         <source>1 vote</source>
         <translation>1 vote</translation>
-    </message>
-    <message>
-        <source>%1 votes</source>
-        <translation>%1 votes</translation>
     </message>
     <message>
         <source>%1 · Flagged out of date</source>
@@ -16647,7 +16826,7 @@
     </message>
     <message>
         <source>The installation was refused: the system changed since the Store checked it. Try again from its page.</source>
-        <translation>L&apos;installation a été refusée : le système a changé depuis que le Store l&apos;a vérifiée. Réessayez depuis sa page.</translation>
+        <translation>L&apos;installation a été refusée&#xa0;: le système a changé depuis que le Store l&apos;a vérifiée. Réessayez depuis sa page.</translation>
     </message>
     <message>
         <source>The uninstallation failed.</source>
@@ -16933,6 +17112,13 @@
         <source>This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
         <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
     </message>
+    <message numerus="yes">
+        <source>%n votes</source>
+        <translation>
+            <numerusform>%n vote</numerusform>
+            <numerusform>%n votes</numerusform>
+        </translation>
+    </message>
     <message>
         <source>This app can’t be uninstalled from the Store.</source>
         <translation>Cette app ne peut pas être désinstallée depuis le Store.</translation>
@@ -17065,9 +17251,23 @@
         <source>All files on this computer</source>
         <translation>Tous les fichiers de cet ordinateur</translation>
     </message>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>%n de plus</numerusform>
+            <numerusform>%n de plus</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Flathub’s updates couldn’t be checked. Check your connection to the internet, then try again.</source>
         <translation>Les mises à jour de Flathub n’ont pas pu être vérifiées. Vérifiez votre connexion à Internet, puis réessayez.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n runtimes have an update.</source>
+        <translation>
+            <numerusform>%n environnement d’exécution a une mise à jour.</numerusform>
+            <numerusform>%n environnements d’exécution ont une mise à jour.</numerusform>
+        </translation>
     </message>
     <message>
         <source>This computer is offline, and it has no saved catalog or app data yet.</source>
@@ -17075,7 +17275,7 @@
     </message>
     <message>
         <source>The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet.</source>
-        <translation>Le catalogue Grassfield ne peut pas être vérifié : aucune clé Grassfield de confiance n’est encore installée.</translation>
+        <translation>Le catalogue Grassfield ne peut pas être vérifié&#xa0;: aucune clé Grassfield de confiance n’est encore installée.</translation>
     </message>
     <message>
         <source>Arch’s app data couldn’t be downloaded. Check for updates, then try again.</source>
@@ -17320,10 +17520,6 @@
     <message>
         <source>1 runtime has an update.</source>
         <translation>1 environnement d’exécution a une mise à jour.</translation>
-    </message>
-    <message>
-        <source>%1 runtimes have an update.</source>
-        <translation>%1 environnements d’exécution ont une mise à jour.</translation>
     </message>
     <message>
         <source>This version of Grassfield has no catalog host yet.</source>
@@ -18484,7 +18680,7 @@
     </message>
     <message>
         <source>%1: %2</source>
-        <translation>%1 : %2</translation>
+        <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Files</source>
@@ -18853,7 +19049,7 @@
     </message>
     <message>
         <source>The video &quot;%1&quot; can&apos;t be played.</source>
-        <translation>La vidéo « %1 » ne peut pas être lue.</translation>
+        <translation>La vidéo «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
     </message>
     <message>
         <source>This video is too long for a wallpaper (10 minutes at most).</source>
@@ -18861,11 +19057,11 @@
     </message>
     <message>
         <source>The video &quot;%1&quot; couldn&apos;t be prepared.</source>
-        <translation>La vidéo « %1 » n’a pas pu être préparée.</translation>
+        <translation>La vidéo «&#xa0;%1&#xa0;» n’a pas pu être préparée.</translation>
     </message>
     <message>
         <source>Video wallpapers can&apos;t be prepared: ffmpeg is missing.</source>
-        <translation>Les fonds d’écran vidéo ne peuvent pas être préparés : ffmpeg est absent.</translation>
+        <translation>Les fonds d’écran vidéo ne peuvent pas être préparés&#xa0;: ffmpeg est absent.</translation>
     </message>
     <message>
         <source>Preparing the video was cancelled.</source>
@@ -18873,7 +19069,7 @@
     </message>
     <message>
         <source>The video wallpaper was stopped; a still is shown.</source>
-        <translation>Le fond d’écran vidéo a été arrêté ; une image fixe s’affiche.</translation>
+        <translation>Le fond d’écran vidéo a été arrêté&#xa0;; une image fixe s’affiche.</translation>
     </message>
     <message>
         <source>The picture of the day can&apos;t be downloaded right now.</source>
@@ -18881,7 +19077,7 @@
     </message>
     <message>
         <source>Today&apos;s entry is not a picture; yesterday&apos;s picture is shown.</source>
-        <translation>L’entrée du jour n’est pas une image ; celle d’hier s’affiche.</translation>
+        <translation>L’entrée du jour n’est pas une image&#xa0;; celle d’hier s’affiche.</translation>
     </message>
     <message>
         <source>The picture of the day can&apos;t be read.</source>
@@ -18941,7 +19137,7 @@
     </message>
     <message>
         <source>On the lock screen, clouds drift and the light changes slowly, coming to rest as you unlock; the desktop shows them still. Still with Reduce Motion.</source>
-        <translation>Sur l’écran verrouillé, les nuages dérivent et la lumière change lentement, puis s’arrêtent quand vous déverrouillez ; le bureau les montre immobiles. Immobiles avec Réduire les animations.</translation>
+        <translation>Sur l’écran verrouillé, les nuages dérivent et la lumière change lentement, puis s’arrêtent quand vous déverrouillez&#xa0;; le bureau les montre immobiles. Immobiles avec Réduire les animations.</translation>
     </message>
     <message>
         <source>Use the All Displays Wallpaper</source>
@@ -18973,11 +19169,11 @@
     </message>
     <message>
         <source>Once a day Grassfield contacts the source you choose: commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, or api.nasa.gov and apod.nasa.gov. These services see your IP address.</source>
-        <translation>Une fois par jour, Grassfield contacte la source que vous choisissez : commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, ou api.nasa.gov et apod.nasa.gov. Ces services voient votre adresse IP.</translation>
+        <translation>Une fois par jour, Grassfield contacte la source que vous choisissez&#xa0;: commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, ou api.nasa.gov et apod.nasa.gov. Ces services voient votre adresse IP.</translation>
     </message>
     <message>
         <source>Grassfield will download NASA&apos;s Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.</source>
-        <translation>Grassfield téléchargera l’Image astronomique du jour de la NASA une fois par jour. Il contacte api.nasa.gov et apod.nasa.gov, et seulement quand vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et le jour demandé ; la clé de démonstration partagée est utilisée, aucun compte n’est donc concerné. Une image qui a un titulaire de droits d’auteur est affichée avec son crédit. Rien n’est contacté tant que vous n’avez pas choisi Utiliser l’image du jour.</translation>
+        <translation>Grassfield téléchargera l’Image astronomique du jour de la NASA une fois par jour. Il contacte api.nasa.gov et apod.nasa.gov, et seulement quand vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et le jour demandé&#xa0;; la clé de démonstration partagée est utilisée, aucun compte n’est donc concerné. Une image qui a un titulaire de droits d’auteur est affichée avec son crédit. Rien n’est contacté tant que vous n’avez pas choisi Utiliser l’image du jour.</translation>
     </message>
     <message>
         <source>Use Picture of the Day</source>
@@ -19755,8 +19951,15 @@
         <translation>Les fichiers ouverts de ce processus ne peuvent pas être lus.</translation>
     </message>
     <message>
-        <source>%1 more descriptors aren&apos;t listed.</source>
-        <translation>%1 autres descripteurs ne sont pas listés.</translation>
+        <source>1 more descriptor isn&apos;t listed.</source>
+        <translation>1 autre descripteur n’est pas listé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more descriptors aren&apos;t listed.</source>
+        <translation>
+            <numerusform>%Ln autre descripteur n’est pas listé.</numerusform>
+            <numerusform>%Ln autres descripteurs ne sont pas listés.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -20291,7 +20494,7 @@
     </message>
     <message>
         <source>It is not built for %1 yet, so window titlebars and minimize are unavailable. Click to build it, then log out and back in.</source>
-        <translation>Elle n’est pas encore compilée pour %1 : les barres de titre et la réduction des fenêtres sont indisponibles. Cliquez pour la compiler, puis fermez la session et rouvrez-la.</translation>
+        <translation>Elle n’est pas encore compilée pour %1&#xa0;: les barres de titre et la réduction des fenêtres sont indisponibles. Cliquez pour la compiler, puis fermez la session et rouvrez-la.</translation>
     </message>
     <message>
         <source>Compositor extension needs a rebuild</source>
@@ -20413,6 +20616,13 @@
         <source>Open Updates to continue it in Omarchy’s terminal.</source>
         <translation>Ouvrez Mises à jour pour la poursuivre dans le terminal d’Omarchy.</translation>
     </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et %n autre</numerusform>
+            <numerusform>et %n autres</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Updates installed</source>
         <translation>Mises à jour installées</translation>
@@ -20464,14 +20674,6 @@
     <message>
         <source>These displays are connected together for the first time. Open Displays Settings to arrange them and choose the main display.</source>
         <translation>Ces écrans sont connectés ensemble pour la première fois. Ouvrez les réglages Moniteurs pour les disposer et choisir l’écran principal.</translation>
-    </message>
-    <message>
-        <source>and 1 more</source>
-        <translation>et 1 autre</translation>
-    </message>
-    <message>
-        <source>and %1 more</source>
-        <translation>et %1 autres</translation>
     </message>
     <message>
         <source>Some settings could not be applied</source>

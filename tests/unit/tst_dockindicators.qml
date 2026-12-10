@@ -162,10 +162,43 @@ TestCase {
         compare(Indicators.hoverLift("shelf", true, true, 3), 0);
     }
 
+    // One translated sentence, "%1 · %2" (R-0.6, UI audit 2026-12-09 § 10.2): a translation may reorder it.
     function test_theLabelSaysTheWindows() {
-        compare(Indicators.label("Files", 0, "1 window", "%1 windows"), "Files");
-        compare(Indicators.label("Files", 1, "1 window", "%1 windows"), "Files · 1 window");
-        compare(Indicators.label("Files", 3, "1 window", "%1 windows"), "Files · 3 windows");
+        compare(Indicators.label("Files", 0, "%1 · %2", "0 windows"), "Files");
+        compare(Indicators.label("Files", 1, "%1 · %2", "1 window"), "Files · 1 window");
+        compare(Indicators.label("Files", 3, "%1 · %2", "3 windows"), "Files · 3 windows");
+        compare(Indicators.label("Files", 3, "%2 — %1", "3 fenêtres"), "3 fenêtres — Files", "the pattern orders the parts");
+        compare(Indicators.label("50%2 off", 2, "%1 · %2", "2 windows"), "50%2 off · 2 windows", "a name is never read as a pattern");
+    }
+
+    Component {
+        id: labelComponent
+        Tooltip {
+            tail: true
+            shown: true
+            delay: 0
+            maxWidth: Tokens.dockTooltipMaxWidth
+        }
+    }
+
+    // The Dock label never grows past dock.tooltipMaxWidth (the room a side Dock keeps): a long name ends in an ellipsis and the
+    // label's accessible name keeps it whole (R-8.5); a short one keeps its own width.
+    function test_theLabelIsBounded() {
+        const long = createTemporaryObject(labelComponent, this, {text: "Gestionnaire de paquets et de mises à jour du système · 12 fenêtres"});
+        verify(long.width <= Tokens.dockTooltipMaxWidth + 1, "bounded: " + long.width);
+        compare(long.Accessible.name, "Gestionnaire de paquets et de mises à jour du système · 12 fenêtres");
+        const short = createTemporaryObject(labelComponent, this, {text: "Files"});
+        verify(short.width < Tokens.dockTooltipMaxWidth / 2, "a short label keeps its width: " + short.width);
+        verify(dockSource().indexOf("maxWidth: Tokens.dockTooltipMaxWidth") >= 0, "the Dock's label sets the bound");
+        verify(dockSource().indexOf('qsTr("%1 · %2", "an app\'s name, then how many windows it has")') >= 0, "the tooltip is one sentence");
+    }
+
+    // The accessible name: the name and state, then each detail through the translated joiner.
+    function test_theSpokenNameJoinsWholePhrases() {
+        compare(Indicators.spoken("Files, running", ["3 updates", "needs attention"], "%1, %2"), "Files, running, 3 updates, needs attention");
+        compare(Indicators.spoken("Files", ["", "needs attention"], "%1, %2"), "Files, needs attention");
+        compare(Indicators.spoken("Files", [], "%1, %2"), "Files");
+        compare(Indicators.spoken("Files", ["2 notifications"], "%1 (%2)"), "Files (2 notifications)");
     }
 
     // R-4.2.5: the Dock knows each window's desktop. With dock.currentDesktopOnly the line and the count tell the windows of the

@@ -93,6 +93,7 @@ check-shaders:
 
 # Gate I1: every visible string is in qsTr(); the fr catalog is current and complete.
 check-i18n:
+    python3 -I scripts/dev/check-i18n.py --typography-selftest
     python3 -I scripts/dev/check-i18n.py
 
 # Regenerate translations/grassfield_fr.ts after adding or changing qsTr() strings.

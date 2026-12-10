@@ -87,7 +87,7 @@ Window {
             return panel.messageText.arg(panel.messageName);
         // Files' Open With > Other… for several documents.
         if (panel.request.count > 1)
-            return qsTr("Choose an application to open the %1 selected documents.").arg(panel.request.count);
+            return qsTr("Choose an application to open the %n selected documents.", "", panel.request.count);
         return qsTr("Choose an application.");
     }
     readonly property string shownMessage: panel.messageText !== "" ? panel.messageText.arg(nameMetrics.elidedText) : panel.message
@@ -301,9 +301,9 @@ Window {
         } else if (clashes.length > 0) {
             const shown = clashes.slice(0, 8).map(c => DisplayName.text(c.name));
             if (clashes.length > 8)
-                shown.push(qsTr("and %1 more").arg(clashes.length - 8));
+                shown.push(qsTr("and %n more", "", clashes.length - 8));
             panel.ask(clashes.length === 1 ? qsTr("“%1” already exists. Do you want to replace it?").arg(shown[0])
-                                           : qsTr("%1 items already exist in “%2”. Do you want to replace them?").arg(clashes.length).arg(where),
+                                           : qsTr("%n items already exist in “%1”. Do you want to replace them?", "", clashes.length).arg(where),
                       clashes.length > 1 ? shown.join("\n") + "\n\n" + qsTr("Replacing them will overwrite their current contents.")
                                          : qsTr("Replacing it will overwrite its current contents."),
                       qsTr("Replace"), () => panel.finish(uris));
@@ -704,6 +704,9 @@ Window {
 
             Grid {
                 id: saveGrid
+                // The labels' column: as wide as the widest label, never past files.panelLabelMaxWidth (R-8.5: French runs
+                // longer; a label past it ends in an ellipsis, its field keeps its accessible name).
+                readonly property real labelWidth: Math.ceil(Math.min(Tokens.filesPanelLabelMaxWidth, Math.max(saveAsLabel.implicitWidth, whereLabel.implicitWidth)))
                 anchors.centerIn: parent
                 columns: 3
                 columnSpacing: Tokens.spacingSm
@@ -711,8 +714,10 @@ Window {
                 verticalItemAlignment: Grid.AlignVCenter
 
                 Text {
-                    width: Tokens.filesPanelLabelWidth
+                    id: saveAsLabel
+                    width: saveGrid.labelWidth
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: qsTr("Save As:")
                     color: Appearance.colors.text
@@ -743,9 +748,11 @@ Window {
                 }
 
                 Text {
+                    id: whereLabel
                     visible: !panel.expanded
-                    width: Tokens.filesPanelLabelWidth
+                    width: saveGrid.labelWidth
                     horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: qsTr("Where:")
                     color: Appearance.colors.text

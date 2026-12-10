@@ -416,7 +416,7 @@ SettingsPage {
         SettingsRow {
             visible: root.view.others > 0
             glyph: "grid"
-            title: root.view.others === 1 ? qsTr("1 other update") : qsTr("%1 other updates").arg(root.view.others)
+            title: root.view.others === 1 ? qsTr("1 other update") : qsTr("%n other updates", "", root.view.others)
             subtitle: qsTr("System packages, updated with Omarchy’s update.")
 
             InfoButton {

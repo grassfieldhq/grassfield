@@ -429,9 +429,9 @@ Scope {
 
         let g = [];
         if (calc)
-            g.push({id: "calc", title: qsTr("Calculator"), items: [{kind: "calc", key: "calc", title: calc.text, subtitle: q + " " + qsTr("(Return copies the result)"), badge: "=", text: calc.text}]});
+            g.push({id: "calc", title: qsTr("Calculator"), items: [{kind: "calc", key: "calc", title: calc.text, subtitle: qsTr("%1 (Return copies the result)", "the typed expression, then a hint").arg(q), badge: "=", text: calc.text}]});
         if (unit)
-            g.push({id: "units", title: qsTr("Conversion"), items: [{kind: "calc", key: "unit", title: unit.text, subtitle: q + " " + qsTr("(Return copies the result)"), badge: "↔", text: unit.text}]});
+            g.push({id: "units", title: qsTr("Conversion"), items: [{kind: "calc", key: "unit", title: unit.text, subtitle: qsTr("%1 (Return copies the result)", "the typed expression, then a hint").arg(q), badge: "↔", text: unit.text}]});
         if (top)
             // The best answer of every kind, first (its own word, not a borrowed one: cahier des charges section 6.6, R-4.8.5).
             g.push({id: "top", title: qsTr("Best Result"), items: [top]});

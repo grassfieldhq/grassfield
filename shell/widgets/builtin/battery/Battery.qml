@@ -5,7 +5,8 @@ import Quickshell.Services.UPower
 import Grassfield.Ui
 import qs.widgets
 
-// Battery widget: charge ring and state from UPower (small: ring; medium: ring, state and time).
+// Battery widget: charge ring and state from UPower (small: ring; medium: ring, state and time), in the words the menu bar,
+// Quick Settings and Settings use (BatteryLogic: one wording, one duration, the shared low threshold).
 // Honest when the machine has no battery: "No Battery".
 WidgetBase {
     id: root
@@ -14,29 +15,22 @@ WidgetBase {
     readonly property bool present: device !== null && device.isPresent && device.isLaptopBattery
     readonly property real fraction: present ? Math.max(0, Math.min(1, device.percentage)) : 0
     readonly property int percent: Math.round(fraction * 100)
+    readonly property int powerState: present ? device.state : 0
     readonly property bool charging: present && device.state === UPowerDeviceState.Charging
     readonly property bool full: present && device.state === UPowerDeviceState.FullyCharged
-    readonly property real seconds: present ? (charging ? device.timeToFull : device.timeToEmpty) : 0
+    readonly property var status: BatteryLogic.status(root.powerState, present ? device.timeToEmpty : 0, present ? device.timeToFull : 0)
+    // "normal", "low" or "critical" (tokens battery.lowPercent, battery.criticalPercent): the ring's emphasis and its words.
+    readonly property string level: BatteryLogic.level(root.percent, root.powerState, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent)
     readonly property string stateText: {
         if (!present)
             return qsTr("No Battery");
-        if (full)
-            return qsTr("Fully Charged");
-        if (charging)
-            return qsTr("Charging");
-        return qsTr("On Battery");
+        const low = BatteryLogic.levelWord(root.level);
+        return low !== "" ? low : BatteryLogic.stateWord(root.status.kind, UPower.onBattery);
     }
-    readonly property string timeText: {
-        if (!present || full || seconds <= 0)
-            return "";
-        const minutes = Math.round(seconds / 60);
-        const h = Math.floor(minutes / 60);
-        const m = String(minutes % 60).padStart(2, "0");
-        return charging ? qsTr("%1:%2 until full").arg(h).arg(m) : qsTr("%1:%2 remaining").arg(h).arg(m);
-    }
+    readonly property string timeText: present ? BatteryLogic.timeText(root.status.kind, root.status.time) : ""
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: present ? qsTr("Battery %1%, %2").arg(percent).arg(stateText) : qsTr("No Battery")
+    Accessible.name: present ? BatteryLogic.spoken(root.percent, root.powerState, device.timeToEmpty, device.timeToFull, UPower.onBattery, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent) : qsTr("No Battery")
 
     Item {
         id: ring
@@ -72,7 +66,8 @@ WidgetBase {
 
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: root.charging || root.full ? Appearance.colors.accent : (root.percent <= 20 ? Appearance.colors.danger : Appearance.colors.text)
+                // The shared low threshold (battery.lowPercent): the arc's length tells the charge, the colour only stresses it.
+                strokeColor: root.charging || root.full ? Appearance.colors.accent : (root.level !== "normal" ? Appearance.colors.danger : Appearance.colors.text)
                 strokeWidth: ring.stroke
                 capStyle: ShapePath.RoundCap
 
@@ -91,7 +86,7 @@ WidgetBase {
             anchors.centerIn: parent
             width: parent.width - 2 * ring.stroke - Tokens.spacingSm
             horizontalAlignment: Text.AlignHCenter
-            text: root.present ? qsTr("%1%").arg(root.percent) : "-"
+            text: root.present ? BatteryLogic.percentText(root.percent) : "-"
             size: Tokens.widgetGlyphSize / 1.5
             font.weight: Tokens.typographyMenuBoldWeight
             fontSizeMode: Text.Fit

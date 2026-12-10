@@ -190,6 +190,10 @@ Window {
     }
 
     Component.onCompleted: {
+        // The first height fits the screen's free area (UI audit 2026-12-09 § 10.2, R-8.5; WindowActions.initialExtent, the free area
+        // of placement.lua's fit): once, at creation, so a later change of screen never resizes a window the person sized.
+        if (root.height === Tokens.settingsWindowHeight) // a height given at creation is kept
+            root.height = WindowActions.initialExtent(Tokens.settingsWindowHeight, Tokens.settingsWindowMinHeight, Screen.desktopAvailableHeight, Tokens.placementReservedHeight);
         root.readPointers();
         root.navState = NavHistory.start(root.selectedId);
         root.backend.watch(root.backend.capabilitiesFile);

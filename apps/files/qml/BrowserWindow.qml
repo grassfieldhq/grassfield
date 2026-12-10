@@ -1133,8 +1133,8 @@ Window {
                         return "";
                     if (f.loading && f.count === 0)
                         return f.isSearch ? qsTr("Searching…") : qsTr("Loading…");
-                    const total = f.count === 1 ? qsTr("1 item") : qsTr("%1 items").arg(f.count);
-                    const items = f.selectedCount > 0 ? qsTr("%1 of %2 selected").arg(f.selectedCount).arg(total) : total;
+                    const total = f.count === 1 ? qsTr("1 item") : qsTr("%n items", "", f.count);
+                    const items = f.selectedCount > 0 ? qsTr("%n of %1 selected", "", f.selectedCount).arg(total) : total;
                     // A search: still running, or stopped by its bounds (TagSearch, FileSearch) before it saw everything.
                     if (f.isSearch && f.loading)
                         return qsTr("%1, searching…").arg(items);
@@ -1175,7 +1175,7 @@ Window {
 
     Sheet {
         id: tagsSheet
-        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(browserWin.tagUrls[0]).substring(String(browserWin.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %1 Items").arg(browserWin.tagUrls.length)
+        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(browserWin.tagUrls[0]).substring(String(browserWin.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %n Items", "", browserWin.tagUrls.length)
         message: browserWin.tagUrls.length > 0 ? browserWin.app.tagsUnavailable(browserWin.tagUrls) : ""
         confirmText: qsTr("Done")
         showCancel: false
@@ -1302,7 +1302,7 @@ Window {
 
     Sheet {
         id: renameSheet
-        title: qsTr("Rename %1 Items").arg(browserWin.renameUrls.length)
+        title: qsTr("Rename %n Items", "", browserWin.renameUrls.length)
         confirmText: qsTr("Rename")
         focusBack: browserWin.tab ? browserWin.tab.view : null
         confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)

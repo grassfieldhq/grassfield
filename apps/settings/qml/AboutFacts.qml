@@ -27,7 +27,7 @@ QtObject {
             return "";
         if (root.cpu.threads === 1)
             return qsTr("%1 (1 thread)").arg(root.processorShort);
-        return root.cpu.threads > 1 ? qsTr("%1 (%2 threads)").arg(root.processorShort).arg(root.cpu.threads) : root.processorShort;
+        return root.cpu.threads > 1 ? qsTr("%1 (%n threads)", "", root.cpu.threads).arg(root.processorShort) : root.processorShort;
     }
     // The installed memory as macOS shows it ("32 GB"): MemTotal leaves out what the firmware keeps (SysInfo.installedGiB).
     readonly property string memory: {

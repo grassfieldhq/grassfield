@@ -108,6 +108,20 @@ TestCase {
 
     // Tokens: the capsule of the design system --------------------------------------------------------------------------
 
+    // A window's first size fits its screen's free area (UI audit 2026-12-09 § 10.2, R-8.5): at 1366 x 768 the Store (724),
+    // Settings (690) and Capture (680) open at 638, what placement.lua's fit leaves below the menu bar, above the Dock and its
+    // title-bar margin; on a taller screen they keep their tokens; never under their minimum.
+    function test_firstSizeFitsTheScreen() {
+        const fit = (want, min) => WindowActions.initialExtent(want, min, 768, Tokens.placementReservedHeight);
+        compare(Tokens.placementReservedHeight, Tokens.menubarHeight + Tokens.dockIconSize + 2 * Tokens.dockPadding + Tokens.dockBottomMargin + 32);
+        compare(fit(Tokens.storeWindowHeight, Tokens.storeWindowMinHeight), 638);
+        compare(fit(Tokens.settingsWindowHeight, Tokens.settingsWindowMinHeight), 638);
+        compare(fit(Tokens.screenshotWindowHeight, Tokens.screenshotWindowMinHeight), 638);
+        compare(WindowActions.initialExtent(Tokens.storeWindowHeight, Tokens.storeWindowMinHeight, 1080, Tokens.placementReservedHeight), Tokens.storeWindowHeight);
+        compare(WindowActions.initialExtent(Tokens.storeWindowHeight, Tokens.storeWindowMinHeight, 600, Tokens.placementReservedHeight), Tokens.storeWindowMinHeight);
+        compare(WindowActions.initialExtent(Tokens.storeWindowHeight, Tokens.storeWindowMinHeight, 0, Tokens.placementReservedHeight), Tokens.storeWindowHeight, "no screen known");
+    }
+
     function test_capsuleMetrics() {
         compare(Tokens.windowUnifiedHeight, 52);
         compare(Tokens.windowTitlebarHeight, Tokens.overviewWindowTitlebarHeight);

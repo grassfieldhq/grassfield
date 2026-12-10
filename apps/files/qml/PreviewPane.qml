@@ -270,7 +270,7 @@ Item {
                     Text {
                         textFormat: Text.PlainText
                         width: parent.width
-                        text: root.selectedCount > 1 ? qsTr("%1 items").arg(root.selectedCount) : root.info ? DisplayName.text(root.info.name) : ""
+                        text: root.selectedCount > 1 ? qsTr("%n items", "", root.selectedCount) : root.info ? DisplayName.text(root.info.name) : ""
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         maximumLineCount: Tokens.filesPreviewNameLines
                         elide: Text.ElideRight

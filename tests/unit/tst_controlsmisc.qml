@@ -218,6 +218,41 @@ TestCase {
         combo.visible = true;
     }
 
+    Component {
+        id: fillSegments
+        SegmentedControl {
+            fill: true
+            width: 180
+            model: [{id: "a", text: "Toujours en arrière-plan"}, {id: "b", text: "Jamais"}]
+            value: "b"
+            accessibleName: "Fill"
+        }
+    }
+
+    // Fill mode (UI audit 2026-12-09 § 10.2, R-8.5): a label longer than its share ends in an ellipsis inside its segment, never
+    // on the next one; the pointer on it shows the whole text in a tooltip, and the accessible name keeps it whole.
+    function test_segmentedFillElidesWithATooltip() {
+        const control = createTemporaryObject(fillSegments, stage);
+        const row = control.contentItem;
+        const first = row.children[0];
+        const second = row.children[1];
+        const label = first.contentItem;
+        verify(label.truncated, "the long label is elided");
+        verify(label.width <= first.width, "inside its own segment: " + label.width + " <= " + first.width);
+        verify(!second.contentItem.truncated, "a short label is whole");
+        compare(first.Accessible.name, "Toujours en arrière-plan");
+        mouseMove(first, first.width / 2, first.height / 2);
+        tryVerify(() => {
+            const kids = control.Window.contentItem.children;
+            for (let i = 0; i < kids.length; i++) {
+                if (kids[i].text === "Toujours en arrière-plan" && kids[i].shown !== undefined)
+                    return kids[i].shown;
+            }
+            return false;
+        }, 2000, "the whole text shows in a tooltip");
+        mouseMove(stage, 1, stage.height - 1);
+    }
+
     function test_segmentedClickPicks() {
         const row = seg.contentItem;
         mouseClick(row.children[2]);

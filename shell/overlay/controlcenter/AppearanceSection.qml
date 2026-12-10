@@ -106,8 +106,12 @@ Column {
                         }
                     }
 
+                    // As wide as the tile allows, inside its padding: a longer word (French, +30 %) ends in an ellipsis; the tile's
+                    // accessible name keeps it whole.
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(implicitWidth, choice.width - 2 * Tokens.spacingSm)
+                        horizontalAlignment: Text.AlignHCenter
                         text: choice.modelData.text
                         color: choice.selected ? Appearance.colors.selectionText : Appearance.colors.text
                     }
@@ -126,8 +130,11 @@ Column {
         width: parent.width
         spacing: Tokens.spacingSm
 
+        // At most half of what the percentage leaves, so the slider keeps the other half; a longer word ends in an ellipsis and
+        // the slider's accessible name says it.
         Label {
             id: transparencyLabel
+            width: Math.min(implicitWidth, (parent.width - percent.width - 2 * parent.spacing) / 2)
             text: qsTr("Transparency")
             anchors.verticalCenter: parent.verticalCenter
         }

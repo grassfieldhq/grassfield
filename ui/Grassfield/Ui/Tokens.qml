@@ -536,6 +536,8 @@ QtObject {
     readonly property int dockTooltipArea: 44
     // estimate: width reserved beside the shelf of a Dock on the left or right edge for the label of a tile (the label sits beside the tile, so it needs its width) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockTooltipSideArea: 240
+    // the Dock label's widest capsule, tail included: the room a side Dock keeps beside its shelf, so a long name (French, +30 %) never runs past it; longer text ends in an ellipsis and the label's accessible name keeps it whole (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/dock.md]
+    readonly property int dockTooltipMaxWidth: dockTooltipSideArea
     // estimate: app badge on a minimized-window tile [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property real dockMinimizedBadgeScale: 0.4
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Dock)
@@ -2590,6 +2592,8 @@ QtObject {
     readonly property int filesInfoIconSize: 64
     // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
     readonly property int filesInfoLabelWidth: 100
+    // the card window's and Customize Folder's right-aligned labels take a column as wide as the widest of them, never wider than this, so the values keep their room in the 264-wide card; past it a label ends in an ellipsis and its row keeps the whole label in its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/files.md]
+    readonly property int filesInfoLabelMaxWidth: 120
     // estimate: Get Info's Privilege pop-up hugs its widest choice but not below this (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
     readonly property int filesInfoPrivilegeMinWidth: 96
     // estimate: Customize Folder window (macOS 26 style panel: preview, colour row, symbol grid) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
@@ -2666,8 +2670,8 @@ QtObject {
     readonly property int filesPanelMinHeight: 340
     // estimate: the compact Save panel's width (Save As and Where) [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelCompactWidth: 520
-    // estimate: the column of the Save panel's right-aligned labels (Save As, Where, Format) [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
-    readonly property int filesPanelLabelWidth: 96
+    // the Save panel's right-aligned labels (Save As, Where) take a column as wide as the widest of them, never wider than this (French runs about 30 % longer); past it a label ends in an ellipsis and its field keeps its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 1. Open and Save panels]
+    readonly property int filesPanelLabelMaxWidth: 160
     // estimate: the Save As field and the Where pop-up of the Save panel [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelFieldWidth: 300
     // estimate: the print sheet without its preview (step 6a), the width of macOS's print panel's settings column and its margins [ref: docs/specs/system-dialogs.md § 7. Print sheet]
@@ -4273,6 +4277,14 @@ QtObject {
     readonly property int softwareUpdateRunStartMs: 10000
     // a run whose state says it started up to this long before Update Now was clicked is that click's (the runner's clock is in whole seconds) (U25) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.5]
     readonly property int softwareUpdateRunClockSlackMs: 2000
+
+    // what a Grassfield app's first height leaves free on its screen, the free area of config/hypr/grassfield/placement.lua's fit: the menu bar (menubar.height 24), the Dock's room at its default size (dock.iconSize 48 + 2 x dock.padding 10 + dock.bottomMargin 6 = 74) and the 32-point title-bar margin fit keeps below the menu bar; a Wayland compositor gives a client no work area, so the app keeps them free itself (at 1366 x 768 a window opens at most 638 tall: R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/settings.md]
+    readonly property int placementReservedHeight: 130
+
+    // the battery is low at this charge or less while it does not charge: the menu bar's low glyph (an exclamation beside the body, a shape and not a colour, R-8.4), the widget's ring and the spoken word, at the first warning of grassfield-battery-watch [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
+    readonly property int batteryLowPercent: 20
+    // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
+    readonly property int batteryCriticalPercent: 5
 
     // estimate: the window wide enough for the CPU tab's eight default columns (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityWindowWidth: 980

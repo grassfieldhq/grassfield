@@ -55,7 +55,7 @@ SettingsPage {
         if (Privacy.portalMissing(grants.state, key))
             return qsTr("Not used on this system");
         const n = Privacy.count(grants.state, key);
-        return n === 0 ? qsTr("None") : n === 1 ? qsTr("1 app") : qsTr("%1 apps").arg(n);
+        return n === 0 ? qsTr("None") : n === 1 ? qsTr("1 app") : qsTr("%n apps", "", n);
     }
 
     PrivacyState {

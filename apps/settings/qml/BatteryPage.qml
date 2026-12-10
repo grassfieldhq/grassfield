@@ -45,19 +45,13 @@ SettingsPage {
     property var queue: []
 
     readonly property string mode: root.pendingMode !== "" ? root.pendingMode : Power.lowPowerMode(root.acProfile, root.batteryProfile)
+    // The charge, then the state, in the words the menu bar, Quick Settings and the Battery widget use (BatteryLogic: one
+    // wording, one duration; UI audit 2026-12-09 § 10.6).
     readonly property string statusText: {
         if (!root.power || !root.power.present)
             return "";
-        const time = Power.duration(root.power.state === 1 ? root.power.timeToFull : root.power.timeToEmpty);
-        switch (Power.kind(root.power.state)) {
-        case "full":
-            return qsTr("Fully Charged");
-        case "charging":
-            return time !== "" ? qsTr("%1 % · %2 until full").arg(root.power.percent).arg(time) : qsTr("%1 % · Charging").arg(root.power.percent);
-        case "discharging":
-            return time !== "" ? qsTr("%1 % · %2 remaining").arg(root.power.percent).arg(time) : qsTr("%1 %").arg(root.power.percent);
-        }
-        return qsTr("%1 %").arg(root.power.percent);
+        const state = BatteryLogic.stateText(root.power.state, root.power.timeToEmpty, root.power.timeToFull, root.power.onBattery);
+        return qsTr("%1 · %2", "the battery's charge, then its state").arg(BatteryLogic.percentText(root.power.percent)).arg(state);
     }
 
     function refresh(): void {
