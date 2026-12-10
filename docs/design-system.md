@@ -820,8 +820,9 @@ Lot 6 (2026-12-02):
   `contrast-roles.json`, the provenance ratchet (1130).
 - **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
   would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
-  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (never built:
-  needs the greeter's D-Bus and an ADR); the SDDM greeter and the screen saver keep the old scrim and Inter clock; the
+  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (the login screen
+  has its account picker since 2026-12-10, Q-31; the lock still has none); the screen saver keeps the old scrim and Inter
+  clock (the SDDM greeter was dropped, Q-30); the
   words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity
   Monitor" (shown through `Bindings.uiName`; Omarchy's keybinding list shows the file's words), the install script and
   `grassfield-store-run` say "Software Update" (R12 review), past release notes keep their words, and some specs'
@@ -1042,6 +1043,15 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   helper prepares; sizes from a read-only query. New tokens `softwareUpdate.detailsMaxChars`, `progressStepGap`. Tests:
   tst_softwareupdate, tst_settingssoftwareupdate (rewritten), tst_settingsfinish, tst_settingsmain, update_check.sh (sizes),
   helpers_fuzz; tests/integration/update_helper.sh gains cases (not run: it needs a Docker host and Arch mirrors).
+- Login (Q-30, Q-31; audit 10.5, 5.9; R12 review pending): SDDM is dropped (`packaging/sddm/` deleted; the install script
+  detects a login manager that is not greetd and refuses, or re-checks after Omarchy's own update; it never touches a login
+  manager; ADR-0071 A-13); the greeter starts on an account picker with two or more person accounts (`lock.accountTileWidth`,
+  A-14); greetd and PAM errors are written sentences with the service's words behind Show Details (A-15); the lock clock
+  follows the menu bar's 12/24 h setting; an account without a full name shows its login name and initials; Plymouth's
+  values come from a new `boot` token group (`packaging/plymouth/tokens.sh`), its lock glyph is the shared one at 1.75, its
+  throbber the horizon arc; the installer's French has accents and vous. Tests: tst_accountpicker (new), tst_greeterlogic,
+  tst_lockmachine, tst_lockcontroller, tst_clocktext, tst_settingslock, greeter_ui.py and login_themes.py mutants,
+  public_install.sh, greetd_start.sh, login_session.sh, lock_palette.py.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1139,3 +1149,4 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |
 | Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
 | Software Update | Recomposed, the run told in the pane, no terminal by itself (2026-12-10) | R12 review of the helper's Cancel and reason tokens; the tool setups still use the terminal sheet |
+| Login, boot and install | SDDM dropped, greetd account picker, written errors, Plymouth from tokens, installer French (2026-12-10) | R12 review; greeter_nested and lock_palette_render need a compositor (not run) |

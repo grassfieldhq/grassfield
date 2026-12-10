@@ -254,6 +254,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `step`, `cancellable`; `view` gains `downloadSize`, `grassfieldSize`, `omarchySize` (Q-40). Tests:
   `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`.
 
+- 2026-12-10 `LockClock.hours` ("auto", "12" or "24": the menu bar's setting on the lock; the greeter keeps "auto");
+  `AccountPicture.loginName` (string) and read-only `shownName` (the full name, else the login name; initials from it).
+  Tests: `tst_clocktext`, `tst_accountpicker`, `tst_lockmachine`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
