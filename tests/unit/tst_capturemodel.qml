@@ -4,19 +4,19 @@ import Grassfield.Ui
 import "../../shell/capture/CaptureModel.js" as Model
 import "../../shell/store/CaptureLocation.js" as Location
 
-// The capture toolbar's decisions (ADR-0045 OC-1, docs/specs/system-dialogs.md "Capture toolbar"): the modes in macOS 27's
-// order, the mode the toolbar opens in, the arrows, the helper's argv for every mode and option, the Options menu's rows and
+// The capture toolbar's decisions (ADR-0045 OC-1, docs/specs/system-dialogs.md "Capture toolbar"): the modes in the bar's
+// order and the two choices the bar draws them as (a picture or a video; of what), the mode the toolbar opens in, the arrows, the helper's argv for every mode and option, the Options menu's rows and
 // checks, and a chosen row as the setting it changes. Save to (capture.location, owner 2026-11-07): the Screenshots folder in
 // Pictures (a screenshot) or the Videos folder (a recording) by default, never the Desktop unless chosen.
 TestCase {
     name: "CaptureModel"
 
     readonly property var labels: ({
-            saveTo: "Save to", screenshots: "Screenshots", videos: "Videos", desktop: "Desktop", documents: "Documents",
-            clipboard: "Clipboard", preview: "Viewer", timer: "Timer", none: "None", three: "3 Seconds", five: "5 Seconds",
+            saveTo: "Destination", screenshots: "Screenshots", videos: "Videos", desktop: "Desktop", documents: "Documents",
+            clipboard: "Clipboard", preview: "Viewer", timer: "Delay", none: "None", three: "3 Seconds", five: "5 Seconds",
             ten: "10 Seconds", microphone: "Microphone", micNone: "None", micDefault: "Built-in Microphone", options: "Options",
-            showThumbnail: "Show Floating Thumbnail", rememberSelection: "Remember Last Selection", showPointer: "Show Mouse Pointer",
-            hideDesktopIcons: "Hide Desktop Icons", doNotDisturb: "Quiet", previousArea: "Capture Previous Area"
+            showThumbnail: "Show a Thumbnail Afterwards", rememberSelection: "Keep the Last Area", showPointer: "Include the Pointer",
+            hideDesktopIcons: "Hide Icons on the Desktop", doNotDisturb: "Quiet While Recording", previousArea: "Capture the Last Area Again"
         })
 
     function test_modesInOrder() {
@@ -31,13 +31,41 @@ TestCase {
         verify(!Model.isRecord("selection") && !Model.isRecord(""));
     }
 
+    // The bar's two choices (UI audit of 2026-12-09, 5.8; owner decision Q-35): what is made and of what; a mode is one pair.
+    function test_kindsAndAreas() {
+        compare(Model.KINDS, ["picture", "video"]);
+        compare(Model.areasFor("picture").map(a => a.id), ["screen", "window", "area", "text"]);
+        compare(Model.areasFor("video").map(a => a.id), ["screen", "area"], "a video is of the screen or of an area");
+        compare(Model.areasFor("picture").map(a => a.glyph), ["capture-screen", "capture-window", "capture-selection", "capture-text"]);
+        // Every mode is one pair, and back.
+        for (const m of Model.MODES)
+            compare(Model.modeFor(Model.kindOf(m.id), Model.areaOf(m.id)), m.id, m.id);
+        compare(Model.kindOf("recordSelection"), "video");
+        compare(Model.kindOf("text"), "picture");
+        compare(Model.areaOf("recordScreen"), "screen");
+        compare(Model.areaOf("selection"), "area");
+        // Changing the kind keeps the area where the kind offers it; else an area of the display.
+        compare(Model.modeFor("video", Model.areaOf("screen")), "recordScreen");
+        compare(Model.modeFor("video", Model.areaOf("window")), "recordSelection", "a video of one window: of an area");
+        compare(Model.modeFor("video", Model.areaOf("text")), "recordSelection");
+        compare(Model.modeFor("picture", Model.areaOf("recordSelection")), "selection");
+        compare(Model.modeFor("nope", "window"), "window", "an unknown kind is a picture");
+        compare(Model.modeFor("picture", "nope"), "selection", "an unknown area is an area");
+        // The two choices walk the modes in the order Left and Right do.
+        const walked = [];
+        for (const k of Model.KINDS)
+            for (const a of Model.areasFor(k))
+                walked.push(Model.modeFor(k, a.id));
+        compare(walked, Model.MODES.map(m => m.id));
+    }
+
     function test_startMode() {
         compare(Model.startMode("window", true), "window", "the mode chosen last");
         compare(Model.startMode("text", true), "text", "Capture Text is kept as the mode");
         compare(Model.startMode("text", false), "text", "it needs no recorder");
         compare(Model.startMode("recordScreen", true), "recordScreen");
         compare(Model.startMode("recordScreen", false), "selection", "a recording that cannot start gives way");
-        compare(Model.startMode("video", true), "selection", "an unknown mode: Capture Selected Portion");
+        compare(Model.startMode("video", true), "selection", "an unknown mode: a picture of an area");
         compare(Model.startMode(undefined, true), "selection");
     }
 
@@ -128,8 +156,8 @@ TestCase {
 
     function test_menuForAScreenshot() {
         const rows = Model.menuModel("selection", {location: "documents", timer: "5", microphone: "default", showPointer: false}, labels);
-        compare(ids(rows), ["#Save to", "location:screenshots", "location:desktop", "location:documents*", "location:clipboard",
-            "location:preview", "-", "#Timer", "timer:none", "timer:3", "timer:5*", "timer:10", "-", "#Options",
+        compare(ids(rows), ["#Destination", "location:screenshots", "location:desktop", "location:documents*", "location:clipboard",
+            "location:preview", "-", "#Delay", "timer:none", "timer:3", "timer:5*", "timer:10", "-", "#Options",
             "showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle", "-", "previous:run"]);
         compare(rows[1].text, "Screenshots", "a screenshot's default folder by its name");
         compare(rows[10].text, "5 Seconds");
@@ -137,22 +165,22 @@ TestCase {
         verify(rows.filter(r => !r.header && !r.separator && r.id !== "previous:run").every(r => r.checked !== undefined),
             "every choice but the action is checkable");
         verify(rows.filter(r => r.id === "previous:run")[0].checked === undefined, "Capture Previous Area is an action, not a check");
-        compare(rows[rows.length - 1].text, "Capture Previous Area");
-        compare(ids(Model.menuModel("screen", {}, labels)).slice(0, 3), ["#Save to", "location:screenshots*", "location:desktop"],
+        compare(rows[rows.length - 1].text, "Capture the Last Area Again");
+        compare(ids(Model.menuModel("screen", {}, labels)).slice(0, 3), ["#Destination", "location:screenshots*", "location:desktop"],
             "nothing chosen: the Screenshots folder");
     }
 
     function test_menuForARecording() {
         const rows = Model.menuModel("recordScreen", {location: "clipboard", timer: "nope", microphone: "default", showPointer: true}, labels);
-        compare(ids(rows), ["#Save to", "location:screenshots*", "location:desktop", "location:documents", "location:preview", "-",
-            "#Timer", "timer:none*", "timer:3", "timer:5", "timer:10", "-", "#Microphone", "microphone:none", "microphone:default*", "-",
+        compare(ids(rows), ["#Destination", "location:screenshots*", "location:desktop", "location:documents", "location:preview", "-",
+            "#Delay", "timer:none*", "timer:3", "timer:5", "timer:10", "-", "#Microphone", "microphone:none", "microphone:default*", "-",
             "#Options", "showThumbnail:toggle*", "showPointer:toggle*", "hideDesktopIcons:toggle", "recordDnd:toggle"]);
         compare(rows[1].text, "Videos", "a recording's default folder by its name");
         compare(rows[14].text, "Built-in Microphone", "the default input by its name");
-        compare(rows[rows.length - 1].text, "Quiet");
+        compare(rows[rows.length - 1].text, "Quiet While Recording");
     }
 
-    // The frame modes hold Remember Last Selection; a recording of a portion holds Do Not Disturb, never Capture Previous Area.
+    // The frame modes hold Keep the Last Area; a recording of an area holds Quiet While Recording, never Capture the Last Area Again.
     function test_menuOptionsPerMode() {
         const only = (mode, o) => ids(Model.menuModel(mode, o || {}, labels)).filter(r => /toggle|run/.test(r));
         compare(only("screen"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle"]);

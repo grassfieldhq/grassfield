@@ -1,11 +1,11 @@
 .pragma library
 
-// The capture toolbar's decisions (spec docs/specs/system-dialogs.md "Capture toolbar", ADR-0045 OC-1): its modes in macOS 27's
-// order, the mode it opens in, the arrows, the helper's argv for a mode and the options, and the Options menu. Pure functions
+// The capture toolbar's decisions (spec docs/specs/system-dialogs.md "Capture toolbar", ADR-0045 OC-1): its modes and the two
+// choices the bar draws them as (a picture or a video; of the screen, a window, an area or its text), the mode it opens in, the arrows, the helper's argv for a mode and the options, and the Options menu. Pure functions
 // (tests/unit/tst_capturemodel.qml); Capture.qml and CaptureToolbar.qml hold the state and draw it.
 
-// The modes, left to right: the captures (Capture Text, slice A4, after Selected Portion as macOS 27 lists it), then the two
-// recordings. `glyph`: the button's symbol (branding/icons).
+// The modes, in the order Left and Right walk them: the pictures (the text of an area, slice A4, after the area), then the two
+// videos. `glyph`: the mode's symbol (branding/icons).
 var MODES = [
     {id: "screen", record: false, glyph: "capture-screen"},
     {id: "window", record: false, glyph: "capture-window"},
@@ -16,8 +16,7 @@ var MODES = [
 ];
 // Save to (capture.location; owner 2026-11-07: the Desktop is no default any more): `screenshots` is the Screenshots folder in the
 // Pictures folder for a screenshot and the Videos folder for a recording (the default), then the Desktop, the Documents folder, the
-// clipboard (screenshots) and Preview (the file kept where `screenshots` puts it, opened in Preview). macOS 27 lists Desktop first
-// because it is its default; the default comes first here likewise.
+// clipboard (screenshots) and Preview (the file kept where `screenshots` puts it, opened in Preview). The default comes first.
 var LOCATIONS = ["screenshots", "desktop", "documents", "clipboard", "preview"];
 // A recording is not copied: its Save to lists these, and a stored "clipboard" means the default folder (Videos) for it.
 var RECORD_LOCATIONS = ["screenshots", "desktop", "documents", "preview"];
@@ -43,19 +42,69 @@ function shown(recorder) {
     return MODES.filter(m => recorder || !m.record);
 }
 
-// The mode the toolbar opens in: the one chosen last, else Capture Selected Portion (macOS's first use); a recording that
-// cannot start now gives way to Capture Selected Portion.
+// The mode the toolbar opens in: the one chosen last, else a picture of an area (the first use); a recording that cannot start
+// now gives way to a picture of an area.
 function startMode(stored, canRecord) {
     return available(stored, canRecord) ? stored : "selection";
 }
 
-// Left (-1) and Right (+1): the previous or next mode the toolbar offers, stopping at the ends (macOS's segmented toolbar).
+// Left (-1) and Right (+1): the previous or next mode the toolbar offers, stopping at the ends (the pictures' areas, then the
+// videos').
 function step(mode, delta, canRecord) {
     const ids = MODES.filter(m => available(m.id, canRecord)).map(m => m.id);
     const at = ids.indexOf(mode);
     if (at < 0)
         return ids.length > 0 ? ids[0] : mode;
     return ids[Math.max(0, Math.min(ids.length - 1, at + (delta < 0 ? -1 : 1)))];
+}
+
+// ---- the bar's two choices (UI audit of 2026-12-09, 5.8: Grassfield's own bar; owner decision Q-35) ----
+// What is made, a picture or a video (`kind`), and of what (`area`): the whole screen, one window, an area, or the text in an
+// area. A mode is one pair of them; a video is of the screen or of an area.
+var KINDS = ["picture", "video"];
+var AREAS = [
+    {id: "screen", glyph: "capture-screen"},
+    {id: "window", glyph: "capture-window"},
+    {id: "area", glyph: "capture-selection"},
+    {id: "text", glyph: "capture-text"}
+];
+
+function kindOf(mode) {
+    return isRecord(mode) ? "video" : "picture";
+}
+
+function areaOf(mode) {
+    switch (mode) {
+    case "screen":
+    case "recordScreen":
+        return "screen";
+    case "window":
+        return "window";
+    case "text":
+        return "text";
+    }
+    return "area";
+}
+
+// The areas a kind offers, in the bar's order.
+function areasFor(kind) {
+    return AREAS.filter(a => kind !== "video" || a.id === "screen" || a.id === "area");
+}
+
+// The mode of a kind and an area. An area the kind does not offer gives way to an area of the display (a video of one window,
+// or of the text: a video of an area); an unknown kind is a picture.
+function modeFor(kind, area) {
+    if (kind === "video")
+        return area === "screen" ? "recordScreen" : "recordSelection";
+    switch (area) {
+    case "screen":
+        return "screen";
+    case "window":
+        return "window";
+    case "text":
+        return "text";
+    }
+    return "selection";
 }
 
 // The destination a mode uses for the stored Save to (Settings.captureLocation).
@@ -117,7 +166,7 @@ function previousArgs(options) {
     return args;
 }
 
-// ---- the selection frame of the Selected Portion modes (macOS 27: a frame over the dimmed display, eight handles) ----
+// ---- the selection frame of the area modes (a frame over the dimmed display, eight handles) ----
 // A frame is {x, y, w, h} in the display's own logical coordinates, whole numbers; `bounds` is the display's {w, h}.
 
 var HANDLES = ["topLeft", "top", "topRight", "right", "bottomRight", "bottom", "bottomLeft", "left"];
@@ -217,7 +266,7 @@ function spread(a, b, least, size, aMoved) {
 }
 
 // A handle dragged by (dx, dy) from the frame at the press: the edges it holds follow the pointer; dragged past the opposite edge
-// the frame turns over (macOS); kept on the display and at least `minSize`.
+// the frame turns over; kept on the display and at least `minSize`.
 function resize(start, handle, dx, dy, bounds, minSize) {
     const least = Math.min(minSize, bounds.w, bounds.h);
     let left = start.x;

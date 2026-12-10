@@ -224,10 +224,10 @@ values: 2, 3, 4, 5, 8, 9, 14, 16, 20, 30, 33, 60…):
 | Role | Corner | Primitive | Where |
 |---|---|---|---|
 | Row | 7 | `radius.highlight` | a selected or hovered row: menus, sidebars (Settings, Files, the Store, Preview's pages), Emoji cells, the menu bar's open plate |
-| Nested | outer radius less the inset | `ref` + `minus` | a plate that hugs its container's edge: Search's selected row (26 − 12 = 14), the menu highlight (12 − 5 = 7), a focus ring outside a shape (radius + outline) |
-| Card | 12 | `radius.group` | a box inside a window or a panel: Settings groups, Quick Settings tiles and levels, Store cards, hero, categories, notices and hover plates, the Switcher's selection, Plateaus' ring |
+| Nested | outer radius less the inset | `ref` + `minus` | a plate that hugs its container's edge: Search's selected row (18 − 12 = 6), the menu highlight (12 − 5 = 7), a focus ring outside a shape (radius + outline) |
+| Card | 12 | `radius.group` | a box inside a window or a panel: Settings groups, Quick Settings tiles and levels, Store cards, hero, categories, notices and hover plates, the Switcher's selection, Plateaus' ring, the Apps panel's Remove plates |
 | Picture | 10, or 6 under 64 px | `radius.artwork`, `radius.control` | thumbnails, previews, wallpapers, screenshots, cover art; a small picture (appearance thumbnails, a notification's thumbnail, Files' small previews) takes the control corner |
-| Floating | 18 | `radius.panel`, `radius.banner` | a surface that floats over the desktop: panels, popovers, banners, widgets (they share the Feed's column with the banners), the capture's floating thumbnail, the Switcher |
+| Floating | 18 | `radius.panel`, `radius.banner` | a surface that floats over the desktop: panels, popovers, banners, widgets (they share the Feed's column with the banners), the capture's floating thumbnail, the Switcher, the OSD, the capture toolbar, the Search panel |
 | Tile | 0.225 of its edge | `radius.tileRatio` | an icon tile: app icons and their plate, Settings' sidebar, row and header tiles, a notification's icon, the Store's generic icon |
 | Full | half the height | `ref` + `times` 0.5 | capsules, pills, discs, bars: the window capsule, the countdown disc, sliders |
 | Small | 3 | `radius.small` (control ÷ 2) | a check box, a selected line of text in a picture, a storage bar's segments |
@@ -424,14 +424,17 @@ Switch, segmented control, slider, checkbox and radio keep their components (`ui
 Focus ring as section 11.
 
 **Close and dismiss** (R-4.9.2, R-5.4.3): one symbol, `CloseGlyph`, the capsule's cross (section 12.3) at
-`control.closeSpan` (7: banners, cards, the Feed, tabs, the Apps delete badge, a toolbar's Close) or `control.closeSpanField`
+`control.closeSpan` (7: banners, cards, the Feed, tabs, a toolbar's Close) or `control.closeSpanField`
 (6: inside a field, a chip or a small filled disc), stroke `window.capsuleGlyphStroke`, round caps. A `ToolButton` with
 `iconName: "close-glyph"` draws it. No filled disc with a knocked-out cross, no octagon. The click target is at least
 `density.minHit` around it, even when the disc drawn is smaller.
 
 ### 12.8 Fields and search
-Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`. Search field: radius 26. Search panel: width 520, Mist
-overlay class, group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
+Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`. Search field: one component, `SearchField` (a flat field
+`toolbar.searchHeight` 26 tall, its glyph, its clear button), in the windows' sidebars and toolbars, the Apps panel and
+Search. Search panel (UI audit of 2026-12-09, 5.7; owner decision Q-35): width 520, Mist overlay class, the Apps panel's
+floating corner (18) and place, the field as its first row (not a separate field above it), results in the type scale (title
+13, line 12, rows of 48), group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
 
 ### 12.9 Sidebars and toolbars
 Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em;
@@ -447,7 +450,8 @@ window capsule's form carries across the whole bar:
 | Divider | A hairline 14 tall between two neighbouring buttons that are shown, never beside a selected one (its pill parts them). | `toolbar.dividerHeight`, `dividerOpacity` |
 
 - A single action is a single-button group (32 × 26), not a bare glyph. The closed search is one too; it opens into the
-  shared field, 26 tall (`toolbar.searchHeight`, ref `toolbar.capsule`). A choice (Files' views, Screenshot's tools) is a
+  shared field, 26 tall (`toolbar.searchHeight`, ref `toolbar.capsule`). A choice (Files' views, Screenshot's tools, the
+  capture toolbar's Picture | Video and its areas) is a
   group of radio buttons whose selected one shows its plate.
 - The title is the window title size at the title weight (`window.titleSize`, 15/600), on one line; a subtitle under it is
   Callout (12) in the window's secondary colour.
@@ -478,7 +482,9 @@ capsules' 28). A refused password reads "Incorrect password. Try again." everywh
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
 from the right edge; groups by app; Silence and Calm toggles at its top. Calm has one mode, Quiet: its switch is on the
-head (a Mist plate with "The Feed" in Fraunces and Clear All); a collapsed group shows its newest card and "N more".
+head (a Mist plate with "The Feed" in Fraunces and Clear All); a collapsed group shows its newest card and "N more". The OSD
+is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
+name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level).
 
 ### 12.12 Quick Settings
 Cells of 63, gap 13, Mist panel class; tiles and the levels are cards (radius 12, section 6.1); details open in place. One panel (radius 18)
@@ -488,7 +494,8 @@ accent tint and outline, its state also in words. It comes in from the right edg
 ### 12.13 Overview (layout kept, owner decision of 2026-12-01)
 A row of **named desktops** at the top (rename in place, + to add), windows of the current desktop below with their app
 label, and the **minimized strip** under a divider (O7: 144 × 90 thumbnails, gap 16, up to 10). Mist overlay class. What
-makes it Grassfield's: names, the Mist, the horizon-line selection ring, the staggered motion of section 8.
+makes it Grassfield's: names, the Mist, the horizon-line selection ring, the staggered motion of section 8. The Switcher wears
+the same ring round the chosen app, its name under the row in Inter 13/600 (UI audit 5.8; owner decision Q-35).
 
 ### 12.14 Plateaux
 Window groups staged on tiers in depth (not a strip of thumbnails on the left). The current group in front, others behind
@@ -496,7 +503,8 @@ on lower tiers, each with its name.
 
 ### 12.15 Apps panel
 A Mist overlay with the search field inside the panel (not a separate capsule above it), Fraunces heading "Apps", grid of
-tiles.
+tiles. The delete mode is static (UI audit 5.7; owner decision Q-35): no icon moves; an app the Store may remove stands on a
+plate of Mist (the panel class, the card corner) with its Remove button.
 
 ### 12.16 Lock and login
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field

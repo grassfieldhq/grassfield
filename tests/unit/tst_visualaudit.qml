@@ -15,28 +15,24 @@ TestCase {
         verify(inset + Tokens.menuIconSize + Tokens.spacingSm >= 37);
     }
 
-    // Priority 2: Search rows; since the owner's decision of 2026-10-26 the macOS 27 layout (docs/audits/ui-finesse-2026-10-25/
-    // f1-macos27.md § Search): 63-pt rows in a results panel under the search capsule, the text 80 in.
+    // Priority 2: Search rows, in the type scale since the UI audit of 2026-12-09 (5.7; owner decision Q-35): the title in the body
+    // role, its line in the callout role, rows of 48 in one Search panel whose first row is the query's field, as in Apps.
     function test_searchRowMetrics() {
-        compare(Tokens.searchTitleSize, 17);
-        compare(Tokens.searchSubtitleSize, 15);
-        compare(Tokens.searchRowTextInset, 80);
-        compare(Tokens.searchRowRadius, Tokens.radiusSearch - Tokens.searchRowInset, "nested in the panel");
-        compare(Tokens.searchRowInset, 12);
-        compare(Tokens.searchRowHeight, 63);
-        // Two lines of the row type fit the row.
-        verify(Tokens.searchTitleSize * 1.2 + Tokens.searchSubtitleSize * 1.2 < Tokens.searchRowHeight);
-        // The icon ends before the text starts, with a gap.
+        compare(Tokens.searchTitleSize, Tokens.typographyBodySize, "the body role");
+        compare(Tokens.searchSubtitleSize, Tokens.typographyCalloutSize, "the callout role");
+        compare(Tokens.searchRowRadius, Tokens.searchPanelRadius - Tokens.searchRowInset, "nested in the panel");
+        compare(Tokens.searchRowInset, Tokens.spacingMd);
+        compare(Tokens.searchRowHeight, 48);
+        // Two lines of the row type fit the row, with room above and below.
+        verify(Tokens.searchTitleSize * 1.2 + Tokens.searchSubtitleSize * 1.2 + 2 * Tokens.spacingXs < Tokens.searchRowHeight);
+        // The icon ends before the text starts, with a gap; the icon stands inside the selected row's plate.
         const iconEnd = Tokens.searchRowIconInset + Tokens.searchRowIconSize;
-        verify(Tokens.searchRowTextInset - iconEnd >= Tokens.spacingMd);
-        // The query starts after the glyph of the capsule.
-        verify(Tokens.searchCapsuleTextInset >= Tokens.searchCapsuleGlyphInset + Tokens.searchCapsuleGlyph);
-        // Search's field: 520 x 85, 11 above its panel (lot 5: the field keeps its size, its corner is the search field's 26,
-        // R-4.5.1; tests/unit/tst_searchlexicon.qml); the field was shared with Apps until lot 5 moved Apps' field into its panel.
-        compare(Tokens.searchCapsuleWidth, 520);
-        compare(Tokens.searchCapsuleHeight, 85);
-        compare(Tokens.searchCapsuleGap, 11);
-        verify(Tokens.radiusSearch < Tokens.searchCapsuleHeight / 2, "a rounded field, not a capsule");
+        compare(Tokens.searchRowTextInset - iconEnd, Tokens.spacingMd);
+        compare(Tokens.searchRowIconInset - Tokens.searchRowInset, Tokens.spacingMd);
+        // The field is in the panel: the shared search field, Apps' panel corner and place, no capsule of its own.
+        compare(Tokens.searchPanelRadius, Tokens.radiusPanel);
+        compare(Tokens.searchTopFraction, Tokens.launcherTopFraction, "where Apps opens");
+        verify(Tokens.searchPanelRadius < (2 * Tokens.searchFieldInset + Tokens.toolbarSearchHeight) / 2, "the empty panel is no pill");
     }
 
     // Priority 3: notifications. Cards 6 apart, banners start at the column's top, equal 22-pt capsules.
@@ -239,11 +235,11 @@ TestCase {
     function test_searchTextFollowsTheTextSize() {
         const saved = Appearance.textScale;
         Appearance.textScale = 1;
-        compare(Tokens.searchTitleSize, 17);
-        compare(Tokens.searchSubtitleSize, 15);
+        compare(Tokens.searchTitleSize, 13);
+        compare(Tokens.searchSubtitleSize, 12);
         Appearance.textScale = 1.3;
-        compare(Tokens.searchTitleSize, 22);
-        compare(Tokens.searchSubtitleSize, 20);
+        compare(Tokens.searchTitleSize, 17);
+        compare(Tokens.searchSubtitleSize, 16);
         verify((Tokens.searchTitleSize + Tokens.searchSubtitleSize) * 1.2 < Tokens.searchRowHeight);
         Appearance.textScale = saved;
     }

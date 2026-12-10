@@ -10,8 +10,10 @@ import "SwitcherModel.js" as Model
 
 // App switcher surface (spec docs/specs/switcher.md): one overlay window per screen, mapped only on the controller's
 // screen while a session runs. It takes the keyboard (exclusive) the moment the session starts, so that it sees the Super
-// release itself, and stays transparent until the panel is due (quick switch). The panel is a centred frosted panel with one large icon per app (most recently used first), the selection
-// square on the chosen one and its name under the row. Hover selects, a click activates.
+// release itself, and stays transparent until the panel is due (quick switch). The panel is Grassfield's (UI audit of
+// 2026-12-09, 5.8; owner decision Q-35): a centred Mist panel with the floating corner, one large icon per app (most recently
+// used first), the horizon ring round the chosen one (the Overview's selection ring, in the horizon line's colour) and its
+// name under the row in the headline role (Inter 13/600). Hover selects, a click activates.
 Variants {
     id: root
 
@@ -32,6 +34,9 @@ Variants {
         readonly property bool shown: root.controller.shown && grabbing
         readonly property var layout: Model.grid(root.controller.apps.length, width - 2 * (Tokens.switcherEdgeMargin + Tokens.switcherPadding), Tokens.switcherPitch)
         readonly property int selected: root.controller.selected
+        // The horizon ring's colour: the horizon line's (colors.accentLine) where it holds 3.5:1 on the panel's Mist, else the
+        // text colour, as every ring falls back (docs/design-system.md sections 11 and 12.13; the Overview's ringColor).
+        readonly property color ringColor: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
@@ -164,7 +169,7 @@ Variants {
                 acceptedButtons: Qt.AllButtons
             }
 
-            // The switcher's panel, the app's name under the selection: the panel class (docs/design-system.md section 4.3).
+            // The Switcher's panel: Highland Mist of the panel class (docs/design-system.md section 4.3), the floating corner.
             Material {
                 mistClass: "panel"
                 anchors.fill: parent
@@ -190,24 +195,22 @@ Variants {
                     Accessible.focused: current
                     Accessible.onPressAction: root.controller.click(index)
 
+                    // The selection: the horizon ring, Tokens.switcherRingWidth of the ring colour, Tokens.switcherRingGap
+                    // outside the card round the icon (the card itself is not drawn): the Overview's selection ring, so the
+                    // chosen app is told by a shape, not a tint (R-8.4). The Switcher is driven by the keyboard from start
+                    // to end: the ring is its keyboard place, shown in every mode, Increase Contrast included.
                     Rectangle {
-                        anchors.centerIn: parent
-                        width: Tokens.switcherSelectionSize
-                        height: width
-                        radius: Tokens.switcherSelectionRadius
-                        visible: tile.current
-                        // The neutral selection of an item on glass (macOS 27's App Switcher: black at 0.25 in light; one role,
-                        // ADR-0039 step 12, G6), no longer the material's rim token.
-                        color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
+                        objectName: "switcherRing"
+                        readonly property real outset: Tokens.switcherRingWidth + Tokens.switcherRingGap
 
-                        // macOS 27's App Switcher marks the selection with the neutral plate only (UI audit 2026-11-05 U28):
-                        // the switcher is driven by the keyboard from start to end, so the accent ring of step 7 (keyboard
-                        // focus) was always on. Under Increase Contrast the shared ring outside the plate stays, the
-                        // stronger outline that setting asks for (ADR-0039 step 7).
-                        FocusRing {
-                            shapeRadius: Tokens.switcherSelectionRadius
-                            visible: Appearance.increaseContrast
-                        }
+                        anchors.centerIn: parent
+                        width: Tokens.switcherSelectionSize + 2 * outset
+                        height: width
+                        radius: Tokens.switcherSelectionRadius + outset
+                        visible: tile.current
+                        color: "transparent"
+                        border.width: Tokens.switcherRingWidth
+                        border.color: win.ringColor
                     }
 
                     TintedIcon {
@@ -246,9 +249,11 @@ Variants {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: Appearance.colors.text
+                // The headline role, Inter 13/600 (docs/design-system.md section 5).
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.switcherNameSize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.letterSpacing: Appearance.tracking(Tokens.switcherNameSize)
+                font.weight: Tokens.typographyTitleWeight
             }
         }
     }

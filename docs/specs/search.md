@@ -4,11 +4,14 @@
 - The habit kept: Super+Space opens a floating search field near the top of the screen, typing shows results grouped by kind
   under it (the best result first, inline calculator and conversion answers, apps, commands, Settings pages, documents),
   the arrows move, Return opens, Ctrl+Return shows the file in Files, Esc clears then closes.
-- Grassfield's form (lot 5, 2026-12-02; ADR-0067's "Spotlight in structure and look" is superseded, its functional scope
-  kept): the field and the panel are Highland Mist (the overlay class); the field has the search field's corner (26,
-  `radius.search`, R-4.5.1), not a capsule's; each group of results opens under its header in Inter 13/600 (never Fraunces:
-  Search is a list, R-5.3.2); the words are the lexicon's (Best Result, Recents, Quiet, Calm, Updates). The selected result is
-  a neutral fill under the ordinary text colours (it stays inside the A2 fill overlay).
+- Grassfield's form (lot 5, 2026-12-02; ADR-0067's former target of another system's structure and look is superseded, its
+  functional scope kept; the field integrated by the UI audit of 2026-12-09, 5.7, owner decision Q-35): **one panel** of
+  Highland Mist (the overlay class) with the Apps panel's floating corner, whose first row is the query's field, the shared
+  `SearchField` of Apps and Settings (the field is in the panel, as in Apps, not a separate field above it; the former field
+  above the panel, 85 tall with its query at 22, is retired); each group of results opens under its header in Inter 13/600
+  (never Fraunces: Search is a list, R-5.3.2), each result in the type scale (title body 13, line callout 12); the words are the
+  lexicon's (Best Result, Recents, Quiet, Calm, Updates). The selected result is a neutral fill under the ordinary text colours
+  (it stays inside the A2 fill overlay).
 
 ## Purpose and non-goals
 Providers: apps (DesktopEntries), Grassfield settings pages, calculator, unit conversion, commands
@@ -31,7 +34,7 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 | S2/S3/S4 | QML TestCase for ranking, calculator parser, unit converter | L0 |
 | S1/S2 | timestamped log scenario in nested | L1 |
 | S5 | `localsearch` provider latency test on the owner's index | L2† |
-| Form (lot 5) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in Inter 13/600 and never Fraunces, the field's corner and blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted) | L0 |
+| Form (lot 5; the field integrated, UI audit 5.7) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in Inter 13/600 and never Fraunces, the field inside the panel (the shared SearchField, its glyph, its keys), the panel's corner and one blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted); `tests/unit/tst_visualaudit.qml` (the rows in the type scale, at Text Size 1 and 1.3), `tests/unit/tst_shellforms.qml` (`SearchField.glyph`) | L0 |
 
 ## Calculator and conversions in the session's language
 `Calc.js` and `Units.js` take the session's `Qt.locale()` (`Numbers.js` holds the shared reading and writing): a decimal comma
@@ -90,17 +93,28 @@ command); in French the Settings page reads "Écran verrouillé" and the command
   the keyed rows (`header`, `KeyedRows.headers`), so the row index stays the result index: Page Down and Page Up move between
   the groups as before and bring a group's header to the top with its first row, `status()` reports the groups, the list scrolls
   to its top while the selected row is in the first screenful (`KeyedRows.rowBottom`). The Clipboard view has no headers (its
-  field says "Clipboard"). The rows keep their size and type (sizes of the parity work, not decided again in lot 5): 17 / 15
-  Inter, 63 tall (two lines), the 36-pt icon 26 and the title and subtitle 80 from the panel edge; the selected row 12 from the
-  panel sides, radius 18, a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary text colours, inside the A2
+  field says "Clipboard"). The rows are in the type scale (UI audit 5.7: they were 63 tall in 17 / 15): the title in the body role
+  (`search.titleSize` ref `typography.bodySize`, 13) and its line in the callout role (`search.subtitleSize` ref
+  `typography.calloutSize`, 12), `search.rowHeight` 48 tall (two lines at Text Size 1.3 with `spacing.xs` above and below), the
+  36 icon tile `search.rowIconInset` 24 and the text `search.rowTextInset` 72 from the panel's edge (each `spacing.md` past the
+  one before); the selected row `search.rowInset` = `spacing.md` from the panel sides, its corner nested in the panel's
+  (`search.rowRadius` = `search.panelRadius` − `search.rowInset`, 6), a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary text colours, inside the A2
   material fill overlay). Tests: `tests/unit/tst_searchrows.qml`, `tests/unit/tst_searchlexicon.qml`.
-- Field (lot 5; the capsule of the owner's decision of 2026-10-26 before): the query sits in a field of Highland Mist (the
-  overlay class, as the panel under it and the clipboard preview: docs/design-system.md sections 4.3 and 12.8, ADR-0068 lot 4)
-  with the search field's corner, `radius.search` 26 (R-4.5.1), and its own blur region of that corner; `search.capsule*`
-  (the internal name stays): 520 wide (§ 12.8) x 85, top at 0.157 of the screen, the 26-pt search glyph 32 and the query at
-  22 pt, Inter Display, 75 from its edge. The More button's ring (Clipboard view) is the shared FocusRing (R-8.3). The chips and results come in a 520-wide panel
-  (`search.width`) `capsuleGap` 11 under it, chips 20 from its top and 20 from its sides; the panel exists only when it has
-  something to show (chips, results or "No Results").
+- Field, integrated (UI audit of 2026-12-09, 5.7: the field stood 85 tall above the panel with its query at 22, the
+  dimensions of another system's search; owner decision Q-35; cahier des charges § 6.6 and § 6.9): ONE panel, 520 wide
+  (`search.width`, § 12.8), its top at `search.topFraction` (ref `launcher.topFraction`, 0.157 of the screen: where Apps opens),
+  Highland Mist of the overlay class with the floating corner `search.panelRadius` (ref `radius.panel`, 18: the Apps panel's;
+  the clipboard preview beside it takes the same) and one blur region. Its first row is the query's field: the shared
+  `SearchField` (the field fill, its capsule `toolbar.searchHeight` 26 tall, the glyph at its start, its clear button while
+  there is text, the placeholder in the secondary colour, Inter at the body size), `search.fieldInset` (ref `spacing.lg`) from
+  the panel's top and sides; the Clipboard view gives it the clipboard glyph and "Clipboard" (`SearchField.glyph`). The field
+  keeps the text focus while Search is open, so its own ring stays off (`focusRing: false`): the caret marks it, and the zones
+  (chips, More, Not Now, Allow) move the shared ring. At the row's end, outside the field: the Clipboard button while the field
+  is empty, the More button in the Clipboard view (its ring the shared FocusRing, R-8.3; its menu hangs under it). Under the
+  field, `spacing.sm` below it: the chips (`search.chipBottom` = `spacing.xs` above the first result), the results, "No
+  Results", the first-use prompt or the footer; with nothing to show, the panel is the field's row, the field as far from the
+  panel's foot as from its top. The keys, the accessible names ("Search", "Clipboard" and their descriptions) and every
+  behaviour of the field are kept.
 - Latency is logged by the shell: `search open->visible N ms` (IPC call to first frame) and `search keystroke->results N ms`.
 
 - Filter chips (F2c): with a query that has results in two or more of Applications, Commands and Documents (files and recents), a chip row sits under the field (`Filters.js`; the capsule is the Apps category chip). A click narrows the results to that kind (the Best Result joins its kind; inline answers are hidden) and a second click clears it; a new query clears it. IPC `search filter <apps|commands|documents|"">` is the test hook. The field keeps the text focus; the chips are reachable by keyboard: Shift+Tab (from the field or the results; palette P3c, it was Tab past the last result group) moves the focus ring to the last chip (reverse order), Left/Right/Home/End move along them, Space or Return selects or clears, Esc or Tab past the last chip returns to the field, and any other key (typing, Up, Down) leaves the chips and acts on the field. The ring is the shared outside accent ring (`control.focusOutline`). Test: `tests/shell/search_chips`. The `filter` hook answers only in a visual fixture session (`VisualFixtures.active`).

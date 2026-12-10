@@ -1094,17 +1094,25 @@ QtObject {
     // estimate: room between the text column of a notification and its trailing thumbnail (UI audit 2026-11-05 U27)
     readonly property int notificationThumbnailGap: 8
 
-    // estimate: compact pill [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdWidth: 220
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdHeight: 44
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdIconSize: 18
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdBarHeight: 6
-    // estimate: below the menu bar [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdGap: 8
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
+    // the OSD is the first card of the Feed's column, as wide as a banner, so the level's horizon line runs the column's width (UI audit of 2026-12-09, 5.8: the former top-right pill was a copy; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdWidth: notificationBannerWidth
+    // the card: spacing.md, the row of the glyph and the words (osd.rowHeight), spacing.sm, the level's horizon line at its thickest (osd.levelThickness), spacing.md [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdHeight: 60
+    // the kind's glyph at the symbol grid's 20 optical size (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdIconSize: 20
+    // the row of the glyph, the kind's name and the level in words: tall enough for the headline role at Text Size 1.3 (17 px, its line about 21) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdRowHeight: 24
+    // the level's horizon line, the Dock's line (docs/design-system.md section 12.4): the whole range drawn as the line the icons rest on [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdLineThickness: dockLineThickness
+    // the level itself: the horizon line thickens over its length as the Dock's line does under an open app, so the level is a shape, not only a colour (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdLevelThickness: dockIndicatorThickness
+    // the floating role (docs/design-system.md section 6.1): the OSD floats in the Feed's column with the banners [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdRadius: radiusBanner
+    // the card's top under the menu bar and its right inset from the display's edge: the Feed's and the banners' inset, one column [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdTopInset: notificationCenterInset
+    // the card to the first banner under it, the gap between two banners: the banners make room for the OSD by its height and this gap [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdGap: notificationBannerGap
+    // estimate: the card stays this long after the last change, long enough to read the level once the key is let go, short enough to be gone before the next glance (docs/specs/osd.md O3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
     readonly property int osdHideDelay: 1600
     // Q-27, cahier des charges section 11: the visual alert's band of Highland Mist along each edge of the active display, one step of the spacing scale, wide enough to be seen at the edge of vision [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
     readonly property int osdAlertEdge: spacingLg
@@ -1115,26 +1123,30 @@ QtObject {
 
     // cahier des charges section 6.6: the Search panel is 520 wide, Mist overlay class (docs/design-system.md section 12.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int searchWidth: 520
-    // chip row 19-20 from the results panel's sides [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchFieldInset: 20
-    // two-line result rows, pitch about 63 (macOS 26: 56) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowHeight: 63
-    // result icon about 35 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
+    // the query's field stands this far inside the Search panel, from its top and its sides, and so do the chips, the notices and the preview's content (UI audit of 2026-12-09, 5.7: the field is in the panel, as in Apps; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchFieldInset: spacingLg
+    // the floating role (docs/design-system.md section 6.1): the Search panel, which holds its field as the Apps panel does, takes the Apps panel's corner; its preview beside it too [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchPanelRadius: radiusPanel
+    // the Search panel starts where the Apps panel starts (cahier des charges section 6.9): with the field inside both, Search and Apps are one form [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property real searchTopFraction: launcherTopFraction
+    // a result row of two lines, the title in the body role and its line in the callout role, at Text Size 1.3 (17 and 16 px, about 40 of lines) with spacing.xs above and below (UI audit of 2026-12-09, 5.7: the rows were 63 tall in 17/15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowHeight: 48
+    // a result's icon tile, a little taller than the row's two lines so an app's tile reads; the clipboard's thumbnails stand in it (docs/specs/clipboard.md) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchRowIconSize: 36
-    // the selected row 12 from the panel sides [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowInset: 12
-    // the nested role (docs/design-system.md section 6.1): the selected row hugs the 26 panel at its 12 inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int searchRowRadius: radiusSearch - searchRowInset
-    // result title and subtitle 80 from the panel edge in the 520-wide panel [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowTextInset: 80
-    // result title: macOS 27 cap height 12.5 pt (about 17.7-pt SF), Inter 17 has the same cap height (cap 0.727 em against SF's 0.705) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; docs/audits/visual-tahoe-2026-10-25.md § Search — partly close, 6/10]
-    readonly property int searchTitleSize: Math.round(17 * Appearance.textScale)
-    // result subtitle about 15 pt (macOS 26 and 27) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; docs/audits/visual-tahoe-2026-10-25.md § Search — partly close, 6/10]
-    readonly property int searchSubtitleSize: Math.round(15 * Appearance.textScale)
+    // the selected row's plate stands this far inside the Search panel's sides (its corner nests in the panel's: search.rowRadius) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowInset: spacingMd
+    // the nested role (docs/design-system.md section 6.1): the selected row hugs the 18 panel at its 12 inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowRadius: searchPanelRadius - searchRowInset
+    // a result's title and line start this far from the panel's edge: the icon's inset (search.rowIconInset), the icon tile (search.rowIconSize) and spacing.md [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowTextInset: 72
+    // a result's title in the body role, Inter 13 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 17) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchTitleSize: typographyBodySize
+    // a result's second line in the callout role, Inter 12 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchSubtitleSize: typographyCalloutSize
     // selected row: a neutral fill, not the accent; macOS 27 lifts the dark panel by 8-10 luminance (white at about 0.06); the light appearance darkens by the same alpha (no light reference). At most material.fillOpacity, so the A2 material roles cover the text on it (tests/visual/test_contrast_tokens.py) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target]
     readonly property real searchSelectionFillOpacity: 0.06
-    // F1 gap 8 (gs-086-210): chip row to the first result, about 12 with the list padding [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
-    readonly property int searchChipBottom: 4
+    // the chip row to the first result, the smallest step of the spacing scale (the rows carry their own margins) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchChipBottom: spacingXs
     // estimate: no usable reference (f1-reference-gaps.md, no capture of the empty state at a verified scale): notice area under the field
     readonly property int searchEmptyHeight: 88
     // estimate: glyph size relative to the row icon tile [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
@@ -1149,26 +1161,8 @@ QtObject {
     readonly property int searchMaxFiles: 20
     // estimate: recent documents shown for an empty query [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
     readonly property int searchRecentCount: 5
-    // cahier des charges section 6.6: Search's field is as wide as its panel, 520 (docs/design-system.md section 12.8), with the search field's corner radius.search (R-4.5.1) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int searchCapsuleWidth: 520
-    // the search capsule 85.5 tall [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleHeight: 85
-    // Search's capsule top at 0.157 of the output (138.5 of 881) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property real searchCapsuleTopFraction: 0.157
-    // capsule to the panel under it (Search results, Apps) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleGap: 11
-    // the capsule glyph about 26.5 x 23 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleGlyph: 26
-    // the capsule glyph 32.5 from the capsule edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleGlyphInset: 32
-    // the query or placeholder after the glyph, 75 from the capsule edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleTextInset: 75
-    // the query and placeholder about 22 pt (cap 15.5-16), regular [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleTextSize: Math.round(22 * Appearance.textScale)
-    // the results panel starts with its chips, 20 below its top [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchPanelTop: 20
-    // result icon 26 from the panel edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowIconInset: 26
+    // a result's icon stands this far from the panel's edge: the selected row's inset (search.rowInset) and spacing.md inside it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowIconInset: 24
     // the clipboard row's source app badge at the thumbnail's bottom right: a third of the 36 tile, an app icon that still reads [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipBadgeSize: 12
     // how far the badge overhangs the thumbnail's bottom right corner, a quarter of the badge, so that it reads as attached to the thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
@@ -1201,8 +1195,8 @@ QtObject {
     readonly property int searchClipPreviewWidth: 440
     // the narrowest the item preview is drawn beside the results panel; with less room beside it the preview goes under the panel (R-8.5: at 1366 x 768 it is 396 wide beside the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewMinWidth: 240
-    // the preview panel's gap to the results panel, beside or under it: the capsule-to-panel gap [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipPreviewGap: searchCapsuleGap
+    // the preview panel's gap to the results panel, beside or under it: one step of the spacing scale (it was the gap of the field that stood above the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipPreviewGap: spacingMd
     // estimate: the preview's plain text, a reading size (CB-11) [ref: docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewTextSize: Math.round(14 * Appearance.textScale)
     // the first-use prompt's margins inside the results panel (CB-6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
@@ -3116,13 +3110,9 @@ QtObject {
     readonly property int launcherScrollbarWidth: 4
     // estimate: overlay scroll indicator, fill colour at this opacity [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property real launcherScrollbarOpacity: 0.5
-    // estimate: the icons' rocking while apps can be deleted, degrees each side (macOS Launchpad, ADR-0046)
-    readonly property real launcherJiggleAngle: 2.2
-    // estimate: one rocking cycle in ms (macOS Launchpad, ADR-0046)
-    readonly property int launcherJigglePeriod: 190
-    // estimate: the delete badge (x) on a jiggling icon, about 22 pt (macOS Launchpad, ADR-0046)
-    readonly property int launcherDeleteBadgeSize: 22
-    // estimate: how long a press holds before the icons jiggle, ms (macOS: a long press, ADR-0046)
+    // the card role (docs/design-system.md section 6.1): the plate of Mist under an app the Store may remove, in the Apps panel's static delete mode (UI audit of 2026-12-09, 5.7: the rocking icons and the red badge were a copy; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
+    readonly property int launcherRemovePlateRadius: radiusGroup
+    // estimate: how long a press holds on an icon before the delete mode starts, ms (ADR-0046 D6): well past a click, short of a deliberate wait [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
     readonly property int launcherHoldDelay: 650
     // estimate: time the scroll indicator stays after the last scroll [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property int launcherScrollbarIdleMs: 800
@@ -3337,32 +3327,36 @@ QtObject {
     // estimate: Customize Folder, preview icon edge [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
     readonly property int folderIconPickerPreviewSize: 96
 
-    // F1 gap 19: icons about 104 pt [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherIconSize: 104
-    // F1 gap 19: icon pitch about 134 pt [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherPitch: 134
-    // F1 gap 19: selection square about 123 pt [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherSelectionSize: 123
-    // the card role (docs/design-system.md section 6.1): the selection square round an app's icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    // the app's icon on its tile: the largest size of the Dock's range (docs/design-system.md section 3, Dock icon 32 to 96), so an app is known at a glance across the panel (UI audit of 2026-12-09, 5.8: the Switcher recomposed, owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherIconSize: 96
+    // one tile of the row: the icon with spacing.lg on each side, so two neighbouring selection rings stand spacing.sm apart (selectionSize, ringWidth and ringGap inside it) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherPitch: 128
+    // the card round the selected app's icon, the icon with spacing.sm on each side; the horizon ring stands outside it (ringWidth, ringGap) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherSelectionSize: 112
+    // the card role (docs/design-system.md section 6.1): the card round the selected app's icon, which the horizon ring follows [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherSelectionRadius: radiusGroup
-    // the floating role (docs/design-system.md section 6.1): the Switcher is a panel over the desktop [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    // the floating role (docs/design-system.md section 6.1): the Switcher is a panel over the desktop [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherPanelRadius: radiusPanel
-    // panel inner margin around the tile grid: macOS 27's App Switcher sets its first tile 21.5 in (its selection 29 from the panel's edge), so the selection square sits concentric in the 60 corner; was 14, an estimate (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
-    readonly property int switcherPadding: 22
-    // estimate: app name under the selected icon [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherNameSize: Math.round(15 * Appearance.textScale)
-    // estimate: tile grid to app name [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherNameGap: 8
-    // estimate: app name line [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
+    // the panel's margin round the row of tiles: with the tile's own margin the selection ring stands spacing.lg from the panel's edge, the name under the row as far from its foot [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherPadding: spacingMd
+    // the horizon ring on the selected app (docs/design-system.md section 12.13: the Overview's selection ring, in the horizon line's colour), as wide as the Overview's: one selection ring for the Overview and the Switcher (UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherRingWidth: overviewSelectionWidth
+    // the horizon ring stands this far outside the selected app's card, as the Overview's ring outside a window [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherRingGap: overviewRingGap
+    // the selected app's name under the row in the headline role, Inter 13/600 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherNameSize: typographyHeadlineSize
+    // the row of tiles to the app's name: one step of the spacing scale [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherNameGap: spacingSm
+    // the line of the app's name: the headline role (13) at Text Size 1.3, 17 px, its line about 21 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherNameHeight: 22
-    // estimate: smallest gap between the panel and the screen sides; more apps wrap to a new row [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property int switcherEdgeMargin: 32
-    // task (macOS model): the panel appears after this long with the modifier held, or at a second Tab; a quick press-release switches without it [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
+    // the smallest gap between the panel and the display's sides, the spacing scale's largest step; more apps wrap to a new row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property int switcherEdgeMargin: spacingXxl
+    // estimate: the quick switch (docs/specs/switcher.md SW4): a press and release of Super+Tab shorter than this switches without drawing the panel, and a held Super shows it before the hand waits for it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherShowDelayMs: 150
-    // estimate: the chosen app is activated when the compositor reports the switcher surface unmapped; if no such event arrives within this time it is activated anyway [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
+    // estimate: the chosen app is activated when the compositor reports the switcher surface unmapped; if no such event arrives within this time it is activated anyway (docs/specs/switcher.md SW5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherLayerWaitMs: 250
-    // estimate: panel scale at the start of the open animation (Reduce Motion: fade only) [ref: docs/testing/f1-reference-gaps.md § App switcher; docs/specs/switcher.md]
-    readonly property real switcherFadeScale: 0.96
+    // the panel grows from this share of its size as it fades in, as an alert enters (docs/design-system.md section 8); Reduce Motion: the fade alone [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    readonly property real switcherFadeScale: motionAlertFrom
 
     // ADR-0016: the fixed crossfade between two wallpapers of any kind (artwork, colour, picture; macOS: ASSUMPTION, check against design/reference); Reduce Motion makes it a plain switch
     readonly property int wallpaperCrossfadeMs: 1000
@@ -4046,28 +4040,22 @@ QtObject {
     readonly property string captureBorder: "#FFFFFFE6"
     // the outline's width in pixels, a hairline (ADR-0035 D-10, step 8)
     readonly property int captureBorderWidth: 1
-    // estimate: the capture toolbar's floating bar (Shift-Super-5), one row of 32-pt buttons inside an 8-pt inset, as macOS 27's screenshot toolbar; its ends are round (a capsule of the macOS 26 glass); no measured value yet [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarHeight: 48
-    // estimate: the inset of the toolbar's buttons from its edge, so that a 32-pt capsule button sits concentric in the 48-pt capsule (radius 24 less the inset 8 is the button's 16) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarPadding: 8
-    // estimate: a mode button of the toolbar (Capture Entire Screen ... Record Selected Portion), wider than tall as macOS draws them, its selected state a capsule [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarButtonWidth: 40
-    // estimate: the toolbar's buttons (the modes, Close, Options) are 32 tall, capsules concentric with the bar [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarButtonHeight: 32
-    // estimate: the mode glyphs of the toolbar, a little larger than a window toolbar's 18 (control.toolIconSize): macOS 27 draws the capture modes' symbols large [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarIconSize: 20
-    // estimate: the gap between two buttons of one group of the toolbar (the three capture modes, the two recording modes) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarButtonSpacing: 2
-    // estimate: the room on each side of a separator between the toolbar's groups (Close | capture | record | Options and the action) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarSeparatorGap: 6
-    // estimate: the side padding of the toolbar's Options button (its label and chevron) [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarTextPadding: 12
-    // estimate: the chevron after Options, the size of a pop-up button's chevron [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // the capture toolbar's floating plate (Shift-Super-5): a row of toolbar groups (toolbar.capsule, the toolbar's one grammar of docs/design-system.md section 12.9) with spacing.md above and below (UI audit of 2026-12-09, 5.8: the bar recomposed, owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarHeight: 50
+    // the floating role (docs/design-system.md section 6.1): the capture toolbar is a plate floating over the desktop, not a capsule [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarRadius: radiusPanel
+    // the gap between two groups of the capture toolbar (Close, the kind, the areas, Options, the action), as between a window toolbar's groups [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarGroupGap: spacingMd
+    // the capture toolbar's groups stand this far inside its plate, at the ends as above and below [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarPadding: spacingMd
+    // the side padding of the Options button (its label and chevron), a toolbar caption's [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarTextPadding: spacingSm
+    // the chevron after Options, the size of a pop-up button's chevron, so the button reads as one that opens a menu [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureToolbarChevronSize: 10
-    // estimate: the gap between Options and its chevron [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarChevronGap: 4
-    // estimate: the toolbar floats this far above the Dock's band (or the bottom edge of a display without the Dock), centred, as macOS places it over the Dock [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarBottomGap: 24
+    // the gap between Options and its chevron [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarChevronGap: spacingXs
+    // the toolbar floats this far above the Dock's band (or the bottom edge of a display without the Dock), centred, one step of the spacing scale clear of it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
+    readonly property int captureToolbarBottomGap: spacingXl
     // estimate: the timer's countdown, a round plate of the controls' glass (the OSD's class) centred on what is captured (the display, the window or the area), as macOS shows the seconds left [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureCountdownSize: 112
     // the full role (docs/design-system.md section 6.1): the countdown disc [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -4082,13 +4070,13 @@ QtObject {
     readonly property int captureHandleHitSize: 22
     // estimate: the size readout (W x H in pixels) next to the pointer while the frame is drawn, moved or resized, the caption size [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutTextSize: 11
-    // estimate: the readout's side padding on its small glass plate [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // estimate: the readout's side padding on its small Mist plate, half the readout's offset from the pointer [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutPaddingX: 6
     // estimate: the readout's top and bottom padding [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutPaddingY: 3
     // the control role (docs/design-system.md section 6.1): the size readout's plate [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int captureReadoutRadius: radiusControl
-    // estimate: the readout sits this far right of and below the pointer, as macOS shows the dimensions beside the crosshair [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // estimate: the readout sits this far right of and below the pointer, clear of the crosshair's arms [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutOffset: 14
     // estimate: Capture Selected Window lays the accent colour at this opacity over the window under the pointer, as macOS 27 tints the window it will capture [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightOpacity: 0.3

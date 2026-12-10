@@ -8,7 +8,7 @@ does not change it. It adds the next layers on top.
 Naming (CLAUDE.md, master-prompt §5.5):
 - The UI never shows "CleanShot", "Quick Access Overlay", "Markup", "Live Text" or any Apple name.
 - UI names are generic and follow macOS 27 wording where that wording is a plain word:
-  - the floating thumbnail is "thumbnail" (Options: "Show Floating Thumbnail"),
+  - the floating thumbnail is "thumbnail" (Options: "Show a Thumbnail Afterwards"),
   - the editor is the **Screenshot** app ("Annotate" as an action),
   - "Pin to Screen", "Capture Text", "Capture Scrolling Area", "Recent Captures", "Redact", "Pixelate".
 - Code names: `CaptureThumbnails` (shell), `grassfield-screenshot` (app, `org.grassfield.Screenshot`).
@@ -34,7 +34,7 @@ review was used. Items marked UNCONFIRMED were not found in these sources.
 | Keys | `config/hypr/grassfield/system.lua:10-:22` | • Shift-Super-3 captures the screen.<br>• Shift-Super-4 and Print capture a selection.<br>• The keypad's 3 and 4 do the same (URR-037).<br>• Ctrl-Super-Esc stops a recording. |
 | Toolbar key | `config/hypr/grassfield/bindings.lua:263-:269` | Shift-Super-5, and the keypad's 5, run the shell's `capture toggle`. |
 | Toolbar controller | `shell/capture/Capture.qml` (213 lines) | • Open state, mode and the Options read from settings (:41-:46).<br>• `show()` :74 refuses while locked (:76).<br>• `trigger()` builds the helper's argv (:134-:137) and runs it after the surface has gone (`launch` :161-:167).<br>• IPC target `capture` (:171-:174). |
-| Toolbar surface | `shell/capture/CaptureToolbar.qml` (768 lines) | • Layer `grassfield-capture` (:276), one window per screen.<br>• The bar, as in macOS 27 (:13-:30).<br>• The Selected Portion frame: veil, 8 handles, readout, remembered per display.<br>• The window highlight.<br>• A click on a display picks it. |
+| Toolbar surface | `shell/capture/CaptureToolbar.qml` (768 lines) | • Layer `grassfield-capture` (:276), one window per screen.<br>• The bar, Grassfield's own since the UI audit of 2026-12-09 (5.8): Close, Picture or Video, the four areas, Options, the action (system-dialogs.md SC7).<br>• The Selected Portion frame: veil, 8 handles, readout, remembered per display.<br>• The window highlight.<br>• A click on a display picks it. |
 | Toolbar logic | `shell/capture/CaptureModel.js` (384 lines) | • Five modes (:8-:14), Save to (:19-:22), timers (:23).<br>• `helperArgs` :76-:94.<br>• Frame geometry: `clampFrame`, `resize`, `move`, `drawn`, `readout`, and `lastSelection`, 16 entries at most.<br>• `windowAt`.<br>• The Options menu (`menuModel`, `choice`).<br>Unit test: `tests/unit/tst_capturemodel.qml` (314 lines). |
 | Countdown plate | `shell/capture/CaptureCountdown.qml` (100 lines) | Layer `grassfield-capture-countdown` (:56). It takes no keyboard and lets clicks through. |
 | Helper state in the shell | `shell/services/CaptureState.qml` (125 lines), `shell/services/CaptureFile.js` (115 lines) | • Watches `capture-state.json`.<br>• `run()` :38 launches the helper with `Quickshell.execDetached` inside a uwsm scope (:42). **The helper has no stdin**, so it cannot read a reply from the shell on a pipe.<br>• `stop()` :47; `recorderAvailable` is detected at :101.<br>• `stopNeeded` (CaptureFile.js:17) stops a capture under the lock; `parse` (:47) accepts the known phases only.<br>Unit test: `tests/unit/tst_capturefile.qml`. |
