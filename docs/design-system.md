@@ -857,6 +857,11 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   replaces the 18-pt strip and its square boxes (`memos.stripHeight` ref `window.titlebarHeight`; `memos.boxSize`,
   `boxInset`, `collapsedTextSize` and `MemoBox.qml` retired; `windowMinHeight` 72 → 80); Translucent on the paper alone,
   opaque under Reduce Transparency; Delete and Quit Anyway destructive with full-width buttons (`tst_memos` updated).
+- Several displays (audit 10.1; Q-21, Q-22): the active display is the active window's, else the pointer's
+  (`ScreenChoice.active`, `Compositor.activeScreenName`); banners follow it (ADR-0044 amended); desktop widgets keep their
+  display's identity and follow the monitor to another port, an orphan shows on the main display and goes back
+  (`Placements.relink`, `tst_widgets` `test_widgetsFollowTheirDisplay`); a wallpaper is prepared at the output's real scale
+  (`Compositor.outputScale`). `tst_screenchoice` `test_theActiveWindowsOutputWins` (new).
 - Sounds (audit 10.3; Q-27, Q-28, Q-38): one tonal family, a loudness target per class, no stacking; Empty Trash sounds from
   Files too; the libcanberra bell follows the chosen alert and no longer inherits the freedesktop theme; Quiet and Calm hold
   the alert and the notification sound; a notification sound and a visual alert, each with its setting. Tests:

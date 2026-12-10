@@ -9,8 +9,8 @@ import qs.osd
 import qs.services
 import qs.platform
 
-// Banner stack, top-right under the menu bar, on ONE screen: the main display (MainDisplay,
-// ADR-0044; the focused one when none is known). A single window and a single view, so there is exactly one set of
+// Banner stack, top-right under the menu bar, on ONE screen: the active display (Compositor.activeScreenName, cahier des
+// charges R-4.2.7 and owner decision Q-22; ADR-0044 had the main display). A single window and a single view, so there is exactly one set of
 // banner delegates (hover state and expiry belong to the one visible banner). The window is
 // mapped only while a banner exists or one is still leaving; banners exist only for the rows that are shown
 // (the rest of the queue is just model rows with an empty slot). While the OSD pill is visible the stack sits
@@ -29,8 +29,9 @@ PanelWindow {
     // qmllint enable uncreatable-type
     id: win
 
-    // The banners show on the main display: the display that holds the menu bar and the Dock (ADR-0044).
-    readonly property string targetName: MainDisplay.screenName !== "" ? MainDisplay.screenName : Compositor.activeScreenName
+    // The banners show on the active display, as the Feed, Search and the OSD (cahier des charges R-4.2.7, owner decision Q-22,
+    // which amends ADR-0044's main display).
+    readonly property string targetName: Compositor.activeScreenName
     readonly property var targetScreen: {
         for (const s of Screens.list) {
             if (s.name === targetName)

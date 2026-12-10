@@ -77,9 +77,12 @@ Singleton {
     readonly property var bareOutputs: Hyprland.monitors.values.filter(m => m.activeWorkspace && m.activeWorkspace.toplevels.values.length === 0).map(m => m.name)
     // Output with keyboard/pointer focus ("" when unknown): target of keyboard-driven shell UI.
     readonly property string focusedScreenName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-    // Where a surface opens when nobody named an output (SUPER+N, IPC, keyboard): the active display, the first output only as
-    // a last resort (ScreenChoice.js). Every such surface uses this one rule.
-    readonly property string activeScreenName: ScreenChoice.pick("", focusedScreenName, Screens.names)
+    // The output of the active window ("" with none): a window on a display wins over where the pointer happens to be.
+    readonly property string activeWindowScreenName: Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.monitor
+        ? Hyprland.activeToplevel.workspace.monitor.name : ""
+    // Where a surface opens when nobody named an output (SUPER+N, IPC, keyboard): the active display (Q-22: the active window's
+    // output, else the pointer's), the first output only as a last resort (ScreenChoice.js). Every such surface uses this rule.
+    readonly property string activeScreenName: ScreenChoice.pick("", ScreenChoice.active(activeWindowScreenName, focusedScreenName, Screens.names), Screens.names)
 
     // A layer surface with this namespace was unmapped (`closelayer` event). The app switcher activates its target only
     // after its own exclusive surface is gone: Hyprland refuses to focus a window while one exists (FocusState.cpp).
