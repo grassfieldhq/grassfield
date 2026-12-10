@@ -53,12 +53,12 @@ FileRead readContent(const QString &path)
     // between).
     struct stat before {};
     if (::stat(native.constData(), &before) != 0)
-        return {errno == ENOENT || errno == ENOTDIR ? FileState::Missing : FileState::Malformed, {}, {}, false};
+        return {errno == ENOENT || errno == ENOTDIR ? FileState::Missing : FileState::Malformed, {}, {}, false, {}};
     if (!S_ISREG(before.st_mode) || before.st_size > kMaxFileBytes)
-        return {FileState::Malformed, {}, {}, false};
+        return {FileState::Malformed, {}, {}, false, {}};
     const int fd = ::open(native.constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
     if (fd < 0)
-        return {errno == ENOENT || errno == ENOTDIR ? FileState::Missing : FileState::Malformed, {}, {}, false};
+        return {errno == ENOENT || errno == ENOTDIR ? FileState::Missing : FileState::Malformed, {}, {}, false, {}};
     struct stat st {};
     QByteArray text;
     bool whole = ::fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size <= kMaxFileBytes;
@@ -78,12 +78,12 @@ FileRead readContent(const QString &path)
     }
     ::close(fd);
     if (!whole)
-        return {FileState::Malformed, {}, {}, false};
+        return {FileState::Malformed, {}, {}, false, {}};
     QJsonParseError error {};
     const QJsonDocument document = QJsonDocument::fromJson(text, &error);
     if (error.error != QJsonParseError::NoError || !document.isObject())
-        return {FileState::Malformed, {}, {}, false};
-    return {FileState::Read, readInput(document.object()), {}, false};
+        return {FileState::Malformed, {}, {}, false, {}};
+    return {FileState::Read, readInput(document.object()), {}, false, {}};
 }
 
 } // namespace
@@ -99,6 +99,33 @@ FileRead readSettingsFile(const QString &path)
     read.watchDir = std::move(dir);
     read.fileExists = QFileInfo::exists(path);
     return read;
+}
+
+QString readCursorStamp(const QString &iconsDir)
+{
+    if (iconsDir.isEmpty())
+        return {};
+    // A stamp is one short line; anything that is not a small regular file is no stamp.
+    const auto small = [](const QString &path) -> QByteArray {
+        const QByteArray native = QFile::encodeName(path);
+        struct stat st {};
+        if (::stat(native.constData(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size > 64)
+            return {};
+        const int fd = ::open(native.constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
+        if (fd < 0)
+            return {};
+        char buffer[65] = {};
+        ssize_t n = 0;
+        if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode)) {
+            do
+                n = ::read(fd, buffer, 64);
+            while (n < 0 && errno == EINTR);
+        }
+        ::close(fd);
+        return n > 0 ? QByteArray(buffer, int(n)) : QByteArray();
+    };
+    return pointer::stampKey(small(iconsDir + QLatin1Char('/') + pointer::kCustomTheme + QStringLiteral("/colors")),
+                             small(iconsDir + QLatin1Char('/') + pointer::kCustomTheme + pointer::kStillSuffix + QStringLiteral("/colors")));
 }
 
 SettingsBackend::SettingsBackend(Options options, QObject *parent)
@@ -128,7 +155,7 @@ SettingsBackend::SettingsBackend(Options options, QObject *parent)
         qWarning("grassfield-portal-settings: reading grassfield.json takes more than %d ms; the last settings stay until it answers",
                  m_options.readCutMs);
     });
-    m_values = values(m_input, m_options.clock());
+    m_values = values(m_input, m_options.clock(), m_cursorStamp);
     m_map = toMap(m_values);
     // The first read, waited for at most startWaitMs: the frontend's first calls then get the file's values.
     startRead();
@@ -160,6 +187,8 @@ SettingsMap SettingsBackend::toMap(const Values &v)
         {QStringLiteral("gtk-theme"), v.gtkTheme()},
         {QStringLiteral("color-scheme"), v.gnomeColorScheme()},
         {QStringLiteral("enable-animations"), !v.reduceMotion},
+        {QStringLiteral("cursor-theme"), v.cursorTheme},
+        {QStringLiteral("cursor-size"), QVariant::fromValue(qint32(v.cursorSize))},
     };
     return map;
 }
@@ -222,8 +251,11 @@ void SettingsBackend::startRead()
     m_reading = true;
     m_cut.start();
     try {
-        std::thread([alive = m_alive, reader = m_options.reader, path = m_options.configFile, self = this] {
-            const FileRead read = reader(path);
+        std::thread([alive = m_alive, reader = m_options.reader, path = m_options.configFile, stampReader = m_options.stampReader,
+                     icons = m_options.cursorIconsDir, self = this] {
+            FileRead read = reader(path);
+            if (!icons.isEmpty() && stampReader)
+                read.cursorStamp = stampReader(icons);
             const QMutexLocker lock(&alive->mutex);
             if (alive->alive)
                 QMetaObject::invokeMethod(self, [self, read] { self->readDone(read); }, Qt::QueuedConnection);
@@ -249,6 +281,8 @@ void SettingsBackend::readDone(const FileRead &read)
     // and write); a missing one is a fresh start (ADR-0020 §2).
     if (read.state != FileState::Malformed)
         m_input = read.input;
+    // The theme on disk is a fact of the disk, not a setting: it follows every read, also of a malformed file.
+    m_cursorStamp = read.cursorStamp;
     recompute();
     if (m_startLoop)
         m_startLoop->quit();
@@ -277,7 +311,7 @@ void SettingsBackend::recompute()
         m_recheck.stop();
     else if (!m_recheck.isActive())
         m_recheck.start();
-    const Values next = values(m_input, m_options.clock());
+    const Values next = values(m_input, m_options.clock(), m_cursorStamp);
     if (next == m_values)
         return;
     const SettingsMap map = toMap(next);

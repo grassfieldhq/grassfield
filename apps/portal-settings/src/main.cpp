@@ -42,6 +42,14 @@ int main(int argc, char **argv)
     }
     if (const int ms = runmode::devValue("PORTAL_SETTINGS_RECHECK_MS").toInt(); ms > 0)
         options.recheckMs = ms;
+    // The custom cursor theme's directory, as the shell has it (PointerColors.iconsDir): GRASSFIELD_CURSORS_ICONS in a dev
+    // session (none without it), else $XDG_DATA_HOME/icons, else ~/.local/share/icons.
+    if (runmode::dev())
+        options.cursorIconsDir = runmode::devValue("CURSORS_ICONS");
+    else if (const QString data = qEnvironmentVariable("XDG_DATA_HOME"); !data.isEmpty())
+        options.cursorIconsDir = data + QStringLiteral("/icons");
+    else if (const QString home = qEnvironmentVariable("HOME"); !home.isEmpty())
+        options.cursorIconsDir = home + QStringLiteral("/.local/share/icons");
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {

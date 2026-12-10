@@ -26,7 +26,9 @@
 #  6 refused outside a Grassfield session, and as a dev run on a bus that is not a private test bus
 #  7 on a headless Wayland compositor (Weston), with the variables env-grassfield sets: a GTK 3 app, a GTK 4 app and a
 #    libadwaita app take their theme, colour scheme, contrast and accent from the portal, and follow a change of
-#    grassfield.json (light, orange, Increase Contrast) within a second; a GTK 4 app without GDK_DEBUG=portals does not (why the session sets it). SKIP without weston or the GTK 3,
+#    grassfield.json (light, orange, Increase Contrast) within a second; a GTK 4 app without GDK_DEBUG=portals does not (why the session sets it); a GTK 3
+#    app takes the pointer's theme and size from the portal (cursor-theme, cursor-size: grassfield-cursors at 24, then the still
+#    twin at 48 under Reduce Motion; UI audit 2026-12-10, sections 10.3 and 10.5). SKIP without weston or the GTK 3,
 #    GTK 4 and libadwaita introspection data.
 # Needs dbus-daemon, python3 with PyGObject, /usr/lib/xdg-desktop-portal, and g++ with the Qt 6 D-Bus headers (or
 # GRASSFIELD_PORTAL_SETTINGS: a built backend); the runtime part SKIPs without them, and when libdbus cannot reach the bus.
@@ -474,7 +476,8 @@ toolkit 3 "$d/gtk3" "$gdk_debug"
 toolkit 4 "$d/gtk4" "$gdk_debug"
 toolkit adw "$d/adw" "$gdk_debug"
 toolkit 4 "$d/gtk4-plain"
-wait_until 10 bash -c 'for f in gtk3 gtk4 adw gtk4-plain; do [[ -s $1/$f ]] || exit 1; done' _ "$d"
+toolkit 3pointer "$d/gtk3pointer" "$gdk_debug"
+wait_until 10 bash -c 'for f in gtk3 gtk4 adw gtk4-plain gtk3pointer; do [[ -s $1/$f ]] || exit 1; done' _ "$d"
 sleep 1
 changed_at=$(date +%s.%N)
 settings "$d" '{"appearance": "light", "accent": {"color": "orange"}, "accessibility": {"increaseContrast": true}}'
@@ -503,6 +506,15 @@ desc="7 ... within a second of the change"; check prompt "$got"
 got=$(states "$d/gtk4-plain")
 desc="7 control: a GTK 4 app without GDK_DEBUG=portals does not take the theme from the portal [$got]"
 check bash -c '[[ $1 != *Grassfield-* ]]' _ "$got"
+# The pointer: the same appearance, a larger pointer and Reduce Motion (the theme apps get is the still twin).
+changed_at=$(date +%s.%N)
+settings "$d" '{"appearance": "light", "accent": {"color": "orange"}, "accessibility": {"increaseContrast": true, "reduceMotion": true}, "pointer": {"size": 48}}'
+wait_until 5 grep -q '"cursor": "grassfield-cursors-still", "size": 48' "$d/gtk3pointer"
+sleep 0.3
+got=$(states "$d/gtk3pointer")
+desc="7 a GTK 3 app takes the pointer's theme and size from the portal and follows them [$got]"
+check bash -c '[[ $1 == "grassfield-cursors,24 -> grassfield-cursors-still,48 "* ]]' _ "$got"
+desc="7 ... within a second of the change"; check prompt "$got"
 # A restart of the backend (every value announced again, decision 2b-9) leaves each app as it was.
 before=$(for f in gtk3 gtk4 adw; do states "$d/$f" | awk '{ print $3 }'; done | tr '\n' ' ')
 lines=$(wc -l "$d/gtk3" "$d/gtk4" "$d/adw" | awk 'NR <= 3 { print $1 }' | tr '\n' ' ')

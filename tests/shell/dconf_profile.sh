@@ -18,7 +18,7 @@ KEY=org.gnome.desktop.interface
 dconf compile "$tmp/grassfield.db" "$root/packaging/dconf/grassfield.d"
 # The packaged profile names /usr/share/grassfield/dconf/grassfield.db: the scratch copy names the scratch database.
 sed "s|/usr/share/grassfield/dconf/grassfield.db|$tmp/grassfield.db|" "$root/packaging/dconf/profile" >"$tmp/profile"
-printf '[org/gnome/desktop/interface]\nicon-theme='"'"'Yaru-blue'"'"'\ncolor-scheme='"'"'prefer-dark'"'"'\nmonospace-font-name='"'"'User Mono 9'"'"'\n' >"$tmp/userkf/00.conf"
+printf '[org/gnome/desktop/interface]\nicon-theme='"'"'Yaru-blue'"'"'\ncolor-scheme='"'"'prefer-dark'"'"'\nmonospace-font-name='"'"'User Mono 9'"'"'\ncursor-theme='"'"'Bibata-Modern-Ice'"'"'\ncursor-size=40\n' >"$tmp/userkf/00.conf"
 dconf compile "$tmp/xdg/dconf/user" "$tmp/userkf"
 g() { # PROFILE-or-unset, gsettings args...
   local p=$1; shift
@@ -34,6 +34,12 @@ check test "$(g "$tmp/profile" writable $KEY icon-theme)" = false
 desc="with the profile, setting icon-theme fails"
 check bash -c '! "$@"' _ env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" XDG_RUNTIME_DIR="$tmp" \
   XDG_DATA_DIRS=/usr/share DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DCONF_PROFILE="$tmp/profile" gsettings set $KEY icon-theme Adwaita
+desc="with the profile, the pointer is Grassfield's (cursor-theme grassfield-cursors, cursor-size 24) although the user database says otherwise"
+check test "$(g "$tmp/profile" get $KEY cursor-theme)" = "'grassfield-cursors'" -a "$(g "$tmp/profile" get $KEY cursor-size)" = 24
+desc="with the profile, cursor-theme and cursor-size are not writable (locked)"
+check test "$(g "$tmp/profile" writable $KEY cursor-theme)" = false -a "$(g "$tmp/profile" writable $KEY cursor-size)" = false
+desc="the dconf pointer is the session's default, the one cursor.lua gives the compositor (grassfield-cursors, 24)"
+check bash -c 'grep -q "^local DEFAULT_THEME = \"grassfield-cursors\"" "$1" && grep -q "or 24$" "$1"' _ "$root/config/hypr/grassfield/cursor.lua"
 desc="with the profile, other keys still come from the user database and stay writable"
 check test "$(g "$tmp/profile" get $KEY color-scheme)" = "'prefer-dark'" -a "$(g "$tmp/profile" writable $KEY color-scheme)" = true
 desc="with the profile, the GTK font defaults are Inter 10, grayscale and slight"
@@ -49,14 +55,17 @@ check test "$(g "$tmp/profile" writable $KEY font-name)" = true -a "$(g "$tmp/pr
   -a "$(g "$tmp/profile" get $KEY monospace-font-name)" = "'User Mono 9'"
 desc="without DCONF_PROFILE (the Omarchy session) the user's own icon-theme is read and writable"
 check test "$(g "" get $KEY icon-theme)" = "'Yaru-blue'" -a "$(g "" writable $KEY icon-theme)" = true
+desc="without DCONF_PROFILE (the Omarchy session) the user's own pointer is read and writable"
+check test "$(g "" get $KEY cursor-theme)" = "'Bibata-Modern-Ice'" -a "$(g "" get $KEY cursor-size)" = 40 -a "$(g "" writable $KEY cursor-size)" = true
 # Recorded safety rule (spike I0): an unusable profile means dconf's null configuration (all defaults, user database
 # ignored), so the env file must never export one that cannot be opened.
 desc="a missing profile gives the null configuration (GTK defaults), hence the guard in env-grassfield"
 check test "$(g /nonexistent/profile get $KEY color-scheme)" = "'default'"
 desc="env-grassfield exports DCONF_PROFILE only behind a readability test of the profile and its database"
 check bash -c 'grep -q "^if \[ -r /usr/share/grassfield/dconf/profile \] && \[ -r /usr/share/grassfield/dconf/grassfield.db \]; then" "$1" && grep -q "DCONF_PROFILE=/usr/share/grassfield/dconf/profile" "$1"' _ "$root/packaging/uwsm/env-grassfield"
-desc="the icon database (00-icons.conf) holds only icon-theme, and only that key is locked (10-fonts.conf holds unlocked defaults)"
-check bash -c '[ "$(grep -vc "^\[\|^$" "$1/00-icons.conf")" = 1 ] && [ "$(cat "$1/locks/icon-theme")" = /org/gnome/desktop/interface/icon-theme ]' _ "$root/packaging/dconf/grassfield.d"
+desc="the icon database (00-icons.conf) holds only icon-theme; the locks are icon-theme and the two pointer keys, nothing else (10-fonts.conf holds unlocked defaults)"
+check bash -c '[ "$(grep -vc "^\[\|^$" "$1/00-icons.conf")" = 1 ] && [ "$(cat "$1/locks/icon-theme")" = /org/gnome/desktop/interface/icon-theme ] &&
+  [ "$(cat "$1"/locks/* | sort | tr "\n" " ")" = "/org/gnome/desktop/interface/cursor-size /org/gnome/desktop/interface/cursor-theme /org/gnome/desktop/interface/icon-theme " ]' _ "$root/packaging/dconf/grassfield.d"
 desc="the packaged profile lists no system database (no dconf warning on a machine without /etc/dconf/db/local)"
 check test "$(grep -v '^#' "$root/packaging/dconf/profile" | tr '\n' ' ')" = "user-db:user file-db:/usr/share/grassfield/dconf/grassfield.db "
 desc="profile-local lists system-db:local between the user database and Grassfield's defaults (admin locks, GF-117)"
