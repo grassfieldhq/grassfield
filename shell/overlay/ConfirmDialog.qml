@@ -14,9 +14,9 @@ Dialog {
     readonly property var info: Popups.data
 
     // The glyph follows the action: power for restart and shut down, the person for log out, the cross for Force Quit, the bin for
-    // Empty Trash; an action without a symbol here shows the information symbol (its subject is unknown: power would claim
-    // one). Never the Grassfield mark (ADR-0040 IQ-B1 B: a dialog shows its subject's symbol).
-    readonly property var glyphs: ({"restart": "power", "shutdown": "power", "logout": "person", "forcequit": "close-glyph", "emptytrash": "trash"})
+    // Empty Trash, the clipboard for Clear History…; an action without a symbol here shows the information symbol (its subject is
+    // unknown: power would claim one). Never the Grassfield mark (ADR-0040 IQ-B1 B: a dialog shows its subject's symbol).
+    readonly property var glyphs: ({"restart": "power", "shutdown": "power", "logout": "person", "forcequit": "close-glyph", "emptytrash": "trash", "clearclipboard": "clipboard"})
     icon: glyphs[info.action] ?? "info"
     title: info.title ? info.title : ""
     message: countsDown ? PopupKinds.countdownMessage(info.action, secondsLeft) : (info.message ? info.message : "")

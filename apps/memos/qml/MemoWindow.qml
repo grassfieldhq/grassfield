@@ -14,7 +14,7 @@ Window {
     required property var backend
     required property var manager
     required property string memoId
-    property string colorName: "yellow"
+    property string colorName: "gold"
     property string initialHtml: ""
     property bool collapsed: false
     property bool translucent: false

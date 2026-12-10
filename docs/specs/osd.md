@@ -71,6 +71,25 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
 ### Surface (audit 2026-11-18)
 The pill's layer surface stays mapped on the display the OSD shows on, empty and without input while the pill is hidden (blur region off), so a key press after a hide only fades the pill in instead of mapping a surface and waiting for its first frame, for 30 s after the pill last hid: the window is built on the first event and destroyed 30 s after the last one (ADR-0056 amendment 2, stability audit 2026-11-30 4.3; kept for good it held a graphics context and its buffers). It is unmapped while hidden on an output that shows a full-screen window: a mapped overlay surface, even an empty one, would keep the compositor from scanning that window out directly.
 
+### Visual alert (cahier des charges section 11 and section 13, Q-27; ADR-0047 A-1)
+The alert sound has a visual form, off by default: Settings > Accessibility > Hearing > Alerts > "Flash the screen edge on an alert
+sound" (`accessibility.visualAlert`). When it is on, every alert bell (`Compositor.bell`, the path that plays the alert sound:
+`Sounds.bell`) also lights the edge of the active display (`Compositor.activeScreenName`, Q-22): a band of Highland Mist (the panel
+class, `osd.alertEdge` = `spacing.lg` wide on each side, no rim, no shadow) with the horizon line (`colors.accentLine`,
+`osd.alertLine` = `window.activeLineHeight`) along its inner side. It comes in over `motion.fast` on the entrance curve, is held as
+long, and leaves over `motion.normal` on the exit curve; under Reduce Motion each fade is at most `motion.reducedMax` (100 ms,
+`Appearance.duration`). It flashes at any alert volume, 0 included (the flash is for a sound that cannot be heard), and is held with
+the alert under Quiet or Calm (Q-28). Never more than three flashes a second (WCAG 2.3.1): a bell within `osd.alertMinIntervalMs`
+(350 ms, longer than a whole flash and than a third of a second) of the last flash changes nothing (`VisualAlertLogic.allowed`,
+which also never goes under a third of a second whatever the token). The colour carries nothing: the flash itself is the signal,
+and the alert sound plays with it. Pieces: `shell/services/VisualAlert.qml` (the state: `shown`, `screenName`, `alert()`),
+`shell/services/VisualAlertLogic.js` (the rule), `shell/osd/EdgeFlashWindow.qml` (one layer-shell Overlay surface per display,
+namespace `grassfield-visual-alert`, empty input region, no keyboard, mapped only while a flash shows), built by `shell.qml` while
+the setting is on. Tests: `tests/unit/tst_visualalert.qml` (default off, the rate limit, the window's form and wiring as source),
+`tests/unit/tst_settingsaccessibility.qml` (`test_alerts`), `tests/shell/audio_dev_guard.sh` (a bell in the shell flashes only as
+the setting says). Not verified: the flash on a compositor (its blur, its frames, `just shot`), and how it reads at 1366 × 768 and
+on a 4K display at scale 2.
+
 ## Acceptance criteria
 | ID | Test | Level |
 |---|---|---|
@@ -84,7 +103,7 @@ The pill's layer surface stays mapped on the display the OSD shows on, empty and
 ## Interfaces / contracts
 IPC targets (Quickshell IPC, `qs -p <shell> ipc call ...`): `osd display <volume|brightness|keyboard> <0..1> <muted>` and `osd hide` (tests; the
 function is not called `show` because `qs ipc` reserves that word), `volume up|down|mute`, `brightness up|down`, `keyboard up|down` (backlight; bind the keyboard-backlight keys of the session config to it).
-Tokens: `osd.*` (width, height, iconSize, barHeight, gap, hideDelay). Services: `qs.services.Brightness` (device, level, available;
+Tokens: `osd.*` (width, height, iconSize, barHeight, gap, hideDelay; the visual alert's alertEdge, alertLine, alertMinIntervalMs). Services: `qs.services.Brightness` (device, level, available;
 external displays: `ddc`, `outputAnswers(name)`, `outputLevel(name)`, `stepOutput(name, direction)`, `setOutputLevel(name, level)`,
 signal `outputLevelChanged(name)`).
 Window: layer-shell Overlay, namespace `grassfield-osd`, one display only: `Osd.screenName`, the display whose brightness changed while

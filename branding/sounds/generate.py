@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
-"""Grassfield's own sound set (ADR-0047 part B): writes the WAV files of the `grassfield` sound theme.
+"""Grassfield's own sound set (ADR-0047 part B and its amendment A-1): writes the WAV files of the `grassfield` sound theme.
 
-Standard library only (wave, math, struct). Every sound is synthesised here: sums of sine partials with exponential
-envelopes, plucked strings (Karplus-Strong) and filtered noise from a fixed-seed generator, so the output is the same on
-every run. Nothing is sampled, traced or imitated from another system's sounds. 44.1 kHz, mono, 16-bit PCM.
+Standard library only (wave, math, struct). Every sound is synthesised here, in one tonal family: struck tones (sums of sine
+partials with exponential envelopes: the mallet, the felt mallet and the bell), tones whose pitch moves (the drop, the falling
+felt tone) and plucked strings (Karplus-Strong, excited by a fixed-seed generator), so the output is the same on every run. No
+sound is a noise burst. Nothing is sampled, traced or imitated from another system's sounds. 44.1 kHz, mono, 16-bit PCM.
 
-Usage: generate.py            write branding/sounds/grassfield/stereo/*.wav
-       generate.py --check    exit 1 when a committed file is missing or differs (by more than 2 LSB per sample: the
-                              platform's libm may round a sine differently in its last bit)
-       generate.py --list     print the file names
+Loudness (docs/design-system.md section 9): each sound is set to the loudness target of its class (TARGETS), measured as the
+loudest 400 ms of the K-weighted signal (ITU-R BS.1770 momentary loudness, in LUFS), not by its peak or its mean, so two sounds
+of a class sound equally loud. A sound that cannot reach its target under the peak ceiling (-3 dBFS) and the mean ceiling
+stops the generation: the sound is redrawn, the target is not bent.
+
+Usage: generate.py              write branding/sounds/grassfield/stereo/*.wav
+       generate.py --check      exit 1 when a committed file is missing or differs (by more than 2 LSB per sample: the
+                                platform's libm may round a sine differently in its last bit), or a file is not generated here
+       generate.py --list       print the file names
+       generate.py --loudness   print each file's class, loudness, peak, mean and length (from the committed files)
 Licence: MIT (the script and the sounds it writes are the project's own).
 """
 import math
@@ -19,14 +26,25 @@ import wave
 
 RATE = 44100
 PEAK = 0.70  # -3 dBFS
-LOUDNESS = 0.18  # the highest mean (RMS) level of a sound
+MEAN = 0.18  # the highest mean (RMS) level of a sound
+WINDOW = 0.4  # seconds: the window of the momentary loudness (BS.1770)
 OUT = pathlib.Path(__file__).resolve().parent / "grassfield" / "stereo"
+
+# One loudness target per class (LUFS, the loudest 400 ms; docs/design-system.md section 9). The alerts carry an application's
+# call; the volume feedback plays at their level (it says how loud the output now is); the events answer the person's own
+# action and sit under the alerts; the notification is the most discreet (cahier des charges section 13, Q-38).
+TARGETS = {
+    "alert": -19.0,
+    "feedback": -19.0,
+    "event": -21.0,
+    "notice": -23.0,
+}
 
 
 # ---- Building blocks ---------------------------------------------------------------------------------------------------
 
 class Noise:
-    """A deterministic white noise in [-1, 1] (a 32-bit linear congruential generator)."""
+    """A deterministic white noise in [-1, 1] (a 32-bit linear congruential generator): the pluck's excitation only."""
 
     def __init__(self, seed):
         self.state = seed & 0xFFFFFFFF
@@ -34,10 +52,6 @@ class Noise:
     def next(self):
         self.state = (1664525 * self.state + 1013904223) & 0xFFFFFFFF
         return self.state / 2147483647.5 - 1.0
-
-
-def silence(seconds):
-    return [0.0] * int(round(seconds * RATE))
 
 
 def mix(*tracks):
@@ -68,21 +82,29 @@ def mallet(freq, seconds, partials, attack=0.002, vibrato=0.0):
 
 def glide(f0, f1, seconds, decay, glide_time):
     """A sine whose pitch moves from f0 to f1 (exponentially, over glide_time) and fades."""
+    return glide_tone(f0, f1, seconds, [(1.0, 1.0, decay)], glide_time, attack=0.001)
+
+
+def glide_tone(f0, f1, seconds, partials, glide_time, attack=0.002):
+    """A struck tone (partials as in mallet) whose pitch moves from f0 to f1, exponentially, over glide_time."""
     n = int(round(seconds * RATE))
     out = []
-    phase = 0.0
+    phases = [0.0] * len(partials)
     for i in range(n):
         t = i / RATE
         k = min(1.0, t / glide_time)
         f = f0 * (f1 / f0) ** k
-        phase += 2 * math.pi * f / RATE
-        attack = min(1.0, t / 0.001)
-        out.append(attack * math.exp(-decay * t) * math.sin(phase))
+        env_a = min(1.0, t / attack) if attack > 0 else 1.0
+        v = 0.0
+        for j, (ratio, amp, decay) in enumerate(partials):
+            phases[j] += 2 * math.pi * f * ratio / RATE
+            v += amp * math.exp(-decay * t) * math.sin(phases[j])
+        out.append(v * env_a)
     return out
 
 
 def pluck(freq, seconds, seed, damping=0.996, brightness=0.5):
-    """A plucked string (Karplus-Strong): a noise burst in a delay line averaged on each pass."""
+    """A plucked string (Karplus-Strong): a short excitation in a delay line averaged on each pass, so a tone with a pitch."""
     noise = Noise(seed)
     period = max(2, int(round(RATE / freq)))
     line = [noise.next() for _ in range(period)]
@@ -103,42 +125,82 @@ def pluck(freq, seconds, seed, damping=0.996, brightness=0.5):
     return out
 
 
-def filtered_noise(seconds, seed, cutoff_start, cutoff_end, envelope, highpass=60.0):
-    """Noise through a one-pole low-pass whose cutoff glides (exponentially) and a one-pole high-pass; `envelope(t)`."""
+def breath(seconds, seed, cutoff, level, decay):
+    """A faint breath under a reed tone: noise through a one-pole low-pass, at `level`, fading by `decay` per second."""
     noise = Noise(seed)
-    n = int(round(seconds * RATE))
-    out = []
+    alpha = 1.0 - math.exp(-2 * math.pi * cutoff / RATE)
     low = 0.0
-    prev_in = 0.0
-    prev_out = 0.0
-    rc_hp = 1.0 / (2 * math.pi * highpass)
-    alpha_hp = rc_hp / (rc_hp + 1.0 / RATE)
-    for i in range(n):
-        t = i / RATE
-        k = t / seconds
-        cutoff = cutoff_start * (cutoff_end / cutoff_start) ** k
-        alpha = 1.0 - math.exp(-2 * math.pi * cutoff / RATE)
+    out = []
+    for i in range(int(round(seconds * RATE))):
         low += alpha * (noise.next() - low)
-        hp = alpha_hp * (prev_out + low - prev_in)
-        prev_in, prev_out = low, hp
-        out.append(hp * envelope(t))
+        out.append(low * level * math.exp(-decay * i / RATE))
     return out
 
 
-def finish(samples, head=0.0008, tail=0.03):
-    """Remove the mean, normalise to PEAK, fade in over `head` and out over `tail` (no click at either end)."""
+# ---- Loudness (ITU-R BS.1770: the K filter, then the mean square over a window) -------------------------------------------
+
+def biquad(samples, b, a):
+    b0, b1, b2 = b
+    _, a1, a2 = a
+    x1 = x2 = y1 = y2 = 0.0
+    out = []
+    for x in samples:
+        y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
+    return out
+
+
+def k_weighted(samples):
+    """The K filter at RATE: BS.1770's high shelf (the head) then its high-pass (RLB); the standard tabulates them at 48 kHz,
+    so they are derived here by the bilinear transform from their analogue parameters."""
+    gain_db, q, fc = 3.999843853973347, 0.7071752369554196, 1681.974450955533
+    k = math.tan(math.pi * fc / RATE)
+    vh = 10 ** (gain_db / 20)
+    vb = vh ** 0.4996667741545416
+    a0 = 1 + k / q + k * k
+    shelf_b = ((vh + vb * k / q + k * k) / a0, 2 * (k * k - vh) / a0, (vh - vb * k / q + k * k) / a0)
+    shelf_a = (1.0, 2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0)
+    q, fc = 0.5003270373238773, 38.13547087602444
+    k = math.tan(math.pi * fc / RATE)
+    a0 = 1 + k / q + k * k
+    high_b = (1.0, -2.0, 1.0)
+    high_a = (1.0, 2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0)
+    return biquad(biquad(samples, shelf_b, shelf_a), high_b, high_a)
+
+
+def loudness(samples):
+    """The momentary loudness of the loudest WINDOW (LUFS, mono); a sound shorter than the window is measured with silence."""
+    k = k_weighted(samples)
+    w = int(round(WINDOW * RATE))
+    sq = [v * v for v in k] + [0.0] * max(0, w - len(k))
+    run = sum(sq[:w])
+    best = run
+    for i in range(w, len(sq)):
+        run += sq[i] - sq[i - w]
+        best = max(best, run)
+    z = best / w
+    return -0.691 + 10 * math.log10(z) if z > 0 else float("-inf")
+
+
+def finish(samples, cls, head=0.0008, tail=0.03):
+    """Remove the mean, fade in over `head` and out over `tail` (no click at either end), then set the class's loudness target.
+    Refuses a sound that would go over PEAK or MEAN to reach it."""
     mean = sum(samples) / len(samples)
-    centred = [v - mean for v in samples]
-    peak = max(abs(v) for v in centred) or 1.0
-    rms = math.sqrt(sum(v * v for v in centred) / len(centred)) or 1.0
-    # As loud as the peak allows, but no louder on average than LOUDNESS (a sustained tone is not louder than a struck one).
-    out = [v * min(PEAK / peak, LOUDNESS / rms) for v in centred]
+    out = [v - mean for v in samples]
     fade_in = max(1, int(head * RATE))
     for i in range(min(fade_in, len(out))):
         out[i] *= i / fade_in
     fade = max(1, int(tail * RATE))
     for i in range(min(fade, len(out))):
         out[len(out) - 1 - i] *= (i / fade) ** 2
+    gain = 10 ** ((TARGETS[cls] - loudness(out)) / 20)
+    out = [v * gain for v in out]
+    peak = max(abs(v) for v in out)
+    rms = math.sqrt(sum(v * v for v in out) / len(out))
+    if peak > PEAK or rms > MEAN:
+        raise ValueError("a %s sound cannot reach %.1f LUFS under the ceilings (peak %.3f, mean %.3f): redraw it"
+                         % (cls, TARGETS[cls], peak, rms))
     return out
 
 
@@ -155,75 +217,83 @@ def note(name):
     return 440.0 * 2 ** ((steps[pitch] + 12 * (octave - 4)) / 12)
 
 
+# The family's voices: a wooden mallet, a felt mallet (softer, rounder), a struck bell (inharmonic partials).
 MARIMBA = [(1.0, 1.0, 9.0), (3.93, 0.22, 26.0), (9.2, 0.05, 60.0)]
+FELT = [(1.0, 1.0, 8.0), (2.0, 0.18, 14.0), (3.0, 0.05, 20.0)]
 BELL = [(1.0, 1.0, 4.5), (2.76, 0.45, 7.0), (5.40, 0.22, 11.0), (8.93, 0.10, 17.0)]
 
 
 def meadow():
     # Two soft mallet notes, a fourth apart, rising.
-    return finish(mix((0.0, mallet(note("G5"), 0.42, MARIMBA), 0.8), (0.075, mallet(note("C6"), 0.45, MARIMBA), 1.0)))
+    return finish(mix((0.0, mallet(note("G5"), 0.42, MARIMBA), 0.8), (0.075, mallet(note("C6"), 0.45, MARIMBA), 1.0)), "alert")
 
 
 def dewdrop():
     # A drop: a sine falling an octave fast, then a smaller second one.
-    return finish(mix((0.0, glide(1700.0, 820.0, 0.22, 16.0, 0.05), 1.0), (0.11, glide(2100.0, 1150.0, 0.16, 22.0, 0.04), 0.45)))
+    return finish(mix((0.0, glide(1700.0, 820.0, 0.22, 16.0, 0.05), 1.0), (0.11, glide(2100.0, 1150.0, 0.16, 22.0, 0.04), 0.45)),
+                  "alert")
 
 
 def reed():
-    # A short breathy reed tone: odd harmonics, a slow attack and a little vibrato.
+    # A short reed tone: odd harmonics, a slow attack, a little vibrato and a faint breath under it.
     partials = [(1.0, 1.0, 5.0), (3.0, 0.32, 7.0), (5.0, 0.12, 10.0)]
     body = mallet(note("A5"), 0.38, partials, attack=0.025, vibrato=0.004)
-    breath = filtered_noise(0.38, 7, 3000.0, 1500.0, lambda t: 0.06 * math.exp(-9 * t))
-    return finish(mix((0.0, body, 1.0), (0.0, breath, 1.0)))
+    return finish(mix((0.0, body, 1.0), (0.0, breath(0.38, 7, 2200.0, 0.05, 9.0), 1.0)), "alert")
 
 
 def lantern():
     # One clear bell partial set (inharmonic ratios of a struck bell), long and quiet decay.
-    return finish(mallet(note("E5"), 0.9, BELL, attack=0.001))
+    return finish(mallet(note("E5"), 0.9, BELL, attack=0.001), "alert")
 
 
 def ember():
     # Two warm low notes falling a fifth, a soft felt mallet.
-    felt = [(1.0, 1.0, 8.0), (2.0, 0.18, 14.0), (3.0, 0.05, 20.0)]
-    return finish(mix((0.0, mallet(note("D5"), 0.32, felt, attack=0.006), 1.0), (0.09, mallet(note("G4"), 0.4, felt, attack=0.006), 0.9)))
+    return finish(mix((0.0, mallet(note("D5"), 0.32, FELT, attack=0.006), 1.0), (0.09, mallet(note("G4"), 0.4, FELT, attack=0.006), 0.9)),
+                  "alert")
 
 
 def thistle():
     # Three quick plucks going up a major triad.
-    return finish(mix((0.0, pluck(note("G5"), 0.3, 11), 0.8), (0.05, pluck(note("B5"), 0.3, 12), 0.8), (0.10, pluck(note("D6"), 0.34, 13), 1.0)))
+    return finish(mix((0.0, pluck(note("G5"), 0.3, 11), 0.8), (0.05, pluck(note("B5"), 0.3, 12), 0.8), (0.10, pluck(note("D6"), 0.34, 13), 1.0)),
+                  "alert")
 
 
 def screen_capture():
-    # Two dry clicks of filtered noise 70 ms apart with a muted low body: an abstract shutter.
-    def click(seed, bright):
-        return filtered_noise(0.05, seed, bright, 1200.0, lambda t: math.exp(-110 * t), highpass=400.0)
-    body = mallet(180.0, 0.08, [(1.0, 1.0, 60.0)], attack=0.001)
-    return finish(mix((0.0, click(21, 9000.0), 1.0), (0.0, body, 0.35), (0.07, click(22, 7000.0), 0.8), (0.07, body, 0.25)))
+    # The picture is taken: one light strike of a small bell, high and short, its octave's shimmer above it. A single tone, not
+    # a rhythm of clicks.
+    small_bell = [(1.0, 1.0, 13.0), (2.0, 0.22, 20.0), (2.76, 0.18, 26.0), (5.40, 0.06, 40.0)]
+    return finish(mallet(note("A6"), 0.32, small_bell, attack=0.0015), "event")
 
 
 def trash_empty():
-    # A whoosh: noise whose brightness sweeps down while it swells and fades.
-    def env(t):
-        return math.sin(math.pi * min(1.0, t / 0.55)) ** 1.5
-    return finish(filtered_noise(0.55, 31, 7000.0, 350.0, env, highpass=120.0))
+    # Emptied: three felt-mallet notes tumbling down by fourths (G5, D5, A4), each a little softer.
+    return finish(mix((0.0, mallet(note("G5"), 0.26, FELT, attack=0.004), 1.0), (0.07, mallet(note("D5"), 0.28, FELT, attack=0.004), 0.82),
+                      (0.14, mallet(note("A4"), 0.4, FELT, attack=0.004), 0.7)), "event")
 
 
 def volume_change():
-    # A tiny soft tick with a slight pitch drop.
-    return finish(glide(1250.0, 900.0, 0.06, 70.0, 0.02))
+    # The output's new level: one short felt tap.
+    tap = [(1.0, 1.0, 16.0), (2.0, 0.15, 28.0)]
+    return finish(mallet(note("E6"), 0.24, tap, attack=0.003), "feedback")
 
 
 def power_plug():
     # A calm two-note chime going up a fifth.
     soft = [(1.0, 1.0, 6.0), (2.0, 0.12, 12.0)]
-    return finish(mix((0.0, mallet(note("C5"), 0.5, soft, attack=0.004), 0.8), (0.11, mallet(note("G5"), 0.55, soft, attack=0.004), 1.0)))
+    return finish(mix((0.0, mallet(note("C5"), 0.5, soft, attack=0.004), 0.8), (0.11, mallet(note("G5"), 0.55, soft, attack=0.004), 1.0)), "event")
 
 
 def dock_remove():
-    # A breath of mist as the icon dissolves (docs/design-system.md section 8): airy noise opening up, then fading.
-    def env(t):
-        return (1 - math.exp(-t / 0.008)) * math.exp(-t * 11)
-    return finish(filtered_noise(0.32, 41, 900.0, 5000.0, env, highpass=200.0))
+    # The icon dissolves (docs/design-system.md section 8): one soft felt tone whose pitch sinks a fourth as it fades.
+    return finish(glide_tone(note("A5"), note("E5"), 0.36, FELT, 0.14, attack=0.006), "event")
+
+
+def notification():
+    # A banner arrives (cahier des charges section 13, Q-38): two felt notes a major third apart struck together, soft and
+    # short, with a faint bell overtone; the quietest sound of the set.
+    voice = [(1.0, 1.0, 9.0), (2.0, 0.10, 15.0), (2.76, 0.05, 18.0)]
+    return finish(mix((0.0, mallet(note("D6"), 0.4, voice, attack=0.006), 1.0), (0.0, mallet(note("F#6"), 0.36, voice, attack=0.006), 0.45)),
+                  "notice")
 
 
 SOUNDS = {
@@ -238,7 +308,15 @@ SOUNDS = {
     "audio-volume-change.wav": volume_change,
     "power-plug.wav": power_plug,
     "grassfield-dock-remove.wav": dock_remove,
+    "grassfield-notification.wav": notification,
 }
+
+
+def class_of(name):
+    """The loudness class of a file name of SOUNDS."""
+    if name.startswith("grassfield-alert-"):
+        return "alert"
+    return {"audio-volume-change.wav": "feedback", "grassfield-notification.wav": "notice"}.get(name, "event")
 
 
 def write(path, samples):
@@ -260,6 +338,18 @@ def read(path):
 def main(argv):
     if argv == ["--list"]:
         print("\n".join(SOUNDS))
+        return 0
+    if argv == ["--loudness"]:
+        for name in SOUNDS:
+            have = read(OUT / name) if (OUT / name).is_file() else None
+            if not have:
+                print("%-30s missing or unreadable" % name)
+                continue
+            v = [s / 32767 for s in have]
+            peak = max(abs(s) for s in v)
+            rms = math.sqrt(sum(s * s for s in v) / len(v))
+            print("%-30s %-8s %6.2f LUFS  peak %6.2f dBFS  mean %6.2f dBFS  %4d ms"
+                  % (name, class_of(name), loudness(v), 20 * math.log10(peak), 20 * math.log10(rms), math.ceil(len(v) * 1000 / RATE)))
         return 0
     if argv == ["--check"]:
         bad = []

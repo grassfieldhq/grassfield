@@ -45,8 +45,9 @@ PanelWindow {
 
     screen: targetScreen
     // The Notifications column and Quick Settings replace the banners while they are open (their modules float over the
-    // same area, and a banner would show through the gaps between them). The last banner's exit keeps the window up.
-    visible: targetScreen !== null && stack.rowCount > 0 && !Notifications.centerOpen && Popups.kind !== "controlcenter"
+    // same area, and a banner would show through the gaps between them). The last banner's exit keeps the window up. While
+    // the screen saver shows the banners wait (Notifications.bannersHeld): never a sender or a preview over the saver.
+    visible: targetScreen !== null && stack.rowCount > 0 && !Notifications.centerOpen && Popups.kind !== "controlcenter" && !Notifications.bannersHeld
     anchors {
         top: true
         right: true

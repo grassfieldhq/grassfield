@@ -77,8 +77,10 @@
 # starts; a recording writes its state ("starting") at once, so that the shell stops one that becomes active under the lock,
 # and the recording helper reads the marker every LOCK_POLL_SECONDS and ends the recording when the session locks, even
 # without a shell.
-# Once a picture is taken (saved, or copied alone), the shutter sound plays when Settings > Sound > "Play user
-# interface sound effects" is on (ADR-0047 B-5: pw-play, at the alert volume, through the effects output).
+# Once a picture is taken (saved, or copied alone), the capture sound (a small bell, the family's tonal voice: ADR-0047 A-1)
+# plays when Settings > Sound > "Play user interface sound effects" is on (ADR-0047 B-5: pw-play, at the alert volume, through
+# the effects output), never in a development session (ADR-0019: the nested session runs on the owner's machine). Its notice
+# asks for no notification sound (the hint suppress-sound): the capture sound already answered.
 import contextlib
 import ctypes
 import datetime
@@ -223,10 +225,10 @@ CATALOG = {
 }
 
 
-# The shutter (branding/sounds, installed by grassfield-desktop) and the settings it follows (ADR-0047 B-3), read with the
+# The capture sound (branding/sounds, installed by grassfield-desktop) and the settings it follows (ADR-0047 B-3), read with the
 # settings contract's rules (ADR-0020: a number is clamped, any other invalid value is the default; the file is opened only
 # when it is a regular file of at most 1 MiB, never waited on). ui/Grassfield/Ui/SoundEffects.js is the shell's twin.
-SHUTTER = "/usr/share/sounds/grassfield/stereo/screen-capture.wav"
+CAPTURE_SOUND = "/usr/share/sounds/grassfield/stereo/screen-capture.wav"
 SOUND_DEFAULTS = {"uiEffects": True, "alertVolume": 0.75, "effectsOutput": ""}
 NODE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,254}")
 
@@ -327,17 +329,25 @@ def sound_settings():
     return out
 
 
-def shutter():
+def dev_session():
+    # The run-mode rule (ADR-0019, shell/lib/RunMode.js): GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1".
+    return os.environ.get("GRASSFIELD_DEV") == "1" and os.environ.get("GRASSFIELD_SESSION") != "1"
+
+
+def capture_sound():
     s = sound_settings()
     player = shutil.which("pw-play")
     if not s["uiEffects"] or s["alertVolume"] <= 0 or player is None:
+        return
+    # A development session runs on the owner's machine: nothing plays there (shell/services/Sounds.qml does the same).
+    if dev_session():
         return
     # The level on the volume keys' cubic scale; a target that is not connected falls back to the default output (WirePlumber).
     argv = [player, "--media-role", "Notification", "--volume", "%.3f" % s["alertVolume"] ** 3]
     if s["effectsOutput"]:
         argv += ["--target", s["effectsOutput"]]
     try:
-        subprocess.Popen(argv + ["--", SHUTTER], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,  # i18n-ignore (a file path)
+        subprocess.Popen(argv + ["--", CAPTURE_SOUND], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,  # i18n-ignore (a file path)
                          stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:
         pass
@@ -1005,13 +1015,15 @@ def notify(paths, title_key=TITLE, body_key=BODY, label_key=OPEN, picture=True):
     # The notice with the picture (a recording's shows Preview's icon); a click or its button opens the capture's files in
     # Preview. It is the shell's ordinary banner (its own time on screen, then the Notification Center); this helper waits for
     # the click at most WAIT_SECONDS, then asks notify-send to close the notice (SIGINT: notify-send closes the one it
-    # showed), since its button would do nothing once this helper has ended. No path: a notice without a button.
-    hints = ["-h", "string:image-path:" + paths[0]] if paths and picture else []
+    # showed), since its button would do nothing once this helper has ended. No path: a notice without a button. It asks for no
+    # notification sound (suppress-sound): the person's own action, already answered by the capture sound.
+    hints = (["-h", "string:image-path:" + paths[0]] if paths and picture else []) + ["-h", "boolean:suppress-sound:true"]
     actions = ["-A", "default=" + tr(label_key), "-A", "open=" + tr(label_key)] if paths else []
     argv = (["notify-send", "-a", tr(title_key), "-i", PREVIEW_ICON] + hints + ["-p", "-w"] + actions
             + ["--", tr(title_key), tr(body_key)])
     if not shutil.which("notify-send"):
-        image = "{'image-path': <%s>}" % json.dumps(paths[0]) if paths and picture else "@a{sv} {}"
+        image = ("{'image-path': <%s>, 'suppress-sound': <true>}" % json.dumps(paths[0]) if paths and picture
+                 else "{'suppress-sound': <true>}")
         run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
              "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.Notify", tr(title_key), "0",
              PREVIEW_ICON, tr(title_key), tr(body_key), "[]", image, "-1"], timeout=10)
@@ -1150,8 +1162,8 @@ def shot(opts):
 
 
 def finish_shot(save, folder, paths, data, area, output, monitors, acknowledged):
-    # After the picture: the shutter, the clipboard, Preview or the thumbnail and notice (shared by shot() and freeze_shot()).
-    shutter()
+    # After the picture: the capture sound, the clipboard, Preview or the thumbnail and notice (shared by shot() and freeze_shot()).
+    capture_sound()
     if save == "clipboard":
         copy_png(data)
         return 0

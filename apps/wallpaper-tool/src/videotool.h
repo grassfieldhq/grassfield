@@ -34,9 +34,9 @@ constexpr const char *kDemuxers = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,ogg
 // pools from the CPU count, and glibc reserves arena address space per thread, so every ffmpeg run gets an explicit thread count
 // (at most kMaxThreads), `MALLOC_ARENA_MAX=2`, and a cap on RLIMIT_DATA (brk and private writable mappings, thread stacks
 // included) rather than on the address space (RLIMIT_AS, which counts reserved but unused arena space too).
-// The transcoded video never has more pixels than 4K UHD (macOS Aerials are 4K on 5K and 6K displays as well): x264 at 8 threads
-// needs 3-4.6 GiB there for any source codec, and above it exceeds the cap (8K output: 8.9-9.7 GiB), so the shell scales the
-// video to a bigger display.
+// The transcoded video never has more pixels than 4K UHD (a moving picture does not need more: on a 5K or 6K display the motion
+// hides the scaling): x264 at 8 threads needs 3-4.6 GiB there for any source codec, and above it exceeds the cap (8K output:
+// 8.9-9.7 GiB), so the shell scales the video to a bigger display.
 constexpr qint64 kMaxAlloc = qint64(1) << 30;
 constexpr int kMaxThreads = 8;
 constexpr qint64 kProbeDataLimit = qint64(1) << 30;

@@ -1,5 +1,5 @@
 #!/bin/sh
-# emoji-insert.sh GLYPH OMARCHY_INSERT: inserts GLYPH into the focused window (Emoji & Symbols, ADR-0045 OC-3; docs/specs/
+# emoji-insert.sh GLYPH OMARCHY_INSERT: inserts GLYPH into the focused window (Emoji & Characters, ADR-0045 OC-3; docs/specs/
 # clipboard.md ES-7), run by shell/services/Emoji.qml once the window the panel opened over is active again. Omarchy's own
 # omarchy-menu-emoji-insert (found in PATH, else at OMARCHY_INSERT: $OMARCHY_PATH/bin/omarchy-menu-emoji-insert) copies the
 # glyph with `wl-copy --sensitive` (the clipboard history does not record it) and sends Shift+Insert; without it wtype types the

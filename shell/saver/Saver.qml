@@ -11,11 +11,12 @@ import "SaverModel.js" as SaverModel
 // The screen saver (ADR-0032; Settings > Wallpaper > Screen Saver): after screensaver.idleMinutes without input while the
 // session is unlocked, one opaque surface per display on the overlay layer shows the chosen saver (SaverView). The first
 // input ends it and goes no further: the surfaces hold the pointer and the keyboard while shown, so the waking key or click
-// is consumed, as on macOS (owner's choice, 2026-10-26). Never in place of the lock: the idle lock, the dim before it and the
+// is consumed (owner's choice, 2026-10-26). Never in place of the lock: the idle lock, the dim before it and the
 // display power-off keep their own timers (shell/security/idle, untouched); while the session is locked the saver is hidden
 // (the session-lock surfaces cover every layer anyway) and after the unlock it waits for its delay again. A Wayland idle
 // inhibitor (respectInhibitors) or an application's org.freedesktop.ScreenSaver inhibitor (`busInhibited`, bound in shell.qml
-// as the idle lock's) keeps it off.
+// as the idle lock's) keeps it off. While it shows, notification banners wait (shell.qml binds Notifications.bannersHeld to
+// `shown`): no sender and no preview on an unattended screen; they show once it ends.
 Scope {
     id: root
 
@@ -156,7 +157,10 @@ Scope {
                 paused: root.displaysOff
                 keepFiles: Object.keys(root.slideFiles).filter(n => n !== win.modelData.name).map(n => root.slideFiles[n])
                 onSlideShown: file => root.noteSlide(win.modelData.name, file)
-                // Fades in (macOS fades the saver in); the window itself goes at once on input.
+                // Named for assistive technology: the one thing on the screen while it shows.
+                Accessible.role: Accessible.Window
+                Accessible.name: qsTr("Screen Saver")
+                // Fades in, an ambient motion (saver.fadeIn); the window itself goes at once on input.
                 opacity: root.shown ? 1 : 0
 
                 Behavior on opacity {
@@ -167,7 +171,7 @@ Scope {
             }
 
             // The waking click (any button, the wheel) ends the saver here and reaches nothing under it; the pointer is hidden
-            // while it shows, as on macOS.
+            // while it shows (there is nothing to point at).
             MouseArea {
                 anchors.fill: parent
                 enabled: root.shown

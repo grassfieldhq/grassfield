@@ -646,6 +646,12 @@ ShellRoot {
         }
         OsdWindow {}
     }
+    // The visual alert's flash (Settings > Accessibility > Hearing, Q-27; docs/specs/osd.md): built while the setting is on, so an
+    // alert never waits for it, and mapped only while a flash shows.
+    LazyLoader {
+        activeAsync: Settings.visualAlert && !root.deferredHeld
+        EdgeFlashWindow {}
+    }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
     // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
     // within a tick of the first frame, long before a person can end the session.
@@ -679,11 +685,17 @@ ShellRoot {
     }
     // Idle (dim, lock, display off) and the lock before sleep run in the security process (ADR-0041 S2), and so do the polkit
     // agent and the secret sheets with their one queue (S3: security/host/SecurityHost.qml).
-    // The screen saver (ADR-0032): the applications' inhibitors keep it off; its slideshow stops while the displays are off.
+    // The screen saver (ADR-0032): the applications' inhibitors keep it off; nothing in it moves while the displays are off.
     Saver {
         id: saver
         busInhibited: MenuBridge.screenSaverInhibited
         displaysOff: LockClient.displaysOff
+    }
+    // While it shows, notification banners wait (UI audit 2026-12-09, 10.3): no sender or preview on an unattended screen.
+    Binding {
+        target: Notifications
+        property: "bannersHeld"
+        value: saver.shown
     }
     SurfaceDemand {
         id: overviewDemand

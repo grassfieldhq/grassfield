@@ -3,12 +3,17 @@
 // Grassfield Memos' window rules (ADR-0051, docs/specs/memos.md), pure: the colours, the collapsed and expanded heights, the
 // close rule, the titlebar's title and the front memo. Tokens are passed in (a library has no QML singletons).
 
-// The six paper colours in Color menu order (Ctrl+1 to Ctrl+6); the first is the default. The same list as the store's
-// (apps/memos/src/memostore.cpp colorNames).
-var colors = ["yellow", "blue", "green", "pink", "purple", "grey"];
+// The six papers drawn from the palette (owner decision Q-33), in Color menu order (Ctrl+1 to Ctrl+6); the first is the
+// default. The same list as the store's (apps/memos/src/memostore.cpp colorNames).
+var colors = ["gold", "sage", "lichen", "lake", "earth", "light"];
+
+// The names a memo saved before Q-33 may carry, and the paper each one now is (the store migrates them on load too).
+var legacyColors = {yellow: "gold", green: "sage", purple: "lichen", blue: "lake", pink: "earth", grey: "light"};
 
 function validColor(name) {
-    return colors.indexOf(name) >= 0 ? name : colors[0];
+    if (colors.indexOf(name) >= 0)
+        return name;
+    return legacyColors[name] !== undefined ? legacyColors[name] : colors[0];
 }
 
 function tokenName(name, part) {

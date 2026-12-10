@@ -48,6 +48,11 @@ Singleton {
         if (sessionLocked && centerOpen)
             closeCenter();
     }
+    // The screen saver shows (shell.qml binds it to the Saver's `shown`, ADR-0032): banners wait, so that no sender and no preview
+    // appear on an unattended screen. Nothing is dropped: the queue keeps them, no banner timer runs (a banner on screen when
+    // the saver came up starts its time again), and they show once the saver ends. The Feed has them all along.
+    property bool bannersHeld: false
+    onBannersHeldChanged: syncBannerTimers()
     // Wall clock for relative times, refreshed every 30 s.
     property real nowMs: Date.now()
 
@@ -862,10 +867,11 @@ Singleton {
         }
     }
 
-    // Only the banners that are shown (first N) run a timer; queued ones wait their turn.
+    // Only the banners that are shown (first N) run a timer; queued ones wait their turn, and every one while the banners are
+    // held (the screen saver).
     function syncBannerTimers(): void {
         const wanted = {};
-        const n = Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible);
+        const n = root.bannersHeld ? 0 : Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible);
         for (let i = 0; i < n; i++) {
             const row = bannerStore.get(i);
             wanted[row.key] = true;
@@ -1219,8 +1225,12 @@ Singleton {
             addEntry(entry);
         else
             replaceEntry(key, entry, timeout);
-        if (timeout !== null)
+        if (timeout !== null) {
             showBanner(entry, timeout);
+            // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Quiet or Calm).
+            if (History.bannerSound(isNew, entry.urgency, n.hints))
+                Sounds.play("notification");
+        }
     }
 
     // The banner of an entry: null for none (Do Not Disturb, unless critical; the sender's alert style None), else its
@@ -1517,6 +1527,8 @@ Singleton {
             imageSupported: true
             persistenceSupported: true
             inlineReplySupported: false
+            // The one extra hint read (Notification.hints): a sender asking for no sound (History.bannerSound).
+            extraHints: ["suppress-sound"]
             onNotification: n => root.accept(n)
             Component.onCompleted: ownerCheck.start()
         }

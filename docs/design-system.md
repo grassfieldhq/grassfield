@@ -298,7 +298,18 @@ surface that slides (the menu bar, the Dock) fades where it stands instead, with
 
 Grassfield's own palette (`branding/sounds/grassfield/`, `ui/Grassfield/Ui/SoundEffects.js`). Alerts: meadow (default),
 dewdrop, reed, lantern, ember, thistle. Interface events: screen-capture, trash-empty, dock-remove, power-plug,
-volume-change. Gestures (sprout, fold, Overview) are silent. Sounds are optional and discreet (R-7.4). No Apple sound.
+volume-change, notification. Gestures (sprout, fold, Overview) are silent. Sounds are optional and discreet (R-7.4). No
+Apple sound.
+
+- **One tonal family** (mallet, felt mallet, bell, gliding tone, pluck); no noise burst, no shutter clicks (audit 10.3).
+- **Loudness by class**, the loudest 400 ms of the K-weighted signal (ITU-R BS.1770 momentary): alerts −19 LUFS (within
+  1.5 dB of each other), volume feedback −19 (played at the alert volume), events (capture, Empty Trash, Dock removal,
+  power) −21, notification −23 (the most discreet). Peaks ≤ −3 dBFS. `just check-sounds` checks provenance and targets.
+- A sound never restarts while it plays (`SoundEffects.gapFor`).
+- **Quiet and Calm** hold the alert and the notification sound; the answers to the person's own action (capture, Empty
+  Trash, Dock removal, power, volume) stay (Q-28). The notification sound has its switch in Settings › Sound (Q-38).
+- **Visual alert** (Q-27): Settings › Accessibility › Alerts, off by default; the active display's edge lights up in
+  Mist with the horizon line on each alert sound, at most three times a second, a fade under Reduce Motion (`osd.alert*`).
 
 ---
 
@@ -846,6 +857,17 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   replaces the 18-pt strip and its square boxes (`memos.stripHeight` ref `window.titlebarHeight`; `memos.boxSize`,
   `boxInset`, `collapsedTextSize` and `MemoBox.qml` retired; `windowMinHeight` 72 → 80); Translucent on the paper alone,
   opaque under Reduce Transparency; Delete and Quit Anyway destructive with full-width buttons (`tst_memos` updated).
+- Sounds (audit 10.3; Q-27, Q-28, Q-38): one tonal family, a loudness target per class, no stacking; Empty Trash sounds from
+  Files too; the libcanberra bell follows the chosen alert and no longer inherits the freedesktop theme; Quiet and Calm hold
+  the alert and the notification sound; a notification sound and a visual alert, each with its setting. Tests:
+  `tst_soundpalette` (one family, lengths, loudness per class), `tst_visualalert` (new: the flash and three a second at
+  most), `just check-sounds` in check-quick.
+- The screen saver, the Clipboard view, Emoji & Characters and the wallpaper tiles (audit 10.3, 10.4; Q-25, Q-37): banners
+  wait while the saver shows, nothing moves with the displays off, the drift steps on `saver.driftFrameMs`; Clear History…
+  always asks; the clipboard preview never overlaps the panel and has loading and failure states; the emoji field shows its
+  focus ring and each cell is named; the chosen wallpaper wears `colors.accentLine` at 3 px (`settings.wallpaperRingOpacity`
+  retired), a failed thumbnail says so. Tests updated: `tst_settingswallpaper` `test_chosenTileRing`, `tst_emoji`
+  (Emoji & Characters), `tests/shell/search_clipboard`; `search.clipButtonGlyph` 15 → 16; contrast roles for "No Preview".
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
