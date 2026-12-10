@@ -439,7 +439,7 @@ QtObject {
     readonly property int menubarHighlightPad: 8
     // the screen edge to the Grassfield mark, px: with menubar.itemPadding the mark is centred at 27 and the app name starts at 55 (tests/unit/tst_visualaudit.qml); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarInsetLeft: 19
-    // F1 gap 3: clock end to the screen edge (18-19) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the clock's end to the screen edge, px; kept from the first layout, a half pixel off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property real menubarInsetRight: 18.5
     // the longest wait of a minute clock between two checks (WallClock), ms: a Timer stops counting while the machine sleeps, so this bounds how long the time can be stale after a wake, at 6 wakeups a minute per clock [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property int menubarClockMaxWaitMs: 10000
@@ -1227,43 +1227,43 @@ QtObject {
     // a category's glyph (clock, face, paw, cup, ball, car, light bulb, number sign, flag): the symbol grid's 16 optical size (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiBarGlyphSize: 16
 
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date and clock block's distance below the screen's top, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockTopMargin: 64
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date above the clock, px: the text family (the clock is Fraunces, typography.clockSize), a size of its own between Title (15) and Heading small (26) of docs/design-system.md section 5; the screen saver's date refers to it (saver.dateSize, ADR-0032); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockDateSize: 22
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date's weight: semibold, the title weight (typography.titleWeight); the screen saver's date refers to it (saver.dateWeight) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockDateWeight: 600
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the clock size of the screen saver (saver.clockSize refers to it, ADR-0032); the lock and login faces draw their clock in Fraunces at typography.clockSize (96, docs/design-system.md section 5) since the lock moved to the Mist; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockClockSize: 104
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the former Inter clock's weight: no face reads it since the lock and login clocks are Fraunces at typography.clockWeight (docs/design-system.md section 5); tests/security/tst_lockmist.qml checks the lock no longer uses it [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockClockWeight: 600
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the account picture (AccountPicture: the picture or the initials), px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockAvatarSize: 64
     // A2: was 0.3 (initials 2.7:1 over a white wallpaper); light disc (dark-palette fill) over the lock scrim, white initials 3.4:1 or more over any wallpaper (large text), tested in tests/visual/test_contrast_tokens.py
     readonly property real lockAvatarFillOpacity: 0.2
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the initials in an account picture with no photo, px: in the text family at the size of Heading small (26, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockInitialsSize: 26
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the user's name and the initials: semibold, the title weight (typography.titleWeight, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockNameWeight: 600
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the password field (PasswordField: the dark inset, radius 26, the return arrow, no ring), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockFieldWidth: 220
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the password field's height, px: on the 4 px grid, a hit target above density.minHit; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockFieldHeight: 32
-    // estimate (no capture of a macOS lock screen with a message): the user's message wraps at twice the password field's width [ref: docs/audits/settings-parity-2026-10-26.md § Lock Screen]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the user's lock message (Settings > Lock Screen) wraps at this width, px: twice the password field's (lock.fieldWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockMessageMaxWidth: 440
-    // A2: was a white fill at 0.22 (placeholder 1.4:1 over a white wallpaper); the password field is a dark frosted inset (shadow colour) over the scrim: placeholder 8.6:1, typed dots and caret 10.7:1, return arrow 3.1:1 when hovered, over any wallpaper, tested [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): A2: the password field is a dark inset (the shadow colour at this opacity) over the scrim: placeholder 8.6:1, typed dots and caret 10.7:1, the return arrow 3.1:1 when hovered, over any wallpaper (tests/visual/test_contrast_tokens.py); it was a white fill at 0.22 (placeholder 1.4:1 over a white wallpaper) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look; tests/visual/test_contrast_tokens.py]
     readonly property real lockFieldFillOpacity: 0.45
-    // A2: alpha of the white focus ring of the password field; 3.5:1 or more against the scrim over any wallpaper, tested [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): A2: the white ring of the login foot's capsules (the keyboard layout, Restart and Shut Down) at this opacity: 3.5:1 or more against the scrim over any wallpaper, where the accent ring would fall to 2.06:1; the password field wears no ring (U23) (docs/design-system.md section 12.16: lock.focusRingOpacity, 3.48:1 over the Mist; tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look; tests/visual/test_contrast_tokens.py]
     readonly property real lockFocusRingOpacity: 0.7
-    // estimate: soft drop shadow under the white lock text (decoration; contrast comes from the scrim alone) [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the soft shadow under the white lock text: a decoration, the contrast comes from the scrim alone; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property real lockTextShadowOpacity: 0.4
-    // estimate: MultiEffect shadowBlur (0..1) of the lock text shadow [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the MultiEffect shadowBlur (0..1) of the lock text's shadow; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property real lockTextShadowBlur: 0.5
-    // estimate: px the lock text shadow is pushed down [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): px the lock text's shadow is pushed down; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockTextShadowOffsetY: 1
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the return arrow at the password field's end, px, inside the field's height; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockSubmitSize: 22
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the account block's (picture, name, message, field) distance above the screen's bottom, px, room for the login foot (the keyboard layout, Restart and Shut Down); on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockBottomMargin: 112
     // ADR-0040 section 4 (IQ-T2 A): the lock's scrim and text fade in over this long once its surface shows (the wallpaper does not fade; the lock is engaged at once and the field takes input from the first frame); Reduce Motion caps it (Appearance.duration)
     readonly property int lockFadeInMs: 200
@@ -1275,9 +1275,9 @@ QtObject {
     readonly property real lockScrimClearOpacity: 0.25
     // ADR-0040 section 4 (IQ-W4 A): px of the ramp from lock.dimOpacity to lock.scrimClearOpacity, on the clear side of each text band (outside every text line at every text scale)
     readonly property int lockScrimFeather: 48
-    // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the wrong-password cue (ShakeCue): the field shakes sideways this far, px, four legs (docs/design-system.md section 8: lock.shakeDistance 12); under Reduce Motion it dims instead (lock.failureFadeOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/security.md § The lock screen's look]
     readonly property int lockShakeDistance: 12
-    // estimate: duration of one shake leg in ms [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): one leg of the wrong-password shake, ms, the outer legs half (docs/design-system.md section 8: lock.shakeDuration 60 a leg); under Reduce Motion no movement, a dim within motion.reducedMax [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/security.md § The lock screen's look]
     readonly property int lockShakeDuration: 60
     // R-5.2 (Profondeur: two reliefs; Contraste: A2 at every level) on the lock screen in Mist of the lock class (cahier des charges 6.8): the near plane of the lock screen's Highland Mist, the dark Mist tint's alpha under the two text bands (the date and clock, the account column), raised over the lock class density (mist.classLockDark, the far plane between them) to the legibility floor of the lock's text over any wallpaper (0.64, black to white) with the margin the grain and its other roles need: text 5.2:1 (4.8:1 where the grain is brightest), initials 3.4:1, return arrow 3.1:1; Increase Contrast adds mist.contrastBoost, Reduce Transparency gives mist.levelOpaque; tested in tests/visual/test_contrast_tokens.py [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/security.md]
     readonly property real lockMistBandAlpha: 0.68
@@ -2318,51 +2318,51 @@ QtObject {
     // estimate: how often that wait looks at the lock file again (ADR-0041 step 2b) [ref: docs/decisions/ADR-0041-stability.md § Step 2b as built, second slice]
     readonly property int sessionConfigLockPollMs: 500
 
-    // F1 gap 16: small widget 164 +-2 (medium 343x164 with the 16 gap) [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the small (S) tile's edge and the grid's cell, px; M is two cells and the gap wide, L two by two; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetCell: 164
-    // estimate: widgets v1, px between widgets [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the gap between two widgets on the desktop grid, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGap: 16
     // the floating role (docs/design-system.md section 6.1): widgets are Highland Mist of the panel class (cahier des charges section 6.12, docs/design-system.md section 12.18) and take the panel's corner; they share the Feed's column with the banners, which have the same 18, and float on the desktop (UI audit 2026-12-09, 5.3: 26 was a measurement) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetRadius: radiusPanel
-    // F1 gap 16: 16 +-1 from the left, top aligned with the notification column [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget grid's distance from the screen's left edge, px, its top aligned with the Feed's column (docs/design-system.md section 12.11); on the spacing scale (16) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetDesktopMargin: 16
-    // estimate: widgets v1, saturation shift while a window has focus [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): while a window has the focus, widgets lose this much saturation, so the desktop recedes behind the work and comes back when it is used; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property real widgetDimSaturation: -0.75
-    // estimate: widgets v1, brightness shift while a window has focus [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): while a window has the focus, widgets darken by this much (with widget.dimSaturation); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property real widgetDimBrightness: -0.12
     // the widgets dim on the motion scale (UI audit 2026-12-09, T5: 300 off the scale) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetDimMs: motionNormal
-    // F1 gap 16 (gs-017-032): gallery panel left 41 from the screen edge, anchored bottom-left [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery's distance from the screen's left edge, px, anchored at the bottom left; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGalleryInsetLeft: 41
-    // estimate: the single-column gallery (sidebar 241 + previews of the reference do not fit a one-column list); 344 column + room for the size picker [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the single-column widget gallery, px: a column of previews as wide as the Feed's (344) with room for the size choice; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGalleryWidth: 360
-    // F1 gap 16 (gs-017-032): the gallery covers about 60 percent of the screen height [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery takes this share of the screen's height, so it stays a panel at 1366 x 768 (docs/design-system.md section 3); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property real widgetGalleryHeightFraction: 0.62
-    // estimate: upper bound of the gallery height [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery's tallest, px, on a large screen; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGalleryMaxHeight: 720
-    // estimate: widgets v1, gallery preview row [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a preview row of the widget gallery, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGalleryRowHeight: 120
-    // estimate: widgets v1, analog clock hand width [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the analog clock's hands, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetAnalogHandWidth: 3
     // the analog clock's hour ticks at 12, 3, 6 and 9 (the others a hairline); unchanged value, was a literal in Clock.qml (ADR-0039 step 3, the literals guard)
     readonly property int widgetAnalogTickWidth: 2
-    // task spec: System widget sampling interval [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the System widget's shared sampler reads the processor every this many ms (the memory every fourth tick) and only while a widget shows it, inside gate P1's idle budget [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Performance · Accessibility · i18n]
     readonly property int widgetSampleMs: 2000
-    // estimate: widgets v1, secondary figure size [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widget's secondary figure (the large Clock's digits, the System and Battery symbols), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGlyphSize: 34
-    // estimate: widgets v1, primary figure size [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widget's primary figure (the small Clock's digits, the Weather and Calendar symbols, the small Now Playing artwork), px: the size of Heading large (44, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetBigSize: 44
-    // estimate: widgets v1, how long a click keeps the desktop active while a window has focus [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a click on a widget keeps the desktop active this long while a window has the focus, ms (no dim meanwhile) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetActiveMs: 10000
-    // estimate: widgets v1, scale of a tile while it is dragged [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widget being dragged is drawn at this scale, so it reads as picked up; none under Reduce Motion (docs/design-system.md section 8); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/widgets.md § Functional requirements]
     readonly property real widgetLiftScale: 1.03
-    // estimate: widgets v1, analog face edge over tile height in the large Clock [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the large Clock's analog face edge over the tile's height; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property real widgetClockFaceRatio: 0.58
-    // estimate: widgets v1, date column over tile width in the Calendar [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the Calendar's date column over the tile's width; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property real widgetDateColumnRatio: 0.34
-    // estimate: widgets v1, px around a desktop tile in its layer surface so the shadow is not clipped [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the room round a desktop tile inside its layer surface, px, so its shadow (docs/design-system.md section 7) is not clipped [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetSurfacePad: 40
-    // estimate: widgets v1, cap of placements per list in widgets.json [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the most placements one list of widgets.json keeps (the rest is ignored), against a corrupt or hostile file [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Host API]
     readonly property int widgetMaxEntries: 64
     // the Weather widget's condition glyph at the top of the tile, beside the condition in a word: the shared symbols' largest optical size (docs/design-system.md section 10: 16 / 20 / 24), the size of the state form's glyph (stateMessage.glyphSize) (UI audit 2026-12-09, 5.3: a Mist tile, a glyph and a word) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetWeatherSymbolSize: 24
@@ -2384,7 +2384,7 @@ QtObject {
     readonly property int widgetWeatherLocationMaxChars: 100
     // Edit Location…'s popover: one field and two buttons on a row, the popover role of docs/design-system.md section 12.10 [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherEditorWidth: 280
-    // estimate: widgets v1, widgets.json larger than this is rejected [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
+    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widgets.json larger than this is refused, bytes, so a broken or hostile file cannot stall the shell [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Host API]
     readonly property int widgetMaxFileBytes: 262144
 
     // a slot of the desktop's icon grid, px: the icon and a two-line label (docs/design-system.md section 12.18); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
@@ -4212,15 +4212,15 @@ QtObject {
     // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
     readonly property int batteryCriticalPercent: 5
 
-    // estimate: the window wide enough for the CPU tab's eight default columns (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980
-    // estimate: the window's default height (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowHeight: 620
     // UI audit 2026-11-05 U5: the folded toolbar fits in English and French with a margin (lights 87, title room 120, actions 106, the resource pop-up 116 in French, the compact search 140, gaps and inset 32: 601 measured off-screen); was 600, the name and three columns as Files' minimum [ref: docs/specs/activity.md]
     readonly property int activityWindowMinWidth: 640
-    // estimate: the toolbar and about ten rows, as Files' minimum (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the smallest window height, px: the toolbar and about ten rows, as Files' minimum (files.windowMinHeight) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Small windows]
     readonly property int activityWindowMinHeight: 360
-    // list row 20, as Files' list view (F1 gap 17: list row 20 +-0.5) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/activity.md]
+    // Activity (docs/design-system.md section 13): a row of the process table, px: the same as Files' list view (files.listRowHeight), one row height for every table of the apps [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityRowHeight: 20
     // the list header, as Files' list view (files.listHeaderHeight, 28 since UI audit 2026-11-05 U38: the rows start on a whole device pixel at 1.25) [ref: docs/audits/ui-audit-2026-11-05.md; docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityHeaderHeight: 28
@@ -4228,47 +4228,47 @@ QtObject {
     readonly property int activityChevronSize: 10
     // the row's icon, 16 pt (spec AM10) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityIconSize: 16
-    // estimate: the Process Name column (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the Process Name column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityNameColumnWidth: 220
-    // estimate: a value column, wide enough for "0:01:23.45" and "123.4 MB" (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): a value column, px: wide enough for "0:01:23.45" and "123.4 MB"; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityColumnWidth: 92
-    // estimate: the Command column (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the Command column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityCommandColumnWidth: 320
     // own value: a column dragged narrower stops here, its header still readable [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityColumnMinWidth: 40
     // the toolbar's search field: Files' expanded capsule less 20, beside the five tabs [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activitySearchWidth: 180
-    // UI audit 2026-11-05 U5: the search field while the five tabs are folded into their pop-up in a narrow window (macOS toolbars narrow the field before anything else goes), its placeholder still whole [ref: docs/specs/activity.md]
+    // Activity (docs/design-system.md section 13): the search field while the five tabs are folded into their pop-up in a narrow window, px: the field narrows before anything else goes, its placeholder still whole (UI audit 2026-11-05 U5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/activity.md § Small windows]
     readonly property int activitySearchCompactWidth: 140
     // UI audit 2026-11-05 U5: the room the title and its subtitle keep before the five tabs fold into a pop-up, as Files' toolbarTitleMinWidth [ref: docs/specs/activity.md]
     readonly property int activityToolbarTitleMinWidth: 120
     // the alternate rows' fill opacity, as Files' list stripes (spec AM7) [ref: docs/specs/activity.md; docs/specs/files.md]
     readonly property real activityRowAlternate: 0.04
-    // estimate: the summary under the table holds four figure rows at the caption size and a graph under its title, as macOS's (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the summary under the table, px: four figure rows at the caption size and a graph under its title; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activitySummaryHeight: 120
-    // estimate: one graph of the summary, a sample every pixel and a half at historySamples (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): one graph of the summary, px: a sample every pixel and a half at activity.historySamples; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityGraphWidth: 200
-    // estimate: a column of the summary's figures at most, a label and its value such as "Compressed: 1.23 GB" with room between (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): a column of the summary's figures at most, px: a label and its value such as "Compressed: 1.23 GB" with room between; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityFigureWidth: 210
-    // estimate: one level of All Processes, Hierarchically and of a GPU's group, the disclosure triangle and its gap, as an outline list (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): one level of All Processes, Hierarchically and of a GPU's group, px: the disclosure triangle and its gap, an outline list; on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/activity.md § The table]
     readonly property int activityTreeIndent: 16
     // own value: the legend square beside a figure that a graph draws, in the graph's colour (AM7: the figures stay text at 4.5:1, the colour is the square's) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activitySwatchSize: 8
     // own value: the samples a graph shows, two minutes at Very Often and ten at Normally (AM29) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityHistorySamples: 120
-    // estimate: an Inspect window, the widest Statistics row ("Involuntary Context Switches:" and its count) with room for a path (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): an Inspect window, px: the widest Statistics row ("Involuntary Context Switches:" and its count) with room for a path; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Inspect]
     readonly property int activityInspectWidth: 480
-    // estimate: an Inspect window, its header, the tabs and the sixteen Statistics rows without scrolling when no value wraps (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): an Inspect window's height, px: its header, the tabs and the sixteen Statistics rows without scrolling when no value wraps; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Inspect]
     readonly property int activityInspectHeight: 640
-    // estimate: an Inspect window's header and its three tabs on one line (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): an Inspect window's smallest width, px: its header and its three tabs on one line; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Inspect]
     readonly property int activityInspectMinWidth: 380
-    // estimate: an Inspect window's header, the tabs, a few rows and the Quit button (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): an Inspect window's smallest height, px: its header, the tabs, a few rows and the Quit button; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Inspect]
     readonly property int activityInspectMinHeight: 360
-    // own value: the labels' column of an Inspect window's rows at least; it widens to its longest label (French ones run longer), right-aligned against the values as macOS's inspectors [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the labels' column of an Inspect window's rows at least, px; it widens to its longest label (French ones run longer), right-aligned against the values [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Inspect]
     readonly property int activityInspectLabelWidth: 120
     // own value: the room an Inspect window's labels always leave to the values (a path or a command wraps in it) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityInspectValueMinWidth: 140
-    // own value: App History (Windows 11's, AM67) shows its five columns without a scroll at this width; no macOS counterpart [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the App History window (AM67, a feature brought from Windows 11) shows its five columns without a scroll at this width, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § From Windows 11]
     readonly property int activityAppHistoryWidth: 720
     // own value: App History's caption, its pop-up and about twelve rows [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityAppHistoryHeight: 440
@@ -4278,7 +4278,7 @@ QtObject {
     readonly property int activityAppHistoryMinHeight: 280
     // own value: App History's name column (icon and app name); the figures share the rest [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityAppHistoryNameWidth: 200
-    // own value: the Performance window (Windows 11's, AM66) shows its sidebar, a large graph and two columns of figures without a scroll; no macOS counterpart [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the Performance window (AM66, from Windows 11) shows its sidebar, a large graph and two columns of figures without a scroll at this width, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § From Windows 11]
     readonly property int activityPerformanceWidth: 860
     // own value: the Performance window's large graph, the composition bar and its figures [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityPerformanceHeight: 600
@@ -4302,11 +4302,11 @@ QtObject {
     readonly property int activityPerformanceBarHeight: 14
     // own value: the narrowest column of label and value pairs under the graph; as many columns as fit [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityPerformanceFigureWidth: 260
-    // estimate: a logical processor's bar in CPU Usage (AM71; macOS's narrow lit columns, no capture measured yet) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): a logical processor's bar in CPU Usage (AM71), px: a narrow column of lit segments; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § CPU]
     readonly property int activityCpuUsageBarWidth: 12
     // estimate: CPU Usage's bars, twenty segments of 5 with their gaps [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityCpuUsageBarHeight: 120
-    // estimate: the lit segments of a CPU Usage bar (macOS draws segments, not a fill) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    // Activity (docs/design-system.md section 13): the lit segments of a CPU Usage bar: the load reads as a count of segments, not a colour (R-8.4); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § CPU]
     readonly property int activityCpuUsageSegments: 20
     // own value: between two CPU Usage bars [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityCpuUsageGap: 4
