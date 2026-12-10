@@ -4,8 +4,8 @@ import Qt.labs.platform as Platform
 import "MemoLogic.js" as MemoLogic
 
 // A memo's menus in the global menu bar (T1: master-prompt 5.7, ADR-0008), exported by Qt through DBusMenu; each memo window
-// has its own (MemoWindow.qml creates it only while the registrar is there). macOS structure: File, Edit, Font, Color, then
-// the Window menu's own items (Translucent, Collapse) in a Note menu (Stickies' own name for it): the shell owns Window (T0), and a second
+// has its own (MemoWindow.qml creates it only while the registrar is there). Menus: File, Edit, Font, Color, then
+// the Window menu's own items (Translucent, Collapse) in a Note menu: the shell owns Window (T0), and a second
 // one would show twice (ADR-0051 D-5). Every item runs the same action as the window's keys.
 Platform.MenuBar {
     id: bar
@@ -67,7 +67,7 @@ Platform.MenuBar {
             enabled: bar.expanded && bar.editor.selectedText !== ""
             onTriggered: bar.editor.copy()
         }
-        // The only paste is plain text (macOS's Paste and Match Style; ADR-0051 D-4).
+        // The only paste is plain text (ADR-0051 D-4).
         Platform.MenuItem {
             text: qsTr("Paste")
             shortcut: StandardKey.Paste
