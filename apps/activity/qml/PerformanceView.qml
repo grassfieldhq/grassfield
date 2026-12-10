@@ -141,13 +141,12 @@ Item {
                 Repeater {
                     model: 3
 
-                    Text {
+                    ElidedText {
                         required property int index
                         readonly property string modelData: resource.lines[index] ?? ""
                         visible: modelData !== ""
                         width: parent.width
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         text: modelData
                         color: resource.chosen && sidebarItem.activeFocus ? Appearance.colors.selectionText
                              : index === 0 ? Appearance.colors.text : Appearance.windowSecondary
@@ -235,7 +234,7 @@ Item {
                     font.weight: Tokens.typographyMenuBoldWeight
                 }
 
-                Text {
+                ElidedText {
                     anchors.left: titleText.right
                     anchors.leftMargin: Tokens.spacingMd
                     anchors.right: cpuModePicker.visible ? cpuModePicker.left : parent.right
@@ -243,7 +242,6 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
                     textFormat: Text.PlainText
-                    elide: Text.ElideRight
                     text: root.detail.subtitle || ""
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
