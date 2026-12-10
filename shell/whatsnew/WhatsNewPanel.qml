@@ -91,11 +91,10 @@ FocusScope {
                 text: qsTr("What’s New")
             }
 
-            Text {
+            ElidedText {
                 id: versionLine
                 width: parent.width
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 text: qsTr("Grassfield %1").arg(root.version)
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
@@ -135,14 +134,13 @@ FocusScope {
                         color: Appearance.colors.accentLine
                     }
 
-                    Text {
+                    ElidedText {
                         id: thing
                         x: Tokens.spacingMd + Tokens.spacingSm
                         width: entry.width - x
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         maximumLineCount: 4
-                        elide: Text.ElideRight
                         text: entry.modelData
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily

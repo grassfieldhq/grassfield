@@ -759,7 +759,7 @@ Variants {
                 }
             }
 
-            Text {
+            ElidedText {
                 id: emptyNotice
                 visible: panel.notice
                 x: Tokens.searchFieldInset
@@ -921,7 +921,7 @@ Variants {
                     Accessible.onPressAction: root.controller.activate(info, false)
 
                     // The group's header (cahier des charges section 6.6): Inter, never Fraunces (R-5.3.2), level with the icons.
-                    Text {
+                    ElidedText {
                         visible: row.header !== ""
                         x: Tokens.searchRowIconInset - Tokens.searchRowInset
                         width: row.width - x - Tokens.spacingMd
@@ -930,7 +930,6 @@ Variants {
                         verticalAlignment: Text.AlignBottom
                         text: row.header
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         maximumLineCount: 1
                         color: Appearance.colors.textSecondary
                         font.family: Appearance.fontFamily
@@ -1086,11 +1085,10 @@ Variants {
                                 verticalCenter: parent.verticalCenter
                             }
 
-                            Text {
+                            ElidedText {
                                 width: parent.width
                                 text: row.info.title
                                 textFormat: Text.PlainText
-                                elide: Text.ElideRight
                                 maximumLineCount: 1
                                 color: Appearance.colors.text
                                 font.family: Appearance.fontFamily
@@ -1099,7 +1097,7 @@ Variants {
                                 font.weight: Tokens.typographyMenuWeight
                             }
 
-                            Text {
+                            ElidedText {
                                 width: parent.width
                                 text: row.subtitle
                                 textFormat: Text.PlainText

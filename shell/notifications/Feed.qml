@@ -157,13 +157,12 @@ Variants {
                 Component.onCompleted: pill.surfaceHost.addSurface(pillSurface, false, Math.floor(height / 2), null)
             }
 
-            Text {
+            ElidedText {
                 id: label
                 anchors.centerIn: parent
                 width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingSm)
                 horizontalAlignment: Text.AlignHCenter
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 text: pill.text
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily

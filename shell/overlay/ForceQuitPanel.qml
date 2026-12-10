@@ -144,10 +144,9 @@ Dialog {
                             asynchronous: true
                         }
 
-                        Text {
+                        ElidedText {
                             anchors.verticalCenter: parent.verticalCenter
                             width: list.width - 3 * Tokens.spacingLg
-                            elide: Text.ElideRight
                             text: row.notResponding ? qsTr("%1 (Not Responding)").arg(Apps.nameFor(row.modelData.appId)) : Apps.nameFor(row.modelData.appId)
                             textFormat: Text.PlainText
                             color: row.current ? Appearance.colors.selectionText : (row.notResponding ? Appearance.colors.danger : Appearance.colors.text)

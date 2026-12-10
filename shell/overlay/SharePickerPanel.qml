@@ -260,11 +260,10 @@ Dialog {
                             asynchronous: true
                         }
 
-                        Text {
+                        ElidedText {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, tile.width - Tokens.menuIconSize - Tokens.spacingXs)
                             textFormat: Text.PlainText
-                            elide: Text.ElideRight
                             text: tile.blocked ? qsTr("This window can’t be shared") : tile.label
                             color: tile.blocked ? Appearance.colors.textSecondary : Appearance.colors.text
                             font.family: Appearance.fontFamily

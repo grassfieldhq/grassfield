@@ -938,15 +938,16 @@ Variants {
                             width: parent.width
                             height: Tokens.overviewTileLabelHeight
 
-                            Text {
+                            ElidedText {
                                 id: nameText
+                                // Its own tooltip (desktopNameTip, under the name area) shows the whole name.
+                                tipEnabled: false
                                 objectName: "desktopName"
                                 visible: !tile.renaming
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, parent.width)
                                 horizontalAlignment: Text.AlignHCenter
-                                elide: Text.ElideRight
                                 text: tile.tileLabel
                                 textFormat: Text.PlainText
                                 color: Appearance.colors.text
@@ -1456,12 +1457,11 @@ Variants {
                         }
                     }
 
-                    Text {
+                    ElidedText {
                         anchors.top: plate.bottom
                         anchors.topMargin: Tokens.spacingXs
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
                         text: mini.name
                         textFormat: Text.PlainText
                         color: Appearance.colors.text
@@ -1534,12 +1534,11 @@ Variants {
                         asynchronous: true
                     }
 
-                    Text {
+                    ElidedText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, Tokens.overviewLabelMaxWidth - 2 * Tokens.spacingMd - Tokens.overviewLabelIconSize - Tokens.spacingSm)
                         text: label.title
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
