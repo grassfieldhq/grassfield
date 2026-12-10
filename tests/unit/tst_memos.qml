@@ -100,14 +100,19 @@ TestCase {
     // ---- MemoLogic.js ----
 
     function test_logicColours() {
-        compare(MemoLogic.colors, ["yellow", "blue", "green", "pink", "purple", "grey"]);
-        compare(MemoLogic.validColor("pink"), "pink");
-        compare(MemoLogic.validColor("magenta"), "yellow");
-        compare(MemoLogic.paper(Tokens, "green"), Tokens.memosGreenPaper);
-        compare(MemoLogic.strip(Tokens, "grey"), Tokens.memosGreyStrip);
-        compare(MemoLogic.paper(Tokens, "nope"), Tokens.memosYellowPaper);
-        compare(MemoLogic.colorForKey(1), "yellow");
-        compare(MemoLogic.colorForKey(6), "grey");
+        // Six papers drawn from the palette (owner decision Q-33), in their own order.
+        compare(MemoLogic.colors, ["gold", "sage", "lichen", "lake", "earth", "light"]);
+        compare(MemoLogic.validColor("earth"), "earth");
+        compare(MemoLogic.validColor("magenta"), "gold");
+        // A name saved before Q-33 is the paper it now is.
+        compare(MemoLogic.validColor("yellow"), "gold");
+        compare(MemoLogic.validColor("pink"), "earth");
+        compare(MemoLogic.validColor("grey"), "light");
+        compare(MemoLogic.paper(Tokens, "sage"), Tokens.memosSagePaper);
+        compare(MemoLogic.strip(Tokens, "light"), Tokens.memosLightStrip);
+        compare(MemoLogic.paper(Tokens, "nope"), Tokens.memosGoldPaper);
+        compare(MemoLogic.colorForKey(1), "gold");
+        compare(MemoLogic.colorForKey(6), "light");
         compare(MemoLogic.colorForKey(7), "");
         compare(MemoLogic.colorShortcut(2), "Ctrl+3");
     }
@@ -146,17 +151,17 @@ TestCase {
         compare(Tokens.memosStripHeight, Tokens.windowTitlebarHeight);
         compare(bar.style, "titlebar");
         const paper = find(t.win.contentItem, "memoPaper");
-        verify(Qt.colorEqual(paper.color, Tokens.memosBluePaper));
-        verify(Qt.colorEqual(t.win.paperColor, Tokens.memosBluePaper));
+        verify(Qt.colorEqual(paper.color, Tokens.memosLakePaper));
+        verify(Qt.colorEqual(t.win.paperColor, Tokens.memosLakePaper));
         compare(t.win.title, "Memo");
-        t.win.setColor("pink");
-        verify(Qt.colorEqual(paper.color, Tokens.memosPinkPaper));
-        compare(t.backend.lastUpdate("a", "color"), "pink");
-        // A colour key (Ctrl+5: purple).
+        t.win.setColor("earth");
+        verify(Qt.colorEqual(paper.color, Tokens.memosEarthPaper));
+        compare(t.backend.lastUpdate("a", "color"), "earth");
+        // A colour key (Ctrl+5: earth).
         keyClick(Qt.Key_5, Qt.ControlModifier);
-        compare(t.win.colorName, "purple");
+        compare(t.win.colorName, "earth");
         t.win.setColor("magenta");
-        compare(t.win.colorName, "yellow", "an unknown name is the default colour");
+        compare(t.win.colorName, "gold", "an unknown name is the default colour");
     }
 
     // The capsule's close is the memo's Close; a memo is paper, light in both appearances, so its controls take the light
@@ -372,7 +377,7 @@ TestCase {
                             {id: "b", color: "pink", html: "", width: 200, height: 300, collapsed: true, translucent: true}]);
         compare(m.main.windows.length, 2);
         const a = m.main.windows[0], b = m.main.windows[1];
-        compare(a.colorName, "green");
+        compare(a.colorName, "sage", "a name saved before Q-33 migrates");
         compare(a.width, 250);
         compare(a.height, 210);
         compare(a.gfChromeRole, "memo:a");
@@ -387,7 +392,7 @@ TestCase {
         const m = makeMain([]);
         compare(m.main.windows.length, 1);
         compare(m.backend.created, 1);
-        compare(m.main.windows[0].colorName, "yellow");
+        compare(m.main.windows[0].colorName, "gold");
         compare(m.main.windows[0].width, Tokens.memosWindowWidth);
         cleanupMain(m);
     }

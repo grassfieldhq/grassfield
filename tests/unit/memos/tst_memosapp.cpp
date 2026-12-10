@@ -61,7 +61,7 @@ TEST(MemosApp, OpensCreatesNearTheFrontMemoAndSavesAfterTheDebounce)
     const QVariantMap first = app.createMemo(QString(), 240, 200, 22);
     const QString a = first.value(QStringLiteral("id")).toString();
     EXPECT_TRUE(isId(a));
-    EXPECT_EQ(first.value(QStringLiteral("color")).toString(), QStringLiteral("yellow"));
+    EXPECT_EQ(first.value(QStringLiteral("color")).toString(), QStringLiteral("gold"));
     EXPECT_EQ(first.value(QStringLiteral("tag")).toString(), QStringLiteral("memo:") + a); // no position known yet
 
     // Hyprland reports where the first one is: the next one opens down and to the right of it (the frames are read on the
@@ -75,7 +75,7 @@ TEST(MemosApp, OpensCreatesNearTheFrontMemoAndSavesAfterTheDebounce)
     const QString b = second.value(QStringLiteral("id")).toString();
     EXPECT_EQ(second.value(QStringLiteral("tag")).toString(), QStringLiteral("memo:%1@322,142").arg(b));
 
-    app.update(a, {{QStringLiteral("html"), QStringLiteral("<p>milk</p>")}, {QStringLiteral("color"), QStringLiteral("green")},
+    app.update(a, {{QStringLiteral("html"), QStringLiteral("<p>milk</p>")}, {QStringLiteral("color"), QStringLiteral("sage")},
                    {QStringLiteral("width"), 10}, {QStringLiteral("floating"), true}, {QStringLiteral("unknown"), 1}});
     app.update(b, {{QStringLiteral("color"), QStringLiteral("magenta")}});
     EXPECT_EQ(app.tagFor(a), QStringLiteral("memo:%1@300,120").arg(a));
@@ -88,13 +88,13 @@ TEST(MemosApp, OpensCreatesNearTheFrontMemoAndSavesAfterTheDebounce)
     ASSERT_EQ(list.size(), 2);
     const QJsonObject wa = list.at(0).toObject();
     EXPECT_EQ(wa.value(QStringLiteral("id")).toString(), a);
-    EXPECT_EQ(wa.value(QStringLiteral("color")).toString(), QStringLiteral("green"));
+    EXPECT_EQ(wa.value(QStringLiteral("color")).toString(), QStringLiteral("sage"));
     EXPECT_EQ(wa.value(QStringLiteral("html")).toString(), QStringLiteral("<p>milk</p>"));
     EXPECT_EQ(wa.value(QStringLiteral("width")).toInt(), kMinSide);
     EXPECT_FALSE(wa.contains(QStringLiteral("floating"))); // Float on Top is gone (ADR-0051 D-6): the key is ignored and not written
     EXPECT_EQ(wa.value(QStringLiteral("x")).toInt(), 300);
     EXPECT_FALSE(wa.contains(QStringLiteral("unknown")));
-    EXPECT_EQ(list.at(1).toObject().value(QStringLiteral("color")).toString(), QStringLiteral("yellow")); // magenta refused
+    EXPECT_EQ(list.at(1).toObject().value(QStringLiteral("color")).toString(), QStringLiteral("gold")); // magenta refused
 
     // Moved, then quit: the save reads the positions again.
     fx.frames.insert(a, Frame{10, 20, 240, 200});

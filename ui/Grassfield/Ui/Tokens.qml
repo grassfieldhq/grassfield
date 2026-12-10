@@ -4377,30 +4377,30 @@ QtObject {
     readonly property real memosTranslucentOpacity: 0.72
     // own value: the memo text, a warm near-black like the warm neutrals of ADR-0040; 4.5:1 or more on every paper and strip, tested in tests/visual/test_contrast_tokens.py [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property string memosInk: "#26231E"
-    // own value: the yellow memo's paper, a pastel of Grassfield's own; dE 9 or more from the macOS colours of tests/visual/test_contrast_tokens.py [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosYellowPaper: "#FCEFA1"
-    // own value: the yellow memo's title strip, its paper one step darker [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosYellowStrip: "#F2DC6E"
-    // own value: the blue memo's paper, a pastel of Grassfield's own; dE 9 or more from the macOS colours of tests/visual/test_contrast_tokens.py [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosBluePaper: "#C9E3F5"
-    // own value: the blue memo's title strip, its paper one step darker [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosBlueStrip: "#A9CDE8"
-    // own value: the green memo's paper, a pastel of Grassfield's own; dE 9 or more from the macOS colours of tests/visual/test_contrast_tokens.py [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosGreenPaper: "#D2EEC4"
-    // own value: the green memo's title strip, its paper one step darker [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosGreenStrip: "#B3DCA3"
-    // own value: the pink memo's paper, a pastel of Grassfield's own; dE 9 or more from the macOS colours of tests/visual/test_contrast_tokens.py [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosPinkPaper: "#F6D0DA"
-    // own value: the pink memo's title strip, its paper one step darker [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosPinkStrip: "#EBB2C2"
-    // own value: the purple memo's paper, a pastel of Grassfield's own; dE 9 or more from the macOS colours of tests/visual/test_contrast_tokens.py [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosPurplePaper: "#DDD0F2"
-    // own value: the purple memo's title strip, its paper one step darker [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosPurpleStrip: "#C7B3E6"
-    // own value: the grey memo's paper, a pastel of Grassfield's own; dE 9 or more from the macOS colours of tests/visual/test_contrast_tokens.py [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosGreyPaper: "#E6E3DD"
-    // own value: the grey memo's title strip, its paper one step darker [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
-    readonly property string memosGreyStrip: "#D1CDC5"
+    // a memo paper drawn from the palette (owner decision Q-33): Or (#E7C87A) at 55 % over white; the memo ink reads at 4.5:1 or more (MM4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosGoldPaper: "#F2E1B6"
+    // the gold memo's band (the unsaved notice): its paper with 16 % more of the same brand colour, one step darker (Q-33) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosGoldStrip: "#F0DDAC"
+    // a memo paper drawn from the palette (owner decision Q-33): Sauge (#6E967C) at 46 % over white; the memo ink reads at 4.5:1 or more (MM4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosSagePaper: "#BCCFC3"
+    // the sage memo's band (the unsaved notice): its paper with 16 % more of the same brand colour, one step darker (Q-33) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosSageStrip: "#B0C6B7"
+    // a memo paper drawn from the palette (owner decision Q-33): Lichen (#A9BDB1) at 38 % over white; the memo ink reads at 4.5:1 or more (MM4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosLichenPaper: "#DEE6E1"
+    // the lichen memo's band (the unsaved notice): its paper with 16 % more of the same brand colour, one step darker (Q-33) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosLichenStrip: "#D6DFDA"
+    // a memo paper drawn from the palette (owner decision Q-33): Lac (#2F5878) at 27 % over white; the memo ink reads at 4.5:1 or more (MM4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosLakePaper: "#C7D2DB"
+    // the lake memo's band (the unsaved notice): its paper with 16 % more of the same brand colour, one step darker (Q-33) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosLakeStrip: "#AFBECB"
+    // a memo paper drawn from the palette (owner decision Q-33): Terre (#9B4A35) at 24 % over white; the memo ink reads at 4.5:1 or more (MM4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosEarthPaper: "#E7D4CF"
+    // the earth memo's band (the unsaved notice): its paper with 16 % more of the same brand colour, one step darker (Q-33) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosEarthStrip: "#DBBEB6"
+    // a memo paper drawn from the palette (owner decision Q-33): Surface claire (#F4F7F2) itself over white; the memo ink reads at 4.5:1 or more (MM4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosLightPaper: "#F4F7F2"
+    // the light memo's band (the unsaved notice): its paper with 10 % of Sauge, one step darker (Q-33) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    readonly property string memosLightStrip: "#E7EDE6"
     // estimate: the in-memo Delete alert's veil over the memo, its paper at this opacity [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property real memosAlertFillOpacity: 0.94
     // estimate: the in-memo Delete alert's Cancel button, the memo ink at this opacity on the paper (the paper is light in both appearances, so the system's button fill and label, white in the dark appearance, would be unreadable on it) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]

@@ -8045,28 +8045,28 @@
         <translation>Couleur</translation>
     </message>
     <message>
-        <source>Yellow</source>
-        <translation>Jaune</translation>
+        <source>Gold</source>
+        <translation>Or</translation>
     </message>
     <message>
-        <source>Blue</source>
-        <translation>Bleu</translation>
+        <source>Sage</source>
+        <translation>Sauge</translation>
     </message>
     <message>
-        <source>Green</source>
-        <translation>Vert</translation>
+        <source>Lichen</source>
+        <translation>Lichen</translation>
     </message>
     <message>
-        <source>Pink</source>
-        <translation>Rose</translation>
+        <source>Lake</source>
+        <translation>Lac</translation>
     </message>
     <message>
-        <source>Purple</source>
-        <translation>Violet</translation>
+        <source>Earth</source>
+        <translation>Terre</translation>
     </message>
     <message>
-        <source>Grey</source>
-        <translation>Gris</translation>
+        <source>Light</source>
+        <translation>Clair</translation>
     </message>
     <message>
         <source>Note</source>

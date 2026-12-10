@@ -55,7 +55,7 @@ void writeAll(const QString &path, const QByteArray &bytes)
     f.write(bytes);
 }
 
-Memo memo(const QString &html, const QString &color = QStringLiteral("blue"))
+Memo memo(const QString &html, const QString &color = QStringLiteral("lake"))
 {
     Memo m;
     m.id = newId();
@@ -106,7 +106,7 @@ TEST(MemoStore, RoundTripKeepsEveryField)
     EXPECT_EQ(store.open(240, 200), OpenState::Ok);
     EXPECT_TRUE(store.memos().isEmpty());
     Memo a = memo(QStringLiteral("<p><b>first</b></p>"));
-    Memo b = memo(QStringLiteral("second"), QStringLiteral("grey"));
+    Memo b = memo(QStringLiteral("second"), QStringLiteral("light"));
     b.hasPosition = false;
     b.collapsed = true;
     b.translucent = true;
@@ -207,7 +207,7 @@ TEST(MemoStore, OlderSchemaIsMigratedForwardOnceWithItsOriginalKept)
     EXPECT_EQ(ran, 1);
     ASSERT_EQ(store.memos().size(), 1);
     EXPECT_EQ(store.memos().at(0).id, id);
-    EXPECT_EQ(store.memos().at(0).color, QStringLiteral("green"));
+    EXPECT_EQ(store.memos().at(0).color, QStringLiteral("sage")); // a name saved before Q-33 migrates
     EXPECT_EQ(store.memos().at(0).width, 300);
     const QJsonObject written = QJsonDocument::fromJson(readAll(file)).object();
     EXPECT_EQ(written.value(QStringLiteral("schema")).toInt(), 2);
@@ -326,7 +326,7 @@ TEST(MemoStore, EveryEntryIsCheckedAndRepaired)
     EXPECT_FALSE(a.hasPosition); // x is not an integer
     const Memo &b = store.memos().at(1);
     EXPECT_EQ(b.id, good);
-    EXPECT_EQ(b.color, QStringLiteral("pink"));
+    EXPECT_EQ(b.color, QStringLiteral("earth")); // "pink" saved before Q-33
     EXPECT_EQ(b.width, 240);
     EXPECT_EQ(b.height, 200);
     EXPECT_TRUE(b.hasPosition);
@@ -340,9 +340,14 @@ TEST(MemoStore, EveryEntryIsCheckedAndRepaired)
 
 TEST(MemoStore, ColoursAndIds)
 {
-    EXPECT_EQ(colorNames(), (QStringList{QStringLiteral("yellow"), QStringLiteral("blue"), QStringLiteral("green"), QStringLiteral("pink"),
-                                          QStringLiteral("purple"), QStringLiteral("grey")}));
-    EXPECT_EQ(defaultColor(), QStringLiteral("yellow"));
+    EXPECT_EQ(colorNames(), (QStringList{QStringLiteral("gold"), QStringLiteral("sage"), QStringLiteral("lichen"), QStringLiteral("lake"),
+                                          QStringLiteral("earth"), QStringLiteral("light")}));
+    EXPECT_EQ(defaultColor(), QStringLiteral("gold"));
+    // Names saved before owner decision Q-33 become the papers they now are.
+    EXPECT_EQ(legacyColor(QStringLiteral("yellow")), QStringLiteral("gold"));
+    EXPECT_EQ(legacyColor(QStringLiteral("pink")), QStringLiteral("earth"));
+    EXPECT_EQ(legacyColor(QStringLiteral("grey")), QStringLiteral("light"));
+    EXPECT_EQ(legacyColor(QStringLiteral("magenta")), QString());
     EXPECT_FALSE(isColorName(QStringLiteral("Yellow")));
     const QString a = newId();
     EXPECT_TRUE(isId(a));

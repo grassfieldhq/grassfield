@@ -1099,7 +1099,7 @@ class ContrastTokens(unittest.TestCase):
         d = self.tok.data["memos"]
         ink = hex_rgb(d["ink"]["value"])
         names = sorted(n[:-len("Paper")] for n in d if n.endswith("Paper"))
-        self.assertEqual(names, sorted(["yellow", "blue", "green", "pink", "purple", "grey"]))
+        self.assertEqual(names, sorted(["gold", "sage", "lichen", "lake", "earth", "light"]))
         for name in names:
             paper, strip = hex_rgb(d[name + "Paper"]["value"]), hex_rgb(d[name + "Strip"]["value"])
             self.assertGreaterEqual(wcag(ink, paper), 4.5, "%s paper: %.2f:1" % (name, wcag(ink, paper)))

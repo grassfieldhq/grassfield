@@ -162,6 +162,6 @@ line while key, the first line as its title while collapsed. The capsule's close
 one with text asks); a double-click on the titlebar's empty space still collapses. A memo window takes the light
 appearance, its paper being light in both. Translucent applies to the paper alone and gives way to Reduce Transparency
 (R-5.2.1). The alerts' Delete and Quit Anyway are destructive and never the default (Return and Esc cancel, as
-docs/specs/system-dialogs.md section 3 requires), with full-width buttons. Still open: the six paper
-colours keep their order and their Ctrl+1 to Ctrl+6 keys; drawing them from Grassfield's palette is the next step
-(docs/design-system.md section 16.3).
+docs/specs/system-dialogs.md section 3 requires), with full-width buttons. The six papers are drawn
+from Grassfield's palette since owner decision Q-33 (Gold, Sage, Lichen, Lake, Earth, Light, in that order); memos saved
+with the former names migrate on load.
