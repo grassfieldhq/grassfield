@@ -364,6 +364,16 @@ Scope {
         }
         exclusionMode: ExclusionMode.Ignore
         color: win.shown ? Appearance.withAlpha(Appearance.colors.shadow, Tokens.shadowOpacity) : "transparent"
+        // The dim comes with the sheet, on the alert's entrance (motion.normal, the enter curve; a fade within motion.reducedMax
+        // under Reduce Motion: docs/design-system.md section 8, Alert), as the polkit sheet's. Display only: the window's
+        // mapping and keyboard (visible, takesKeys) never read the colour.
+        Behavior on color {
+            ColorAnimation {
+                duration: Appearance.duration(Tokens.motionNormal)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curveEnter
+            }
+        }
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: win.takesKeys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         WlrLayershell.namespace: "grassfield-secret"
@@ -374,7 +384,7 @@ Scope {
         Region {
             id: blurRegion
             item: root.lingering ? endedNotice : holder
-            radius: root.lingering ? Tokens.radiusDialog : Tokens.radiusAlert
+            radius: Tokens.radiusAlert
         }
 
         // The keys the window keeps stop here: no field, nothing underneath. Esc cancels a held request; a key while the
@@ -406,10 +416,13 @@ Scope {
             }
         }
 
+        // A little above the middle, as every alert (panel.dialogRaise); the sheet's own frame runs the alert's entrance
+        // (AlertFrame). Display only: the sheet takes its focus and keys at once whatever its scale or opacity.
         Loader {
             id: holder
             active: sheetModel.active
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: -win.height * Tokens.panelDialogRaise
             sourceComponent: SecretSheet {
                 model: sheetModel
                 // An app's theme icon (a plain name, SecretSheetModel.appIcon), only when the system theme has it (the host's
@@ -423,54 +436,40 @@ Scope {
             }
         }
 
-        // The linger made visible: the request is gone (or the password was sent) and typing goes nowhere for a moment.
-        // Fixed text, nothing of the requester's; no control and no focus.
-        Material {
+        // The linger made visible: the request is gone (or the password was sent) and typing goes nowhere for a moment. The
+        // alert's form (AlertFrame: radius.alert, the panel Mist, its entrance each time it shows) where the sheet was, no
+        // footer. Fixed text, nothing of the requester's; no control and no focus.
+        AlertFrame {
             id: endedNotice
             objectName: "secretEndedNotice"
             visible: root.lingering
             anchors.centerIn: parent
-            // The sheet's Mist (panel class, an alert's elevation; ADR-0068 lot 6).
-            mistClass: "panel"
-            elevation: "alert"
-            width: Tokens.panelAlertWidth
-            height: endedColumn.implicitHeight + 2 * Tokens.spacingLg
-            radius: Tokens.radiusDialog
+            anchors.verticalCenterOffset: -win.height * Tokens.panelDialogRaise
 
-            Column {
-                id: endedColumn
-                x: Tokens.spacingLg
-                y: Tokens.spacingLg
-                width: endedNotice.width - 2 * Tokens.spacingLg
-                spacing: Tokens.spacingSm
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.lingerWhy === "sent" ? qsTr("Password sent") : root.lingerWhy === "code" ? qsTr("Code sent") : qsTr("Request cancelled")
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographyMenuBoldWeight
+                wrapMode: Text.Wrap
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
 
-                Text {
-                    width: parent.width
-                    textFormat: Text.PlainText
-                    text: root.lingerWhy === "sent" ? qsTr("Password sent") : root.lingerWhy === "code" ? qsTr("Code sent") : qsTr("Request cancelled")
-                    horizontalAlignment: Text.AlignHCenter
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyTitleSize
-                    font.weight: Tokens.typographyMenuBoldWeight
-                    wrapMode: Text.Wrap
-                    Accessible.role: Accessible.AlertMessage
-                    Accessible.name: text
-                }
-
-                Text {
-                    width: parent.width
-                    textFormat: Text.PlainText
-                    text: qsTr("What you type is ignored for a moment.")
-                    horizontalAlignment: Text.AlignHCenter
-                    color: Appearance.colors.textSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                    font.weight: Tokens.typographySmallWeight
-                    wrapMode: Text.Wrap
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: qsTr("What you type is ignored for a moment.")
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographySmallWeight
+                wrapMode: Text.Wrap
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
 

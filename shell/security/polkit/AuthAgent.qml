@@ -383,8 +383,8 @@ Scope {
         // qmllint enable uncreatable-type
         id: win
 
-        // A request that arrives while the session is locked waits behind the lock (macOS: the authorization sheet shows
-        // once the user is back): the sheet is mapped, and takes the keyboard, only after the unlock (GF-116). The request
+        // A request that arrives while the session is locked waits behind the lock: the sheet is mapped, and takes the
+        // keyboard, only after the unlock (GF-116). The request
         // itself stays pending; nothing is answered or approved meanwhile.
         readonly property bool shown: dialogModel.active && !SheetSession.locked
         // The window holds the keyboard: the sheet is shown and not a held request the user has not clicked yet, or the keys
@@ -419,11 +419,14 @@ Scope {
         }
         exclusionMode: ExclusionMode.Ignore
         color: win.shown ? Appearance.withAlpha(Appearance.colors.shadow, Tokens.shadowOpacity) : "transparent"
-        // The dim fades in with the sheet (UI audit 2026-11-05 U22). Display only: the window's mapping and keyboard
+        // The dim comes with the sheet, on the alert's entrance (motion.normal, the enter curve; a fade within motion.reducedMax
+        // under Reduce Motion: docs/design-system.md section 8, Alert). Display only: the window's mapping and keyboard
         // (visible, takesKeys) never read the colour.
         Behavior on color {
             ColorAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: Appearance.duration(Tokens.motionNormal)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curveEnter
             }
         }
         WlrLayershell.layer: WlrLayer.Overlay
@@ -436,7 +439,7 @@ Scope {
         Region {
             id: blurRegion
             item: root.lingering ? endedNotice : holder
-            radius: Tokens.radiusDialog
+            radius: Tokens.radiusAlert
         }
 
         // The keys the window keeps (sinkingKeys) stop here: no field, nothing underneath, until a click past the guard gives
@@ -471,21 +474,14 @@ Scope {
             }
         }
 
-        // A little above the middle and faded in, as the shell's centred alerts (Overlay.qml: panel.dialogRaise, motion.fast;
-        // UI audit 2026-11-05 U22). Display only: the sheet takes its focus and keys at once whatever its opacity (opacity
-        // stops no input, and no focus call waits for the fade).
+        // A little above the middle, as every alert (panel.dialogRaise); the sheet's own frame runs the alert's entrance
+        // (AlertFrame: from motion.alertFrom, faded in, motion.normal). Display only: the sheet takes its focus and keys at once
+        // whatever its scale or opacity (neither stops input, and no focus call waits for the entrance).
         Loader {
             id: holder
             active: dialogModel.active
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -win.height * Tokens.panelDialogRaise
-            opacity: item ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                }
-            }
 
             sourceComponent: AuthDialog {
                 model: dialogModel
@@ -503,58 +499,42 @@ Scope {
         }
 
         // The linger made visible (security counter-review of f9e24e1, LOW-3): while the window keeps the keyboard after a
-        // request ended, a card where the sheet was says the request is gone and typing goes nowhere, so the user stops typing
-        // and knows why keys do nothing for a moment (macOS removes the sheet at once; it has no linger to explain). Fixed
-        // text, nothing of the requester's; no control and no focus: a press on it goes through to the backdrop, which ends
-        // the linger, and the keys stay on the sink.
-        Material {
+        // request ended, a notice where the sheet was says the request is gone and typing goes nowhere, so the user stops typing
+        // and knows why keys do nothing for a moment. The alert's form (AlertFrame: radius.alert, the panel Mist, its entrance
+        // each time it shows), no footer. Fixed text, nothing of the requester's; no control and no focus: a press on it goes
+        // through to the backdrop, which ends the linger, and the keys stay on the sink.
+        AlertFrame {
             id: endedNotice
             objectName: "polkitEndedNotice"
             visible: root.lingering
             // Where the sheet was (holder).
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -win.height * Tokens.panelDialogRaise
-            // The sheet's Mist (panel class, an alert's elevation; ADR-0068 lot 6).
-            mistClass: "panel"
-            elevation: "alert"
-            width: Tokens.panelDialogWidth
-            height: endedColumn.implicitHeight + 2 * Tokens.spacingLg
-            radius: Tokens.radiusDialog
 
-            Column {
-                id: endedColumn
-                x: Tokens.spacingLg
-                y: Tokens.spacingLg
-                width: endedNotice.width - 2 * Tokens.spacingLg
-                spacing: Tokens.spacingSm
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: qsTr("Request cancelled")
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographyMenuBoldWeight
+                wrapMode: Text.Wrap
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
 
-                Text {
-                    width: parent.width
-                    textFormat: Text.PlainText
-                    text: qsTr("Request cancelled")
-                    horizontalAlignment: Text.AlignHCenter
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyTitleSize
-                    font.weight: Tokens.typographyMenuBoldWeight
-                    wrapMode: Text.Wrap
-                    Accessible.role: Accessible.AlertMessage
-                    Accessible.name: text
-                }
-
-                Text {
-                    width: parent.width
-                    textFormat: Text.PlainText
-                    text: qsTr("What you type is ignored for a moment.")
-                    horizontalAlignment: Text.AlignHCenter
-                    color: Appearance.colors.textSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                    font.weight: Tokens.typographySmallWeight
-                    wrapMode: Text.Wrap
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: qsTr("What you type is ignored for a moment.")
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographySmallWeight
+                wrapMode: Text.Wrap
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
 

@@ -30,13 +30,16 @@ QtObject {
     readonly property var storeRequest: flow ? storeRequestOf(flow.actionId, flow.message) : null
     readonly property string message: storeRequest ? storeMessage(storeRequest) : flow ? plainLine(flow.message, maxMessageLength) : ""
     readonly property string actionId: flow ? plainLine(flow.actionId, maxDetailLength) : ""
-    // The program polkit will run, when the request names it in a form this sheet reads (Grassfield Store's helper), else "".
+    // The program polkit will run, when the request names it in a form this sheet reads (Grassfield Store's helper), else "":
+    // an identifier, shown under the sheet's Details.
     readonly property string program: storeRequest ? storeHelper : ""
-    // The action's theme icon (polkit `icon_name` of the root-installed .policy file, AuthFlow.iconName), shown with a lock
-    // badge (D-4: macOS shows an icon for the request). It describes the action, not the program that asked: Quickshell
-    // 0.3.1's AuthFlow exposes no subject, process or command line; the message (pkexec names the program there), the
-    // action ID and this icon are all it offers. Only a plain theme icon name is accepted, by the one rule the notification
-    // icons use (NotificationPrefs.safeIconName: no path, URL, leading "." or ".."; review of 2dfd992), else "".
+    // The same in plain words, Grassfield's own sentence (never the requester's), shown in the sheet itself.
+    readonly property string programSentence: !storeRequest ? "" : storeRequest.verb === "install" ? qsTr("Grassfield Store installs them with administrator rights.") : qsTr("Grassfield Store removes them with administrator rights.")
+    // The action's theme icon (polkit `icon_name` of the root-installed .policy file, AuthFlow.iconName), shown on its own beside
+    // the sheet's lock (D-4; the UI audit of 2026-12-09, section 10.5: no badge on it). It describes the action, not the program
+    // that asked: Quickshell 0.3.1's AuthFlow exposes no subject, process or command line; the message (pkexec names the program
+    // there), the action ID and this icon are all it offers. Only a plain theme icon name is accepted, by the one rule the
+    // notification icons use (NotificationPrefs.safeIconName: no path, URL, leading "." or ".."; review of 2dfd992), else "".
     readonly property string iconName: flow ? NotificationPrefs.safeIconName(flow.iconName) : ""
     readonly property var identities: flow && flow.identities ? flow.identities : []
     readonly property var selectedIdentity: flow ? flow.selectedIdentity : null
@@ -203,21 +206,22 @@ QtObject {
         return locked || unlockHold.running || afterRequest.running;
     }
 
-    // What the held sheet says, with the time the request arrived (the message names the program for pkexec).
+    // What the held sheet says, with the time the request arrived (the message names the program for pkexec): the secret
+    // sheets' words (SecretSheetModel.heldNotice), "Click the alert", since every system prompt is an alert.
     // `arrivedAt`: a Date (or milliseconds), only formatted. `why`: "locked", "saver" (the screen saver showed), "starting"
     // (the security process had just started and had not seen the user active yet: SheetSession.starting), "queued" (it
     // followed another request in the same sheet) or "unlock".
     function heldNotice(arrivedAt: var, why: string): string {
         const at = Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat));
         if (why === "locked")
-            return qsTr("This request arrived at %1, while the screen was locked. Click the sheet to answer it.").arg(at);
+            return qsTr("This request arrived at %1, while the screen was locked. Click the alert to answer it.").arg(at);
         if (why === "saver")
-            return qsTr("This request arrived at %1 and waited while the screen saver was on. Click the sheet to answer it.").arg(at);
+            return qsTr("This request arrived at %1 and waited while the screen saver was on. Click the alert to answer it.").arg(at);
         if (why === "starting")
-            return qsTr("This request arrived at %1, while Grassfield was starting. Click the sheet to answer it.").arg(at);
+            return qsTr("This request arrived at %1, while Grassfield was starting. Click the alert to answer it.").arg(at);
         if (why === "queued")
-            return qsTr("This request arrived at %1, right after another one. Click the sheet to answer it.").arg(at);
-        return qsTr("This request arrived at %1, just as the screen was unlocked. Click the sheet to answer it.").arg(at);
+            return qsTr("This request arrived at %1, right after another one. Click the alert to answer it.").arg(at);
+        return qsTr("This request arrived at %1, just as the screen was unlocked. Click the alert to answer it.").arg(at);
     }
 
     // The dialog must empty its password field (after every attempt and outcome).
@@ -333,6 +337,7 @@ QtObject {
             }
         }
 
+        // A refused password: the session's one sentence for it (the lock, the login screen and this sheet).
         function onAuthenticationFailed(): void {
             root.priv.submitted = false;
             root.priv.answered = false;

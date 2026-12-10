@@ -251,7 +251,10 @@ Grassfield's language and its button labels as the alert's own (ADR-0035 5a-9); 
 comes until it is added.
 
 Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`; the decisions are ADR-0035 5a-1 to 5a-9):
-- AC1 as written: the alert shape of the shell's alerts, the frontend's title in bold, its question, its note in the secondary
+- AC1 as written: the one form of every alert (Grassfield.Ui's AlertFrame since the UI audit of 2026-12-09, section 10.5:
+  `panel.alertWidth`, `radius.alert`, the panel Mist drawn over the window's paper, an application window staying opaque; the
+  window transparent outside the alert's corners, no compositor border round it: `windows.lua` gf-access-alert-frame; the
+  alert's entrance), the frontend's title in bold, its question, its note in the secondary
   colour, its choices (pop-ups and check boxes), "Don't Allow" and "Allow" (or the frontend's labels) of one width; the
   application's icon from its desktop entry, the frontend's symbolic icon, in the text colour, for an application it cannot
   name; the buttons one above the other when they do not fit side by side, the default on top ("Don't Allow" on top where
@@ -629,9 +632,11 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   `GetConnectionCredentials` (`ProcessFD` → PID → `/proc/<pid>/exe`, the pidfd checked alive after the read; trusted only when
   the executable and its parent directories are root-owned and not writable by the user, mapped only to a root-owned desktop
   entry; "Vault" for gnome-keyring (fr « Coffre »; the Grassfield lexicon, cahier R-4.8.5, lot 6 of ADR-0068: "Keyring" /
-  « Trousseau » before; the role stays `keyring`, R-4.8.3; "Vault" being Grassfield's word, the line under the title names
-  the program the bridge resolved: "Requested by gnome-keyring", fr « Demandé par gnome-keyring », the name its own text uses
-  and one an app named "Vault" never gets), "GnuPG" for gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
+  « Trousseau » before; the role stays `keyring`, R-4.8.3; "Vault" being Grassfield's word, the vault's sheet says so in a
+  plain line under the title, "Asked by your Vault, the password store of this session.",
+  which an app named "Vault" never gets, and the program the bridge resolved, gnome-keyring, the name its own text uses, is
+  under the sheet's Details since the UI audit of 2026-12-09, section 10.5; "Requested by gnome-keyring" before), "GnuPG" for
+  gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
   `/usr/lib/kf6/kioworker` (role `kio`, step 9e, only while every file it maps executable is trusted: security review of
   step 9e, MINOR-2), each only for a process in the bridge's own mount and user namespaces (as an app's row: the
   integrator's review of PR #95); "Disks" for udiskie's helper `grassfield-askpass` in any namespaces (udiskie's unit runs
@@ -641,7 +646,11 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   frame (step 9b, decision 9-18: under the field it read as the sheet's own error); a secure field (`password-new`: New and
   Verify fields and a strength bar from the length, decision 9-17); `choice-label` as a check box; the buttons are always
   Grassfield's "Cancel" and "OK", never the caller's `continue-label` / `cancel-label` (step 9b, decision 9-16); a `confirm`
-  prompt has no field. Built in step 9b as a macOS alert (`shell/security/secret/SecretSheet.qml`, decision 9-18). A
+  prompt has no field. Built in step 9b as an alert (`shell/security/secret/SecretSheet.qml`, decision 9-18), since the UI
+  audit of 2026-12-09 (section 10.5) the one form of every alert (Grassfield.Ui's AlertFrame, shared with the authorization
+  sheet, which keeps its own content: the lock and its fixed title; decision 9-18 amended): its fields one style and one height
+  (`panel.alertFieldHeight`), its buttons stacked, the default on top, when they do not fit, the program behind the plain
+  "Asked by …" line under Details, a little above the middle, the alert's entrance with its dim. A
   confirmation is always shown held, no key answering it before a click past the guard (decision 9-23); Return in New moves
   on to Verify, and an empty new password is sent only from OK (decision 9-24).
 - SC3b the row names the program whose process opened the bus connection, not proof of whose code is asking (opus review
@@ -678,7 +687,8 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   `wep-key<wep-tx-keyidx>`) and `802-1x` (the password, an EAP method that takes a name and a password, the connection's
   username shown read-only: NetworkManager keeps only secrets from an agent's reply, opus review of step 9c) of a Wi-Fi connection, when
   the flags allow interaction, with the sheet's Wi-Fi alert ("The Wi-Fi network “%1” requires a WPA2 password." / "… a WPA3
-  password." / "… a WEP password." / "… requires WPA2 enterprise credentials.", "Requested by NetworkManager", "Username: …"
+  password." / "… a WEP password." / "… requires WPA2 enterprise credentials.", "Asked by this computer’s network service."
+  (NetworkManager under Details), "Username: …"
   for enterprise (read-only), Show password (never selectable or copyable, 9-34), Cancel / Join), always held until a click
   past the guard (9-28); Join answers the secrets, Cancel
   `UserCanceled`; `CancelGetSecrets` closes it (shown or queued, `AgentCanceled`); a request unanswered after 110 s is
@@ -697,7 +707,8 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   connected, or while kiod6 runs without it (9-36); it keeps kpasswdserver's rules (sequence numbers, the session cache and
   its quirks, one prompt per window and per server, checks that wait for a query of their server, the user's Cancel kept, a
   changed name moving its entry) and shows the server sheet: "Enter your name and password for the server “%1”." (a host
-  name only, 9-42), who asked from the caller's credentials ("Requested by KIO for an app" for KIO's worker running only
+  name only, 9-42), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
+  Details, running only
   trusted code, an app's name, or an unidentified program and its executable, 9-43), the realm framed as the server's
   unverified words, the name field (read-only or absent as the caller says; a field of its own, unlike a network's read-only
   username), the password field (no Show password), Remember this password (offered when the caller offers it; off at first,
@@ -740,11 +751,15 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   with the same attributes, the most recently changed; never an empty value). KWallet keeps its copies. A user whose own
   `kwalletrc` gives the Secret Service back to KWallet is left alone. KWallet asks for its password only when something must
   move and the wallet is locked (its own dialog, K2), the keychain only when it is locked or does not exist yet, and the
-  handover asks at most once, ever (decision 2c-9). When something moved, one notice: "Saved passwords moved" / "Passwords
-  that apps had saved elsewhere on this computer are now kept with your other saved passwords." A refused or unanswered
-  question ends it for good, with one notice: "Saved passwords not moved" / "Passwords that apps had saved elsewhere on
-  this computer stay where they were. Apps that used them may ask you to sign in again." A peer that is not the expected
-  program, or an error before any question, leaves everything as it was, and the handover runs again at the next session.
+  handover asks at most once, ever (decision 2c-9). The notices name the Vault (design-system section 13; the UI audit of
+  2026-12-09, section 10.5). When something moved, one notice: "Saved passwords moved to your Vault" / "Passwords that apps
+  had saved elsewhere on this computer are now in your Vault, with your other saved passwords." A refused or unanswered
+  question ends it for good, with one notice: "Saved passwords not moved to your Vault" / "Passwords that apps had saved
+  elsewhere on this computer stay where they were, outside your Vault. Apps that used them may ask you to sign in again." An
+  error after a question ends it for good too ("incomplete"), with one notice: "Saved passwords not all moved" / "The move to
+  your Vault stopped part way. Passwords already moved stay in your Vault; the others stay where they were. Apps that used
+  them may ask you to sign in again." A peer that is not the expected program, or an error before any question, leaves
+  everything as it was, says nothing, and the handover runs again at the next session.
   No item, label or value is logged; the helper is not dumpable and its unit allows no core file and no swap. Code quality:
   `just check-tidy` covers the compositor only; the helper is built with `-Wall -Wextra` (no warning), its tests run under
   ASan and UBSan, and a one-off clang-tidy run with the compositor's checks (`clang-analyzer-*`, `bugprone-*`,
@@ -789,7 +804,7 @@ Bridge to shell:
 - `{"type":"prompt","id":"p<N>","kind":"nm","network":{"ssid":"...","security":"wpa"|"wpa3"|"wep"|"enterprise",
   "identity":"..."}}` (step 9c): a NetworkManager request, sent only for a call whose sender is the current owner of
   `org.freedesktop.NetworkManager` on the system bus, so it carries no requester object (the shell draws its own row:
-  "Wi-Fi", "Requested by NetworkManager"); `ssid` the connection's SSID, plain, at most 64 UTF-16 code units, never empty,
+  "Wi-Fi", "Asked by this computer’s network service."); `ssid` the connection's SSID, plain, at most 64 UTF-16 code units, never empty,
   shown only as a quoted field of the sheet's sentence; `security` WPA/WPA2 Personal, WPA3 Personal, WEP or WPA2 Enterprise;
   `identity` the connection's own username for `enterprise`, never empty there (a connection without one is not asked),
   shown read-only (NetworkManager keeps only secrets from an agent's reply), empty otherwise.
@@ -986,7 +1001,7 @@ Rules (fail closed: no answer is ever invented):
   bus> GF_TEST_BUS_DIR=/tmp python3 -I tests/fixtures/fake-networkmanager.py --log /tmp/nm.log --commands /tmp/nm.cmd`), the
   bridge started with the same `DBUS_SYSTEM_BUS_ADDRESS`; once `/tmp/nm.log` says `#register`, `echo 'get w1
   802-11-wireless-security 0x1 ssid=Café' >/tmp/nm.cmd`: `just shot wifi-sheet` (the Wi-Fi glyph, the sentence with the SSID,
-  "Requested by NetworkManager", held), click past the guard, type a password, tick Show password (`just shot
+  "Asked by this computer’s network service.", held), click past the guard, type a password, tick Show password (`just shot
   wifi-sheet-shown`), Return (`/tmp/nm.log` gets the psk); then `.dev/build/grassfield-askpass udiskie /dev/sdz1 >/tmp/disk.out`
   on the nested session's bus: `just shot disk-sheet` (the drive glyph, "Disks asks for a password", the helper's text framed
   as another program's). Visual NOT verified in step 9c; a real NetworkManager, a real udiskie with a LUKS image and the
@@ -1022,7 +1037,7 @@ Rules (fail closed: no answer is ever invented):
   `tests/visual/ipc.sh secrets state` says `ready owned`, build KIO's client (the `g++` line of `tests/security/kio_passwd.sh`)
   and run it on that bus (`env DBUS_SESSION_BUS_ADDRESS=$(cat .dev/bus.address) .dev/build/kio-passwd-client`), typing
   `query sftp://files.example/home - - keep skipcache`: `just shot server-sheet` (the globe glyph, "Enter your name and
-  password for the server “files.example”.", "Requested by KIO for an app", Remember, held), click past the guard, type a
+  password for the server “files.example”.", "Asked by the file service for an app.", Remember, held), click past the guard, type a
   name and a password, `just shot server-sheet-typed`, Connect (the client prints them); then the same query with
   `Login_failed` as its third field: `just shot server-sheet-retry` (the retry line); with a keyring without a password as
   the nested bus's Secret Service (gnome-keyring started on that bus in a scratch home holding Omarchy's plain-text
@@ -1374,8 +1389,9 @@ nothing is accepted silently.
   (10-1): with no agent at all (the shell not connected) bluetoothd makes the adapter non-bondable and refuses every step that
   needs an agent; nothing is accepted silently, so `bt-agent` is not kept as a fallback (it would accept incoming pairings
   without asking exactly then).
-- BT2 (10-4 to 10-7, 10-10, 10-11) each Agent1 method is one form of the secret sheet, macOS's connection request: the device's
-  glyph, "Connection Request from “Name”", "Bluetooth device <address>", then Grassfield's sentence:
+- BT2 (10-4 to 10-7, 10-10, 10-11) each Agent1 method is one form of the secret sheet: the device's glyph, "The Bluetooth
+  device “Name” asks to connect" (the UI audit of 2026-12-09, section 10.5; "Connection Request from “Name”" before), "Device
+  address: <address>" (kept on the sheet: a device names itself, its address tells two apart), then Grassfield's sentence:
   - `RequestPinCode`: "Enter the device's PIN code.", a PIN field (1 to 16 letters and digits), Cancel / Connect;
   - `RequestPasskey`: "Enter the code shown on the device.", a code field (6 digits), Cancel / Connect;
   - `DisplayPinCode`, `DisplayPasskey`: "Type this code on the device, then press Return on it.", the code large, for a
@@ -1426,8 +1442,8 @@ nothing is accepted silently.
   DBUS_SYSTEM_BUS_ADDRESS=<that bus> GF_TEST_BUS_DIR=/tmp python3 -I tests/fixtures/fake-bluez.py --log /tmp/bz.log --commands
   /tmp/bz.cmd`), the bridge started with the same `DBUS_SYSTEM_BUS_ADDRESS`, the dev shell restarted on its socket; once
   `/tmp/bz.log` says `#default`, `echo 'device AA_BB_CC_DD_EE_01 alias=Desk-Keyboard icon=input-keyboard' >/tmp/bz.cmd`, then
-  `echo 'confirm c1 AA_BB_CC_DD_EE_01 42' >/tmp/bz.cmd`: `just shot pairing-confirm` (the keyboard glyph, "Connection Request
-  from “Desk-Keyboard”", the address, 000042, held), click past the guard, Connect (`/tmp/bz.log` gets `c1 ok`); `echo
+  `echo 'confirm c1 AA_BB_CC_DD_EE_01 42' >/tmp/bz.cmd`: `just shot pairing-confirm` (the keyboard glyph, "The Bluetooth device
+  “Desk-Keyboard” asks to connect", the address, 000042, held), click past the guard, Connect (`/tmp/bz.log` gets `c1 ok`); `echo
   'passkey c2 AA_BB_CC_DD_EE_01' >/tmp/bz.cmd`: `just shot pairing-passkey`, type six digits, Return (`c2 ok <number>`); `echo
   'display-passkey AA_BB_CC_DD_EE_01 123456 0' >/tmp/bz.cmd` then the same line with 1, 2 and 3 typed: `just shot
   pairing-display` (Cancel alone, "Digits typed on the device: 3 of 6"; the keyboard stays where it was), `echo 'paired

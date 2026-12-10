@@ -323,7 +323,8 @@ expect("polkit sheet: shown only while active and unlocked", re.search(r"propert
 # Security counter-review of f9e24e1 (LOW-1): they read the agent's `requestOpen`, which only arrive writes (after the sink at
 # an end), never the model's `active`: a request that ends unanswered under the user's typing never unmaps the window before
 # the sink holds the keys.
-notice_m = re.search(r"\bMaterial\s*\{\s*id:\s*endedNotice\b", agent)
+# The notice is drawn in the alert's form (Grassfield.Ui's AlertFrame, the UI audit of 2026-12-09, section 10.5).
+notice_m = re.search(r"\bAlertFrame\s*\{\s*id:\s*endedNotice\b", agent)
 notice = block_after(agent, notice_m.start()) if notice_m else ""
 window_props = agent.replace(notice, "") if notice else agent
 expect("polkit sheet: mapped only when a request is open, or while the sink lingers (never while locked), from the base state",
@@ -468,7 +469,8 @@ expect("polkit sheet: the field is focused only where it may be (the agent: when
        and len(re.findall(r"\bfocusField\(\)", dialog_src)) == 4 and re.search(r"Component\.onCompleted:\s*focusField\(\)", dialog_src) is not None
        and len(re.findall(r"\bfield\.forceActiveFocus\(\)", dialog_src)) == 1 and "forceActiveFocus" not in dialog_src.replace("field.forceActiveFocus()", "", 1)
        and re.search(r"function focusField\(\):\s*void\s*\{\s*if\s*\(root\.inputEnabled\)\s*field\.forceActiveFocus\(\);\s*\}", dialog_src) is not None
-       and len(re.findall(r"enabled:\s*root\.inputEnabled\b", dialog_src)) == 3 and re.search(r"id:\s*identityList\s*enabled:\s*root\.inputEnabled\b", dialog_src) is not None and re.search(r"property bool inputEnabled:\s*true\s*\n", dialog_src) is not None
+       and len(re.findall(r"enabled:\s*root\.inputEnabled\b", dialog_src)) == 4 and re.search(r"id:\s*identityList\s*enabled:\s*root\.inputEnabled\b", dialog_src) is not None
+       and re.search(r"AlertDetails\s*\{\s*id:\s*details\s*objectName:\s*\"polkitDetails\"\s*enabled:\s*root\.inputEnabled\s*\n", dialog_src) is not None and re.search(r"property bool inputEnabled:\s*true\s*\n", dialog_src) is not None
        and re.search(r"id:\s*field\s*enabled:\s*root\.inputEnabled\s*&&\s*!root\.model\.awaitingDevice\s*\n", dialog_src) is not None
        and re.search(r"function onFailed\(\):\s*void\s*\{\s*shakeAnimation\.restart\(\);\s*root\.focusField\(\);\s*\}", dialog_src) is not None
        and re.search(r"function onAwaitingDeviceChanged\(\):\s*void\s*\{\s*if\s*\(!root\.model\.awaitingDevice\s*&&\s*root\.model\.responseRequired\)\s*root\.focusField\(\);\s*\}", dialog_src) is not None)
@@ -1019,8 +1021,9 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/polkit/AuthDialogModel.qml#        priv.submitted = false;\n        priv.answered = true;#        priv.submitted = false;' \
   'shell/security/polkit/AuthDialogModel.qml#            root.priv.submitted = false;\n            root.priv.answered = false;\n            root.priv.error#            root.priv.submitted = false;\n            root.priv.error' \
   'shell/security/polkit/AuthAgent.qml#            visible: root.lingering#            visible: root.sinkingKeys' \
-  'shell/security/polkit/AuthAgent.qml#            radius: Tokens.radiusDialog\n\n            Column {#            radius: Tokens.radiusDialog\n            MouseArea { anchors.fill: parent }\n\n            Column {' \
-  'shell/security/polkit/AuthAgent.qml#                    text: qsTr("Request cancelled")#                    text: dialogModel.message' \
+  'shell/security/polkit/AuthAgent.qml#            objectName: "polkitEndedNotice"\n#            objectName: "polkitEndedNotice"\n            MouseArea { anchors.fill: parent }\n' \
+  'shell/security/polkit/AuthDialog.qml#            objectName: "polkitDetails"\n            enabled: root.inputEnabled#            objectName: "polkitDetails"' \
+  'shell/security/polkit/AuthAgent.qml#                text: qsTr("Request cancelled")#                text: dialogModel.message' \
   'shell/security/lock/Lock.qml#secureGrace.restart();#root.securedAt = Date.now();' \
   'shell/security/lock/Lock.qml#if (!holding || secureGrace.running) {#if (!holding || Date.now() - root.securedAt < 500) {' \
   'shell/security/lock/Lock.qml#if (!holding || !hyprland || secureGrace.running)#if (!holding || !hyprland)' \

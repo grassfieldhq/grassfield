@@ -3,30 +3,33 @@ import QtQuick
 import Grassfield.Ui
 import qs.security
 
-// The secret sheet of one prompter/1 request (ADR-0035 D-9, step 9b; docs/specs/system-dialogs.md section 5): a macOS
-// alert (the alert shape of the shell's dialogs, shell/overlay/Dialog.qml: the icon at the top left, a bold title, left-aligned
-// text, capsule buttons of one width), never the authorization sheet (no lock or shield, never "Authentication
-// required", another shape and width, another title). From the top:
-//  - the requester (only the bridge fills it): its icon (an app's theme icon, else Grassfield's glyph of the role) and
-//    the title naming it in Grassfield's words; an unidentified program's executable path under it, in the secondary style;
+// The secret sheet of one prompter/1 request (ADR-0035 D-9, step 9b; docs/specs/system-dialogs.md section 5), in the one form
+// of every alert (Grassfield.Ui's AlertFrame: docs/design-system.md section 12.10; the UI audit of 2026-12-09, section 10.5).
+// The authorization sheet shares the form, never the content: no lock or shield, never the authorization sheet's fixed title,
+// other buttons (ADR-0035 9-18, amended). From the top:
+//  - the requester (only the bridge fills it): its icon (an app's theme icon, else Grassfield's glyph of the role) and the
+//    title naming it in Grassfield's words; who asked under it in a plain sentence (its program's name under Details); an
+//    unidentified program's executable path under it, in the secondary style;
 //  - the caller's own text in a framed block, introduced as such: its title, message and description, plain text in the
 //    secondary style, its warning in the danger colour, each capped in lines (the bridge caps them in characters);
-//  - the held notice, the field (New and Verify for a new password, with a strength meter), the caller's check box, our
-//    own error line;
-//  - Cancel and OK, Grassfield's labels (decision 9-16).
-// A NetworkManager request (step 9c) is the macOS Wi-Fi alert: the Wi-Fi glyph, the title naming the network (its SSID a
-// quoted field in Grassfield's sentence), "Requested by NetworkManager" under it, the connection's username (WPA2
-// Enterprise, read-only), the password field, Show password (the typed characters shown while it is checked, never
-// selectable or copyable), Cancel and Join (only for a password of an acceptable length). No caller text.
-// A KIO request (step 9e) is the macOS server sheet: the globe glyph for KIO's worker (an app's icon, the warning triangle
-// for an unidentified program), the title naming the server (a host name, a quoted field in Grassfield's sentence), who
-// asked under it, the realm framed as the server's unverified words, the name field (read-only when the caller fixed the
-// name, absent when it asks for none), the password field (no Show password), Remember this password and the line about a
-// keyring without a password, Cancel and Connect (only with a password, and a name when one is asked).
-// A Bluetooth pairing step (step 10) is macOS's connection request: the device's glyph, "Connection Request from “Name”",
-// the device's address under it, Grassfield's sentence for the step, then the code (to compare, or to type on the device with
-// how many digits were typed there), or a field for a PIN or a passkey; Cancel and Connect, Decline and Connect for an
-// incoming pairing or service, Cancel alone for a code shown.
+//  - the held notice, the fields (one field style and one height: New and Verify for a new password, with a strength meter),
+//    the caller's check box, our own error line;
+//  - Cancel and OK, Grassfield's labels (decision 9-16), capsules of one width that stack, the default on top, when they do not
+//    fit (French, text size 1.3).
+// A NetworkManager request (step 9c): the Wi-Fi glyph, the title naming the network (its SSID a quoted field in Grassfield's
+// sentence), who asked (the network service of this computer; NetworkManager under Details), the connection's username (WPA2
+// Enterprise, read-only), the password field, Show password (the typed characters shown while it is checked, never selectable
+// or copyable), Cancel and Join (only for a password of an acceptable length). No caller text.
+// A KIO request (step 9e): the globe glyph for KIO's worker (an app's icon, the warning triangle for an unidentified program),
+// the title naming the server (a host name, a quoted field in Grassfield's sentence), who asked under it, the realm framed as the
+// server's unverified words, the name field (read-only when the caller fixed the name, absent when it asks for none), the
+// password field (no Show password), Remember this password and the line about a vault without a password, Cancel and Connect
+// (only with a password, and a name when one is asked).
+// A Bluetooth pairing step (step 10): the device's glyph, the title naming the device as a quoted field ("The Bluetooth device
+// “Name” asks to connect"), the device's address under it (a device names itself; its address is what tells two apart),
+// Grassfield's sentence for the step, then the code (to compare, or to type on the device with how many numbers were typed
+// there), or a field for a PIN or a passkey; Cancel and Connect, Decline and Connect for an incoming pairing or service, Cancel
+// alone for a code shown.
 // Esc cancels. Every string from the caller is plain text (Text.PlainText), one line from the bridge, capped here in lines.
 FocusScope {
     id: root
@@ -39,9 +42,9 @@ FocusScope {
     // False while SecretAgent keeps the keys on its sink: the fields and the check box take no focus and no key.
     property bool inputEnabled: true
 
-    readonly property real cornerRadius: Tokens.radiusAlert
-    readonly property Item surface: material
-    readonly property real pad: Tokens.spacingLg
+    readonly property real cornerRadius: frame.cornerRadius
+    readonly property Item surface: frame.surface
+    readonly property real pad: frame.pad
     // Rendered line caps of the caller's text (elided past them; assistive technologies read the whole block).
     readonly property int titleLines: 2
     readonly property int messageLines: 3
@@ -49,8 +52,8 @@ FocusScope {
     readonly property int warningLines: 2
     readonly property int choiceLines: 2
 
-    width: Tokens.panelAlertWidth
-    height: root.pad + column.implicitHeight + Tokens.spacingLg + buttonRow.implicitHeight + root.pad
+    width: frame.width
+    height: frame.height
     Accessible.role: Accessible.Dialog
     Accessible.name: root.model.title
     Accessible.description: root.model.hasCallerText ? [root.model.callerIntro, root.model.callerTitle, root.model.callerMessage, root.model.callerDescription, root.model.callerWarning].filter(s => s !== "").join(" ") : ""
@@ -170,22 +173,10 @@ FocusScope {
         }
     }
 
-    // Highland Mist of the panel class with an alert's elevation, as every sheet (cahier des charges R-4.4.1, R-5.2.1;
-    // docs/design-system.md sections 4.3, 7 and 12.10; ADR-0068 lot 6). Display only.
-    Material {
-        id: material
-        anchors.fill: parent
-        radius: root.cornerRadius
-        mistClass: "panel"
-        elevation: "alert"
-    }
-
-    Column {
-        id: column
-        x: Tokens.panelAlertTextInset
-        y: root.pad
-        width: root.width - 2 * Tokens.panelAlertTextInset
-        spacing: Tokens.spacingMd
+    // The alert's form (AlertFrame: radius.alert, the Mist of the panel class with an alert's elevation, its entrance). Display
+    // only.
+    AlertFrame {
+        id: frame
 
         // The requester's icon: an app's own, else the glyph of its role (a key for the vault, GnuPG and SSH, a warning
         // triangle for an unidentified program). Never a lock or a shield: those are the authorization sheet's.
@@ -234,7 +225,8 @@ FocusScope {
             Accessible.name: text
         }
 
-        // Who asked (a NetworkManager, KIO, pairing or vault request): the program the bridge checked the call came from.
+        // Who asked (a NetworkManager, KIO, pairing or vault request), in a plain sentence: the program the bridge checked the
+        // call came from (its name under Details), or a device's address.
         Text {
             objectName: "secretRequester"
             width: parent.width
@@ -293,7 +285,7 @@ FocusScope {
             font.family: Tokens.typographyMonoFamily
             font.pixelSize: Tokens.typographyTitleSize
             font.weight: Tokens.typographyMenuBoldWeight
-            font.letterSpacing: Tokens.spacingXs
+            font.letterSpacing: Tokens.secretCodeTracking
             Accessible.role: Accessible.StaticText
             Accessible.name: text.split("").join(" ")
         }
@@ -441,7 +433,7 @@ FocusScope {
             enabled: root.inputEnabled && root.model.canSubmit
             readOnly: !visible || !enabled || root.model.nameReadOnly
             width: parent.width
-            height: visible ? implicitHeight : 0
+            height: visible ? Tokens.panelAlertFieldHeight : 0
             text: root.model.loginName
             placeholderText: qsTr("Name")
             accessibleName: qsTr("Name")
@@ -456,7 +448,7 @@ FocusScope {
             visible: root.model.asksPassword && !root.model.passwordNew
             enabled: root.inputEnabled && root.model.canSubmit
             width: parent.width
-            height: visible ? Tokens.polkitFieldHeight : 0
+            height: visible ? Tokens.panelAlertFieldHeight : 0
             placeholder: root.model.pairingMode === "pin" ? qsTr("PIN") : root.model.pairingMode === "passkey" ? qsTr("Code") : qsTr("Password")
             accessibleName: root.model.pairingMode === "pin" ? qsTr("PIN") : root.model.pairingMode === "passkey" ? qsTr("Code") : qsTr("Password")
             // Show password (a network's only): the characters as typed, never anywhere else than in this field.
@@ -480,7 +472,7 @@ FocusScope {
             // Return moves on to Verify and hands nothing over (OK takes both fields).
             submitOnReturn: false
             width: parent.width
-            height: visible ? Tokens.polkitFieldHeight : 0
+            height: visible ? Tokens.panelAlertFieldHeight : 0
             placeholder: qsTr("New password")
             accessibleName: qsTr("New password")
             onReturnPressed: verifyField.forceActiveFocus()
@@ -497,7 +489,7 @@ FocusScope {
             enabled: root.inputEnabled && root.model.canSubmit
             allowEmpty: true
             width: parent.width
-            height: visible ? Tokens.polkitFieldHeight : 0
+            height: visible ? Tokens.panelAlertFieldHeight : 0
             placeholder: qsTr("Verify")
             accessibleName: qsTr("Verify the new password")
             onSubmitted: password => {
@@ -593,38 +585,41 @@ FocusScope {
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }
-    }
 
-    // Capsules of one width filling the row, as an alert's (Dialog.qml). Grassfield's labels, never the caller's.
-    Row {
-        id: buttonRow
-        x: root.pad
-        y: root.pad + column.implicitHeight + Tokens.spacingLg
-        spacing: Tokens.controlAlertButtonGap
-
-        // One button (a code shown: Cancel alone) fills the row.
-        readonly property real buttonWidth: okButton.visible ? Math.max(cancelButton.implicitWidth, okButton.implicitWidth, (root.width - 2 * root.pad - spacing) / 2) : root.width - 2 * root.pad
-
-        Button {
-            id: cancelButton
-            objectName: "secretCancel"
-            capsule: true
-            width: buttonRow.buttonWidth
-            text: root.model.authorizes ? qsTr("Decline") : qsTr("Cancel")
-            onClicked: root.model.cancel()
+        // The program the bridge resolved (NetworkManager, KIO, gnome-keyring), under Details: an identifier, closed until asked
+        // for, reached with Tab. Not while SecretAgent keeps the keys on its sink.
+        AlertDetails {
+            objectName: "secretDetails"
+            enabled: root.inputEnabled
+            width: parent.width
+            lines: root.model.requesterDetails
         }
 
-        Button {
-            id: okButton
-            objectName: "secretOk"
-            capsule: true
-            primary: true
-            width: buttonRow.buttonWidth
-            text: root.model.network ? qsTr("Join") : root.model.server || root.model.pairing ? qsTr("Connect") : qsTr("OK")
-            // A code shown has no OK: only Cancel (decision 10-6).
-            visible: !root.model.displaysCode
-            enabled: root.model.canSubmit && (root.model.network ? root.model.networkReady(field.length) : !root.model.server || root.model.serverReady(field.length, nameField.text.length)) && (!root.model.asksCode || root.model.pairingReady(field.length))
-            onClicked: root.accept()
+        // Capsules of one width filling the row, stacked with the default on top when they do not fit (AlertButtons). One button
+        // (a code shown: Cancel alone) fills the row. Grassfield's labels, never the caller's.
+        footer: AlertButtons {
+            id: buttonRow
+            width: parent.width
+
+            Button {
+                id: cancelButton
+                objectName: "secretCancel"
+                capsule: true
+                text: root.model.authorizes ? qsTr("Decline") : qsTr("Cancel")
+                onClicked: root.model.cancel()
+            }
+
+            Button {
+                id: okButton
+                objectName: "secretOk"
+                capsule: true
+                primary: true
+                text: root.model.network ? qsTr("Join") : root.model.server || root.model.pairing ? qsTr("Connect") : qsTr("OK")
+                // A code shown has no OK: only Cancel (decision 10-6).
+                visible: !root.model.displaysCode
+                enabled: root.model.canSubmit && (root.model.network ? root.model.networkReady(field.length) : !root.model.server || root.model.serverReady(field.length, nameField.text.length)) && (!root.model.asksCode || root.model.pairingReady(field.length))
+                onClicked: root.accept()
+            }
         }
     }
 }
