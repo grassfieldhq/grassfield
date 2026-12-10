@@ -188,3 +188,20 @@ base theme's. The appearance and the accent are the Settings portal's (`color-sc
 right after) and followed at each `SettingChanged`. New link: QtDBus (part of qt6-base, already installed). Option 4's
 "appearance Grassfield decides itself" is taken for the palette only. Tested by `tests/integration/qt_platform_theme.sh` A3 with
 the real Settings backend behind the frontend.
+
+### The KDE colour scheme (2026-12-10, lot G of the same audit)
+KDE apps kept Breeze under that palette: what they draw with KColorScheme (view and header grounds, link, negative, neutral and
+positive text, focus and hover, the inactive selection) comes from a KDE colour scheme file, and KF6's colour scheme manager
+(`KColorSchemeManager`, kcolorscheme 6.32, read in its source) applies BreezeLight or BreezeDark on a platform theme other than
+KDE's unless the application property `KDE_COLOR_SCHEME_PATH` already names a file, which is also the file KColorScheme reads
+first (the hook QGnomePlatform uses). `ui/tools/gen-kde-colors.py` writes `Grassfield-<accent>[-hc][-dark].colors` from the tokens
+(the roles of the GTK themes and of this palette; alternate rows `files.stripeOpacity`, which this palette's `AlternateBase`
+now takes too); the PKGBUILD installs them in `/usr/share/grassfield/color-schemes`, outside KDE's own directory. The plugin
+names the one of the portal's appearance, accent and `contrast` in that property when the theme is made and at each change,
+before Qt hands the new palette to the widgets; KF6's manager empties the property at each change of Qt's colour scheme or
+contrast preference, so an event filter on the application (one comparison per event) names it again synchronously, and no
+KColorScheme reads Breeze in between (measured: `tests/integration/qt_platform_theme.sh` K2). A property naming a scheme that is
+not Grassfield's (the user's choice in an app's menu, `[UiSettings] ColorScheme` in their `kdeglobals`) is left alone.
+Rejected: a `kdeglobals` in the session's `XDG_CONFIG_DIRS` (static, so not live, and KDE's manager still applies Breeze over
+it) and anything that writes the user's `kdeglobals` (it is shared with the Omarchy session). No session variable, no
+`grassfield-portal-config` change. Outside the Grassfield session the plugin is not loaded and nothing changes.

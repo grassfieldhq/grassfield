@@ -188,6 +188,10 @@ build() {
   # The 36 Grassfield GTK themes (ADR-0035 D-8, owner decision Q7, decision 2b-2), generated from the tokens.
   rm -rf "$srcdir/gtk-themes"
   python3 -I "$(_root)/ui/tools/gen-gtk-themes.py" "$srcdir/gtk-themes"
+  # The 36 Grassfield KDE colour schemes (ADR-0054 amendment of 2026-12-10), generated from the tokens: the Qt platform-theme
+  # plugin names the one of the current appearance, accent and contrast for KDE apps (KDE_COLOR_SCHEME_PATH).
+  rm -rf "$srcdir/kde-colors"
+  python3 -I "$(_root)/ui/tools/gen-kde-colors.py" "$srcdir/kde-colors"
   cmake -S "$(_root)/apps/files" -B "$srcdir/files-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/files-build"
@@ -496,6 +500,10 @@ package_grassfield-desktop() {
   # The GTK themes: /usr/share/themes/Grassfield-<accent>[-hc][-dark] (named by the portal backend for GTK 3 and GTK 4).
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r --no-preserve=ownership "$srcdir/gtk-themes/." "$pkgdir/usr/share/themes/"
+  # The KDE colour schemes: /usr/share/grassfield/color-schemes, outside KDE's own color-schemes directory (no scheme list of
+  # another session offers them); read only by the Qt platform-theme plugin, in the Grassfield session.
+  install -dm755 "$pkgdir/usr/share/grassfield/color-schemes"
+  install -m644 "$srcdir"/kde-colors/*.colors "$pkgdir/usr/share/grassfield/color-schemes/"
   # Grassfield Files (M4, KIO).
   DESTDIR="$pkgdir" cmake --install "$srcdir/files-build"
   # Grassfield Preview and Glance (M4; QtPdf comes from qt6-webengine).
