@@ -1167,6 +1167,18 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   Size 1.3 in French at 1366 × 768: the shell, the Store and Activity hold; Settings' hero, header rows, Keyboard sliders
   and Language samples broke (handed to the Settings rows work). Open: the menu bar's text does not follow Text Size
   (`typography.menuSize` has no textScale mark), and row, bar and icon heights are not density tokens yet.
+- Settings' rows (audit 5.10; Q-35): one row anatomy, `SettingsRow` (label and control, label and line, navigation,
+  activatable, slider `wide`, check, symbol or picture, value, count, status dot, selected), one height scale that follows
+  density (`settings.rowHeight` 38 now `density`; new `settings.rowHeightTall` 52, `rowSymbolSize` 18, `rowPictureSize`
+  28, `rowWideControlMinWidth` 160, `rowDotSize` 8); titles and values in `ElidedText`. Fluid layout: controls under the
+  title below the label column, titles in two lines then an ellipsis and a tooltip, the pane heading in two lines,
+  Wallpaper's options under the preview, pickers that close their gaps; no overflow in any pane at 560 × 768, 740 × 690 and
+  1366 × 768 in French at Text Size 1.3. One pane header form: the heading and `headingDetail`. Monochrome symbols on no
+  tile; Storage's bar in the brand palette. Retired: NavigationRow, LargeRow, HeaderRow, ServiceRow, PaneBanner, PaneHero,
+  TileGradient; DockSlider → LabelledSlider; 143 `settings.*` tokens and the 14 `color.tile.*`. Desktop & Dock split into
+  Desktop & Dock, Windows and General › Default Apps (lot F); the shell's Search knows the new panes. The six Settings
+  exemptions of `tests/ci/rings.py` are gone (AccentPicker on SelectionRing, the rings on FocusRing). Tests:
+  tst_settingsrow (new); tst_settings* updated; test_contrast_tokens (row symbols 3:1).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1253,7 +1265,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Search and Apps | Field in the panel, type scale, still delete mode, the selection ring (2026-12-10) | 5.7: the shell/apps rename, the grid column |
 | Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12) | 5.9 |
-| Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
+| Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
