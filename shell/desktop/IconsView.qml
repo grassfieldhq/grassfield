@@ -446,9 +446,44 @@ FocusScope {
         selected = next;
     }
 
-    // A drop on the desktop. Internal drags (marker format) rearrange; everything else is copied in.
+    // The desktop folder a drag over the desktop would land in ("" for none): a folder icon under the pointer that is not
+    // one of the icons being dragged (audit 10.6: folders on the desktop take a drop, as in Files).
+    property string dropFolder: ""
+
+    function draggedNames(drop: var): var {
+        if (drop.formats.indexOf("application/x-grassfield-desktop-icons") < 0)
+            return [];
+        try {
+            const m = JSON.parse(drop.getDataAsString("application/x-grassfield-desktop-icons"));
+            return m && Array.isArray(m.names) ? m.names.filter(n => typeof n === "string") : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function folderUnder(drop: var): string {
+        const n = iconAt(drop.x, drop.y);
+        return n !== "" && files.isDir(n) && draggedNames(drop).indexOf(n) < 0 ? n : "";
+    }
+
+    // A drop on the desktop. On a folder icon, the items go into it (desktop icons move, anything else is copied). Elsewhere,
+    // internal drags (marker format) rearrange; everything else is copied in.
     function dropped(drop: var): void {
         const dir = files.dir;
+        const folder = folderUnder(drop);
+        dropFolder = "";
+        if (folder !== "") {
+            const internal = draggedNames(drop);
+            const paths = internal.length > 0 ? internal.filter(n => Logic.placed(lay, n)).map(n => files.path(n))
+                : (drop.hasUrls ? Logic.parseUriList(drop.getDataAsString("text/uri-list")) : []);
+            if (paths.length === 0) {
+                drop.accept(Qt.IgnoreAction);
+                return;
+            }
+            files.importInto(folder, paths, internal.length > 0);
+            drop.accept(internal.length > 0 ? Qt.MoveAction : Qt.CopyAction);
+            return;
+        }
         if (drop.formats.indexOf("application/x-grassfield-desktop-icons") >= 0) {
             let m = null;
             try {
@@ -568,8 +603,18 @@ FocusScope {
                 all[n] = true;
             root.selected = all;
             event.accepted = true;
+        } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            // The context menu from the keyboard, as everywhere (the Menu key or Shift+F10; audit 10.6): the selection's menu
+            // under its current icon, the desktop's menu at the top left of the icon area when nothing is selected.
+            if (root.current !== "" && root.selected[root.current]) {
+                const r = root.rectOf(root.current);
+                root.openMenu("icon", r.x + r.width / 2, r.y + r.height / 2);
+            } else {
+                root.openMenu("desktop", root.leftInset, root.topInset);
+            }
+            event.accepted = true;
         } else if (event.key === Qt.Key_Escape) {
-            // Esc closes Glance first (as Quick Look); the next one clears the selection.
+            // Esc closes Glance first (Glance before the selection); the next one clears the selection.
             if (GlanceApp.open)
                 GlanceApp.close();
             else
@@ -644,6 +689,8 @@ FocusScope {
         anchors.fill: parent
         enabled: root.iconsHere
         keys: ["text/uri-list", "application/x-grassfield-desktop-icons"]
+        onPositionChanged: drag => root.dropFolder = root.folderUnder(drag)
+        onExited: root.dropFolder = ""
         onDropped: drop => root.dropped(drop)
     }
 
@@ -680,6 +727,7 @@ FocusScope {
             x: root.rectOf(modelData.name).x
             y: root.rectOf(modelData.name).y
             selected: root.selected[modelData.name] === true
+            dropTarget: root.dropFolder === modelData.name
             key: root.isKey
             renaming: root.renaming === modelData.name
             renameError: root.renameError

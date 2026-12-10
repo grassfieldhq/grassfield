@@ -194,6 +194,30 @@ Scope {
         return added;
     }
 
+    // Copy (or move, with `move`) files into the desktop folder `folder` (a drop on a folder icon; audit 10.6): each one
+    // under its own name inside it, never over an item of that name (cp --no-clobber, mv --update=none-fail: the source then
+    // stays). A source that is the folder itself, or holds it, is skipped. Returns how many were started.
+    function importInto(folder: string, paths: var, move: bool): int {
+        if (!isDir(folder))
+            return 0;
+        const target = path(folder);
+        let n = 0;
+        for (const raw of paths) {
+            if (typeof raw !== "string")
+                continue;
+            const src = raw.replace(/\/+$/, "");
+            if (!src.startsWith("/") || src.split("/").some(part => part === "." || part === ".."))
+                continue;
+            if (src === target || target.startsWith(src + "/") || Logic.dirName(src) === target)
+                continue;
+            const dest = target + "/" + Logic.baseName(src);
+            const argv = move ? ["mv", "--update=none-fail", "--no-target-directory", "--", src, dest] : ["cp", "-a", "--no-clobber", "--no-target-directory", "--", src, dest];
+            run(argv, move ? "move" : "copy", () => {});
+            n++;
+        }
+        return n;
+    }
+
     // Open a file with its default application. A .desktop file is never executed: it opens as text in
     // the default text editor (the GNOME trust model needs metadata::trusted, not implemented in v1).
     function open(name: string): void {

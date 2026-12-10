@@ -20,6 +20,8 @@ Item {
     property string folderColor: ""
     property string folderGlyph: ""
     property bool selected: false
+    // A folder that would take the drag over it (IconsView.dropFolder): it wears the one drop ring (DropRing).
+    property bool dropTarget: false
     // The desktop is the key surface (IconsView.isKey): a selection is the accent label only then, the unemphasized grey
     // otherwise (Files' cell.focused; UI audit 2026-11-05 U25).
     property bool key: true
@@ -144,6 +146,19 @@ Item {
         radius: Tokens.radiusControl
         color: Appearance.withAlpha(root.groundColors.fill, Tokens.materialFillOpacity)
         visible: root.selected
+    }
+
+    // The drop ring around the icon's backdrop area while a drag would land in this folder (design-system 12.19).
+    Item {
+        x: tint.x
+        y: tint.y
+        width: tint.width
+        height: tint.height
+
+        DropRing {
+            active: root.dropTarget
+            shapeRadius: Tokens.radiusControl
+        }
     }
 
     Item {
