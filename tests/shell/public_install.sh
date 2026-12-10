@@ -10,6 +10,7 @@
 # helper): a container with a local repository and the real pacman is the follow-up the grassfield-packages repository owns
 # (ADR-0043 g); this test covers the script's logic, order, rollback and idempotence.
 # shellcheck disable=SC2015  # `test && pass || fail`: pass never fails
+# shellcheck disable=SC1112  # the expected French holds the script's typographic apostrophe
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 W=$(mktemp -d)
@@ -421,8 +422,8 @@ has 'Omarchy dev build reports its tested floor' 'minimum tested development bui
 fresh; rm "$S/omarchy"; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy-dev"; preflight_case 'Omarchy dev build below the tested floor' 'older than the oldest one Grassfield was tested on (4.0.0.r7608)'
 fresh; rm "$S/omarchy"; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy-dev"; TLANG=fr_FR.UTF-8 run '' --yes
 expect 'French: an old Omarchy dev build is refused' "$rc" 1
-has 'French: old Omarchy dev build gives translated reason' 'plus ancienne que la plus ancienne version testee avec Grassfield (4.0.0.r7608)' "$W/out"
-has 'French: old Omarchy dev build gives a fix' 'version de developpement 4.0.0.r7608 ou plus recente' "$W/out"
+has 'French: old Omarchy dev build gives translated reason' 'plus ancienne que la plus ancienne version testée avec Grassfield (4.0.0.r7608)' "$W/out"
+has 'French: old Omarchy dev build gives a fix' 'version de développement 4.0.0.r7608 ou plus récente' "$W/out"
 # Real pacman answers `pacman -Q omarchy` through omarchy-dev's provides: the dev build must still be judged by its own floor.
 fresh; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy"; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy-dev"; run '' --dry-run
 expect 'Omarchy dev build answered for omarchy too: judged by the dev floor' "$rc" 0
@@ -524,6 +525,11 @@ hasnt 'dry-run: no keyserver contact' '--recv-keys' "$S/calls"
 has 'the plan names the fingerprint' "$FPR" "$W/out"
 fresh; TLANG=fr_FR.UTF-8 run '' --dry-run
 has 'French locale: French plan' 'Plan : ce qui va changer' "$W/out"
+# UI audit 2026-12-09, 10.5: the French is written with its accents, the typographic apostrophe and "vous".
+has 'French locale: accents and the typographic apostrophe' '== Vérifications (rien n’est modifié) ==' "$W/out"
+has 'French locale: vous' 'Annuler : relancez ce script avec --uninstall.' "$W/out"
+hasnt 'French locale: no tu (relance)' 'relance ce script' "$W/out"
+hasnt 'French locale: no unaccented words left' ' ecran ' "$W/out"
 fresh; run '' --uninstall --dry-run
 expect 'uninstall --dry-run exits 0' "$rc" 0
 has 'uninstall dry-run shows its plan' 'back to stock Omarchy' "$W/out"
@@ -550,8 +556,8 @@ hasnt 'greetd: no SDDM theme drop-in in the plan' 'zz-grassfield-theme.conf' "$W
 has 'greetd: the boot theme stays in step 7' 'boot screen: plymouth-set-default-theme grassfield' "$W/out"
 [[ -z $(sudo_calls) ]] && pass 'greetd dry-run: no sudo' || fail 'greetd dry-run ran sudo'
 fresh; greetd_root; TLANG=fr_FR.UTF-8 run '' --dry-run
-has 'greetd, French: the preflight' 'gestionnaire de connexion : greetd (configuration d Omarchy' "$W/out"
-has 'greetd, French: the plan' 'greetd affiche l ecran de connexion de Grassfield des le prochain redemarrage' "$W/out"
+has 'greetd, French: the preflight' 'gestionnaire de connexion : greetd (configuration d’Omarchy' "$W/out"
+has 'greetd, French: the plan' 'greetd affiche l’écran de connexion de Grassfield dès le prochain redémarrage' "$W/out"
 fresh; greetd_root; printf '[terminal]\nvt = 1\n[default_session]\ncommand = "tuigreet"\n' >"$R/etc/greetd/config.toml"; run '' --dry-run
 expect 'greetd, a configuration Omarchy did not write: not a blocker (dry-run exits 0)' "$rc" 0
 has 'greetd, a configuration Omarchy did not write: said, with Omarchy'"'"'s own command' 'with a configuration Omarchy did not write' "$W/out"
@@ -563,7 +569,7 @@ fresh; sddm_root; echo 4.6.0-1 >"$S/omarchy"; preflight_case 'SDDM, Omarchy 4.6'
 has 'SDDM, Omarchy 4.6: the fix is Omarchy'"'"'s own command' 'sudo omarchy-system-login --from-sddm' "$W/out"
 fresh; rm "$R/etc/systemd/system/display-manager.service"; preflight_case 'no login manager' 'login manager: none, not greetd'
 fresh; sddm_root; TLANG=fr_FR.UTF-8 run '' --yes
-has 'SDDM, French: the refusal' "gestionnaire de connexion : sddm, pas greetd. L'écran de connexion de Grassfield ne fonctionne qu'avec greetd" "$W/out"
+has 'SDDM, French: the refusal' 'gestionnaire de connexion : sddm, pas greetd. L’écran de connexion de Grassfield ne fonctionne qu’avec greetd' "$W/out"
 # SDDM with updates waiting: the Omarchy update is offered, then the login manager is read again.
 fresh; sddm_root; echo 'omarchy 4.5.0-3 -> 4.6.0-1' >"$S/checkupdates"; run '' --dry-run
 expect 'SDDM, updates waiting, dry run: exit 0' "$rc" 0
