@@ -139,7 +139,7 @@ _search_ipc = code(ipc(read("shell/search/Search.qml"), "search") or "")
 for _fn, _route in (("addItem", 'root.commandRequest("add"'), ("updateItem", 'root.commandRequest("update"'), ("removeItem", 'root.commandRequest("remove"'),
                     ("importFile", 'root.commandRequest("import"'), ("importResult", "root.commandImportResult()")):
     expect(f"shell/search/Search.qml: IPC search {_fn} goes through the refusing entry point", _route in (function(_search_ipc, _fn) or ""))
-first_decision("shell/launchpad/AppsController.qml", "show", R)
+first_decision("shell/apps/AppsController.qml", "show", R)
 first_decision("shell/overview/Overview.qml", "show", R)
 first_decision("shell/notifications/Notifications.qml", "openWidgetGallery", R)
 first_decision("shell/dock/Dock.qml", "enterKeyboardMode", R)
@@ -270,7 +270,7 @@ def closes(path, pattern, what):
     expect(f"{path}: {what}", re.search(pattern, code(read(path)), re.S) is not None)
 closes("shell/services/Popups.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.close\(\)", "closes when the session locks")
 closes("shell/search/Search.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
-closes("shell/launchpad/AppsController.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
+closes("shell/apps/AppsController.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
 closes("shell/notifications/Notifications.qml", r"onSessionLockedChanged:.*?sessionLocked\s*&&\s*centerOpen.*?closeCenter\(\)", "closes the Center when the session locks")
 closes("shell/overview/Overview.qml", r"onLockedChanged:.*?if\s*\(locked\)\s*requestCloseForOther\(\)", "closes when the session locks")
 closes("shell/dock/Dock.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?keyboardMode\s*=\s*false", "leaves keyboard mode when the session locks")
@@ -288,8 +288,8 @@ def route(path, target, name, pattern):
 route("shell/search/Search.qml", "search", "toggle", r"root\.toggle\(\)")
 route("shell/search/Search.qml", "search", "open", r"root\.show\(")
 route("shell/search/Search.qml", "search", "clipboard", r"root\.toggleClipboard\(\)")
-route("shell/launchpad/AppsController.qml", "apps", "toggle", r"root\.toggle\(\)")
-route("shell/launchpad/AppsController.qml", "apps", "open", r"root\.show\(\)")
+route("shell/apps/AppsController.qml", "apps", "toggle", r"root\.toggle\(\)")
+route("shell/apps/AppsController.qml", "apps", "open", r"root\.show\(\)")
 route("shell/overview/Overview.qml", "overview", "toggle", r"root\.toggle\(\)")
 route("shell/overview/Overview.qml", "overview", "open", r"root\.show\(\)")
 route("shell/notifications/Notifications.qml", "notifications", "toggleCenter", r"root\.toggleCenter\(")
@@ -303,7 +303,7 @@ search =read("shell/search/Search.qml")
 expect("Search.toggle() opens only through show()", re.search(r"else\s+show\(", code(function(search, "toggle") or "")) is not None)
 expect("Search.toggleClipboard() opens only through show()", re.search(r"if\s*\(!open\)\s*show\(", code(function(search, "toggleClipboard") or "")) is not None
        and re.search(r"\bview\s*=", code(function(search, "toggleClipboard") or "")) is None)
-apps = read("shell/launchpad/AppsController.qml")
+apps = read("shell/apps/AppsController.qml")
 expect("AppsController.toggle() opens only through show()", re.search(r"else\s+show\(\)", code(function(apps, "toggle") or "")) is not None)
 overview = read("shell/overview/Overview.qml")
 expect("Overview.toggle() opens only through show()", re.search(r"else\s+show\(\)", code(function(overview, "toggle") or "")) is not None)
@@ -835,7 +835,7 @@ done <<<"$out"
 
 # Mutation: the checker must fail when one refusal is removed (a copy of the files it reads).
 mut=$tmp/mutant
-for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.qml shell/search/Search.qml shell/launchpad/AppsController.qml \
+for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.qml shell/search/Search.qml shell/apps/AppsController.qml \
   shell/overview/Overview.qml shell/notifications/Notifications.qml shell/dock/Dock.qml shell/platform/Compositor.qml shell/switcher/Switcher.qml \
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \

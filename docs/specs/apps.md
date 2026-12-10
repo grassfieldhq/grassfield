@@ -11,7 +11,7 @@
 
 ## Purpose and non-goals
 Browse and launch installed applications. The feature is called "Apps" (code: `apps`, directory
-`shell/launchpad/` kept as an internal name). Non-goals: app installation or removal, folders, drag to reorder,
+`shell/apps/` kept as an internal name). Non-goals: app installation or removal, folders, drag to reorder,
 a recents row, the header more-menu and the grid/list switch of the reference (not requested).
 
 ## Functional requirements
@@ -65,7 +65,7 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
 | hidden ids | `tests/shell/hidden_entries.sh` (temporary XDG tree) | L0 |
 | A2 contrast | `tests/visual/test_contrast_tokens.py`: roles "apps label, chip and field text" (colors.text on material; the field's fill, `toolbar.fieldFillOpacity`, stays under the `material.fillOpacity` the material roles blend), "apps selected chip text" (accentText on accent), the search glyph and placeholder in "secondary on material" (through `SearchField`) | L0 |
 
-## Implementation notes (`shell/launchpad/`)
+## Implementation notes (`shell/apps/`)
 - `Model.js` pure model (categories, order, panel and grid metrics, keyboard step, hidden-entry parsing shared with the `Apps` service and Search); `AppsController.qml` state, ranking, IPC; `AppsWindow.qml` layer-shell window per screen with the panel, field, chip row and scroll indicator; `AppsGrid.qml` the virtualised grid; `AppsCell.qml`, `AppsChip.qml`; `hidden-entries.sh` and `watch-applications.sh` (run by the `Apps` service, `shell/services/Apps.qml`: ids hidden by OnlyShowIn/NotShowIn, which Quickshell does not expose, rebuilt debounced when `DesktopEntries` changes; tested by `tests/shell/hidden_entries.sh` and `tests/shell/watch_applications_pdeathsig.sh`); `entry-names.sh` (each entry's localized values in the shell's language, read again with them and when the language changes; tested by `tests/shell/entry_names.sh`, which also runs the real `Apps` service with `LANG` English and the shell French). `tests/ci/desktop_names.py` (`just check`) requires a French Name, and a French GenericName, Comment and Keywords where the English ones exist, in every tracked `.desktop` file.
 - Tokens: `launcher.*` (the sizes above). Lot 5: `fieldWidth`, `openRise`, `heightFraction` (0.59 -> 0.68) and `topFraction` cite the cahier (§ 6.9, R-7.3); `panelRadius` (the panel takes `radius.panel`), `chipsTop` (the chips follow the heading's row), `selectionWidth` (the shared FocusRing) and `openScale` (the panel rises, it no longer grows) are retired. The other `launcher.*` tokens keep their former sources until their values are decided again. `apps.borderWidth` stays: other surfaces (Files, Ui components) use it as their hairline width.
 - The earlier full-screen layout (pages, dots, folders, drag, `apps-layout.json`) is gone; an old `apps-layout.json` in the state directory is ignored and never written again.

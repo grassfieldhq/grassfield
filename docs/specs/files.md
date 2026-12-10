@@ -85,7 +85,7 @@ selection").
    Trash (`trash:/`, full/empty icon from the trash folders, see below). Items accept drops.
    **Applications** (`grassfield-apps:/`, macOS: Finder's Applications): a virtual, read-only location listing the desktop
    applications the shell's Apps grid lists, by the grid's own behaviour (`ApplicationsLogic`: Quickshell 0.3.2's
-   DesktopEntries as measured, `shell/launchpad/hidden-entries.sh`, `Model.disambiguate`; the header of
+   DesktopEntries as measured, `shell/apps/hidden-entries.sh`, `Model.disambiguate`; the header of
    `applicationslogic.h` lists the rules). Not the desktop entry specification: Quickshell does not read TryExec, so an entry
    whose program is missing is listed here as in the grid, and it trims each line but not the blanks around `=` (a CRLF file
    is listed as GLib and KConfig read it, `Name = x` is not understood, and a `Categories` list that ends without `;` behaves

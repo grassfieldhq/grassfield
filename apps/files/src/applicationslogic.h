@@ -32,12 +32,12 @@
 //      - listed: Type=Application exactly, a Name (localized by Name[fr_FR] then Name[fr]; else Name; else the first Name[...]
 //        of the file), not NoDisplay=true, not Hidden=true. TryExec is NOT read (the grid lists an entry whose TryExec program is
 //        missing; the desktop entry specification says to hide it. Not changed here: the grid is the reference).
-//   2. shell/launchpad/hidden-entries.sh, which reads OnlyShowIn, NotShowIn, Categories and Exec by its own lenient rules (a
+//   2. shell/apps/hidden-entries.sh, which reads OnlyShowIn, NotShowIn, Categories and Exec by its own lenient rules (a
 //      trailing blank and CR are cut, "Key = value" is accepted, the last of a repeated key wins, every [Desktop Entry] group
 //      counts) and hides: OnlyShowIn / NotShowIn against XDG_CURRENT_DESKTOP, the helper ids (below), and terminal emulators'
 //      server and client launchers (Categories listing TerminalEmulator with a ';' after it, and an Exec whose program ends in
 //      "client" or that has "--server" or "--daemon" as an argument).
-//   3. Model.disambiguate (shell/launchpad/Model.js): two apps with one Name (case-insensitive) are told apart, "Files (GNOME)";
+//   3. Model.disambiguate (shell/apps/Model.js): two apps with one Name (case-insensitive) are told apart, "Files (GNOME)";
 //      Grassfield's own (id org.grassfield.*) keeps the plain name. The grid compares names with JS String.trim (jsTrim here:
 //      a Name that ends in U+FEFF collides with the same name without it, as in the grid).
 //

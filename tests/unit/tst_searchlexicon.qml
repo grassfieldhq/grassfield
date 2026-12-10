@@ -12,8 +12,8 @@ TestCase {
     name: "SearchLexicon"
 
     readonly property var files: ["shell/search/Search.qml", "shell/search/SearchPanel.qml", "shell/search/BuiltinCommands.qml",
-        "shell/search/Scripts.qml", "shell/search/CommandStore.qml", "shell/launchpad/AppsWindow.qml",
-        "shell/launchpad/AppsController.qml", "shell/launchpad/AppsCell.qml", "shell/launchpad/AppsChip.qml"]
+        "shell/search/Scripts.qml", "shell/search/CommandStore.qml", "shell/apps/AppsWindow.qml",
+        "shell/apps/AppsController.qml", "shell/apps/AppsCell.qml", "shell/apps/AppsChip.qml"]
 
     // Apple's words the lexicon replaces in a title or a label (R-4.8.5; docs/design-system.md section 13), and Spotlight's own
     // name for the best result. A lowercase keyword ("do not disturb", "focus") stays a search aid: someone's habit still finds the

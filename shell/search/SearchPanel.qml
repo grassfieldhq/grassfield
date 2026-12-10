@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
 import qs.lib
-import qs.launchpad // layering-exception: GF-087
+import qs.apps // layering-exception: GF-087
 import qs.platform
 import qs.services
 import "Actions.js" as ActionsJs

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test for shell/launchpad/hidden-entries.sh with a temporary XDG tree under .dev/ (or $GRASSFIELD_TEST_TMP).
+# Test for shell/apps/hidden-entries.sh with a temporary XDG tree under .dev/ (or $GRASSFIELD_TEST_TMP).
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 mkdir -p "$root/.dev"
@@ -39,7 +39,7 @@ printf '[Desktop Entry]\nName=Foot Client\nExec=footclient\nCategories=System;Te
 printf '[Desktop Entry]\nName=Foot Server\nExec=foot --server\nCategories=System;TerminalEmulator;\n' > "$sys/foot-server.desktop"   # hidden
 printf '[Desktop Entry]\nName=Kitty\nExec=/usr/bin/kitty --single-instance\nCategories=System;TerminalEmulator;\n' > "$sys/kitty.desktop"   # shown
 printf '[Desktop Entry]\nName=Mail Client\nExec=mailclient\nCategories=Network;Email;\n' > "$sys/mailclient.desktop"                 # shown (not a terminal)
-got=$(XDG_DATA_HOME=$tmp/home XDG_DATA_DIRS=$tmp/sys XDG_CURRENT_DESKTOP=Hyprland sh "$root/shell/launchpad/hidden-entries.sh" | sort | tr '\n' ' ')
+got=$(XDG_DATA_HOME=$tmp/home XDG_DATA_DIRS=$tmp/sys XDG_CURRENT_DESKTOP=Hyprland sh "$root/shell/apps/hidden-entries.sh" | sort | tr '\n' ' ')
 want="avahi-discover bssh bvnc crlf-kde footclient foot-server link-deep-x lstopo not-hypr only-kde org.fcitx.fcitx5-qt6-gui-wrapper shadow-b spaced-kde spaced-not sub-nested "
 if [[ $got == "$want" ]]; then
   echo "PASS hidden-entries"
@@ -48,7 +48,7 @@ else
   exit 1
 fi
 # GRASSFIELD_HELPER_IDS replaces the list of ids (an empty one hides no helper by id; terminal helpers and OnlyShowIn stay).
-got2=$(GRASSFIELD_HELPER_IDS="lstopo" XDG_DATA_HOME=$tmp/home XDG_DATA_DIRS=$tmp/sys XDG_CURRENT_DESKTOP=Hyprland sh "$root/shell/launchpad/hidden-entries.sh" | grep -cE '^(lstopo|avahi-discover|bssh)$')
+got2=$(GRASSFIELD_HELPER_IDS="lstopo" XDG_DATA_HOME=$tmp/home XDG_DATA_DIRS=$tmp/sys XDG_CURRENT_DESKTOP=Hyprland sh "$root/shell/apps/hidden-entries.sh" | grep -cE '^(lstopo|avahi-discover|bssh)$')
 if [[ $got2 == 1 ]]; then
   echo "PASS hidden-entries override"
 else

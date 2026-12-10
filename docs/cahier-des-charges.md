@@ -504,7 +504,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | 2 | Capsule (apps et plugin), menu de disposition, ligne d'horizon de la fenêtre active, repli sans Genie | `WindowControls.qml`, `Titlebar.cpp`, `GenieDraw.cpp`, `Minimize.cpp` |
 | 3 | Dock :<br>• formes Ligne d'horizon et Étagère en Brume, réglage en direct ;<br>• traits indicateurs ;<br>• attention sans saut ;<br>• pas de grossissement, de rebond, de poof ni d'éventail ;<br>• dossiers en panneau.<br>Premier D1b à la fin du lot | `shell/dock/`, `docs/specs/dock.md`, `apps/settings/`, rapport D1b |
 | 4 | Brume sur toutes les surfaces, ombres, menus, barres latérales et barres d'outils, couleurs végétales, alias fontconfig retirés, symboles sur la grille Grassfield (`icon_strokes.py` recalculé), retrait de `glass.*` | `looknfeel.lua`, `windows.lua`, composants `Grassfield.Ui`, `fonts.conf`, `branding/icons/` |
-| 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/launchpad/` |
+| 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/apps/` |
 | 6 | Pousse et repli selon la spec de mouvement, sons, Réglages rapides, Le Fil, lexique dans les fichiers de traduction, Quoi de neuf, écran de verrouillage (revue de sécurité) | `shell/overlay/`, `shell/notifications/`, `shell/security/lock/`, `translations/` |
 | 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 | `docs/testing/`, notes de version |
 

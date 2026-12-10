@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test for shell/launchpad/entry-names.sh with a temporary XDG tree under .dev/ (or $GRASSFIELD_TEST_TMP): each entry's Name,
+# Test for shell/apps/entry-names.sh with a temporary XDG tree under .dev/ (or $GRASSFIELD_TEST_TMP): each entry's Name,
 # GenericName, Comment and Keywords in the language given, as the Desktop Entry Specification picks them, whatever LANG says.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -25,7 +25,7 @@ printf '[Desktop Entry]\nName=Linked\nName[fr]=Lié\n' >"$tmp/linked/x.desktop"
 ln -s "$tmp/linked" "$sys/link"
 printf '[Desktop Entry]\nName=Newline\nName[fr]=Saut\n' >"$sys/with
 newline.desktop"
-run() { XDG_DATA_HOME=$tmp/home XDG_DATA_DIRS=$tmp/sys LANG=en_US.UTF-8 LC_MESSAGES= sh "$root/shell/launchpad/entry-names.sh" "$@"; }
+run() { XDG_DATA_HOME=$tmp/home XDG_DATA_DIRS=$tmp/sys LANG=en_US.UTF-8 LC_MESSAGES= sh "$root/shell/apps/entry-names.sh" "$@"; }
 field() { # <output> <id> <field 2..5>
   awk -F '\t' -v id="$2" -v n="$3" '$1 == id { print $n; found = 1 } END { if (!found) print "(absent)" }' <<<"$1"
 }

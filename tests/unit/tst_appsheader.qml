@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
-import "../../shell/launchpad/Model.js" as Model
+import "../../shell/apps/Model.js" as Model
 
 // The Apps panel of lot 5 (cahier des charges section 6.9, R-5.3.2, R-5.3.5, R-7.3, R-8.3, R-8.5; docs/design-system.md sections
 // 5, 8, 12.8 and 12.15; ADR-0068): one Mist overlay holding its heading "Apps" in Fraunces (the page role) and its search field
@@ -208,14 +208,14 @@ TestCase {
         compare(Model.columnInset(106, 62), 22);
         compare(Model.columnInset(50, 62), 0, "never outside the cell");
         compare(Model.headerLayout(844, opts()).headingX, 20, "no inset: the padding");
-        const text = source("shell/launchpad/AppsWindow.qml");
+        const text = source("shell/apps/AppsWindow.qml");
         verify(text.indexOf("inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize)") > 0, "the window passes the grid's inset");
         verify(/x: panel\.header\.columnX - ringRoom/.test(text) && /width: panel\.header\.columnWidth \+ 2 \* ringRoom/.test(text), "the chips on the column");
     }
 
     // The chips' labels are running text's size (body), not larger (UI audit 2026-12-09, 5.7).
     function test_theChipsAreAtBodySize() {
-        const text = source("shell/launchpad/AppsChip.qml");
+        const text = source("shell/apps/AppsChip.qml");
         verify(text.indexOf("font.pixelSize: Tokens.typographyBodySize") > 0);
         verify(text.indexOf("launcherChipTextSize") < 0);
     }
@@ -223,7 +223,7 @@ TestCase {
     // ---- AppsWindow's wiring (source) ------------------------------------------------------------------------------------
 
     function test_oneMistPanelHoldsTheField() {
-        const text = source("shell/launchpad/AppsWindow.qml");
+        const text = source("shell/apps/AppsWindow.qml");
         // One Mist overlay: the panel; no capsule of its own above it.
         compare((text.match(/\bMaterial \{/g) ?? []).length, 1);
         verify(/\bMaterial \{[^}]*mistClass: "overlay"[^}]*radius: Tokens\.radiusPanel/.test(text), "the panel's Mist and corner");
@@ -244,7 +244,7 @@ TestCase {
     }
 
     function test_theOpeningRisesAndReduceMotionOnlyFades() {
-        const text = source("shell/launchpad/AppsWindow.qml");
+        const text = source("shell/apps/AppsWindow.qml");
         // Rise, not a scale (the zoom of before is gone).
         verify(!/\bscale:/.test(text), "no scale on the panel");
         verify(text.indexOf("y: Appearance.reduceMotion ? 0 : Tokens.launcherOpenRise * (1 - win.progress)") > 0, "the rise, none under Reduce Motion");
@@ -260,7 +260,7 @@ TestCase {
     }
 
     function test_theSharedRingOnChipsAndCells() {
-        for (const path of ["shell/launchpad/AppsChip.qml", "shell/launchpad/AppsCell.qml"]) {
+        for (const path of ["shell/apps/AppsChip.qml", "shell/apps/AppsCell.qml"]) {
             const text = source(path);
             verify(text.indexOf("FocusRing {") > 0, path + ": the shared ring");
             verify(text.indexOf("border.color: Appearance.focusRingColor") < 0, path + ": no hand-made ring");
@@ -269,8 +269,8 @@ TestCase {
 
     function test_noMacOSJustificationInTheComments() {
         // R-4.8.4: a comment cites a rule or an ADR, never "as macOS does".
-        for (const path of ["shell/launchpad/AppsWindow.qml", "shell/launchpad/AppsController.qml", "shell/launchpad/AppsCell.qml",
-                "shell/launchpad/AppsChip.qml", "shell/launchpad/AppsGrid.qml", "shell/launchpad/Model.js", "shell/launchpad/hidden-entries.sh"]) {
+        for (const path of ["shell/apps/AppsWindow.qml", "shell/apps/AppsController.qml", "shell/apps/AppsCell.qml",
+                "shell/apps/AppsChip.qml", "shell/apps/AppsGrid.qml", "shell/apps/Model.js", "shell/apps/hidden-entries.sh"]) {
             const text = source(path);
             verify(!/macOS|Launchpad|Spotlight|Apple|Tahoe/.test(text), path);
         }

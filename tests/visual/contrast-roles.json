@@ -102,7 +102,7 @@
   {"id": "text during a fade, crossfade or swipe (steady state opacity 1)", "fg": "colors.text", "backdrop": "material", "kind": "text",
    "exempt": "opacity only animates the show/hide, page crossfade, hover reveal or swipe of the surface and is 1 once it is shown; the rendered steady state is measured by contrast.sh",
    "sites": [
-    {"file": "shell/launchpad/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
+    {"file": "shell/apps/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 1},

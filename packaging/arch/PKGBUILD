@@ -259,7 +259,7 @@ package_grassfield-desktop() {
   # python, librsvg (rsvg-convert) and hyprcursor (hyprcursor-util) are RUNTIME dependencies (owner decision 2026-10-19):
   # the shell runs /usr/share/grassfield/cursors/build.sh to regenerate the cursor theme for the pointer colours
   # (Settings > Accessibility > Pointer, ADR-0014) into $XDG_DATA_HOME/icons/grassfield-cursors-custom.
-  # inotify-tools (inotifywait): the applications directories are watched by shell/launchpad/watch-applications.sh; without it the
+  # inotify-tools (inotifywait): the applications directories are watched by shell/apps/watch-applications.sh; without it the
   # Launchpad falls back to slow polling or to the shell's own signals. Search's script folders are watched by
   # shell/search/watch-scripts.sh (ADR-0067 D-3); without it a script added or removed shows only when Search opens. Declared
   # (it was documented here and never in the list: the CI image, which installs this list, had no inotifywait, and the headless

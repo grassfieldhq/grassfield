@@ -5,7 +5,7 @@ import qs.lib
 import Quickshell.Io
 import Grassfield.I18n
 import qs.platform
-import "../launchpad/Model.js" as Model // layering-exception: GF-087
+import "../apps/Model.js" as Model // layering-exception: GF-087
 import "AppLaunch.js" as AppLaunch
 import "../dock/DockModel.js" as DockModel // layering-exception: GF-087
 
@@ -20,7 +20,7 @@ Singleton {
     property int revision: 0
 
     // Desktop entry ids hidden by OnlyShowIn / NotShowIn for $XDG_CURRENT_DESKTOP (Quickshell's
-    // DesktopEntry exposes NoDisplay only). Built by launchpad/hidden-entries.sh at startup and
+    // DesktopEntry exposes NoDisplay only). Built by apps/hidden-entries.sh at startup and
     // rebuilt (debounced) whenever DesktopEntries changes, so new entries are filtered without
     // a restart. `hiddenReady` is false until the first run has finished.
     property var hiddenIds: ({})
@@ -82,7 +82,7 @@ Singleton {
     // that shows an app's name: the menu bar, Apps, the Dock, Search, the switcher, Overview, the menus. Quickshell picks a
     // desktop entry's localized values from LC_MESSAGES or LANG alone, once (desktopentry.cpp Locale::system), while the
     // shell's language can come from LANGUAGE, LC_ALL or GRASSFIELD_LANG (ui/i18n systemLanguage): a French session showed
-    // "Files" and "Grassfield Settings". The values come from launchpad/entry-names.sh, as the Desktop Entry Specification
+    // "Files" and "Grassfield Settings". The values come from apps/entry-names.sh, as the Desktop Entry Specification
     // picks them (Quickshell's properties cannot be written from QML). id -> {name, genericName, comment, keywords}, no
     // prototype; an entry that localizes nothing is not in it, and Quickshell's values are its own.
     property var localized: Object.create(null)
@@ -155,7 +155,7 @@ Singleton {
     Process {
         id: watch
         running: true
-        command: ["sh", Quickshell.shellPath("launchpad/watch-applications.sh")]
+        command: ["sh", Quickshell.shellPath("apps/watch-applications.sh")]
         stdout: SplitParser {
             onRead: debounce.restart()
         }
@@ -165,7 +165,7 @@ Singleton {
         id: scan
         // Set when entries changed while the script was running: run it once more.
         property bool again: false
-        command: ["sh", Quickshell.shellPath("launchpad/hidden-entries.sh")]
+        command: ["sh", Quickshell.shellPath("apps/hidden-entries.sh")]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.hiddenIds = Model.parseHidden(text);
@@ -185,7 +185,7 @@ Singleton {
         id: names
         // Set when entries or the language changed while the script was running: run it once more.
         property bool again: false
-        command: ["sh", Quickshell.shellPath("launchpad/entry-names.sh"), Translator.language]
+        command: ["sh", Quickshell.shellPath("apps/entry-names.sh"), Translator.language]
         stdout: StdioCollector {
             onStreamFinished: {
                 const next = Model.parseLocalized(text);

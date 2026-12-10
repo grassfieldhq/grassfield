@@ -209,7 +209,7 @@ TestCase {
             windows: ["platform/Compositor.qml"],
             search: ["shell.qml", "search/Search.qml"],
             emoji: ["services/Emoji.qml"],
-            apps: ["shell.qml", "launchpad/AppsController.qml"],
+            apps: ["shell.qml", "apps/AppsController.qml"],
             overview: ["shell.qml", "overview/Overview.qml"],
             notifications: ["notifications/Notifications.qml"],
             capture: ["capture/Capture.qml"],

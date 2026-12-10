@@ -20,7 +20,7 @@ cd "$root" || exit 2
 fail=0
 check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi; }
 
-shell_dirs=(shell/overlay shell/notifications shell/launchpad shell/overview shell/switcher shell/widgets shell/plateaus shell/whatsnew)
+shell_dirs=(shell/overlay shell/notifications shell/apps shell/overview shell/switcher shell/widgets shell/plateaus shell/whatsnew)
 scope=("${shell_dirs[@]}" ui/Grassfield/Ui apps/settings/qml apps/preview/qml)
 
 hand_made=$(grep -rnE --include=*.qml "border\.width: [A-Za-z0-9_.]*(activeFocus|visualFocus)[^?]*\? Tokens\.controlFocusOutline" "${scope[@]}")

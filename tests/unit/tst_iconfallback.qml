@@ -92,7 +92,7 @@ TestCase {
     }
 
     function test_theDockAppsAndSearchAskForIt() {
-        for (const f of ["../../shell/dock/Dock.qml", "../../shell/launchpad/AppsCell.qml", "../../shell/search/SearchPanel.qml"])
+        for (const f of ["../../shell/dock/Dock.qml", "../../shell/apps/AppsCell.qml", "../../shell/search/SearchPanel.qml"])
             verify(/fallback: [^\n]*"app"/.test(read(f)), f);
     }
 

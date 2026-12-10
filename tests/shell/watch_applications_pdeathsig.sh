@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test for shell/launchpad/watch-applications.sh: the watcher dies with its parent (pdeathsig), even
+# Test for shell/apps/watch-applications.sh: the watcher dies with its parent (pdeathsig), even
 # when the parent is killed with SIGKILL. Uses a temporary XDG tree under .dev/ (or $GRASSFIELD_TEST_TMP).
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -17,7 +17,7 @@ mkdir -p "$tmp/data/applications"
 
 # The parent stands in for the shell: it starts the watcher and waits.
 XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/none" \
-  bash -c 'sh "$1" >/dev/null & echo $! > "$2"; wait' bash "$root/shell/launchpad/watch-applications.sh" "$tmp/child" &
+  bash -c 'sh "$1" >/dev/null & echo $! > "$2"; wait' bash "$root/shell/apps/watch-applications.sh" "$tmp/child" &
 parent=$!
 
 for _ in $(seq 1 50); do [[ -s $tmp/child ]] && break; sleep 0.1; done
