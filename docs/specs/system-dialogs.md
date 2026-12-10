@@ -640,7 +640,8 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   entry; "Vault" for gnome-keyring (fr « Coffre »; the Grassfield lexicon, cahier R-4.8.5, lot 6 of ADR-0068: "Keyring" /
   « Trousseau » before; the role stays `keyring`, R-4.8.3; "Vault" being Grassfield's word, the vault's sheet says so in a
   plain line under the title, "Asked by your Vault, the password store of this session.",
-  which an app named "Vault" never gets, and the program the bridge resolved, gnome-keyring, the name its own text uses, is
+  which no app can write: an app's own line quotes its name, "Asked by the app “<name>”." (security review of the UI audit's
+  wave 7, low 1: an app named after the vault's sentence once got the vault's exact line), and the program the bridge resolved, gnome-keyring, the name its own text uses, is
   under the sheet's Details since the UI audit of 2026-12-09, section 10.5; "Requested by gnome-keyring" before), "GnuPG" for
   gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
   `/usr/lib/kf6/kioworker` (role `kio`, step 9e, only while every file it maps executable is trusted: security review of

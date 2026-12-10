@@ -256,15 +256,16 @@ because() { # kind
   outcome+=("reason $1")
 }
 # Q-40: the person asked to cancel this run (the header): a regular file of that person's, named for this operation, in their
-# runtime folder's grassfield folder, neither of them a link. Nothing is read from it.
+# runtime folder's grassfield folder, a directory of theirs, neither of them a link. One stat call that follows no link says
+# the owner and the type of both at once (no window between a test and a stat), and it has two seconds: a folder the person
+# mounted (FUSE) cannot hold the helper, and its lock, at a checkpoint. Nothing is read from the file.
 cancel_asked() {
-  local dir file owner
+  local dir file facts
   [[ $cancel_uid != - ]] || return 1
   dir=/run/user/$cancel_uid/grassfield
   file=$dir/software-update-cancel.$op
-  [[ -d $dir && ! -L $dir && -f $file && ! -L $file ]] || return 1
-  read -r owner < <(stat -c %u -- "$file" 2>/dev/null 9<&-) || return 1
-  [[ $owner == "$cancel_uid" ]]
+  facts=$(timeout -s KILL 2 stat -c '%u %F' -- "$dir" "$file" 2>/dev/null 9<&-) || return 1
+  [[ $facts == "$cancel_uid directory"$'\n'"$cancel_uid regular file" || $facts == "$cancel_uid directory"$'\n'"$cancel_uid regular empty file" ]]
 }
 # A point of the plan where a cancel is honoured: only while nothing has changed (never once `changing` is set).
 checkpoint() {

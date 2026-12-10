@@ -103,7 +103,8 @@ elseif (function()
       end
       return false
     end)() then
-  os.execute("mkdir -p '" .. state_dir .. "'")
+  -- Quoted for the shell: a ' in the path ends the quote, an escaped one, and opens it again.
+  os.execute("mkdir -p -- '" .. state_dir:gsub("'", "'\\''") .. "'")
   local mark = io.open(told, "w")
   if mark then
     mark:write("1\n")

@@ -74,8 +74,8 @@ QtObject {
     readonly property string glyph: role === "app" ? "apps" : role === "unidentified" ? "exclamationmark-triangle" : role === "network" ? "wifi-3" : role === "disk" ? "drive" : role === "kio" ? "globe" : role === "bluetooth" ? deviceGlyphOf(request.device.icon) : "key"
     // Who asked, in a plain sentence under a NetworkManager request's title (the program the bridge checked the call came from),
     // a KIO request's (the bridge's requester) and the vault's: "Vault" is Grassfield's word, so the vault's sheet says it is
-    // the session's own password store, a line an app called "Vault" never gets (its sheet has none); a pairing step's device
-    // address; "" otherwise.
+    // the session's own password store, a line an app never gets (an app's name is always quoted as "the app “…”", so even an
+    // app named after that sentence cannot write the vault's line); a pairing step's device address; "" otherwise.
     readonly property string requesterDetail: network ? qsTr("Asked by this computer’s network service.") : server ? serverRequesterOf(role, requesterName) : pairing ? qsTr("Device address: %1").arg(deviceAddress) : role === "keyring" ? qsTr("Asked by your Vault, the password store of this session.") : ""
     // The program behind that sentence, an identifier for the sheet's Details ({key, label, value}): NetworkManager, KIO's worker,
     // gnome-keyring (the program the bridge resolved, /usr/bin/gnome-keyring-daemon: the name the vault's own text uses below);
@@ -321,14 +321,15 @@ QtObject {
     }
 
     // Who asked a KIO request, in Grassfield's words from the bridge's requester: KIO's worker asks for an app (and any
-    // program can make it ask; "KIO" under Details), an app names itself, anything else is an unidentified program (its path
+    // program can make it ask; "KIO" under Details), an app names itself (inside quotes after "the app", so its name, which it
+    // chooses, can never read as one of Grassfield's own requester lines), anything else is an unidentified program (its path
     // under it).
     function serverRequesterOf(role: string, name: string): string {
         if (role === "kio")
             return qsTr("Asked by the file service for an app.");
         if (role === "unidentified")
             return qsTr("Asked by an unidentified program.");
-        return qsTr("Asked by %1.").arg(name);
+        return qsTr("Asked by the app “%1”.").arg(name);
     }
 
     // Connect may be pressed: a password (read as a length, never as text) and, when the sheet asks for one, a name.

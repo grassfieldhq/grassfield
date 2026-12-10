@@ -15220,8 +15220,8 @@
         <translation>Demandé par un programme non identifié.</translation>
     </message>
     <message>
-        <source>Asked by %1.</source>
-        <translation>Demandé par %1.</translation>
+        <source>Asked by the app “%1”.</source>
+        <translation>Demandé par l’app «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>The Wi-Fi network “%1” requires a WPA3 password.</source>

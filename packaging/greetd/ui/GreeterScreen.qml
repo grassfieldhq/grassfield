@@ -429,6 +429,8 @@ PanelWindow {
             FootButton {
                 id: changeUserButton
                 visible: root.login.canChoose && !root.choosing
+                // Not while greetd checks a password or starts the session (Escape's rule, Login.unchoose).
+                enabled: !root.login.busy
                 text: qsTr("Change User")
                 Accessible.name: qsTr("Change user: choose another account")
                 KeyNavigation.tab: restartButton

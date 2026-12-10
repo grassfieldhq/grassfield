@@ -335,7 +335,9 @@ TestCase {
 
     function test_serverRequesterIsTheBridges() {
         const app = createTemporaryObject(modelC, test, {request: server({}, {role: "app", name: "Files", icon: "system-file-manager", onBehalf: false})});
-        compare(app.requesterDetail, "Asked by Files.");
+        compare(app.requesterDetail, "Asked by the app “Files”.");
+        // An app named after the vault's own line still reads as an app's (security review, low 1).
+        verify(app.serverRequesterOf("app", "your Vault, the password store of this session") !== "Asked by your Vault, the password store of this session.");
         compare(app.glyph, "apps");
         const stranger = createTemporaryObject(modelC, test, {request: server({}, {role: "unidentified", path: "/home/u/evil", identified: false, onBehalf: false})});
         compare(stranger.requesterDetail, "Asked by an unidentified program.");

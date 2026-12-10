@@ -263,6 +263,10 @@ def check(files, face):
         problems.append("AccountPicker.qml names the login, greetd, a process, a file or Quickshell (it only hands an index over)")
     if len(re.findall(r"\broot\.chosen\s*\(", picker)) != 1 or not re.search(r"onClicked\s*:\s*root\.chosen\(tile\.index\)", picker):
         problems.append("AccountPicker.qml hands over something else than the clicked tile's index")
+    change = blocks(screen, "FootButton")
+    change = [b for b in change if re.search(r"^\s*id\s*:\s*changeUserButton\s*$", b, re.M)]
+    if len(change) != 1 or not re.search(r"^\s*enabled\s*:\s*!root\.login\.busy\s*$", change[0], re.M):
+        problems.append("Change User is not disabled while greetd works (Escape's rule: no cancel mid-attempt from a button)")
     if not re.search(r"onChosen\s*:\s*index\s*=>\s*\{[^}]*root\.login\.choose\(index\)\s*;", screen):
         problems.append("the picker's choice does not go to Login.choose(index)")
     for handler, needle in (("onAuthFailure", "root.end("), ("onError", "root.end("), ("onReadyToLaunch", 'root.held = ""')):
@@ -390,6 +394,7 @@ def mutants(files, face):
         mut("shell.qml", "accounts: root.accountList", "accounts: [{user: \"root\", name: \"\"}]", "accounts not from the launcher"),
         mut("AccountPicker.qml", "onClicked: root.chosen(tile.index)", "onClicked: root.chosen(tile.index + 1)", "another tile's index handed over"),
         mut("GreeterScreen.qml", "root.login.choose(index);", "root.login.choose(0);", "the picker's choice ignored"),
+        mut("GreeterScreen.qml", "                enabled: !root.login.busy\n", "", "Change User pressed while greetd works"),
         mut("Login.qml", "root.clearCount++;", "", "an attempt that leaves the field filled"),
         mut("Login.qml", "root.held = secret;", "root.held = secret; console.log(secret);", "a logged password"),
         mut("Login.qml", 'if (root.user === "") {\n            root.end(root.noAccount);\n            return;\n        }\n', "", "an empty account asked of greetd"),

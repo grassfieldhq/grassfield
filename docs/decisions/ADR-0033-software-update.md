@@ -1687,7 +1687,7 @@ input" gains one yes-or-no question, and s3.5's files gain fixed words:
 - the runner's state gains `reason`, `need` and `step`, copied only from those tokens;
 - the helper honours the person's Cancel while nothing has changed: at fixed points before the snapshot it asks whether
   `/run/user/<uid>/grassfield/software-update-cancel.<op-id>` is a regular file of `<uid>` (pkexec's caller, 1000 or more), not
-  a link, in a folder that is not a link; it reads nothing from it, and finding it ends the run with exit 8, nothing changed.
+  a link, in a folder of `<uid>` that is not a link (one stat that follows no link, at most two seconds); it reads nothing from it, and finding it ends the run with exit 8, nothing changed.
 Nothing else runs as root, no argument or polkit action is added. The full account is in docs/specs/security.md, "Software
 Update's run in the pane". Tests: tests/integration/update_helper.sh (run bare in a throwaway container),
 tests/unit/tst_softwareupdate.qml, tests/unit/tst_settingssoftwareupdate.qml.

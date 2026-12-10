@@ -3674,6 +3674,6 @@ were another system's prompt; § 12.10 gives every alert one form. The security 
 like an administrator's) rests on what the sheets say and show, which this keeps, not on their outline.
 
 **Consequences.** Identifiers move behind Details (the polkit action ID and the program it runs; NetworkManager, KIO and
-gnome-keyring under a plain "Asked by …" line on the secret sheet); the Vault's plain line stays one an app named "Vault"
-never gets, and an unidentified program's path and a Bluetooth device's address stay on the sheet. Security review (R12):
+gnome-keyring under a plain "Asked by …" line on the secret sheet); the Vault's plain line stays one no app gets (an app's line
+quotes its name: "Asked by the app “<name>”.", security review of wave 7), and an unidentified program's path and a Bluetooth device's address stay on the sheet. Security review (R12):
 the list in the pull request that carries this amendment.

@@ -1518,7 +1518,9 @@ argument is added to the helper's vector, no polkit action or rule changes.
 - The person's Cancel, the helper's one new input. While nothing has changed, at fixed points of its plan (after the
   preconditions, after the copy's sync, after the plan, after the compatibility check, and last right before the snapshot), the
   helper asks whether `/run/user/<uid>/grassfield/software-update-cancel.<op-id>` is a regular file owned by `<uid>` in a
-  folder that is not a link, the file not a link either. `<uid>` is pkexec's caller, the person whose run it is (in the unit,
+  folder owned by `<uid>` that is not a link, the file not a link either: one `stat -c '%u %F'` of both, which follows no link
+  and leaves no window between a test and the stat, under `timeout -s KILL 2`, so a folder the person mounted (FUSE) cannot
+  hold the helper and its lock at a checkpoint (security review of the UI audit's wave 7, low 3). `<uid>` is pkexec's caller, the person whose run it is (in the unit,
   the uid the instance pkexec started passed, as for SU-M2; in place, its parent's real uid), 1000 or more; for anyone else
   (root, a system user) nothing is looked for. It reads nothing from the file, writes nothing there, follows no link, and from
   the snapshot on never looks again. Its only effect is the end of the run with nothing changed (exit 8, `cancelled`), which the
@@ -1841,8 +1843,8 @@ exactly when grassfield-desktop is removed.
   Keyboard first: the arrows move (in the reading order, Up and Down between wrapped rows), Return or Space chooses, Tab
   goes on to the foot; a click chooses; the tile with the keyboard shows the lock face's white ring (3 px outside, keyboard
   only); the list is named "Accounts" and each tile "Account: <name>". Choosing shows that account's face and field; Escape
-  on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** goes back
-  to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
+  on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** (disabled while greetd checks a
+  password or starts the session, as Escape is) goes back to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
   greetd is idle, and emptied only by `unchoose()`: greetd is only ever asked for an account the launcher listed or named.
   One account: no picker, as before. The lock screen still offers no account switch (below, "The lock screen's look").
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
