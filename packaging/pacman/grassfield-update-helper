@@ -44,8 +44,23 @@
 # had already become the system's); 9 the sync databases changed after the check (another `pacman -Sy` replaced them between
 # the swap and the transaction): nothing was installed, `synced` (SU-10). pkexec itself exits 126 (the dialog dismissed) and 127 (not authorized). A run that ran
 # the migrations (SU-M2) says `migrations ran`.
+# Owner decision Q-40 (docs/specs/updates.md U41, U42): Settings words every failure itself, so the exit file names its kind
+# with one fixed token, `reason <kind>`: servers (the copy's sync could not reach the package servers), dependencies (pacman
+# cannot satisfy a dependency: a mirror that has not caught up), plan (any other plan pacman refuses or that cannot be read),
+# download (a package file could not be downloaded), signature (a package's signature or key could not be checked), keyring
+# (the signing keyrings could not be updated), space (pacman found too little free space), config (pacman's own configuration
+# or database folder cannot be read), stopped (the unit was stopped before anything changed), pacman (pacman failed another
+# way). The kinds are read from pacman's own English lines (LC_ALL=C), as the conflict lines already are; nothing of those
+# lines is passed on but the token. A run the person cancelled says `cancelled` (below), a plan pacman can only make with a
+# person's answer to a conflict says `needs conflict` (exit 7, as the same conflict in the transaction).
 #
-# Its only input is its argument vector. -p keeps bash from reading BASH_ENV or importing a function; then, while its
+# Its only input is its argument vector, and one yes-or-no question (Q-40): whether the person who started the run asked to
+# cancel it. While nothing has changed (before the snapshot), at fixed points of the plan, it looks for a regular file
+# /run/user/<uid>/grassfield/software-update-cancel.<op-id>, owned by that uid, in a folder that is not a link (<uid>: pkexec's
+# caller, the person; none below 1000). Settings writes it when the person chooses Cancel; the runner removes it. Nothing in
+# it is read, a link is no request, and from the snapshot on it is never looked at. Its one effect is the end of the run with
+# nothing changed (exit 8, `cancelled`), which the person could also get by dismissing the dialog. -p keeps bash from reading
+# BASH_ENV or importing a function; then, while its
 # environment holds anything at all, it runs itself again under `env -i`, so no variable reaches it or a program it starts
 # (grassfield-store-helper's rule; it reads no variable, not even PKEXEC_UID). The variables bash exports itself (PWD,
 # SHLVL) are removed last.
@@ -60,7 +75,8 @@
 #
 # What it writes, besides what pacman writes: in /run/grassfield-update/ (root, 0755), <op-id>.log (its messages and
 # pacman's output, 0644, at most 8 MiB), <op-id>.started (its pid and start time), <op-id>.progress (one line, by rename:
-# checking | snapshot | keyring | downloading <done> <total> | installing <done> <total> | finishing), <op-id>.exit (by
+# checking | snapshot | keyring | downloading <done> <total> | installing <done> <total> | finishing | migrating: fixed words
+# and counts only; migrating while Omarchy's migrations of SU-M2 run after the transaction), <op-id>.exit (by
 # rename, last: the code, then `key value` lines), last (the newest operation id, by rename), helper.lock (0600); the
 # temporary databases and the extracted files (sync.<op-id>, work.<op-id>), removed when it ends. Only the 16 newest
 # operations' files are kept. Its descriptors are /dev/null and the log, it ignores SIGHUP and SIGPIPE, and the only
@@ -188,6 +204,15 @@ if [[ -d /run/systemd/system ]] && ! in_unit; then
   exit 3
 fi
 
+# Q-40: whose Cancel this run honours. In the unit, the person the instance pkexec started named; in place (no systemd),
+# pkexec's caller, this process's parent, read the same way. Its real uid, 1000 or more; "-" for no one (no Cancel).
+cancel_uid=$caller_uid
+if [[ $cancel_uid == - ]] && ! in_unit; then
+  while read -r key value _; do
+    [[ $key == Uid: && $value =~ ^[1-9][0-9]{3,9}$ ]] && ((value <= 2147483646)) && cancel_uid=$value
+  done <"/proc/$PPID/status" 2>/dev/null
+fi
+
 log=$GU_DIR/$op.log
 # An operation id is used once: its log is made here or the run stops (noclobber makes > fail on an existing file).
 (set -C && : >"$log") 2>/dev/null || { echo "grassfield-update-helper: operation $op was used before" >&2; exit 2; }
@@ -218,12 +243,35 @@ on_term() {
   if ((changing)); then
     say "asked to stop while the system changes: going on to the end"
   else
+    outcome+=("reason stopped")
     finish 8 "stopped before anything changed"
   fi
 }
 trap on_term TERM
 progress() { # phase [done total]
   printf '%s\n' "$*" >|"$GU_DIR/.$op.progress" && mv -f -- "$GU_DIR/.$op.progress" "$GU_DIR/$op.progress"
+}
+# Q-40: the kind of a failure, one fixed token of the list in the header, for Settings' own sentence.
+because() { # kind
+  outcome+=("reason $1")
+}
+# Q-40: the person asked to cancel this run (the header): a regular file of that person's, named for this operation, in their
+# runtime folder's grassfield folder, neither of them a link. Nothing is read from it.
+cancel_asked() {
+  local dir file owner
+  [[ $cancel_uid != - ]] || return 1
+  dir=/run/user/$cancel_uid/grassfield
+  file=$dir/software-update-cancel.$op
+  [[ -d $dir && ! -L $dir && -f $file && ! -L $file ]] || return 1
+  read -r owner < <(stat -c %u -- "$file" 2>/dev/null 9<&-) || return 1
+  [[ $owner == "$cancel_uid" ]]
+}
+# A point of the plan where a cancel is honoured: only while nothing has changed (never once `changing` is set).
+checkpoint() {
+  ((changing)) && return 0
+  cancel_asked || return 0
+  outcome+=("cancelled")
+  finish 8 "cancelled by the person who started it: nothing was changed"
 }
 
 # Its pid and start time (field 22 of /proc/<pid>/stat; the command name before it is in parentheses and may hold spaces).
@@ -251,9 +299,9 @@ exec 9<"$lock" || finish 1 "cannot open $lock"
 flock -n 9 || finish 3 "another update is running"
 find "$GU_DIR" -mindepth 1 -maxdepth 1 -type d \( -name 'sync.*' -o -name 'work.*' \) -exec rm -rf -- {} + 2>/dev/null
 
-dbpath=$(pacman-conf DBPath 9<&-) || finish 8 "pacman-conf DBPath failed"
+dbpath=$(pacman-conf DBPath 9<&-) || { because config; finish 8 "pacman-conf DBPath failed"; }
 dbpath=${dbpath%/}
-[[ $dbpath == /* && -d $dbpath/local ]] || finish 8 "pacman's database folder is unknown"
+[[ $dbpath == /* && -d $dbpath/local ]] || { because config; finish 8 "pacman's database folder is unknown"; }
 # pacman's db.lck: a process that holds it open is a running pacman (libalpm keeps its descriptor until it unlocks); a lock
 # no process holds was left by one that stopped mid-way, which a person clears (Omarchy's terminal shows pacman's advice).
 # A pacman that unlocks closes the lock before it removes it: a lock no process holds is looked at again a second later, and
@@ -301,22 +349,25 @@ done
 declare -A installed=()
 while read -r name version; do installed[$name]=$version; done < <(pacman -Q 2>/dev/null 9<&-)
 # An empty answer would skip the compatibility and key checks: refused (the integrator's re-review of 0294373).
-((${#installed[@]})) || finish 8 "pacman lists no installed package"
+((${#installed[@]})) || { because config; finish 8 "pacman lists no installed package"; }
+# Q-40: the first point where the person's Cancel is honoured (the password was given; nothing has changed).
+checkpoint
 
 # --- The plan, from a copy of the sync databases (s3.2 step 4) ---------------------------------------------------------
 (umask 022 && mkdir -m 0755 -- "$tmpdb" && mkdir -m 0755 -- "$tmpdb/sync") || finish 8 "cannot make $tmpdb"
 ln -s -- "$dbpath/local" "$tmpdb/local" || finish 8 "cannot link the local database"
 mapfile -t repos < <(pacman-conf --repo-list 2>/dev/null 9<&-)
 # None would leave the checked databases unswapped, and the transaction on the system's own: refused.
-((${#repos[@]})) || finish 8 "pacman's configuration names no repository"
+((${#repos[@]})) || { because config; finish 8 "pacman's configuration names no repository"; }
 for repo in "${repos[@]}"; do
-  [[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || finish 8 "a repository name pacman cannot have: $repo"
+  [[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || { because config; finish 8 "a repository name pacman cannot have: $repo"; }
   for file in "$dbpath/sync/$repo.db" "$dbpath/sync/$repo.db.sig"; do
     [[ -f $file && ! -L $file ]] && cp -p -- "$file" "$tmpdb/sync/"
   done
 done
 say "pacman -Sy (a copy of the databases)"
-pacman -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar 9<&- || finish 8 "the package servers could not be reached"
+pacman -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar 9<&- || { because servers; finish 8 "the package servers could not be reached"; }
+checkpoint
 # pacman's own refusal is read (ADR-0041 step 2a): when grassfield-hold bounds the toolkit and the update moves it past the
 # bound, pacman fails to prepare the transaction and names grassfield-hold. That is "needs a newer Grassfield" (exit 6, the
 # U27 path), not a plan pacman could not make (exit 8). Real pacman 7.1 (the container test): its first line, "error: failed to
@@ -336,27 +387,41 @@ if [[ -f $tmpdb/plan.err && ! -L $tmpdb/plan.err ]]; then
     finish 6 "this update needs a newer Grassfield (grassfield-hold bounds the toolkit): nothing was changed"
   fi
 fi
-((plan_rc == 0)) || finish 8 "pacman cannot plan this update"
+# Q-40: what else pacman's refusal says, from the same text and the same one-word searches: a conflict only a person can answer
+# (Omarchy's terminal asks it: exit 7, as the same conflict in the transaction), a dependency no repository satisfies yet (a
+# mirror behind the others), or another refusal. Nothing of the text is passed on but the token.
+plan_says() { # extended regular expression
+  { head -c 65536 -- "$tmpdb/plan.err" 2>/dev/null; printf '%s\n' "$plan" | head -c 65536; } | grep -E -- "$1" >/dev/null   # no -q (above)
+}
+if ((plan_rc != 0)); then
+  if plan_says 'unresolvable package conflicts detected|[[:space:]]are in conflict'; then
+    outcome+=("needs conflict")
+    finish 7 "pacman needs an answer to plan this update (a package conflict): nothing was changed"
+  fi
+  if plan_says 'could not satisfy dependencies|unable to satisfy dependency'; then because dependencies; else because plan; fi
+  finish 8 "pacman cannot plan this update"
+fi
 declare -A after=() url=()
 count=0
 while read -r pkg version location extra; do
   [[ -z $pkg ]] && continue
   [[ $pkg =~ ^[a-z0-9@_+][a-z0-9@._+-]*$ && $version =~ ^[A-Za-z0-9:._+~-]+$ && -n $location && -z $extra ]] ||
-    finish 8 "pacman's plan cannot be read"
+    { because plan; finish 8 "pacman's plan cannot be read"; }
   after[$pkg]=$version
   url[$pkg]=$location
   count=$((count + 1))
 done < <(printf '%s\n' "$plan")
 # A plan with text but no package read is no "up to date".
-[[ $count -gt 0 || -z ${plan//[[:space:]]/} ]] || finish 8 "pacman's plan cannot be read"
+[[ $count -gt 0 || -z ${plan//[[:space:]]/} ]] || { because plan; finish 8 "pacman's plan cannot be read"; }
 if ((count == 0)); then
   outcome+=("packages 0")
   finish 0 "up to date"
 fi
 say "plan: $count packages"
+checkpoint
 
 mapfile -t caches < <(pacman-conf CacheDir 9<&-)
-((${#caches[@]})) || finish 8 "pacman's configuration names no cache folder"
+((${#caches[@]})) || { because config; finish 8 "pacman's configuration names no cache folder"; }
 cached() { # package -> the path of its file in pacman's cache, if there
   local file=${url[$1]##*/} cache
   [[ -n $file && $file != .* && $file == "$1"-* ]] || return 1
@@ -370,7 +435,7 @@ cached() { # package -> the path of its file in pacman's cache, if there
 download() { # package
   say "downloading $1 to read it"
   pacman -Sw --noconfirm --noprogressbar --dbpath "$tmpdb" --logfile /dev/null -- "$1" 9<&- ||
-    finish 8 "pacman could not download $1"
+    { because download; finish 8 "pacman could not download $1"; }
 }
 (umask 077 && mkdir -m 0700 -- "$work") || finish 8 "cannot make $work"
 
@@ -560,7 +625,7 @@ if ((check_needed)) && [[ -n ${after[grassfield-desktop]-} || -n ${installed[gra
   record=""
   if [[ -n ${after[grassfield-desktop]-} ]]; then
     download grassfield-desktop
-    file=$(cached grassfield-desktop) || finish 8 "grassfield-desktop's package file is not in pacman's cache"
+    file=$(cached grassfield-desktop) || { because download; finish 8 "grassfield-desktop's package file is not in pacman's cache"; }
     record=$(bsdtar -xOf "$file" "$GU_RECORD" 2>/dev/null 9<&- | head -c 4096)
     say "the record of grassfield-desktop ${after[grassfield-desktop]} (this update)"
   elif [[ -f /$GU_RECORD && ! -L /$GU_RECORD ]]; then
@@ -593,6 +658,7 @@ if ((check_needed)) && [[ -n ${after[grassfield-desktop]-} || -n ${installed[gra
   fi
   say "compatible"
 fi
+checkpoint
 
 # --- The steps that would need a person (s3.6) --------------------------------------------------------------------------
 # omarchy-update-keyring's test, after the compatibility check (an update it refuses is said so first). When it fails,
@@ -616,7 +682,7 @@ pending=("$@")
 before=$#   # the first $before names are the runner's: migrations pending from before this update
 if [[ -n ${after[omarchy]-} ]]; then
   download omarchy
-  file=$(cached omarchy) || finish 8 "omarchy's package file is not in pacman's cache"
+  file=$(cached omarchy) || { because download; finish 8 "omarchy's package file is not in pacman's cache"; }
   # The members wanted, from the package's own list, read through a pipe whose status is checked (bsdtar -t exits 0 even
   # when it cannot write its list), every write of the member file checked: a folder the package lacks is no error.
   # bsdtar's -T reads patterns, so a name is taken only in a charset with no pattern character (no * ? [ ] \); any other
@@ -769,6 +835,8 @@ if ((${#pending[@]})); then
   say "migrations pending after this update, none needs a person: ${!seen[*]}"
 fi
 
+# Q-40: the last point where the person's Cancel is honoured; from here on it is never looked at.
+checkpoint
 # --- From here, the system changes (s3.3) -------------------------------------------------------------------------------
 changing=1
 # Sleep, idle and shutdown wait (omarchy-update-stay-awake) for as long as this process lives: the inhibitor's command
@@ -851,6 +919,10 @@ started=0
 saw_conflict=0
 saw_initcpio=0
 saw_initcpio_ok=0
+# Q-40: the kinds of failure Settings words (the header's `reason`), from pacman's own English lines, seen as the others are.
+saw_download=0
+saw_signature=0
+saw_space=0
 pacman_run() { # report downloads pacman-argument...
   local report=$1 downloads=$2 got=0 done=0 total=0 used line
   shift 2
@@ -864,6 +936,10 @@ pacman_run() { # report downloads pacman-argument...
       *'unresolvable package conflicts detected'* | *'exists in filesystem'*) saw_conflict=1 ;;
       *'Updating linux initcpios'*) saw_initcpio=1 ;;
       *'Initcpio image generation successful'*) saw_initcpio_ok=1 ;;
+      *'failed retrieving file'* | *'failed to retrieve some files'*) saw_download=1 ;;
+      *'invalid or corrupted package'* | *' is unknown trust'* | *'signature from '*' is invalid'* | *'could not be looked up remotely'* | \
+        *'required key missing from keyring'*) saw_signature=1 ;;
+      *'not enough free disk space'* | *' too full: '*) saw_space=1 ;;
     esac
     case $line in
       ' '*' downloading...')
@@ -890,6 +966,15 @@ pacman_run() { # report downloads pacman-argument...
   done
   return "${PIPESTATUS[0]}"
 }
+# Q-40: the kind of a pacman failure, from what pacman_run saw: a signature or key first (nothing is installed unchecked),
+# then the free space, then a download; anything else is pacman's.
+pacman_failure() {
+  if ((saw_signature)); then because signature
+  elif ((saw_space)); then because space
+  elif ((saw_download)); then because download
+  else because pacman
+  fi
+}
 
 # omarchy-update-keyring: the signing keyrings first, when a newer one is out (`--needed`, Omarchy 4.0.6's form: new or
 # revoked keys come as a new version). Omarchy 4.5.0 refreshes omarchy-keyring beside archlinux-keyring: the same here, each
@@ -904,7 +989,8 @@ if ((${#keyrings[@]})); then
   progress keyring
   no_db_lock
   checked_dbs || finish 9 "the sync databases changed after they were checked (another pacman -Sy): nothing was installed"
-  pacman_run 0 0 -S --needed --noconfirm --noprogressbar "${keyrings[@]}" || finish 8 "the signing keyrings (${keyrings[*]}) could not be updated"
+  pacman_run 0 0 -S --needed --noconfirm --noprogressbar "${keyrings[@]}" ||
+    { because keyring; finish 8 "the signing keyrings (${keyrings[*]}) could not be updated"; }
   started=0
 fi
 
@@ -930,6 +1016,7 @@ if ((code != 0)); then
   if ((saw_conflict)) || grep -q 'unresolvable package conflicts detected\|exists in filesystem' -- "$log"; then
     ((started)) || { outcome+=("needs conflict"); finish 7 "pacman needs an answer: nothing was installed"; }
   fi
+  pacman_failure
   ((started)) || finish 8 "pacman stopped before installing anything ($code)"
   finish 1 "pacman exited with $code during the transaction"
 fi
@@ -975,6 +1062,7 @@ if ((migrate_here)); then
   done
 fi
 if ((migrate_here)); then
+  progress migrating
   say "Omarchy's migrations of this update as $caller_name, their sudo commands as root (SU-M2): ${ordered[*]}"
   migrate_unit /usr/bin/bash -c "$GU_MIGRATE_LOOP" grassfield-migrate "${ordered[@]}" ||
     say "a migration failed: it stays pending, Omarchy's terminal update finishes it"

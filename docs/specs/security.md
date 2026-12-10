@@ -1495,6 +1495,40 @@ the file after "Remove…". Reported upstream: not yet (owner's call). Omarchy 4
 `/etc/pam.d/polkit-1` they create keeps `pam_faillock`; a file written by 4.0.6's setups keeps the loss until it is fixed as
 above ("Upstream base", 4.5.0 review). The device-first assumptions of the two paragraphs above hold for both.
 
+## Software Update's run in the pane (owner decision Q-40; R12 review required)
+Settings > Updates tells an Update Now run in its own words (docs/specs/updates.md U41-U43): progress, failures and the person's
+Cancel, instead of Omarchy's terminal. The privilege path is unchanged: the runner `grassfield-update-run` (the user's),
+`pkexec` and the polkit action `org.grassfield.packages.update-system` (an administrator's password every time), the root
+helper `grassfield-update-helper` in its transient unit, the polkit rule and sudo of SU-M2. No new program runs as root, no
+argument is added to the helper's vector, no polkit action or rule changes.
+- What the helper writes for Settings, all in `/run/grassfield-update/` (root's, 0755, as before), each a fixed word or a number
+  of its own making, never a program's text: the progress line gains `migrating` (Omarchy's migrations of SU-M2 run); the exit
+  file gains `reason <kind>` (servers, dependencies, plan, download, signature, keyring, space, config, stopped, pacman) and
+  `cancelled`; a conflict pacman finds while it plans is `needs conflict`, exit 7 (Omarchy's terminal), as the same conflict in
+  the transaction. The kinds come from one-word searches on pacman's English lines (LC_ALL=C), as the conflict lines did before;
+  nothing of those lines is copied.
+- What the runner adds to its state (`$XDG_RUNTIME_DIR/grassfield/software-update-run.json`, the user's, 0600): `reason`,
+  `need` (keyring, conflict, migration, scan, pending) and `step` (migrate, hook, tools), each copied only when it is one token
+  of its fixed list (the exit file's `reason <kind>`, `needs <what>`), else "".
+- How Settings reads them: strictly, as before (`SoftwareUpdateLogic.parseRun`, `parseProgress`): a token outside its list reads
+  as none, and the pane then says its general sentence; the pane's sentences are its own (`qsTr`). Show Details reads the end of
+  the helper's log (0644, as before) and of the runner's log, at most 6000 characters each, control characters dropped, shown
+  as plain text, selectable, never run, parsed or linked.
+- The person's Cancel, the helper's one new input. While nothing has changed, at fixed points of its plan (after the
+  preconditions, after the copy's sync, after the plan, after the compatibility check, and last right before the snapshot), the
+  helper asks whether `/run/user/<uid>/grassfield/software-update-cancel.<op-id>` is a regular file owned by `<uid>` in a
+  folder that is not a link, the file not a link either. `<uid>` is pkexec's caller, the person whose run it is (in the unit,
+  the uid the instance pkexec started passed, as for SU-M2; in place, its parent's real uid), 1000 or more; for anyone else
+  (root, a system user) nothing is looked for. It reads nothing from the file, writes nothing there, follows no link, and from
+  the snapshot on never looks again. Its only effect is the end of the run with nothing changed (exit 8, `cancelled`), which the
+  person could already get by dismissing the dialog. Only that person (and root) can write in `/run/user/<uid>` (logind's
+  0700 folder); a FUSE mount there is refused to root by the kernel without `allow_other`, so the test cannot hang on it.
+  Settings writes the file (Backend.writeText, never in a dev session) only while the helper prepares; the runner removes it
+  when the run ends, and any older one when it starts.
+- Tests: `tests/integration/update_helper.sh` (the kinds, the plan's conflict, the cancel file honoured only from the person, for
+  the operation, not a link, not root's; run bare in a throwaway Arch container), `tests/unit/tst_softwareupdate.qml` (the
+  strict reads, Cancel's window, the logs' end), `tests/unit/tst_settingssoftwareupdate.qml` (the pane).
+
 ## L5 polkit (owner, real session)
 Never `pkexec` a real program for this test; `pkcheck` only asks polkit whether this terminal's shell may run the action
 and runs nothing as root. In a terminal of the Grassfield session:
