@@ -2417,55 +2417,55 @@ QtObject {
     // ADR-0012 spike: ms the desktop waits for the keyboard after a press before giving up and going back to None (grant measured at 60 to 120)
     readonly property int desktopIconFocusArmMs: 400
 
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the default window width, px: the sidebar, a list with its columns and the toolbar's groups, inside 1366 x 768 (docs/design-system.md section 3); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Windows and tabs]
     readonly property int filesWindowWidth: 920
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the default window height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Windows and tabs]
     readonly property int filesWindowHeight: 560
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the smallest window width, px: the toolbar's groups still fit, the views take the rest; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Windows and tabs]
     readonly property int filesWindowMinWidth: 600
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the smallest window height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Windows and tabs]
     readonly property int filesWindowMinHeight: 360
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' sidebar: its width, px: places and devices on one line each, edge to edge in sidebarFill (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarWidth: 184
-    // sidebar row pitch and selection height 32 (macOS 26 composites; macOS 27 Finder capture 64 px at 2 px/pt) [ref: docs/audits/visual-tahoe-2026-10-25.md § Files — partly close, 4/10; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target]
+    // Files' sidebar: a row's pitch and its selection's height, px: a 24 px row (docs/design-system.md section 3) with room round its plate; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarItemHeight: 32
-    // sidebar glyphs about 18 (macOS 26 composites) [ref: docs/audits/visual-tahoe-2026-10-25.md § Files — partly close, 4/10]
+    // Files' sidebar: a row's monochrome symbol, px, on no tile (docs/design-system.md section 12.9), the tool glyphs' size (control.toolIconSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarIconSize: 18
-    // section spacing 40 / 24 (macOS 26 composites): a 34-pt header row over the 32-pt rows [ref: docs/audits/visual-tahoe-2026-10-25.md § Files — partly close, 4/10]
+    // Files' sidebar: a section header row (Favourites, Locations, Tags) over the rows, px: Inter 11/600 uppercase (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarHeaderHeight: 34
-    // macOS 27 Finder: the selected row 10 pt from both sidebar edges (release capture at 2 px/pt) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
+    // Files' sidebar: the selected row's plate sits this far from both sidebar edges, px (the Row role, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarInset: 10
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesSidebarItemRadius: radiusHighlight
-    // macOS 27 Finder: the selected sidebar row is a neutral fill, 213 on the 235 sidebar (black at about 0.09), not the accent; the same alpha of white in the dark appearance (no dark capture) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024]
+    // Files' sidebar: the current place, a neutral fill of the fill colour at this opacity under a bold label (the sidebar marks where you are, the content what you chose), and the plate of a row being dragged; docs/design-system.md section 12.9 asks the accent for a sidebar's selection, a gap kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property real filesSidebarSelectionOpacity: 0.09
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' toolbar: the unified toolbar, px: the windows' 52 px row (docs/design-system.md sections 3 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesToolbarHeight: 52
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' toolbar: a tool button outside a toolbar group, px: a hit target above density.minHit (as control.toolButtonSize); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesToolbarButtonSize: 28
     // the sidebar eject glyph keeps its pre-batch-6 size, 16, smaller than the 18-pt row icon (no Finder eject capture to measure) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int filesSidebarEjectSize: 16
-    // refinement batch 6: as control.toolIconSize (was 16); estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' toolbar: a glyph inside a toolbar button, px: the same as control.toolIconSize, one glyph size for every app's toolbar [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesToolbarIconSize: 18
-    // Expanded width of the search capsule (macOS ~200); collapsed it is a 36-pt circle; audit 2026-10-25 priority 11 (toolbar capsules; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets; docs/specs/files.md]
+    // Files' toolbar: the search field's width when open, px (SearchField, docs/design-system.md section 12.8); closed it is a single-button group (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSearchWidth: 200
     // UI audit 2026-11-05 U11: the open search field never narrower than this where the title and then Tags and Action have yielded their room (the glyph, the placeholder and the clear button still whole) [ref: docs/specs/files.md]
     readonly property int filesSearchMinWidth: 120
-    // macOS 26 AppKit tab bar (the Finder's): the capsule track 27.5 tall, measured on a Tahoe capture at 2 px/pt; also the round + button [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the capsule track of the tabs and the round + button, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabHeight: 28
-    // macOS 26 tab bar: the track right under the toolbar, 8 under it to the hairline [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the bar under the toolbar that holds the track, down to its hairline, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabBarHeight: 36
-    // macOS 26 tab bar: the track 8 from the content edge, the + button 8 from the window edge [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the track sits this far from the content edge and the + button this far from the window edge, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabBarInset: 8
-    // macOS 26 tab bar: 4.5 between the track and the + button [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the gap between the track and the + button, px: on the spacing scale (spacing.xs, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabPlusGap: 4
-    // macOS 26 tab bar: the selected pill 2 inside the track [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the selected tab's pill sits this far inside the track, px: nested in the track as the capsule's buttons are in theirs (docs/design-system.md section 12.9: concentric) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabPillInset: 2
-    // macOS 26 tab bar: the track reads 222 on the 255 window, black at 0.13; the dark appearance uses the material fill (no dark capture) [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the track in the light appearance: black at this opacity on the window; the dark appearance uses material.fillOpacity; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property real filesTabTrackOpacityLight: 0.13
-    // macOS 26 tab bar: the selected pill reads 247 over the 222 track, white at 0.76; the dark appearance uses the material fill (no dark capture) [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the selected tab's pill in the light appearance: white at this opacity over the track; the dark appearance uses material.fillOpacity; the selected tab's title says it is selected too (R-8.4); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Tabs and windows]
     readonly property real filesTabPillOpacityLight: 0.76
-    // macOS 26 tab bar: the + arms 10.5 long (0.75 of the glyph box, ViewGlyph) and about 1.25 thick [ref: docs/specs/files.md § Tabs and windows]
+    // Files' tab bar: the + button's glyph box, px: arms of 0.75 of the box (ViewGlyph); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Tabs and windows]
     readonly property int filesTabPlusGlyph: 14
     // own value: the close button of a hovered tab (no capture of the hover state) [ref: docs/specs/files.md § Tabs and windows]
     readonly property int filesTabCloseSize: 16
@@ -2475,119 +2475,119 @@ QtObject {
     readonly property int filesWindowSizeDelay: 250
     // own value: a folder that has listed nothing after this long shows the spinner in its view (ADR-0039 step 23), so a local folder never flashes it [ref: docs/specs/files.md § Views and selection; docs/decisions/ADR-0039-design-polish.md § Decision]
     readonly property int filesLoadingDelay: 500
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the path bar under the views, px: the window capsule's height (26, docs/design-system.md section 12.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesPathBarHeight: 26
     // UI audit 2026-11-05 (LOW, the path bar never shortens middle segments): the least label width a middle segment of a long path is shortened to (a few letters and the ellipsis, as Finder), the first and last kept whole [ref: docs/audits/ui-audit-2026-11-05.md; docs/specs/files.md]
     readonly property int filesPathSegmentMinWidth: 40
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the status bar (item count, free space), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesStatusBarHeight: 22
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: an icon in the icon view, px: the squircle tile (R-4.9.1) at the desktop icons' size (desktopIcon.size) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesIconSize: 64
-    // F1 gap 17: icon view cell 112x112 +-1 [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: a cell of the icon view, px: the icon and a two-line name; the same grid as the desktop's (desktopIcon.cellWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/files.md § Views and selection]
     readonly property int filesIconCellWidth: 112
-    // F1 gap 17: icon view cell 112x112 +-1 [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: a cell of the icon view's height, px (square, as the desktop's) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/files.md § Views and selection]
     readonly property int filesIconCellHeight: 112
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: an icon's name wraps to at most this many lines, then ends with an ellipsis [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesIconLabelLines: 2
-    // estimate: grey backdrop around a selected icon [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: the neutral backdrop round a selected icon reaches this far past it, px; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesIconBackdropPadding: 4
-    // F1 gap 17: list row 20 +-0.5 [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: a row of the list view, px: a 16 px icon and one line of body text, the densest of the views; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListRowHeight: 20
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: an icon in the list view, px: the symbol grid's smallest optical size (16, docs/design-system.md section 10); below iconMode.minSize the Default artwork is drawn [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesListIconSize: 16
-    // UI audit 2026-11-05 U38: 28, a multiple of 4, so that the header and the 1-pt rule under it (1 px at 1.25) start the rows on a whole device pixel at 1.25 (26 + 1 put them at 33.75 px); was 26, an estimate (docs/specs/files.md) [ref: docs/audits/ui-audit-2026-11-05.md; docs/testing/f1-reference-gaps.md § Files]
+    // Files: the list view's column headers, px: a multiple of 4, so the header and the 1 px rule under it start the rows on a whole device pixel at 1.25 (UI audit 2026-11-05 U38) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListHeaderHeight: 28
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the list view's Date Modified column, px: a date and time in the region's format (French, +30 %); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListDateWidth: 180
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the list view's Size column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListSizeWidth: 90
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the list view's Kind column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListKindWidth: 150
-    // estimate: alternating list row backgrounds [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: the list view's alternate rows: the fill colour at this opacity, quiet enough that the selection stays the one strong fill [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property real filesStripeOpacity: 0.04
-    // F1 gap 17: column view column 245 +-2 [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: a column of the column view, px: a name and its chevron; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesColumnWidth: 245
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the column view's preview column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesPreviewWidth: 260
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the icon in the column view's preview when no thumbnail exists, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesPreviewIconSize: 128
-    // F1 gap 17: Get Info window 264 +-1.5 [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' Show Card window (docs/design-system.md section 13: Show Card): its width, px: the icon, the name and a label column (files.infoLabelWidth) with its values; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoWindowWidth: 264
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' Show Card window (docs/design-system.md section 13: Show Card): its default height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoWindowHeight: 500
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' Show Card window (docs/design-system.md section 13: Show Card): its icon, px: the icon view's size (files.iconSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoIconSize: 64
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' Show Card window (docs/design-system.md section 13: Show Card): its label column, px; longer French labels wrap; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoLabelWidth: 100
     // the card window's and Customize Folder's right-aligned labels take a column as wide as the widest of them, never wider than this, so the values keep their room in the 264-wide card; past it a label ends in an ellipsis and its row keeps the whole label in its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/files.md]
     readonly property int filesInfoLabelMaxWidth: 120
-    // estimate: Get Info's Privilege pop-up hugs its widest choice but not below this (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files' Show Card window (docs/design-system.md section 13: Show Card): the Privilege pop-up hugs its widest choice but not below this, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoPrivilegeMinWidth: 96
-    // estimate: Customize Folder window (macOS 26 style panel: preview, colour row, symbol grid) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' Customize Folder window: its width, px: the preview, the colour row and the symbol grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeWindowWidth: 440
-    // estimate: Customize Folder window height (preview, colour row, custom colour, symbol grid and field, buttons) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' Customize Folder window: its height, px: the preview, the colour row, the custom colour, the symbol grid and field, the buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeWindowHeight: 500
-    // estimate: Customize Folder, custom colour and symbol fields [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' Customize Folder window: the custom colour and symbol fields, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeHexWidth: 140
-    // estimate: Customize Folder, time the per-user storage note stays before the window closes [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' Customize Folder window: the per-user storage note stays this long before the window closes, ms: long enough to read one sentence [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeNoteMs: 1800
-    // estimate: pause that starts a new type-to-select search [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: type to select: a pause this long starts a new search, ms (keyboard access, R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/files.md § Views and selection]
     readonly property int filesTypeaheadResetMs: 1000
-    // estimate: error banner lifetime in ms [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: an error banner in the window the person last worked in stays this long, ms: long enough to read a sentence (a failure that needs an answer is an alert instead, docs/design-system.md section 12.20) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesBannerTimeout: 6000
-    // estimate: transient status notice in ms [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: a transient notice in the window stays this long, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesNoticeTimeout: 3000
-    // estimate: px before a press becomes a drag [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: px a press must move before it becomes a drag, so a click with a shaky hand stays a click (as desktopIcon.dragThreshold) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesDragThreshold: 6
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the emblem on a link's icon, px: at most the symbol grid's smallest optical size (16, docs/design-system.md section 10), half the icon on smaller ones [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesEmblemSize: 16
-    // estimate: Files app (docs/specs/files.md) [ref: docs/testing/f1-reference-gaps.md § Files]
+    // Files: the chevron of a folder row (column view, path bar, list disclosure), px: a mark beside the name, smaller than the symbols; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesChevronSize: 10
-    // estimate: drop target outline [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: the insertion line of a drag over the sidebar's Favourites, px: an accent line where the folders will go (docs/design-system.md section 12.19: the drop target's look) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesDropBorder: 2
-    // estimate: selection rectangle fill [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: the rubber band's fill: the accent at this opacity, the items under it still visible (as desktopIcon.rubberBandOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property real filesRubberBandOpacity: 0.2
-    // estimate: thumbnail pixels per icon point (sharp on HiDPI) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: thumbnail pixels per icon point, so thumbnails stay sharp at 2x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesThumbnailOversample: 2
-    // estimate: hidden files are drawn dimmed when shown [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: hidden files, when shown, are drawn at this opacity, so they read as hidden by their look and not only by their dot name [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property real filesHiddenOpacity: 0.55
-    // estimate: gallery view thumbnail strip under the preview [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' gallery view: the strip of thumbnails under the preview, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesGalleryStripHeight: 84
-    // estimate: one thumbnail of the gallery strip [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' gallery view: one thumbnail cell of the strip, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesGalleryStripCellWidth: 64
-    // estimate: thumbnail size in the gallery strip [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' gallery view: a thumbnail in the strip, px (a Picture, docs/design-system.md section 6.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Views and selection]
     readonly property int filesGalleryStripIconSize: 48
-    // estimate: space around the gallery preview [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' gallery view: the room round the large preview, px: on the spacing scale (24, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Views and selection]
     readonly property int filesGalleryPreviewMargin: 24
-    // estimate: requested edge of the gallery preview thumbnail in points (x thumbnailOversample, at most the 1024 px xx-large cache) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' gallery view: the requested edge of the large preview's thumbnail, points (times files.thumbnailOversample, at most the 1024 px xx-large cache) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesGalleryPreviewSize: 512
-    // estimate: type icon in the gallery preview when no thumbnail exists [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' gallery view: the type icon in the large preview when no thumbnail exists, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesGalleryIconSize: 160
-    // macOS 27 Finder gallery: the preview pane 250 wide (Finder-Gallery at 2 px/pt) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: its width, px: the small preview and name, Information, Tags and the quick actions in one column; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewPaneWidth: 250
-    // macOS 27 Finder: the pane content 10 from both pane edges (Finder-Gallery at 2 px/pt) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: its content sits this far from both pane edges, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewInset: 10
-    // macOS 27 Finder: the name's first line box 14 under the top of the content (ink 70 under the window top) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the name's first line box under the top of the content, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewTop: 14
     // own value: the large preview (icon and list views) takes at most this share of the pane height (no capture of that layout) [ref: docs/specs/files.md § Preview pane]
     readonly property real filesPreviewLargeShare: 0.4
-    // macOS 27 Finder gallery: the small preview beside the name, 42 wide [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the small preview beside the name, px (a small picture: the control corner, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewThumb: 42
-    // macOS 27 Finder gallery: the small preview centred in a 48 box at the content edge (the picture 13 from the pane edge) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the box the small preview is centred in at the content edge, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewThumbBox: 48
     // the picture role (docs/design-system.md section 6.1): the gallery's 42 px preview is under 64 px [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPreviewThumbRadius: radiusControl
-    // macOS 27 Finder gallery: a soft shadow about 2 around the small preview [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the soft shadow round the small preview, px: a picture lifted off the pane (docs/design-system.md section 7); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewThumbShadowBlur: 2
-    // macOS 27 Finder gallery: the shadow 0.5 lower than the picture [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the small preview's shadow sits this much lower than the picture, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/files.md § Preview pane]
     readonly property real filesPreviewThumbShadowY: 0.5
-    // macOS 27 Finder gallery: the shadow darkens the pane fill by about 11% at the picture edge (236 to 209) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the small preview's shadow: the shadow colour at this opacity; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/files.md § Preview pane]
     readonly property real filesPreviewThumbShadowOpacity: 0.2
-    // macOS 27 Finder gallery: the name 11 after the small preview's box (69 from the pane edge) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the name starts this far after the small preview's box, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewThumbGap: 11
-    // macOS 27 Finder: the kind and size line right under the name's last line box [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the kind and size line sits right under the name's last line box [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewNameGap: 0
-    // estimate: the Open and Save panels' width, a little narrower than a Finder window as macOS panels are [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
+    // Files' Open and Save panels: their width, px, narrower than a Files window's default (files.windowWidth), so the panel reads as a sheet of the window that asked; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelWidth: 780
     // estimate: the Open and Save panels' height, the browser and the footer [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelHeight: 480
@@ -2617,37 +2617,37 @@ QtObject {
     readonly property int filesPrintScreenRoom: 96
     // estimate: a panel that first gets the keyboard this long after it opened (it waited behind the lock) takes keys only after a click, the hold rule of the system dialogs [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelLateFocusMs: 1500
-    // macOS 27 Finder: the name lines every 21.5 (two-line name in Finder-Gallery); the pane scales it by Text size with the name (ADR-0039 step 23; a textScale token would round 21.5 to 22) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the name's line pitch, px; the pane scales it by the text size with the name (ADR-0039 step 23; a textScale token would round it to a whole pixel); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Preview pane]
     readonly property real filesPreviewNameLineHeight: 21.5
     // the icon view's file names and their rename field, a point above the caption (it was typography.captionSize + 1 in the views); follows Text size (ADR-0039 step 23) [ref: docs/specs/files.md § Views and selection]
     readonly property int filesIconLabelSize: Math.round(12 * Appearance.textScale)
     // own value: the name wraps on at most three lines (two in the capture) [ref: docs/specs/files.md § Preview pane]
     readonly property int filesPreviewNameLines: 3
-    // macOS 27 Finder: 10 between the name block and Information [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the gap between the name block and Information, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewSectionGap: 10
-    // macOS 27 Finder: Information rows every 23, a hairline at the top of every row but the first [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: an Information row, px, a hairline at the top of every row but the first; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewRowHeight: 23
-    // macOS 27 Finder: 9 between the last Information row and the Tags heading row [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the gap between the last Information row and the Tags heading row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewTagsGap: 9
-    // macOS 27 Finder: the tags field 2 under the Tags heading row [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the tags field sits this far under the Tags heading row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewTagsFieldGap: 2
-    // macOS 27 Finder: the tags field 33 high, the full content width, on the window background [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the tags field, the content's full width, on the window background, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewTagsFieldHeight: 33
-    // macOS 27 Finder: the quick actions bar, 70 at the bottom on the window background [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the quick actions bar at the bottom, on the window background, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionsHeight: 70
-    // macOS 27 Finder: the action glyphs 16 under the top of the bar (own symbols in an 18 box from 15) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the action glyphs' box under the top of the bar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionTop: 15
-    // macOS 27 Finder: the action label 44 under the top of the bar (9 under the glyph box) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: an action's label under its glyph box, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionGap: 9
-    // macOS 27 Finder: action glyphs about 15 tall (own symbols, 15 tall in an 18 box) [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: an action's glyph box, px: Grassfield's own symbols at the tool glyph size (control.toolIconSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionIcon: 18
-    // macOS 27 Finder: the bar's inner width shared by three action slots (Rotate Left, Markup, More), centred whatever is offered [ref: docs/specs/files.md § Preview pane]
+    // Files' preview pane: the bar's inner width is shared by three action slots (Rotate Left, Markup, More), centred whatever is offered [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionSlots: 3
-    // estimate: colour tag dot next to a file name [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' tags: the colour dot beside a file name, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Desktop, accessibility and look]
     readonly property int filesTagDotSize: 10
-    // estimate: overlap of stacked tag dots [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' tags: stacked tag dots overlap by this much, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Desktop, accessibility and look]
     readonly property int filesTagDotOverlap: 4
-    // estimate: tag dots shown per item (macOS shows a few, stacked) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' tags: tag dots shown per item, stacked [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Desktop, accessibility and look]
     readonly property int filesTagDotsMax: 3
     // own value: a tag dot's edge is its colour darkened by this factor (Qt.darker); Orange, Yellow and Green are under 3:1 against the light window (2.3, 1.6, 2.9), the edge is 3:1 or more on every tag colour in the light appearance (computed, WCAG 1.4.11, tests/visual/test_contrast_tokens.py)
     readonly property real filesTagDotOutlineDarker: 1.6
@@ -2659,109 +2659,109 @@ QtObject {
     readonly property string filesTagOrange: "#E38B22"
     // gate D1a: was #E8C02A, 8.8 from the macOS colour #FAC31C; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string filesTagYellow: "#E3BC25"
-    // own value: colour tag Green (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' tags: the Green tag: an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/files.md § Desktop, accessibility and look]
     readonly property string filesTagGreen: "#3DA35D"
-    // own value: colour tag Blue (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' tags: the Blue tag: an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/files.md § Desktop, accessibility and look]
     readonly property string filesTagBlue: "#3D7FE0"
-    // own value: colour tag Purple (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' tags: the Purple tag: an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/files.md § Desktop, accessibility and look]
     readonly property string filesTagPurple: "#9B5DE5"
-    // own value: colour tag Gray (not copied) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files' tags: the Grey tag: a neutral grey, exempt from D1a's distance (docs/design-system.md section 2.4: HLS saturation under 0.08) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.4 Rules for any new colour; docs/specs/files.md § Desktop, accessibility and look]
     readonly property string filesTagGray: "#8B8D93"
-    // UI audit 2026-11-05 U38: 24, the multiple of 4 next to the 22 measured (F1 gap 17), so that every row lands on a whole device pixel at 1.25 (22 drew 27.5 px; 24 draws 30); a 16-pt icon with 4 pt above and below, the side of 22 that macOS 27 metrics grew toward (the list row stays 20) [ref: docs/audits/ui-audit-2026-11-05.md; docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: a row of the column view, px: a 16 px icon with 4 above and below, a multiple of 4 so every row lands on a whole device pixel at 1.25 (UI audit 2026-11-05 U38); the list row stays 20 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesColumnRowHeight: 24
-    // minimum width of the list Name column (was filesColumnWidth) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Files: the list view's Name column's smallest width, px (was filesColumnWidth); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListNameMinWidth: 230
     // estimate: the header row above each group of the list view (no capture of the Finder's grouped list) [ref: docs/specs/files.md § Views and selection]
     readonly property int filesListGroupHeight: 28
     // estimate: the header above each group of the icon view, its title and Show All (no capture of the Finder's grouped icon view) [ref: docs/specs/files.md § Views and selection]
     readonly property int filesIconGroupHeight: 32
-    // macOS 27 Finder: the Group By capsule 46.5 wide, 36 high (Finder-Home at 2 px/pt) [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the Group By button: a single-button group as tall as the toolbar capsule (toolbar.capsule) holding the groups glyph and a chevron, px: wider than a plain group button for its chevron (docs/design-system.md section 12.9); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property real filesGroupButtonWidth: 46.5
-    // macOS 27 Finder: the groups glyph 8 from the capsule's left end [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the Group By button: the groups glyph sits this far from the capsule's left end, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupButtonInset: 8
-    // macOS 27 Finder: the groups glyph 18 wide, 17.5 high [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the groups glyph's width, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupGlyphWidth: 18
-    // macOS 27 Finder: the glyph's rules 1.5 thick [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the groups glyph's rules, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesGroupGlyphRule: 1.5
-    // macOS 27 Finder: the glyph's squares 5, three to a row [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the groups glyph's squares, three to a row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupGlyphSquare: 5
-    // macOS 27 Finder: the squares' outline 1 [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the outline of the groups glyph's squares, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupGlyphStroke: 1
-    // macOS 27 Finder: 1.5 between a rule and its squares, and between the two groups [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between a rule and its squares, and between the two groups, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesGroupGlyphGap: 1.5
-    // macOS 27 Finder: the chevron's mark 6 after the glyph (its 12.5 box from 3 after; the 7-wide mark 7.5 from the right end) [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the Group By button: the chevron's box starts this far after the glyph, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupChevronGap: 3
-    // macOS 27 Finder: the chevron 7 x 4 (own chevron-down symbol, its mark 0.56 of the box) [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the Group By button: the chevron's box, px (Grassfield's chevron-down symbol); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar capsules]
     readonly property real filesGroupChevronSize: 12.5
-    // macOS 27 Finder: the view glyphs' outlines 1.5 thick [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the view glyphs' outlines, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGlyphStroke: 1.5
     // the drawing role (docs/design-system.md section 6.1): the squares of the view switcher's icon glyph [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesViewGlyphRadius: 2
     // the drawing role (docs/design-system.md section 6.1): the frames of the view switcher's column and gallery glyphs [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real filesViewGlyphFrameRadius: 2.5
-    // macOS 27 Finder: the icon glyph four 7 squares, the glyph 15 x 15 [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the icon view glyph's four squares, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewIconsSquare: 7
-    // macOS 27 Finder: 1 between the icon glyph's squares [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between the icon view glyph's squares, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewIconsGap: 1
-    // macOS 27 Finder: the list glyph's bullets 2 across [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the list view glyph's bullets, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewListBullet: 2
-    // macOS 27 Finder: 2 between a bullet and its line [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between a bullet and its line, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewListGap: 2
-    // macOS 27 Finder: the list glyph's lines 13 long (the glyph 17 x 12) [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the list view glyph's lines, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewListLine: 13
-    // macOS 27 Finder: the list glyph's lines 1.25 thick [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the thickness of the list view glyph's lines, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewListThickness: 1.25
-    // macOS 27 Finder: the list glyph's rows 5 apart [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the list view glyph's row pitch, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewListPitch: 5
-    // macOS 27 Finder: the column glyph a 19.5 x 15 frame in three panes [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the column view glyph's frame of three panes, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewColumnsWidth: 19.5
-    // macOS 27 Finder: the column glyph 15 high [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the column view glyph's height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewColumnsHeight: 15
-    // macOS 27 Finder: the gallery glyph 19 wide, 14.5 high [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gallery view glyph's width, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewGalleryWidth: 19
-    // macOS 27 Finder: the gallery glyph's frame 10.5 high [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gallery view glyph's frame height, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGalleryFrameHeight: 10.5
-    // macOS 27 Finder: 1.5 between the gallery glyph's frame and its strip [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the gap between the gallery view glyph's frame and its strip, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGalleryGap: 1.5
-    // macOS 27 Finder: five cells in the gallery glyph's strip [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the cells of the gallery view glyph's strip [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewGalleryCells: 5
-    // macOS 27 Finder: the strip's cells 2.75 x 2.5, spread across the frame's width [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): a cell of the gallery view glyph's strip, spread across the frame's width, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGalleryCellWidth: 2.75
-    // macOS 27 Finder: the strip's cells 2.5 high [ref: docs/specs/files.md § Views and selection]
+    // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): a cell's height in the gallery view glyph's strip, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGalleryCellHeight: 2.5
-    // macOS 27 Finder: the view switcher as one pop-up button, 46 x 36, while the search field is open (Finder-Search at 2 px/pt) [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: its width, px: the current view's glyph and the up and down chevrons in one capsule; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupWidth: 46
-    // macOS 27 Finder: the current view's glyph 10.5 from the pop-up's left end [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the current view's glyph from the pop-up's left end, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewPopupInset: 10.5
-    // macOS 27 Finder: the up and down chevrons' marks 6.5 after the glyph (their 12 box from 3.75 after; the marks end 8 from the right end) [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the chevrons' box starts this far after the glyph, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewPopupChevronGap: 3.75
-    // macOS 27 Finder: each chevron mark 6.5 wide (own chevron-down symbol, its mark 0.54 of the box) [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: each chevron's box, px (Grassfield's chevron-down symbol); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupChevronSize: 12
     // estimate: the room the folder title keeps before the view switcher folds into its pop-up (no capture of a narrow Finder window) [ref: docs/specs/files.md § Views and selection]
     readonly property int filesToolbarTitleMinWidth: 120
-    // macOS 27 Finder: the up and down chevrons' marks centred 3 above and below the middle [ref: docs/specs/files.md § Views and selection]
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the up and down chevrons' marks are centred this far above and below the middle, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupChevronOffset: 3
-    // macOS 27 Finder-Search: the scope bar from the toolbar to its hairline, 64 px at 2x [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: from the toolbar to its hairline, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeBarHeight: 32
-    // macOS 27 Finder-Search: the This Mac pill and the Save and + buttons, 40 px at 2x [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: the scope pills (This Computer, the folder) and the Save and + buttons, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopePillHeight: 20
-    // macOS 27 Finder-Search: the pill's text 26 to 29 px inside its edges at 2x [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: a pill's text sits this far inside its edges, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopePillPadding: 13
     // the control role (docs/design-system.md section 6.1): the search scope's buttons are controls [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesScopePillRadius: radiusControl
-    // macOS 27 Finder-Search: "Search:" to the first pill and pill to pill, 16 px at 2x (+-1) [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: from "Search:" to the first pill and from pill to pill, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Search]
     readonly property int filesScopePillGap: 8
-    // macOS 27 Finder-Search: the chosen pill 223 on the white window (the text colour at 12.5%) [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: the chosen pill: the text colour at this opacity; the pills are radio buttons whose checked state is announced, so the choice is not colour alone (R-8.4); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property real filesScopePillOpacity: 0.125
-    // macOS 27 Finder-Search: Save is its text and 24.5 px each side at 2x [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: the Save button's room on each side of its text, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Search]
     readonly property int filesScopeButtonPadding: 12
-    // macOS 27 Finder-Search: the + button, 64 px at 2x [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: the + button, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeAddWidth: 32
-    // macOS 27 Finder-Search: Save to +, 4 px at 2x [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: from Save to +, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeButtonGap: 2
     // UI audit 2026-11-05 (found with U13): Save and + on a light grey, the text colour at half the chosen pill's 12.5% so that pressed (12.5%) reads darker; they borrowed toolbar.capsuleFillOpacity, which became 0.7 of white on 2026-11-03 and turned them dark grey [ref: docs/specs/files.md § Search]
     readonly property real filesScopeButtonOpacity: 0.06
-    // macOS 27 Finder-Search: + to the window edge, 20 px at 2x [ref: docs/specs/files.md § Search]
+    // Files' search scope bar: from + to the window edge, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeTrailingInset: 10
     // estimate: a filter row as tall as the scope bar (no capture of the Finder's + rows) [ref: docs/specs/files.md § Search]
     readonly property int filesCriteriaRowHeight: 32
@@ -2769,69 +2769,69 @@ QtObject {
     readonly property int filesCriteriaValueWidth: 160
     // estimate: ms typing rests before the search starts again (the Finder searches as one types) [ref: docs/specs/files.md § Search]
     readonly property int filesSearchDelay: 250
-    // macOS 27 Finder-Go-To-Folder: the panel, 920 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: its width, px: a path field and the list of recent folders; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoPanelWidth: 460
-    // macOS 27 Finder-Go-To-Folder: the panel, 366 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: its height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoPanelHeight: 183
     // the window and sheet's role (docs/design-system.md section 6.1): Go to Folder drops as a sheet [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesGoPanelRadius: radiusSheet
-    // macOS 27 Finder-Go-To-Folder: the field row to its hairline, 69 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: the field row down to its hairline, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoFieldHeight: 35
-    // macOS 27 Finder-Go-To-Folder: the typed text and the clear button 33 px inside the panel at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: the typed text and the clear button sit this far inside the panel, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Functional requirements]
     readonly property int filesGoFieldInset: 16
-    // macOS 27 Finder-Go-To-Folder: the typed text's capitals 22 px tall at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: the typed path's size, px: a size of its own above Title (15, docs/design-system.md section 5), read at a glance; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Functional requirements]
     readonly property int filesGoFieldTextSize: 16
-    // macOS 27 Finder-Go-To-Folder: the clear button, 28 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: the field's clear button, px (CloseGlyph at control.closeSpanField inside it, docs/design-system.md section 12.7); its click target is at least density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesGoClearSize: 14
-    // macOS 27 Finder-Go-To-Folder: hairline to the first row, 66 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: from the hairline to the first row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoHeaderHeight: 33
-    // macOS 27 Finder-Go-To-Folder: "Go to:" centred 43 px below the hairline at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: "Go to:" is centred this far below the hairline, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property real filesGoHeaderCenter: 21.5
-    // macOS 27 Finder-Go-To-Folder: a row, 44 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: a row of recent folders, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoRowHeight: 22
-    // macOS 27 Finder-Go-To-Folder: the chosen row 20 px inside the panel at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: the chosen row's plate sits this far inside the panel, px (the Row role, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Functional requirements]
     readonly property int filesGoRowInset: 10
-    // macOS 27 Finder-Go-To-Folder: the row's text 18 px inside the chosen row at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: the row's text sits this far inside the chosen row's plate, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoRowTextInset: 9
-    // macOS 27 Finder-Go-To-Folder: the list area 250 under the white field row (the text colour at 2%) [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Go to Folder panel: the list area under the field row: the text colour at this opacity, a step apart from the field; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property real filesGoListOpacity: 0.02
-    // macOS 27 Finder-Connect-to-Server: the window, 972 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Connect to Server window: its width, px: the address field, the favourite servers and the buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectWindowWidth: 486
-    // macOS 27 Finder-Connect-to-Server: the window below its 32-pt title bar, 403 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Connect to Server window: its height below the plugin's titlebar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectWindowHeight: 202
-    // macOS 27 Finder-Connect-to-Server: the field, list and buttons 40 px inside the window at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Connect to Server window: the field, the list and the buttons sit this far inside the window, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectInset: 20
-    // macOS 27 Finder-Connect-to-Server: a Favorite Servers row, 38 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Connect to Server window: a favourite server's row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectRowHeight: 19
-    // macOS 27 Finder-Connect-to-Server: the list shows four rows [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Connect to Server window: the favourite servers list shows this many rows before it scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectListRows: 4
-    // macOS 27 Finder-Connect-to-Server: the history pop-up button inside the field, 48 px at 2x [ref: docs/specs/files.md § Go menu and Linux power, the macOS way]
+    // Files' Connect to Server window: the history pop-up button inside the address field, px: a hit target of density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectHistoryWidth: 24
-    // macOS 27 Finder-Search: the Tags button's glyph, 37 x 36 px at 2x [ref: docs/specs/files.md § Toolbar, sidebar and chrome]
+    // Files' toolbar: the Tags button's glyph, px: the tool glyph size (control.toolIconSize), one glyph size for every app's toolbar [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesTagGlyphSize: 18
-    // macOS 27 Finder-Copy: the copy window, 808 px at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: its width, px: the document icon, the title, the bar, the detail and the stop button; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressWindowWidth: 404
-    // macOS 27 Finder-Copy: below the title bar, 112 px at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: an operation's row below the titlebar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressRowHeight: 56
-    // macOS 27 Finder-Copy: the document icon, 64 px box at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the document's icon, px (docs/design-system.md section 12.11's app icon size, 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § File operations]
     readonly property int filesProgressIconSize: 32
-    // macOS 27 Finder-Copy: the icon 46 px inside the window at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the icon sits this far inside the window, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressIconInset: 23
-    // macOS 27 Finder-Copy: the title, bar and detail 124 px inside the window at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the title, the bar and the detail sit this far inside the window, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressTextInset: 62
-    // macOS 27 Finder-Copy: the title centred 19 px below the title bar at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the title is centred this far below the titlebar, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressTitleCenter: 9.5
-    // macOS 27 Finder-Copy: the bar centred 47.5 px below the title bar at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the bar is centred this far below the titlebar, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressBarCenter: 23.75
-    // macOS 27 Finder-Copy: the detail centred 79.5 px below the title bar at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the detail line is centred this far below the titlebar, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressDetailCenter: 39.75
-    // macOS 27 Finder-Copy: the bar, 16 px at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the progress bar's thickness, px: work with a known length is a bar (docs/design-system.md section 12.20); on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressBarHeight: 8
-    // macOS 27 Finder-Copy: the bar ends 67 px before the window edge at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the bar ends this far before the window edge, px, room for the stop button; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressBarEnd: 33.5
-    // macOS 27 Finder-Copy: the stop button, 22 px at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the stop button, px (its click target is at least density.minHit); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § File operations]
     readonly property int filesProgressStopSize: 11
-    // macOS 27 Finder-Copy: the stop button 27 px inside the window edge at 2x [ref: docs/specs/files.md § File operations]
+    // Files' copy and move progress window: the stop button sits this far inside the window edge, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressStopInset: 13.5
     // estimate: ms Go to Folder waits for the typed text's completions after a Return before it resolves the text as it stands [ref: docs/specs/files.md § File operations]
     readonly property int filesGoReturnWait: 300
