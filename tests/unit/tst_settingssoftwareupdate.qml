@@ -285,9 +285,9 @@ TestCase {
         verify(!shown(t.page, i => i.accessibleName !== undefined && /details$/.test(String(i.accessibleName)) && i.clicked !== undefined), "no (i) buttons");
         verify(!shown(t.page, i => i.text === "More Info…"), "no link of that pattern");
         verify(!row(t.page, "Automatic Updates") && !row(t.page, "Beta Updates"), "no value rows that open a sheet");
-        verify(shown(row(t.page, "Check for updates automatically"), i => i.toggled !== undefined));
+        verify(shown(row(t.page, "Check for updates automatically"), i => i.toggled !== undefined && i.large !== undefined));
         verify(row(t.page, "Check for updates automatically").subtitle.indexOf("never downloads or installs anything by itself") > 0);
-        verify(shown(row(t.page, "Beta versions of Grassfield"), i => i.toggled !== undefined));
+        verify(shown(row(t.page, "Beta versions of Grassfield"), i => i.toggled !== undefined && i.large !== undefined));
         // Fraunces in the heading only: the status's sentence is Inter.
         compare(find(s, i => i.objectName === "updateSentence").font.family, Appearance.fontFamily);
     }
@@ -369,8 +369,9 @@ TestCase {
         const gf = row(t.page, "Grassfield 1.0.1");
         verify(gf);
         compare(gf.subtitle, "Installed: 1.0.0");
-        // The mark's tile in the brand green, as General > About's (ADR-0040 ID-11; review of 5391761).
-        compare(gf.tileColor, "grassfield");
+        // The mark in the brand green, monochrome on no tile, as the About heading's (ADR-0040 ID-11; UI audit 2026-12-09, 5.10).
+        compare(gf.symbol, "grassfield-logo");
+        verify(Qt.colorEqual(gf.symbolColor, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent));
         const info = [];
         t.page.infoRequested.connect(topic => info.push(topic));
         shown(gf, i => i.text === "Release Notes…" && i.push === true).clicked();
@@ -416,7 +417,7 @@ TestCase {
         const staged = row(t.page, "Grassfield 1.0.1 is being released gradually.");
         verify(staged);
         compare(staged.subtitle, "It will be offered to this computer soon.");
-        compare(staged.tileColor, "grassfield");
+        compare(staged.symbol, "grassfield-logo");
         verify(!shown(staged, i => i.push === true), "no button: it is installed once offered");
         verify(!button(t.page, "Update Now"), "nothing to install yet");
 
@@ -487,7 +488,7 @@ TestCase {
         verify(button(f.page, "Set Up…"));
         verify(row(f.page, "Omarchy 4.0.6"));
         compare(status(f.page).detail, "This computer is offline.");
-        verify(!shown(row(t.page, "Beta versions of Grassfield"), i => i.toggled !== undefined).enabled, "the beta switch waits for Set Up");
+        verify(!shown(row(t.page, "Beta versions of Grassfield"), i => i.toggled !== undefined && i.large !== undefined).enabled, "the beta switch waits for Set Up");
     }
 
     // Degraded: neither Grassfield's update helper nor Omarchy's launcher: no Update Now, a sentence says why, nothing runs.
@@ -549,13 +550,13 @@ TestCase {
             const files = v === "" ? {} : {"/usr/share/grassfield/VERSION": v};
             const t = make(available(), {channel: "beta", files: files});
             const r = row(t.page, "Beta versions of Grassfield");
-            verify(shown(r, i => i.toggled !== undefined).checked, "on for VERSION '" + v + "'");
-            verify(!shown(r, i => i.toggled !== undefined).enabled, "locked for VERSION '" + v + "'");
+            verify(shown(r, i => i.toggled !== undefined && i.large !== undefined).checked, "on for VERSION '" + v + "'");
+            verify(!shown(r, i => i.toggled !== undefined && i.large !== undefined).enabled, "locked for VERSION '" + v + "'");
             compare(r.subtitle, "Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.");
             verify(button(t.page, "Turn Off Grassfield Updates…").enabled, "Turn Off stays available");
         }
         const plain = make(available(), {channel: "beta", files: {"/usr/share/grassfield/VERSION": "1.0.0\n"}});
-        verify(shown(row(plain.page, "Beta versions of Grassfield"), i => i.toggled !== undefined).enabled, "the switch can be turned off on a plain version");
+        verify(shown(row(plain.page, "Beta versions of Grassfield"), i => i.toggled !== undefined && i.large !== undefined).enabled, "the switch can be turned off on a plain version");
     }
 
     // Refusals: a build without its key or host hides Set Up… and says so.
@@ -616,7 +617,7 @@ TestCase {
         const t = make(available(), {channel: "beta", files: {"/usr/share/grassfield/VERSION": "1.0.0\n"}});
         compare(t.backend.queries[0], {argv: ["/usr/lib/grassfield/grassfield-channel-set"], tag: "update.channel"});
         const r = row(t.page, "Beta versions of Grassfield");
-        const toggle = shown(r, i => i.toggled !== undefined);
+        const toggle = shown(r, i => i.toggled !== undefined && i.large !== undefined);
         verify(toggle.checked);
         verify(toggle.enabled);
         compare(toggle.accessibleName, "Beta versions of Grassfield");
@@ -640,14 +641,14 @@ TestCase {
         // Not set up: the switch waits for Set Up.
         const off = make(answer("not-set-up"), {channel: "off"});
         const offRow = row(off.page, "Beta versions of Grassfield");
-        verify(!shown(offRow, i => i.toggled !== undefined).enabled);
+        verify(!shown(offRow, i => i.toggled !== undefined && i.large !== undefined).enabled);
         compare(offRow.subtitle, "Set up Grassfield updates first.");
     }
 
     // U7, U21: checking automatically is a plain switch row.
     function test_automaticUpdates() {
         const t = make(available());
-        const toggle = shown(row(t.page, "Check for updates automatically"), i => i.toggled !== undefined);
+        const toggle = shown(row(t.page, "Check for updates automatically"), i => i.toggled !== undefined && i.large !== undefined);
         verify(toggle.checked);
         toggle.toggled(false);
         compare(t.store.writes, [{"updates.automaticCheck": false}]);

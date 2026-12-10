@@ -2,20 +2,24 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A slider with its title above it and its end labels under it (the Dock's Size). A label sits centred on its place along
-// the track; when a longer language makes it reach into the label before it, it moves right to keep a gap (the
-// last one stays against the track's end), and one that cannot fit whole inside the track is left out: two labels never
-// overlap and none leaves the track.
+// A slider with its labels under it (the Dock's Size, Tracking speed), the control of a slider row (SettingsRow.wide: the row
+// holds the title). A label sits centred on its place along the track; when a longer language makes it reach into the label
+// before it, it moves right to keep a gap (the last one stays against the track's end), and one that cannot fit whole inside
+// the track is left out: two labels never overlap and none leaves the track.
 Item {
     id: root
 
+    // The slider's accessible name: the row's title.
     property string title: ""
     property alias slider: control
     // The labels: [{text, at}] with `at` 0 to 1 along the knob's travel, in rising order; 0 starts at the track's start, 1
     // ends at its end, any other is centred on its place.
     property var labels: []
 
-    height: parent ? parent.height : 0
+    signal moved(real value)
+
+    implicitWidth: Tokens.settingsRowWideControlMinWidth
+    implicitHeight: control.height + Tokens.settingsDockSliderLabelGap + labelMetrics.height
 
     // Lay the labels out. The first and last labels sit at the track's ends, a middle one is centred on its place, moved right
     // to keep a gap from the label before it. A label that does not fit whole between its neighbours and the track's ends is
@@ -71,20 +75,18 @@ Item {
         }
     }
 
-    Text {
-        y: Tokens.settingsDockSliderTitleBaseline - baselineOffset
-        textFormat: Text.PlainText
-        text: root.title
-        color: Appearance.colors.text
+    // The labels' line height, for the control's own height.
+    FontMetrics {
+        id: labelMetrics
         font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+        font.pixelSize: Tokens.typographyCaptionSize
     }
 
     Slider {
         id: control
-        y: Tokens.settingsDockSliderCenter - height / 2
         width: parent.width
         accessibleName: root.title
+        onMoved: v => root.moved(v)
     }
 
     Repeater {
@@ -93,7 +95,7 @@ Item {
 
         delegate: Text {
             required property var modelData
-            y: Tokens.settingsDockSliderLabelBaseline - baselineOffset
+            y: control.height + Tokens.settingsDockSliderLabelGap
             textFormat: Text.PlainText
             text: modelData.text
             color: Appearance.colors.text

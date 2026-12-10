@@ -101,7 +101,7 @@ Sheet {
                         Rectangle {
                             anchors.fill: parent
                             visible: entry.selected
-                            radius: Tokens.settingsNavTileRadius
+                            radius: Tokens.radiusHighlight
                             color: Appearance.colors.selection
                         }
                         AppIcon {

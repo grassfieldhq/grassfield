@@ -79,7 +79,7 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Remote Login")
-            glyph: "remote-desktop"
+            symbol: "remote-desktop"
             subtitle: !root.on ? "" : !root.sharing.active ? qsTr("On, but the SSH server is not running.")
                 : !root.sharing.enabled ? qsTr("Running, but not started with the computer.") : ""
 

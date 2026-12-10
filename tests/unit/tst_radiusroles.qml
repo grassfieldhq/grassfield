@@ -75,7 +75,6 @@ TestCase {
             compare(r, Tokens.radiusBanner);
         // Tile: 0.225 of the edge.
         fuzzyCompare(Tokens.notificationIconRadius, Tokens.notificationBannerIconSize * Tokens.radiusTileRatio, 1e-9);
-        fuzzyCompare(Tokens.settingsNavTileRadius, Tokens.settingsNavTileSize * Tokens.radiusTileRatio, 1e-9);
         compare(Tokens.iconModeSysPlateRadius, Tokens.radiusTileRatio);
         compare(Tokens.storeIconRadiusRatio, Tokens.radiusTileRatio);
         compare(Tokens.radiusDockIcon, Math.round(48 * Tokens.radiusTileRatio));
@@ -112,8 +111,8 @@ TestCase {
     // Software Update's sheet followed in step 26.
     function test_settingsBorrowsNoMenuRadius() {
         const left = ["apps/settings/qml/ColorWell.qml"];
-        for (const path of ["SettingsGroup", "ListFooter", "GestureRow", "GestureHeader", "PaneBanner", "PaneHero", "NetworkRow",
-                            "BluetoothDeviceRow", "DisplayHeader", "PrinterRow", "ServiceRow", "LoginItemsPage", "PrivacyCategoryPage",
+        for (const path of ["SettingsGroup", "SettingsRow", "ListFooter", "GestureRow", "GestureHeader", "NetworkRow",
+                            "BluetoothDeviceRow", "DisplayHeader", "PrinterRow", "LoginItemsPage", "PrivacyCategoryPage",
                             "SoundDeviceTable", "LayoutPickerSheet", "AddPrinterSheet", "AppPickerSheet", "KeyboardShortcutsSheet", "Main",
                             "SoftwareUpdateSheet"])
             verify(source("apps/settings/qml/" + path + ".qml").indexOf("Tokens.radiusMenu") < 0, path);

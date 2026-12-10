@@ -359,10 +359,7 @@ SettingsPage {
             title: qsTr("Brightness")
             lowGlyph: "sun"
             highGlyph: "sun"
-            lowGlyphSize: Tokens.settingsBrightnessLowGlyphSize
-            highGlyphSize: Tokens.settingsBrightnessHighGlyphSize
-            sliderX: Tokens.settingsBrightnessSliderX
-            sliderWidth: Tokens.settingsBrightnessSliderWidth
+            lowGlyphSize: Tokens.settingsSliderRowSmallGlyphSize
             value: root.builtIn ? (root.backlight ? root.backlight.level : 0) : (root.ddc ? root.ddc.level : 0)
             what: "brightness"
             tag: "display.brightness"

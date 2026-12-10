@@ -67,69 +67,33 @@ SettingsPage {
     SettingsGroup {
         footnote: root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError.replace(/[.\s]+$/, "")) : ""
 
-        Item {
-            width: parent.width
-            height: Tokens.settingsKeyboardRepeatHeight
+        // Two slider rows of the one anatomy (SettingsRow.wide), their labels under the stops they name: the rate's Off under the
+        // first stop and Slow under the second, its Fast at the end; the delay's Long and Short at its ends.
+        Repeater {
+            model: [
+                {title: qsTr("Key repeat rate"), stops: Keyboard.RATES.length, index: root.rateIndex, key: "rate",
+                    labels: [{text: qsTr("Off"), at: 0}, {text: qsTr("Slow"), at: 1 / (Keyboard.RATES.length - 1)}, {text: qsTr("Fast"), at: 1}]},
+                {title: qsTr("Delay until repeat"), stops: Keyboard.DELAYS.length, index: root.delayIndex, key: "delay",
+                    labels: [{text: qsTr("Long"), at: 0}, {text: qsTr("Short"), at: 1}]}
+            ]
 
-            Repeater {
-                model: [
-                    {x: Tokens.settingsRowInset, title: qsTr("Key repeat rate"), stops: Keyboard.RATES.length, index: root.rateIndex, low: qsTr("Off"),
-                        lowStop: qsTr("Slow"), high: qsTr("Fast"), key: "rate"},
-                    {x: Tokens.settingsKeyboardRepeatSecondX, title: qsTr("Delay until repeat"), stops: Keyboard.DELAYS.length, index: root.delayIndex,
-                        low: qsTr("Long"), lowStop: "", high: qsTr("Short"), key: "delay"}
-                ]
+            delegate: SettingsRow {
+                id: repeatRow
 
-                delegate: Item {
-                    id: column
+                required property var modelData
 
-                    required property var modelData
+                title: repeatRow.modelData.title
+                wide: true
 
-                    x: column.modelData.x
-                    width: Tokens.settingsKeyboardRepeatSliderWidth
-                    height: parent.height
-
-                    Text {
-                        textFormat: Text.PlainText
-                        y: Tokens.settingsKeyboardRepeatTitleBaseline - baselineOffset
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: column.modelData.title
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                    }
-
-                    Slider {
-                        id: slider
-                        y: Tokens.settingsKeyboardRepeatSliderCenter - height / 2
-                        width: parent.width
-                        accessibleName: column.modelData.title
-                        from: 0
-                        to: column.modelData.stops - 1
-                        stops: column.modelData.stops
-                        value: column.modelData.index
-                        onMoved: v => root.change(column.modelData.key, (column.modelData.key === "rate" ? Keyboard.RATES : Keyboard.DELAYS)[Math.round(v)])
-                    }
-
-                    Repeater {
-                        // The first label under the first stop, Slow under the second (the rate's), the last at the end.
-                        model: [{text: column.modelData.low, at: 0, align: "left"}, {text: column.modelData.lowStop, at: 1, align: "center"},
-                            {text: column.modelData.high, at: column.modelData.stops - 1, align: "right"}].filter(l => l.text !== "")
-
-                        delegate: Text {
-                            required property var modelData
-                            readonly property real stopX: slider.knobWidth / 2 + modelData.at / (column.modelData.stops - 1) * slider.travel
-
-                            textFormat: Text.PlainText
-                            x: modelData.align === "left" ? 0 : modelData.align === "right" ? column.width - width : stopX - width / 2
-                            y: Tokens.settingsKeyboardRepeatLabelBaseline - baselineOffset
-                            text: modelData.text
-                            color: Appearance.colors.text
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyCaptionSize
-                            Accessible.ignored: true
-                        }
-                    }
+                LabelledSlider {
+                    width: parent.width
+                    title: repeatRow.modelData.title
+                    labels: repeatRow.modelData.labels
+                    slider.from: 0
+                    slider.to: repeatRow.modelData.stops - 1
+                    slider.stops: repeatRow.modelData.stops
+                    slider.value: repeatRow.modelData.index
+                    onMoved: v => root.change(repeatRow.modelData.key, (repeatRow.modelData.key === "rate" ? Keyboard.RATES : Keyboard.DELAYS)[Math.round(v)])
                 }
             }
         }
@@ -150,7 +114,6 @@ SettingsPage {
         }
 
         SettingsRow {
-            implicitHeight: (Positioner.index > 0 ? 1 : 0) + Tokens.settingsPushRowHeight
 
             Button {
                 push: true
@@ -165,7 +128,6 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Input Sources")
-            implicitHeight: Tokens.settingsPushRowHeight
 
             Text {
                 textFormat: Text.PlainText
@@ -240,7 +202,6 @@ SettingsPage {
         SettingsRow {
             visible: root.voxtype
             title: qsTr("Speech model")
-            implicitHeight: Tokens.settingsPushRowHeight
 
             Button {
                 push: true
@@ -251,7 +212,6 @@ SettingsPage {
 
         SettingsRow {
             visible: root.voxtype
-            implicitHeight: (Positioner.index > 0 ? 1 : 0) + Tokens.settingsPushRowHeight
 
             Button {
                 push: true

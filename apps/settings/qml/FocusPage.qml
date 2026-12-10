@@ -16,11 +16,11 @@ SettingsPage {
     SettingsGroup {
         footnote: qsTr("Quiet is also in Quick Settings and, while it is on, in the menu bar.")
 
-        LargeRow {
-            text: qsTr("Quiet")
+        SettingsRow {
+            navigation: true
+            title: qsTr("Quiet")
             subtitle: root.store.value("notifications.dnd") ? qsTr("On") : ""
-            glyph: "moon"
-            tileColor: "purple"
+            symbol: "moon"
             onClicked: root.open("dnd")
         }
     }

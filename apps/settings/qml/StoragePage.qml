@@ -59,16 +59,17 @@ SettingsPage {
                 music: "now-playing", videos: "media-play", trash: "trash"})[id] || "drive";
     }
 
-    // The category's colour, the same in the bar, the legend and the row's tile (the vivid color.tile
-    // colours, the bottom of each gradient; no yellow: a white glyph sits on them).
+    // The category's colour, the same in the bar and the legend, from the brand palette (docs/design-system.md section 2.1: Ocre,
+    // Lac, Sauge, Ardoise, Terre, Or, Vert Grassfield; Lichen for the rest). The legend names each one, so the colour is never the
+    // only sign (R-8.4); the rows carry the category's symbol alone, monochrome (UI audit of 2026-12-09, 5.10).
     function tile(id: string): string {
-        return ({applications: "orange", documents: "blue", downloads: "green", desktop: "blue", pictures: "pink", music: "red",
-                videos: "purple"})[id] || "graphite";
+        return ({applications: "ochre", documents: "lake", downloads: "sage", desktop: "slate", pictures: "terre", music: "gold",
+                videos: "green"})[id] || "lichen";
     }
 
     // "used": what is used while the counts run.
     function tileColor(id: string): color {
-        return id === "used" ? Appearance.withAlpha(Appearance.colors.text, 2 * Tokens.settingsStorageFreeOpacity) : Tokens.colorTile[root.tile(id)];
+        return id === "used" ? Appearance.withAlpha(Appearance.colors.text, 2 * Tokens.settingsStorageFreeOpacity) : Tokens.colorBrand[root.tile(id)];
     }
 
     // Shared: the page shown again while the counts run gets their answers instead of starting them again (Backend.query).
@@ -253,8 +254,7 @@ SettingsPage {
             SettingsRow {
                 required property var modelData
                 title: root.label(modelData.id)
-                glyph: root.glyph(modelData.id)
-                tileColor: root.tile(modelData.id)
+                symbol: root.glyph(modelData.id)
                 valueText: root.sizeText(modelData.bytes)
             }
         }

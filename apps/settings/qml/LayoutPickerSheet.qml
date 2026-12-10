@@ -94,7 +94,7 @@ Sheet {
                         Rectangle {
                             anchors.fill: parent
                             visible: entry.isChosen
-                            radius: Tokens.settingsNavTileRadius
+                            radius: Tokens.radiusHighlight
                             color: Appearance.colors.selection
                         }
 

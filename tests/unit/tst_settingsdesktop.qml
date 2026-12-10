@@ -5,10 +5,10 @@ import "../../apps/settings/qml" as SettingsQml
 import "../../apps/settings/qml/DefaultBrowser.js" as DefaultBrowserJs
 import "../../apps/settings/qml/DefaultApps.js" as DefaultAppsJs
 
-// Settings > Desktop & Dock (docs/audits/settings-parity-2026-10-26.md § Desktop & Dock): the Dock form first (cahier des charges
-// R-4.2.6: Horizon line or Mist shelf, one form for every display), the Size slider at its measured place and no magnification
-// (R-4.2.1), the rows of the capture writing their keys, Show items as a check box, and the Screen Corners sheet. The store is a
-// fake.
+// Settings > Desktop & Dock, Windows and General > Default Apps (the pane of nine groups split in three, UI audit of 2026-12-09,
+// 5.10): the Dock form first (cahier des charges R-4.2.6: Horizon line or Mist shelf, one form for every display), the Size slider
+// row and no magnification (R-4.2.1), the rows writing their keys, Show items as a check box, the Screen Corners sheet; the windows'
+// rows and tiling in Windows; the default apps in their pane. The store is a fake.
 TestCase {
     id: testCase
     name: "SettingsDesktop"
@@ -56,15 +56,32 @@ TestCase {
     }
 
     Component {
+        id: windowsComponent
+        SettingsQml.WindowsPage {
+            width: 508
+            height: 1600
+        }
+    }
+
+    Component {
+        id: appsComponent
+        SettingsQml.DefaultAppsPage {
+            width: 508
+            height: 1600
+        }
+    }
+
+    Component {
         id: sheetComponent
         SettingsQml.ScreenCornersSheet {
             anchors.fill: parent
         }
     }
 
-    function make() {
+    // The Desktop & Dock pane, or the Windows pane with `windows`.
+    function make(windows) {
         const store = createTemporaryObject(storeComponent, testCase);
-        const page = createTemporaryObject(pageComponent, testCase, {store: store});
+        const page = createTemporaryObject(windows === true ? windowsComponent : pageComponent, testCase, {store: store});
         verify(page);
         return {store: store, page: page};
     }
@@ -96,21 +113,22 @@ TestCase {
         return store.writes[store.writes.length - 1];
     }
 
-    // The Size slider at its place in its strip, and no magnification anywhere on the page (R-4.2.1: not even as an option).
+    // The Size slider is a slider row of the one anatomy (SettingsRow.wide: its title, the slider in the row's trailing half), and
+    // no magnification anywhere on the page (R-4.2.1: not even as an option).
     function test_sizeSliderAndNoMagnification() {
         const t = make();
         waitForRendering(t.page);
         const size = named(t.page.contentItem, "Size");
         verify(size);
-        const strip = size.parent.parent;
-        compare(strip.height, Tokens.settingsDockSlidersHeight);
-        compare(size.parent.x, Tokens.settingsRowInset);
-        compare(size.width, Tokens.settingsDockSizeSliderWidth);
-        compare(size.y + size.height / 2, Tokens.settingsDockSliderCenter);
+        const row = find(t.page.contentItem, i => i.title === "Size" && i.wide !== undefined);
+        verify(row, "the Size row");
+        verify(row.wide);
+        verify(!row.stacked, "beside its title at 508");
+        // The slider fills the row's control: the trailing half, never under the row's minimum for a wide control.
+        verify(size.width >= Tokens.settingsRowWideControlMinWidth, "the slider is " + size.width + " wide");
+        verify(size.mapToItem(row, 0, 0).x + size.width <= row.width - Tokens.settingsRowInset + 1e-6, "inside the row");
         // Ticks at the knob's two extremes.
         compare(size.dots, [0, 1]);
-        // The strip holds the Size slider alone.
-        compare(strip.children.length, 1);
         verify(!named(t.page.contentItem, "Magnification"), "no Magnification slider");
         verify(!find(t.page.contentItem, i => typeof i.text === "string" && i.text.indexOf("Magnification") >= 0), "no text names the magnification");
         verify(!find(t.page.contentItem, i => typeof i.subtitle === "string" && i.subtitle.indexOf("Magnification") >= 0), "no row's sentence names it");
@@ -180,6 +198,21 @@ TestCase {
         verify(position.inline);
         position.picked("left");
         compare(last(t.store), {"dock.position": "left"});
+        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
+        for (const [name, key] of toggles) {
+            const toggle = named(t.page.contentItem, name);
+            verify(toggle, name);
+            toggle.toggled(!toggle.checked);
+            compare(last(t.store)[key], t.store.value(key), name);
+        }
+        // The windows' own rows moved to Windows.
+        for (const name of ["Minimized window animation", "Window controls", "Window title bar double-click action", "Plateaus"])
+            verify(!named(t.page.contentItem, name), name + " is in Windows");
+    }
+
+    // Windows (split from Desktop & Dock): how a window minimizes, the side of its capsule and the title bar's double click.
+    function test_windowRows() {
+        const t = make(true);
         named(t.page.contentItem, "Minimized window animation").picked("shrink");
         compare(last(t.store), {"dock.minimizeEffect": "shrink"});
         // The side of the capsule (cahier des charges R-4.1.5): left by default, right as a choice.
@@ -190,13 +223,10 @@ TestCase {
         compare(last(t.store), {"windows.controlsSide": "right"});
         named(t.page.contentItem, "Window title bar double-click action").picked("minimize");
         compare(last(t.store), {"windows.titlebarDoubleClick": "minimize"});
-        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
-        for (const [name, key] of toggles) {
-            const toggle = named(t.page.contentItem, name);
-            verify(toggle, name);
-            toggle.toggled(!toggle.checked);
-            compare(last(t.store)[key], t.store.value(key), name);
-        }
+        const plateaus = named(t.page.contentItem, "Plateaus");
+        verify(plateaus);
+        plateaus.toggled(!plateaus.checked);
+        compare(last(t.store), {"windows.stages": !SettingsContract.ALL_DEFAULTS["windows.stages"]});
     }
 
     // R-4.2.5: the Dock can show the current desktop's windows only; off by default, its row says what it does under its title.
@@ -290,7 +320,7 @@ TestCase {
     // TL32: the tiling switches in their order, each writing its key, under the compositor extension's footnote; the
     // double-click action offers Fill first.
     function test_windowsRows() {
-        const t = make();
+        const t = make(true);
         const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the compositor extension after Hyprland updates", "windows.rebuildExtension"]];
         let above = -1;
         for (const [name, key] of rows) {
@@ -306,7 +336,7 @@ TestCase {
             compare(last(t.store), e, name);
             compare(toggle.checked, !SettingsContract.ALL_DEFAULTS[key], name + " shows the stored value");
         }
-        const group = find(t.page.contentItem, i => i.caption === "Windows" && i.footnote !== undefined);
+        const group = find(t.page.contentItem, i => i.caption === "Tiling" && i.footnote !== undefined);
         verify(group);
         compare(group.footnote, "Needs the Grassfield compositor extension.");
         const action = named(t.page.contentItem, "Window title bar double-click action");
@@ -320,7 +350,7 @@ TestCase {
     function test_optionDragLabelFollowsShortcutStyle() {
         const before = Appearance.shortcutStyle;
         try {
-            const t = make();
+            const t = make(true);
             Appearance.shortcutStyle = "mac";
             verify(!named(t.page.contentItem, "Hold Alt key while dragging windows to tile"));
             const mac = named(t.page.contentItem, "Hold ⌥ key while dragging windows to tile");
@@ -335,8 +365,8 @@ TestCase {
         }
     }
 
-    // Settings' own search (Main.qml's sections) and the shell's Search (Search.qml's pages) find Desktop & Dock for the tiling
-    // words (integrator review of 1c08d6b, MINOR 5): read from the sources, the Desktop & Dock entry of each.
+    // Settings' own search (Main.qml's sections) finds Windows for the tiling words and Desktop & Dock for the Dock's, and the
+    // shell's Search (Search.qml's pages) still finds its Desktop & Dock page for them (integrator review of 1c08d6b, MINOR 5).
     function source(path) {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
@@ -349,9 +379,16 @@ TestCase {
         const settingsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
         verify(settingsLine, "Main.qml: the desktop section");
         const words = /keywords: qsTr\("([^"]*)"\)/.exec(settingsLine)[1].split(" ");
-        for (const w of ["tile", "tiling", "layouts", "form", "horizon", "shelf"])
+        for (const w of ["form", "horizon", "shelf", "corners"])
             verify(words.indexOf(w) >= 0, "Settings' search finds Desktop & Dock for " + w);
         verify(words.indexOf("magnification") < 0, "no search word offers the retired magnification (R-4.2.1)");
+        const windowsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "windows"') >= 0);
+        verify(windowsLine, "Main.qml: the windows section");
+        const windowWords = /keywords: qsTr\("([^"]*)"\)/.exec(windowsLine)[1].split(" ");
+        for (const w of ["tile", "tiling", "layouts", "plateaus", "capsule"])
+            verify(windowWords.indexOf(w) >= 0, "Settings' search finds Windows for " + w);
+        const appsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "default-apps"') >= 0);
+        verify(appsLine && appsLine.indexOf('parent: "general"') >= 0, "Default Apps is a sub-pane of General");
         const searchLine = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
         verify(searchLine, "Search.qml: the desktop page");
         for (const w of ["tile", "tiling", "layouts", "dock form", "horizon line", "mist shelf"])
@@ -406,13 +443,12 @@ TestCase {
         verify(sheet.scope.displayCount > 1);
     }
 
-    // The Size slider as the page has it (its place and width), with French labels; a test sets other labels or widths.
+    // The Size slider's control (LabelledSlider) at a row's control width, with French labels; a test sets other labels or widths.
     Component {
         id: dockSliderComponent
-        SettingsQml.DockSlider {
+        SettingsQml.LabelledSlider {
             x: Tokens.settingsRowInset
-            width: Tokens.settingsDockSizeSliderWidth
-            height: Tokens.settingsDockSlidersHeight
+            width: Tokens.settingsRowWideControlMinWidth
             title: "Size"
             labels: [{text: "Petit", at: 0}, {text: "Grand", at: 1}]
         }
@@ -441,7 +477,7 @@ TestCase {
     function test_sliderLabelsKeepTheirPlaces() {
         const slider = createTemporaryObject(dockSliderComponent, testCase);
         slider.labels = [{text: "Small", at: 0}, {text: "Mid", at: 0.5}, {text: "Large", at: 1}];
-        for (const w of [Tokens.settingsDockSizeSliderWidth, 160, 300]) {
+        for (const w of [Tokens.settingsRowWideControlMinWidth, 200, 300]) {
             slider.width = w;
             waitForRendering(slider);
             wait(50);
@@ -463,7 +499,7 @@ TestCase {
         for (const names of sets) {
             const slider = createTemporaryObject(dockSliderComponent, testCase);
             slider.labels = [{text: names[0], at: 0}, {text: names[1], at: 1}];
-            for (const w of [40, Tokens.settingsDockSizeSliderWidth]) {
+            for (const w of [40, Tokens.settingsRowWideControlMinWidth]) {
                 slider.width = w;
                 waitForRendering(slider);
                 wait(50);
@@ -472,7 +508,7 @@ TestCase {
                     verify(t.x >= 0 && t.x + t.width <= w, names[0] + " at " + w + ": " + t.text + " " + t.x + " to " + (t.x + t.width) + " leaves the track");
                 for (let i = 1; i < shown.length; i++)
                     verify(shown[i].x >= shown[i - 1].x + shown[i - 1].width + Tokens.settingsDockSliderLabelGap, names[0] + " at " + w + ": " + shown[i].text + " overlaps " + shown[i - 1].text);
-                if (w === Tokens.settingsDockSizeSliderWidth)
+                if (w === Tokens.settingsRowWideControlMinWidth)
                     compare(shown.length, 2);
             }
         }
@@ -593,8 +629,7 @@ TestCase {
 
     function makeWithBackend(files) {
         const backend = createTemporaryObject(fakeBackendComponent, testCase, {files: files});
-        const store = createTemporaryObject(storeComponent, testCase);
-        const page = createTemporaryObject(pageComponent, testCase, {store: store, backend: backend});
+        const page = createTemporaryObject(appsComponent, testCase, {backend: backend});
         verify(page);
         return {backend: backend, page: page};
     }
@@ -696,7 +731,7 @@ TestCase {
     }
 
     function test_defaultBrowserRowIsHiddenWithoutBackend() {
-        const t = make();
+        const t = {page: createTemporaryObject(appsComponent, testCase)};
         compare(t.page.browserChoices.length, 0);
         verify(!named(t.page.contentItem, "Default web browser") || !named(t.page.contentItem, "Default web browser").visible);
     }

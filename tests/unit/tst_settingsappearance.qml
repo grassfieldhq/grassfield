@@ -374,13 +374,15 @@ TestCase {
     }
 
     // A choice row never overlaps its title: at Settings' minimum window width (its rows are 288 wide), in French as in
-    // English, the icon styles sit beside the title when they fit and on their own line under it when they do not, never over
-    // the title, never past the row, and no two names touch.
+    // English, the icon styles sit beside the title when they fit and on their own line under it when they do not (the one row's
+    // fluid layout, SettingsRow), never over the title, never past the row, and no two names touch.
     function checkIconRow(title, names) {
         const t = make();
         const picker = named(t.page, "Icon style");
         verify(picker);
-        const row = picker.parent;
+        let row = picker.parent;
+        while (row && row.wide === undefined)
+            row = row.parent;
         // The page width at which the group's rows are Settings' minimum 288 wide.
         const delta = row.width - t.page.width;
         t.page.width = 288 - delta;
@@ -388,12 +390,13 @@ TestCase {
         picker.model = names.map((n, i) => ({id: ["default", "dark", "clear", "tinted"][i], text: n}));
         waitForRendering(t.page);
         compare(row.width, 288);
-        const label = find(row, i => i.text === title && i.baselineOffset !== undefined && i.visible && i !== picker);
+        const label = find(row, i => i.objectName === "rowTitle");
         verify(label);
         const titleBox = label.mapToItem(row, 0, 0);
+        const origin = picker.mapToItem(row, 0, 0);
         const pictures = [];
         for (let i = 0; i < names.length; i++)
-            pictures.push({x: picker.x + picker.ringPad + i * picker.usedPitch, y: picker.y + picker.ringPad, w: picker.pictureWidth, h: picker.pictureHeight});
+            pictures.push({x: origin.x + picker.ringPad + i * picker.usedPitch, y: origin.y + picker.ringPad, w: picker.pictureWidth, h: picker.pictureHeight});
         for (const p of pictures) {
             const apart = p.x >= titleBox.x + label.contentWidth || p.x + p.w <= titleBox.x || p.y >= titleBox.y + label.height || p.y + p.h <= titleBox.y;
             verify(apart, "a picture at " + p.x + "," + p.y + " overlaps the title " + titleBox.x + "," + titleBox.y + " " + label.contentWidth + "x" + label.height);
@@ -404,8 +407,8 @@ TestCase {
             const box = c.mapToItem(row, 0, 0);
             verify(box.x >= 0 && box.x + c.width <= row.width, n + " is inside the row (" + box.x + " to " + (box.x + c.width) + ")");
         }
-        verify(picker.x >= 0 && picker.x + picker.implicitWidth <= row.width, "the picker is inside the row");
-        verify(row.height >= picker.y + picker.implicitHeight - picker.ringPad, "the row holds the picker");
+        verify(origin.x >= 0 && origin.x + picker.implicitWidth <= row.width, "the picker is inside the row");
+        verify(row.height >= origin.y + picker.implicitHeight - picker.ringPad, "the row holds the picker");
         return row.stacked;
     }
 

@@ -13,11 +13,9 @@ SettingsPage {
     SettingsGroup {
         footnote: qsTr("Silences banners except critical ones; notifications still collect in the Feed.")
 
-        LargeRow {
-            text: qsTr("Quiet")
-            glyph: "moon"
-            tileColor: "purple"
-            chevron: false
+        SettingsRow {
+            title: qsTr("Quiet")
+            symbol: "moon"
 
             Toggle {
                 accessibleName: qsTr("Quiet")

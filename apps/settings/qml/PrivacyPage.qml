@@ -25,6 +25,8 @@ SettingsPage {
     signal setupRequested(string id)
 
     title: qsTr("Privacy & Security")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.")
 
     // lsblk's answer (Setups.rootEncryption) and UDisks2's (disk.state: null when it did not answer).
     property var encryption: ({known: false, encrypted: false, device: ""})
@@ -64,19 +66,13 @@ SettingsPage {
         system: root.system
     }
 
-    PaneBanner {
-        icon: "hand"
-        tileColor: "blue"
-        text: qsTr("Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.")
-    }
 
     SettingsGroup {
-        NavigationRow {
-            compact: true
-            text: qsTr("Location Services")
-            glyph: "location"
-            tileColor: "blue"
-            value: grants.loaded && grants.error === "" ? String(Privacy.count(grants.state, "location")) : ""
+        SettingsRow {
+            navigation: true
+            title: qsTr("Location Services")
+            symbol: "location"
+            valueText: grants.loaded && grants.error === "" ? String(Privacy.count(grants.state, "location")) : ""
             onClicked: root.open("privacy-location")
         }
     }
@@ -85,21 +81,18 @@ SettingsPage {
         footnote: grants.error !== "" ? qsTr("The permissions cannot be read: %1.").arg(grants.error) : qsTr("These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.")
 
         Repeater {
-            model: [{key: "background", section: "privacy-background", text: qsTr("Background Apps"), glyph: "background", tile: "graphite"},
-                {key: "camera", section: "privacy-camera", text: qsTr("Camera"), glyph: "camera", tile: "graphite"},
-                {key: "remoteDesktop", section: "privacy-remote-desktop", text: qsTr("Remote Desktop"), glyph: "remote-desktop", tile: "blue"},
-                {key: "screencast", section: "privacy-screen-sharing", text: qsTr("Screen Sharing"), glyph: "screen-share", tile: "purple"}]
+            model: [{key: "background", section: "privacy-background", text: qsTr("Background Apps"), glyph: "background"},
+                {key: "camera", section: "privacy-camera", text: qsTr("Camera"), glyph: "camera"},
+                {key: "remoteDesktop", section: "privacy-remote-desktop", text: qsTr("Remote Desktop"), glyph: "remote-desktop"},
+                {key: "screencast", section: "privacy-screen-sharing", text: qsTr("Screen Sharing"), glyph: "screen-share"}]
 
-            LargeRow {
+            SettingsRow {
                 id: category
+                navigation: true
                 required property var modelData
-                text: category.modelData.text
+                title: category.modelData.text
                 subtitle: root.countText(category.modelData.key)
-                glyph: category.modelData.glyph
-                tileColor: category.modelData.tile
-                pictureSize: Tokens.settingsNavCompactTileSize
-                pictureX: Tokens.settingsNavCompactTileInset
-                titleX: Tokens.settingsNavCompactLabelInset
+                symbol: category.modelData.glyph
                 onClicked: root.open(category.modelData.section)
             }
         }
@@ -115,8 +108,7 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Disk Encryption")
-            glyph: "lock"
-            tileColor: "graphite"
+            symbol: "lock"
             subtitle: root.encryption.encrypted
                 ? (root.encryption.device !== "" ? qsTr("On for the start-up disk (%1). Its password is asked when the computer starts.").arg(root.encryption.device)
                     : qsTr("On for the start-up disk. Its password is asked when the computer starts."))

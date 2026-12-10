@@ -80,9 +80,13 @@ SettingsPage {
         caption: qsTr("Text")
         footnote: qsTr("Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.")
 
+        // Four steps sharing the row's trailing half (or its whole width once it stacks: fluid layout, R-8.5).
         SettingsRow {
             title: qsTr("Text size")
+            wide: true
             SegmentedControl {
+                width: parent.width
+                fill: true
                 accessibleName: qsTr("Text size")
                 model: [{id: "1", text: qsTr("100%")}, {id: "1.1", text: qsTr("110%")}, {id: "1.2", text: qsTr("120%")}, {id: "1.3", text: qsTr("130%")}]
                 value: String(root.store.value("accessibility.textSize"))
@@ -108,39 +112,25 @@ SettingsPage {
         caption: qsTr("Pointer")
         footnote: root.lowContrast ? root.contrastText() + "\n" + root.statusText() : root.statusText()
 
+        // A slider row (SettingsRow.wide) with Normal and Large under its ends.
         SettingsRow {
             title: qsTr("Pointer size")
-            Text {
-                textFormat: Text.PlainText
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Normal")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-            }
-            Slider {
-                id: size
-                width: Tokens.controlSliderDefaultWidth
-                accessibleName: qsTr("Pointer size")
-                from: PointerSize.MIN
-                to: PointerSize.MAX
-                stepSize: PointerSize.STEP / (PointerSize.MAX - PointerSize.MIN)
-                value: root.store.value("pointer.size")
+            wide: true
+            LabelledSlider {
+                width: parent.width
+                title: qsTr("Pointer size")
+                labels: [{text: qsTr("Normal"), at: 0}, {text: qsTr("Large"), at: 1}]
+                slider.from: PointerSize.MIN
+                slider.to: PointerSize.MAX
+                slider.stepSize: PointerSize.STEP / (PointerSize.MAX - PointerSize.MIN)
+                slider.value: root.store.value("pointer.size")
                 // The knob shows the snapped size at once; the store is written a few times a second while it is dragged.
                 onMoved: v => {
                     const snapped = PointerSize.snap(v);
                     root.store.setSoon("pointer.size", snapped);
-                    size.local = snapped;
+                    slider.local = snapped;
                 }
-                onReleased: root.store.flush()
-            }
-            Text {
-                textFormat: Text.PlainText
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Large")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                slider.onReleased: root.store.flush()
             }
         }
 

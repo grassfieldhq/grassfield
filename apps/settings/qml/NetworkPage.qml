@@ -3,8 +3,8 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Network (docs/audits/settings-parity-2026-10-26.md § Network and VPN): each service a group of its own
-// with its state, the connected ones and the Firewall first, the others under Other Services. NetworkManager over D-Bus, read
+// Network (docs/audits/settings-parity-2026-10-26.md § Network and VPN): the services as rows of one group with their state,
+// the connected ones and the Firewall first, the others under Other Services. NetworkManager over D-Bus, read
 // only (`net.state`); Wi-Fi opens the Wi-Fi pane, an Ethernet service a sheet with its addresses (NetworkDetailsSheet, through
 // Main.qml). The Firewall row shows ufw's or firewalld's state (ufw: its unit and ENABLED= of /etc/ufw/ufw.conf); changing it
 // needs root and is not built.
@@ -119,58 +119,48 @@ SettingsPage {
         root.refresh();
     }
 
-    Repeater {
-        model: activeModel
-
-        delegate: ServiceRow {
-            id: active
-            required property string sid
-            required property string kind
-            required property int number
-            required property string link
-            text: root.nameOf(active.kind, active.number)
-            glyph: active.kind === "wifi" ? "wifi-3" : "network-wired"
-            status: root.statusText(active.link)
-            dotColor: root.dotOf(active.link)
-            onClicked: root.open(active.sid, active.kind, active.number)
-        }
+    // One service, a navigation row of the one anatomy (SettingsRow): its symbol, its name, a status line with its dot.
+    component ServiceRow: SettingsRow {
+        id: service
+        required property string sid
+        required property string kind
+        required property int number
+        required property string link
+        navigation: true
+        title: root.nameOf(service.kind, service.number)
+        symbol: service.kind === "wifi" ? "wifi-3" : "network-wired"
+        subtitle: root.statusText(service.link)
+        dotColor: root.dotOf(service.link)
+        accessibleDetail: service.subtitle
+        onClicked: root.open(service.sid, service.kind, service.number)
     }
 
-    ServiceRow {
-        visible: root.net !== null
-        opens: false
-        text: qsTr("Firewall")
-        glyph: "shield"
-        tileColor: "orange"
-        status: root.net === null || root.net.firewall.name === "" ? qsTr("Not installed") : root.firewallOn ? qsTr("Active") : qsTr("Inactive")
-        dotColor: root.firewallOn ? Appearance.colors.statusOn : Appearance.windowSecondary
+    // The services in use and the firewall, in one group.
+    SettingsGroup {
+        visible: activeModel.count > 0 || root.net !== null
+
+        Repeater {
+            model: activeModel
+            delegate: ServiceRow {}
+        }
+
+        SettingsRow {
+            visible: root.net !== null
+            title: qsTr("Firewall")
+            symbol: "shield"
+            subtitle: root.net === null || root.net.firewall.name === "" ? qsTr("Not installed") : root.firewallOn ? qsTr("Active") : qsTr("Inactive")
+            dotColor: root.firewallOn ? Appearance.colors.statusOn : Appearance.windowSecondary
+            accessibleDetail: subtitle
+        }
     }
 
     SettingsGroup {
         visible: otherModel.count > 0
         caption: qsTr("Other Services")
-        plain: true
 
-        Column {
-            width: parent.width
-            spacing: Tokens.settingsGroupGap
-
-            Repeater {
-                model: otherModel
-
-                delegate: ServiceRow {
-                    id: other
-                    required property string sid
-                    required property string kind
-                    required property int number
-                    required property string link
-                    text: root.nameOf(other.kind, other.number)
-                    glyph: other.kind === "wifi" ? "wifi-3" : "network-wired"
-                    status: root.statusText(other.link)
-                    dotColor: root.dotOf(other.link)
-                    onClicked: root.open(other.sid, other.kind, other.number)
-                }
-            }
+        Repeater {
+            model: otherModel
+            delegate: ServiceRow {}
         }
     }
 
