@@ -16,6 +16,8 @@ SettingsPage {
     signal appRequested(string name)
 
     title: qsTr("Notifications")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Choose how notifications appear, how long they are kept, and how each app’s notifications show.")
 
     // The senders the shell has seen (names only), refreshed when the shell rewrites the file.
     property var seenApps: []
@@ -76,11 +78,6 @@ SettingsPage {
         }
     }
 
-    PaneBanner {
-        icon: "bell"
-        tileColor: "red"
-        text: qsTr("Choose how notifications appear, how long they are kept, and how each app’s notifications show.")
-    }
 
     SettingsGroup {
         caption: qsTr("The Feed")
@@ -118,15 +115,14 @@ SettingsPage {
         Repeater {
             model: root.apps
 
-            delegate: LargeRow {
+            delegate: SettingsRow {
+                navigation: true
                 required property string modelData
 
-                text: modelData
+                title: modelData
                 subtitle: root.summary(modelData)
                 useAppIcon: true
                 appIcon: root.iconFor(modelData)
-                pictureX: Tokens.settingsAppRowIconX
-                titleX: Tokens.settingsAppRowTitleX
                 onClicked: root.appRequested(modelData)
             }
         }

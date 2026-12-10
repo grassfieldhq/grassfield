@@ -24,11 +24,8 @@ Window {
     property string gfChromeRole: "settings"
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b).
     property bool canMinimize: true
-    // The title of the shown section (the toolbar's title; the page itself repeats nothing). A hub shows its own header card
-    // instead, so the toolbar has no title there (General).
+    // The title of the shown section (the toolbar's title, once the pane's heading has scrolled away; headingInView).
     readonly property string sectionTitle: {
-        if (root.selectedId === "general")
-            return "";
         if (root.notificationApp !== "")
             return root.notificationApp;
         for (const e of root.sections) {
@@ -53,7 +50,9 @@ Window {
         {id: "general", group: 2, title: qsTr("General"), icon: "gear", keywords: qsTr("about updates software update storage date time language region login items startup")},
         {id: "accessibility", group: 2, title: qsTr("Accessibility"), icon: "person", keywords: qsTr("vision hearing physical motor zoom display motion alert flash keyboard")},
         {id: "appearance", group: 2, title: qsTr("Appearance"), icon: "appearance", keywords: qsTr("dark light theme transparency material motion icons tint terminal")},
-        {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "overview", keywords: qsTr("dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins plateaus window groups")},
+        {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "desktop", keywords: qsTr("dock form horizon line mist shelf size position autohide hide indicators recent apps end task folders stacks desktop icons items screen corners")},
+        // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): how windows minimize, their controls, tiling, Plateaus.
+        {id: "windows", group: 2, title: qsTr("Windows"), icon: "overview", keywords: qsTr("window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild")},
         {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness external display ddc")},
         {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent")},
         {id: "search", group: 2, title: qsTr("Search"), icon: "search", keywords: qsTr("search results history calculator conversions documents commands clipboard copy paste")},
@@ -76,6 +75,7 @@ Window {
         {id: "datetime", parent: "general", title: qsTr("Date & Time"), icon: "clock", keywords: qsTr("clock time zone city automatic network time ntp 24-hour")},
         {id: "login", parent: "general", title: qsTr("Login Items"), icon: "list", keywords: qsTr("login items startup autostart open at login background services")},
         {id: "language", parent: "general", title: qsTr("Language & Region"), icon: "globe", keywords: qsTr("language region formats locale date number first day of week calendar text in images text recognition qr code")},
+        {id: "default-apps", parent: "general", title: qsTr("Default Apps"), icon: "apps", keywords: qsTr("default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code")},
         {id: "sharing", parent: "general", title: qsTr("Sharing"), icon: "transfer", keywords: qsTr("sharing remote login ssh server")},
         {id: "accessibility-zoom", parent: "accessibility", title: qsTr("Zoom"), icon: "zoom-in", keywords: qsTr("accessibility magnify magnifier zoom level larger screen")},
         {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "eye", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
@@ -253,6 +253,8 @@ Window {
                     return accessibilityKeyboardPage;
                 case "desktop":
                     return desktopPage;
+                case "windows":
+                    return windowsPage;
                 case "menubar":
                     return menuBarPage;
                 case "search":
@@ -297,6 +299,8 @@ Window {
                     return loginItemsPage;
                 case "sharing":
                     return sharingPage;
+                case "default-apps":
+                    return defaultAppsPage;
                 }
         return appearancePage;
     }
@@ -1137,6 +1141,20 @@ Window {
             store: cfg
             backend: root.backend
             onScreenCornersRequested: screenCornersSheet.open()
+        }
+    }
+
+    Component {
+        id: windowsPage
+        WindowsPage {
+            store: cfg
+        }
+    }
+
+    Component {
+        id: defaultAppsPage
+        DefaultAppsPage {
+            backend: root.backend
             onAppPickerRequested: (apps, texts, chosen) => appPicker.openWith(apps, texts, chosen)
         }
     }

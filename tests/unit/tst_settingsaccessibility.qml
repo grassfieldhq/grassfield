@@ -133,11 +133,13 @@ TestCase {
         const hub = createTemporaryObject(hubComponent, testCase);
         const opened = [];
         hub.open.connect(id => opened.push(id));
-        const rows = ["Zoom", "Display", "Motion", "Alerts", "Keyboard"].map(t => find(hub.contentItem, i => i.text === t && i.compact === true));
+        // Navigation rows of the one anatomy (SettingsRow): a monochrome symbol, the name, a chevron; one line, settings.rowHeight.
+        const rows = ["Zoom", "Display", "Motion", "Alerts", "Keyboard"].map(t => find(hub.contentItem, i => i.title === t && i.navigation === true));
         rows.forEach((r, i) => verify(r, "row " + i));
-        compare(rows[0].height, Tokens.settingsNavCompactRowHeight);
-        compare(rows[1].height, Tokens.settingsNavCompactRowHeight + 1);
-        compare(rows[1].mapToItem(hub.contentItem, 0, 0).y - rows[0].mapToItem(hub.contentItem, 0, 0).y, Tokens.settingsNavCompactRowHeight);
+        compare(rows[0].height, Tokens.settingsRowHeight);
+        compare(rows[1].height, Tokens.settingsRowHeight + 1);
+        compare(rows[1].mapToItem(hub.contentItem, 0, 0).y - rows[0].mapToItem(hub.contentItem, 0, 0).y, Tokens.settingsRowHeight);
+        rows.forEach((r, i) => verify(r.symbol !== "", "row " + i + " has its symbol"));
         rows.forEach(r => r.clicked());
         compare(opened, ["accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
     }

@@ -158,6 +158,14 @@ TestCase {
         compare(last(t.store), {"menubar.recentItems": 20});
     }
 
+    // The check row a control's box belongs to (SettingsRow.check).
+    function rowOf(box) {
+        let it = box;
+        while (it && it.check === undefined)
+            it = it.parent;
+        return it;
+    }
+
     function test_controlsList() {
         const t = make(true);
         waitForRendering(t.page);
@@ -165,8 +173,12 @@ TestCase {
         for (const [title, key] of keys) {
             const box = named(t.page.contentItem, "Show " + title + " in the menu bar");
             verify(box, title);
-            compare(box.x, Tokens.settingsMenuBarCheckX);
-            compare(box.parent.height, Tokens.settingsMenuBarControlRowHeight);
+            // A check row of the one anatomy: the box at the row's inset, then the symbol and the name; one line, settings.rowHeight.
+            const row = rowOf(box);
+            verify(row && row.check, title + ": a check row");
+            compare(box.mapToItem(row, 0, 0).x, Tokens.settingsRowInset);
+            compare(row.height, Tokens.settingsRowHeight + 1);
+            verify(row.symbol !== "", title + ": its symbol, on no tile");
             verify(box.checked, title);
             mouseClick(box);
             compare(last(t.store), {[key]: false}, title);
@@ -178,7 +190,7 @@ TestCase {
         verify(clock && clock.visible);
         verify(clock.checked);
         verify(!clock.enabled);
-        compare(clock.x, Tokens.settingsMenuBarCheckX);
+        compare(clock.mapToItem(rowOf(clock), 0, 0).x, Tokens.settingsRowInset);
         const writes = t.store.writes.length;
         mouseClick(clock);
         verify(clock.checked);
@@ -199,7 +211,7 @@ TestCase {
         waitForRendering(t.page);
         const box = named(t.page.contentItem, "Show Screen Capture in the menu bar");
         verify(box, "the row");
-        compare(box.x, Tokens.settingsMenuBarCheckX);
+        compare(box.mapToItem(rowOf(box), 0, 0).x, Tokens.settingsRowInset);
         verify(!box.checked, "off by default");
         const nowPlaying = named(t.page.contentItem, "Show Now Playing in the menu bar");
         verify(box.mapToItem(t.page.contentItem, 0, 0).y > nowPlaying.mapToItem(t.page.contentItem, 0, 0).y, "after Now Playing");

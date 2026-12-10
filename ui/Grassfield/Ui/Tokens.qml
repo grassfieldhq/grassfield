@@ -137,24 +137,6 @@ QtObject {
         green: "#467427"  // text and glyphs drawn in the green accent colour in the light appearance (Appearance.colors.accentInk): the lightest shade of the light green accent (HSL hue and saturation kept) that holds 4.5:1 on an opaque app window, its sidebar and their rimmed capsules (A2 role 'text and glyphs in the accent colour on an app window'); on the Mist the text reads Appearance.colors.accentGlass instead, this ink mixed toward the text colour (mist.accentInkMixLight; A2 role 'text and glyphs in the accent colour on material'); the integrator's review of 5391761 (ADR-0040 step 1c) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/ui.md § Accent colour]
     })
 
-    // color roles, tile appearance
-    readonly property var colorTile: ({
-        blue: "#007CCE",  // bottom of the blue row tile's vertical gradient, a step deeper than its top: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 on both ends, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        blueTop: "#4992EE",  // gate D1a: was #0097FC, 6.4 from the macOS colour #0091FF; moved to 9.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        green: "#19843E",  // gate D1a: was #22843B, 8.8 from the macOS colour #008932; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        greenTop: "#2CA84B",  // top (lightest point) of the green row tile's vertical gradient: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 here, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        red: "#FF3B0F",  // bottom of the red row tile's vertical gradient, a step deeper than its top: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 on both ends, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        redTop: "#FF5D38",  // top (lightest point) of the red row tile's vertical gradient: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 here, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        pink: "#FF2C71",  // bottom of the pink row tile's vertical gradient, a step deeper than its top: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 on both ends, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        pinkTop: "#FF538B",  // top (lightest point) of the pink row tile's vertical gradient: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 here, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        purple: "#6142F4",  // bottom of the purple row tile's vertical gradient, a step deeper than its top: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 on both ends, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        purpleTop: "#8568FF",  // top (lightest point) of the purple row tile's vertical gradient: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 here, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        orange: "#D1480D",  // gate D1a: was #C85402, 1.0 from the macOS colour #C55300; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        orangeTop: "#F66702",  // top (lightest point) of the orange row tile's vertical gradient: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 here, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        graphite: "#7A7873",  // bottom of the graphite row tile's vertical gradient, a step deeper than its top: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 on both ends, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-        graphiteTop: "#8F8D88"  // top (lightest point) of the graphite row tile's vertical gradient: a Settings pane's rows, header cards and hero (the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10); the white glyph (settings.sidebarTileGlyph) holds 3:1 here, a graphic (gate A2, tests/visual/test_contrast_tokens.py), CIE76 dE 9 or more from the reference list (gate D1a) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    })
-
     // color roles, swatch appearance
     readonly property var colorSwatch: ({
         blue: "#0167FD",  // the blue accent's swatch disc in Settings > Appearance (the picker's eight choices, R-5.5.4), vivid, leaning toward indigo. No text sits on a disc (the chosen one is ringed outside it), so A2 does not darken it; the fills that carry text keep color.accentLight. An own vivid value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py; the 9 is the floor the owner validated on 2026-11-03, docs/legal/visual-review.md E18, E34; ADR-0003) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/settings.md § Group 1: General]
@@ -1521,8 +1503,18 @@ QtObject {
     readonly property int settingsSidebarIconSize: 20
     // the widest a pane's groups grow, px, so a row's label and its control stay within one glance; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsContentMaxWidth: 468
-    // a plain row of a Settings group, px: a 24 px control (docs/design-system.md section 12.7) with room above and below; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 1: General]
-    readonly property int settingsRowHeight: 38
+    // the shorter step of the one row height scale of Settings (UI audit of 2026-12-09, 5.10: one row anatomy): a row of one line, a 24 px control (docs/design-system.md section 12.7) with spacing.sm and a little more above and below; follows density (R-5.4.2) and grows with the text [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/settings.md]
+    readonly property int settingsRowHeight: Math.round(38 * Appearance.densityScale)
+    // the taller step of the one row height scale of Settings (UI audit of 2026-12-09, 5.10): a row with a line under its title or a picture before it, two lines of text at Text Size 1 with spacing.sm and more above and below; follows density (R-5.4.2) and grows with the text [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/settings.md]
+    readonly property int settingsRowHeightTall: Math.round(52 * Appearance.densityScale)
+    // a row's leading symbol, px: monochrome in the window's secondary ink on no tile, as the sidebar's (docs/design-system.md sections 10 and 12.9; UI audit of 2026-12-09, 5.10), on the symbol grid's optical sizes; follows density (R-5.4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/settings.md]
+    readonly property int settingsRowSymbolSize: Math.round(18 * Appearance.densityScale)
+    // a row's leading picture, px: an app's own icon (the Tile role, docs/design-system.md section 6.1) or a drawing of the pane's own (a printer), so a list of apps reads by its icons; follows density (R-5.4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/settings.md]
+    readonly property int settingsRowPictureSize: Math.round(28 * Appearance.densityScale)
+    // the narrowest a row's wide control (a slider) is drawn beside its title, px: under it the slider goes under the title at the row's whole width (fluid layout, R-8.5; UI audit of 2026-12-09, 5.10), so its stops stay far enough apart to be told apart [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/settings.md]
+    readonly property int settingsRowWideControlMinWidth: 160
+    // the dot before a row's status line, px: the state's colour beside the words that say it (R-8.4), the height of the caption's capitals and a little more [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/settings.md]
+    readonly property int settingsRowDotSize: 8
     // the room between a pane's edges and its groups, px; off the spacing scale (docs/design-system.md section 3), kept at 20: the nearest step (16) would move it by 4, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsContentMargin: 20
     // the first group's distance below the 52 px toolbar, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
@@ -1533,8 +1525,6 @@ QtObject {
     readonly property int settingsSidebarInset: 10
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarItemRadius: radiusHighlight
-    // the white glyph on a Settings row tile (a pane's rows, header cards and hero; the sidebar's symbols take the window's secondary ink, the UI audit of 2026-12-09, 5.10): 3:1 or more on both ends of every color.tile gradient (computed; 3:1 for a graphic, gate A2; docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property string settingsSidebarTileGlyph: "#FFFFFF"
     // a sidebar section's symbol at the symbol grid's smallest optical size (docs/design-system.md section 10), monochrome on the Mist in the window's secondary ink, the selection's text colour on the accent (the UI audit of 2026-12-09, 5.10: no coloured tile) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarGlyphSize: 16
     // the gap between two groups of a pane, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
@@ -1625,78 +1615,16 @@ QtObject {
     readonly property real settingsWallpaperAddIconTop: 7.5
     // Wallpaper pane: an add tile's name, its baseline below the tile's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperAddLabelBaseline: 58.5
-    // Desktop and Dock pane: the group of the Dock's Size slider, px (no magnification slider: R-4.2.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsDockSlidersHeight: 69
-    // Desktop and Dock pane: a slider's title, its baseline under the group's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsDockSliderTitleBaseline: 22.5
-    // Desktop and Dock pane: the slider's track centred this far under the group's top, px; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsDockSliderCenter: 36
     // Least gap between two end labels when a longer language pushes one against the other; small enough that English keeps the measured places at the real 220 wide [ref: ADR-0024 spacing scale, spacingXs]
     readonly property int settingsDockSliderLabelGap: 4
-    // Desktop and Dock pane: the end labels (Small, Large), their baseline under the group's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsDockSliderLabelBaseline: 56.5
-    // Desktop and Dock pane: the Size slider's width, px: the Dock's sizes from dock.sizeMin to dock.sizeMax (docs/design-system.md section 3: 32 to 96); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsDockSizeSliderWidth: 200
     // Desktop and Dock pane: the Screen Corners sheet's picture of the screen, px, 16:10; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsScreenCornersPictureWidth: 200
     // Desktop and Dock pane: the Screen Corners sheet's picture of the screen, px, 16:10; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsScreenCornersPictureHeight: 125
     // the picture role (docs/design-system.md section 6.1): the screen picture of Screen Corners (200 x 125) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsScreenCornersPictureRadius: radiusArtwork
-    // Menu Bar pane: the rows of the menu bar's controls (a check box, the control's tile, its name), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsMenuBarControlRowHeight: 43
-    // Menu Bar pane: a control row's check box from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsMenuBarCheckX: 13.5
-    // Menu Bar pane: a control row's tile from the group's edge, px; on the 4 px grid; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsMenuBarTileX: 36
-    // Menu Bar pane: a control row's tile, px: an icon tile (the Tile role, docs/design-system.md section 6.1: Settings' row tiles); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsMenuBarTileSize: 23
-    // Menu Bar pane: a control row's name from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsMenuBarTitleX: 63.5
-    // a pane's header card (PaneBanner): its tile, px: an icon tile (the Tile role, docs/design-system.md section 6.1: Settings' header tiles); the pane's Fraunces heading carries the title; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
-    readonly property int settingsBannerTileSize: 28
-    // a pane's header card (PaneBanner): its tile from the card's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
-    readonly property int settingsBannerTileX: 10
-    // a pane's header card (PaneBanner): its tile under the card's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
-    readonly property real settingsBannerTileTop: 11.5
-    // a pane's header card (PaneBanner): its name and text from the card's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
-    readonly property int settingsBannerTextX: 49
-    // a pane's header card (PaneBanner): its name, the baseline under the card's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
-    readonly property real settingsBannerTitleBaseline: 22.5
-    // a pane's header card (PaneBanner): its text, the first baseline under the card's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
-    readonly property real settingsBannerTextBaseline: 38.5
-    // a pane's header card (PaneBanner): its text's line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); on the line-height scale's 14 (typography.captionLineHeight, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
-    readonly property int settingsBannerTextLineHeight: typographyCaptionLineHeight
-    // a pane's header card (PaneBanner): the card ends this far under the text's last baseline, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
-    readonly property int settingsBannerBottom: 13
-    // a large row (Notifications, Calm): a row with a 28 px picture, px (and its 1 px separator); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsLargeRowHeight: 52
-    // a large row (Notifications, Calm): a row's app icon or tile, px (the Tile role, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsLargeRowPictureSize: 28
-    // Notifications pane: an app row's icon from the group's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsAppRowIconX: 10
-    // Notifications pane: an app row's name from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsAppRowTitleX: 48.5
-    // Notifications pane: an app row's name, its baseline under the row's top, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsAppRowTitleBaseline: 23
-    // Notifications pane: an app row's second line, its baseline under the row's top, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsAppRowSubtitleBaseline: 39
-    // Calm pane (docs/design-system.md section 13: Calm): a mode's tile from the group's edge, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsFocusRowTileX: 12
-    // Calm pane (docs/design-system.md section 13: Calm): a mode's name from the group's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsFocusRowTitleX: 53
     // Lock Screen pane: the gap between a switch and its Set... push button, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccessoryGap: 10
-    // Search pane: the Search Results header (its title and explanation) above its separator, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsResultsHeaderHeight: 51.5
-    // Search pane: a result kind's row, px (with its separator); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsResultRowHeight: 42
-    // Search pane: a result row's icon from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsResultIconX: 8.5
-    // Search pane: a result row's icon tile, px (the Tile role, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsResultIconSize: 23
-    // Search pane: a result row's name (and its separator) from the group's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsResultTitleX: 38
     // the pointer (shell): at startup the stored pointer colours are trusted after this long even when grassfield.json never loaded (no file yet), ms; until then a custom cursor theme is not deleted [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerSettingsWaitMs: 3000
     // the colour well (Appearance, Pointer): the least gap between two writes of the colour while the well is dragged, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Functional requirements]
@@ -1721,50 +1649,14 @@ QtObject {
     readonly property string settingsColorSquareBlackClear: "#00000000"
     // gap between the sidebar's groups: the row pitch is 45 across a group boundary instead of 32 [ref: docs/audits/settings-parity-2026-10-26.md § Window and sidebar]
     readonly property int settingsSidebarGroupGap: 13
-    // General's header card: a 48-pt tile, centred [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroIconSize: 48
-    // the header tile 26 below the card top [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroIconTop: 26
-    // the tile role (docs/design-system.md section 6.1): the hero's 48 px tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property real settingsHeroIconRadius: (radiusTileRatio) * settingsHeroIconSize
-    // header title, bold: cap height 16.5 (SF about 23 pt); Inter's cap height 0.727 gives 22 (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroTitleSize: Math.round(22 * Appearance.textScale)
-    // the header title's baseline below the card top [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property real settingsHeroTitleBaseline: 107.5
-    // header text 12 pt (cap 8.5) in the window's secondary grey (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroTextSize: typographyCalloutSize
-    // header text line pitch (follows Text size with its text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroTextLineHeight: typographyBodyLineHeight
-    // the header text's first baseline below the card top [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroTextBaseline: 124
-    // the header text's last baseline to the card bottom [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroBottom: 23
-    // the header text 11.5 from the card sides [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroTextInset: 12
-    // a navigation row (tile, label, chevron) is 48 tall; with its 1-pt separator the pitch is 49 [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsNavRowHeight: 48
-    // the navigation row's tile, 24 [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsNavTileSize: 24
     // the navigation row's tile 12 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavTileInset: 12
-    // the tile role (docs/design-system.md section 6.1): a row's 24 px tile; the other tile sizes keep this proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property real settingsNavTileRadius: (radiusTileRatio) * settingsNavTileSize
-    // estimate: the glyph inside a 24-pt row tile, the sidebar's 14 on 20 scaled [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsNavGlyphSize: 15
     // the navigation row's label 48 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavLabelInset: 48
     // the row chevron's ink is 4.5 x 8.5: the chevron-right glyph (ink 15 of its 24 units tall) drawn at 14 [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavChevronSize: 14
     // the row chevron's ink right edge 11 from the group edge; the glyph's own margin (4.1 at 14: its ink ends at 17 of 24) taken off [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavChevronInset: 7
-    // Accessibility hub: a compact hub row of a list pane, px (with its 1 px separator); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsNavCompactRowHeight: 42
-    // Accessibility hub: a compact hub row's tile, px (the Tile role, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsNavCompactTileSize: 23
-    // Accessibility hub: a compact hub row's tile from the group's edge, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 8.5: under a pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsNavCompactTileInset: 8
-    // Accessibility hub: a compact hub row's name from the group's edge, px; on the 4 px grid; off the spacing scale (docs/design-system.md section 3), kept at 40: the nearest step (32) would move it by 8, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsNavCompactLabelInset: 40
     // a navigation row's value ends this far before its chevron, px (Privacy and Security's Location Services); on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 5: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavValueGap: 4
     // the row chevron #B7B7B7 on #F7F7F7: the text colour (#262626) at 0.3 [ref: docs/audits/settings-parity-2026-10-26.md § General]
@@ -1779,8 +1671,6 @@ QtObject {
     readonly property int settingsPopupGlyphSize: 16
     // the pop-up disc's right edge 13.5 from the group edge, 3.5 more than the row inset [ref: docs/audits/settings-parity-2026-10-26.md § Controls]
     readonly property real settingsPopupInset: 3.5
-    // the header tile's glyph nearly fills it (the gear's ink about 36 on 48: our gear is 18.4 of its 24 units) [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsHeroGlyphSize: 46
     // About Grassfield (docs/design-system.md section 13), a window of fixed size (ADR-0040 ID-19), px: room for Linux's long processor and graphics names, the width of the shell's former About panel (panel.aboutWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General; ADR-0040]
     readonly property int settingsAboutWindowWidth: 340
     // About Grassfield: the artwork band spacing.md under the title bar, as the content of a fixed window starts (R-5.3.2; the window's composition in the UI audit of 2026-12-09) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -1867,56 +1757,6 @@ QtObject {
     readonly property int settingsStorageCountMs: 120000
     // the preview's second line: 18 to 18.5 between the inks of the date, the amount and the number, 17 between the text boxes [ref: docs/audits/settings-parity-2026-10-26.md § Language & Region]
     readonly property int settingsPreviewItemGap: 17
-    // a pane's header row (Wi-Fi, Bluetooth): its tile [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsHeaderRowTileSize: 28
-    // the header row's tile: 11.5 below the group top [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsHeaderRowTileTop: 11.5
-    // the header row's title and text start 48 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsHeaderRowTextInset: 48
-    // the header row's title (13 pt): baseline 23 below the group top [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsHeaderRowTitleBaseline: 23
-    // the header row's text (11 pt): first baseline 38 below the group top [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsHeaderRowTextBaseline: 38
-    // the header row's text: lines 14 apart [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsHeaderRowTextLineHeight: 14
-    // the header row: 13.5 under the text's last baseline [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsHeaderRowBottom: 13.5
-    // the header row's large switch: top 9 below the group top, right edge 10 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsHeaderRowSwitchTop: 9
-    // the header row's text stops 12 before the switch [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsHeaderRowTextGap: 12
-    // Wi-Fi: the current network's row, px: its name, its state and Details...; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 2: Hardware]
-    readonly property int settingsWifiCurrentRowHeight: 54
-    // the current network's name: baseline 23.5 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiCurrentNameBaseline: 23.5
-    // the current network's status line: baseline 41.5 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiCurrentStatusBaseline: 41.5
-    // the lock, the signal glyph and Details…: centred 22 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsWifiCurrentControlsCenter: 22
-    // the status dot: 9.5 across [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiStatusDotSize: 9.5
-    // the status dot's left edge from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsWifiStatusDotInset: 12
-    // the status text: its ink at 29 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiStatusTextInset: 28.5
-    // the lock's box to the signal glyph's in the current network's row: their inks 17 apart (the lock's drawing has side bearings) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiCurrentLockGap: 13.5
-    // the signal glyph's ink to Details… [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiCurrentSignalGap: 15.5
-    // a Known Network row [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsWifiKnownRowHeight: 40
-    // an Other Networks row (+ its 1-pt separator: pitch 45) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsWifiOtherRowHeight: 44
-    // the check mark's box: its ink (2.5 inside the box) at 21 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiCheckInset: 18.5
-    // a network's name at 40.5 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiNameInset: 40.5
-    // lock, signal glyph and (…): 11.5 between their inks [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiGlyphGap: 11.5
-    // the lock's box to the signal glyph's in a list row: their inks 11.5 apart (the lock's drawing has side bearings) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real settingsWifiLockGap: 8.5
-    // the (…) circle's right edge from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsWifiMoreInset: 22
     // lock (ink 9 x 12.5) and check mark (ink 9.5 x 9) glyphs [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
     readonly property int settingsWifiGlyphSize: 15
     // the signal glyph: ink 14.5 x 10.5 (14 x 10.7 at 14) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
@@ -1927,52 +1767,12 @@ QtObject {
     readonly property int settingsWifiScanMs: 8000
     // Wi-Fi: the pane asks for a new scan this often while it is open, ms, so the list stays current [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsWifiRescanMs: 30000
-    // a Network service (Wi-Fi, Ethernet, Firewall): its own group, 52 tall, the groups 10 apart [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
-    readonly property int settingsServiceRowHeight: 52
-    // the service's status line (11 pt): baseline 39 below the group top; the name's baseline 23, as the header row's title [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
-    readonly property int settingsServiceStatusBaseline: 39
-    // the service's status dot: 8 across [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
-    readonly property int settingsServiceDotSize: 8
-    // the status dot at 48.5 from the group edge, under the name [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
-    readonly property real settingsServiceDotInset: 48.5
-    // the status text at 61.5 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
-    readonly property real settingsServiceStatusInset: 61.5
     // an empty list's group (VPN: No VPN configurations): 36 tall, the text centred in the secondary colour [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
     readonly property int settingsEmptyListHeight: 36
-    // Bluetooth's header text: 12 pt (cap 9), larger than Wi-Fi's 11 (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsBtHeaderTextSize: typographyCalloutSize
-    // Bluetooth's header text: lines 15 apart (follows Text size with its text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsBtHeaderTextLineHeight: typographyCalloutLineHeight
-    // Bluetooth's header text: first baseline 40 below the group top [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsBtHeaderTextBaseline: 40
-    // Bluetooth's header row: 13 under the text's last baseline (68 tall with two lines) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsBtHeaderBottom: 13
-    // a note row under a header row (Bluetooth's name): 13 pt, secondary colour, first baseline 23 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsNoteBaseline: 23
-    // the note's lines 15 apart [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsNoteLineHeight: 15
-    // the note row: 12.5 under its last baseline (50 tall with two lines) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property real settingsNoteBottom: 12.5
-    // a device row (My Devices): 57 tall [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsDeviceRowHeight: 57
-    // the device's name (13 pt): baseline 26.5 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property real settingsDeviceNameBaseline: 26.5
-    // the device's status (13 pt, secondary colour): baseline 44.5 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property real settingsDeviceStatusBaseline: 44.5
-    // the device's name and status at 48.5 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property real settingsDeviceTextInset: 48.5
-    // Bluetooth: a device's glyph, px, a symbol of the shared set drawn in place of a product picture (docs/design-system.md section 10); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 2: Hardware]
-    readonly property int settingsDeviceGlyphSize: 28
-    // the device glyph's box at 10 from the group edge (centred at 24) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsDeviceGlyphInset: 10
     // the glyph of a list row's end button, the (i) and the (...) alike: the symbol grid's 20 optical size (docs/design-system.md section 10), in a hit target of density.minHit (R-5.4.3; the UI audit of 2026-12-09, 5.10: the buttons were 17 to 22 and their glyphs two sizes) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsInfoSize: 20
     // estimate: the red count of available updates on the sidebar's General row and General's Software Update row (U19), a capsule at the 11-pt caption size [ref: docs/specs/updates.md § Functional requirements; ADR-0033]
     readonly property int settingsCountBadgeSize: 16
-    // the (i) box's right edge 10 from the group edge (its ring 12) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsInfoInset: 10
-    // the (i) box's top 12 below the row top (its ring 14, beside the name) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
-    readonly property int settingsInfoTop: 12
     // the charts' first row: the segmented control 10 from the edges and the top, the status under it (baseline 55), 68 tall [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property int settingsChartHeaderHeight: 68
     // the charts' status line (13 pt): baseline 55 below the group top [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
@@ -2035,24 +1835,10 @@ QtObject {
     readonly property real settingsSoundTableHeaderLineOpacity: 0.075
     // the selected device while the table does not have the focus: the fill colour at 0.1 (223 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
     readonly property real settingsSoundTableSelectionOpacity: opacityO10
-    // a row with a slider (Alert volume): 39.5 apart [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property int settingsSliderRowHeight: 40
-    // a row's slider from 228 to 433 [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property int settingsSliderRowSliderX: 228
-    // a row's slider from 228 to 433 [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property int settingsSliderRowSliderWidth: 205
     // the speakers at both ends of a volume slider: ink 11 and 12 tall [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
     readonly property int settingsSliderRowGlyphSize: 18
     // Sound: the input volume's low-end microphone, px, smaller than the high-end one, so the slider's two ends read by size, not by colour (R-8.4); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsSliderRowSmallGlyphSize: 13
-    // the low-end speaker's box at 211, its ink (from 2.25 of 18) at 213.5 [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property int settingsSliderRowLowGlyphX: 211
-    // the high-end speaker's box (its ink reaches the box's right edge) 12.5 from the group's right edge [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property real settingsSliderRowHighGlyphInset: 12.5
-    // the slider and its glyphs centred 19.5 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property real settingsSliderRowCenter: 19.5
-    // a slider row's title 1.5 above the row's middle (its cap top 13.5, the slider centred 19.5) [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
-    readonly property real settingsSliderRowTitleOffset: -1.5
     // the header band's separator 157 below the pane's top (209 below the window's, under a 52-pt toolbar) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplaySeparatorY: 157
     // the first group 20 under the band's separator [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
@@ -2071,14 +1857,6 @@ QtObject {
     readonly property int settingsDisplayPictureGap: 32
     // the band darkens to the text colour at this opacity at its bottom (244 on 255), from nothing at its top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property real settingsDisplayBandOpacity: 0.045
-    // Brightness's slider from 235 to 433 [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsBrightnessSliderX: 235
-    // Brightness's slider from 235 to 433 [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsBrightnessSliderWidth: 198
-    // Brightness's low-end sun: its ink 16 wide (Grassfield's sun fills 7/8 of its box) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsBrightnessLowGlyphSize: 18
-    // Brightness's high-end sun: its ink 17.5 wide [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsBrightnessHighGlyphSize: 20
     // the push buttons under a pane's groups (Displays: Advanced…, Night Shift…) 20 under the last group [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsPushRowGap: 20
     // Displays pane: the previous display settings come back after this many seconds unless the new ones are kept, so a display that shows nothing recovers by itself (ADR-0031) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 2: Hardware]
@@ -2087,20 +1865,14 @@ QtObject {
     readonly property int settingsDisplayAppliedMs: 4000
     // estimate: ms the shell waits for Hyprland's answer to the reload that applies a display trial (reading the Lua configuration may take longer than a blur push's second; past it the trial stays applying and its deadline takes it back; ADR-0031) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplayTrialAnswerMs: 3000
-    // Appearance pane: the Appearance row (the light, dark and auto thumbnails and their names), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsAppearanceRowHeight: 86
     // Appearance pane: an appearance thumbnail's width, px (a small picture: the control corner, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbWidth: 67
     // Appearance pane: an appearance thumbnail's height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbHeight: 44
     // the picture role (docs/design-system.md section 6.1): an appearance thumbnail (67 x 44) is under 64 px tall [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAppearanceThumbRadius: radiusControl
-    // Appearance pane: the thumbnails' top below the row's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsAppearanceThumbTop: 13.5
     // Appearance pane: from one thumbnail's left edge to the next one's, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbPitch: 82
-    // Appearance pane: the last thumbnail's right edge from the group's, px; off the spacing scale (docs/design-system.md section 3), kept at 13.5, a half pixel off the grid at 1x: the nearest step (12) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsAppearanceThumbInset: 13.5
     // Appearance pane: between a chosen thumbnail and its accent ring, px; off the spacing scale (docs/design-system.md section 3), kept at 0.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 3.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbRingGap: 0.5
     // Appearance pane: a thumbnail's name, its baseline below the picture, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
@@ -2153,8 +1925,6 @@ QtObject {
     readonly property int settingsChoiceCaptionGap: 4
     // Appearance pane: the accent ring of a chosen thumbnail, icon style or colour swatch, px: as wide as the focus ring and the Overview's selection ring (3, docs/design-system.md section 11), a shape that says which one is chosen (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsChoiceRingWidth: 3
-    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the row (preview and slider) below its separator, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsGlassRowHeight: 232
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the preview's width, px (a Picture, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassPreviewWidth: 268
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the preview's height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
@@ -2191,14 +1961,10 @@ QtObject {
     readonly property int settingsGlassSymbolWidth: 16
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the gap between a symbol and the slider, px; off the spacing scale (docs/design-system.md section 3), kept at 5.5, a half pixel off the grid at 1x: the nearest step (4) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassSymbolGap: 5.5
-    // Appearance pane: the Color row (the eight swatches, R-5.5.4, and the chosen one's name), px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsAccentRowHeight: 61.5
     // Appearance pane: a colour swatch, px: the symbol grid's largest optical size (24, docs/design-system.md section 10), a hit target of density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentSwatchSize: 24
     // Appearance pane: the gap between two colour swatches, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentSwatchGap: 12
-    // Appearance pane: the swatches' top below the row's, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsAccentSwatchTop: 10
     // Appearance pane: the gap between a chosen swatch or icon style and its accent ring, px: the selection ring's 1 (overview.ringGap, docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentRingGap: 1
     // Appearance pane: the chosen colour's name, its baseline below the swatch, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
@@ -2207,22 +1973,12 @@ QtObject {
     readonly property int settingsColorDotSize: 16
     // Appearance pane: the gap between the colour dot and the pop-up's value, px; on the spacing scale's 8 (spacing.sm, docs/design-system.md section 3), moved from 7: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsColorDotGap: 8
-    // Appearance pane: the Icon and widget style row (the sample icons and their names), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsIconStyleRowHeight: 88
     // Appearance pane: an icon style's sample icon, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsIconStyleSize: 30
-    // Appearance pane: the sample icons' top below the row's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsIconStyleTop: 13.5
     // Appearance pane: from one sample icon's centre to the next one's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsIconStylePitch: 51.5
-    // Appearance pane: the last sample icon's centre from the group's right edge, px; off the spacing scale (docs/design-system.md section 3), kept at 27.5, a half pixel off the grid at 1x: the nearest step (24) would move it by 3.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property real settingsIconStyleInset: 27.5
-    // The icon styles on their own line under the title (when they do not fit beside it): their top below the row's, the title's baseline (23) plus spacingMd [ref: ADR-0024 spacing scale]
-    readonly property int settingsIconStyleStackedTop: 35
     // Appearance pane: an icon style's name, its baseline below the icon, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsIconStyleCaptionBaseline: 15
-    // Appearance pane: the Folder colour row below its separator, px; on the 4 px grid; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsFolderRowHeight: 40
     // estimate: the keep sheet's countdown is read again this often, so the seconds it shows are never late by more than a quarter (ADR-0031) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplayTickMs: 250
     // Arrange…: Shift and an arrow key move a display along its edge by this part of its size (keyboard arrangement) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
@@ -2233,18 +1989,6 @@ QtObject {
     readonly property int settingsDisplayMenuBarGrab: 12
     // estimate: the shell reads the session configuration again this long after the last write of a Mouse, Trackpad or Keyboard choice (a slider writes on every step; ADR-0031 amendment) [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
     readonly property int settingsInputReloadMs: 500
-    // Keyboard's first group, the two repeat sliders side by side, 75 tall [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
-    readonly property int settingsKeyboardRepeatHeight: 75
-    // a repeat slider's title (13 pt): baseline 23 below the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
-    readonly property int settingsKeyboardRepeatTitleBaseline: 23
-    // a repeat slider's track centred 42 below the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
-    readonly property int settingsKeyboardRepeatSliderCenter: 42
-    // each repeat slider 214 wide [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
-    readonly property int settingsKeyboardRepeatSliderWidth: 214
-    // Delay until repeat's column at 244 from the group's left edge [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
-    readonly property int settingsKeyboardRepeatSecondX: 244
-    // a repeat slider's end labels: baseline 62 below the group's top (cap top 54.5) [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
-    readonly property int settingsKeyboardRepeatLabelBaseline: 62
     // Mouse and Trackpad: the two cards at the pane's top, 142 tall (window 52-194) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardHeight: 142
     // the cards 4 in from the groups' edges (256 and 716 in the window, the groups 252-720) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
@@ -2259,24 +2003,8 @@ QtObject {
     readonly property int settingsGestureFirstGroupY: 200
     // estimate: a pane without tabs (Grassfield's Mouse) puts its first group where the tabs would be [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureNoTabsGroupY: 158
-    // a row with an explanation under its title: 52 tall, its separator above it apart [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property int settingsGestureRowHeight: 52
-    // a gesture row's title (13 pt): cap top 13, baseline 22.5 below the row's top (Tracking speed, Tap to click) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property real settingsGestureTitleBaseline: 22.5
-    // a gesture row's explanation (11 pt, secondary): cap top 30.5, baseline 38.5 below the row's top [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property real settingsGestureSubtitleBaseline: 38.5
-    // a gesture row's switch centred 19.25 below the row's top, beside the title [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property real settingsGestureControlCenter: 19.25
     // the row under the pointer: the text colour at 0.03 (240 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property real settingsGestureHoverOpacity: 0.03
-    // Tracking speed's row, 50 tall [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property int settingsTrackingRowHeight: 50
-    // Tracking speed's slider from 211.5 to 458 (10 from the group's right edge) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property real settingsTrackingSliderX: 211.5
-    // Tracking speed's track centred 17 below the row's top [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property int settingsTrackingSliderCenter: 17
-    // Slow and Fast under the slider's ends: cap top 29.5, baseline 37 below the row's top [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property int settingsTrackingLabelBaseline: 37
     // the trackpad drawing 97 wide [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsTrackpadWidth: 97
     // the trackpad drawing 73.5 tall [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
@@ -2313,30 +2041,10 @@ QtObject {
     readonly property int settingsGesturePauseMs: 700
     // estimate: a click or a tap of the gesture, the fingers' dots a fifth smaller in the middle of the stroke [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property real settingsGesturePressScale: 0.2
-    // a printer's row, 51 tall [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterRowHeight: 51
-    // the printer's picture at 11 from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterPictureX: 11
-    // the printer's picture 16 below the row's top [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterPictureTop: 16
     // the printer's picture 30 wide [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
     readonly property int settingsPrinterPictureWidth: 30
     // the printer's picture 20.5 tall [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
     readonly property real settingsPrinterPictureHeight: 20.5
-    // the printer's name: ink at 53 (the text 1 to its left: the glyph's side bearing) [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterNameX: 52
-    // the printer's name (13 pt): cap top 13.5, baseline 23 below the row's top [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterNameBaseline: 23
-    // the status dot at 54 [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterDotX: 54
-    // the status dot, 6 across [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterDotSize: 6
-    // the status: ink at 64 (the text 1 to its left) [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterStatusX: 63
-    // the status (11 pt, secondary): baseline 38 below the row's top [ref: docs/audits/settings-parity-2026-10-26.md § Printers]
-    readonly property int settingsPrinterStatusBaseline: 38
-    // a row whose control is a push button (Keyboard Shortcuts…, Input Sources' Edit…), 44 tall [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
-    readonly property int settingsPushRowHeight: 44
     // estimate: one module of Share Network's QR code, 4 px, so a version 4 code with its quiet zone (41 modules) is 164 px, read by a phone's camera at arm's length (ADR-0045 OC-10)
     readonly property int settingsQrModule: 4
     // a QR code's dark modules are black on white whatever the appearance: phone cameras read light-on-dark codes poorly (ADR-0045 OC-10)

@@ -29,6 +29,8 @@ SettingsPage {
     signal deleteRequested(string finger)
 
     title: qsTr("Fingerprint & Key")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Use your fingerprint or a security key instead of your password to unlock this computer, approve administrator prompts and run sudo.")
 
     // omarchy-hw-fingerprint's answer: true, false, or null while unknown (or without Omarchy's command: no reader shown).
     property var reader: null
@@ -95,11 +97,6 @@ SettingsPage {
         }
     }
 
-    PaneBanner {
-        icon: "fingerprint"
-        tileColor: "red"
-        text: qsTr("Use your fingerprint or a security key instead of your password to unlock this computer, approve administrator prompts and run sudo.")
-    }
 
     // Before Omarchy's setup: one row with Set Up….
     SettingsGroup {
@@ -131,8 +128,7 @@ SettingsPage {
                 id: fingerRow
                 required property string modelData
                 title: root.fingerText(fingerRow.modelData)
-                glyph: "fingerprint"
-                tileColor: "red"
+                symbol: "fingerprint"
 
                 Button {
                     push: true
@@ -150,7 +146,6 @@ SettingsPage {
         }
 
         SettingsRow {
-            implicitHeight: (Positioner.index > 0 ? 1 : 0) + Tokens.settingsPushRowHeight
             visible: root.prints !== null && root.prints.present && Fingerprint.nextFinger(root.prints.fingers) !== ""
 
             Button {
@@ -181,7 +176,6 @@ SettingsPage {
             valueText: root.useText(root.fingerUse.sudo)
         }
         SettingsRow {
-            implicitHeight: (Positioner.index > 0 ? 1 : 0) + Tokens.settingsPushRowHeight
 
             Button {
                 push: true
@@ -201,8 +195,7 @@ SettingsPage {
                 : root.keyUse.admin && root.keyUse.sudo ? qsTr("Used for administrator prompts and sudo")
                 : root.keyUse.admin ? qsTr("Used for administrator prompts")
                 : qsTr("Used for sudo")
-            glyph: "key"
-            tileColor: "graphite"
+            symbol: "key"
 
             Button {
                 push: true

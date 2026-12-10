@@ -12,34 +12,29 @@ SettingsPage {
     signal open(string id)
 
     title: qsTr("Accessibility")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.")
 
-    PaneBanner {
-        icon: "person"
-        tileColor: "blue"
-        text: qsTr("Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.")
-    }
 
     SettingsGroup {
         caption: qsTr("Vision")
 
-        NavigationRow {
-            compact: true
-            text: qsTr("Zoom")
-            glyph: "zoom-in"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Zoom")
+            symbol: "zoom-in"
             onClicked: root.open("accessibility-zoom")
         }
-        NavigationRow {
-            compact: true
-            text: qsTr("Display")
-            glyph: "eye"
-            tileColor: "blue"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Display")
+            symbol: "eye"
             onClicked: root.open("accessibility-display")
         }
-        NavigationRow {
-            compact: true
-            text: qsTr("Motion")
-            glyph: "motion"
-            tileColor: "green"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Motion")
+            symbol: "motion"
             onClicked: root.open("accessibility-motion")
         }
     }
@@ -47,11 +42,10 @@ SettingsPage {
     SettingsGroup {
         caption: qsTr("Hearing")
 
-        NavigationRow {
-            compact: true
-            text: qsTr("Alerts")
-            glyph: "flag"
-            tileColor: "pink"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Alerts")
+            symbol: "flag"
             onClicked: root.open("accessibility-alerts")
         }
     }
@@ -59,10 +53,10 @@ SettingsPage {
     SettingsGroup {
         caption: qsTr("Physical and Motor")
 
-        NavigationRow {
-            compact: true
-            text: qsTr("Keyboard")
-            glyph: "key"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Keyboard")
+            symbol: "key"
             onClicked: root.open("accessibility-keyboard")
         }
     }

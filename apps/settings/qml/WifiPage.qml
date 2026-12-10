@@ -22,6 +22,7 @@ SettingsPage {
     signal detailsRequested(var net, var device)
 
     title: qsTr("Wi-Fi")
+    headingDetail: qsTr("Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.")
 
     // null: unknown or NetworkManager not answering.
     property var radio: null
@@ -281,13 +282,15 @@ SettingsPage {
         footnote: root.answered && !root.available ? qsTr("Wi-Fi is not available: the network service does not answer.")
             : root.available && root.device === null ? qsTr("No Wi-Fi hardware was found.") : ""
 
-        HeaderRow {
-            glyph: "wifi-3"
+        SettingsRow {
             title: qsTr("Wi-Fi")
-            text: qsTr("Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.")
-            checked: root.radio === true
-            switchEnabled: root.available
-            onToggled: c => root.system.act("wifi " + (c ? "on" : "off"), System.wifiRadio(c), "wifi.act")
+            symbol: "wifi-3"
+            Toggle {
+                accessibleName: qsTr("Wi-Fi")
+                enabled: root.available
+                checked: root.radio === true
+                onToggled: c => root.system.act("wifi " + (c ? "on" : "off"), System.wifiRadio(c), "wifi.act")
+            }
         }
 
         CurrentNetworkRow {
@@ -324,11 +327,10 @@ SettingsPage {
                 readonly property var net: root.netOf(knownRow)
 
                 title: knownRow.label
-                subtitle: root.subtitleOf(knownRow.net)
-                leading: System.wifiGlyph(knownRow.strength)
+                accessibleDetail: root.subtitleOf(knownRow.net)
+                signalGlyph: System.wifiGlyph(knownRow.strength)
                 checked: knownRow.active
                 busy: root.pending === knownRow.key
-                rowHeight: Tokens.settingsWifiKnownRowHeight
                 menuItems: root.menuFor(knownRow.net)
                 onActivated: root.activate(knownRow.net)
                 onMenuChosen: id => root.menuChosen(knownRow.net, id)
@@ -362,10 +364,9 @@ SettingsPage {
                 readonly property var net: root.netOf(otherRow)
 
                 title: otherRow.label
-                subtitle: root.subtitleOf(otherRow.net)
-                leading: System.wifiGlyph(otherRow.strength)
+                accessibleDetail: root.subtitleOf(otherRow.net)
+                signalGlyph: System.wifiGlyph(otherRow.strength)
                 busy: root.pending === otherRow.key
-                rowHeight: Tokens.settingsWifiOtherRowHeight
                 menuItems: root.menuFor(otherRow.net)
                 onActivated: root.activate(otherRow.net)
                 onMenuChosen: id => root.menuChosen(otherRow.net, id)

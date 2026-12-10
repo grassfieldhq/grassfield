@@ -4,7 +4,7 @@ import Grassfield.Ui
 
 // Settings > Menu Bar (docs/specs/settings.md, Menu Bar): the bar's auto-hide,
 // background and recent items, then Menu Bar Controls: a list of the controls with a check box (shown in the menu bar), their
-// tile and name, and their options (Clock Options…, Battery Options…: sheets that Main opens), then the status items of
+// symbol and name, and their options (Clock Options…, Battery Options…: sheets that Main opens), then the status items of
 // applications. Every control writes one key of the `menubar` group; the shell reads them live (shell/menubar/MenuBar.qml).
 SettingsPage {
     id: root
@@ -22,76 +22,21 @@ SettingsPage {
     signal clockOptionsRequested
     signal batteryOptionsRequested
 
-    // One control of the menu bar: its check box (`key`, a boolean of the menubar group; none for the clock, which is always
-    // there: its box is checked and dimmed), its tile and its name, and its options on the right (declared inside).
-    component ControlRow: Item {
-        id: control
+    // One control of the menu bar, a check row of the one anatomy (SettingsRow.check): its check box (`key`, a boolean of the menubar
+    // group; none for the clock, which is always there: its box is checked and dimmed, so the column of boxes has no hole, UI audit
+    // of 2026-12-09, 5.10), its symbol and its name, and its options on the right (declared inside).
+    component ControlRow: SettingsRow {
+        id: controlRow
 
         property string key: ""
-        property string title: ""
-        property string glyph: ""
-        property string tileColor: "graphite"
-        default property alias accessory: slot.data
 
-        width: parent ? parent.width : 0
-        height: Tokens.settingsMenuBarControlRowHeight
-        Accessible.role: Accessible.Grouping
-        Accessible.name: control.title
-
-        Rectangle {
-            visible: control.Positioner.index > 0
-            x: Tokens.settingsRowInset
-            width: parent.width - 2 * Tokens.settingsRowInset
-            height: Tokens.appsBorderWidth
-            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-        }
-
-        // The clock has no key: it is always in the menu bar, so its box is checked and cannot be changed, and the column of boxes
-        // has no hole (UI audit of 2026-12-09, 5.10).
-        CheckBox {
-            x: Tokens.settingsMenuBarCheckX
-            anchors.verticalCenter: parent.verticalCenter
-            enabled: control.key !== ""
-            accessibleName: control.key !== "" ? qsTr("Show %1 in the menu bar").arg(control.title) : qsTr("%1 is always in the menu bar").arg(control.title)
-            checked: control.key === "" || root.store.value(control.key) === true
-            onToggled: if (control.key !== "")
-                root.store.set(control.key, checked)
-        }
-
-        Rectangle {
-            x: Tokens.settingsMenuBarTileX
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.settingsMenuBarTileSize
-            height: width
-            radius: Math.round(width * Tokens.radiusTileRatio)
-            gradient: TileGradient {
-                name: control.tileColor
-            }
-
-            Icon {
-                anchors.centerIn: parent
-                name: control.glyph
-                size: Math.round(Tokens.settingsMenuBarTileSize * Tokens.settingsNavGlyphSize / Tokens.settingsNavTileSize)
-                color: Tokens.settingsSidebarTileGlyph
-            }
-        }
-
-        ElidedText {
-            x: Tokens.settingsMenuBarTitleX
-            anchors.verticalCenter: parent.verticalCenter
-            width: slot.x - x - Tokens.spacingLg
-            textFormat: Text.PlainText
-            text: control.title
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-        }
-
-        Row {
-            id: slot
-            anchors.right: parent.right
-            anchors.rightMargin: Tokens.settingsRowInset
-            anchors.verticalCenter: parent.verticalCenter
+        check: true
+        checkEnabled: controlRow.key !== ""
+        checkedState: controlRow.key === "" || root.store.value(controlRow.key) === true
+        checkAccessibleName: controlRow.key !== "" ? qsTr("Show %1 in the menu bar").arg(controlRow.title) : qsTr("%1 is always in the menu bar").arg(controlRow.title)
+        onCheckToggled: c => {
+            if (controlRow.key !== "")
+                root.store.set(controlRow.key, c);
         }
     }
 
@@ -194,7 +139,7 @@ SettingsPage {
 
         ControlRow {
             title: qsTr("Clock")
-            glyph: "clock"
+            symbol: "clock"
             Button {
                 push: true
                 text: qsTr("Clock Options…")
@@ -205,23 +150,20 @@ SettingsPage {
         ControlRow {
             key: "menubar.showSearch"
             title: qsTr("Search")
-            glyph: "search"
-            tileColor: "blue"
+            symbol: "search"
         }
 
         ControlRow {
             key: "menubar.showWifi"
             title: qsTr("Wi-Fi")
-            glyph: "wifi-3"
-            tileColor: "blue"
+            symbol: "wifi-3"
         }
 
         ControlRow {
             visible: root.hasBattery
             key: "menubar.showBattery"
             title: qsTr("Battery")
-            glyph: "battery"
-            tileColor: "green"
+            symbol: "battery"
             Button {
                 push: true
                 text: qsTr("Battery Options…")
@@ -233,23 +175,20 @@ SettingsPage {
         ControlRow {
             key: "menubar.showCalm"
             title: qsTr("Calm")
-            glyph: "moon"
-            tileColor: "purple"
+            symbol: "moon"
         }
 
         ControlRow {
             key: "menubar.showSound"
             title: qsTr("Sound")
-            glyph: "volume-3"
-            tileColor: "pink"
+            symbol: "volume-3"
         }
 
         // Shown while a media player has a track; a click opens its controls.
         ControlRow {
             key: "menubar.showNowPlaying"
             title: qsTr("Now Playing")
-            glyph: "now-playing"
-            tileColor: "red"
+            symbol: "now-playing"
         }
 
         // The Screen Capture control is added to the menu bar from here (owner 2026-11-07): off by default; a click on
@@ -257,8 +196,7 @@ SettingsPage {
         ControlRow {
             key: "menubar.showScreenCapture"
             title: qsTr("Screen Capture")
-            glyph: "capture-selection"
-            tileColor: "graphite"
+            symbol: "capture-selection"
         }
     }
 

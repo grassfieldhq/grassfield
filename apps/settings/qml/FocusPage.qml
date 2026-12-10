@@ -39,7 +39,7 @@ SettingsPage {
     }
 
     // An app's icon in the icon theme, guessed from its name (as Notifications does); a name that is not a plain icon name gets
-    // the apps tile (the senders are untrusted).
+    // the apps symbol (the senders are untrusted).
     function iconFor(name: string): string {
         const id = String(name).trim().toLowerCase().replace(/\s+/g, "-");
         return /^[a-z0-9][a-z0-9._-]{0,127}$/.test(id) ? id : "";
@@ -67,11 +67,9 @@ SettingsPage {
     SettingsGroup {
         footnote: qsTr("Calm holds back banners and alert sounds, except critical ones and those of the apps you allow. Notifications still collect in the Feed. Calm is also in Quick Settings and, while it is on, in the menu bar.")
 
-        LargeRow {
-            text: qsTr("Calm")
-            glyph: "moon"
-            tileColor: "purple"
-            chevron: false
+        SettingsRow {
+            title: qsTr("Calm")
+            symbol: "moon"
 
             Toggle {
                 accessibleName: qsTr("Calm")
@@ -151,17 +149,14 @@ SettingsPage {
         Repeater {
             model: root.apps
 
-            delegate: LargeRow {
+            delegate: SettingsRow {
                 id: appRow
 
                 required property string modelData
 
-                text: appRow.modelData
+                title: appRow.modelData
                 useAppIcon: true
                 appIcon: root.iconFor(appRow.modelData)
-                pictureX: Tokens.settingsAppRowIconX
-                titleX: Tokens.settingsAppRowTitleX
-                chevron: false
 
                 Toggle {
                     accessibleName: qsTr("Allow %1 during Calm").arg(appRow.modelData)

@@ -123,23 +123,20 @@ TestCase {
         return store.writes[store.writes.length - 1];
     }
 
-    function test_headerCard() {
+    // The one pane header form (UI audit of 2026-12-09, 5.10): the pane says its name once, in its heading (R-5.3.2), and what it
+    // holds in the line under it; no header card, no coloured tile.
+    function test_paneHeader() {
         const t = make();
         waitForRendering(t.page);
-        // The pane says its name once, in its heading (R-5.3.2); the card under it carries no title of its own and starts its
-        // text where the title was.
         const heading = find(t.page.contentItem, i => i.objectName === "paneHeading");
         verify(heading);
         compare(heading.text, "Notifications");
-        const card = find(t.page.contentItem, i => i.icon === "bell" && i.hasTitle !== undefined);
-        verify(card);
-        verify(!card.hasTitle);
-        compare(card.mapToItem(t.page.contentItem, 0, 0).y, t.page.groupsTop);
-        verify(t.page.groupsTop > heading.mapToItem(t.page.contentItem, 0, 0).y + heading.height);
-        const body = find(card, i => i.text === card.text && i.font !== undefined);
-        verify(body);
-        compare(body.x, Tokens.settingsBannerTextX);
-        compare(body.y + body.baselineOffset, Tokens.settingsBannerTitleBaseline);
+        const detail = find(t.page.contentItem, i => i.objectName === "paneHeadingDetail");
+        verify(detail && detail.visible);
+        compare(detail.text, "Choose how notifications appear, how long they are kept, and how each app’s notifications show.");
+        verify(detail.mapToItem(t.page.contentItem, 0, 0).y >= heading.mapToItem(t.page.contentItem, 0, 0).y + heading.height);
+        verify(t.page.groupsTop >= detail.mapToItem(t.page.contentItem, 0, 0).y + detail.height);
+        verify(!find(t.page.contentItem, i => i.icon === "bell" && i.hasTitle !== undefined), "no header card");
     }
 
     function test_notificationCenter() {
@@ -163,7 +160,7 @@ TestCase {
         const rows = all(t.page.contentItem, i => i.useAppIcon === true && i.text !== undefined);
         compare(rows.map(r => r.text), ["/etc/passwd", "Chat App", "Mail"].sort());
         for (const r of rows) {
-            compare(r.height, Tokens.settingsLargeRowHeight + (r === rows[0] ? 0 : 1));
+            compare(r.height, Tokens.settingsRowHeightTall + (r === rows[0] ? 0 : 1));
             compare(r.subtitle, "Banners");
         }
         // A name that is not an icon name is never handed to the icon provider (it could be a path).

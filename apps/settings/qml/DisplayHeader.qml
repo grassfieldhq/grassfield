@@ -123,14 +123,9 @@ Item {
                     font.pixelSize: Tokens.typographyCaptionSize
                 }
 
-                Rectangle {
+                FocusRing {
                     visible: entry.activeFocus
-                    anchors.fill: parent
-                    anchors.margins: -Tokens.controlFocusOutline
-                    radius: Tokens.radiusGroup
-                    color: "transparent"
-                    border.width: Tokens.controlFocusOutline
-                    border.color: Appearance.focusRingColor
+                    shapeRadius: Tokens.radiusGroup
                 }
 
                 MouseArea {

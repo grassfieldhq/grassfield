@@ -156,7 +156,7 @@ SettingsPage {
 
                     LoginItemRow {
                         required property var modelData
-                        icon: modelData.icon
+                        appIcon: modelData.icon
                         title: modelData.name
                         subtitle: modelData.system ? "" : qsTr("Added by you")
                         checked: modelData.enabled
@@ -165,7 +165,7 @@ SettingsPage {
                             root.selectedFile = modelData.file;
                             list.forceActiveFocus();
                         }
-                        onToggled: c => root.setEnabled(modelData, c)
+                        onSwitched: c => root.setEnabled(modelData, c)
                     }
                 }
 

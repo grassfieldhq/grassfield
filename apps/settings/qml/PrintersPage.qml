@@ -284,7 +284,7 @@ SettingsPage {
             delegate: PrinterRow {
                 required property var modelData
 
-                text: root.displayName(modelData)
+                title: root.displayName(modelData)
                 status: root.statusOf(modelData)
                 dotColor: root.dotOf(modelData)
                 onClicked: root.detailsRequested(root.details(modelData))

@@ -66,14 +66,14 @@ SettingsPage {
                 // given every device (its metadata), which can open the camera without the portal.
                 readonly property string accessNote: modelData.host ? (unlimited ? qsTr("Not sandboxed: not limited") : qsTr("Not sandboxed: may use the camera directly"))
                     : root.key === "camera" && modelData.devices === true ? qsTr("All devices: may use the camera directly") : ""
-                icon: modelData.icon
+                appIcon: modelData.icon
                 title: modelData.name
                 // An id that differs from the name says which app it is (a Flatpak id).
                 subtitle: [appId, accessNote].filter(t => t !== "").join(" · ")
                 showToggle: !unlimited && !Privacy.portalMissing(grants.state, root.key)
                 checked: modelData.allowed
                 toggleEnabled: !grants.busy
-                onToggled: c => grants.setAllowed(root.key, modelData.app, c)
+                onSwitched: c => grants.setAllowed(root.key, modelData.app, c)
             }
         }
 
@@ -117,7 +117,7 @@ SettingsPage {
 
                     LoginItemRow {
                         required property var modelData
-                        icon: modelData.icon
+                        appIcon: modelData.icon
                         title: modelData.name
                         readonly property string count: modelData.tokens.length === 1 ? qsTr("1 saved choice") : qsTr("%n saved choices", "", modelData.tokens.length)
                         // An id that differs from the name says which app it is (a desktop entry can borrow a name).

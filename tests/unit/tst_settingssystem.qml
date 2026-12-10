@@ -473,8 +473,8 @@ TestCase {
         verify(rowByTitle(page, "Cafe") === cafe, "the focused row was rebuilt");
         verify(rowByTitle(page, "Home") === home, "a kept row was rebuilt");
         verify(cafe.activeFocus, "focus lost on refresh");
-        compare(cafe.leading, "wifi-3");
-        compare(home.leading, "wifi-2");
+        compare(cafe.signalGlyph, "wifi-3");
+        compare(home.signalGlyph, "wifi-2");
         compare(rowByTitle(page, "Office"), null);
         verify(rowByTitle(page, "Zed") !== null);
         // An unchanged reading changes nothing.
@@ -568,10 +568,11 @@ TestCase {
         // Known Network: the current one first, checked; Other Networks: the rest.
         const home = rowByTitle(page, "Home");
         verify(home && home.checked);
-        compare(home.rowHeight, Tokens.settingsWifiKnownRowHeight);
-        compare(rowByTitle(page, "Cafe").rowHeight, Tokens.settingsWifiOtherRowHeight);
+        // Rows of the one anatomy (UI audit of 2026-12-09, 5.10): one line, the one height of the scale in both lists.
+        compare(home.height, Tokens.settingsRowHeight);
+        compare(rowByTitle(page, "Cafe").height, Tokens.settingsRowHeight);
         verify(!rowByTitle(page, "Work").checked);
-        compare(rowByTitle(page, "Work").rowHeight, Tokens.settingsWifiKnownRowHeight);
+        compare(rowByTitle(page, "Work").height, Tokens.settingsRowHeight + rowByTitle(page, "Work").separator);
         // The (…) menus: the current network can be disconnected, shown and forgotten; a known one joined or forgotten; an
         // unknown one only joined.
         compare(home.menuItems.filter(i => !i.separator).map(i => i.id), ["disconnect", "details", "forget"]);
@@ -1161,15 +1162,30 @@ TestCase {
         }
     }
 
-    // The ring a row or a button draws for its focus (a FocusRing, or the row's own outline).
+    // The ring a row or a button draws for its focus: a FocusRing (a row's is in its background, SettingsRow), or the row's own
+    // outline.
     function ringOf(item) {
-        for (const c of item.children) {
+        const queue = item.background ? [item.background] : item.children.slice();
+        while (queue.length > 0) {
+            const c = queue.shift();
             if (c.border !== undefined && c.border.color === Appearance.focusRingColor && c.color.a === 0)
                 return c;
             if (c.shapeRadius !== undefined)
                 return c;
+            if (item.background)
+                for (let i = 0; i < c.children.length; i++)
+                    queue.push(c.children[i]);
         }
         return null;
+    }
+
+    // Whether the ring shows: it and the items it sits in.
+    function ringShown(ring) {
+        for (let it = ring; it; it = it.parent) {
+            if (!it.visible)
+                return false;
+        }
+        return true;
     }
 
     function test_focusRingFollowsTheKeyboardOnly() {
@@ -1181,17 +1197,17 @@ TestCase {
             mouseClick(item, 5, item.height / 2);
             verify(item.activeFocus, item.toString());
             verify(!item.visualFocus, item.toString());
-            verify(!ring.visible, item.toString());
+            verify(!ringShown(ring), item.toString());
             // Tab away and back: the keyboard's focus shows it.
             item.focus = false;
             testCase.forceActiveFocus();
             verify(!item.activeFocus);
             item.forceActiveFocus(Qt.TabFocusReason);
             verify(item.visualFocus, item.toString());
-            verify(ring.visible, item.toString());
+            verify(ringShown(ring), item.toString());
             // A click on the focused item takes it away again.
             mouseClick(item, 5, item.height / 2);
-            verify(!ring.visible, item.toString());
+            verify(!ringShown(ring), item.toString());
             testCase.forceActiveFocus();
         }
         // The (…) button: its menu takes the keyboard and hands it back as the menu was opened.

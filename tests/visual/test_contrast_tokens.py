@@ -1088,7 +1088,7 @@ class ContrastTokens(unittest.TestCase):
     def own_colour_tokens(self):
         d = self.tok.data
         out = {}
-        for group in ("tile", "swatch"):
+        for group in ("swatch",):
             for name in d["color"][group]:
                 out["color.%s.%s" % (group, name)] = d["color"][group][name]["value"]
         for name in ("closeColor", "minimizeColor", "zoomColor"):
@@ -1167,25 +1167,19 @@ class ContrastTokens(unittest.TestCase):
             self.assertLess(min(self.delta_e(hex_rgb(copy), k) for k in known), 1.0, copy)
         self.assertLess(self.delta_e(hex_rgb("#E5484D"), hex_rgb("#E0383E")), 9.0, "a former tint, caught by the list")
 
-    # Settings' row tiles (a pane's rows, header cards and hero; the sidebar has none since the UI audit of 2026-12-09, 5.10) are
-    # gradients: no text sits on a tile, so A2's darkening does not apply, but the white glyph is a graphic and holds 3:1 on the
-    # gradient's lightest point, which is its top, and on its bottom; the top is the lighter of the two.
-    def test_vivid_tile_gradients_keep_the_glyph_at_3_to_1(self):
-        glyph = hex_rgb(self.tok.path("settings.sidebarTileGlyph"))
-        tiles = self.tok.data["color"]["tile"]
-        names = sorted(n for n in tiles if not n.endswith("Top"))
-        # Cyan and black went with the sidebar's tiles (Wallpaper, Appearance, Desktop & Dock, Lock Screen); no row uses them.
-        self.assertEqual(names, sorted(["blue", "green", "red", "pink", "purple", "orange", "graphite"]))
-        for name in names:
-            top, bottom = hex_rgb(self.tok.path("color.tile.%sTop" % name)), hex_rgb(self.tok.path("color.tile.%s" % name))
-            self.assertGreaterEqual(lum(top), lum(bottom), name)
-            self.assertGreaterEqual(wcag(glyph, top), 3.0, "%s top: %.2f:1" % (name, wcag(glyph, top)))
-            self.assertGreaterEqual(wcag(glyph, bottom), 3.0, "%s bottom: %.2f:1" % (name, wcag(glyph, bottom)))
-            # A real step, not a flat fill.
-            self.assertGreater(wcag(top, bottom), 1.1, name)
-        # Negative control: a light green ramp (#6CDB81) is under the floor, which is why ours is darker.
-        self.assertLess(wcag(glyph, hex_rgb("#6CDB81")), 3.0)
-        # The accent fills that carry text keep the darkened A2 values: a vivid tile colour never replaces them.
+    # Settings' panes carry no coloured tiles any more (UI audit of 2026-12-09, 5.10: the system-settings colour assignment): a row's
+    # symbol is monochrome in the window's secondary ink on the group's fill, a graphic at 3:1 (A2) in both appearances, on the
+    # group's fill and on a held row's plate; the tile family and its white glyph are retired.
+    def test_row_symbols_hold_3_to_1_on_the_group_fill(self):
+        self.assertNotIn("tile", self.tok.data["color"])
+        self.assertNotIn("sidebarTileGlyph", self.tok.data["settings"])
+        for appearance in ("light", "dark"):
+            c = lambda name: hex_rgb(self.tok.path("color.%s.%s" % (appearance, name)))
+            ink, group = c("windowTextSecondary"), c("groupFill")
+            held = over(c("hover"), self.tok.path("control.pressedOpacity"), group)
+            for ground, label in ((group, "group fill"), (held, "held row")):
+                self.assertGreaterEqual(wcag(ink, ground), 3.0, "%s symbol on the %s: %.2f:1" % (appearance, label, wcag(ink, ground)))
+        # The accent fills that carry text keep the darkened A2 values.
         self.assertEqual(self.tok.path("color.accentLight.blue"), "#1F5FCC")
 
     # The swatch discs are the vivid accent colours, the hue of the accent they pick (within 40 degrees of the A2 fill's).

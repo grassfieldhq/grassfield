@@ -20,7 +20,9 @@ Flickable {
     property color headingMarkColor: Appearance.colors.text
     // A pane may go without the heading (none does today); its toolbar then shows the title at once.
     property bool showHeading: root.title !== ""
-    // A line under the heading, in the secondary colour (Battery: "Fully Charged").
+    // The pane header's one other part, under the heading in the secondary colour: the pane's state (Battery: "Fully Charged") or
+    // what it holds (General, Accessibility, Notifications); it wraps. The header cards are retired (UI audit of 2026-12-09, 5.10:
+    // one pane header form).
     property string headingDetail: ""
     default property alias groups: column.data
     // The groups' left edge in the pane (a block that spans the whole pane, Wallpaper's line, starts this far to the left).
@@ -68,14 +70,19 @@ Flickable {
                 width: parent.width - x
                 role: "page"
                 text: root.heading
+                // A narrow pane (fluid layout, R-8.5) breaks a long name over two lines before it ends in an ellipsis.
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
             }
         }
 
-        ElidedText {
+        // Prose that wraps, never cut: a Text, not an ElidedText.
+        Text {
             objectName: "paneHeadingDetail"
             visible: root.headingDetail !== ""
             width: parent.width
             textFormat: Text.PlainText
+            wrapMode: Text.Wrap
             text: root.headingDetail
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

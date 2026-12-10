@@ -532,9 +532,9 @@ SettingsPage {
 
         SettingsRow {
             visible: root.view.grassfield !== null
-            glyph: "grassfield-logo"
+            symbol: "grassfield-logo"
+            symbolColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
             // The mark's tile in the brand green, as General > About's (ADR-0040 ID-11; review of 5391761).
-            tileColor: "grassfield"
             title: root.view.grassfield ? qsTr("Grassfield %1").arg(SoftwareUpdateLogic.releaseName(root.view.grassfield.available, root.view.grassfield.installed)) : ""
             // ADR-0050 (U36): a release its descriptor marks as a security release says so.
             subtitle: !root.view.grassfield ? ""
@@ -552,8 +552,8 @@ SettingsPage {
         // computer syncs does not offer yet. No button: it is installed once offered.
         SettingsRow {
             visible: root.view.rollout.staged !== null && !root.running
-            glyph: "grassfield-logo"
-            tileColor: "grassfield"
+            symbol: "grassfield-logo"
+            symbolColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
             title: !root.view.rollout.staged ? ""
                 : root.view.rollout.staged.security ? qsTr("Grassfield %1 is an important security update.").arg(SoftwareUpdateLogic.releaseName(root.view.rollout.staged.version, root.view.installed.grassfield))
                 : qsTr("Grassfield %1 is being released gradually.").arg(SoftwareUpdateLogic.releaseName(root.view.rollout.staged.version, root.view.installed.grassfield))
@@ -562,21 +562,21 @@ SettingsPage {
         // The installed release was withdrawn (ADR-0050, U37), while no newer one is offered yet.
         SettingsRow {
             visible: root.withdrawnNow
-            glyph: "grassfield-logo"
-            tileColor: "grassfield"
+            symbol: "grassfield-logo"
+            symbolColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
             title: qsTr("A corrected version is on its way.")
             subtitle: qsTr("It will be offered to this computer as soon as it’s ready.")
         }
         SettingsRow {
             visible: root.view.omarchy !== null
-            glyph: "laptop"
+            symbol: "laptop"
             title: root.view.omarchy ? qsTr("Omarchy %1").arg(SoftwareUpdateLogic.displayVersion(root.view.omarchy.available)) : ""
             subtitle: qsTr("Omarchy’s release notes are on its project page.")
             valueText: root.sizeText(root.view.omarchySize)
         }
         SettingsRow {
             visible: root.view.others > 0
-            glyph: "grid"
+            symbol: "grid"
             title: root.view.others === 1 ? qsTr("1 other update") : qsTr("%n other updates", "", root.view.others)
             subtitle: qsTr("System packages, installed with the rest.")
             valueText: root.sizeText(root.othersSize)

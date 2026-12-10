@@ -245,8 +245,7 @@ SettingsPage {
             SettingsRow {
                 required property var modelData
                 title: modelData.model !== "" ? modelData.model : modelData.name
-                glyph: "display"
-                tileColor: "blue"
+                symbol: "display"
                 valueText: root.displayText(modelData)
             }
         }
@@ -258,7 +257,7 @@ SettingsPage {
 
         SettingsRow {
             title: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Startup Disk")
-            glyph: "drive"
+            symbol: "drive"
             valueText: root.volume ? qsTr("%1 available of %2").arg(root.diskText(root.volume.available)).arg(root.diskText(root.volume.total)) : ""
         }
     }

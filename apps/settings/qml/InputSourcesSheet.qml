@@ -145,7 +145,7 @@ Sheet {
                                 anchors.fill: parent
                                 anchors.margins: Tokens.spacingXs
                                 visible: entry.isSelected
-                                radius: Tokens.settingsNavTileRadius
+                                radius: Tokens.radiusHighlight
                                 color: list.activeFocus ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableSelectionOpacity)
                             }
 

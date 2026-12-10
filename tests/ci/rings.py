@@ -13,8 +13,8 @@ again) and misses the fallback colour and the concentric corner. It fails here.
 
 A border that is not a ring (a filled field's own edge, a dragged ghost) says so on its line: `// ring-ok: <reason>`.
 Exempt paths (ALLOWED), each for its reason: the security process and the login screens (R12: they change only with the
-security review) and the Settings app, whose rows another change rebuilds on the shared components (listed file by file, so
-a new Settings file is checked).
+security review). The Settings app's rows draw theirs with the shared components since the one row anatomy (UI audit of
+2026-12-09, 5.10).
 """
 import json
 import os
@@ -30,14 +30,6 @@ ROOT_TOKENS = ("control.focusOutline", "control.focusRing", "selection.ringWidth
 ALLOWED = {
     "shell/security/": "R12: the security process changes only with the security review",
     "packaging/greetd/": "R12: the login screen changes only with the security review",
-    # The Settings app's rows are rebuilt on the shared components by the Settings change of the UI audit's lot B (one row
-    # anatomy); its hand-drawn rings go with it. File by file, so that no new file joins them.
-    "apps/settings/qml/NetworkRow.qml": "Settings rows: rebuilt on the shared components by the Settings row change (UI audit 8.4)",
-    "apps/settings/qml/BluetoothDeviceRow.qml": "Settings rows: rebuilt on the shared components by the Settings row change (UI audit 8.4)",
-    "apps/settings/qml/WallpaperGrid.qml": "Settings rows: the chosen wallpaper's ring moves to SelectionRing with the Settings row change (UI audit 10.4)",
-    "apps/settings/qml/AccentPicker.qml": "Settings rows: rebuilt on the shared components by the Settings row change (UI audit 8.4)",
-    "apps/settings/qml/ChoicePicker.qml": "Settings rows: rebuilt on the shared components by the Settings row change (UI audit 8.4)",
-    "apps/settings/qml/DisplayHeader.qml": "Settings rows: rebuilt on the shared components by the Settings row change (UI audit 8.4)",
 }
 BORDER = re.compile(r"\bborder\.width\s*:\s*(.*)$")
 OK = re.compile(r"//\s*ring-ok:\s*\S.{8,}")
@@ -139,7 +131,7 @@ def selftest():
         ok &= good
         print(("PASS" if good else "FAIL") + f": {src.splitlines()[1].strip()!r} -> {got} (want {want})")
     for rel, want in (("shell/security/lock/LockView.qml", True), ("ui/Grassfield/Ui/FocusRing.qml", True),
-                      ("apps/settings/qml/NetworkRow.qml", True), ("apps/settings/qml/NewPane.qml", False),
+                      ("apps/settings/qml/NetworkRow.qml", False), ("apps/settings/qml/NewPane.qml", False),
                       ("shell/overview/OverviewWindow.qml", False)):
         good = allowed(rel) == want
         ok &= good
