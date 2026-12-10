@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility > Display (macOS: Display, Text, then Pointer): Increase contrast and Reduce transparency, Text size, and
+// Accessibility > Display (Display, Text, then Pointer): Increase contrast and Reduce transparency, Text size, and
 // the pointer's size and colours with Reset Colour. All live in the shell. Reduce transparency is the same key as in
 // Appearance (one setting, two places, as the Quick Settings Appearance section shows it too). The colours are stored
 // (pointer.outlineColor, pointer.fillColor); the shell regenerates the cursor theme for them and reports how that went in
@@ -168,7 +168,7 @@ SettingsPage {
 
         SettingsRow {
             title: ""
-            // One preview of the pointer in the chosen colours (the pointer is one thing, as in macOS).
+            // One preview of the pointer in the chosen colours (the pointer is one thing: one preview beside Reset Colour).
             PointerPreview {
                 anchors.verticalCenter: parent.verticalCenter
                 outlineColor: root.outlineColor
