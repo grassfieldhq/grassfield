@@ -43,7 +43,7 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
      `radius.artwork`), the title and the artist on two lines, previous / play-pause / next; shown only while something plays
      or a track is paused (`StatusLogic.nowPlayingShown`, the bar item's rule; UI audit 2026-12-09, 5.4: the empty strip was
      noise), "Not playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
-     shows the same tile on a panel of Mist of its own (`NowPlayingPopover.qml`, the tile's corner: `PopupKinds.blurCorner`).
+     shows the same tile on the one popover form, Grassfield.Ui's `Popover` (the panel class, `radius.popover`, no tail; `NowPlayingPopover.qml`, the corner the blur takes: `PopupKinds.blurCorner`; docs/design-system.md section 12.10).
   4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (Inter 13/600) and where the
      power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why
      Airplane Mode used its fallback) for `panel.ccNoteTimeout`.

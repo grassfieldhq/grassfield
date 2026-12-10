@@ -123,12 +123,17 @@ check-contrast:
 # Rule 6 of ADR-0039 (steps 2 to 5): a radius, font size, opacity, scale, geometry value, animation duration or colour written
 # as a literal in the QML fails, also as a ternary's branch, an offset to a token, a literal alpha or a named colour (Timer
 # intervals are logic; reviewed exceptions: the allowlist in the script or `// literal-ok <kind>: <reason>`).
-# Tokens only: no literal design value in the QML of ui/Grassfield, shell (security included) and apps.
+# Tokens only: no literal design value in the QML of ui/Grassfield, shell (security included) and apps. A component token
+# that copies a scale's step refers to it (R-5.1.3, token_primitives.py); the rings are the shared components (rings.py).
 check-literals:
     python3 -I tests/ci/qml_literals.py --selftest
     python3 -I tests/ci/qml_literals.py
     python3 -I tests/ci/motion_curves.py --selftest
     python3 -I tests/ci/motion_curves.py
+    python3 -I tests/ci/token_primitives.py --selftest
+    python3 -I tests/ci/token_primitives.py
+    python3 -I tests/ci/rings.py --selftest
+    python3 -I tests/ci/rings.py
 
 # The upstream Omarchy files the security forks derive from are unchanged (docs/upstream/omarchy.lock, GF-031); after a
 # review of an upstream change: scripts/dev/upstream-drift.sh --update.

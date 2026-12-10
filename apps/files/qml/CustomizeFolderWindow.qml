@@ -344,8 +344,6 @@ Window {
                                 height: Tokens.folderIconPickerCell
                                 radius: Tokens.radiusControl
                                 color: cell.chosen ? Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionOpacity) : (cellHover.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
-                                border.width: glyphGrid.activeFocus && glyphGrid.current === cell.index ? Tokens.controlFocusOutline : 0
-                                border.color: Appearance.focusRingColor
                                 Accessible.role: Accessible.RadioButton
                                 Accessible.name: cell.modelData
                                 Accessible.checked: cell.chosen
@@ -360,6 +358,12 @@ Window {
 
                                 HoverHandler {
                                     id: cellHover
+                                }
+
+                                // The keyboard's place in the grid: the one focus ring, outside the cell (keyboard only).
+                                FocusRing {
+                                    visible: glyphGrid.activeFocus && glyphGrid.current === cell.index
+                                    shapeRadius: cell.radius
                                 }
 
                                 TapHandler {

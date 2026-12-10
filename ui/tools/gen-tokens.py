@@ -58,8 +58,13 @@ def resolve_refs(data):
         "ref": "radius.group"                  it is that token,
         "minus": "search.rowInset"             less another token (a shape nested at that inset: concentric),
         "times": 0.5 or "notification.iconSize" times a number or a token (half a height: full; a ratio: an icon tile),
+        "fixed": true                          the primitive's number, not its density or text size scaling,
     and keeps its "value", which must equal what the reference gives (readers of tokens.json see the number). Tokens.qml binds
-    the property to the referenced ones, so changing a primitive moves every token that refers to it."""
+    the property to the referenced ones, so changing a primitive moves every token that refers to it, and a reference follows
+    its primitive's density and textScale marks (it takes none of its own). "fixed" is for a token on a step of a scaled
+    primitive (spacing.*, the type scale) whose surface does not follow Density or Text Size yet: Tokens.qml writes the step's
+    number, so nothing scales that did not scale before, and the reference still names the step (moving the step without the
+    token fails here). An "increaseContrast" value applies on top of a reference (docs/design-system.md section 3)."""
     exprs = {}
 
     def walk(node, path):
@@ -96,10 +101,36 @@ def resolve_refs(data):
     def qml_name(path):
         return camel(*path.split("."))
 
+    def scaled(path, seen=()):
+        """The density or textScale marks a token's value follows at run time, through its references."""
+        leaf = leaf_at(data, path)
+        if "ref" not in leaf:
+            return {m for m in ("density", "textScale") if leaf.get(m)}
+        if leaf.get("fixed") or path in seen:
+            return set()
+        return scaled(leaf["ref"], seen + (path,))
+
     for path, leaf in exprs.items():
         v = computed(path, leaf, (path,))
         if abs(float(v) - float(leaf["value"])) > 1e-9:
             raise SystemExit(f"tokens.json: {path} says {leaf['value']} but {leaf['ref']} gives {v}: update its value")
+        for mark in ("density", "textScale"):
+            if mark in leaf:
+                raise SystemExit(f"tokens.json: {path}: a reference follows its primitive; it takes no \"{mark}\" mark")
+        group = path.split(".")[0]
+        if "fixed" in leaf:
+            if leaf["fixed"] is not True:
+                raise SystemExit(f"tokens.json: {path}: \"fixed\" is true or absent")
+            if not scaled(leaf["ref"]):
+                raise SystemExit(f"tokens.json: {path}: {leaf['ref']} follows neither density nor text size; drop \"fixed\"")
+            if "minus" in leaf or "times" in leaf:
+                raise SystemExit(f"tokens.json: {path}: a fixed reference is the step's number; it takes no minus or times")
+            leaf["_qml"] = qml_literal(leaf["value"])
+            continue
+        # The compositor plugin reads its groups as raw constants (generate_plugin): a reference there to a primitive scaled by
+        # density would draw one size in the shell and another in the plugin's titlebars (as a density mark would, below).
+        if (group in PLUGIN_GROUPS or path in PLUGIN_TOKENS) and "density" in scaled(leaf["ref"]):
+            raise SystemExit(f"tokens.json: {path}: the compositor plugin reads it as a constant; refer to {leaf['ref']} with \"fixed\": true")
         expr = qml_name(leaf["ref"])
         if "minus" in leaf:
             m = leaf["minus"]
@@ -107,9 +138,6 @@ def resolve_refs(data):
         if "times" in leaf:
             t = leaf["times"]
             expr = f"({expr}) * {t!r}" if isinstance(t, (int, float)) else f"({expr}) * {qml_name(t)}"
-        for mark in ("density", "textScale", "increaseContrast"):
-            if mark in leaf:
-                raise SystemExit(f"tokens.json: {path}: a reference follows its primitive; it takes no \"{mark}\" mark")
         leaf["_qml"] = expr
 
 

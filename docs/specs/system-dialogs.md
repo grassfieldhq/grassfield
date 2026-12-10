@@ -377,7 +377,8 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   picker cannot know which app); "Remember this choice" unticked at opening (owner decision Q14; opening it ticked when
   xdph passes `--allow-token`, as xdph intends that flag for its picker's "Allow a restore token" box, is built behind
   `SharePickerPanel.followAllowToken` = false and waits for the owner's agreement, see "After rc6" below); Cancel / Share (default once something is selected); double-click shares at
-  once.
+  once. The selected thumbnail wears the one selection ring outside it (Grassfield.Ui's `SelectionRing`, docs/design-system.md
+  section 12.13; it was a hand-drawn ring of the selection colour touching the tile).
 - SP7 keyboard: arrows move in the grid, Return shares, Esc cancels, Cmd-1/2/3 switch tabs.
 - SP8 the recording indicator in the menu bar while an app shares through the portal (xdph's PipeWire streams, ADR-0035 7-9:
   Hyprland's screencast event comes from every capture, the shell's thumbnails too); its menu says what is shared (the

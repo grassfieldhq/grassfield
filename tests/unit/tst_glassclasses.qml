@@ -112,9 +112,10 @@ TestCase {
             {tag: "Apps", path: "shell/launchpad/AppsWindow.qml", classes: ["overlay"]},
             {tag: "OSD", path: "shell/osd/OsdWindow.qml", classes: ["panel"]},
             // Quick Settings is one panel (cahier des charges § 6.7, lot 6); its tiles are no surfaces. The Now Playing popover
-            // shows the tile on a panel of its own.
+            // shows the tile on the one popover form (Popover, below), no Material of its own.
             {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
-            {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
+            {tag: "popover", path: "ui/Grassfield/Ui/Popover.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: ["panel"]},
             {tag: "sound menu", path: "shell/overlay/VolumeMenu.qml", classes: ["menu"]},
             {tag: "in progress menu", path: "shell/overlay/OngoingPopover.qml", classes: ["menu"]},

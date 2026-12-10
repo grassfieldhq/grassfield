@@ -1,0 +1,4 @@
+# Tokens that equal a step of a scale by coincidence: tests/ci/token_primitives.py does not ask them to refer to it.
+# One per line: `group.name  reason`. An entry that no longer matches a copy of a step fails the check.
+iconMode.ownTileAlpha  a threshold of the icon-shape analysis (the alpha from which a pixel is part of the shape, ADR-0014), not an opacity drawn
+material.tintAlphaMin  the far end of the transparency slider in the Highland Mist recipe (docs/design-system.md section 4.2), not an opacity step

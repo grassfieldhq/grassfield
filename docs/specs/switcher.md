@@ -98,9 +98,9 @@ Form (UI audit of 2026-12-09, 5.8: the former panel was a copy, a 60 corner, a n
   of `spacing.md` round the row (`switcher.padding`);
 - one tile per app, `switcher.pitch` 128 wide: the icon at 96 (`switcher.iconSize`, the top of the Dock's range), centred in
   a card of 112 (`switcher.selectionSize`, the card corner `radius.group`) that is not drawn;
-- the chosen app wears **the horizon ring**: the Overview's selection ring (`docs/design-system.md` § 12.13), 3 px
-  (`switcher.ringWidth`, ref `overview.selectionWidth`) standing 1 px outside the card (`switcher.ringGap`, ref
-  `overview.ringGap`), in the horizon line's colour (`colors.accentLine`) where it holds 3.5:1 on the Mist, else the text
+- the chosen app wears **the horizon ring**: the Overview's selection ring, Grassfield.Ui's `SelectionRing`
+  (`docs/design-system.md` § 12.13), 3 px (`switcher.ringWidth`, ref `selection.ringWidth`) standing 1 px outside the card
+  (`switcher.ringGap`, ref `selection.ringGap`), in the horizon line's colour (`colors.accentLine`) where it holds 3.5:1 on the Mist, else the text
   colour (`Accent.focusRing`, the rule of every ring). The selection is a shape, never a tint (R-8.4). The Switcher is
   driven by the keyboard from start to end, so the ring is its keyboard place and shows in every mode; there is no neutral
   plate and no second ring under Increase Contrast;
