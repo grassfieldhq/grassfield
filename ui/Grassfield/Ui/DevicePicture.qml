@@ -2,9 +2,9 @@ import QtQuick
 import Grassfield.Ui
 
 // The device picture: Grassfield's own drawing of a laptop or a display with the Grassfield artwork on its screen, in the
-// place and size of the macOS picture (macOS draws Apple artwork there). kind: "laptop" or "desktop" (Settings derives it
-// from hostname1's chassis, General.deviceKind). Shared through Grassfield.Ui (ADR-0040 step 1a): Settings > General > About,
-// Displays and the About This Computer window (step 1b) draw it.
+// brand's palette (a bezel of Encre, a body of Lichen, its shade in Sage; settings.device*). kind: "laptop" or "desktop".
+// Shared through Grassfield.Ui (ADR-0040 step 1a): Settings > Displays draws one per display to pick it. About draws none
+// since the UI audit of 2026-12-09 (5.10): the brand leads there, not a picture of the computer.
 Item {
     id: root
 
@@ -15,8 +15,8 @@ Item {
     readonly property real screenHeight: root.laptop ? height - Math.round(height * 0.08) : Math.round(height * 0.8)
     readonly property real bezel: Math.max(2, Math.round(width * 0.025))
 
-    implicitWidth: Tokens.settingsAboutPictureWidth
-    implicitHeight: Tokens.settingsAboutPictureHeight
+    implicitWidth: Tokens.settingsDisplayPictureWidth
+    implicitHeight: Tokens.settingsDisplayPictureHeight
     Accessible.ignored: true
 
     Rectangle {

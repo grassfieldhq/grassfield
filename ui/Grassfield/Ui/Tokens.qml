@@ -1722,24 +1722,16 @@ QtObject {
     readonly property real settingsPopupInset: 3.5
     // the header tile's glyph nearly fills it (the gear's ink about 36 on 48: our gear is 18.4 of its 24 units) [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsHeroGlyphSize: 46
-    // About's header (the device picture and its name) above the first group: the macOS 15 capture's 52 to 233 below the toolbar, less the group gap [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property int settingsAboutHeaderHeight: 169
-    // the device picture 40 below the header's top (macOS 15 capture: 104 in the window) [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property int settingsAboutPictureTop: 40
-    // the device picture 101 x 61.5 (macOS 15 capture) [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property int settingsAboutPictureWidth: 101
-    // the device picture 101 x 61.5 (macOS 15 capture) [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property int settingsAboutPictureHeight: 62
-    // the model name below the picture, bold: its ascenders 20 tall (macOS 15 capture; SF about 27) [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property int settingsAboutNameSize: 26
-    // the model name's baseline below the header's top (macOS 15 capture: 217.5 in the window) [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property real settingsAboutNameBaseline: 153.5
     // estimate: About This Computer, a window of fixed size (ADR-0040 ID-19): macOS 26's About This Mac is about 280 wide (from memory, no capture); processor and graphics names on Linux run longer, so the width of the shell's former About sheet (panel.aboutWidth) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property int settingsAboutWindowWidth: 340
     // About Grassfield: the artwork band spacing.md under the title bar, as the content of a fixed window starts (R-5.3.2; the window's composition in the UI audit of 2026-12-09) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAboutWindowPictureTop: 12
     // About Grassfield: the band of the Grassfield artwork across the window's content (308 wide), at about the artwork's 16:6 crop of sky, sun and hills so the horizon shows (R-0.4: the brand's picture in place of a picture of the computer; R-5.3.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAboutWindowArtHeight: 112
+    // General > About: the band of the Grassfield artwork under the pane's heading, as tall as the About window's, so the brand's picture is one band in both (R-0.4: the brand's picture in place of a picture of the computer; the UI audit of 2026-12-09, 5.10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsAboutArtHeight: settingsAboutWindowArtHeight
+    // a mark before a pane's heading (About: the Grassfield mark in the brand green): the symbol grid's largest optical size (docs/design-system.md section 10), about the cap height of the page heading (typography.heading, 34), so mark and name read as one lockup (R-5.3.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsHeadingMarkSize: 24
     // the labels end at this share of the width, right-aligned, and the values start a spacing.sm after it (the mockup; About This Mac's two columns) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property real settingsAboutWindowLabelColumn: 0.42
     // About Grassfield: the mark beside the name in Fraunces at the large heading role (typography.headingLarge, 44): its cap height and a little more, so that mark and name read as one lockup (R-5.3.2, the brand) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -1748,12 +1740,12 @@ QtObject {
     readonly property int settingsAboutWindowRevealTimeout: 800
     // lspci and pacman -Q for About This Computer and General > About, run as queries off the GUI thread (review of ce69dc6): the Backend's default query bound, ms (Backend::run, which they used, waited 3 s on the GUI thread) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/specs/settings.md]
     readonly property int settingsAboutQueryTimeout: 5000
-    // estimate: the screen bezel of About's device picture (Grassfield's own drawing; the macOS picture is Apple artwork) [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property string settingsDeviceBezel: "#1D1D1F"
-    // estimate: the aluminium of About's device picture (Grassfield's own drawing) [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property string settingsDeviceBody: "#C9C9CE"
-    // estimate: the shaded edge of the base and the stand of About's device picture [ref: docs/audits/settings-parity-2026-10-26.md § About]
-    readonly property string settingsDeviceBodyShade: "#9D9DA3"
+    // the screen bezel of a device picture (Settings > Displays, DevicePicture): the brand ink, Encre (color.brand.ink, docs/design-system.md section 2.1), round the Grassfield artwork; the picture is drawn in the brand's palette, not as a metal device (UI audit of 2026-12-09, 5.10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property string settingsDeviceBezel: "#0C1A15"
+    // the base of a laptop and the foot of a display in a device picture (Settings > Displays): Lichen (color.brand.lichen), the brand's neutral green fill (docs/design-system.md section 2.1), not a metal (UI audit of 2026-12-09, 5.10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property string settingsDeviceBody: "#A9BDB1"
+    // the shaded parts of a device picture (color.brand.sage; the laptop's thumb notch, the display's neck): Sage, a step deeper than the body's Lichen (docs/design-system.md section 2.1) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property string settingsDeviceBodyShade: "#6E967C"
     // a section title at the top of a pane: its baseline 13 below the content top (Desktop & Dock, Sound: 77 for a 64 top) [ref: docs/audits/settings-parity-2026-10-26.md § Controls]
     readonly property int settingsCaptionFirstBaseline: 13
     // a section title after a group: its baseline 43 below that group's end (Lock Screen, Keyboard, Sound) [ref: docs/audits/settings-parity-2026-10-26.md § Controls]
