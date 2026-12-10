@@ -30,7 +30,13 @@ D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from the macOS c
 # A source of the direction change.
 DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system\.md")
 
-# The count on 2026-12-10 after Settings' About lost its device picture (its measured header tokens retired) and its sidebar
+# The count on 2026-12-10 after the sources of the Dock, the menu bar, Search, Quick Settings, the notifications, the Apps
+# panel, the panels, the menus, the controls, the neutral and accent colours, the type, the Mist's opacities, the window
+# chrome, the plugin titlebar, tiling, capture, the wallpaper, the icon modes, folder colours, the desktop icons, the
+# Overview, Viewer and Glance, the Store, Settings and Files were rewritten by role (lot B of the UI audit remediation; 237,
+# 403, 523, 605 and 749 after the first groups, 931 before; the 71 left are the widget, activity and lock groups, changed
+# in their own work; menubar.insetRight keeps the F1 pointer tests/ci/token_sources.py mutates); 931 after Settings'
+# About lost its device picture (its measured header tokens retired) and its sidebar
 # its tiles (its tile tokens retired, the tile family's sources by role; UI audit 2026-12-09, 5.10; 993 after the sidebar alone,
 # 1013 before both; 1023 on 2026-12-03 after the glass was retired (glass.menu, glass.contrastFrost, material.highlightOpacity,
 # material.highlightOpacityLight, material.edgeOpacityDark: no surface drew the glass since lot 6; 1135 after lot 6, which
@@ -41,7 +47,7 @@ DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system
 # the Dock's bounce, puff, dot, fan and pile tokens; 1205 after lot 2, which retired the traffic lights' tokens; 1219 after
 # lot 1, which merged the direction's tokens and moved the spacing scale, the push button height and the D1a swatches to
 # Grassfield sources; 1261 on main ffab149 before it). Lower it when it drops.
-REFERENCE_CITING_MAX = 986
+REFERENCE_CITING_MAX = 72
 
 
 def leaves(node, path=()):
