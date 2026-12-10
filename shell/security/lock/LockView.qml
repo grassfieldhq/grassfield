@@ -52,8 +52,13 @@ Item {
     // What is drawn for the account name (display only; authentication never reads it). Fixed fake name in the
     // visual-test fixture (GRASSFIELD_DEV and GRASSFIELD_VISUAL_FIXTURES), else the account's own, as it was when the
     // surface was created.
-    readonly property string shownName: VisualFixtures.active ? VisualFixtures.user : frozenName
+    // An account without a full name shows its login name, and its initials come from it (UI audit 2026-12-09, 5.9).
+    readonly property string shownName: VisualFixtures.active ? VisualFixtures.user : (frozenName !== "" ? frozenName : loginName)
     property string frozenName: ""
+    // The account's login name (Lock.qml: USER, else LOGNAME, else the passwd account of HOME). Display only.
+    property string loginName: ""
+    // 12 or 24 h: the menu bar clock's setting (menubar.clockHours), so the two clocks agree (UI audit 2026-12-09, 5.9).
+    property string clockHours: "auto"
     // file:// URL of the account picture, already decoded (Lock.qml), or "" for the initials disc; taken at creation.
     property string avatarSource: ""
     property string frozenAvatar: ""
@@ -281,6 +286,7 @@ Item {
     LockClock {
         id: dateClock
         date: FixedTime.date(clock.date)
+        hours: root.clockHours
         textColor: root.colors.text
         anchors.horizontalCenter: parent.horizontalCenter
         y: Tokens.lockTopMargin
@@ -325,6 +331,7 @@ Item {
             visible: root.showUser
             anchors.horizontalCenter: parent.horizontalCenter
             name: root.shownName
+            loginName: root.loginName
             source: VisualFixtures.active ? "" : root.frozenAvatar
             textColor: root.colors.text
             fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)

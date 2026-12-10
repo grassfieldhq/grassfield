@@ -296,6 +296,7 @@ PanelWindow {
                 visible: !root.choosing
                 anchors.horizontalCenter: parent.horizontalCenter
                 name: root.shownName
+                loginName: root.login.user
                 textColor: root.colors.text
                 fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)
             }

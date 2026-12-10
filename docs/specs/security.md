@@ -1950,6 +1950,14 @@ goes through the security review (R12), visual ones included.
   none of `Appearance.transparency`, `mistLevel` or `density`, so the lock (and the sheets) stay at the Mist level and the
   default transparency unless Reduce Transparency is on. A host change binding them is the security review's (Known
   limitations).
+- **12 or 24 h, and the name** (UI audit 2026-12-09, 5.9; R12). The lock's clock takes its 12 or 24 h from the menu bar
+  clock's own setting (`menubar.clockHours`: "12", "24", or "auto", the locale's short time format, as the menu bar reads
+  it): `Lock.qml` passes `Settings.menubarClockHours` (read-only, as `lock.showUser`) to `LockView.clockHours`, which gives
+  it to `LockClock.hours` (`LockFace.clockFormat(localeFormat, hours)`); the lock's own form stays (no AM/PM, no leading
+  zero). The login screen has no user settings and keeps "auto". An account without a full name shows its login name and
+  the initials from it (`LockFace.accountName`, `AccountPicture.loginName`, `LockView.loginName`): `Lock.qml`'s display
+  login is USER, else LOGNAME, else the `/etc/passwd` account whose home is HOME (`LockMachine.loginForHome`, read with the
+  file the lock already reads); display only, never the PAM user (`loginName`, from USER, is unchanged).
 - **Clock**: `ClockText` (Grassfield.Ui), the clock role of the heading face (R-5.3.2, R-5.3.5): Fraunces at
   `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400 with the heading axes (softness 50,
   wonky off, the optical size following the size). The shipped Fraunces has no tabular figures (ADR-0068, lot 1), so each
