@@ -81,6 +81,31 @@ TestCase {
 
     // ADR-0040 IQ-B1 B (the review of 52b2bec): a notice shows its subject's symbol, the information symbol when the caller
     // gives none; a missing symbol through a string-typed parameter arrives as "undefined" and drew an empty frame.
+    // Leaving (docs/design-system.md section 8; lot D): menus, status menus and dialogs fade out over motion.fast in the Overlay,
+    // the panels run their own exit, the bar's keyboard mode (nothing drawn) goes at once.
+    function test_whatFadesOut() {
+        for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
+                "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker"])
+            verify(PopupKinds.fadesOut(k), k + " fades out");
+        for (const k of PopupKinds.panels)
+            verify(!PopupKinds.fadesOut(k), k + ": its own exit");
+        verify(!PopupKinds.fadesOut("barnav"), "nothing drawn, nothing to fade");
+        verify(!PopupKinds.fadesOut("") && !PopupKinds.fadesOut("about"), "no kind, an unknown kind");
+        // Every kind the Overlay draws leaves one way or the other.
+        for (const k of PopupKinds.kinds)
+            verify(PopupKinds.fadesOut(k) || PopupKinds.panels.indexOf(k) >= 0 || k === "barnav", k);
+    }
+
+    // The panels are the Overlay's: each one it holds by its PanelMotion is in PopupKinds.panels, and the other way round.
+    function test_thePanelsAreTheOverlays() {
+        const overlay = source("shell/overlay/Overlay.qml");
+        const line = overlay.slice(overlay.indexOf("readonly property PanelMotion panelMotion:"), overlay.indexOf("\n", overlay.indexOf("readonly property PanelMotion panelMotion:")));
+        const types = {controlcenter: "QuickSettings", nowplaying: "NowPlayingPopover", ongoing: "OngoingPopover", emoji: "EmojiPanel"};
+        compare(PopupKinds.panels.slice().sort(), Object.keys(types).sort());
+        for (const k of PopupKinds.panels)
+            verify(line.indexOf("(holder.item as " + types[k] + ")?.panelMotion") > 0, k);
+    }
+
     function test_aNoticeWithoutASymbolShowsInfo() {
         compare(PopupKinds.noticeSymbol("moon"), "moon");
         compare(PopupKinds.noticeSymbol(undefined), "info");
@@ -129,7 +154,8 @@ TestCase {
         verify(/readonly property bool countsDown: PopupKinds\.countsDown\(info\.action\)/.test(dialog));
         verify(/property int secondsLeft: Tokens\.sessionExitCountdownSeconds/.test(dialog));
         verify(/onInfoChanged: secondsLeft = Tokens\.sessionExitCountdownSeconds/.test(dialog), "each confirmation starts its own count");
-        verify(/running: root\.countsDown && root\.secondsLeft > 0/.test(dialog));
+        verify(/running: root\.countsDown && root\.secondsLeft > 0 && Popups\.kind === "confirm"/.test(dialog),
+               "never counts on while it fades out after Cancel (Popups.leavingKind keeps it drawn)");
         verify(/root\.secondsLeft--;\s*if \(root\.secondsLeft <= 0\)\s*root\.confirm\(\);/.test(dialog), "zero confirms");
         for (const path of ["shell/overlay/SystemMenu.qml", "shell/search/Search.qml"]) {
             const calls = source(path).match(/Popups\.confirm\([^;]*?"(logout|restart|shutdown)", \{\}/g) || [];

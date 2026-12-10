@@ -114,13 +114,17 @@ hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menu
 hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
 
 -- The menu bar and dock must appear instantly, and never fade out either (they are not unmapped in use). The other shell layers
--- appear at once too and leave by a fade of motion.fast (looknfeel.lua layersIn, fadeLayersOut), but the panels below.
+-- appear at once too and leave by a fade of motion.fast (looknfeel.lua layersIn, fadeLayersOut), but the overlay and the panels
+-- below, which run their own exit.
 hl.layer_rule({ name = "gf-bar-no-anim", match = { namespace = "^grassfield-(menubar|dock)$" }, no_anim = true })
 -- The panels that run their own exit (docs/design-system.md section 8, lot D; shell/platform/PanelMotion.qml): Le Fil (the
 -- Feed), Search and its Clipboard view, the Apps panel. Each stays mapped until its 220 ms exit has ended, so the compositor's
--- fade-out would only follow the shell's: one owner of the motion, the shell. Quick Settings and the menu bar's popovers share
--- the overlay layer with the menus, which keep the compositor's fade; they have left before that layer unmaps.
+-- fade-out would only follow the shell's: one owner of the motion, the shell.
 hl.layer_rule({ name = "gf-panels-no-anim", match = { namespace = "^grassfield-(notification-center|search|apps)$" }, no_anim = true })
+-- The overlay (menus, status menus, dialogs, Quick Settings and the popovers; shell/overlay/Overlay.qml) fades its menus and
+-- dialogs out itself over motion.fast ("Menus: instant; 120 ms fade out", docs/design-system.md section 8) and its panels run
+-- their own exit; it stays mapped until they end, so the compositor adds no fade (one owner of the motion).
+hl.layer_rule({ name = "gf-overlay-no-anim", match = { namespace = "^grassfield-overlay$" }, no_anim = true })
 -- The wallpaper maps with its final first frame and changes by the shell's own crossfade (ADR-0040 ID-3, ID-4): the
 -- compositor never fades it in under that.
 hl.layer_rule({ name = "gf-wallpaper-no-anim", match = { namespace = "^grassfield-wallpaper$" }, no_anim = true })

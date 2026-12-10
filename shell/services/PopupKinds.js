@@ -33,6 +33,17 @@ function holdsKeyboard(open, kind, loaderFailed) {
     return open === true && known(kind) && loaderFailed !== true;
 }
 
+// The panels of the Overlay: each leaves by its own PanelMotion (shell/platform/PanelMotion.qml; lot D), held by the Overlay
+// while its presence lasts. tests/unit/tst_popupkinds.qml holds this list to the Overlay's.
+const panels = ["controlcenter", "nowplaying", "ongoing", "emoji"];
+
+// Whether a closed popup of `kind` leaves by the Overlay's fade of motion.fast on the standard curve (docs/design-system.md
+// section 8, "Menus: instant; 120 ms fade out"): every kind the Overlay draws but the panels (their own exit) and the bar's
+// keyboard mode (`barnav`: nothing drawn). Popups keeps its kind and payload through the fade (leavingKind).
+function fadesOut(kind) {
+    return known(kind) && kind !== "barnav" && panels.indexOf(kind) < 0;
+}
+
 // The kinds drawn as a Dialog (shell/overlay/Dialog.qml): an alert or a sheet, each with its own corner. tests/unit/
 // tst_overlayblur.qml holds this list to the Overlay's components: a new kind built on Dialog that is not here fails it.
 const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker"];

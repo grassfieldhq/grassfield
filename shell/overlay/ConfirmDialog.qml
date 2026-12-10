@@ -30,7 +30,8 @@ Dialog {
     Timer {
         interval: 1000 // one second of the countdown
         repeat: true
-        running: root.countsDown && root.secondsLeft > 0
+        // Only while it is the popup open: never during its fade-out after Cancel or Esc (Popups.leavingKind).
+        running: root.countsDown && root.secondsLeft > 0 && Popups.kind === "confirm"
         onTriggered: {
             root.secondsLeft--;
             if (root.secondsLeft <= 0)

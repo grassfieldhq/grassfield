@@ -8,8 +8,9 @@
 #  * the window stays mapped and the panel loaded until the exit has ended;
 #  * input stops at once: the input mask and the keyboard follow "open", never the exit, and a press delivered late is
 #    swallowed by an area shown once the panel closed;
-#  * one owner of the motion: the compositor does not fade the Feed, Search or Apps (no_anim), and a panel of the Overlay (whose
-#    menus keep the compositor's fade) is held by the Overlay until its exit ends.
+#  * one owner of the motion: the compositor does not fade the Feed, Search, Apps or the overlay (no_anim); the Overlay holds a
+#    panel until its exit ends, and a closed menu, status menu or dialog through its own fade of motion.fast (Popups.leavingKind
+#    keeps its kind and payload; any open ends it first; the lock at once).
 set -uo pipefail
 root=${WIRING_ROOT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}
 cd "$root" || exit 2
@@ -41,8 +42,8 @@ check bash -c 'for f in NowPlayingPopover OngoingPopover EmojiPanel; do
     && ! awk "/PanelMotion \\{/,/\\}/" shell/overlay/QuickSettings.qml | grep -q "fades: true"'
 
 desc="Overlay: a closed panel stays loaded, drawn in its place and mapped until its exit ends, with no keys and no input"
-check bash -c 'grep -q "readonly property bool leaving: !open && panelMotion !== null && panelMotion.presence > 0" "$0" \
-  && grep -q "readonly property string drawnKind: open ? Popups.kind : leaving ? lastKind : \"\"" "$0" \
+check bash -c 'grep -q "readonly property bool panelLeaving: !open && panelMotion !== null && panelMotion.presence > 0" "$0" \
+  && grep -q "readonly property string drawnKind: open ? Popups.kind : panelLeaving ? lastKind : " "$0" \
   && grep -q "visible: release.mapped || win.leaving" "$0" \
   && grep -q "active: win.open || win.leaving" "$0" \
   && grep -q "switch (win.drawnKind) {" "$0" \
@@ -80,8 +81,33 @@ check bash -c 'awk "/Behavior on progress \\{/,/^        \\}/" "$0" | grep -q "d
   && grep -q "visible: release.mapped || progress > 0.001" "$0" \
   && grep -q "mask: shown ? null : passThrough" "$0"' shell/apps/AppsWindow.qml
 
-desc="Compositor: the Feed, Search and Apps get no layer fade (the shell owns their exit); the overlay keeps it for the menus"
+desc="Compositor: the Feed, Search, Apps and the overlay get no layer fade (the shell owns their exit, its menus' fade included)"
 check bash -c 'grep -q "hl.layer_rule({ name = \"gf-panels-no-anim\", match = { namespace = \"^grassfield-(notification-center|search|apps)\$\" }, no_anim = true })" "$0" \
-  && ! grep -E "no_anim = true" "$0" | grep -q "overlay"' config/hypr/grassfield/windows.lua
+  && grep -q "hl.layer_rule({ name = \"gf-overlay-no-anim\", match = { namespace = \"^grassfield-overlay\$\" }, no_anim = true })" "$0"' config/hypr/grassfield/windows.lua
+
+desc="Popups: a closed menu or dialog keeps its kind and payload for its fade; any open ends the fade first; the lock ends it at once"
+check bash -c 'awk "/function close\(\): void \{/,/^    \}/" "$0" > /tmp/pew-close.$$
+  grep -q "if (root.kind === \"\")" /tmp/pew-close.$$ \
+  && grep -q "if (PopupKinds.fadesOut(root.kind)) {" /tmp/pew-close.$$ \
+  && grep -q "root.leavingKind = root.kind;" /tmp/pew-close.$$ \
+  && ! awk "/if \(PopupKinds.fadesOut\(root.kind\)\) \{/,/return;/" /tmp/pew-close.$$ | grep -q "data = {}" \
+  && awk "/function open\(popupKind/,/data = payload/" "$0" | grep -q "root.leaveDone();" \
+  && grep -q "readonly property string shownKind: kind !== \"\" ? kind : leavingKind" "$0" \
+  && [ "$(grep -c "root.closeNow();" "$0")" = 2 ]; r=$?; rm -f /tmp/pew-close.$$; exit $r' shell/services/Popups.qml
+
+desc="Overlay: a closed menu or dialog fades over motion.fast on the standard curve, drawn in its place, mapped until done, no input; the fade ends it"
+check bash -c 'grep -q "readonly property bool menuLeaving: !open && Popups.leavingKind !== \"\" && Popups.leavingScreen ===" "$0" \
+  && grep -q "readonly property bool leaving: panelLeaving || menuLeaving" "$0" \
+  && grep -q "readonly property string drawnKind: open ? Popups.kind : panelLeaving ? lastKind : menuLeaving ? Popups.leavingKind : \"\"" "$0" \
+  && awk "/id: menuFadeOut/,/^        \}/" "$0" > /tmp/pew-fade.$$ \
+  && grep -q "duration: Appearance.duration(Tokens.motionFast)" /tmp/pew-fade.$$ \
+  && grep -q "easing.bezierCurve: Appearance.curve$" /tmp/pew-fade.$$ \
+  && grep -q "Popups.leaveDone();" /tmp/pew-fade.$$ \
+  && grep -q "opacity: (item ? 1 : 0) \* win.menuFade" "$0" \
+  && grep -q "(win.open || (win.panelLeaving && win.panelMotion.blurred))" "$0"; r=$?; rm -f /tmp/pew-fade.$$; exit $r' shell/overlay/Overlay.qml
+
+desc="A fading menu draws the kind it was opened as; a fading confirmation never counts on"
+check bash -c '[ "$(grep -c "Popups.shownKind" "$0")" -ge 3 ] && ! grep -q "Popups.kind" "$0" \
+  && grep -q "running: root.countsDown && root.secondsLeft > 0 && Popups.kind === \"confirm\"" "$1"' shell/overlay/AppMenu.qml shell/overlay/ConfirmDialog.qml
 
 exit $fail

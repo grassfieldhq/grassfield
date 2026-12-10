@@ -76,8 +76,8 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   and out, `shell/platform/PanelMotion.qml` (`QuickSettings.panelMotion`, `enter: "panel"`). The Overlay keeps it loaded, drawn
   in its place and mapped until the exit ends (`Overlay.leaving`, `drawnKind`), while the keyboard and the input go at once
   (`engaged` follows `open`: keyboard None, empty input mask, a late press swallowed); its blur follows it to the edge (not
-  through the Reduce Motion fade). Opened again on that output during the exit, it comes back from where it is. The overlay
-  layer keeps the compositor's 120 ms fade for the menus; the panel has left before that layer unmaps.
+  through the Reduce Motion fade). Opened again on that output during the exit, it comes back from where it is. The compositor
+  adds no fade to the overlay layer (`windows.lua`, `gf-overlay-no-anim`): its menus fade out in the shell too (menubar.md).
   Tests: `tests/shell/quick_feed` (the real panel: off its place by its travel at the start, on its way at a third, at its place
   within motion.panel; closed, no input at once, at its edge within motion.normal, back from where it was when opened during
   the exit; under Reduce Motion in place, faded in and out within motion.reducedMax), `tests/unit/tst_panelmotion.qml`,
