@@ -1639,7 +1639,8 @@ Scope {
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showBattery
-                            accessibleName: qsTr("Battery %1%").arg(win.battery ? Math.round(win.battery.percentage * 100) : 0)
+                            // The charge, its low or critical level in words and the state, as the glyph and the menu show them.
+                            accessibleName: Battery.spoken
                             active: win.isOpen("battery")
                             onActivated: win.popup("battery")
                             opensMenu: true
@@ -1649,13 +1650,15 @@ Scope {
                                 size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
-                                name: win.battery && win.battery.state === UPowerDeviceState.Charging ? "battery-charging" : "battery"
+                                // Filled to the level; an exclamation beside the body when low or critical; the charging shape
+                                // while it charges (BatteryLogic.glyphName, R-8.4: a shape, never a colour alone).
+                                name: Battery.glyphName
                             }
 
                             Text {
                                 textFormat: Text.PlainText
                                 visible: Settings.menubarShowBatteryPercentage
-                                text: win.battery ? qsTr("%1%").arg(Math.round(win.battery.percentage * 100)) : ""
+                                text: Battery.percentText
                                 color: win.barText
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize

@@ -31,14 +31,8 @@ TestCase {
         compare(odd.cycles, -1);
     }
 
-    function test_kindDurationHealth() {
-        compare(Power.kind(4), "full");
-        compare(Power.kind(1), "charging");
-        compare(Power.kind(5), "charging");
-        compare(Power.kind(2), "discharging");
-        compare(Power.kind(0), "unknown");
-        compare(Power.duration(3900), "1:05");
-        compare(Power.duration(0), "");
+    // The state's kind and the duration moved to Grassfield.Ui's BatteryLogic (one wording, one duration): tests/unit/tst_battery.qml.
+    function test_health() {
         compare(Power.health(91), "normal");
         compare(Power.health(80), "normal");
         compare(Power.health(79.9), "service");
@@ -175,7 +169,7 @@ TestCase {
         t.backend.finished("power.state", true, testCase.onBattery);
         verify(t.page.answered);
         compare(t.page.power.percent, 72);
-        compare(t.page.subtitle, "72 % · 1:05 remaining", "the toolbar's line under the title");
+        compare(t.page.subtitle, "72% · 1:05 remaining", "the toolbar's line under the title, in the shared battery words (BatteryLogic)");
         t.backend.finished("power.profiles", true, "performance\nbalanced\npower-saver\n");
         compare(t.page.profiles, ["performance", "balanced", "power-saver"]);
         // No battery, or UPower not answering: the line says which.

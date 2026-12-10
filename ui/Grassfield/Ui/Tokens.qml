@@ -4268,6 +4268,11 @@ QtObject {
     // a run whose state says it started up to this long before Update Now was clicked is that click's (the runner's clock is in whole seconds) (U25) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.5]
     readonly property int softwareUpdateRunClockSlackMs: 2000
 
+    // the battery is low at this charge or less while it does not charge: the menu bar's low glyph (an exclamation beside the body, a shape and not a colour, R-8.4), the widget's ring and the spoken word, at the first warning of grassfield-battery-watch [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
+    readonly property int batteryLowPercent: 20
+    // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
+    readonly property int batteryCriticalPercent: 5
+
     // estimate: the window wide enough for the CPU tab's eight default columns (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityWindowWidth: 980
     // estimate: the window's default height (no macOS 27 capture measured yet; step 5 checks F1 against public captures) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]

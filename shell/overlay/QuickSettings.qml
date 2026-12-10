@@ -651,19 +651,20 @@ FocusScope {
                 width: parent.width - 2 * root.pad
                 spacing: Tokens.spacingSm
                 Accessible.role: Accessible.StaticText
-                Accessible.name: qsTr("Battery %1%").arg(Battery.percent) + ", " + Battery.description
+                // One sentence: the charge, its level in words and the state (the source follows from the state).
+                Accessible.name: Battery.spoken
 
                 Icon {
                     id: batteryGlyph
                     anchors.verticalCenter: parent.verticalCenter
                     size: Tokens.menuIconSize
-                    name: Battery.iconName
+                    name: Battery.glyphName
                 }
 
                 Label {
                     id: batteryPercent
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("%1%").arg(Battery.percent)
+                    text: Battery.percentText
                     font.weight: Tokens.typographyTitleWeight
                 }
 

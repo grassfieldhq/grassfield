@@ -28,19 +28,8 @@ function parseState(text) {
     };
 }
 
-// UPower's states (UpDeviceState): 1 charging, 2 discharging, 3 empty, 4 fully charged, 5 pending charge, 6 pending discharge.
-function kind(state) {
-    return state === 4 ? "full" : state === 1 || state === 5 ? "charging" : state === 2 || state === 3 || state === 6 ? "discharging" : "unknown";
-}
-
-// "1:05" for 3900 seconds; "" for none.
-function duration(seconds) {
-    const s = Math.round(Number(seconds));
-    if (!(s > 0))
-        return "";
-    const m = Math.round(s / 60);
-    return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
-}
+// The state's words and the duration are Grassfield.Ui's BatteryLogic, shared with the menu bar, Quick Settings and the
+// Battery widget (UI audit 2026-12-09 § 10.6: one wording, one duration).
 
 // Battery Health as macOS words it: "normal" from 80 % of the design capacity, else "service"; "" when UPower does not know.
 function health(capacity) {
