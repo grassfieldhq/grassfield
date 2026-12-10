@@ -1110,17 +1110,25 @@ QtObject {
     // estimate: room between the text column of a notification and its trailing thumbnail (UI audit 2026-11-05 U27)
     readonly property int notificationThumbnailGap: 8
 
-    // estimate: compact pill [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdWidth: 220
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdHeight: 44
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdIconSize: 18
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdBarHeight: 6
-    // estimate: below the menu bar [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
-    readonly property int osdGap: 8
-    // estimate [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/osd.md]
+    // the OSD is the first card of the Feed's column, as wide as a banner, so the level's horizon line runs the column's width (UI audit of 2026-12-09, 5.8: the former top-right pill was a copy; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdWidth: notificationBannerWidth
+    // the card: spacing.md, the row of the glyph and the words (osd.rowHeight), spacing.sm, the level's horizon line at its thickest (osd.levelThickness), spacing.md [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdHeight: 60
+    // the kind's glyph at the symbol grid's 20 optical size (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdIconSize: 20
+    // the row of the glyph, the kind's name and the level in words: tall enough for the headline role at Text Size 1.3 (17 px, its line about 21) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdRowHeight: 24
+    // the level's horizon line, the Dock's line (docs/design-system.md section 12.4): the whole range drawn as the line the icons rest on [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdLineThickness: dockLineThickness
+    // the level itself: the horizon line thickens over its length as the Dock's line does under an open app, so the level is a shape, not only a colour (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdLevelThickness: dockIndicatorThickness
+    // the floating role (docs/design-system.md section 6.1): the OSD floats in the Feed's column with the banners [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdRadius: radiusBanner
+    // the card's top under the menu bar and its right inset from the display's edge: the Feed's and the banners' inset, one column [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdTopInset: notificationCenterInset
+    // the card to the first banner under it, the gap between two banners: the banners make room for the OSD by its height and this gap [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
+    readonly property int osdGap: notificationBannerGap
+    // estimate: the card stays this long after the last change, long enough to read the level once the key is let go, short enough to be gone before the next glance (docs/specs/osd.md O3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
     readonly property int osdHideDelay: 1600
     // Q-27, cahier des charges section 11: the visual alert's band of Highland Mist along each edge of the active display, one step of the spacing scale, wide enough to be seen at the edge of vision [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
     readonly property int osdAlertEdge: spacingLg

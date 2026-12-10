@@ -21,12 +21,12 @@ Singleton {
     property real level: 0
     property bool muted: false
     property bool shown: false
-    // kind "inputsource": the name of the keyboard layout now active (macOS input source HUD): the pill shows it instead of a bar.
+    // kind "inputsource": the name of the keyboard layout now active (O9): the card shows it instead of a level.
     property string label: ""
-    // The output whose brightness the pill shows ("" for the active display): a brightness change shows on the display that
+    // The output whose brightness the card shows ("" for the active display): a brightness change shows on the display that
     // changed (ADR-0045 OC-4), everything else on the active display.
     property string output: ""
-    // Where the pill shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
+    // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
     readonly property string iconName: kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
@@ -36,11 +36,11 @@ Singleton {
     property bool kbdSeen: false
     // The machine's real backlights (the sysfs files) drive the OSD only in a real session. A development or nested session, and
     // the visual fixtures, run on the owner's machine: its backlight changing there is not what the session under test did, and
-    // must not draw a pill in a capture or a test. The IPC hooks and the brightness keys still show the OSD (brightnessStep).
+    // must not draw a card in a capture or a test. The IPC hooks and the brightness keys still show the OSD (brightnessStep).
     readonly property bool hardwareDrives: !Brightness.devSession && !VisualFixtures.active
 
     // When the last event was shown: the OSD window is built on an event while it does not exist and destroyed 30 s after the
-    // pill last hid (shell.qml, ADR-0056 amendment 2); the event that came while it was loading is shown once it exists.
+    // card last hid (shell.qml, ADR-0056 amendment 2); the event that came while it was loading is shown once it exists.
     // Monotonic (ElapsedTimer), not the wall clock, which can step at login: -1 before the first event.
     property real lastEventMs: -1
     readonly property ElapsedTimer clock: ElapsedTimer {}
@@ -59,7 +59,7 @@ Singleton {
         showOn("", osdKind, osdLevel, osdMuted);
     }
 
-    // The same on display `name` ("" for the active display), set before the pill shows so it never shows elsewhere first.
+    // The same on display `name` ("" for the active display), set before the card shows so it never shows elsewhere first.
     function showOn(name: string, osdKind: string, osdLevel: real, osdMuted: bool): void {
         if (!isFinite(osdLevel))
             return;
@@ -111,8 +111,8 @@ Singleton {
         shown = false;
     }
 
-    // Keyboard backlight keys (macOS: the keyboard brightness HUD). A step is 1/16 of the range, like the
-    // 16 notches of the macOS keys, but at least one device step.
+    // Keyboard backlight keys (O8). A step is 1/16 of the range, sixteen steps from dark to full, but at least one device
+    // step.
     function keyboardStep(direction: string): void {
         if (!Brightness.kbdAvailable) {
             console.info("osd: no keyboard backlight device; keyboard", direction, "ignored");
@@ -137,7 +137,7 @@ Singleton {
 
     // The brightness keys act on the active display (ADR-0045 OC-4, BrightnessLogic.keyTarget): an external display that
     // answers DDC/CI steps by 5 points through Omarchy's command, the built-in panel (or a display that cannot be changed, which
-    // leaves the keys to the built-in panel as macOS does) through the backlight; the OSD shows that display's level on it.
+    // leaves the keys to the built-in panel) through the backlight; the OSD shows that display's level on it.
     function brightnessStep(direction: string): void {
         if (direction !== "up" && direction !== "down") {
             console.warn("osd: unknown brightness command", direction);
@@ -212,7 +212,7 @@ Singleton {
                 root.showBrightness();
         }
 
-        // An external display's command answered: a pill showing that display follows its level (the key showed the level
+        // An external display's command answered: a card showing that display follows its level (the key showed the level
         // expected; the display may have stopped at 1 % or stepped by 1 % near the bottom, as Omarchy's command does).
         function onOutputLevelChanged(name: string): void {
             if (root.shown && root.kind === "brightness" && root.output === name && Brightness.outputAnswers(name))
