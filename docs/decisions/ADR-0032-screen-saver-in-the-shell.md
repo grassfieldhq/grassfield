@@ -52,6 +52,10 @@ black; and the waking key or click consumed, as on macOS.
   screen's size; an empty or missing folder shows the artwork; while the idle module has switched the displays off it
   prepares nothing more, and each display's cache pruning keeps the other displays' slides); the clock alone (the time and
   date on black, moving to a new place every minute so no pixel stays lit). Reduce Motion: no drift or pan, crossfades only.
+  Amended by the UI audit of 2026-12-09 (10.3): the wallpaper's clock moves on the clock alone's schedule too; while the
+  displays are off nothing moves (the drift, the moving artwork, the clock, the slideshow); the drift advances in steps of
+  the moving artwork's period (`saver.driftFrameMs`), never every frame; notification banners wait while the saver shows
+  (no sender or preview on an unattended screen) and show once it ends; the saver's clock and date tokens refer to the lock's.
 - **Settings**: Wallpaper > Screen Saver… opens a sheet: "Start screen saver when inactive" (Never, 1 to 30 minutes, 1
   hour), the four savers as tiles, the slideshow's folder with Choose…, and macOS's note when the display turns off or the
   session locks before the saver would start, with Lock Screen Settings….

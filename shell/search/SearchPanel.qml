@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
@@ -208,10 +209,35 @@ Variants {
                 if (action === "more" || action === "escape")
                     return true;
             }
+            if (c.clipPrompt && (c.zone === "notNow" || c.zone === "allow")) {
+                // The focus ring is on one of the prompt's buttons (R-8.3): Return or Space presses it, Tab goes on to the next
+                // stop (Not Now, Allow, then the More button), Esc goes back to the field.
+                const button = c.zone;
+                if (action === "paste" || action === "preview") {
+                    c.zone = "field";
+                    if (button === "allow")
+                        c.clipAllow();
+                    else
+                        c.clipNotNow();
+                    return true;
+                }
+                if (action === "more") {
+                    c.zone = button === "notNow" ? "allow" : "more";
+                    return true;
+                }
+                c.zone = "field";
+                if (action === "escape")
+                    return true;
+            }
             if (c.clipPrompt) {
-                // The first-use prompt: Return allows (its default button), Backspace and Esc act as in the view.
+                // The first-use prompt: Return allows (its default button), Tab reaches its buttons, Backspace and Esc act as in
+                // the view.
                 if (action === "paste") {
                     c.clipAllow();
+                    return true;
+                }
+                if (action === "more") {
+                    c.zone = "notNow";
                     return true;
                 }
                 if (action !== "leave" && action !== "escape")
@@ -288,8 +314,9 @@ Variants {
         function moreMenuModel(): var {
             return [
                 {
+                    // It asks first (owner decision Q-37), hence the ellipsis.
                     id: "clear",
-                    text: qsTr("Clear History"),
+                    text: qsTr("Clear History…"),
                     enabled: root.controller.items.some(it => it.clip && !it.clip.pinned)
                 },
                 {
@@ -433,8 +460,9 @@ Variants {
             const c = root.controller;
             if (c.clipPrompt || c.rows.length > 0)
                 return "";
+            // Plain words on the screen; the protocols the compositor lacks go to the journal (Clipboard.qml).
             if (Clipboard.state === "unsupported")
-                return qsTr("Clipboard history needs a compositor with ext-data-control and lock notifications");
+                return qsTr("Clipboard history isn’t available in this session");
             if (Clipboard.state === "dev-off")
                 return qsTr("Clipboard history is off in development (set GRASSFIELD_CLIPBOARD_DISPLAY)");
             if (c.query.trim() !== "")
@@ -446,6 +474,16 @@ Variants {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
             onPressed: root.controller.hide()
+        }
+
+        // The shape a clipboard row's picture is cut to (never drawn; one mask stretched to each thumbnail).
+        Rectangle {
+            id: thumbMask
+            visible: false
+            layer.enabled: true
+            width: Tokens.searchRowIconSize
+            height: Tokens.searchRowIconSize
+            radius: Tokens.searchClipThumbRadius
         }
 
         // The query's field above the results panel: its own Mist and blur region, the search field's corner (R-4.5.1).
@@ -613,10 +651,12 @@ Variants {
                 readonly property bool more: win.clipView
                 readonly property bool focused: more && root.controller.zone === "more"
 
-                x: capsule.width - Tokens.searchCapsuleGlyphInset - width
+                // The glyph stays where it was (its right edge at the glyph inset); the hit target reaches density.minHit round
+                // it (R-5.4.3).
+                x: capsule.width - Tokens.searchCapsuleGlyphInset - Tokens.searchClipMoreSize - (width - Tokens.searchClipMoreSize) / 2
                 y: (capsule.height - height) / 2
-                width: Tokens.searchClipMoreSize
-                height: Tokens.searchClipMoreSize
+                width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
+                height: width
                 visible: more || field.text === ""
                 Accessible.role: Accessible.Button
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
@@ -636,6 +676,15 @@ Variants {
                     size: Tokens.searchClipMoreSize
                     name: capsuleButton.more ? "ellipsis-circle" : "clipboard"
                     color: buttonMouse.containsMouse ? Appearance.colors.text : Appearance.colors.textSecondary
+
+                    // The hover fades in and out (docs/design-system.md section 8).
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Appearance.duration(Tokens.motionFast)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
+                        }
+                    }
                 }
 
                 // The shared ring 3 px outside the button (R-8.3): the "more" zone is reached by Tab only, so it is keyboard focus.
@@ -822,21 +871,41 @@ Variants {
                     font.pixelSize: Tokens.typographyBodySize
                 }
 
+                // The field keeps the text focus; Tab brings the keyboard ring to Not Now, then Allow (the "notNow" and "allow"
+                // zones, clipKey), Return or Space presses the one ringed (R-8.3).
                 Row {
                     anchors.right: parent.right
                     spacing: Tokens.spacingSm
 
                     Button {
+                        id: notNowButton
+                        objectName: "clipNotNow"
+                        readonly property bool ringed: root.controller.zone === "notNow"
                         text: qsTr("Not Now")
                         focusPolicy: Qt.NoFocus
+                        Accessible.focused: ringed
                         onClicked: root.controller.clipNotNow()
+
+                        FocusRing {
+                            shapeRadius: notNowButton.shapeRadius
+                            visible: notNowButton.ringed
+                        }
                     }
 
                     Button {
+                        id: allowButton
+                        objectName: "clipAllow"
+                        readonly property bool ringed: root.controller.zone === "allow"
                         text: qsTr("Allow")
                         primary: true
                         focusPolicy: Qt.NoFocus
+                        Accessible.focused: ringed
                         onClicked: root.controller.clipAllow()
+
+                        FocusRing {
+                            shapeRadius: allowButton.shapeRadius
+                            visible: allowButton.ringed
+                        }
                     }
                 }
             }
@@ -981,14 +1050,15 @@ Variants {
                             }
 
                             // A clipboard item's thumbnail (M-4): a page with the text, the picture (made by the helper's worker), or
-                            // the files' glyph.
+                            // the files' glyph. The page and the picture take the picture role's corner at this size (radius.control
+                            // under 64 px, docs/design-system.md section 6.1).
                             Rectangle {
                                 id: page
                                 anchors.centerIn: parent
                                 width: Tokens.searchClipPageWidth
                                 height: Tokens.searchRowIconSize
                                 visible: row.entry !== null && row.entry.kind === "text"
-                                radius: Tokens.radiusSmall
+                                radius: Tokens.searchClipThumbRadius
                                 color: Appearance.colors.windowBackground
                                 border.width: Tokens.searchClipPageBorder
                                 border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialFillOpacity)
@@ -1007,15 +1077,27 @@ Variants {
                                 }
                             }
 
-                            Image {
+                            // The picture fills the tile, cropped and cut to the corner (one shared mask, thumbMask).
+                            Item {
+                                id: picture
+                                objectName: "clipThumbnail"
                                 anchors.fill: parent
                                 visible: row.entry !== null && row.entry.kind === "image" && row.entry.thumbnail !== ""
-                                source: visible ? "file://" + row.entry.thumbnail : ""
-                                sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                                sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: true
-                                cache: false
+                                layer.enabled: visible
+                                layer.effect: MultiEffect {
+                                    maskEnabled: true
+                                    maskSource: thumbMask
+                                }
+
+                                Image {
+                                    anchors.fill: parent
+                                    source: picture.visible ? "file://" + row.entry.thumbnail : ""
+                                    sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                    sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: false
+                                }
                             }
 
                             Icon {
@@ -1113,16 +1195,36 @@ Variants {
                                     readonly property bool pin: modelData === "pin"
                                     readonly property bool pinned: row.entry !== null && row.entry.pinned === true
 
+                                    // A pinned row shows its pin even when neither selected nor hovered.
+                                    readonly property bool shown: row.buttons || (pin && pinned)
+
                                     width: Tokens.searchClipButtonSize
                                     height: Tokens.searchClipButtonSize
                                     radius: width / 2
-                                    // A pinned row shows its pin even when neither selected nor hovered.
-                                    opacity: row.buttons || (pin && pinned) ? 1 : 0
+                                    // The disc and its glyph fade in and out with the hover and the selection (docs/design-system.md
+                                    // section 8); a press acts at once.
+                                    opacity: shown ? 1 : 0
                                     color: row.buttons ? Appearance.buttonFill : "transparent"
                                     Accessible.role: Accessible.Button
                                     Accessible.name: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
-                                    Accessible.onPressAction: if (clipButton.opacity > 0)
+                                    Accessible.onPressAction: if (clipButton.shown)
                                         clipButton.press()
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
+                                        }
+                                    }
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
+                                        }
+                                    }
 
                                     function press(): void {
                                         if (pin)
@@ -1140,7 +1242,7 @@ Variants {
 
                                     MouseArea {
                                         anchors.fill: parent
-                                        enabled: clipButton.opacity > 0
+                                        enabled: clipButton.shown
                                         acceptedButtons: Qt.LeftButton
                                         onClicked: clipButton.press()
                                     }
@@ -1205,20 +1307,28 @@ Variants {
         }
 
         // The item preview (CB-11) beside the results: the plain text (never rendered), a picture of at most 1,024 px made on
-        // demand by the helper's worker, or the files' paths. It follows the selection; Space, Ctrl+Y and Esc close it.
+        // demand by the helper's worker, or the files' paths. It follows the selection; Space, Ctrl+Y and Esc close it. It never
+        // covers the results panel: beside it, narrowed to the room there, or under it on a narrow display (ClipView.previewPlace).
+        // While the helper prepares it, the shared Spinner; when nothing could be made, "No Preview".
         Item {
             id: preview
 
             readonly property var item: root.controller.clipPreview
-            readonly property bool fitsRight: panel.x + panel.width + Tokens.searchClipPreviewGap + width <= win.width - Tokens.searchEdgeMargin
+            readonly property var place: ClipView.previewPlace(win.width, win.height, {x: panel.x, y: panel.y, w: panel.width, h: panel.height}, Tokens.searchClipPreviewGap, Tokens.searchEdgeMargin, Tokens.searchClipPreviewWidth, Tokens.searchClipPreviewMinWidth, Tokens.searchEmptyHeight)
+            readonly property bool picture: item !== null && item.kind === "image"
+            readonly property bool ready: item !== null && root.controller.clipPreviewReady
+            // The helper has not answered yet, or its picture is still being decoded.
+            readonly property bool waiting: item !== null && (!ready || (picture && previewImage.status === Image.Loading))
+            // It answered with nothing to show: no picture (or one that cannot be read), or no text.
+            readonly property bool failed: ready && (picture ? root.controller.clipPreviewPath === "" || previewImage.status === Image.Error : root.controller.clipPreviewText === "")
 
             // It fades out with the panel; the controller drops it once the panel is released (U9).
             visible: item !== null && panel.visible
             opacity: win.shown ? 1 : 0
-            x: fitsRight ? panel.x + panel.width + Tokens.searchClipPreviewGap : Math.max(Tokens.searchEdgeMargin, panel.x - Tokens.searchClipPreviewGap - width)
-            y: panel.y
-            width: Tokens.searchClipPreviewWidth
-            height: Math.max(panel.height, Tokens.searchEmptyHeight)
+            x: place.x
+            y: place.y
+            width: place.w
+            height: place.h
             Accessible.role: Accessible.Pane
             Accessible.name: qsTr("Preview")
 
@@ -1242,20 +1352,45 @@ Variants {
             }
 
             Image {
+                id: previewImage
                 anchors.fill: parent
                 anchors.margins: Tokens.searchFieldInset
-                visible: preview.item !== null && preview.item.kind === "image" && root.controller.clipPreviewPath !== ""
+                visible: preview.picture && root.controller.clipPreviewPath !== ""
                 source: visible ? "file://" + root.controller.clipPreviewPath : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 cache: false
             }
 
+            Spinner {
+                objectName: "clipPreviewSpinner"
+                anchors.centerIn: parent
+                visible: preview.waiting
+            }
+
+            Text {
+                objectName: "clipPreviewFailed"
+                anchors.fill: parent
+                anchors.margins: Tokens.searchFieldInset
+                visible: preview.failed
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: qsTr("No Preview")
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
             Flickable {
                 id: previewFlick
                 anchors.fill: parent
                 anchors.margins: Tokens.searchFieldInset
-                visible: preview.item !== null && preview.item.kind !== "image"
+                visible: preview.item !== null && !preview.picture && !preview.failed
                 contentWidth: width
                 contentHeight: previewText.implicitHeight
                 clip: true

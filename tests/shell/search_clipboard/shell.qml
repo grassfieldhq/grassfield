@@ -174,10 +174,10 @@ ShellRoot {
                     check("Delete of the last row: the new last row", keys() === "32" && search.selected === 1);
 
                     Clipboard.handle(Logic.line(["N", "pin-full", ids[1]]));
-                    check("pin-full shows the notice", search.clipNotice === "Pinned items are full");
+                    check("pin-full shows the notice", search.clipNotice === "The item could not be pinned: pinned items are full");
                     // B-09: the pin could not be written (an `I` line with pinnedAt 0 precedes it): its own notice.
                     Clipboard.handle(Logic.line(["N", "pin-failed", ids[1]]));
-                    check("pin-failed shows its notice", search.clipNotice === "Couldn't pin the item");
+                    check("pin-failed shows its notice", search.clipNotice === "The item could not be pinned");
                     // B-10: `K` (cleared soon after the copy): forgotten when the app it came from still has a window, else kept;
                     // a pinned item is the user's and stays.
                     const hasWindow = Clipboard.hasWindow;

@@ -86,6 +86,8 @@ Scope {
     property bool actionsOpen: false
     property var actionsItem: null
     property var actionList: []
+    // "field", "chips", "more" (the Clipboard view's More button), "notNow" and "allow" (the first-use prompt's buttons): where
+    // the keyboard ring is while the field keeps the text focus.
     property string zone: "field"
     property int chipIndex: -1
 
@@ -910,10 +912,13 @@ Scope {
         }
     }
 
-    // The More menu's Clear History: every unpinned item, at once (CB-10, the 26.0 menu has no confirmation).
+    // The More menu's Clear History…: always asked first, as Settings asks (owner decision Q-37; docs/specs/clipboard.md CB-10).
+    // The shell's confirmation (docs/specs/system-dialogs.md section 3): Clear is destructive, Cancel is the default and takes
+    // Return and Esc. Search closes for it, as for Restart (the dialog takes the keyboard); confirmed, every unpinned item goes
+    // (Power.run "clearclipboard" -> Clipboard.clearHistory), pinned items stay.
     function clipClearHistory(): void {
-        closePreview();
-        Clipboard.clearHistory();
+        hide();
+        Popups.confirm(qsTranslate("Search", "Clear your clipboard history?"), qsTranslate("Search", "The items you copied are deleted from Search. Pinned items stay."), qsTranslate("Search", "Clear"), "clearclipboard", {}, true, screenName);
     }
 
     // The More menu's Settings…: Settings > Search.
@@ -924,10 +929,12 @@ Scope {
 
     // The first-use prompt (CB-6): "Allow" turns the history on (recording starts with the next copy), "Not Now" leaves it off.
     function clipAllow(): void {
+        zone = "field";
         Settings.setClipboardEnabled(true);
     }
 
     function clipNotNow(): void {
+        zone = "field";
         leaveClipboard();
     }
 
@@ -974,13 +981,14 @@ Scope {
             noticeTimer.restart();
         }
 
+        // The two pin notices speak with one voice, the copy notice's (UI audit 2026-12-09, 10.4).
         function onPinFull(id: string): void {
-            root.clipNotice = qsTr("Pinned items are full");
+            root.clipNotice = qsTr("The item could not be pinned: pinned items are full");
             noticeTimer.restart();
         }
 
         function onPinFailed(id: string): void {
-            root.clipNotice = qsTr("Couldn't pin the item");
+            root.clipNotice = qsTr("The item could not be pinned");
             noticeTimer.restart();
         }
 

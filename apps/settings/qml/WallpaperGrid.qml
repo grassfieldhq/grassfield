@@ -3,15 +3,18 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 
-// Wallpaper thumbnails as macOS 27 lays them out (Settings > Wallpaper, ADR-0016, docs/audits/settings-parity-2026-10-26.md
-// § Wallpaper): fixed tiles in one row that runs off the pane's right edge or, `expanded` (Show All), wrapped in as many
-// columns as fit. Each tile's name is under it; an "add" tile holds its symbol and its name. The chosen tile shows its picture
-// inset in a light ring. One focus stop (the ChoicePicker pattern): arrows, Home and End move, Return or Space applies;
-// moving past the row's last whole tile asks for Show All (expandRequested).
-// model: [{label, fullName, kind, color, thumb, selected, icon}] with kind "art" (the Grassfield artwork), "color", "image" or
-// "video" (thumb is a file path, "" while it is prepared; a video tile has a play badge), "folder" or "add" (icon: its
-// symbol). The tiles are radio buttons for assistive technology (an add tile is a button), named after the picture (fullName
-// when the label is a short form). Names are untrusted: plain text.
+// Wallpaper thumbnails (Settings > Wallpaper, ADR-0016): fixed tiles in one row that runs off the pane's right edge or,
+// `expanded` (Show All), wrapped in as many columns as fit. Each tile's name is under it, with a tooltip of the whole name when
+// it is cut; an "add" tile holds its symbol and its name. The chosen tile shows its picture inset in the accent selection ring
+// (colors.accentLine, 3:1 or more on the window paper: gate A2), the selection of every chosen picture in Settings. A tile
+// under the pointer stands on a hover plate that fades in and out (motion.fast). One focus stop (the ChoicePicker pattern):
+// arrows, Home and End move, Return or Space applies; the focus ring stands outside the selection ring; moving past the row's
+// last whole tile asks for Show All (expandRequested).
+// model: [{label, fullName, kind, color, thumb, thumbed, failed, selected, icon}] with kind "art" (the Grassfield artwork),
+// "color", "image" or "video" (thumb is a file path, "" while it is prepared; `thumbed` when it comes as a thumbnail: the shared
+// Spinner until it is made; `failed` when it could not be made: the "can't read" glyph, and the tile's name says so; a video
+// tile has a play badge), "folder" or "add" (icon: its symbol). The tiles are radio buttons for assistive technology (an add tile is a
+// button), named after the picture (fullName when the label is a short form). Names are untrusted: plain text.
 Item {
     id: root
 
@@ -127,18 +130,45 @@ Item {
             readonly property bool chosen: tile.modelData.selected === true
             readonly property bool focused: root.activeFocus && root.currentIndex === tile.index
             readonly property bool pictured: (tile.modelData.kind === "image" || tile.modelData.kind === "video") && tile.modelData.thumb !== ""
+            // The thumbnail is being made, or could not be made (the picture cannot be read).
+            readonly property bool failed: !tile.pictured && tile.modelData.failed === true
+            readonly property bool loading: !tile.pictured && !tile.failed && tile.modelData.thumbed === true
+            readonly property string name: tile.modelData.fullName || tile.modelData.label
+            readonly property bool hovered: tileMouse.containsMouse
 
             x: (root.expanded ? tile.index % root.columns : tile.index) * root.pitch
             y: (root.expanded ? Math.floor(tile.index / root.columns) : 0) * (root.rowHeight + Tokens.settingsWallpaperTilesTop)
+            // The tile under the pointer draws over its neighbours (its tooltip may reach over them).
+            z: tile.hovered ? 1 : 0
             width: Tokens.settingsWallpaperTileWidth
             height: root.rowHeight
 
             Accessible.role: tile.adds ? Accessible.Button : Accessible.RadioButton
-            Accessible.name: tile.modelData.fullName || tile.modelData.label
+            Accessible.name: tile.failed ? qsTr("%1, can’t be read").arg(tile.name) : tile.name
             Accessible.checkable: !tile.adds
             Accessible.checked: tile.chosen
             Accessible.focusable: true
             Accessible.onPressAction: root.activated(tile.index)
+
+            // The hover plate behind the picture and its name (the card role), fading in and out (docs/design-system.md section 8).
+            Rectangle {
+                objectName: "wallpaperHoverPlate"
+                x: -Tokens.settingsWallpaperHoverPad
+                y: -Tokens.settingsWallpaperHoverPad
+                width: Tokens.settingsWallpaperTileWidth + 2 * Tokens.settingsWallpaperHoverPad
+                height: (tile.adds ? Tokens.settingsWallpaperTileHeight : root.rowHeight + Tokens.settingsWallpaperHoverPad) + 2 * Tokens.settingsWallpaperHoverPad
+                radius: Tokens.settingsWallpaperHoverRadius
+                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+                opacity: tile.hovered ? 1 : 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Appearance.duration(Tokens.motionFast)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
+                    }
+                }
+            }
 
             // An add tile: the group fill, its symbol and its name inside.
             Rectangle {
@@ -157,6 +187,7 @@ Item {
                 }
 
                 Text {
+                    id: addName
                     x: Tokens.spacingXs
                     y: Tokens.settingsWallpaperAddLabelBaseline - baselineOffset
                     width: parent.width - 2 * x
@@ -207,11 +238,29 @@ Item {
                     sourceSize: Qt.size(Tokens.settingsWallpaperThumbWidth, Tokens.settingsWallpaperThumbWidth)
                 }
 
-                // Nothing to show yet (a picture being prepared) or a folder: its symbol on the fill.
+                // A folder, or a picture without a thumbnail to show (an online source not chosen): its symbol on the fill.
                 Icon {
                     anchors.centerIn: parent
-                    visible: tile.modelData.kind === "folder" || ((tile.modelData.kind === "image" || tile.modelData.kind === "video") && !tile.pictured)
+                    visible: tile.modelData.kind === "folder" || ((tile.modelData.kind === "image" || tile.modelData.kind === "video") && !tile.pictured && !tile.loading && !tile.failed)
                     name: tile.modelData.kind === "folder" ? "folder" : tile.modelData.kind === "video" ? "media-play" : "wallpaper"
+                    size: Tokens.settingsListIconSize
+                    color: Appearance.colors.textSecondary
+                }
+
+                // Its thumbnail is being made: the shared Spinner.
+                Spinner {
+                    objectName: "wallpaperTileLoading"
+                    anchors.centerIn: parent
+                    visible: tile.loading
+                }
+
+                // Its thumbnail could not be made (the picture cannot be read, or the helper gave up after
+                // wallpaper.thumbTimeoutMs): the warning glyph, never mistaken for a tile still loading; the name says it too.
+                Icon {
+                    objectName: "wallpaperTileFailed"
+                    anchors.centerIn: parent
+                    visible: tile.failed
+                    name: "exclamationmark-triangle"
                     size: Tokens.settingsListIconSize
                     color: Appearance.colors.textSecondary
                 }
@@ -235,9 +284,11 @@ Item {
                 }
             }
 
-            // Chosen: a light ring from just outside the tile (the text colour, faint).
+            // Chosen: the accent selection ring from just outside the tile, in the horizon line's colour (3:1 or more on the window
+            // paper in every accent and appearance; the 15 % text ring it replaces was about 1.3:1, UI audit 2026-12-09, 10.4).
             Rectangle {
-                visible: tile.chosen && !tile.focused
+                objectName: "wallpaperSelectionRing"
+                visible: tile.chosen
                 x: -Tokens.settingsWallpaperRingOutset
                 y: x
                 width: Tokens.settingsWallpaperTileWidth - 2 * x
@@ -245,21 +296,26 @@ Item {
                 radius: Tokens.settingsWallpaperTileRadius - x
                 color: "transparent"
                 border.width: Tokens.settingsWallpaperRingWidth
-                border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.settingsWallpaperRingOpacity)
+                border.color: Appearance.colors.accentLine
             }
 
-            // Keyboard focus: the focus ring around the tile.
+            // Keyboard focus: the focus ring outside the selection ring, set off from it, so both show on the chosen tile.
             Item {
-                width: Tokens.settingsWallpaperTileWidth
-                height: Tokens.settingsWallpaperTileHeight
+                id: focusBox
+                readonly property real outset: Tokens.settingsWallpaperRingOutset + Tokens.settingsWallpaperFocusGap
+                x: -focusBox.outset
+                y: -focusBox.outset
+                width: Tokens.settingsWallpaperTileWidth + 2 * focusBox.outset
+                height: Tokens.settingsWallpaperTileHeight + 2 * focusBox.outset
 
                 FocusRing {
                     visible: tile.focused
-                    shapeRadius: Tokens.settingsWallpaperTileRadius
+                    shapeRadius: Tokens.settingsWallpaperTileRadius + focusBox.outset
                 }
             }
 
             Text {
+                id: tileName
                 visible: !tile.adds
                 y: Tokens.settingsWallpaperTileHeight + Tokens.settingsWallpaperLabelBaseline - baselineOffset
                 width: parent.width
@@ -272,9 +328,21 @@ Item {
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
+            // The whole name of a tile whose name is cut (or whose label is a short form), under the name after the shared delay,
+            // kept inside the grid's width.
+            Tooltip {
+                readonly property real wanted: (tile.width - width) / 2
+                text: tile.name
+                shown: tile.hovered && (tile.adds ? addName.truncated : (tileName.truncated || tile.name !== tile.modelData.label))
+                x: Math.max(-tile.x, Math.min(root.width - tile.x - width, wanted))
+                y: (tile.adds ? Tokens.settingsWallpaperTileHeight : Tokens.settingsWallpaperTileHeight + Tokens.settingsWallpaperLabelBaseline) + Tokens.spacingXs
+            }
+
             MouseArea {
+                id: tileMouse
                 width: parent.width
                 height: Tokens.settingsWallpaperTileHeight + (tile.adds ? 0 : Tokens.settingsWallpaperLabelBaseline)
+                hoverEnabled: true
                 onClicked: {
                     root.forceActiveFocus();
                     root.currentIndex = tile.index;

@@ -2502,10 +2502,6 @@
         <translation>Historique du presse-papiers</translation>
     </message>
     <message>
-        <source>Emoji &amp; Symbols</source>
-        <translation>Emojis et symboles</translation>
-    </message>
-    <message>
         <source>Previous input source</source>
         <translation>Méthode de saisie précédente</translation>
     </message>
@@ -2584,6 +2580,10 @@
     <message>
         <source>Keyboard brightness up</source>
         <translation>Luminosité du clavier +</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
     </message>
     <message>
         <source>Keyboard brightness down</source>
@@ -5701,8 +5701,8 @@
 <context>
     <name>EmojiPanel</name>
     <message>
-        <source>Emoji &amp; Symbols</source>
-        <translation>Emojis et symboles</translation>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
     </message>
     <message>
         <source>Search</source>
@@ -8798,8 +8798,8 @@
         <translation>Menu de saisie</translation>
     </message>
     <message>
-        <source>Show Emoji &amp; Symbols</source>
-        <translation>Afficher les emojis et symboles</translation>
+        <source>Emoji &amp; Characters…</source>
+        <translation>Émojis et caractères…</translation>
     </message>
     <message>
         <source>Open Keyboard Settings…</source>
@@ -13313,6 +13313,13 @@
     </message>
 </context>
 <context>
+    <name>Saver</name>
+    <message>
+        <source>Screen Saver</source>
+        <translation>Économiseur d’écran</translation>
+    </message>
+</context>
+<context>
     <name>SaverView</name>
     <message>
         <source>dddd d MMMM</source>
@@ -13471,16 +13478,22 @@
         <translation>Pendant 1 heure</translation>
     </message>
     <message>
-        <source>For %1 hours</source>
-        <translation>Pendant %1 heures</translation>
-    </message>
-    <message>
         <source>For 1 minute</source>
         <translation>Pendant 1 minute</translation>
     </message>
-    <message>
-        <source>For %1 minutes</source>
-        <translation>Pendant %1 minutes</translation>
+    <message numerus="yes">
+        <source>For %n hours</source>
+        <translation>
+            <numerusform>Pendant %n heure</numerusform>
+            <numerusform>Pendant %n heures</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>For %n minutes</source>
+        <translation>
+            <numerusform>Pendant %n minute</numerusform>
+            <numerusform>Pendant %n minutes</numerusform>
+        </translation>
     </message>
     <message>
         <source>The session locks before the screen saver starts. You can change the timing in Lock Screen settings.</source>
@@ -14196,16 +14209,28 @@
         <translation>Presse-papiers</translation>
     </message>
     <message>
+        <source>Clear your clipboard history?</source>
+        <translation>Effacer votre historique du presse-papiers&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The items you copied are deleted from Search. Pinned items stay.</source>
+        <translation>Les éléments que vous avez copiés sont supprimés de la Recherche. Les éléments épinglés restent.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
         <source>The item could not be copied</source>
         <translation>L’élément n’a pas pu être copié</translation>
     </message>
     <message>
-        <source>Pinned items are full</source>
-        <translation>Le nombre maximal d’éléments épinglés est atteint</translation>
+        <source>The item could not be pinned: pinned items are full</source>
+        <translation>L’élément n’a pas pu être épinglé&#xa0;: les éléments épinglés sont au complet</translation>
     </message>
     <message>
-        <source>Couldn&apos;t pin the item</source>
-        <translation>Impossible d’épingler l’élément</translation>
+        <source>The item could not be pinned</source>
+        <translation>L’élément n’a pas pu être épinglé</translation>
     </message>
 </context>
 <context>
@@ -14400,10 +14425,6 @@
         <translation>Supprimer l’élément</translation>
     </message>
     <message>
-        <source>Clear History</source>
-        <translation>Effacer l’historique</translation>
-    </message>
-    <message>
         <source>Settings…</source>
         <translation>Réglages…</translation>
     </message>
@@ -14444,8 +14465,12 @@
         <translation>Copié le %1</translation>
     </message>
     <message>
-        <source>Clipboard history needs a compositor with ext-data-control and lock notifications</source>
-        <translation>L’historique du presse-papiers nécessite un compositeur compatible ext-data-control et notifications de verrouillage</translation>
+        <source>Clear History…</source>
+        <translation>Effacer l’historique…</translation>
+    </message>
+    <message>
+        <source>Clipboard history isn’t available in this session</source>
+        <translation>L’historique du presse-papiers n’est pas disponible dans cette session</translation>
     </message>
     <message>
         <source>Clipboard history is off in development (set GRASSFIELD_CLIPBOARD_DISPLAY)</source>
@@ -14502,6 +14527,10 @@
     <message>
         <source>Preview</source>
         <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>No Preview</source>
+        <translation>Aucun aperçu</translation>
     </message>
     <message>
         <source>Clipboard item</source>
@@ -18375,6 +18404,13 @@
     <message>
         <source>No VPN configurations</source>
         <translation>Aucune configuration VPN</translation>
+    </message>
+</context>
+<context>
+    <name>WallpaperGrid</name>
+    <message>
+        <source>%1, can’t be read</source>
+        <translation>%1, illisible</translation>
     </message>
 </context>
 <context>

@@ -846,6 +846,12 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   replaces the 18-pt strip and its square boxes (`memos.stripHeight` ref `window.titlebarHeight`; `memos.boxSize`,
   `boxInset`, `collapsedTextSize` and `MemoBox.qml` retired; `windowMinHeight` 72 → 80); Translucent on the paper alone,
   opaque under Reduce Transparency; Delete and Quit Anyway destructive with full-width buttons (`tst_memos` updated).
+- The screen saver, the Clipboard view, Emoji & Characters and the wallpaper tiles (audit 10.3, 10.4; Q-25, Q-37): banners
+  wait while the saver shows, nothing moves with the displays off, the drift steps on `saver.driftFrameMs`; Clear History…
+  always asks; the clipboard preview never overlaps the panel and has loading and failure states; the emoji field shows its
+  focus ring and each cell is named; the chosen wallpaper wears `colors.accentLine` at 3 px (`settings.wallpaperRingOpacity`
+  retired), a failed thumbnail says so. Tests updated: `tst_settingswallpaper` `test_chosenTileRing`, `tst_emoji`
+  (Emoji & Characters), `tests/shell/search_clipboard`; `search.clipButtonGlyph` 15 → 16; contrast roles for "No Preview".
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at

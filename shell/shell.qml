@@ -666,11 +666,17 @@ ShellRoot {
     }
     // Idle (dim, lock, display off) and the lock before sleep run in the security process (ADR-0041 S2), and so do the polkit
     // agent and the secret sheets with their one queue (S3: security/host/SecurityHost.qml).
-    // The screen saver (ADR-0032): the applications' inhibitors keep it off; its slideshow stops while the displays are off.
+    // The screen saver (ADR-0032): the applications' inhibitors keep it off; nothing in it moves while the displays are off.
     Saver {
         id: saver
         busInhibited: MenuBridge.screenSaverInhibited
         displaysOff: LockClient.displaysOff
+    }
+    // While it shows, notification banners wait (UI audit 2026-12-09, 10.3): no sender or preview on an unattended screen.
+    Binding {
+        target: Notifications
+        property: "bannersHeld"
+        value: saver.shown
     }
     SurfaceDemand {
         id: overviewDemand

@@ -61,6 +61,10 @@ Singleton {
         case "emptytrash":
             Trash.emptyNow();
             return;
+        case "clearclipboard":
+            // Search's More menu > Clear History… once confirmed (owner decision Q-37): every unpinned item.
+            Clipboard.clearHistory();
+            return;
         case "forcequit": {
             // One pid (the Force Quit panel) or every process of an app (the Dock menu). Each must still own a window of the
             // class the user chose (ADR-0035 D-3): a pid reused by another process since then is never killed.

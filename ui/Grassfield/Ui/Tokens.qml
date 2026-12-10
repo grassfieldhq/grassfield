@@ -1164,38 +1164,44 @@ QtObject {
     readonly property int searchPanelTop: 20
     // result icon 26 from the panel edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
     readonly property int searchRowIconInset: 26
-    // the clipboard row's source app badge at the thumbnail's bottom right: macOS 26.0 about 10 pt, 12 so that an app icon still reads at Grassfield's 36 tile [ref: docs/specs/clipboard.md; ADR-0034]
+    // the clipboard row's source app badge at the thumbnail's bottom right: a third of the 36 tile, an app icon that still reads [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipBadgeSize: 12
-    // estimate: how far the badge overhangs the thumbnail's bottom right corner (macOS 26.0 capture W-38) [ref: docs/specs/clipboard.md; ADR-0034]
+    // how far the badge overhangs the thumbnail's bottom right corner, a quarter of the badge, so that it reads as attached to the thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipBadgeOverhang: 3
-    // estimate: the text thumbnail, a page 28 x 36 in the 36 tile (macOS 26.0: a page with the text) [ref: docs/specs/clipboard.md; ADR-0034]
+    // the text thumbnail: a page 28 x 36 standing in the 36 tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPageWidth: 28
-    // estimate: the excerpt printed on the text thumbnail's page, a texture more than a text (macOS 26.0) [ref: docs/specs/clipboard.md; ADR-0034]
+    // the excerpt printed on the text thumbnail's page, a texture more than a text [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPageTextSize: Math.round(5 * Appearance.textScale)
-    // estimate: the excerpt's margin inside the text thumbnail's page [ref: docs/specs/clipboard.md; ADR-0034]
+    // the excerpt's margin inside the text thumbnail's page [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPageInset: 3
-    // estimate: the text thumbnail page's edge, one hairline as a document thumbnail's border [ref: docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipPageBorder: 1
-    // the round copy button: macOS 26.0 disc 26.5 pt (W-38); the pin button is the same disc [ref: docs/specs/clipboard.md; ADR-0034]
+    // the text thumbnail page's edge: one hairline, a control's border [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipPageBorder: controlBorderWidth
+    // the picture role at a small size (docs/design-system.md section 6.1: radius.control under 64 px): a clipboard row's thumbnail, the page and the picture cut to it (UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipThumbRadius: radiusControl
+    // the round copy and pin buttons of a clipboard row: discs over density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipButtonSize: 26
-    // the pin button 8 left of the copy button (Grassfield: macOS has no pin) [ref: docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipButtonGap: 8
-    // the copy button's right edge 12 from the selected row's right edge (to measure on a macOS 27 capture) [ref: docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipButtonInset: 12
-    // estimate: the copy and pin glyphs in the 26 disc (macOS 26.0: about 0.55 of the disc) [ref: docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipButtonGlyph: 15
-    // the More (…) button at the capsule's right end: macOS 26.0 circle outline 20 pt (W-40) [ref: docs/specs/clipboard.md; ADR-0034]
+    // the pin button this far left of the copy button [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipButtonGap: spacingSm
+    // the copy button's right edge from the selected row's right edge: the row's own inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipButtonInset: searchRowInset
+    // the copy and pin glyphs in their 26 disc: the symbol grid's 16 optical size (docs/design-system.md section 10; UI audit of 2026-12-09, 10.4: they were drawn at 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipButtonGlyph: 16
+    // the More and Clipboard glyphs at the capsule's right end: the symbol grid's 20 optical size (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipMoreSize: 20
+    // the More and Clipboard buttons' hit target round their 20 glyph, never under density.minHit (R-5.4.3; UI audit of 2026-12-09, 10.4: it was 20 x 20) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipMoreHit: densityMinHit
     // estimate: how long a row says Copied after the copy button or Ctrl+C (CB-8: a short Copied state) [ref: docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipCopiedMs: 1500
-    // estimate: the item preview panel beside Search (CB-11; macOS shows the item in Quick Look) [ref: docs/specs/clipboard.md; ADR-0034]
+    // the item preview beside the results panel (CB-11) at its widest; narrower when the display leaves less room beside the panel, under the panel below search.clipPreviewMinWidth, never over it (R-8.5; UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewWidth: 440
-    // the preview panel's gap to the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipPreviewGap: 11
+    // the narrowest the item preview is drawn beside the results panel; with less room beside it the preview goes under the panel (R-8.5: at 1366 x 768 it is 396 wide beside the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipPreviewMinWidth: 240
+    // the preview panel's gap to the results panel, beside or under it: the capsule-to-panel gap [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipPreviewGap: searchCapsuleGap
     // estimate: the preview's plain text, a reading size (CB-11) [ref: docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewTextSize: Math.round(14 * Appearance.textScale)
-    // estimate: the first-use prompt's margins inside the results panel (CB-6, macOS 26.0 capture W-36) [ref: docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipPromptPadding: 24
+    // the first-use prompt's margins inside the results panel (CB-6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipPromptPadding: spacingXl
     // estimate: the Actions list to the right edge of the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
@@ -1203,29 +1209,29 @@ QtObject {
     // cahier des charges section 6.6: each group of results under a header in Inter 13/600 (typography.headlineSize, typography.titleWeight; docs/design-system.md sections 5 and 12.8), the header row 32 tall, the spacing scale's step (spacing.xxl, R-5.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int searchGroupHeaderHeight: 32
 
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): nine glyphs to a row [ref: docs/specs/clipboard.md § Emoji & Symbols]
+    // the Emoji & Characters popover (owner decision Q-25): nine glyphs to a row, so that the popover keeps a popover's width (344 with the padding) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiColumns: 9
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): the popover's inner margin round the search field, the grid and the category bar [ref: docs/specs/clipboard.md § Emoji & Symbols]
+    // the popover's inner margin round the search field, the grid and the category bar, with room for the field's 3 px focus ring (R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiPadding: 10
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): the popover's height; its width is the columns of cells plus the padding (344) [ref: docs/specs/clipboard.md § Emoji & Symbols]
+    // the popover's height: the field, about eight rows of glyphs and the category bar, under half of a 768 px display (R-8.5); its width is the columns of cells plus the padding (344) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiHeight: 380
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): the pitch of the glyph grid, rows and columns [ref: docs/specs/clipboard.md § Emoji & Symbols]
+    // the pitch of the glyph grid, rows and columns: each glyph a hit target well over density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiCellSize: 36
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): an emoji's size in its cell [ref: docs/specs/clipboard.md § Emoji & Symbols]
+    // an emoji's size in its 36 cell, large enough to tell skin tones and flags apart [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiGlyphSize: Math.round(26 * Appearance.textScale)
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): the selection square inside its cell (a 32-pt square at the 36 pitch) [ref: docs/specs/clipboard.md § Emoji & Symbols]
+    // the selection and hover square inside its cell (32 at the 36 pitch), so that two neighbours' squares never touch [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiCellInset: 2
     // the row role (docs/design-system.md section 6.1): a selected or hovered emoji cell [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int emojiCellRadius: radiusHighlight
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): a section title row (Recently Used, Smileys & People, ...), caption size in the secondary colour [ref: docs/specs/clipboard.md § Emoji & Symbols]
-    readonly property int emojiHeaderHeight: 24
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): between the search field and the grid [ref: docs/specs/clipboard.md § Emoji & Symbols]
-    readonly property int emojiSearchGap: 8
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): the category bar under the grid, its buttons centred in it [ref: docs/specs/clipboard.md § Emoji & Symbols]
-    readonly property int emojiBarHeight: 36
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): a category button of the bar (its hover and selected square) [ref: docs/specs/clipboard.md § Emoji & Symbols]
-    readonly property int emojiBarButtonSize: 28
-    // estimate of macOS 27's compact Character Viewer popover (Control-Command-Space; no capture of it in design/reference yet, F1 pending): a category's glyph (clock, face, paw, cup, ball, car, light bulb, number sign, flag) [ref: docs/specs/clipboard.md § Emoji & Symbols]
+    // a section title row (Recently Used, Smileys & People, ...), the caption size in the secondary colour on a menu row's height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
+    readonly property int emojiHeaderHeight: menuItemHeight
+    // between the search field and the grid [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
+    readonly property int emojiSearchGap: spacingSm
+    // the category bar under the grid, one cell high, its buttons centred in it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
+    readonly property int emojiBarHeight: emojiCellSize
+    // a category button of the bar: the tool button, its hover and selected square [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
+    readonly property int emojiBarButtonSize: controlToolButtonSize
+    // a category's glyph (clock, face, paw, cup, ball, car, light bulb, number sign, flag): the symbol grid's 16 optical size (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiBarGlyphSize: 16
 
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
@@ -1298,21 +1304,21 @@ QtObject {
     // estimate: idle dim fade-in in ms [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property int idleDimFade: 1000
 
-    // ADR-0032: the screen saver fades in over 1 s (macOS fades it in); it leaves at once on input
+    // ADR-0032: the screen saver comes in as an ambient fade over 1 s, nobody acting (docs/design-system.md section 8, ambient motion); it leaves at once on input; under Reduce Motion the fade stays within motion.reducedMax [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
     readonly property int saverFadeIn: 1000
-    // ADR-0032: the screen saver's clock, the lock screen's size (lock.clockSize)
-    readonly property int saverClockSize: 104
-    // ADR-0032: the screen saver's date, the lock screen's size (lock.dateSize)
-    readonly property int saverDateSize: 22
-    // ADR-0032: the screen saver's date weight, the lock screen's (lock.dateWeight)
-    readonly property int saverDateWeight: 600
+    // ADR-0032: the screen saver's clock is the lock screen's, one size for both (UI audit of 2026-12-09, 10.3: the saver's tokens were copies of the lock's) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property int saverClockSize: lockClockSize
+    // ADR-0032: the screen saver's date is the lock screen's, one size for both (UI audit of 2026-12-09, 10.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property int saverDateSize: lockDateSize
+    // ADR-0032: the screen saver's date weight is the lock screen's (UI audit of 2026-12-09, 10.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property int saverDateWeight: lockDateWeight
     // ADR-0032: the clock alone on black is drawn at 75 % white, so no pixel stays at full brightness for long
     readonly property real saverClockOnlyOpacity: 0.75
-    // ADR-0032: the wallpaper under the clock is dimmed by the lock screen's shadow-colour scrim (lock.dimOpacity, A2: white text 5.3:1 or more over any wallpaper; tests/visual/test_contrast_tokens.py), the picture kept sharp
-    readonly property real saverWallpaperDimOpacity: 0.6
-    // ADR-0032: the clock alone stays this far from the screen's edges wherever it moves
+    // ADR-0032: the wallpaper under the saver's clock is dimmed by the lock screen's own shadow-colour scrim (A2: white text 5.3:1 or more over any wallpaper, wherever the clock moves; tests/visual/test_contrast_tokens.py), the picture kept sharp (UI audit of 2026-12-09, 10.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
+    readonly property real saverWallpaperDimOpacity: lockDimOpacity
+    // ADR-0032: both clocks of the saver (the clock alone and the wallpaper's) stay this far from the screen's edges wherever they move [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
     readonly property int saverClockMargin: 48
-    // ADR-0032: the clock alone moves to a new place every minute (no pixel stays lit)
+    // ADR-0032: both clocks of the saver (the clock alone and the wallpaper's, UI audit of 2026-12-09, 10.3) move to a new place every minute, so that no pixel stays lit [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
     readonly property int saverClockMoveMs: 60000
     // ADR-0032: the slideshow shows each picture for 8 s
     readonly property int saverSlideIntervalMs: 8000
@@ -1322,6 +1328,8 @@ QtObject {
     readonly property int saverDriftMs: 40000
     // ADR-0032: the artwork and the slideshow's pictures are scaled up this much while they pan, so no edge shows
     readonly property real saverDriftScale: 1.08
+    // ADR-0032: the drift of the artwork and of the slideshow's pictures advances in steps of the moving artwork's period, never every frame (under 1 px a step at its fastest on a 1920 px display), and stands still while the displays are off (UI audit of 2026-12-09, 10.3; gate P1) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032; ADR-0040]
+    readonly property int saverDriftFrameMs: wallpaperMovingFrameMs
 
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
     readonly property int polkitIconSize: 40
@@ -1534,14 +1542,18 @@ QtObject {
     readonly property real settingsWallpaperSectionGap: 47.5
     // macOS 27: the next title's baseline below a row without names (Add Photo…) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property int settingsWallpaperAddSectionGap: 43
-    // macOS 27: the light ring of the chosen wallpaper [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property int settingsWallpaperRingWidth: 2
-    // macOS 27: the ring's outer edge outside the thumbnail [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // the chosen wallpaper's selection ring is the selection ring of every chosen picture in Settings, in colors.accentLine like the horizon line (3:1 or more on the window paper in every accent and appearance, gate A2); it was a 2 px ring of the text colour at 15 %, about 1.3:1 (UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperRingWidth: settingsChoiceRingWidth
+    // the selection ring's outer edge outside the wallpaper tile, so that the ring frames the picture rather than covering it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperRingOutset: 1
-    // macOS 27: the chosen wallpaper's picture inside its thumbnail (0.5 clear inside the ring) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property real settingsWallpaperChosenInset: 1.5
-    // macOS 27: the ring, the text colour at this opacity (about #D9D9D9 on white) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
-    readonly property real settingsWallpaperRingOpacity: 0.15
+    // the chosen wallpaper's picture inside its tile: inside the 3 px selection ring that starts 1 px outside, with 1 px clear between the ring and the picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperChosenInset: 3
+    // docs/design-system.md section 11, focus ring: the keyboard focus ring of a wallpaper tile stands this far outside its selection ring, so that both show on the chosen tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperFocusGap: 2
+    // the hover plate of a wallpaper tile reaches this far round the picture and its name (docs/design-system.md section 8: every hover fades in and out) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperHoverPad: spacingXs
+    // the card role (docs/design-system.md section 6.1): the hover plate behind a wallpaper tile and its name [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsWallpaperHoverRadius: radiusGroup
     // macOS 27: the Add Photo… symbol inks 30 x 23.5; the 24-grid add glyphs ink 22.5 x 18 units, so drawn at 32 [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
     readonly property int settingsWallpaperAddIconSize: 32
     // macOS 27: the symbol's ink 13 under the tile's top; the glyph box starts 5.5 above its ink (4 of 24 units at 32) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
@@ -3339,6 +3351,8 @@ QtObject {
     readonly property int wallpaperCrossfadeMs: 1000
     // ADR-0016: a grassfield-wallpaper prepare that runs longer than this is killed (a 24 MP JPEG takes under a second)
     readonly property int wallpaperToolTimeoutMs: 30000
+    // ADR-0016: a grassfield-wallpaper thumbnail for Settings > Wallpaper that runs longer than this is killed, and its tile says that the picture can't be read (UI audit of 2026-12-09, 10.4: it was a literal in WallpaperPage.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0016]
+    readonly property int wallpaperThumbTimeoutMs: 20000
     // ADR-0016: a folder listing that runs longer than this is killed (a hung network mount never blocks the shell)
     readonly property int wallpaperListTimeoutMs: 10000
     // ADR-0016: quiet time after the last settings change before a picture is prepared (a colour well dragged for a second makes one job)
