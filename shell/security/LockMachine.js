@@ -119,8 +119,8 @@ function fingerprintOfferedOnResume(fileAvailable, spent, lockState) {
 
 // Lid closed (Hyprland switch binding `switch:on:Lid Switch` in config/hypr/grassfield/system.lua, which runs
 // /usr/lib/grassfield/grassfield-lid closed -> `lock lid`): lock unless a
-// physical external display is active, which is clamshell mode, still in use on that display (macOS does not lock or
-// sleep then; Omarchy's omarchy-system-lid-close makes the same choice). `names` are the shell's output names
+// physical external display is active, which is clamshell mode, still in use on that display (the person is still at
+// the machine; Omarchy's omarchy-system-lid-close makes the same choice). `names` are the shell's output names
 // (Quickshell.screens). External connectors are the DRM names Hyprland gives physical outputs (DP-1, HDMI-A-1,
 // DVI-D-1, VGA-1, ...); the built-in panel (eDP, LVDS, DSI), headless and nested outputs (HEADLESS-1, WAYLAND-1, any
 // custom name) are not. Anything unreadable locks (fail closed).

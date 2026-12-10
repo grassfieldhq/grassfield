@@ -332,7 +332,7 @@ Singleton {
     }
 
     // The lid was closed (Hyprland binding `switch:on:Lid Switch`, D-4): lock at once, whether or not logind suspends
-    // (HandleLidSwitchExternalPower=ignore, a delay inhibitor, a failed suspend), as macOS does, except in clamshell
+    // (HandleLidSwitchExternalPower=ignore, a delay inhibitor, a failed suspend): a closed lid means the person left, except in clamshell
     // mode: a physical external display is active and still in use (Machine.lidShouldLock). When logind does suspend,
     // the lock is then already on its way before PrepareForSleep. Returns lock()'s answer or "docked".
     function lockOnLid(): string {
