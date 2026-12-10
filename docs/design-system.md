@@ -334,7 +334,8 @@ Apple sound.
   `cursor.minContrast` 3:1 and kept. One rim: every shape stroked `cursor.rim` 2.8 in the outline colour under its fill; badge
   glyphs at 1.6. One arrow: `cursor.arrowPath`, hotspot (5,3), scaled `cursor.badgeArrowScale` 0.86 about its hotspot under a
   badge; badges on a 5.6 disc at (24.5,24.5) that ends inside the grid. One busy form, the horizon arc, shared with `Spinner`
-  and `ProgressRing`'s waiting state: track at `cursor.busyTrack` 0.45, a 100° arc, one turn in 1100 ms over 18 frames; `wait`
+  and `ProgressRing`'s waiting state (and the boot screen's throbber, ADR-0042 amendment): track at `cursor.busyTrack` 0.45, a
+  100° arc, one turn in 1100 ms over 18 frames; `wait`
   is the ring, `progress` the arrow with the ring in its badge. Reduce Motion: the still twin `NAME-still`, the arc at the top,
   switched live. Third-party apps: dconf locks the packaged theme; the Settings portal serves the live theme and size. Never:
   fading spokes, a spinning colour disc, a pointer traced from another set.

@@ -1300,6 +1300,33 @@ QtObject {
     // owner decision Q-31 (cahier des charges section 13: an account picker on the login screen when the machine has several accounts, by keyboard) and docs/design-system.md section 12.16 (Lock and login): one tile of the picker, the account picture over the name, is half the password field wide, so that a row of eight accounts fits 1366 px with the lock face's spacing and a long French name elides inside its own tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0071]
     readonly property int lockAccountTileWidth: (lockFieldWidth) * 0.5
 
+    // the boot screen's disk-password entry is the lock face's password field (cahier des charges 6.8; docs/design-system.md 12.16; UI audit 2026-12-09, 10.5: Plymouth drew 260 x 36 by hand where the lock draws 220 x 32) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootFieldWidth: lockFieldWidth
+    // the boot screen's entry, the lock face's field height (UI audit 2026-12-09, 10.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootFieldHeight: lockFieldHeight
+    // the boot screen's entry, the lock face's dark inset over the ground (UI audit 2026-12-09, 10.5); no ring, as the lock's field (UI audit 2026-11-05 U23) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property real bootFieldFillOpacity: lockFieldFillOpacity
+    // a typed character of the disk password, a dot a quarter of the entry's height so that it sits inside the field with room above and below (UI audit 2026-12-09, 10.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootBulletSize: (lockFieldHeight) * 0.25
+    // the lock beside the entry: the shared symbol set's lock drawn at 1:1 on its 24-unit grid (docs/design-system.md section 10; UI audit 2026-12-09, 10.5: Plymouth had a private padlock) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootGlyphSize: 24
+    // the lock glyph's stroke: the symbol grid's regular weight (R-4.9.2; docs/design-system.md section 10), not the private padlock's 2 (UI audit 2026-12-09, 10.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property real bootGlyphStroke: dropMarkStroke
+    // the Grassfield mark on the boot screen's ground, the size ADR-0042 section 3 drew it at (the mark is the owner's, drawn unchanged; branding/LICENSES.md) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootMarkSize: 112
+    // the transparent box Plymouth's two-step module lays the lock and the entry in: the lock face's large spacing round them [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootBoxPadding: spacingLg
+    // the boot screen's busy sign, the horizon arc (docs/design-system.md section 10, one busy form; UI audit 2026-12-09, 10.5: a ring of eight dots), as tall as the entry [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootThrobberSize: lockFieldHeight
+    // the horizon arc's weight, the horizon line's 2 px bent into a ring (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootThrobberStroke: controlSpinnerStroke
+    // the horizon arc's length, the one busy form's (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootThrobberSweep: controlSpinnerSweep
+    // the opacity of the ring the arc turns on, the busy pointer's track (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property real bootThrobberTrack: cursorBusyTrack
+    // frames of one turn of the arc, 20 degrees a frame, the busy pointer's (docs/design-system.md section 10); Plymouth plays them at its own pace [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
+    readonly property int bootThrobberFrames: cursorBusyFrames
+
     // estimate: idle dim before the lock [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
     readonly property real idleDimOpacity: 0.55
     // estimate: idle dim fade-in in ms [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]

@@ -10,7 +10,12 @@ The Plymouth theme (packaging/plymouth):
     /usr/share/plymouth/themes/grassfield, and the default artwork's ground (tokens.json session.ground) as both background
     colours;
   - build.sh renders every image two-step loads (lock.png, box.png, entry.png, bullet.png; watermark.png and the throbber), and the
-    mark only from branding/icons/symbolic/grassfield-logo-full.svg with its black fill drawn white (the drawing unchanged);
+    mark only from branding/icons/symbolic/grassfield-logo-full.svg with its black fill drawn in the lock face's text colour
+    (the drawing unchanged);
+  - every size and colour of build.sh comes from the tokens (UI audit 2026-12-09, 10.5): it sources its generated tokens.sh,
+    which ui/tools/gen-tokens.py writes (its --check, run by just check, holds it current); no colour literal but the two black values its seds replace, no
+    number in an SVG attribute but 0; the lock is the shared symbol set's lock.svg, its stroke in the text colour at the
+    grid's weight; the throbber is the horizon arc (a track and one dashed arc, rotated per frame), not a ring of dots;
   - with rsvg-convert installed, build.sh is run into a temporary folder and every image is a PNG (else that part is skipped).
 The package (packaging/arch/PKGBUILD, grassfield-login-themes): installs the rendered folder, and nothing that activates it
 (no /etc file, no hook, no install scriptlet, no plymouth-set-default-theme, mkinitcpio or systemctl).
@@ -67,12 +72,25 @@ def check_plymouth(conf_text, build_text, ground):
         problems.append("build.sh does not render the throbber frames")
     if not re.search(r'"\$here/grassfield\.plymouth"\s+"\$out/grassfield\.plymouth"', build):
         problems.append("build.sh does not copy grassfield.plymouth")
+    if not re.search(r'^\. "\$here/tokens\.sh"$', build, re.M):
+        problems.append("build.sh does not source its tokens (. \"$here/tokens.sh\")")
+    if re.findall(r"#[0-9A-Fa-f]{3,8}\b", build.replace('fill=\\"#000\\"', "").replace('stroke=\\"#000\\"', "")):
+        problems.append("build.sh writes a colour of its own: %s" % re.findall(r"#[0-9A-Fa-f]{3,8}\b", build))
+    for attr, value in re.findall(r'\b([a-z-]+)="([^"$]*)"', "\n".join(l for l in build.splitlines() if l.lstrip().startswith("<svg"))):
+        if attr != "xmlns" and re.search(r"\d", value) and value != "0":
+            problems.append("build.sh writes a size of its own in an SVG: %s=%r" % (attr, value))
+    if "plymouth_throbber_sweep" not in build or "stroke-dasharray" not in build or "range(8)" in build:
+        problems.append("build.sh's throbber is not the horizon arc (a track and one dashed arc of boot.throbberSweep)")
+    if '"$root/branding/icons/symbolic/lock.svg"' not in build:
+        problems.append("build.sh's lock is not the shared symbol set's lock.svg")
     marks = re.findall(r"grassfield-logo[\w.-]*\.svg", build)
     if marks != ["grassfield-logo-full.svg"]:
         problems.append("build.sh reads the mark from %s, expected grassfield-logo-full.svg once" % marks)
     seds = re.findall(r"\bsed\b[^\n]*", build)
-    if seds != ["sed 's/fill=\"#000\"/fill=\"#FFFFFF\"/' \"$root/branding/icons/symbolic/grassfield-logo-full.svg\" > \"$work/mark.svg\""]:
-        problems.append("build.sh changes the mark beyond its fill colour: %s" % seds)
+    want = ['sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/" "$root/branding/icons/symbolic/grassfield-logo-full.svg" > "$work/mark.svg"',
+            'sed -e "s/stroke=\\"#000\\"/stroke=\\"$plymouth_text\\"/" -e "s/stroke-width=\\"[0-9.]*\\"/stroke-width=\\"$plymouth_glyph_stroke\\"/" \\']
+    if seds != want:
+        problems.append("build.sh changes the mark beyond its fill colour, or the lock beyond its stroke: %s" % seds)
     return problems
 
 
@@ -185,7 +203,12 @@ def selftest():
         "no lock image": (conf, build.replace('"$out/lock.png"', '"$out/padlock.png"')),
         "no box image": (conf, build.replace('"$out/box.png"', '"$out/backdrop.png"')),
         "no throbber": (conf, build.replace("throbber-%04d.png", "spinner-%04d.png")),
-        "the mark recoloured otherwise": (conf, build.replace('s/fill="#000"/fill="#FFFFFF"/', 's/fill="#000"/fill="#FFFFFF" stroke="#F00"/')),
+        "the mark recoloured otherwise": (conf, build.replace('s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/', 's/fill=\\"#000\\"/fill=\\"$plymouth_text\\" stroke=\\"$plymouth_shadow\\"/')),
+        "a colour of its own": (conf, build.replace('fill="$plymouth_text"/></svg>', 'fill="#FFFFFF"/></svg>')),
+        "a size of its own": (conf, build.replace('width="$w" height="$h" viewBox', 'width="260" height="36" viewBox')),
+        "the tokens not sourced": (conf, build.replace('. "$here/tokens.sh"\n', '')),
+        "a ring of dots": (conf, build.replace("stroke-dasharray", "stroke-dashoffset")),
+        "a private lock": (conf, build.replace('"$root/branding/icons/symbolic/lock.svg"', '"$here/padlock.svg"')),
         "the mark transformed": (conf, build.replace("> \"$work/mark.svg\"", "| sed 's/<path/<path transform=\"rotate(10)\"/' > \"$work/mark.svg\"")),
         "another mark file": (conf, build.replace("grassfield-logo-full.svg\" > \"$work", "grassfield-logo.svg\" > \"$work")),
     }

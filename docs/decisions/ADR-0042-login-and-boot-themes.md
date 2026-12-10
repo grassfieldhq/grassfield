@@ -127,3 +127,22 @@ first.
 - `docs/owner-setup/login-boot-themes.md`: the owner's commands, the first-boot test and the reverts.
 - Legal: `docs/legal/visual-review.md` gains the login and boot screens (the macOS login window's layout, own drawings, the
   owner's mark).
+
+## Amendment 2026-12-10 (UI audit 2026-12-09, 10.5; owner decision Q-30)
+
+- The SDDM theme is withdrawn (owner decision Q-30, ADR-0071 A-13); `packaging/sddm/` is gone and `grassfield-login-themes`
+  holds the Plymouth theme only.
+- The Plymouth theme draws from the tokens (the audit: "valeurs écrites à la main (champ 260 × 36 contre 220 × 32 au
+  verrouillage), cadenas privé en trait 2, indicateur de 8 points"). `ui/tools/gen-tokens.py` writes
+  `packaging/plymouth/tokens.sh` from the new `boot` group of `ui/tokens/tokens.json` (each leaf a reference to the lock
+  face's or the busy form's token where one exists) and `session.ground`, `color.dark.text` and `color.dark.shadow`, as it
+  writes `branding/cursors/tokens.sh` for the cursors; `build.sh` sources it and writes no size or colour of its own. The
+  entry is the lock's password field (`lock.fieldWidth` × `lock.fieldHeight`, the shadow colour at `lock.fieldFillOpacity`, a
+  capsule, no ring: the lock's field has none, UI audit 2026-11-05 U23); the dots a quarter of its height; the lock beside it
+  the shared symbol set's `lock.svg` at the grid's regular weight (`drop.markStroke` 1.75) in the text colour; the throbber
+  Grassfield's one busy form, the horizon arc (docs/design-system.md section 10): the track at `cursor.busyTrack`, a
+  `control.spinnerSweep` arc `control.spinnerStroke` wide, `cursor.busyFrames` frames of one turn, as tall as the entry. The
+  mark is drawn in the text colour (was pure white), unchanged otherwise. `tests/ci/login_themes.py` holds it (no colour
+  literal but the two black values the seds replace, no number in an SVG attribute, the shared lock, the arc; mutants).
+  Not verified here: the theme in Plymouth on real hardware (the throbber's pace is Plymouth's own; the frames were rendered
+  and looked at in the container).
