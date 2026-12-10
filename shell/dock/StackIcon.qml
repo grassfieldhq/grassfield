@@ -7,7 +7,7 @@ import "DockModel.js" as DockModel
 import "Stacks.js" as Stacks
 
 // Icon of one item of a folder stack (docs/specs/dock.md requirement 25): a real preview for pictures (drawn from the
-// file, like macOS' thumbnails in a stack), otherwise the icon theme's icon of its type in the user's icon mode.
+// file, so a picture is known at a glance), otherwise the icon theme's icon of its type in the user's icon mode.
 Item {
     id: root
 

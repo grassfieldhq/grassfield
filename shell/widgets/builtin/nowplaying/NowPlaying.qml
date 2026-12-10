@@ -82,7 +82,7 @@ WidgetBase {
         layer.enabled: true
     }
 
-    // macOS: the artwork and the title open the app that plays (not while the widgets are being edited).
+    // The artwork and the title open the app that plays (not while the widgets are being edited).
     MouseArea {
         x: art.x
         y: art.y

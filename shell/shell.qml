@@ -132,7 +132,7 @@ ShellRoot {
         property: "securityKeyboard"
         value: LockClient.securityKeyboard
     }
-    // A sheet opened (published fresh): the menus and panels close, as a system dialog dismisses them on macOS (the polkit
+    // A sheet opened (published fresh): the menus and panels close, so the sheet alone takes the attention (the polkit
     // agent closed them in process before S3).
     Connections {
         target: LockClient
@@ -229,7 +229,7 @@ ShellRoot {
         value: Backdrop.known
     }
 
-    // Menu shortcuts: the macOS symbols on a Mac, the text on a PC (keyboard.shortcutStyle, owner decision 2026-10-26).
+    // Menu shortcuts: keycap symbols on an Apple keyboard, the text on a PC (keyboard.shortcutStyle, owner decision 2026-10-26).
     Binding {
         target: Appearance
         property: "shortcutStyle"
@@ -367,7 +367,7 @@ ShellRoot {
         const rebuild = key.endsWith("-rebuilding");
         switch (key) {
         case "stale-rebuilding":
-            // GF-083's wording: an update finishes at the next login (macOS: "Restart to finish installing").
+            // GF-083's wording: an update finishes at the next login.
             degradedNoticeKey = Notifications.postInternal(qsTr("Updating the compositor extension"), qsTr("Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login."));
             break;
         case "stale-manual":
@@ -441,8 +441,8 @@ ShellRoot {
         }
     }
 
-    // GF-083: a package update leaves the old shell and compositor plugin running until the next login (macOS: "Restart to
-    // finish installing"). One notice per run; nothing is shown while the versions are unknown. While an Update Now run goes
+    // GF-083: a package update leaves the old shell and compositor plugin running until the next login; the notice asks for that login.
+    // One notice per run; nothing is shown while the versions are unknown. While an Update Now run goes
     // on, the notice waits for its end, which says what finishes the update (a restart covers the log out, ADR-0033 s3.7):
     // onRunEnded below. A run still going on after an hour (its runner gone) no longer holds it.
     UpdateNotice {
@@ -532,7 +532,7 @@ ShellRoot {
     }
 
     // ADR-0044 A-1: displays connected together for the first time (settled, two or more, never seen, not while locked): one
-    // notice whose click opens Settings > Displays (macOS extends without asking; the arrangement is one click away).
+    // notice whose click opens Settings > Displays (the displays extend without asking; the arrangement is one click away).
     DisplayArrival {
         onOffered: key => Notifications.postInternalAction(qsTr("New display arrangement"), qsTr("These displays are connected together for the first time. Open Displays Settings to arrange them and choose the main display."), () => SettingsApp.openSection("displays"))
     }
