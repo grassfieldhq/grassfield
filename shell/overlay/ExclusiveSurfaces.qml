@@ -3,7 +3,7 @@ import QtQuick
 import QtQml
 
 // Mutual exclusion of the full-attention surfaces that take the keyboard (Overview, Apps, Search): opening one
-// closes the others, so that the keyboard always belongs to the visible top surface (macOS model). The one place
+// closes the others, so that the keyboard always belongs to the visible top surface. The one place
 // of the rule; shell.qml lists the surfaces. Each entry: {target, close}, where `target` has a boolean `open`
 // and `close` is a function that dismisses it (graceful path, e.g. Overview's keyboard release). A surface built late has a
 // null `target` until it exists (the capture toolbar, ADR-0056): it is skipped until then.
