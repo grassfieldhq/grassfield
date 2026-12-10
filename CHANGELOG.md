@@ -4,7 +4,7 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc12 (release candidate, 2026-12-10)
 
 Window controls on Omarchy 4.6 (ADR-0015 amendment 2026-12-09): Omarchy 4.6 puts every Chromium and Google Chrome profile
 on "Use system title bar and borders", and Grassfield then gave those windows no controls at all. Grassfield now reads which
