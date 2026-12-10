@@ -1820,7 +1820,13 @@ exactly when grassfield-desktop is removed.
 - **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
-  PAM's info and error messages and greetd's errors are shown. The UI starts exactly
+  What the screen says is a sentence of its own in the StateMessage voice (UI audit 2026-12-09, 10.5; ADR-0071 A-15): a
+  wrong password "Incorrect password. Try again."; any other PAM refusal (a locked or expired account) "Signing in was refused
+  for this account. Try again later, or ask the computer's administrator."; a greetd error before the session "The login
+  service stopped this attempt. Try again; if it happens again, restart the computer.", after it "Your session could not
+  start. …". PAM's or greetd's own words (cleaned, one paragraph, 160 characters at most) only go behind **Show Details**, a
+  foot capsule under the message (Tab after the field), never in the message; PAM's information lines (a fingerprint prompt)
+  are shown as PAM wrote them. Nothing is logged (no log call in the greeter, `tests/ci/greeter_ui.py`). The UI starts exactly
   `["/usr/lib/grassfield/greetd/login-session"]` (a constant). An empty account name is refused before greetd is asked.
 - **The session.** `login-session` runs `/usr/lib/grassfield/grassfield-login` under `systemd-cat`
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home

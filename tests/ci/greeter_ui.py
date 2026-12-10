@@ -230,6 +230,17 @@ def check(files, face):
     if function_body(login, "cancel") is None or "root.end(" not in function_body(login, "cancel"):
         problems.append("cancel() does not end the attempt")
 
+    # Errors (UI audit 2026-12-09, 10.5): the message is a sentence of the screen's own; greetd's and PAM's words only go to
+    # Login.details (Show Details), set after the attempt ended.
+    on_error = function_body(login, "onError") or ""
+    on_failure = function_body(login, "onAuthFailure") or ""
+    for handler, body, raw in (("onError", on_error, "error"), ("onAuthFailure", on_failure, "reason")):
+        ends = re.findall(r"\broot\.end\(([^;]*)\);", body)
+        if len(ends) != 1 or re.search(r"\b%s\b(?!\s*===)" % raw, ends[0].replace('reason === ""', "")) or "message" in ends[0]:
+            problems.append("%s puts greetd's or PAM's own words in the message (%s): only a fixed sentence" % (handler, ends))
+        if not re.search(r"\broot\.details\s*=", body) or body.find("root.details") < body.find("root.end("):
+            problems.append("%s does not put the service's words behind Show Details after ending the attempt" % handler)
+
     # The account (owner decision Q-31, ADR-0071 A-14): set only by choose(), from the launcher's validated list by index while
     # greetd is idle, and emptied by unchoose() after the attempt is cancelled; the picker only hands an index to its host.
     choose = function_body(login, "choose") or ""
@@ -367,7 +378,9 @@ def mutants(files, face):
         mut("Login.qml", 'Greetd.respond(root.held);\n                root.held = "";', "Greetd.respond(root.held);", "the held copy kept after answering"),
         mut("Login.qml", 'root.held = secret;', 'root.held = secret + "x";', "the held copy altered"),
         mut("Login.qml", 'root.held = "";\n            root.launchSession();', "root.launchSession();", "the held copy kept at launch"),
-        mut("Login.qml", "root.end(Logic.failureText", "root.message = (Logic.failureText", "a failure that does not end the attempt"),
+        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused);", "root.message = (reason === \"\" ? root.wrongPassword : root.refused);", "a failure that does not end the attempt"),
+        mut("Login.qml", "            root.end(sentence);", "            root.end(sentence + Logic.clean(error));", "greetd's raw error as the message"),
+        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused);", "root.end(reason === \"\" ? root.wrongPassword : reason);", "PAM's raw words as the message"),
         mut("Login.qml", 'root.end(action === "refuse-secret"', 'root.message = (action === "refuse-secret"', "a refused prompt that does not end the attempt"),
         mut("Login.qml", "Greetd.createSession(root.user)", "Greetd.createSession(Quickshell.env(\"USER\"))", "another account"),
         mut("Login.qml", "root.user = root.accounts[index].user;", "root.user = root.accounts[0].user + root.message;", "an account not from the list by index"),

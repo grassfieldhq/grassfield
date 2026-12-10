@@ -19,16 +19,18 @@ TestCase {
         compare(Logic.promptAction(true, true, false), "refuse-visible");
     }
 
-    function test_failureText() {
-        const generic = "Wrong password";
-        compare(Logic.failureText("pam_authenticate: AUTH_ERR", "", generic), generic);
-        compare(Logic.failureText("Authentication failure", "", generic), generic);
-        compare(Logic.failureText("", "", generic), generic);
-        compare(Logic.failureText(undefined, undefined, generic), generic);
-        compare(Logic.failureText("Sorry, try again.", "", generic), generic);
-        // PAM's own words win when they say more: a locked account.
-        compare(Logic.failureText("pam_authenticate: AUTH_ERR", "The account is locked for 10 minutes.", generic), "The account is locked for 10 minutes.");
-        compare(Logic.failureText("Your account has expired.", "", generic), "Your account has expired.");
+    // UI audit 2026-12-09, 10.5: PAM's words go behind Show Details, never as the message; "" for a plain wrong password.
+    function test_failureReason() {
+        compare(Logic.failureReason("pam_authenticate: AUTH_ERR", ""), "");
+        compare(Logic.failureReason("Authentication failure", ""), "");
+        compare(Logic.failureReason("", ""), "");
+        compare(Logic.failureReason(undefined, undefined), "");
+        compare(Logic.failureReason("Sorry, try again.", ""), "");
+        compare(Logic.failureReason("pam_authenticate: AUTH_ERR", "Authentication failure"), "");
+        // PAM's own words when they say more: a locked account, an expired one.
+        compare(Logic.failureReason("pam_authenticate: AUTH_ERR", "The account is locked for 10 minutes."), "The account is locked for 10 minutes.");
+        compare(Logic.failureReason("Your account has expired.", ""), "Your account has expired.");
+        compare(Logic.failureReason("x", "a\nb"), "a b");
     }
 
     function test_cleanText() {

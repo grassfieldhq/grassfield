@@ -131,7 +131,8 @@ rules (R12):
 - the typed text is copied once and the field emptied before `createSession`; the copy answers the first secret prompt only
   and is cleared at once; any failure, error, cancel or second secret prompt clears it, cancels the session and empties the
   field; nothing is logged, written or kept;
-- PAM's info and error messages and greetd's errors are shown;
+- PAM's info and error messages and greetd's errors are shown (amended by A-15: a sentence of the screen's own, their words
+  behind Show Details);
 - it starts exactly `["/usr/lib/grassfield/greetd/login-session"]`, a constant: never a user-controlled command. The only
   other process it runs is `hyprctl switchxkblayout all <index>` for the layout button.
 
@@ -329,6 +330,18 @@ that started before the drop-in was installed (restart once).
   keyboard, click, wrap), `tst_greeterlogic.qml` (the list's validation), `tests/shell/greetd_start.sh` (the launcher's list
   and login.defs). Not verified here: the picker in the nested session (`tests/shell/greeter_nested.sh` needs a compositor)
   and with Orca.
+
+- **A-15. Errors in sentences** (UI audit 2026-12-09, 10.5: "l'erreur brute de greetd" on screen; the StateMessage rule of
+  docs/design-system.md section 12: the host writes the sentence for the kind of failure, the raw text behind Show Details).
+  `Login.qml` no longer puts greetd's or PAM's words in the message: a wrong password is "Incorrect password. Try again."; any
+  other refusal PAM explains (its last error line, or a failure text that is not stock wording: `Logic.failureReason`) is
+  "Signing in was refused for this account. Try again later, or ask the computer's administrator."; a greetd error is "The
+  login service stopped this attempt. …" before the session was asked for and "Your session could not start. …" after
+  (`launching`, set by `launchSession()`, cleared by `end()`). The words themselves go to `Login.details`, set after the
+  attempt ended, shown only behind GreeterScreen's Show Details capsule. They are not written to the journal: the greeter keeps
+  its rule of no log call at all (a password must never be one statement away from a log), and greetd logs its own errors in
+  its journal already. `greeter_ui.py` holds both: the message is a fixed sentence (with mutants that put the raw words back),
+  the details are set after `end()`.
 
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 

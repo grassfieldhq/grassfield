@@ -46,13 +46,14 @@ function clean(text) {
     return t.length > 160 ? t.substring(0, 157) + "..." : t;
 }
 
-// The line after a failed attempt: the last error line PAM printed during the attempt (a locked account), else PAM's failure
-// text when it is not stock wording, else `generic` (the translated "Wrong password").
-function failureText(failure, lastError, generic) {
+// What PAM said about a failed attempt, for Show Details (UI audit 2026-12-09, 10.5: the screen says it in a sentence of its
+// own): the last error line PAM printed during the attempt (a locked account), else PAM's failure text when it is not stock
+// wording, else "" (a wrong password: the screen's "Incorrect password. Try again." says all).
+function failureReason(failure, lastError) {
     var e = clean(lastError);
-    if (e !== "")
+    if (e !== "" && !isGeneric(e))
         return e;
-    return isGeneric(failure) ? generic : clean(failure);
+    return isGeneric(failure) ? "" : clean(failure);
 }
 
 // The keyboard layouts the launcher exported: "us,fr" and ",oss" (variants, same order) -> [{code, variant}], at most 16.

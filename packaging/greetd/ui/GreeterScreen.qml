@@ -50,6 +50,12 @@ PanelWindow {
     readonly property bool choosing: root.login.canChoose && root.login.user === ""
     // The account column's keyboard target, where Tab comes back to: the picker's tile while choosing, else the password field.
     readonly property Item formItem: root.choosing ? picker.currentTile : field
+    // Where Tab goes after the column (Show Details, when there are details, else the foot's first capsule), and back before the foot.
+    readonly property Item footFirst: layoutButton.visible ? layoutButton : (changeUserButton.visible ? changeUserButton : restartButton)
+    readonly property Item afterForm: detailsButton.visible ? detailsButton : root.footFirst
+    readonly property Item beforeFoot: detailsButton.visible ? detailsButton : root.formItem
+    // Show Details is open (closed again whenever the details change).
+    property bool detailsShown: false
     // The foot's capsules: the password field's dark inset.
     readonly property color footFill: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
     // Their keyboard ring: the lock face's white ring.
@@ -89,6 +95,10 @@ PanelWindow {
         function onUserChanged(): void {
             if (root.primary)
                 root.focusForm();
+        }
+
+        function onDetailsChanged(): void {
+            root.detailsShown = false;
         }
 
         // A refused password: the field's cue that does not rest on colour (here its Reduce Motion form, a fade).
@@ -273,7 +283,7 @@ PanelWindow {
                 fillColor: root.colors.fill
                 ringColor: root.footRing
                 shadowColor: root.colors.shadow
-                tabTarget: layoutButton.visible ? layoutButton : restartButton
+                tabTarget: root.afterForm
                 backtabTarget: shutDownButton
                 onChosen: index => {
                     root.disarmPower();
@@ -334,7 +344,7 @@ PanelWindow {
                     focusRing: false
                     selectionColor: root.colors.accent
                     selectedTextColor: root.colors.accentText
-                    KeyNavigation.tab: layoutButton.visible ? layoutButton : (changeUserButton.visible ? changeUserButton : restartButton)
+                    KeyNavigation.tab: root.afterForm
                     onEdited: root.disarmPower()
                     onSubmitted: password => root.login.begin(password)
                 }
@@ -346,7 +356,8 @@ PanelWindow {
                 }
             }
 
-            // What PAM or greetd said, else the Caps Lock hint; wrapped at lock.messageMaxWidth. The busy state is the field's own
+            // The sentence for what happened (Login: a wrong password, a refusal, the service's or the session's failure, PAM's
+            // information lines), else the Caps Lock hint; wrapped at lock.messageMaxWidth. The busy state is the field's own
             // placeholder ("Signing in…"), said once, as the lock says "Checking…".
             LockMessage {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -354,6 +365,37 @@ PanelWindow {
                 capsLock: field.capsLock
                 wrapWidth: Tokens.lockMessageMaxWidth
                 textColor: root.colors.text
+            }
+
+            // Show Details (UI audit 2026-12-09, 10.5; the StateMessage rule): the login service's or PAM's own words behind the
+            // sentence, never in its place. A foot capsule, reached with Tab after the field.
+            FootButton {
+                id: detailsButton
+                visible: root.login.details !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.detailsShown ? qsTr("Hide Details") : qsTr("Show Details")
+                Accessible.name: root.detailsShown ? qsTr("Hide the login service’s details") : qsTr("Show the login service’s details")
+                KeyNavigation.tab: root.footFirst
+                KeyNavigation.backtab: root.formItem
+                onClicked: {
+                    root.disarmPower();
+                    root.detailsShown = !root.detailsShown;
+                }
+            }
+
+            Text {
+                visible: root.detailsShown && root.login.details !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(Tokens.lockMessageMaxWidth, Math.max(Tokens.lockFieldWidth, implicitWidth))
+                textFormat: Text.PlainText
+                text: root.login.details
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
+                color: root.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.lockMessageSize
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
 
@@ -375,7 +417,7 @@ PanelWindow {
                 text: Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
                 Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(layoutButton.text)
                 KeyNavigation.tab: changeUserButton.visible ? changeUserButton : restartButton
-                KeyNavigation.backtab: root.formItem
+                KeyNavigation.backtab: root.beforeFoot
                 onClicked: {
                     root.disarmPower();
                     root.cycleLayout();
@@ -389,7 +431,7 @@ PanelWindow {
                 text: qsTr("Change User")
                 Accessible.name: qsTr("Change user: choose another account")
                 KeyNavigation.tab: restartButton
-                KeyNavigation.backtab: layoutButton.visible ? layoutButton : field
+                KeyNavigation.backtab: layoutButton.visible ? layoutButton : root.beforeFoot
                 onClicked: {
                     root.disarmPower();
                     root.login.unchoose();
@@ -403,7 +445,7 @@ PanelWindow {
                 restName: qsTr("Restart the computer")
                 armedName: qsTr("Restart now? Press again to restart the computer.")
                 KeyNavigation.tab: shutDownButton
-                KeyNavigation.backtab: changeUserButton.visible ? changeUserButton : (layoutButton.visible ? layoutButton : root.formItem)
+                KeyNavigation.backtab: changeUserButton.visible ? changeUserButton : (layoutButton.visible ? layoutButton : root.beforeFoot)
                 onConfirmed: root.restart()
             }
 

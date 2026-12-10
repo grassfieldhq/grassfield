@@ -35,6 +35,12 @@ QtObject {
     property string held: ""
     // The last error line PAM printed during this attempt (a locked account says so before it fails).
     property string lastError: ""
+    // The login service's or PAM's own words behind the sentence of `message` (UI audit 2026-12-09, 10.5: never the raw text as
+    // the message; GreeterScreen's Show Details reveals it). "" when there is nothing more to say. Never the password: greetd and
+    // PAM do not echo what was typed.
+    property string details: ""
+    // The session was asked for (greetd accepted the password): an error now is the session's, not the password's.
+    property bool launching: false
     // PAM refused the password: the screens play the field's wrong-password cue.
     signal failed
 
@@ -45,9 +51,14 @@ QtObject {
     readonly property string needsMore: qsTr("This account asks for more than a password. This screen cannot answer that.")
     readonly property string needsName: qsTr("The login service asked for something other than the password. This screen cannot answer that.")
     readonly property string noAccount: qsTr("No account was given to this screen. Nothing can be signed in.")
+    // A failure in the StateMessage voice (what happened, what to do), the service's own words behind Show Details.
+    readonly property string refused: qsTr("Signing in was refused for this account. Try again later, or ask the computer’s administrator.")
+    readonly property string serviceFailed: qsTr("The login service stopped this attempt. Try again; if it happens again, restart the computer.")
+    readonly property string sessionFailed: qsTr("Your session could not start. Try again; if it happens again, restart the computer.")
 
     // The session greetd starts once PAM has accepted: this exact command, never anything given by the user or the environment.
     function launchSession(): void {
+        root.launching = true;
         Greetd.launch(["/usr/lib/grassfield/greetd/login-session"], [], true);
     }
 
@@ -63,6 +74,7 @@ QtObject {
         root.held = secret;
         root.lastError = "";
         root.message = "";
+        root.details = "";
         root.busy = true;
         Greetd.createSession(root.user);
     }
@@ -71,6 +83,8 @@ QtObject {
     function end(text: string): void {
         root.held = "";
         root.lastError = "";
+        root.details = "";
+        root.launching = false;
         if (Greetd.state !== GreetdState.Inactive)
             Greetd.cancelSession();
         root.busy = false;
@@ -90,6 +104,7 @@ QtObject {
         root.user = root.accounts[index].user;
         root.shownName = Logic.shownName(root.accounts[index]);
         root.message = Greetd.available ? "" : root.unavailable;
+        root.details = "";
     }
 
     // Back to the picker (Escape, Change User): the attempt ends as on Escape, then no account is chosen.
@@ -112,9 +127,12 @@ QtObject {
         function onAuthMessage(message: string, error: bool, responseRequired: bool, echoResponse: bool): void {
             const action = Logic.promptAction(responseRequired, echoResponse, root.held !== "");
             if (action === "show") {
-                root.message = Logic.clean(message);
+                // PAM's information lines (a fingerprint prompt) are shown as PAM wrote them; its error lines are kept for the
+                // failure that follows, which says it in a sentence of its own with them behind Show Details.
                 if (error)
                     root.lastError = message;
+                else
+                    root.message = Logic.clean(message);
             } else if (action === "answer") {
                 Greetd.respond(root.held);
                 root.held = "";
@@ -128,13 +146,20 @@ QtObject {
             root.launchSession();
         }
 
+        // A wrong password says so; any other refusal (a locked or expired account) says it was refused, PAM's words behind
+        // Show Details.
         function onAuthFailure(message: string): void {
-            root.end(Logic.failureText(message, root.lastError, root.wrongPassword));
+            const reason = Logic.failureReason(message, root.lastError);
+            root.end(reason === "" ? root.wrongPassword : root.refused);
+            root.details = reason;
             root.failed();
         }
 
+        // greetd's own error: a sentence for the step it stopped (the password's or the session's), its text behind Show Details.
         function onError(error: string): void {
-            root.end(qsTr("The login service reported an error: %1").arg(Logic.clean(error)));
+            const sentence = root.launching ? root.sessionFailed : root.serviceFailed;
+            root.end(sentence);
+            root.details = Logic.clean(error);
         }
     }
 }
