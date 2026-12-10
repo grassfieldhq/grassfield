@@ -173,8 +173,8 @@
         <translation>Graphismes</translation>
     </message>
     <message>
-        <source>More Info…</source>
-        <translation>Plus d’informations…</translation>
+        <source>Details in Settings</source>
+        <translation>Détails dans Réglages</translation>
     </message>
     <message>
         <source>Built for Omarchy · based on Arch Linux</source>
@@ -1552,6 +1552,22 @@
         <translation>Graphite</translation>
     </message>
     <message>
+        <source>Material</source>
+        <translation>Matériau</translation>
+    </message>
+    <message>
+        <source>Opaque</source>
+        <translation>Opaque</translation>
+    </message>
+    <message>
+        <source>Mist</source>
+        <translation>Brume</translation>
+    </message>
+    <message>
+        <source>Light Mist</source>
+        <translation>Brume légère</translation>
+    </message>
+    <message>
         <source>Text highlight colour</source>
         <translation>Couleur de surbrillance du texte</translation>
     </message>
@@ -1566,6 +1582,14 @@
     <message>
         <source>Icon theme</source>
         <translation>Thème d’icônes</translation>
+    </message>
+    <message>
+        <source>Live previews</source>
+        <translation>Aperçus en direct</translation>
+    </message>
+    <message>
+        <source>Full keeps window previews and moving wallpapers live, Balanced refreshes them less often, Reduced shows still images.</source>
+        <translation>Complet garde les aperçus des fenêtres et les fonds d’écran animés en direct, Équilibré les actualise moins souvent, Réduit affiche des images fixes.</translation>
     </message>
     <message>
         <source>Density</source>
@@ -1634,14 +1658,6 @@
     <message>
         <source>Transparency</source>
         <translation>Transparence</translation>
-    </message>
-    <message>
-        <source>Mist effects</source>
-        <translation>Effets de Brume</translation>
-    </message>
-    <message>
-        <source>Full uses live previews, Balanced refreshes them less often, Reduced uses still images.</source>
-        <translation>Complet utilise des aperçus en direct, Équilibré les actualise moins souvent, Réduit utilise des images fixes.</translation>
     </message>
     <message>
         <source>Full</source>
@@ -10433,6 +10449,10 @@
         <translation>Rechercher dans les réglages</translation>
     </message>
     <message>
+        <source>%1, in %2</source>
+        <translation>%1, dans %2</translation>
+    </message>
+    <message>
         <source>Delete the fingerprint “%1”?</source>
         <translation>Supprimer l’empreinte «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
@@ -10987,6 +11007,10 @@
     <message>
         <source>Show %1 in the menu bar</source>
         <translation>Afficher «&#xa0;%1&#xa0;» dans la barre des menus</translation>
+    </message>
+    <message>
+        <source>%1 is always in the menu bar</source>
+        <translation>«&#xa0;%1&#xa0;» est toujours dans la barre des menus</translation>
     </message>
     <message>
         <source>Automatically hide and show the menu bar</source>
@@ -13550,24 +13574,24 @@
 <context>
     <name>ResolutionChoices</name>
     <message>
-        <source>Default</source>
-        <translation>Par défaut</translation>
+        <source>Looks like %1 × %2 (default)</source>
+        <translation>Équivaut à %1 × %2 (par défaut)</translation>
     </message>
     <message>
-        <source>Larger Text</source>
-        <translation>Texte plus grand</translation>
-    </message>
-    <message>
-        <source>More Space</source>
-        <translation>Plus d’espace</translation>
+        <source>Looks like %1 × %2</source>
+        <translation>Équivaut à %1 × %2</translation>
     </message>
     <message>
         <source>Resolution</source>
         <translation>Résolution</translation>
     </message>
     <message>
-        <source>looks like %1 × %2</source>
-        <translation>comme %1 × %2</translation>
+        <source>Larger text</source>
+        <translation>Texte plus grand</translation>
+    </message>
+    <message>
+        <source>More room</source>
+        <translation>Plus de place</translation>
     </message>
 </context>
 <context>
