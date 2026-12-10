@@ -28,9 +28,9 @@ done
 case ${1:-} in
   --tests)
     # shellcheck disable=SC2046
-    g++ "${cxxflags[@]}" -I"$here/src" -I"$here/.." $(pkg-config --cflags Qt6Core Qt6Gui Qt6Quick) \
+    g++ "${cxxflags[@]}" -I"$here/src" -I"$here/.." $(pkg-config --cflags Qt6Core Qt6Gui Qt6Quick Qt6DBus) \
       "${core[@]}" "${generated[@]}" "$root"/tests/unit/memos/tst_*.cpp \
-      $(pkg-config --libs Qt6Core Qt6Gui Qt6Quick) -lgtest -pthread -o "$out/memos-unit-tests$suffix"
+      $(pkg-config --libs Qt6Core Qt6Gui Qt6Quick Qt6DBus) -lgtest -pthread -o "$out/memos-unit-tests$suffix"
     echo "built $out/memos-unit-tests$suffix"
     ;;
   "" | --install-paths)

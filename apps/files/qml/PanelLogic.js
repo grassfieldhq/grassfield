@@ -23,11 +23,13 @@ function filterFor(request, filterIndex) {
 }
 
 // FolderModel.chooser for Choose Application (kind "application"): the Applications location's items it takes, the
-// frontend's candidates and its last choice under "Recommended Applications" (filter 0), every one under "All Applications"
-// (filter 1); one at a time; anything else (a file elsewhere) is dimmed. Under both, the location lists the candidates and
-// the last choice even when the Apps grid hides them (`listed`: NoDisplay=true, as Omarchy's image viewer imv is): the Open
-// With submenu offers them, and the panel showed nothing to preselect, Open dimmed.
-function applicationFilter(recommended, lastChoice, filterIndex) {
+// frontend's candidates and its last choice (filter 0), or every one ("Show all apps" on: filter 1); one at a time; anything
+// else (a file elsewhere) is dimmed. Under both, the location lists the candidates and the last choice even when the Apps grid
+// hides them (`listed`: NoDisplay=true, as Omarchy's image viewer imv is): the Open With submenu offers them, and the panel
+// showed nothing to preselect, Open dimmed. With `groupTitles` (two titles: Grassfield's Choose Application, UI audit
+// 2026-12-09 10.4), the list holds only what it takes until every one is shown, the recommended ones first under the first
+// title and the others under the second (FolderModel's `recommendedFirst`).
+function applicationFilter(recommended, lastChoice, filterIndex, groupTitles) {
     const ids = (recommended || []).slice();
     if (lastChoice && ids.indexOf(lastChoice) < 0)
         ids.push(lastChoice);
@@ -38,7 +40,9 @@ function applicationFilter(recommended, lastChoice, filterIndex) {
         single: true,
         applications: filterIndex === 1 ? [] : ids,
         allApplications: filterIndex === 1,
-        listed: ids
+        listed: ids,
+        recommendedFirst: (groupTitles || []).length === 2,
+        groupTitles: (groupTitles || []).length === 2 ? groupTitles.slice() : []
     };
 }
 

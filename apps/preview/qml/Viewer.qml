@@ -74,6 +74,14 @@ Window {
         if (viewerWin.canToggleSidebar)
             viewerWin.sidebarOpen = !viewerWin.sidebarOpen;
     }
+    // File > Print… (owner decision Q-32, docs/specs/preview.md P14): a picture, a PDF or a text shown (not a sound, a video or a
+    // file it cannot show); the backend makes it a PDF and the session's Print portal opens Grassfield's print sheet on it.
+    readonly property bool canPrint: content.info.ok === true && viewerWin.fileCount > 0 && !viewerWin.slideshow
+                                     && (typeof viewerWin.backend.canPrint !== "function" || viewerWin.backend.canPrint(viewerWin.current))
+    function printDocument(): void {
+        if (viewerWin.canPrint)
+            viewerWin.backend.printFile(viewerWin.current);
+    }
     readonly property int pages: viewerWin.view ? viewerWin.view.pageCount : 1
     readonly property bool onImage: content.info.kind === "image" && content.info.ok === true
     // Second line of the title: the position among the files, then the page of a document.
@@ -172,6 +180,24 @@ Window {
     Shortcut {
         sequence: "Ctrl+Q"
         onActivated: Qt.quit()
+    }
+    // Print… on Super+P (Q-32): Super reaches the app as Qt's Meta (the compositor binds no Super+P).
+    Shortcut {
+        sequence: "Meta+P"
+        enabled: viewerWin.canPrint
+        onActivated: viewerWin.printDocument()
+        onActivatedAmbiguously: viewerWin.printDocument()
+    }
+
+    // A print that could not reach the print sheet (the backend's printFailed; the reason is in the journal).
+    Connections {
+        target: viewerWin.backend
+        ignoreUnknownSignals: true
+        function onPrintFailed(name: string): void {
+            printAlert.message = qsTr("“%1” couldn’t be sent to the print sheet. Try again in a moment.").arg(DisplayName.text(name));
+            printAlert.focusBack = content;
+            printAlert.open();
+        }
     }
     Shortcut {
         sequence: "Ctrl+F"
@@ -913,5 +939,13 @@ Window {
         // A video or a sound opened in Preview plays at once, as in Quick Look; Play/Pause stays on the bar.
         autoplay: true
         focus: true
+    }
+
+    // Print… that could not start: an alert with OK alone.
+    Sheet {
+        id: printAlert
+        title: qsTr("Can’t print")
+        showCancel: false
+        confirmText: qsTr("OK")
     }
 }

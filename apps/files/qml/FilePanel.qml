@@ -13,9 +13,11 @@ import "PanelLogic.js" as PanelLogic
 // - SaveFiles: a folder for several files; the names that exist there are asked about together.
 // Options: the Format pop-up (several filters) and the application's choices (pop-ups and check boxes). Only items on this
 // computer are answered (the interface allows file:// only); a network location is refused with a message.
-// - Choose Application (grassfield-portal's AppChooser, kind "application"; ADR-0035 D-5, step 5b): the macOS panel is an Open
-//   panel in the Applications location; the Enable pop-up shows the applications the frontend recommends for the document
-//   (and its last choice) or all of them, the others dimmed; Open (or a double-click) answers the chosen application.
+// - Choose Application (grassfield-portal's AppChooser, kind "application"; ADR-0035 D-5, step 5b; recomposed after the UI
+//   audit of 2026-12-09, 10.4, owner decision Q-35): one list of the applications under a search field, no sidebar, no
+//   location or view controls; the applications the frontend recommends for the document (and its last choice) first, under
+//   "Recommended"; the "Show all apps" switch row adds every other one under "Other apps". Open (or a double-click) answers
+//   the chosen application.
 Window {
     id: panel
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
@@ -41,23 +43,23 @@ Window {
 
     readonly property string kind: String(panel.request.kind)
     readonly property bool choosingApp: panel.kind === "application"
-    // Choose Application: the frontend's candidates (UpdateChoices changes them) and its last choice, enabled under
-    // "Recommended Applications" (filter 0); "All Applications" (filter 1) enables every one.
+    // Choose Application: the frontend's candidates (UpdateChoices changes them) and its last choice, the list's Recommended
+    // group (filter 0); "Show all apps" (filter 1) lists every one, the others under Other apps.
     property var recommended: panel.choosingApp ? (panel.request.applications || []) : []
     readonly property string lastChoice: panel.choosingApp ? String(panel.request.lastChoice || "") : ""
     readonly property bool saving: panel.kind === "save"
     readonly property bool foldersOnly: PanelLogic.choosesFolders(panel.request)
     // The compact Save panel (Save As and Where) or the whole browser.
     property bool expanded: !panel.saving || panel.memory.expanded === true
-    // Choose Application starts on Recommended when the frontend gave a candidate or a last choice, else on All (from the
-    // request: candidates an UpdateChoices brings later never flip the pop-up under the user).
+    // Choose Application starts with the recommended ones when the frontend gave a candidate or a last choice, else with every
+    // one ("Show all apps" on; from the request: candidates an UpdateChoices brings later never flip the switch under the user).
     property int filterIndex: panel.choosingApp ? ((panel.request.applications || []).length > 0 || panel.lastChoice !== "" ? 0 : 1) : panel.request.currentFilter
     // FolderModel.chooser of the listings (the tab reads it).
-    readonly property var filter: panel.choosingApp ? PanelLogic.applicationFilter(panel.recommended, panel.lastChoice, panel.filterIndex)
+    readonly property var filter: panel.choosingApp ? PanelLogic.applicationFilter(panel.recommended, panel.lastChoice, panel.filterIndex,
+                                                                                   [qsTr("Recommended"), qsTr("Other apps")])
                                                     : PanelLogic.filterFor(panel.request, panel.filterIndex)
-    // The entries of the Show, Format or Enable pop-up.
-    readonly property var formatEntries: panel.choosingApp ? [{id: "0", text: qsTr("Recommended Applications")}, {id: "1", text: qsTr("All Applications")}]
-                                                           : (panel.request.filters || []).map((f, i) => ({id: String(i), text: f.name}))
+    // The entries of the Show or Format pop-up (Choose Application has none: its switch row).
+    readonly property var formatEntries: panel.choosingApp ? [] : (panel.request.filters || []).map((f, i) => ({id: String(i), text: f.name}))
     // The line over the browser: the application's own title, or what Choose Application opens. Choose Application names
     // the document (or the address, decoded as the user reads it): `messageName` in `messageText`'s %1; the line shows the
     // name cut in its middle to fit (shownMessage), so that its extension and the closing quote stay (integrator nested
@@ -93,8 +95,8 @@ Window {
     readonly property string shownMessage: panel.messageText !== "" ? panel.messageText.arg(nameMetrics.elidedText) : panel.message
     // New Folder where a folder is the answer, or the place of a new file.
     readonly property bool canMakeFolder: !panel.choosingApp && (panel.kind !== "open" || panel.request.directory === true)
-    // The view of this application's panels (the tab reads it when it opens).
-    readonly property string viewMode: panel.memory.view ? String(panel.memory.view) : ""
+    // The view of this application's panels (the tab reads it when it opens); Choose Application is always one list.
+    readonly property string viewMode: panel.choosingApp ? "list" : panel.memory.view ? String(panel.memory.view) : ""
     // The choices' values by id.
     property var choiceValues: {
         const values = {};
@@ -414,7 +416,10 @@ Window {
         tab.folder.expect(urls[0], false);
     }
 
+    // Choose Application goes nowhere: its one list is the applications (no Go to Folder, place keys, Back, Forward or Up).
     function goToFolder(text: string): void {
+        if (panel.choosingApp)
+            return;
         goSheet.focusBack = panel.focusTarget();
         goSheet.setField(text);
         goSheet.open();
@@ -443,6 +448,8 @@ Window {
     }
 
     function navigatePlace(key: string): void {
+        if (panel.choosingApp)
+            return;
         const url = panel.places[key];
         if (url)
             tab.navigate(Qt.url(url), true);
@@ -547,17 +554,17 @@ Window {
     }
     Shortcut {
         sequences: ["Ctrl+[", "Alt+Left"]
-        enabled: panel.keysLive && panel.expanded
+        enabled: panel.keysLive && panel.expanded && !panel.choosingApp
         onActivated: tab.back()
     }
     Shortcut {
         sequences: ["Ctrl+]", "Alt+Right"]
-        enabled: panel.keysLive && panel.expanded
+        enabled: panel.keysLive && panel.expanded && !panel.choosingApp
         onActivated: tab.forward()
     }
     Shortcut {
         sequences: ["Ctrl+Up", "Alt+Up"]
-        enabled: panel.keysLive
+        enabled: panel.keysLive && !panel.choosingApp
         onActivated: tab.up()
     }
     Shortcut {
@@ -587,22 +594,22 @@ Window {
     }
     Shortcut {
         sequence: "Ctrl+1"
-        enabled: panel.keysLive && panel.expanded
+        enabled: panel.keysLive && panel.expanded && !panel.choosingApp
         onActivated: tab.setViewModeByNumber(1)
     }
     Shortcut {
         sequence: "Ctrl+2"
-        enabled: panel.keysLive && panel.expanded
+        enabled: panel.keysLive && panel.expanded && !panel.choosingApp
         onActivated: tab.setViewModeByNumber(2)
     }
     Shortcut {
         sequence: "Ctrl+3"
-        enabled: panel.keysLive && panel.expanded
+        enabled: panel.keysLive && panel.expanded && !panel.choosingApp
         onActivated: tab.setViewModeByNumber(3)
     }
     Shortcut {
         sequence: "Ctrl+4"
-        enabled: panel.keysLive && panel.expanded
+        enabled: panel.keysLive && panel.expanded && !panel.choosingApp
         onActivated: tab.setViewModeByNumber(4)
     }
     Shortcut {
@@ -821,10 +828,12 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
+            // Not in Choose Application: its place is always the applications.
             Sidebar {
                 id: sidebar
                 z: 1 // above the content
-                width: Tokens.filesSidebarWidth
+                visible: !panel.choosingApp
+                width: panel.choosingApp ? 0 : Tokens.filesSidebarWidth
                 height: parent.height
                 app: panel.app
                 tab: tab
@@ -845,14 +854,17 @@ Window {
                     showTitle: false
                     doubleClickAction: "none"
 
+                    // Choose Application has no place to go to: only its search field.
                     leading: [
                         NavCapsule {
                             id: navCapsule
+                            visible: !panel.choosingApp
                             tab: tab
                         },
                         // The path pop-up: the shown folder; its menu lists the folders enclosing it (macOS panels).
                         RimmedCapsule {
                             id: pathButton
+                            visible: !panel.choosingApp
                             width: Math.min(pathRow.implicitWidth + 2 * Tokens.spacingMd, Tokens.filesSearchWidth)
                             height: Tokens.toolbarCapsule
                             fillOpacity: Tokens.toolbarCapsuleFillOpacity
@@ -914,6 +926,7 @@ Window {
 
                         ViewSwitcher {
                             id: viewSwitcher
+                            visible: !panel.choosingApp
                             anchors.verticalCenter: parent.verticalCenter
                             tab: tab
                             menuLayer: menus
@@ -963,7 +976,7 @@ Window {
             }
         }
 
-        // Options: the Format pop-up and the application's choices.
+        // Options: the Format pop-up and the application's choices; Choose Application's "Show all apps" switch row.
         Item {
             id: options
             readonly property bool formats: panel.choosingApp || (panel.request.filters || []).length > 1
@@ -985,21 +998,43 @@ Window {
                 width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingLg)
                 spacing: Tokens.spacingLg
 
+                // Choose Application: every application, not only the recommended ones (a switch row, not a pop-up).
                 Row {
-                    visible: options.formats
+                    visible: panel.choosingApp
+                    spacing: Tokens.spacingMd
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: qsTr("Show all apps")
+                        color: Appearance.colors.text
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyBodySize
+                    }
+
+                    Toggle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        accessibleName: qsTr("Show all apps")
+                        checked: panel.filterIndex === 1
+                        onToggled: checked => panel.filterIndex = checked ? 1 : 0
+                    }
+                }
+
+                Row {
+                    visible: options.formats && !panel.choosingApp
                     spacing: Tokens.spacingSm
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         textFormat: Text.PlainText
-                        text: panel.choosingApp ? qsTr("Enable:") : panel.kind === "open" ? qsTr("Show:") : qsTr("Format:")
+                        text: panel.kind === "open" ? qsTr("Show:") : qsTr("Format:")
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                     }
 
                     ComboBox {
-                        accessibleName: panel.choosingApp ? qsTr("Enable") : panel.kind === "open" ? qsTr("Show") : qsTr("Format")
+                        accessibleName: panel.kind === "open" ? qsTr("Show") : qsTr("Format")
                         model: panel.formatEntries
                         value: String(panel.filterIndex)
                         onPicked: id => {

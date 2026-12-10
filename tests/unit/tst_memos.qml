@@ -304,6 +304,23 @@ TestCase {
         compare(last.args[3], "pasted");
     }
 
+    // File > Print… on Super+P (owner decision Q-32, docs/specs/memos.md MM19): the memo's text, titled by its first line; nothing
+    // for a memo with no text. Super reaches the app as Qt's Meta.
+    function test_printTheMemo() {
+        const t = makeMemo({initialHtml: "<p>Groceries</p><p>bread</p>"});
+        tryVerify(() => t.win.canPrint, 2000, "a memo with text");
+        t.win.editor.forceActiveFocus();
+        keyClick(Qt.Key_P, Qt.MetaModifier);
+        compare(t.backend.printed.length, 1, "Super+P");
+        compare(t.backend.printed[0].title, "Groceries", "titled by its first line");
+        const empty = makeMemo();
+        verify(!empty.win.canPrint, "an empty memo");
+        empty.win.editor.forceActiveFocus();
+        keyClick(Qt.Key_P, Qt.MetaModifier);
+        empty.win.printMemo();
+        compare(empty.backend.printed.length, 0, "nothing to print");
+    }
+
     function test_textReachesTheBackend() {
         const t = makeMemo();
         const edit = t.win.editor;

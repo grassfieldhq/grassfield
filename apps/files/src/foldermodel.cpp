@@ -327,7 +327,7 @@ FolderModel::FolderModel(QObject *parent)
     connect(this, &QAbstractItemModel::layoutChanged, this, &FolderModel::groupsDirty);
     connect(this, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex &, const QModelIndex &, const QList<int> &roles) {
         // Selection, thumbnails, picture sizes and folder looks do not move an item to another group.
-        if (m_groupBy != 0 && !roles.contains(SelectedRole) && !roles.contains(ThumbnailRole) && !roles.contains(LargeThumbnailRole)
+        if (grouped() && !roles.contains(SelectedRole) && !roles.contains(ThumbnailRole) && !roles.contains(LargeThumbnailRole)
             && !roles.contains(DimensionsRole))
             groupsDirty();
     });
@@ -1115,8 +1115,18 @@ FileLogic::SortEntry FolderModel::sortEntry(const KFileItem &item, FileLogic::So
     return e;
 }
 
+bool FolderModel::chooserGrouped() const
+{
+    return m_chooserRecommendedFirst && m_chooserGroupTitles.size() == 2 && isApplications();
+}
+
 FileLogic::Group FolderModel::groupFor(const KFileItem &item) const
 {
+    // Grassfield's Choose Application: the recommended applications (the candidates and the last choice), then the others.
+    if (chooserGrouped()) {
+        const bool recommended = m_chooserListed.contains(ApplicationsLogic::entryId(item.url()));
+        return {recommended ? 0 : 1, m_chooserGroupTitles.at(recommended ? 0 : 1)};
+    }
     if (m_groupBy == 0)
         return {};
     const QUrl url = item.url();
@@ -1142,7 +1152,7 @@ FileLogic::Group FolderModel::groupFor(const KFileItem &item) const
 void FolderModel::groupsDirty()
 {
     m_groupsValid = false;
-    if (m_groupsNotifyQueued || m_groupBy == 0)
+    if (m_groupsNotifyQueued || !grouped())
         return;
     m_groupsNotifyQueued = true;
     QTimer::singleShot(0, this, [this] {
@@ -1193,7 +1203,7 @@ QVariantList FolderModel::groups() const
         return m_groups;
     m_groups.clear();
     m_groupsValid = true;
-    if (m_groupBy == 0)
+    if (!grouped())
         return m_groups;
     const int n = rowCount();
     QString title;
@@ -1229,7 +1239,7 @@ bool FolderModel::lessThan(const QModelIndex &left, const QModelIndex &right) co
 {
     const KFileItem a = sourceItem(left);
     const KFileItem b = sourceItem(right);
-    if (m_groupBy != 0) {
+    if (grouped()) {
         // Groups first, in their own order whatever the sort direction (Finder).
         const int g = FileLogic::compareGroups(groupFor(a), groupFor(b), m_collator);
         if (g != 0)
@@ -1264,6 +1274,9 @@ bool FolderModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParen
         return false;
     // Only remote:/ entries can be hidden; the target is looked up for those alone.
     if (item.url().scheme() == QLatin1String("remote") && FileLogic::hiddenNetworkEntry(item.url(), item.targetUrl()))
+        return false;
+    // Grassfield's Choose Application lists the applications it takes until it takes every one (its "Show all apps").
+    if (chooserGrouped() && !m_chooserAllApplications && !m_chooserApplications.contains(ApplicationsLogic::entryId(item.url())))
         return false;
     if (m_filterText.isEmpty())
         return true;
@@ -1375,16 +1388,31 @@ void FolderModel::setChooser(const QVariantMap &chooser)
     m_chooserMimeTypes = chooser.value(QStringLiteral("mimeTypes")).toStringList();
     m_chooserFoldersOnly = chooser.value(QStringLiteral("foldersOnly")).toBool();
     m_chooserSingle = chooser.value(QStringLiteral("single")).toBool();
+    const bool wasGrouped = chooserGrouped();
+    const QSet<QString> previousApplications = m_chooserApplications;
+    const bool previousAll = m_chooserAllApplications;
     const QStringList applications = chooser.value(QStringLiteral("applications")).toStringList();
     m_chooserApplications = QSet<QString>(applications.cbegin(), applications.cend());
     m_chooserAllApplications = chooser.value(QStringLiteral("allApplications")).toBool();
+    m_chooserRecommendedFirst = chooser.value(QStringLiteral("recommendedFirst")).toBool();
+    const QStringList titles = chooser.value(QStringLiteral("groupTitles")).toStringList();
+    const bool titlesChanged = titles != m_chooserGroupTitles;
+    m_chooserGroupTitles = titles;
     const QStringList listed = chooser.value(QStringLiteral("listed")).toStringList();
     const QSet<QString> nextListed(listed.cbegin(), listed.cend());
-    if (nextListed != m_chooserListed) {
+    const bool listedChanged = nextListed != m_chooserListed;
+    if (listedChanged) {
         m_chooserListed = nextListed;
         // The Applications location lists them too (a listing made before the panel named them is made again).
         if (isApplications())
             loadApplications();
+    }
+    // Grassfield's Choose Application: what it lists and its groups follow the chooser (Show all apps, UpdateChoices).
+    if (wasGrouped != chooserGrouped()
+        || (chooserGrouped() && (titlesChanged || listedChanged || previousAll != m_chooserAllApplications || previousApplications != m_chooserApplications))) {
+        m_groupsValid = false;
+        invalidate();
+        emit groupsChanged();
     }
     if (rowCount() > 0)
         emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {DimmedRole});

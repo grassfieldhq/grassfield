@@ -187,9 +187,11 @@ TestCase {
     }
 
     function test_theWindowsSecondaryText_data() {
-        // ColumnView, FileList and PrintSheet followed once #67 merged.
+        // ColumnView and FileList followed once #67 merged. PrintSheet left the list with its recomposition (owner decision Q-35,
+        // UI audit 2026-12-09 10.4): it is Highland Mist of the panel class, so the text drawn on the Mist itself takes the
+        // material's secondary colour; its rows on the group fill keep the window's.
         return ["AccessAlert", "BrowserWindow", "ColumnView", "CustomizeFolderWindow", "FileList", "FilePanel", "GalleryView", "GoToFolderPanel", "IconView",
-                "InfoWindow", "KioSheets", "PathBar", "PreviewPane", "PrintSheet", "ProgressWindow", "ScopeBar", "SearchCapsule", "Sidebar", "TabBar"].map(n => ({tag: n, path: "apps/files/qml/" + n + ".qml"}));
+                "InfoWindow", "KioSheets", "PathBar", "PreviewPane", "ProgressWindow", "ScopeBar", "SearchCapsule", "Sidebar", "TabBar"].map(n => ({tag: n, path: "apps/files/qml/" + n + ".qml"}));
     }
 
     function test_theWindowsSecondaryText(data) {

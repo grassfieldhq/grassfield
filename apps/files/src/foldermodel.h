@@ -64,6 +64,8 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(int groupBy READ groupBy WRITE setGroupBy NOTIFY sortChanged)
     // The groups in row order: [{title, first, count}] (empty without groups), for the grouped icon view.
     Q_PROPERTY(QVariantList groups READ groups NOTIFY groupsChanged)
+    // The rows come in groups: Group By, or a Choose Application panel's recommended applications first (`recommendedFirst`).
+    Q_PROPERTY(bool grouped READ grouped NOTIFY groupsChanged)
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
     Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -98,7 +100,9 @@ class FolderModel : public QSortFilterProxyModel
     // never dimmed: they open. Every item of the Applications location is dimmed in a panel (a launcher, not a file), except
     // in Choose Application: `applications` (desktop ids) names the ones it takes, `allApplications` takes every one, and
     // `listed` (desktop ids) the ones the location lists there even when the Apps grid hides them (NoDisplay=true: the
-    // candidates the Open With submenu shows).
+    // candidates the Open With submenu shows). With `recommendedFirst` (Grassfield's Choose Application, UI audit 2026-12-09
+    // 10.4), the location lists only the ones it takes until `allApplications`, then every one, the `listed` ones first in a
+    // group titled `groupTitles`[0] and the others in one titled `groupTitles`[1].
     Q_PROPERTY(QVariantMap chooser READ chooser WRITE setChooser NOTIFY chooserChanged)
     // The Applications location (grassfield-apps:/, ApplicationsLogic): the desktop entries the user sees, read-only.
     Q_PROPERTY(bool isApplications READ isApplications NOTIFY urlChanged)
@@ -151,6 +155,7 @@ public:
     int groupBy() const { return m_groupBy; }
     void setGroupBy(int by);
     QVariantList groups() const;
+    bool grouped() const { return m_groupBy != 0 || chooserGrouped(); }
     bool showHidden() const;
     void setShowHidden(bool on);
     QString filterText() const { return m_filterText; }
@@ -486,4 +491,9 @@ private:
     bool m_chooserAllApplications = false;
     // ...and the ones it lists although the Apps grid hides them (ApplicationsLogic::Environment::alsoListed).
     QSet<QString> m_chooserListed;
+    // Grassfield's Choose Application: the recommended ones first, in groups of these two titles (`recommendedFirst`).
+    bool m_chooserRecommendedFirst = false;
+    QStringList m_chooserGroupTitles;
+    // The rows are a Choose Application panel's, recommended first (both titles given, in the Applications location).
+    bool chooserGrouped() const;
 };

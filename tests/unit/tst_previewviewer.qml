@@ -98,6 +98,91 @@ TestCase {
         globalMenu: false
     }
 
+    // File > Print… (owner decision Q-32, docs/specs/preview.md P14): the File menu's item on Super+P (Qt's Meta+P), live for a
+    // file the backend can print, the print asked for the file shown; a print that cannot reach the sheet says so in an alert.
+    QtObject {
+        id: printBackend
+        property var files: [{name: "a.png", path: "/x/a.png", url: "file:///x/a.png", kind: "image"},
+            {name: "song.mp3", path: "/x/song.mp3", url: "file:///x/song.mp3", kind: "audio"}]
+        property var errors: []
+        property bool glance: false
+        property bool browsing: true
+        property int startIndex: 0
+        property bool dark: false
+        property bool reduceMotion: true
+        property bool increaseContrast: false
+        property real textScale: 1
+        property string accentColor: "multicolor"
+        property string accentHighlight: "pink"
+        property string shortcutStyle: "pc"
+        property string titlebarDoubleClick: "zoom"
+        property bool canMinimize: true
+        property var printed: []
+        signal printFailed(string name)
+        function inspect(i) {
+            return {ok: true, kind: files[i].kind, name: files[i].name, url: files[i].url, width: 1200, height: 800, frames: 1, animated: false, size: "1 MB", type: "PNG image", modified: "today", folder: "/x"};
+        }
+        function canPrint(i) {
+            return files[i].kind === "image";
+        }
+        function printFile(i) {
+            printBackend.printed = printBackend.printed.concat([i]);
+            return true;
+        }
+    }
+
+    Viewer {
+        id: printViewer
+        backend: printBackend
+        globalMenu: false
+    }
+
+    Component {
+        id: viewerMenu
+        GlobalMenu {
+            win: printViewer
+        }
+    }
+
+    function test_printFromTheFileMenu() {
+        tryVerify(() => printViewer.canPrint, 2000, "a picture can be printed");
+        const bar = createTemporaryObject(viewerMenu, testCase);
+        verify(bar !== null);
+        const file = bar.menus[0];
+        let item = null;
+        for (let i = 0; i < file.items.length; i++) {
+            if (file.items[i].text === "Print…")
+                item = file.items[i];
+        }
+        verify(item !== null, "File > Print…");
+        compare(item.shortcut.toString(), "Meta+P", "Super+P");
+        verify(item.enabled);
+        item.triggered();
+        compare(printBackend.printed, [0], "the file shown");
+        printBackend.printFailed("a.png");
+        const alert = findAlert(printViewer.contentItem);
+        verify(alert !== null && alert.shown, "the alert");
+        compare(alert.title, "Can’t print");
+        verify(alert.message.indexOf("a.png") >= 0);
+        alert.accepted();
+        printViewer.current = 1;
+        tryVerify(() => !printViewer.canPrint, 2000, "a sound cannot be printed");
+        verify(!item.enabled);
+        printViewer.printDocument();
+        compare(printBackend.printed, [0], "nothing asked");
+    }
+
+    function findAlert(item) {
+        if (item.confirmText !== undefined && item.showCancel !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const found = findAlert(item.children[i]);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     function test_aVideoOpenedInPreviewAutoplays() {
         tryVerify(() => videoViewer.view !== null && videoViewer.view !== undefined);
         verify(videoViewer.view.autoplay, "autoplay reaches the media view");

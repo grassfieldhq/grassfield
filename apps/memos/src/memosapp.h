@@ -17,6 +17,7 @@
 
 #include <functional>
 
+class QQuickTextDocument;
 class QWindow;
 
 namespace memos {
@@ -81,6 +82,11 @@ public:
     Q_INVOKABLE QVariantList current() const;
     Q_INVOKABLE QString firstLine(const QString &html) const;
     Q_INVOKABLE int count() const { return m_memos.size(); }
+    // File > Print… (owner decision Q-32; docs/specs/memos.md, Print): the memo's text (the window's TextEdit document, its
+    // styles kept, in black) laid out on pages as a PDF and sent to the session's Print portal, which opens Grassfield's print
+    // sheet with its preview (apps/printdocument.h), titled `title` (the memo's first line). False for a memo with no text;
+    // printFailed() follows when it could not reach the sheet (the reason in the journal).
+    Q_INVOKABLE bool printText(QQuickTextDocument *document, const QString &title);
 
     QString refusal() const { return m_refusal; }
     QObject *formatter() { return &m_formatter; }
@@ -125,6 +131,8 @@ signals:
     void saveStateChanged();
     // The frames refreshFrames() asked for are read and applied (tagFor() has them).
     void framesRead();
+    // A print could not reach the print sheet (printText()).
+    void printFailed();
 
 private:
     // What the worker sends back after a write.

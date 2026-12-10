@@ -26,6 +26,14 @@ Platform.MenuBar {
             shortcut: "Ctrl+W"
             onTriggered: bar.win.close()
         }
+        Platform.MenuSeparator {}
+        // Print… (owner decision Q-32): Super+P, written "Meta+P" for Qt (Super is Qt's Meta), exported as Super+P.
+        Platform.MenuItem {
+            text: qsTr("Print…")
+            shortcut: "Meta+P"
+            enabled: bar.win.canPrint
+            onTriggered: bar.win.printDocument()
+        }
     }
 
     Platform.Menu {

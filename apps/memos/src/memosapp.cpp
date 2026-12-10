@@ -3,6 +3,7 @@
 #include "autoappearance.h"
 #include "controlsside.h"
 #include "density.h"
+#include "printdocument.h"
 #include "runmode.h"
 #include "shortcutstyle.h"
 
@@ -14,6 +15,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMetaObject>
+#include <QQuickTextDocument>
 #include <QTime>
 #include <QWindow>
 
@@ -395,6 +397,19 @@ QVariantList MemosApp::current() const
     for (const Memo &m : m_memos)
         out.append(toMap(m));
     return out;
+}
+
+bool MemosApp::printText(QQuickTextDocument *document, const QString &title)
+{
+    QTextDocument *text = document ? document->textDocument() : nullptr;
+    if (!text || text->toPlainText().trimmed().isEmpty())
+        return false;
+    grassfield::apps::printing::sendWritten([text, title](QIODevice *device) { return grassfield::apps::printing::writeText(device, *text, title); },
+                                            title, this, [this](const QString &why) {
+                                                if (!why.isEmpty())
+                                                    emit printFailed();
+                                            });
+    return true;
 }
 
 QString MemosApp::firstLine(const QString &html) const
