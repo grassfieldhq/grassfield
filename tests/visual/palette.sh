@@ -208,7 +208,7 @@ if want actions; then
   noact=$(shot act-closed)
   # the results panel and its rows (device px): what the open Search adds to the desktop
   pb=$(bbox "$base" "$noact" 2); unpack "$pb"; pw=$gw ph=$gh px=$gx py=$gy
-  echo "    [geom] Search (capsule+panel) $(lg "$pw") x $(lg "$ph") logical at x=$(lg "$px") y=$(lg "$py") (device $pb)"
+  echo "    [geom] Search (the panel and its field) $(lg "$pw") x $(lg "$ph") logical at x=$(lg "$px") y=$(lg "$py") (device $pb)"
   fl_tap Tab
   vs_sleep 0.8
   act=$(shot act-open)

@@ -16,7 +16,9 @@ TextField {
     // The symbol at the field's start: what is searched (Search's Clipboard view: "clipboard").
     property string glyph: "search"
     // The 3-px focus ring while the field has the focus (default, R-8.3). A host that shows the keyboard focus another way may
-    // turn it off; no shipped field does (Emoji & Characters shows it since the UI audit of 2026-12-09, 10.4).
+    // turn it off (Emoji & Characters shows it since the UI audit of 2026-12-09, 10.4). Search turns it off: its field keeps the
+    // text focus the whole time Search is open, its caret marks it, and the zones the keys reach past it (the chips, More, Not
+    // Now, Allow) move the shared ring themselves, so a ring on the field would stand beside theirs.
     property bool focusRing: true
 
     implicitHeight: Tokens.toolbarSearchHeight
