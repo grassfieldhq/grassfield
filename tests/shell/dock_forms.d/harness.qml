@@ -15,7 +15,10 @@ import qs.services
 //   - a hovered icon raises the Mist veil behind it (the Dock then blurs under the veil only);
 //   - the Mist shelf (Settings dock.form "shelf", live): the shelf is drawn as Highland Mist, the long line goes, a hovered icon
 //     rises dock.shelfLift and no veil shows;
-//   - a tile carries its own kind's items only (one icon per tile, no capture outside a minimized tile).
+//   - a tile carries its own kind's items only (one icon per tile, no capture outside a minimized tile);
+//   - Remove from Dock (docs/design-system.md section 8): the icon dissolves into Mist where it was let go, in motion.normal, the
+//     removal sound with it; it neither moves nor grows; under Reduce Motion a fade within motion.reducedMax, no veil; then it
+//     is gone.
 // Prints "dock-forms: PASS" or the failures.
 ShellRoot {
     id: root
@@ -265,7 +268,87 @@ ShellRoot {
                 root.check("no capture in a " + t.modelData.kind + " tile", captures.length === 0);
             }
             Settings.setDockForm("horizon");
-            root.finish();
+            root.dissolveStage(false);
         }
+    }
+
+    // ---- Remove from Dock: the dissolve ----
+    property var ghost: null
+    property bool ghostReduced: false
+    property var soundsAsked: []
+    function layer(): Item {
+        return root.named("dockDissolveLayer")[0];
+    }
+    function dissolveStage(reduced: bool): void {
+        const app = root.tiles().find(c => c.modelData.kind === "app");
+        root.check("an app tile to remove", app !== undefined);
+        if (!app) {
+            root.finish();
+            return;
+        }
+        root.ghostReduced = reduced;
+        root.soundsAsked = [];
+        const argvBefore = Sounds.lastArgv;
+        root.ghost = root.win.dissolve(app.modelData, app.label, Qt.point(12, 8));
+        const g = root.ghost;
+        const tag = reduced ? " (Reduce Motion)" : "";
+        root.check("the dissolve starts" + tag, g !== null && g.objectName === "dockDissolve" && g.running);
+        if (!g) {
+            root.finish();
+            return;
+        }
+        root.check("over the tiles, where the icon was let go" + tag, g.parent === root.layer() && g.x === 12 && g.y === 8 && g.width === root.win.iconSize);
+        const asked = root.soundsAsked.indexOf("dock-remove") >= 0 || (Sounds.lastArgv !== argvBefore && Sounds.lastArgv !== null && Sounds.lastArgv.join(" ").indexOf("grassfield-dock-remove.wav") >= 0);
+        root.check("the removal sound starts with it" + tag, asked);
+        const veil = root.find(g, c => c.objectName === "dockDissolveVeil", [])[0];
+        if (reduced) {
+            root.check("Reduce Motion: a fade within motion.reducedMax", g.plan.duration <= Tokens.motionReducedMax);
+            root.check("Reduce Motion: no veil", veil !== undefined && !veil.visible);
+        } else {
+            root.check("motion.normal", g.plan.duration === Tokens.motionNormal);
+            root.check("into the Dock's Mist", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock" && veil.radius === Tokens.dockVeilRadius);
+        }
+        midDissolve.interval = Math.round(g.plan.duration / 2);
+        midDissolve.start();
+    }
+    Connections {
+        target: Sounds
+
+        function onDevSuppressed(what: string): void {
+            root.soundsAsked.push(what);
+        }
+    }
+    Timer {
+        id: midDissolve
+        onTriggered: {
+            const g = root.ghost;
+            const tag = root.ghostReduced ? " (Reduce Motion)" : "";
+            root.check("half way the icon is fading (" + g.iconAmount + ")" + tag, g.iconAmount > 0 && g.iconAmount < 1);
+            root.check("it does not move or grow" + tag, g.x === 12 && g.y === 8 && g.scale === 1 && g.width === root.win.iconSize);
+            if (!root.ghostReduced)
+                root.check("the veil is up (" + g.veilAmount + ")", g.veilAmount > 0);
+            dissolveDone.interval = Math.round(g.plan.duration / 2) + 300;
+            dissolveDone.start();
+        }
+    }
+    Timer {
+        id: dissolveDone
+        onTriggered: {
+            const tag = root.ghostReduced ? " (Reduce Motion)" : "";
+            root.check("then it is gone" + tag, root.layer().children.length === 0);
+            if (!root.ghostReduced) {
+                // The harness has no shell.qml to bind Appearance to the settings (shell.qml does): set it as the shell would.
+                Appearance.reduceMotion = true;
+                reducedSettle.start();
+            } else {
+                Appearance.reduceMotion = false;
+                root.finish();
+            }
+        }
+    }
+    Timer {
+        id: reducedSettle
+        interval: 200
+        onTriggered: root.dissolveStage(true)
     }
 }
