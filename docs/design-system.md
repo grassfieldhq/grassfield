@@ -181,7 +181,7 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 | Role | Family | Size / weight | Use |
 |---|---|---|---|
 | Heading large | Fraunces | 44 / 500 | First run, About, Store hero |
-| Heading | Fraunces | 34 / 500 | Page titles (Settings panes, Store, Quoi de neuf) |
+| Heading | Fraunces | 34 / 500 | Page titles (Settings panes, Store) |
 | Heading small | Fraunces | 26 / 500 | Section titles of large pages |
 | Clock | Fraunces | 96 / 400, fixed-width digits | Lock screen, first run |
 | Title | Inter | 15 / 600 | Window titles |
@@ -533,7 +533,9 @@ shell/security, greetd in packaging/greetd).
 
 ### 12.17 First run and Quoi de neuf
 First run belongs to the ISO (ADR-0045); the seven-step board is the reference for that work. Quoi de neuf shows the signed
-notes of `grassfield-notes.json` (ADR-0033) after an update: Fraunces heading, version, three highlights, "Continuer".
+notes of `grassfield-notes.json` (ADR-0033) after an update as a simple alert, in the one alert form of 12.10 (UI audit
+2026-12-09, 5.8: `AlertFrame` and `AlertButtons`): the Grassfield symbol, the bold title (never Fraunces), the version, three
+highlights after a short horizon line, "Continuer"; it enters as an alert (from 96 %), not as a sprout.
 
 ### 12.18 Desktop
 Icons with labels in `text` on a light wallpaper (and white on a dark one, chosen by the wallpaper luminance), selection
