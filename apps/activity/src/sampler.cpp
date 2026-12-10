@@ -128,8 +128,8 @@ bool readWhole(const std::string &path, std::string &out)
 
 unsigned readsForTab(Tab tab)
 {
-    // Every tab reads the four system groups (2b): each tab's graph keeps its history whichever tab is shown, as macOS's
-    // do (about 0.04 ms a sample on the cloud machine; A10's step-1 plans always counted them).
+    // Every tab reads the four system groups (2b): each tab's graph keeps its history whichever tab is shown, so a tab shown again
+    // has its past (about 0.04 ms a sample on the cloud machine; A10's step-1 plans always counted them).
     constexpr unsigned system = ReadSystemCpu | ReadSystemMemory | ReadSystemDisk | ReadSystemNet;
     switch (tab) {
     case Tab::Cpu:
@@ -710,7 +710,7 @@ const Snapshot &Sampler::sample(unsigned reads, double now)
             p.kthread = (st.flags & kPfKthread) != 0;
             // A kernel thread's name changes with its work ("kworker/0:1-events"): never an exec, and its owner is root.
             // An exec: for the user's own processes, whose code addresses stat gives, those addresses changed (a new image);
-            // a new stat name alone is then a prctl(PR_SET_NAME) rename, and the process keeps its name as on macOS
+            // a new stat name alone is then a prctl(PR_SET_NAME) rename, and the process keeps the name it started with
             // (review of f68789c: python3 became python3.13). For the others, whose addresses read 0, the name is all there is.
             const bool haveCode = st.startCode != 0 && p.startCode != 0;
             const bool exec = !fresh && !p.kthread
@@ -1105,7 +1105,7 @@ const Snapshot &Sampler::sample(unsigned reads, double now)
 
     readSystem(reads, now, s.system, c);
 
-    // AM29: User = the user's processes, System = every other non-idle tick, Idle = the rest (macOS's meaning, AD5). Only
+    // AM29: User = the user's processes, System = every other non-idle tick, Idle = the rest (AD5). Only
     // when this sample and the previous one both read the processes and /proc/stat, so both deltas span the same interval;
     // otherwise the kernel's split stays (sharesByOwner false: the Dock's CPU graph while the window is hidden, AM62).
     if (listed && cpuDeltaTicks_ > 0 && lastProcessIndex_ + 1 == index_ && lastCpuIndex_ + 1 == index_
@@ -1218,7 +1218,7 @@ void Sampler::readSystem(unsigned reads, double now, SystemSnapshot &out, Counte
                 const double idle = static_cast<double>(total.idleAll() - std::min(total.idleAll(), lastCpu_.idleAll())) / dt;
                 const double busy = static_cast<double>(total.busy() - std::min(total.busy(), lastCpu_.busy())) / dt;
                 out.idleShare = std::min(1.0, idle);
-                // The kernel's split (user mode against kernel mode); sample() replaces it by macOS's meaning when it read
+                // The kernel's split (user mode against kernel mode); sample() replaces it by the split by owner (AD5) when it read
                 // the processes (AM29).
                 out.userShare = static_cast<double>((total.user + total.nice) - std::min(total.user + total.nice, lastCpu_.user + lastCpu_.nice)) / dt;
                 out.systemShare = std::max(0.0, busy - out.userShare);

@@ -975,7 +975,7 @@ Launch claimOrHandOver(QDBusConnection &bus, ActivityService *service, const QSt
         if (reply.type() == QDBusMessage::ReplyMessage)
             return Launch::Leave;
         // Only a name left meanwhile is taken; a running app that answers late (still starting) or not at all keeps its
-        // one window, as a busy app on macOS opens nothing more.
+        // one window: a busy app opens nothing more.
         const QString error = reply.errorName();
         if (error != QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
             && error != QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner"))

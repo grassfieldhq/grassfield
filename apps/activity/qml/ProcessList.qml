@@ -225,7 +225,7 @@ FocusScope {
         anchors.topMargin: root.hairline
         anchors.left: parent.left
         anchors.right: parent.right
-        // The overlay scroll bar floats over the rows (macOS), no lane of its own (UI audit 2026-11-05 U32); the rows keep
+        // The overlay scroll bar floats over the rows, no lane of its own (UI audit 2026-11-05 U32); the rows keep
         // their inner padding.
         anchors.bottom: parent.bottom
         model: root.table
@@ -262,7 +262,7 @@ FocusScope {
             case Qt.Key_End:
                 root.move(list.count, extend);
                 break;
-            case Qt.Key_Right: // an outline's row opens, as in a macOS outline view
+            case Qt.Key_Right: // an outline's row opens, as in any outline view
             case Qt.Key_Left:
                 if (!root.outline || root.table.currentRow < 0)
                     return;
@@ -373,7 +373,7 @@ FocusScope {
                             // AM17: a name is elided in the middle; the other values at their end.
                             elide: cell.isName ? Text.ElideMiddle : Text.ElideRight
                             text: row.cells[cell.index] ?? ""
-                            // AM27: a process that does not respond has its name in the destructive colour (macOS).
+                            // AM27: a process that does not respond has its name in the destructive colour.
                             color: cell.isName && row.notResponding && !row.emphasized ? Appearance.colors.danger : row.foreground
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize

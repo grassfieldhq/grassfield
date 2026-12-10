@@ -3,8 +3,8 @@ import QtQuick
 import Qt.labs.platform as Platform
 
 // The activity monitor's menus in the global menu bar (spec AM6; T1: master-prompt 5.7, ADR-0008), exported by Qt through
-// DBusMenu. Main.qml creates it only while the registrar is there. macOS structure: File, Edit, View, Help; the app menu and
-// Window are the shell's T0 menus. There is no settings window: the View menu holds the options (macOS). Every item runs
+// DBusMenu. Main.qml creates it only while the registrar is there. Menus: File, Edit, View, Help; the app menu and
+// Window are the shell's T0 menus. There is no settings window: the View menu holds the options. Every item runs
 // the same action as the window's shortcuts; a key both register is handled once.
 Platform.MenuBar {
     id: bar

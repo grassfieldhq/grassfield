@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// CPU History (macOS's Window > CPU History, spec AM72): one small graph per logical processor, System and User stacked over
+// CPU History (spec AM72): one small graph per logical processor, System and User stacked over
 // the samples kept; View > Clear CPU History (Ctrl+K) empties them. GPU History is the same with one graph per GPU
 // (`gpu: true`). Opened by Main.qml (View > CPU History, Ctrl+3; View > GPU History, Ctrl+4).
 Window {

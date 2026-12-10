@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// CPU Usage (macOS's Window > CPU Usage, spec AM71): one bar per logical processor, its current share lit in segments from
+// CPU Usage (spec AM71): one bar per logical processor, its current share lit in segments from
 // the bottom, System then User. The window is as wide as its bars. Opened by Main.qml (View > CPU Usage, Ctrl+2).
 Window {
     id: root
