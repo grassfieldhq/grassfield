@@ -2642,7 +2642,7 @@ Scope {
                                     // in a development session a folder outside the isolated home: Stacks.dropFolder). A drag that rests
                                     // on the tile for drop.springDelay opens its stack, as a folder opens under a resting drag in Files.
                                     DropArea {
-                                        id: folderDrop
+                                        id: tileFolderDrop
                                         keys: ["text/uri-list"]
                                         property var paths: []
                                         readonly property string target: Stacks.dropFolder(tile.modelData.path, Settings.dockFolders, Quickshell.env("HOME"), Stacks.dropHome(Apps.devSession, Apps.appsHome, Quickshell.env("HOME")))
@@ -2693,7 +2693,7 @@ Scope {
                                             id: springTimer
                                             interval: Tokens.dropSpringDelay
                                             onTriggered: {
-                                                if (folderDrop.containsDrag && !(Popups.kind === "dockstack" && Popups.data && Popups.data.path === tile.modelData.path))
+                                                if (tileFolderDrop.containsDrag && !(Popups.kind === "dockstack" && Popups.data && Popups.data.path === tile.modelData.path))
                                                     win.openStack(tile.index);
                                             }
                                         }
