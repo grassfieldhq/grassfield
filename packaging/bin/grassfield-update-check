@@ -45,8 +45,12 @@ A stale db.lck in its own database folders is removed first (only one checker ru
 /dev/null and runs in its own process group; the whole check is stopped after 180 s (SIGTERM, SIGKILL 5 s later).
 
 Output: {"version":1,"state":…,"channel":…,"checkedAt":…,"lastSuccessAt":…,"error":…,"message":…,
-         "grassfield":{"installed":…,"available":…,"notes":[{"version","date","notes":{"en","fr"}}],"notesError":…},
-         "omarchy":{"installed":…,"available":…},"others":N,"otherPackages":[{"name","installed","available"}],
+         "grassfield":{"installed":…,"available":…,"notes":[{"version","date","notes":{"en","fr"}}],"notesError":…,
+                       "size":N (only when known)},
+         "omarchy":{"installed":…,"available":…,"size":N (only when known)},"others":N,
+         "otherPackages":[{"name","installed","available"}],
+         "downloadSize":N (only when known: the bytes `pacman -Sup` would download for the whole update, from the
+         databases checkupdates synced; owner decision Q-40, Settings' list of what will change says it),
          "otherPackagesTruncated":true (only when cut),"retryAt":…,"episode":…,
          "rollout":{"descriptor":"ok|none|invalid|stale","cohort":N|null,"staged":{"version","security","offerAt"}|null,
                     "withdrawn":…|null,"security":true|false} (null when [grassfield] is not set up),
@@ -93,6 +97,8 @@ RECORD_NAME = re.compile(r"^[a-z0-9@_+][a-z0-9@._+-]*$")
 RECORD_VERSION = re.compile(r"^[A-Za-z0-9:._+~-]+$")
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 UPDATE_LINE = re.compile(r"^(\S+) (\S+) -> (\S+)$")
+# `pacman -Sup --print-format '%n %s'`: a package name and its file's size in bytes (Q-40: the sizes of what will change).
+SIZE_LINE = re.compile(r"^([a-z0-9@_+][a-z0-9@._+-]*) ([0-9]{1,15})$")
 # The staged rollout's descriptor (ADR-0050 3).
 ROLLOUT_NAME = "grassfield-rollout.json"
 ROLLOUT_MARKER = "grassfield-rollout"
@@ -608,6 +614,15 @@ class Checker:
         om["installed"] = self.installed(omarchy)
         if omarchy in updates:
             om["installed"], om["available"] = updates[omarchy]
+        # Q-40: what the update would download, whole and for the two releases the pane names; nothing when pacman cannot
+        # plan it from checkupdates' databases (the pane then says no size).
+        sizes = self.download_sizes() if updates else None
+        if sizes is not None:
+            self.result["downloadSize"] = sum(sizes.values())
+            if gf["available"] and "grassfield-desktop" in sizes:
+                gf["size"] = sizes["grassfield-desktop"]
+            if om["available"] and omarchy in sizes:
+                om["size"] = sizes[omarchy]
         others = sorted(n for n in updates if n not in grassfield and n != omarchy and not n.startswith("grassfield-"))
         self.result["others"] = len(others)
         self.result["otherPackages"] = [{"name": n, "installed": updates[n][0], "available": updates[n][1]} for n in others]
@@ -619,6 +634,25 @@ class Checker:
         if state != "not-set-up" and ROLLOUT_MARKER in grassfield:
             self.rollout(gf)
         return self.result
+
+    def download_sizes(self):
+        """Q-40: {name: bytes} of what `pacman -Sup` would download, planned from the databases checkupdates synced (its
+        `local` link is the system's), read only: pacman's --print takes no lock and needs no root. None when pacman fails
+        or prints a line that is not `<name> <bytes>`."""
+        rc, out, _ = self.children.run(["pacman", "-Sup", "--noconfirm", "--print-format", "%n %s", "--dbpath", self.checkup,
+                                        "--logfile", "/dev/null"], env=child_env())
+        if rc != 0:
+            return None
+        sizes = {}
+        for line in out.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            m = SIZE_LINE.match(line)
+            if not m:
+                return None
+            sizes[m.group(1)] = int(m.group(2))
+        return sizes
 
     def health_sync(self):
         """[grassfield] alone, as checkupdates syncs (ADR-0033 a2.4, Q3, R5)."""

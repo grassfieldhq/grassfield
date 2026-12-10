@@ -4186,6 +4186,10 @@ QtObject {
     readonly property int softwareUpdateRunStartMs: 10000
     // a run whose state says it started up to this long before Update Now was clicked is that click's (the runner's clock is in whole seconds) (U25) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 s3.5]
     readonly property int softwareUpdateRunClockSlackMs: 2000
+    // Show Details of a run shows the end of each of its two logs (the root helper's, the runner's), at most this many characters each: pacman's last lines and the failure, about a screenful, never the whole 8 MiB log on the pane (owner decision Q-40, U41; StateMessage's rule that the system's own text is behind Show Details) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md section 12.20; docs/specs/updates.md § Functional requirements]
+    readonly property int softwareUpdateDetailsMaxChars: 6000
+    // Updates' status block: between its sentence, its detail and the run's current step, the extra-small step of the spacing scale, so the three lines read as one statement (owner decision Q-40, U41) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md section 3, section 12.20]
+    readonly property int softwareUpdateProgressStepGap: spacingXs
 
     // what a Grassfield app's first height leaves free on its screen, the free area of config/hypr/grassfield/placement.lua's fit: the menu bar (menubar.height 24), the Dock's room at its default size (dock.iconSize 48 + 2 x dock.padding 10 + dock.bottomMargin 6 = 74) and the 32-point title-bar margin fit keeps below the menu bar; a Wayland compositor gives a client no work area, so the app keeps them free itself (at 1366 x 768 a window opens at most 638 tall: R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/settings.md]
     readonly property int placementReservedHeight: 130

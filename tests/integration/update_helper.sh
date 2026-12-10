@@ -294,13 +294,56 @@ publish "${base[@]/qt6-base-6.11.0/qt6-base-6.12.0}"
 wrap pacman '[[ $# == 1 && $1 == -Q ]] && exit 0'
 run_helper
 unwrap pacman
-expect "pacman -Q lists nothing (an incompatible Qt waiting) -> exit 8, qt6-base stays 6.11.0" test "$rc:$(exitfile "$op"):$(ver qt6-base)" == "8:8|:6.11.0-1"
+expect "pacman -Q lists nothing (an incompatible Qt waiting) -> exit 8, reason config, qt6-base stays 6.11.0" test "$rc:$(exitfile "$op"):$(ver qt6-base)" == "8:8|reason config|:6.11.0-1"
 publish "${base[@]/gu-app-1/gu-app-2}"
 sum=$(syncsum)
 wrap pacman-conf '[[ ${1-} == --repo-list ]] && exit 0'
 run_helper
 unwrap pacman-conf
-expect "pacman-conf lists no repository -> exit 8, not synced, the system's databases untouched, gu-app stays 1" test "$rc:$(exitfile "$op"):$(syncsum):$(ver gu-app)" == "8:8|:$sum:1-1"
+expect "pacman-conf lists no repository -> exit 8, reason config, not synced, the system's databases untouched, gu-app stays 1" test "$rc:$(exitfile "$op"):$(syncsum):$(ver gu-app)" == "8:8|reason config|:$sum:1-1"
+# Owner decision Q-40: the kind of a failure is one token of the exit file, never pacman's text.
+wrap pacman '[[ ${1-} == -Sy && ${2-} == --dbpath ]] && { echo "error: failed retrieving file (test)" >&2; exit 1; }'
+run_helper
+unwrap pacman
+expect "the copy's sync cannot reach the servers -> exit 8, reason servers, nothing changed" test "$rc:$(exitfile "$op"):$(syncsum):$(ver gu-app)" == "8:8|reason servers|:$sum:1-1"
+wrap pacman '[[ ${1-} == -Su && ${2-} == --print ]] && { echo "error: failed to prepare transaction (could not satisfy dependencies)" >&2; echo ":: unable to satisfy dependency '"'"'gu-lib>=9'"'"' required by gu-app"; exit 1; }'
+run_helper
+unwrap pacman
+expect "a dependency no repository satisfies yet -> exit 8, reason dependencies, nothing changed" test "$rc:$(exitfile "$op"):$(syncsum)" == "8:8|reason dependencies|:$sum"
+wrap pacman '[[ ${1-} == -Su && ${2-} == --print ]] && { echo "error: unresolvable package conflicts detected" >&2; exit 1; }'
+run_helper
+unwrap pacman
+expect "a conflict in the plan -> exit 7, needs conflict (a person answers it in Omarchy's terminal), nothing changed" test "$rc:$(exitfile "$op"):$(syncsum)" == "7:7|needs conflict|:$sum"
+
+say "Cancel (owner decision Q-40): honoured before anything changes, from the person's own file only"
+cuid=$(id -u carol)
+mkdir -p "/run/user/$cuid/grassfield" && chown -R carol: "/run/user/$cuid" && chmod 700 "/run/user/$cuid" "/run/user/$cuid/grassfield"
+cancel=/run/user/$cuid/grassfield/software-update-cancel
+# The helper as pkexec leaves it for carol in place (no systemd): effective uid root, carol's real uid in its parent, which
+# bash -p keeps (a plain bash would drop the effective uid).
+helper_for_carol() { env -i PATH=/usr/sbin:/usr/bin setpriv --ruid "$cuid" --euid 0 --keep-groups -- /usr/bin/bash -p -c '"$0" "$@"; exit $?' "$H" "$@" </dev/null >/dev/null 2>&1; }
+op=$(newop); runuser -u carol -- touch "$cancel.$op"
+helper_for_carol run "$op"; rc=$?
+expect "carol's cancel file for this operation -> exit 8, cancelled, before the copy is synchronised, nothing changed" bash -c "test '$rc:$(exitfile "$op"):$(syncsum):$(ver gu-app)' == '8:8|cancelled|:$sum:1-1' && ! grep -q 'a copy of the databases' $D/$op.log"
+expect "  the request is left for the runner to remove (the helper writes nothing there)" test -f "$cancel.$op"
+# The runs below are no cancel: each goes past the first point, and stops at the copy's sync (a wrapper fails it), nothing changed.
+wrap pacman '[[ ${1-} == -Sy && ${2-} == --dbpath ]] && exit 1'
+op=$(newop); runuser -u carol -- touch "$cancel.$(newop)"
+helper_for_carol run "$op"
+expect "a cancel file for another operation is no request" bash -c "! grep -qx cancelled $D/$op.exit && grep -q 'a copy of the databases' $D/$op.log"
+op=$(newop); runuser -u carol -- touch "$W/carol-target"; runuser -u carol -- ln -sf "$W/carol-target" "$cancel.$op"
+helper_for_carol run "$op"
+expect "a link named for the operation is no request" bash -c "! grep -qx cancelled $D/$op.exit && grep -q 'a copy of the databases' $D/$op.log"
+op=$(newop); touch "$cancel.$op"
+helper_for_carol run "$op"
+expect "a file of root's named for the operation is no request (not carol's)" bash -c "! grep -qx cancelled $D/$op.exit && grep -q 'a copy of the databases' $D/$op.log"
+op=$(newop); runuser -u carol -- touch "$cancel.$op"
+run_helper_op() { helper run "$op" >/dev/null; rc=$?; }
+run_helper_op
+expect "run by root (no person: pkexec's caller below uid 1000) the same file is no request" bash -c "! grep -qx cancelled $D/$op.exit"
+unwrap pacman
+expect "  none of them changed anything" test "$(syncsum):$(ver gu-app)" == "$sum:1-1"
+rm -f "$cancel".*
 
 say "Omarchy's guard, then an update through the helper"
 quiet pacman -Sy
@@ -494,6 +537,7 @@ expect "its state file is carol's, 0600 in a 0700 folder" test "$(stat -c %U:%a 
 mkpkg gu-app 6; publish "${cur[@]/gu-app-5/gu-app-6}"
 runner; st=$(state)
 expect "carol has 100, 150 and 300 pending; 150 asks (gum) -> done terminal, gu-app stays 5 ($st)" test "$st:$(ver gu-app)" == "done terminal  :5-1"
+expect "  its state says why, one token (Q-40): need migration" test "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["need"])' "/run/user/$uid/grassfield/software-update-run.json")" == migration
 mkdir -p /home/carol/.local/state/omarchy/migrations && touch /home/carol/.local/state/omarchy/migrations/150.sh && chown -R carol: /home/carol/.local
 runner; st=$(state)
 expect "150 done before -> done, restart (the container's kernel rule), gu-app 6 ($st)" test "${st% *}:$(ver gu-app)" == "done done restart:6-1"
@@ -507,6 +551,7 @@ wrap omarchy-migrate '[[ ${1-} == --pending ]] && exit 3'
 runner
 unwrap omarchy-migrate
 expect "omarchy-migrate --pending exits 3 -> done terminal, no helper started" test "$(state):$(cat "$D/last")" == "done terminal  :$before"
+expect "  its state says why: need pending (the runner's own refusal)" test "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["need"])' "/run/user/$uid/grassfield/software-update-run.json")" == pending
 wrap omarchy-migrate '[[ ${1-} == --pending ]] && exit 0'
 runner
 unwrap omarchy-migrate

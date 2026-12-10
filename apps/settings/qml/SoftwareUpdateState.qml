@@ -11,13 +11,14 @@ import Grassfield.Ui
 //     stored per user); whether this build can set updates up (repository.conf); Omarchy's reboot marker and the running
 //     kernel's modules (U14, read only).
 //   - The actions, through SystemService (never in a dev session): the channel changes (the polkit dialog: one at a time,
-//     Backend.pendingActions), Update Now (U24-U30: grassfield-update-run, which owns the update without a terminal; when it
-//     is not installed, Omarchy's terminal, then a check that waits for its update lock), Update in Terminal… and Finish in
-//     Terminal… (Omarchy's terminal, for what needs a person), Log Out… and Restart… (grassfield-session-end, after the
-//     window's confirmation sheet).
+//     Backend.pendingActions), Update Now (U24-U30: grassfield-update-run, which owns the update without a terminal; owner
+//     decision Q-40: Update Now never opens a terminal, U41), Cancel while the run prepares (U42: a request file the helper
+//     looks for, nothing more), Update in Terminal… and Finish in Terminal… (Omarchy's terminal, chosen by the person for what
+//     only it can ask, U43), Log Out… and Restart… (grassfield-session-end, after the window's confirmation sheet).
 //   - The run of Update Now: the runner's state (Backend.softwareUpdateRunFile) and the root helper's progress
 //     (/run/grassfield-update/<op>.progress), read every 500 ms while it runs and when the window opens: closing Settings
-//     stops nothing, and opening it again shows the run where it is (ADR-0033 s3.5).
+//     stops nothing, and opening it again shows the run where it is (ADR-0033 s3.5). The run's own text (the helper's and the
+//     runner's logs) is read only for Show Details, its end alone (runDetails).
 QtObject {
     id: root
 
@@ -71,8 +72,8 @@ QtObject {
     property bool markerRestart: false
     readonly property bool restartNeeded: !root.restartBlocked && (root.markerRestart || (root.run.result === "done" && root.run.restart === "restart"))
     readonly property bool restartBlocked: root.run.result === "bootimage"
-    // Update Now started Omarchy's terminal: the button waits for the check that follows (launchCheckMs), which waits for
-    // Omarchy's update lock while the update runs, then for the answer after it.
+    // Update in Terminal… started Omarchy's terminal: Update Now waits for the check that follows (launchCheckMs), which waits
+    // for Omarchy's update lock while the update runs, then for the answer after it.
     property bool launched: false
     // Update Now started the runner (ms; 0 when not): "Waiting for permission…" until its state names a run started since.
     property double runLaunchedAt: 0
@@ -81,10 +82,16 @@ QtObject {
     property var run: SoftwareUpdateLogic.runView(null, false, null, false)
     readonly property bool running: root.run.state === "running" || root.runLaunchedAt > 0
     readonly property bool updateRunning: root.launched || root.running || root.file.state === "update-running"
-    // Update Now runs without a terminal (the runner, its helper and pkexec are installed), else in Omarchy's terminal.
+    // Update Now runs without a terminal: the runner, its helper and pkexec are installed. Without them there is no Update Now
+    // (Q-40, U41): the pane says why and offers Omarchy's terminal as the person's own choice.
     readonly property bool withoutTerminal: root.backend.updateRunner === true
-    readonly property bool canUpdate: root.withoutTerminal || root.backend.omarchyUpdate === true
+    readonly property bool canUpdate: root.withoutTerminal
     readonly property bool canUseTerminal: root.backend.omarchyUpdate === true
+    // Q-40 (U42): the person chose Cancel while the run prepared; "" when not, "asked" until the run ends, "late" once the
+    // run went past the last point where the helper honours it (the system then changes until the end).
+    property string cancelState: ""
+    // Where the runner keeps its files (its state's folder); Cancel's request goes there.
+    readonly property string runDir: root.runFile !== "" ? root.runFile.slice(0, root.runFile.lastIndexOf("/")) : ""
     // A run ended while this window watched it (the pane offers the restart or log out it asks for).
     signal runFinished(string result, string restart)
     // The channel change that waits for the polkit dialog (Backend.pendingActions); "" when none.
@@ -167,6 +174,11 @@ QtObject {
         }
         const before = root.run.state;
         root.run = SoftwareUpdateLogic.runView(state, runnerAlive, progress, helperAlive);
+        // A Cancel the helper can no longer honour: the run went past its last point (U42); a run that ended forgets it.
+        if (root.cancelState === "asked" && root.run.state === "running" && root.run.phase !== "checking" && root.run.phase !== "authorizing")
+            root.cancelState = "late";
+        else if (root.run.state !== "running")
+            root.cancelState = "";
         if (before === "running" && root.run.state === "done") {
             root.readRestart();
             root.readHold();
@@ -208,21 +220,56 @@ QtObject {
         return root.system.act("software update: " + (allow ? "allow untested system updates" : "hold untested system updates") + " (grassfield-channel-set " + verb + ")", ["/usr/lib/grassfield/grassfield-channel-set", verb], root.holdTag);
     }
 
-    // Update Now (U24): the runner, which asks for the password and owns the run; without it, Omarchy's terminal (U11).
+    // Update Now (U24): the runner, which asks for the password and owns the run. Never a terminal (Q-40, U41): without the
+    // runner it does nothing, and the pane offers Update in Terminal… instead.
     function updateNow(): bool {
         if (!root.canUpdate || root.updateRunning || root.file.state === "blocking")
             return false;
-        if (!root.withoutTerminal)
-            return root.updateInTerminal();
         if (!root.system.launch("update now", ["/usr/lib/grassfield/grassfield-update-run"]))
             return false;
         root.runLaunchedAt = Date.now();
+        root.cancelState = "";
         root.run = SoftwareUpdateLogic.runView(null, false, null, false);
         root.poll.running = true;
         return true;
     }
 
-    // Update in Terminal… (U28): Omarchy's own update, for an update that needs a person; then the check that waits for its lock.
+    // Cancel (Q-40, U42), while the helper prepares (run.cancellable): the request file the helper looks for at the fixed points
+    // of its plan, in the runner's folder, named for the run's operation. Nothing else is asked of it; the run ends with
+    // `cancelled` when the helper reaches its next point. Never in a dev session (no run is started there either).
+    function cancel(): bool {
+        if (!root.run.cancellable || root.cancelState !== "" || root.runDir === "" || !/^[0-9a-f]{32}$/.test(root.run.op))
+            return false;
+        if (root.system.dev) {
+            console.info("dev guard: cancel the update suppressed");
+            root.system.suppressedNote = true;
+            return false;
+        }
+        const error = root.backend.writeText(root.runDir + "/software-update-cancel." + root.run.op, "");
+        if (error !== "") {
+            console.warn("settings: the update could not be asked to stop: " + error);
+            return false;
+        }
+        root.cancelState = "asked";
+        return true;
+    }
+
+    // Show Details (Q-40, U41): the end of the last run's own text, the root helper's log then the runner's, as they wrote it
+    // (English, a program's): never the pane's sentence, read only when asked. "" when neither can be read.
+    function runDetails(): string {
+        const op = /^[0-9a-f]{32}$/.test(root.run.op) ? root.run.op : "";
+        const helper = op !== "" ? root.backend.readText(root.helperDir + "/" + op + ".log") : { ok: false, text: "" };
+        const runner = root.runDir !== "" ? root.backend.readText(root.runDir + "/software-update-run.log") : { ok: false, text: "" };
+        const parts = [];
+        if (helper.ok && helper.text.trim() !== "")
+            parts.push(SoftwareUpdateLogic.logTail(helper.text, Tokens.softwareUpdateDetailsMaxChars));
+        if (runner.ok && runner.text.trim() !== "")
+            parts.push(SoftwareUpdateLogic.logTail(runner.text, Tokens.softwareUpdateDetailsMaxChars));
+        return parts.join("\n\n");
+    }
+
+    // Update in Terminal… (U28, U43): Omarchy's own update, chosen by the person for an update that needs one; then the check
+    // that waits for its lock.
     function updateInTerminal(): bool {
         if (!root.canUseTerminal || root.updateRunning)
             return false;
@@ -233,7 +280,7 @@ QtObject {
         return true;
     }
 
-    // Finish in Terminal… (U28): Omarchy's migrations a run could not finish, in Omarchy's terminal.
+    // Finish in Terminal… (U28, U43): Omarchy's migrations a run could not finish, in Omarchy's terminal, chosen by the person.
     function finishInTerminal(): bool {
         if (!root.canUseTerminal || root.updateRunning)
             return false;
