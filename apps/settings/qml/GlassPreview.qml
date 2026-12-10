@@ -165,12 +165,11 @@ Item {
             height: Tokens.settingsGlassCaptionHeight
             color: Appearance.withAlpha(Appearance.colors.windowBackground, Tokens.settingsGlassCaptionOpacity)
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: Tokens.settingsGlassCaptionX
                 y: Tokens.settingsGlassCaptionBaseline - baselineOffset
                 width: parent.width - 2 * x
-                elide: Text.ElideRight
                 text: qsTr("Welcome to Grassfield")
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily

@@ -144,7 +144,7 @@ Window {
                 }
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -163,13 +163,12 @@ Window {
                 width: parent.width
                 height: swatches.implicitHeight
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     id: colourLabel
                     width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideRight
                     text: qsTr("Colour:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -197,13 +196,12 @@ Window {
                 width: parent.width
                 height: Tokens.toolbarSearchHeight
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     id: customLabel
                     width: root.labelColumn
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideRight
                     text: qsTr("Custom:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -267,13 +265,12 @@ Window {
                 width: parent.width
                 height: glyphGrid.height
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     id: symbolLabel
                     width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideRight
                     text: qsTr("Symbol:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily

@@ -232,7 +232,7 @@ Window {
             }
         }
 
-        Text {
+        ElidedText {
             anchors {
                 left: closeButton.right
                 leftMargin: Tokens.spacingMd

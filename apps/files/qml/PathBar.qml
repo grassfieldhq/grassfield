@@ -158,12 +158,11 @@ Item {
                             id: segmentFocus
                         }
 
-                        Text {
+                        ElidedText {
                             id: label
                             textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: segment.middle ? Math.min(implicitWidth, root.middleCap) : implicitWidth
-                            elide: Text.ElideRight
                             text: DisplayName.text(segment.modelData.label)
                             color: segment.last ? Appearance.colors.text : Appearance.windowSecondary
                             font.family: Appearance.fontFamily

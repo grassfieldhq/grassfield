@@ -6,7 +6,7 @@
 
 const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "volume", "network", "battery",
     "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "input",
-    "emoji"];
+    "emoji", "barnav"];
 
 function known(kind) {
     return kinds.indexOf(kind) >= 0;

@@ -90,7 +90,7 @@ Item {
         color: root.foreground
     }
 
-    Text {
+    ElidedText {
         textFormat: Text.PlainText
         id: label
         x: root.labelX

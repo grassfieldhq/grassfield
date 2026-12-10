@@ -230,7 +230,7 @@ Variants {
                 }
             }
 
-            Text {
+            ElidedText {
                 id: name
 
                 readonly property real center: Tokens.switcherPadding + ((win.selected < 0 ? 0 : win.selected) % win.layout.columns + 0.5) * panel.cell
@@ -244,7 +244,6 @@ Variants {
                 readonly property var app: root.controller.apps[win.selected]
                 text: app ? (app.entry ? Apps.displayName(app.entry) : app.name) : ""
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: Appearance.colors.text

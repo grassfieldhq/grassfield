@@ -44,7 +44,7 @@ Rectangle {
         }
     }
 
-    Text {
+    ElidedText {
         id: heading
         textFormat: Text.PlainText
         x: Tokens.settingsHeroTextInset
@@ -53,7 +53,6 @@ Rectangle {
         width: root.width - 2 * Tokens.settingsHeroTextInset
         horizontalAlignment: Text.AlignHCenter
         text: root.title
-        elide: Text.ElideRight
         color: Appearance.colors.text
         font.family: Appearance.fontFamilyFor(Tokens.settingsHeroTitleSize)
         font.pixelSize: Tokens.settingsHeroTitleSize

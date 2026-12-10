@@ -1160,6 +1160,13 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   (tst_sheetbuttons). What's New is in the alert form (tst_whatsnew, tst_glassclasses). Apps: heading, field and chips on
   the grid column, chips at body size; `launcher.chipTextSize` retired (tst_appsheader). Still open in lot D: a 220 ms
   shell-side exit for every panel (they leave by the compositor's 120 ms fade) and the Overview's stagger in the plugin.
+- Cut text (lot E, R-8.5): `ElidedText` is the one cut label; 153 sites converted (the R12 surfaces, the Apps cell and
+  the Settings rows follow); `tst_elidedtext`; `qml_scan.py` and `check-textformat.py` read it as text. Menu bar keyboard
+  (lot E, T6): one cycle over every item (titles, More menus, desktop, status items, Search, Calm, clock); popup kind
+  `barnav` holds the keys with the focus ring on the item; `tst_menubarcycle`, `tests/shell/menubar_keyboard.sh`. Text
+  Size 1.3 in French at 1366 × 768: the shell, the Store and Activity hold; Settings' hero, header rows, Keyboard sliders
+  and Language samples broke (handed to the Settings rows work). Open: the menu bar's text does not follow Text Size
+  (`typography.menuSize` has no textScale mark), and row, bar and icon heights are not density tokens yet.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`

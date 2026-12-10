@@ -95,14 +95,13 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: row.figure.swatch && Appearance.colors[row.figure.swatch] !== undefined ? Appearance.colors[row.figure.swatch] : "transparent"
                             }
-                            Text {
+                            ElidedText {
                                 id: label
                                 anchors.left: parent.left
                                 anchors.leftMargin: Tokens.activitySwatchSize + Tokens.spacingXs
                                 anchors.right: value.left
                                 anchors.rightMargin: Tokens.spacingSm
                                 textFormat: Text.PlainText
-                                elide: Text.ElideRight
                                 text: row.figure.label || ""
                                 color: Appearance.windowSecondary
                                 font.family: Appearance.fontFamily
@@ -127,12 +126,11 @@ Item {
                     visible: slot.isGraph
                     anchors.fill: parent
 
-                    Text {
+                    ElidedText {
                         id: title
                         visible: !slot.block.modes
                         width: parent.width
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         text: slot.block.title || ""
                         horizontalAlignment: Text.AlignLeft
                         color: Appearance.windowSecondary

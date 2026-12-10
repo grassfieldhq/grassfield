@@ -71,12 +71,11 @@ Flickable {
             }
         }
 
-        Text {
+        ElidedText {
             objectName: "paneHeadingDetail"
             visible: root.headingDetail !== ""
             width: parent.width
             textFormat: Text.PlainText
-            elide: Text.ElideRight
             text: root.headingDetail
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

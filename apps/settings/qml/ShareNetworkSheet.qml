@@ -112,7 +112,7 @@ Sheet {
                 anchors.horizontalCenter: parent.horizontalCenter
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 visible: root.code !== null
                 width: parent.width

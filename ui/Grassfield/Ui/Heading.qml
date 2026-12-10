@@ -4,9 +4,9 @@ import QtQuick
 // Settings, the Store, About Grassfield and Quoi de neuf, the first run, the brand. `role` picks the size of the hierarchy:
 // "large" (typography.headingLarge, 44), "page" (typography.heading, 34, the default) or "small" (typography.headingSmall, 26);
 // each follows Text Size (textScale) and never density. Weight, softness and wonky come from the tokens, the optical size from
-// the size (HeadingFont.axes). A text too long for its width ends with an ellipsis and keeps the whole text as its accessible
-// name (R-8.5). Never for running text, menus, controls, tables, Search or the menu bar (R-5.3.2).
-Text {
+// the size (HeadingFont.axes). A text too long for its width ends with an ellipsis, shows the whole text in a tooltip and
+// keeps it as its accessible name (ElidedText, R-8.5). Never for running text, menus, controls, tables, Search or the menu bar (R-5.3.2).
+ElidedText {
     id: root
 
     property string role: "page"
@@ -15,7 +15,6 @@ Text {
 
     textFormat: Text.PlainText
     color: Appearance.colors.text
-    elide: Text.ElideRight
     maximumLineCount: 1
     font.family: HeadingFont.family
     font.pixelSize: root.roleSize

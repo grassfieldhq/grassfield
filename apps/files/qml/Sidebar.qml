@@ -133,13 +133,12 @@ FocusScope {
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.filesSidebarSelectionOpacity)
         }
 
-        Text {
+        ElidedText {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             x: Tokens.spacingSm
             width: parent.width - 2 * Tokens.spacingSm
             text: DisplayName.text(placeDrag.name)
-            elide: Text.ElideRight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
@@ -463,7 +462,7 @@ FocusScope {
             border.color: Appearance.windowSecondary
         }
 
-        Text {
+        ElidedText {
             textFormat: Text.PlainText
             anchors.left: glyph.right
             anchors.leftMargin: Tokens.spacingSm
@@ -471,7 +470,6 @@ FocusScope {
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             text: DisplayName.text(entry.name)
-            elide: Text.ElideRight
             color: entry.mounted ? Appearance.colors.text : Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize

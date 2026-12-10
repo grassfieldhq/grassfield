@@ -696,7 +696,7 @@ Window {
 
                     // The name, and among search results the hub of a sub-pane after it in the secondary ink (two "Keyboard" rows
                     // read "Keyboard" and "Keyboard  Accessibility"); the hub's name gives way first when the row is short.
-                    Text {
+                    ElidedText {
                         id: titleText
                         objectName: "sidebarTitle"
                         readonly property real room: (countBadge.visible ? countBadge.x : parent.width) - Tokens.spacingSm - x
@@ -705,14 +705,13 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, titleText.room)
                         text: entry.modelData.title
-                        elide: Text.ElideRight
                         color: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                         font.weight: Tokens.typographyMenuWeight
                     }
 
-                    Text {
+                    ElidedText {
                         objectName: "sidebarHub"
                         visible: entry.hubTitle !== "" && width > 0
                         textFormat: Text.PlainText
@@ -720,7 +719,6 @@ Window {
                         anchors.baseline: titleText.baseline
                         width: Math.max(0, titleText.room - titleText.width - Tokens.spacingXs)
                         text: entry.hubTitle
-                        elide: Text.ElideRight
                         color: glyph.ink
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCalloutSize
@@ -802,11 +800,10 @@ Window {
                 Accessible.role: Accessible.Heading
                 Accessible.name: root.sectionTitle + ", " + root.pageSubtitle
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     y: Tokens.settingsToolbarSubtitleTitleBaseline - baselineOffset
                     width: parent.width
-                    elide: Text.ElideRight
                     text: root.sectionTitle
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
@@ -822,13 +819,12 @@ Window {
                     color: Appearance.windowSecondary
                 }
 
-                Text {
+                ElidedText {
                     id: subtitleText
                     textFormat: Text.PlainText
                     x: subtitleGlyph.width + Tokens.settingsToolbarSubtitleGlyphGap
                     y: Tokens.settingsToolbarSubtitleBaseline - baselineOffset
                     width: parent.width - x
-                    elide: Text.ElideRight
                     text: root.pageSubtitle
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily

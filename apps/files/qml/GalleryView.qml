@@ -236,7 +236,7 @@ FocusScope {
                 width: page.boxWidth
                 height: Math.max(captionText.implicitHeight, Tokens.filesListRowHeight)
 
-                Text {
+                ElidedText {
                     id: captionText
                     textFormat: Text.PlainText
                     visible: !page.renaming

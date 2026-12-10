@@ -108,6 +108,7 @@ add AlertDetails
 add SelectionRing
 add SectionHeader
 add Popover
+add ElidedText
 ```
 
 ## Property changes of public types
@@ -265,6 +266,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   slides); `NotificationPrefs.problemNames`, `normalizeNames`, `allowedIn`, `withAllowed` (Calm's allowed apps);
   `SettingsContract.MOVED`, `rawAt`, `storedVia` (a key moved by a decision loads from its old name). Tests:
   `tst_sheetbuttons`, `tst_calmmode`, `tst_settingscontract`.
+
+- 2026-12-10 add ElidedText: a Text that elides and, only while cut, shows its whole text in the shared Tooltip on hover or
+  keyboard focus of its host (`host`, `hostFocused`, `hostHovered`, `tipEnabled`, `tipDelay`, `tipShown`); accessible name
+  whole; R-8.5; `tests/unit/tst_elidedtext.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

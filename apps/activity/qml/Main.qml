@@ -372,10 +372,9 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             visible: width > 0
 
-            Text {
+            ElidedText {
                 id: titleText
                 width: parent.width
-                elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: root.title
                 color: Appearance.colors.text
@@ -385,9 +384,8 @@ Window {
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
-            Text {
+            ElidedText {
                 width: parent.width
-                elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: root.view === "performance" ? qsTr("Performance") : root.view === "history" ? qsTr("App History") : root.backend.viewTitle
                 color: Appearance.windowSecondary

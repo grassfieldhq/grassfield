@@ -28,11 +28,12 @@ ALLOW_EDIT = {
 RICH_EDIT = re.compile(r"TextEdit\.(?:RichText|MarkdownText|AutoText)\b"
                        r"|textFormat\s*[:=]\s*Text\.(?:RichText|MarkdownText|AutoText)\b"
                        r"|textFormat\s*[:=]\s*\(?\s*(?:0[xX]0*[1-9a-fA-F][0-9a-fA-F]*|0*[1-9]\d*)\b")
-OPEN = re.compile(r"(^|[^\w.])Text\s*\{")
+# A `Text {` block, or an `ElidedText {` one (Grassfield.Ui's cut label: plain text unless it says otherwise).
+OPEN = re.compile(r"(^|[^\w.])(Elided)?Text\s*\{")
 
 
 def blocks(src):
-    """Yield (line, body) for each `Text {` block, matching braces."""
+    """Yield (line, body, elided) for each `Text {` or `ElidedText {` block, matching braces."""
     for m in OPEN.finditer(src):
         start = m.end()
         depth, i = 1, start
@@ -49,7 +50,7 @@ def blocks(src):
                 d -= 1
             elif d == 0:
                 own.append(ch)
-        yield src.count("\n", 0, m.start()) + 1, "".join(own)
+        yield src.count("\n", 0, m.start()) + 1, "".join(own), m.group(2) is not None
 
 
 def main():
@@ -60,8 +61,10 @@ def main():
         if rel not in ALLOW_EDIT:
             for m in RICH_EDIT.finditer(text):
                 bad.append(f"{rel}:{text.count(chr(10), 0, m.start()) + 1}: {m.group(0)} outside the allowlist")
-        for line, own in blocks(text):
+        for line, own, elided in blocks(text):
             fmt = re.search(r"textFormat\s*:\s*([\w.]+)", own)
+            if not fmt and elided:
+                continue  # ElidedText sets Text.PlainText itself
             if not fmt:
                 bad.append(f"{rel}:{line}: Text without textFormat")
             elif fmt.group(1) != "Text.PlainText" and rel not in ALLOW:

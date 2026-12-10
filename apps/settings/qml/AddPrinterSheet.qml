@@ -83,13 +83,12 @@ Sheet {
                             color: Appearance.colors.selection
                         }
 
-                        Text {
+                        ElidedText {
                             id: label
                             textFormat: Text.PlainText
                             x: Tokens.settingsRowInset
                             width: parent.width - 2 * Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
                             text: entry.modelData.name.replace(/_+/g, " ")
                             color: entry.isChosen ? Appearance.colors.selectionText : Appearance.colors.text
                             font.family: Appearance.fontFamily

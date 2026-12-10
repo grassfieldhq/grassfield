@@ -655,10 +655,9 @@ Window {
                 enabled: !sheetItem.keysHeld
 
                 // The sheet's title in the window title style (Inter 15/600; Fraunces is never used on a sheet).
-                Text {
+                ElidedText {
                     width: parent.width
                     textFormat: Text.PlainText
-                    elide: Text.ElideRight
                     maximumLineCount: 1
                     text: sheetItem.title
                     color: Appearance.colors.text

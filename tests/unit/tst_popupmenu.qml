@@ -140,7 +140,7 @@ TestCase {
         // The label Text of a row (a MenuItem carries the same `text`, so look for the QQuickText itself).
         const label = (root, name) => {
             for (const child of root.children) {
-                if (String(child).indexOf("QQuickText") === 0 && child.text === name)
+                if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(child)) && child.text === name)
                     return child;
                 const found = label(child, name);
                 if (found)
@@ -178,7 +178,7 @@ TestCase {
         wait(50);
         const find = root => {
             for (const child of root.children) {
-                if (String(child).indexOf("QQuickText") === 0 && child.text.indexOf("A section header") === 0)
+                if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(child)) && child.text.indexOf("A section header") === 0)
                     return child;
                 const found = find(child);
                 if (found)
@@ -211,7 +211,7 @@ TestCase {
 
     function quickText(root, text) {
         for (const child of root.children) {
-            if (String(child).indexOf("QQuickText") === 0 && child.text === text)
+            if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(child)) && child.text === text)
                 return child;
             const found = quickText(child, text);
             if (found)

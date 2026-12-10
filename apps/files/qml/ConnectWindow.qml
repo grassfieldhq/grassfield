@@ -150,7 +150,7 @@ Window {
                     Accessible.name: favorite.modelData
                     Accessible.selected: favorite.index === root.chosen
 
-                    Text {
+                    ElidedText {
                         textFormat: Text.PlainText
                         x: Tokens.spacingSm
                         width: parent.width - 2 * x

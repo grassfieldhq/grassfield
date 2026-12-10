@@ -92,13 +92,12 @@ ScrollPage {
             anchors.right: parent.right
             spacing: Tokens.storeProductLineGap
 
-            Text {
+            ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
                 text: root.app.name || ""
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
-                elide: Text.ElideRight
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamilyFor(Tokens.storeProductNameSize)
                 font.pixelSize: Tokens.storeProductNameSize
@@ -108,26 +107,24 @@ ScrollPage {
                 Accessible.name: text
             }
 
-            Text {
+            ElidedText {
                 width: parent.width
                 visible: text !== ""
                 textFormat: Text.PlainText
                 text: root.app.summary || ""
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeProductSummarySize
                 font.letterSpacing: Appearance.tracking(Tokens.storeProductSummarySize)
             }
 
-            Text {
+            ElidedText {
                 width: parent.width
                 visible: text !== ""
                 textFormat: Text.PlainText
                 text: root.app.developer || ""
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -215,11 +212,10 @@ ScrollPage {
             }
 
             // The licence on its own line under the button (U12): a long SPDX expression is elided, never past the edge.
-            Text {
+            ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
                 text: root.app.license ? qsTr("Licence: %1").arg(root.app.license) : qsTr("Licence not stated")
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize

@@ -165,13 +165,12 @@ FocusScope {
                 color: Appearance.colors.accentInk
             }
 
-            Text {
+            ElidedText {
                 x: Tokens.storeSidebarLabelX - Tokens.storeSidebarInset
                 anchors.verticalCenter: parent.verticalCenter
                 width: (count.visible ? count.x - Tokens.spacingSm : parent.width - Tokens.spacingSm) - x
                 textFormat: Text.PlainText
                 text: row.modelData.title
-                elide: Text.ElideRight
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeSidebarLabelSize

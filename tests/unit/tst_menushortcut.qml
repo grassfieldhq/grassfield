@@ -83,7 +83,7 @@ TestCase {
         const walk = item => {
             for (let i = 0; i < item.children.length; i++) {
                 const c = item.children[i];
-                if (String(c).indexOf("QQuickText") === 0 && c.visible)
+                if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(c)) && c.visible)
                     texts.push(c.text);
                 walk(c);
             }

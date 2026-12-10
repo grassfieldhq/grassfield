@@ -115,13 +115,12 @@ SettingsPage {
             Accessible.role: Accessible.StaticText
             Accessible.name: name.text + ", " + usedText.text
 
-            Text {
+            ElidedText {
                 id: name
                 textFormat: Text.PlainText
                 x: Tokens.settingsRowInset
                 y: Tokens.settingsStorageNameBaseline - baselineOffset
                 width: Math.min(implicitWidth, usedText.x - x - Tokens.spacingLg)
-                elide: Text.ElideRight
                 text: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Startup Disk")
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily

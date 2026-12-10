@@ -153,7 +153,7 @@ Item {
                     color: root.pillColor
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     anchors.centerIn: parent
                     width: Math.max(0, parent.width - 2 * (Tokens.filesTabCloseSize + Tokens.spacingSm))

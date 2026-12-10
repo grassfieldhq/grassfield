@@ -151,14 +151,13 @@ FocusScope {
                     color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.spacingSm
                     anchors.right: arrow.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: column.modelData.title
-                    elide: Text.ElideRight
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -271,14 +270,13 @@ FocusScope {
             Accessible.role: Accessible.Heading
             Accessible.name: groupHeader.section
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: Tokens.spacingSm + Tokens.spacingXs
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Tokens.spacingXs
                 width: parent.width - 2 * x
                 text: groupHeader.section
-                elide: Text.ElideRight
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -369,7 +367,7 @@ FocusScope {
                 emblem: row.emblem
             }
 
-            Text {
+            ElidedText {
                 id: nameText
                 textFormat: Text.PlainText
                 visible: !row.renaming
@@ -412,38 +410,35 @@ FocusScope {
                 }
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: root.nameWidth + Tokens.spacingSm
                 width: Tokens.filesListDateWidth - 2 * Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modifiedText
-                elide: Text.ElideRight
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: root.nameWidth + Tokens.filesListDateWidth + Tokens.spacingSm
                 width: Tokens.filesListSizeWidth - 2 * Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 horizontalAlignment: Text.AlignRight
                 text: row.sizeText
-                elide: Text.ElideRight
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.spacingSm
                 width: Tokens.filesListKindWidth - 2 * Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.kind
-                elide: Text.ElideRight
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize

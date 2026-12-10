@@ -105,7 +105,7 @@ FocusScope {
                     color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.spacingSm
@@ -114,7 +114,6 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: column.modelData.numeric ? Text.AlignRight : Text.AlignLeft
                     text: column.modelData.title
-                    elide: Text.ElideRight
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -362,7 +361,7 @@ FocusScope {
                             smooth: true
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             anchors.left: glyph.shown ? glyph.right : parent.left
                             anchors.leftMargin: cell.isName ? (!glyph.shown ? Tokens.spacingSm + Tokens.spacingXs + cell.lead : Tokens.spacingXs) : Tokens.spacingSm

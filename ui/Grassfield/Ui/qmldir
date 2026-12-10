@@ -24,6 +24,7 @@ PopupMenu 1.0 PopupMenu.qml
 Slider 1.0 Slider.qml
 Toggle 1.0 Toggle.qml
 Tooltip 1.0 Tooltip.qml
+ElidedText 1.0 ElidedText.qml
 Button 1.0 Button.qml
 FocusRing 1.0 FocusRing.qml
 FocusGuard 1.0 FocusGuard.qml

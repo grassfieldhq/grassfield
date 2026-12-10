@@ -43,7 +43,7 @@ Item {
             kind: root.code.link ? "link" : "qrcode"
         }
 
-        Text {
+        ElidedText {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Tokens.previewCodeChipLabelWidth)
             textFormat: Text.PlainText

@@ -229,13 +229,14 @@ Item {
                 asynchronous: true
             }
 
-            Text {
+            ElidedText {
                 id: label
+                // The plate's own tooltip, beside it, shows the whole name.
+                tipEnabled: false
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, plateSurface.width - icon.width - content.spacing - 2 * Tokens.spacingSm)
                 text: root.name
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 maximumLineCount: 1
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily

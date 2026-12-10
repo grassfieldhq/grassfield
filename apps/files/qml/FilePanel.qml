@@ -680,7 +680,7 @@ Window {
         }
 
         // The application's message: one line above everything.
-        Text {
+        ElidedText {
             id: titleLine
             visible: panel.message !== ""
             width: parent.width
@@ -690,7 +690,6 @@ Window {
             rightPadding: Tokens.spacingLg
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            elide: Text.ElideRight
             maximumLineCount: 1
             text: panel.shownMessage
             Accessible.name: panel.message
@@ -732,11 +731,10 @@ Window {
                 rowSpacing: Tokens.spacingSm
                 verticalItemAlignment: Grid.AlignVCenter
 
-                Text {
+                ElidedText {
                     id: saveAsLabel
                     width: saveGrid.labelWidth
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: qsTr("Save As:")
                     color: Appearance.colors.text
@@ -766,12 +764,11 @@ Window {
                     onClicked: panel.expanded = !panel.expanded
                 }
 
-                Text {
+                ElidedText {
                     id: whereLabel
                     visible: !panel.expanded
                     width: saveGrid.labelWidth
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: qsTr("Where:")
                     color: Appearance.colors.text
@@ -912,7 +909,7 @@ Window {
                                         color: pathTool.glyphColor
                                     }
 
-                                    Text {
+                                    ElidedText {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: Math.min(implicitWidth, Tokens.filesSearchWidth - 2 * Tokens.spacingMd - 2 * Tokens.menuIconSize)
                                         textFormat: Text.PlainText

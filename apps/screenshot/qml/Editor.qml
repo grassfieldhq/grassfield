@@ -414,7 +414,7 @@ Window {
             }
             visible: width > 0
 
-            Text {
+            ElidedText {
                 width: parent.width
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
@@ -427,9 +427,8 @@ Window {
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
-            Text {
+            ElidedText {
                 width: parent.width
-                elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: qsTr("%1 × %2 pixels, %3").arg(editorWin.backend.imageWidth).arg(editorWin.backend.imageHeight).arg(view.zoomLabel)
                 color: Appearance.windowSecondary
