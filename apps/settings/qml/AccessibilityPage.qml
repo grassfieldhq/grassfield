@@ -1,10 +1,10 @@
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Accessibility): a header card, then the
-// sub-panes by section as rows: Vision (Zoom, Display, Motion), Physical and Motor (Keyboard). A row opens its sub-pane
-// (open, Main.qml); the toolbar's back button returns here. Not built: macOS's VoiceOver, Hover Text, Read & Speak, Audio
-// Descriptions, Voice Control, Pointer Control, Switch Control and the Hearing, Speech and General sections.
+// Accessibility (docs/audits/settings-parity-2026-10-26.md § Accessibility): a header card, then the sub-panes by section as
+// rows: Vision (Zoom, Display, Motion), Hearing (Alerts: the visual alert, cahier des charges section 13, Q-27), Physical and
+// Motor (Keyboard). A row opens its sub-pane (open, Main.qml); the toolbar's back button returns here. Not built: a screen
+// reader of its own, spoken text, voice and switch control, and the Speech and General sections.
 SettingsPage {
     id: root
 
@@ -16,7 +16,7 @@ SettingsPage {
     PaneBanner {
         icon: "person"
         tileColor: "blue"
-        text: qsTr("Adapt this computer to the way you see and the way you move: zoom, the display, motion and the keyboard.")
+        text: qsTr("Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.")
     }
 
     SettingsGroup {
@@ -41,6 +41,18 @@ SettingsPage {
             glyph: "motion"
             tileColor: "green"
             onClicked: root.open("accessibility-motion")
+        }
+    }
+
+    SettingsGroup {
+        caption: qsTr("Hearing")
+
+        NavigationRow {
+            compact: true
+            text: qsTr("Alerts")
+            glyph: "bell"
+            tileColor: "pink"
+            onClicked: root.open("accessibility-alerts")
         }
     }
 

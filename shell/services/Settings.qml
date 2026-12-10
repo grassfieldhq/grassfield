@@ -30,6 +30,7 @@ Singleton {
     readonly property string density: store.density
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
+    readonly property bool visualAlert: store.visualAlert
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -94,6 +95,7 @@ Singleton {
     readonly property string soundEffectsOutput: store.soundEffectsOutput
     readonly property bool soundUiEffects: store.soundUiEffects
     readonly property bool soundVolumeFeedback: store.soundVolumeFeedback
+    readonly property bool soundNotifications: store.soundNotifications
     readonly property var dockRecent: store.dockRecent
     readonly property var dockFolders: store.dockFolders
     readonly property var dockStackOptions: store.dockStackOptions

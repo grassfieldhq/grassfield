@@ -298,6 +298,21 @@
     </message>
 </context>
 <context>
+    <name>AccessibilityAlertsPage</name>
+    <message>
+        <source>Alerts</source>
+        <translation>Alertes</translation>
+    </message>
+    <message>
+        <source>Flash the screen edge on an alert sound</source>
+        <translation>Faire clignoter le bord de l’écran lors d’une alerte</translation>
+    </message>
+    <message>
+        <source>The edge of the active display lights up briefly with each alert sound, even when the alert volume is off.</source>
+        <translation>Le bord de l’écran actif s’éclaire brièvement à chaque son d’alerte, même lorsque le volume des alertes est coupé.</translation>
+    </message>
+</context>
+<context>
     <name>AccessibilityDisplayPage</name>
     <message>
         <source>White</source>
@@ -493,10 +508,6 @@
         <translation>Accessibilité</translation>
     </message>
     <message>
-        <source>Adapt this computer to the way you see and the way you move: zoom, the display, motion and the keyboard.</source>
-        <translation>Adaptez cet ordinateur à votre vue et à vos mouvements : zoom, affichage, mouvement et clavier.</translation>
-    </message>
-    <message>
         <source>Vision</source>
         <translation>Vue</translation>
     </message>
@@ -513,8 +524,20 @@
         <translation>Affichage</translation>
     </message>
     <message>
+        <source>Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.</source>
+        <translation>Adaptez cet ordinateur à votre vue, à votre audition et à vos mouvements&#xa0;: zoom, affichage, mouvement, alertes et clavier.</translation>
+    </message>
+    <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>Hearing</source>
+        <translation>Audition</translation>
+    </message>
+    <message>
+        <source>Alerts</source>
+        <translation>Alertes</translation>
     </message>
     <message>
         <source>Keyboard</source>
@@ -2502,10 +2525,6 @@
         <translation>Historique du presse-papiers</translation>
     </message>
     <message>
-        <source>Emoji &amp; Symbols</source>
-        <translation>Emojis et symboles</translation>
-    </message>
-    <message>
         <source>Previous input source</source>
         <translation>Méthode de saisie précédente</translation>
     </message>
@@ -2584,6 +2603,10 @@
     <message>
         <source>Keyboard brightness up</source>
         <translation>Luminosité du clavier +</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
     </message>
     <message>
         <source>Keyboard brightness down</source>
@@ -5499,10 +5522,6 @@
 <context>
     <name>Editor</name>
     <message>
-        <source>Screenshot</source>
-        <translation>Capture d’écran</translation>
-    </message>
-    <message>
         <source>Zoom Out</source>
         <translation>Zoom arrière</translation>
     </message>
@@ -5575,10 +5594,6 @@
         <translation>Assombrit tout ce qui est hors du cadre.</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Focalisation</translation>
-    </message>
-    <message>
         <source>Crop</source>
         <translation>Recadrer</translation>
     </message>
@@ -5619,8 +5634,16 @@
         <translation>Refaire</translation>
     </message>
     <message>
+        <source>Capture</source>
+        <translation>Capture</translation>
+    </message>
+    <message>
         <source>Hides the area in the saved picture. Use it for secrets.</source>
         <translation>Masque la zone dans l’image enregistrée. À utiliser pour les secrets.</translation>
+    </message>
+    <message>
+        <source>Halo</source>
+        <translation>Halo</translation>
     </message>
     <message>
         <source>Revert</source>
@@ -5701,8 +5724,8 @@
 <context>
     <name>EmojiPanel</name>
     <message>
-        <source>Emoji &amp; Symbols</source>
-        <translation>Emojis et symboles</translation>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
     </message>
     <message>
         <source>Search</source>
@@ -8045,28 +8068,28 @@
         <translation>Couleur</translation>
     </message>
     <message>
-        <source>Yellow</source>
-        <translation>Jaune</translation>
+        <source>Gold</source>
+        <translation>Or</translation>
     </message>
     <message>
-        <source>Blue</source>
-        <translation>Bleu</translation>
+        <source>Sage</source>
+        <translation>Sauge</translation>
     </message>
     <message>
-        <source>Green</source>
-        <translation>Vert</translation>
+        <source>Lichen</source>
+        <translation>Lichen</translation>
     </message>
     <message>
-        <source>Pink</source>
-        <translation>Rose</translation>
+        <source>Lake</source>
+        <translation>Lac</translation>
     </message>
     <message>
-        <source>Purple</source>
-        <translation>Violet</translation>
+        <source>Earth</source>
+        <translation>Terre</translation>
     </message>
     <message>
-        <source>Grey</source>
-        <translation>Gris</translation>
+        <source>Light</source>
+        <translation>Clair</translation>
     </message>
     <message>
         <source>Note</source>
@@ -8161,8 +8184,8 @@
         <translation>Flouter</translation>
     </message>
     <message>
-        <source>Focus</source>
-        <translation>Focalisation</translation>
+        <source>Halo</source>
+        <translation>Halo</translation>
     </message>
     <message>
         <source>Eyedropper</source>
@@ -8798,8 +8821,8 @@
         <translation>Menu de saisie</translation>
     </message>
     <message>
-        <source>Show Emoji &amp; Symbols</source>
-        <translation>Afficher les emojis et symboles</translation>
+        <source>Emoji &amp; Characters…</source>
+        <translation>Émojis et caractères…</translation>
     </message>
     <message>
         <source>Open Keyboard Settings…</source>
@@ -9871,6 +9894,10 @@
         <translation>informations mises à jour mise à jour logiciels stockage date heure langue région ouverture éléments démarrage</translation>
     </message>
     <message>
+        <source>vision hearing physical motor zoom display motion alert flash keyboard</source>
+        <translation>vue audition physique motricité zoom affichage mouvement alerte clignotement clavier</translation>
+    </message>
+    <message>
         <source>Desktop &amp; Dock</source>
         <translation>Bureau et Dock</translation>
     </message>
@@ -9941,10 +9968,6 @@
     <message>
         <source>Energy</source>
         <translation>Énergie</translation>
-    </message>
-    <message>
-        <source>vision physical motor zoom display motion keyboard</source>
-        <translation>vue physique motricité zoom affichage mouvement clavier</translation>
     </message>
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
@@ -10057,6 +10080,14 @@
     <message>
         <source>accessibility reduce motion animations</source>
         <translation>accessibilité réduire les animations mouvement</translation>
+    </message>
+    <message>
+        <source>Alerts</source>
+        <translation>Alertes</translation>
+    </message>
+    <message>
+        <source>accessibility hearing deaf alert sound flash screen edge visual alert</source>
+        <translation>accessibilité audition sourd malentendant alerte son clignotement bord écran alerte visuelle</translation>
     </message>
     <message>
         <source>accessibility sticky keys slow keys</source>
@@ -13313,6 +13344,13 @@
     </message>
 </context>
 <context>
+    <name>Saver</name>
+    <message>
+        <source>Screen Saver</source>
+        <translation>Économiseur d’écran</translation>
+    </message>
+</context>
+<context>
     <name>SaverView</name>
     <message>
         <source>dddd d MMMM</source>
@@ -13471,16 +13509,22 @@
         <translation>Pendant 1 heure</translation>
     </message>
     <message>
-        <source>For %1 hours</source>
-        <translation>Pendant %1 heures</translation>
-    </message>
-    <message>
         <source>For 1 minute</source>
         <translation>Pendant 1 minute</translation>
     </message>
-    <message>
-        <source>For %1 minutes</source>
-        <translation>Pendant %1 minutes</translation>
+    <message numerus="yes">
+        <source>For %n hours</source>
+        <translation>
+            <numerusform>Pendant %n heure</numerusform>
+            <numerusform>Pendant %n heures</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>For %n minutes</source>
+        <translation>
+            <numerusform>Pendant %n minute</numerusform>
+            <numerusform>Pendant %n minutes</numerusform>
+        </translation>
     </message>
     <message>
         <source>The session locks before the screen saver starts. You can change the timing in Lock Screen settings.</source>
@@ -14196,16 +14240,28 @@
         <translation>Presse-papiers</translation>
     </message>
     <message>
+        <source>Clear your clipboard history?</source>
+        <translation>Effacer votre historique du presse-papiers&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The items you copied are deleted from Search. Pinned items stay.</source>
+        <translation>Les éléments que vous avez copiés sont supprimés de la Recherche. Les éléments épinglés restent.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
         <source>The item could not be copied</source>
         <translation>L’élément n’a pas pu être copié</translation>
     </message>
     <message>
-        <source>Pinned items are full</source>
-        <translation>Le nombre maximal d’éléments épinglés est atteint</translation>
+        <source>The item could not be pinned: pinned items are full</source>
+        <translation>L’élément n’a pas pu être épinglé&#xa0;: les éléments épinglés sont au complet</translation>
     </message>
     <message>
-        <source>Couldn&apos;t pin the item</source>
-        <translation>Impossible d’épingler l’élément</translation>
+        <source>The item could not be pinned</source>
+        <translation>L’élément n’a pas pu être épinglé</translation>
     </message>
 </context>
 <context>
@@ -14400,10 +14456,6 @@
         <translation>Supprimer l’élément</translation>
     </message>
     <message>
-        <source>Clear History</source>
-        <translation>Effacer l’historique</translation>
-    </message>
-    <message>
         <source>Settings…</source>
         <translation>Réglages…</translation>
     </message>
@@ -14444,8 +14496,12 @@
         <translation>Copié le %1</translation>
     </message>
     <message>
-        <source>Clipboard history needs a compositor with ext-data-control and lock notifications</source>
-        <translation>L’historique du presse-papiers nécessite un compositeur compatible ext-data-control et notifications de verrouillage</translation>
+        <source>Clear History…</source>
+        <translation>Effacer l’historique…</translation>
+    </message>
+    <message>
+        <source>Clipboard history isn’t available in this session</source>
+        <translation>L’historique du presse-papiers n’est pas disponible dans cette session</translation>
     </message>
     <message>
         <source>Clipboard history is off in development (set GRASSFIELD_CLIPBOARD_DISPLAY)</source>
@@ -14502,6 +14558,10 @@
     <message>
         <source>Preview</source>
         <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>No Preview</source>
+        <translation>Aucun aperçu</translation>
     </message>
     <message>
         <source>Clipboard item</source>
@@ -16126,10 +16186,6 @@
         <translation>Émettre un son lors du changement de volume</translation>
     </message>
     <message>
-        <source>Sound is not available: PipeWire did not answer or no audio device was found.</source>
-        <translation>Le son n’est pas disponible&#xa0;: PipeWire n’a pas répondu ou aucun périphérique audio n’a été trouvé.</translation>
-    </message>
-    <message>
         <source>Output &amp; Input</source>
         <translation>Sortie et entrée</translation>
     </message>
@@ -16172,6 +16228,14 @@
     <message>
         <source>Input</source>
         <translation>Entrée</translation>
+    </message>
+    <message>
+        <source>Play a sound for notifications</source>
+        <translation>Émettre un son pour les notifications</translation>
+    </message>
+    <message>
+        <source>Sound is not available: no audio device answered.</source>
+        <translation>Le son n’est pas disponible&#xa0;: aucun périphérique audio ne répond.</translation>
     </message>
     <message>
         <source>Input volume</source>
@@ -18375,6 +18439,13 @@
     <message>
         <source>No VPN configurations</source>
         <translation>Aucune configuration VPN</translation>
+    </message>
+</context>
+<context>
+    <name>WallpaperGrid</name>
+    <message>
+        <source>%1, can’t be read</source>
+        <translation>%1, illisible</translation>
     </message>
 </context>
 <context>

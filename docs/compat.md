@@ -116,7 +116,11 @@ screen recording in the capture toolbar (gpu-screen-recorder), text and QR codes
 key, Remote Login, disk encryption password and hibernation setups (Omarchy's scripts in Omarchy's terminal), Wi-Fi sharing
 by QR code, terminal themes that follow the appearance, per-application window rules, LocalSend, weather. Clipboard history
 is Grassfield's own (ADR-0034). Deferred to M6 (ADR-0045 OC-15): factory reset and first-run provisioning.
-Not provided (Omarchy features without a macOS counterpart): Omarchy menu, tmux/herdr key menus, 1Password lock on lock.
+Not provided in the Grassfield session: the Omarchy menu, the tmux/herdr key menus and the 1Password lock on lock (Grassfield
+has its own menu bar, Search and lock). The person's own Hyprland additions for the Grassfield session go in
+`~/.config/grassfield/hypr/user.lua`, loaded last (owner decision Q-39); Omarchy's `bindings.lua`, `autostart.lua` and
+`looknfeel.lua` in `~/.config/hypr` stay Omarchy's, and a notice says so once at the first Grassfield login
+(`~/.local/state/grassfield/hypr-user-notice`).
 
 ### Updating Omarchy with Grassfield installed
 Run the Omarchy update from the **Omarchy session** (or a TTY): it restarts the Omarchy shell at its end and Omarchy's

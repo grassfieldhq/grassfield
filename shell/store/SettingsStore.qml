@@ -335,6 +335,8 @@ Scope {
     readonly property real textSize: read("accessibility.textSize")
     readonly property bool zoomOn: read("accessibility.zoom")
     readonly property real zoomLevel: read("accessibility.zoomLevel")
+    // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
+    readonly property bool visualAlert: read("accessibility.visualAlert")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -368,12 +370,15 @@ Scope {
     readonly property bool updatesAutomaticCheck: read("updates.automaticCheck")
     // Apps the person cannot see get less CPU and I/O (ADR-0048, Settings > Battery > Options…): on by default.
     readonly property bool energySlowHiddenApps: read("energy.slowHiddenApps")
-    // Sound effects (ADR-0047 part B): the alert's id and volume, where effects play, interface sounds, volume feedback.
+    // Sound effects (ADR-0047 part B and A-1): the alert's id and volume, where effects play, interface sounds, volume feedback,
+    // the notification sound.
     readonly property string soundAlert: read("sound.alert")
     readonly property real soundAlertVolume: read("sound.alertVolume")
     readonly property string soundEffectsOutput: read("sound.effectsOutput")
     readonly property bool soundUiEffects: read("sound.uiEffects")
     readonly property bool soundVolumeFeedback: read("sound.volumeFeedback")
+    // A sound when a notification banner is posted (Q-38).
+    readonly property bool soundNotifications: read("sound.notifications")
     // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the
     // fixed first tile now and Nautilus is no default any more (same rule as DockModel.migratePinned). Any other list, a
     // user's own, is returned as it is. Nothing is written back. The Dock owns this key and its recent list and stack options.

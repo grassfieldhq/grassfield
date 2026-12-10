@@ -1,11 +1,21 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../shell/saver/SaverModel.js" as SaverModel
 
 // The screen saver's pure logic (ADR-0032, shell/saver/SaverModel.js): when it is armed, which saver, the clock's format,
-// where the clock alone stands and what the wallpaper saver draws.
+// where the clocks stand, how far the drift has gone and what the wallpaper saver draws; and, read from the sources, the
+// saver's wiring of the UI audit of 2026-12-09, 10.3 (banners held, nothing moving while the displays are off, the stepped
+// drift, both clocks moving, the lock's tokens, the window's name).
 TestCase {
     name: "SaverModel"
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        return xhr.responseText;
+    }
 
     function test_armed() {
         verify(SaverModel.armed(600, false, false, false));
@@ -91,5 +101,61 @@ TestCase {
         verify(!SaverModel.pointerEnds({x: 10, y: 20}, 10, 20), "the same place again");
         verify(SaverModel.pointerEnds({x: 10, y: 20}, 11, 20));
         verify(SaverModel.pointerEnds({x: 10, y: 20}, 10, 19));
+    }
+
+    function test_driftPhase() {
+        const period = 40000;
+        compare(SaverModel.driftPhase(0, period), 0, "the pan starts at rest");
+        fuzzyCompare(SaverModel.driftPhase(period / 2, period), 1, 1e-9, "fully out halfway");
+        fuzzyCompare(SaverModel.driftPhase(period / 4, period), 0.5, 1e-9);
+        fuzzyCompare(SaverModel.driftPhase(period, period), 0, 1e-9, "back at the end");
+        fuzzyCompare(SaverModel.driftPhase(period + period / 4, period), SaverModel.driftPhase(period / 4, period), 1e-9, "periodic");
+        fuzzyCompare(SaverModel.driftPhase(-period / 4, period), SaverModel.driftPhase(3 * period / 4, period), 1e-9);
+        compare(SaverModel.driftPhase(1000, 0), 0, "no period, no pan");
+        // One step of saver.driftFrameMs at the fastest point moves an edge of a 1920 px display by under a pixel.
+        let fastest = 0;
+        for (let t = 0; t < period; t += Tokens.saverDriftFrameMs)
+            fastest = Math.max(fastest, Math.abs(SaverModel.driftPhase(t + Tokens.saverDriftFrameMs, period) - SaverModel.driftPhase(t, period)));
+        verify((Tokens.saverDriftScale - 1) * fastest * 1920 / 2 < 1, "under 1 px a step");
+    }
+
+    function test_driftStep() {
+        compare(SaverModel.driftStep(0, 100, 40000), 100);
+        compare(SaverModel.driftStep(39950, 100, 40000), 50, "wraps into the period");
+        compare(SaverModel.driftStep(100, 100, 0), 0);
+    }
+
+    // The saver's tokens are the lock's (refs), and the drift steps on the moving artwork's period.
+    function test_tokensAreTheLocks() {
+        compare(Tokens.saverClockSize, Tokens.lockClockSize);
+        compare(Tokens.saverDateSize, Tokens.lockDateSize);
+        compare(Tokens.saverDateWeight, Tokens.lockDateWeight);
+        compare(Tokens.saverWallpaperDimOpacity, Tokens.lockDimOpacity);
+        compare(Tokens.saverDriftFrameMs, Tokens.wallpaperMovingFrameMs);
+    }
+
+    function test_viewWiring() {
+        const view = source("shell/saver/SaverView.qml");
+        verify(view.indexOf("readonly property bool drifting: active && !paused && !Settings.reduceMotion") >= 0, "no drift and no moving artwork while the displays are off");
+        verify(view.indexOf("enabled: root.active && !root.paused") >= 0, "the clock is held while the displays are off");
+        verify(view.indexOf("SequentialAnimation on phase") < 0 && view.indexOf("Easing.InOutSine") < 0, "the drift is not redrawn every frame");
+        verify(/Timer \{\s*interval: Tokens\.saverDriftFrameMs/.test(view), "the drift steps on a Timer");
+        verify(/id: wallpaperTime\s+readonly property var place: root\.clockPlace\(width, height\)/.test(view), "the wallpaper's clock moves");
+        verify(/id: lone\s+readonly property var place: root\.clockPlace\(width, height\)/.test(view), "the clock alone moves on the same schedule");
+        verify(view.indexOf("macOS") < 0, "no macOS justification left in SaverView.qml");
+        const saver = source("shell/saver/Saver.qml");
+        verify(saver.indexOf("Accessible.name: qsTr(\"Screen Saver\")") >= 0, "the saver's window is named");
+        verify(saver.indexOf("macOS") < 0 && source("shell/saver/SaverModel.js").indexOf("macOS") < 0, "no macOS justification left");
+    }
+
+    // Banners wait while the saver shows: no sender or preview on an unattended screen; nothing is dropped.
+    function test_bannersWaitWhileTheSaverShows() {
+        const shell = source("shell/shell.qml");
+        verify(/Binding \{\s*target: Notifications\s*property: "bannersHeld"\s*value: saver\.shown\s*\}/.test(shell), "shell.qml binds the hold to the saver");
+        const banners = source("shell/notifications/Banners.qml");
+        verify(banners.indexOf("&& !Notifications.bannersHeld") >= 0, "the banner window is not shown while held");
+        const n = source("shell/notifications/Notifications.qml");
+        verify(n.indexOf("onBannersHeldChanged: syncBannerTimers()") >= 0, "the timers follow the hold");
+        verify(n.indexOf("const n = root.bannersHeld ? 0 : Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible);") >= 0, "no banner times out while held");
     }
 }

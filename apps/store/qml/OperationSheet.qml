@@ -232,7 +232,8 @@ Sheet {
     }
     destructive: root.removing && root.refusal === ""
     // An AUR install is never the default: a click, or Tab and Space, on "Install from the AUR".
-    returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "")
+    // A removal is destructive: Cancel is the default (docs/specs/system-dialogs.md section 3).
+    returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "") || (root.removing && root.refusal === "")
     showCancel: root.refusal === "" || root.updateFirst
     confirmEnabled: root.plan !== null
 

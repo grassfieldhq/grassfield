@@ -12,7 +12,8 @@
     "increaseContrast": false,
     "textSize": 1,
     "zoom": false,
-    "zoomLevel": 2
+    "zoomLevel": 2,
+    "visualAlert": false
   },
   "dock": {
     "pinned": [
@@ -199,7 +200,8 @@
     "alertVolume": 0.75,
     "effectsOutput": "",
     "uiEffects": true,
-    "volumeFeedback": false
+    "volumeFeedback": false,
+    "notifications": true
   },
   "store": {
     "sources": {

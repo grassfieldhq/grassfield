@@ -391,6 +391,18 @@ TEST(UnicodeNames, TrashInfoGivesTheOriginalPath)
     EXPECT_TRUE(trashInfoOriginalPath("").isEmpty());
 }
 
+// Empty Trash from Files sounds as it does from the Dock and Search (audit 2026-12-09 § 10.3; ADR-0047 A-1): once KIO's job has
+// succeeded, Files asks the running shell for that one event; a failed job, or no shell to call, plays nothing.
+TEST(TrashSound, EmptyTrashAsksTheShellForTheEmptiedSoundOnlyOnSuccess)
+{
+    const QStringList ipc{QStringLiteral("ipc"), QStringLiteral("-p"), QStringLiteral("/usr/share/grassfield/shell"), QStringLiteral("call")};
+    EXPECT_EQ(trashEmptiedCall(ipc, true),
+              (QStringList{QStringLiteral("qs"), QStringLiteral("ipc"), QStringLiteral("-p"), QStringLiteral("/usr/share/grassfield/shell"),
+                           QStringLiteral("call"), QStringLiteral("sounds"), QStringLiteral("trashEmptied")}));
+    EXPECT_TRUE(trashEmptiedCall(ipc, false).isEmpty());
+    EXPECT_TRUE(trashEmptiedCall({}, true).isEmpty());
+}
+
 TEST(UnicodeNames, DisplayNameWritesOutBidiControlsAndBreaks)
 {
     EXPECT_EQ(displayName(QString::fromUtf8("evil\xe2\x80\xaa" "fdp.exe")), QStringLiteral("evil<U+202A>fdp.exe"));

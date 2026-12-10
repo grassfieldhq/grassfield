@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Screenshot
-Name[fr]=Capture d’écran
+Name=Capture
+Name[fr]=Capture
 Comment=Edit and annotate a screenshot
 Comment[fr]=Modifier et annoter une capture d’écran
 Exec=grassfield-screenshot %f

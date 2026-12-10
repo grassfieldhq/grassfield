@@ -31,7 +31,7 @@ Window {
             mouse: "graphite", trackpad: "graphite", printers: "graphite", keyboard: "graphite", general: "graphite", about: "graphite", storage: "graphite",
             "software-update": "graphite",
             datetime: "blue", language: "blue", login: "graphite", privacy: "blue", fingerprint: "red", sharing: "graphite",
-            "accessibility-zoom": "graphite", "accessibility-display": "blue", "accessibility-motion": "green", "accessibility-keyboard": "graphite",
+            "accessibility-zoom": "graphite", "accessibility-display": "blue", "accessibility-motion": "green", "accessibility-alerts": "pink", "accessibility-keyboard": "graphite",
             "privacy-location": "blue", "privacy-background": "graphite", "privacy-camera": "graphite", "privacy-remote-desktop": "blue",
             "privacy-screen-sharing": "purple"
         })
@@ -61,7 +61,7 @@ Window {
         // A computer without a battery shows Energy in its place (macOS 27): Energy Mode and Prevent automatic sleeping.
         {id: "energy", group: 1, title: qsTr("Energy"), icon: "bolt", keywords: qsTr("energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap")},
         {id: "general", group: 2, title: qsTr("General"), icon: "gear", keywords: qsTr("about updates software update storage date time language region login items startup")},
-        {id: "accessibility", group: 2, title: qsTr("Accessibility"), icon: "person", keywords: qsTr("vision physical motor zoom display motion keyboard")},
+        {id: "accessibility", group: 2, title: qsTr("Accessibility"), icon: "person", keywords: qsTr("vision hearing physical motor zoom display motion alert flash keyboard")},
         {id: "appearance", group: 2, title: qsTr("Appearance"), icon: "appearance", keywords: qsTr("dark light theme transparency material motion icons tint terminal")},
         {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "overview", keywords: qsTr("dock form horizon line mist shelf autohide desktop icons items screen corners titlebar window tile tiling layouts suggestions margins plateaus window groups")},
         {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness external display ddc")},
@@ -90,6 +90,7 @@ Window {
         {id: "accessibility-zoom", parent: "accessibility", title: qsTr("Zoom"), icon: "zoom-in", keywords: qsTr("accessibility magnify magnifier zoom level larger screen")},
         {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "display", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
         {id: "accessibility-motion", parent: "accessibility", title: qsTr("Motion"), icon: "motion", keywords: qsTr("accessibility reduce motion animations")},
+        {id: "accessibility-alerts", parent: "accessibility", title: qsTr("Alerts"), icon: "bell", keywords: qsTr("accessibility hearing deaf alert sound flash screen edge visual alert")},
         {id: "accessibility-keyboard", parent: "accessibility", title: qsTr("Keyboard"), icon: "keyboard", keywords: qsTr("accessibility sticky keys slow keys")},
         {id: "privacy-location", parent: "privacy", title: qsTr("Location Services"), icon: "location", keywords: qsTr("privacy location where apps allow")},
         {id: "privacy-background", parent: "privacy", title: qsTr("Background Apps"), icon: "background", keywords: qsTr("privacy background apps running allow")},
@@ -243,6 +244,8 @@ Window {
                     return accessibilityDisplayPage;
                 case "accessibility-motion":
                     return accessibilityMotionPage;
+                case "accessibility-alerts":
+                    return accessibilityAlertsPage;
                 case "accessibility-keyboard":
                     return accessibilityKeyboardPage;
                 case "desktop":
@@ -1115,6 +1118,13 @@ Window {
     Component {
         id: accessibilityMotionPage
         AccessibilityMotionPage {
+            store: cfg
+        }
+    }
+
+    Component {
+        id: accessibilityAlertsPage
+        AccessibilityAlertsPage {
             store: cfg
         }
     }

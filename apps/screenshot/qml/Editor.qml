@@ -36,7 +36,7 @@ Window {
     readonly property bool typing: editorWin.backend.textEditing
     readonly property real toolbarMin: Math.max(toolbar.contentStart, Tokens.windowItemsInset) + editorWin.toolbarRest + toolbar.contentEnd - Tokens.windowItemsInset
 
-    title: editorWin.backend.fileName !== "" ? DisplayName.text(editorWin.backend.fileName) : qsTr("Screenshot")
+    title: editorWin.backend.fileName !== "" ? DisplayName.text(editorWin.backend.fileName) : qsTr("Capture")
     width: Tokens.screenshotWindowWidth
     height: Tokens.screenshotWindowHeight
     minimumWidth: Math.max(Tokens.screenshotWindowMinWidth, Math.ceil(editorWin.toolbarMin))
@@ -369,7 +369,7 @@ Window {
                         {tool: "redact", name: qsTr("Redact"), key: "X", hint: qsTr("Hides the area in the saved picture. Use it for secrets.")},
                         {tool: "pixelate", name: qsTr("Pixelate"), key: "M", hint: qsTr("Hides detail, but short text can still be guessed. Use Redact for secrets.")},
                         {tool: "blur", name: qsTr("Blur"), key: "B", hint: qsTr("For looks only. Does not hide text.")},
-                        {tool: "spotlight", name: qsTr("Focus"), key: "S", hint: qsTr("Dims everything outside the box.")},
+                        {tool: "spotlight", name: qsTr("Halo"), key: "S", hint: qsTr("Dims everything outside the box.")},
                         {tool: "crop", name: qsTr("Crop"), key: "C"}
                     ]
 

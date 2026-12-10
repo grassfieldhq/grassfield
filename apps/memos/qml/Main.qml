@@ -70,7 +70,7 @@ QtObject {
             backend: root.backend,
             manager: root,
             memoId: m.id,
-            colorName: m.color,
+            colorName: MemoLogic.validColor(m.color),
             initialHtml: m.html,
             collapsed: m.collapsed,
             translucent: m.translucent,

@@ -4,7 +4,8 @@
 # that only records its arguments, twice: dev (must make zero backend calls, zero wpctl runs) and a control without
 # the guard (must write the stand-in sink and run the shim, which proves the test can fail). The shim is the only
 # wpctl that can run here: nothing touches the machine. The sound effects (ADR-0047) are held the same way: a pw-play shim,
-# never started in dev (Sounds.play refuses), started in the control as the settings allow.
+# never started in dev (Sounds.play refuses), started in the control as the settings allow; and the bell link of libcanberra
+# applications (ADR-0047 A-1), made only in the control, in the test's own data directory.
 # Plain shell test: prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -34,7 +35,7 @@ run() { # mode (dev|real) -> prints qs output
   [[ $1 == leaked ]] && envdev=(GRASSFIELD_DEV=1 GRASSFIELD_SESSION=1) && expect=real
   env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u GRASSFIELD_DEV -u GRASSFIELD_SESSION "${envdev[@]}" GF_EXPECT="$expect" \
     PATH="$tmp/bin:$PATH" QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" \
-    XDG_RUNTIME_DIR="$tmp/runtime" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" \
+    XDG_RUNTIME_DIR="$tmp/runtime" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" XDG_DATA_HOME="$tmp/data" \
     timeout 60 qs -p "$tmp/cfg" --no-color 2>&1 || true
 }
 
@@ -42,11 +43,17 @@ out=$(run dev)
 echo "$out" | grep -E "PASS|FAIL" || { echo "$out"; fail=1; }
 grep -q FAIL <<<"$out" && fail=1
 if [[ -e $tmp/marker ]]; then echo "FAIL: audio_dev_guard (dev) a mixer tool ran: $(cat "$tmp/marker")"; fail=1; else echo "PASS: audio_dev_guard (dev) no wpctl/pactl process started"; fi
+# The bell link of libcanberra applications (ADR-0047 A-1) lives in the data directory, the test's own here: none from dev.
+if [[ -e $tmp/data/sounds ]]; then echo "FAIL: audio_dev_guard (dev) the bell link was made"; fail=1; else echo "PASS: audio_dev_guard (dev) no bell link made"; fi
 
 out=$(run real)
 echo "$out" | grep -E "PASS|FAIL" || { echo "$out"; fail=1; }
 grep -q FAIL <<<"$out" && fail=1
 if grep -q "wpctl set-volume" "$tmp/marker" 2>/dev/null; then echo "PASS: audio_dev_guard (control) the shim recorded the key steps"; else echo "FAIL: audio_dev_guard (control) the shim never ran"; fail=1; fi
+case $(readlink "$tmp/data/sounds/grassfield/stereo/bell.wav" 2>/dev/null) in
+  /usr/share/sounds/grassfield/stereo/grassfield-alert-*.wav) echo "PASS: audio_dev_guard (control) bell.wav links to the chosen alert" ;;
+  *) echo "FAIL: audio_dev_guard (control) no bell link to an alert"; fail=1 ;;
+esac
 
 # A GRASSFIELD_DEV=1 that leaked into a packaged session changes nothing there (ADR-0019): the audio service acts, the shim records it.
 out=$(run leaked)

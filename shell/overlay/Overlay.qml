@@ -585,7 +585,7 @@ Variants {
             TilingSuggestions {}
         }
 
-        // Emoji & Symbols at the pointer (ADR-0045 OC-3, docs/specs/clipboard.md ES-2).
+        // Emoji & Characters at the pointer (owner decision Q-25; ADR-0045 OC-3, docs/specs/clipboard.md ES-2).
         Component {
             id: emojiPanel
             EmojiPanel {}

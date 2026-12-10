@@ -31,7 +31,10 @@ Item {
     property var extraButtons: []
     // Return cancels and the cancel button is the default one: for a choice the user should not take by habit (connect
     // to a server whose identity can't be verified; build and install an AUR package).
-    property bool returnCancels: false
+    property bool returnCancels: root.destructive && !root.destructiveDefault
+    // The one written exception to "a destructive button is never the default" (docs/specs/system-dialogs.md section 3: the
+    // copy and move conflict sheet of Files, owner decision Q18): Return then confirms the destructive choice.
+    property bool destructiveDefault: false
     // While shown, the keyboard stays in the sheet: whatever takes it elsewhere in the window (a view that focuses itself a
     // moment later) gives it back. For a sheet with no pop-up of its own (Files' KIO questions).
     property bool keepsKeyboard: false
@@ -367,9 +370,9 @@ Item {
                             width: mainRow.pairWidth
                             text: root.confirmText
                             focusPolicy: Qt.TabFocus
-                            // Return's button is always the visible default: a destructive one is drawn as the red default
-                            // (macOS: the action the user asked for, Empty Trash, stays the default and is marked destructive;
-                            // UI audit 2026-11-05 U20). A choice not to take by habit sets returnCancels instead.
+                            // Return's button is the visible default, never a destructive one (docs/specs/system-dialogs.md
+                            // section 3; design-system 12.10): a destructive sheet makes Cancel the default, unless it is the
+                            // written exception (destructiveDefault), drawn as the red default.
                             primary: !root.returnCancels
                             destructive: root.destructive
                             enabled: root.confirmEnabled

@@ -2,12 +2,14 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// ADR-0047 part B: which sound an event plays, how loud, where, and the pw-play argument vector (ui/Grassfield/Ui/SoundEffects.js).
+// ADR-0047 part B and A-1: which sound an event plays, how loud, where, and the pw-play argument vector
+// (ui/Grassfield/Ui/SoundEffects.js); what Quiet and Calm hold (cahier des charges section 13, Q-28); the repeat gap; the bell link.
 TestCase {
     id: testCase
     name: "SoundEffects"
 
-    readonly property var defaults: ({alert: "meadow", alertVolume: 0.75, effectsOutput: "", uiEffects: true, volumeFeedback: false})
+    readonly property var defaults: ({alert: "meadow", alertVolume: 0.75, effectsOutput: "", uiEffects: true, volumeFeedback: false,
+            notificationSound: true, quiet: false})
 
     function settings(over) {
         return Object.assign({}, defaults, over || {});
@@ -82,10 +84,12 @@ TestCase {
     }
 
     function test_volumeFeedback() {
-        compare(SoundEffects.argvFor("volume-change", settings(), []), null, "off by default, as macOS");
-        const a = SoundEffects.argvFor("volume-change", settings({volumeFeedback: true, effectsOutput: "x", alertVolume: 0.1}), ["x"], "/t");
-        // Full stream volume, through the default output whatever the effects output.
-        compare(a, ["pw-play", "--media-role", "Notification", "--volume", "1.000", "--", "/t/audio-volume-change.wav"]);
+        compare(SoundEffects.argvFor("volume-change", settings(), []), null, "off by default");
+        const a = SoundEffects.argvFor("volume-change", settings({volumeFeedback: true, effectsOutput: "x", alertVolume: 0.5}), ["x"], "/t");
+        // At the alerts' level (the alert volume; the file at their loudness), through the default output whatever the effects
+        // output: the output whose volume changed.
+        compare(a, ["pw-play", "--media-role", "Notification", "--volume", "0.125", "--", "/t/audio-volume-change.wav"]);
+        compare(SoundEffects.argvFor("volume-change", settings({volumeFeedback: true, alertVolume: 0}), []), null, "an alert volume of 0 silences it");
     }
 
     function test_unknownEventOrSettings() {
@@ -107,12 +111,83 @@ TestCase {
 
     function test_repeatGap() {
         const last = {};
-        verify(SoundEffects.allowed(last, "alert", 1000));
-        verify(!SoundEffects.allowed(last, "alert", 1000 + SoundEffects.REPEAT_GAP_MS - 1));
-        verify(SoundEffects.allowed(last, "trash-empty", 1001), "another sound is independent");
-        verify(SoundEffects.allowed(last, "alert", 1000 + SoundEffects.REPEAT_GAP_MS));
+        verify(SoundEffects.allowed(last, "bogus", 1000));
+        verify(!SoundEffects.allowed(last, "bogus", 1000 + SoundEffects.REPEAT_GAP_MS - 1), "no file: the least gap");
+        verify(SoundEffects.allowed(last, "trash-empty", 1001, "trash-empty.wav"), "another sound is independent");
+        verify(SoundEffects.allowed(last, "bogus", 1000 + SoundEffects.REPEAT_GAP_MS));
         // A clock that went back never blocks for good.
-        verify(SoundEffects.allowed(last, "alert", 10));
+        verify(SoundEffects.allowed(last, "bogus", 10));
+    }
+
+    // Audit 2026-12-09 § 10.3: a burst of bells from a terminal stacked up to 7 copies of the alert (a gap of 120 ms under a
+    // 0.9 s sound). The same sound never starts again while it plays: the gap is at least the length of the file playing.
+    function test_aBurstOfBellsPlaysOneAlertAtATime_data() {
+        return SoundEffects.ALERTS.map(a => ({tag: a, file: SoundEffects.alertFile(a)}));
+    }
+
+    function test_aBurstOfBellsPlaysOneAlertAtATime(data) {
+        const gap = SoundEffects.gapFor(data.file);
+        verify(gap >= SoundEffects.DURATION_MS[data.file], "the gap covers the whole sound");
+        verify(gap >= SoundEffects.REPEAT_GAP_MS);
+        // A bell every 25 ms for 2 s: never two copies at once.
+        const last = {};
+        const starts = [];
+        for (let t = 0; t < 2000; t += 25) {
+            if (SoundEffects.allowed(last, "alert", t, data.file))
+                starts.push(t);
+        }
+        for (let i = 1; i < starts.length; i++)
+            verify(starts[i] - starts[i - 1] >= SoundEffects.DURATION_MS[data.file], "start " + starts[i] + " overlaps " + starts[i - 1]);
+        verify(starts.length <= Math.ceil(2000 / SoundEffects.DURATION_MS[data.file]), starts.length + " starts");
+    }
+
+    function test_everyFileHasItsLength() {
+        for (const a of SoundEffects.ALERTS)
+            verify(SoundEffects.DURATION_MS[SoundEffects.alertFile(a)] > 0, a);
+        for (const e of Object.keys(SoundEffects.EVENTS).filter(k => k !== "alert"))
+            verify(SoundEffects.DURATION_MS[SoundEffects.EVENTS[e].file] > 0, e);
+    }
+
+    // Q-28 (cahier des charges section 13): Quiet (Silence) and Calm hold the calls from outside, an application's alert and a
+    // banner's sound; the answer to the person's own action (the capture, the Trash, the Dock, power, the volume) stays.
+    function test_quietAndCalmHoldTheAlertsAndKeepTheFeedback() {
+        const quiet = settings({quiet: true, volumeFeedback: true});
+        compare(SoundEffects.argvFor("alert", quiet, []), null, "the alert");
+        compare(SoundEffects.argvFor("notification", quiet, []), null, "the notification sound");
+        for (const ev of ["screen-capture", "trash-empty", "dock-remove", "power-plug", "volume-change"])
+            verify(SoundEffects.argvFor(ev, quiet, []) !== null, ev + " stays");
+        // Only an exact true holds them.
+        verify(SoundEffects.argvFor("alert", settings({quiet: "true"}), []) !== null);
+        verify(SoundEffects.argvFor("alert", settings({quiet: 1}), []) !== null);
+        // libcanberra and GSound applications: their bell goes silent too (GNOME's one switch).
+        verify(!SoundEffects.gnomeEventSounds(quiet));
+        compare(SoundEffects.gnomeArgvs(quiet)[0][4], "false");
+    }
+
+    // Q-38: the notification sound plays at the alert volume through the effects output, with its own switch.
+    function test_notificationSound() {
+        compare(SoundEffects.EVENTS.notification.kind, "notice");
+        compare(SoundEffects.argvFor("notification", settings({effectsOutput: "x"}), ["x"], "/t"),
+                ["pw-play", "--media-role", "Notification", "--volume", "0.422", "--target", "x", "--", "/t/grassfield-notification.wav"]);
+        compare(SoundEffects.argvFor("notification", settings({notificationSound: false}), []), null, "its switch");
+        compare(SoundEffects.argvFor("notification", settings({notificationSound: "true"}), []), null, "only an exact true");
+        compare(SoundEffects.argvFor("notification", settings({alertVolume: 0}), []), null, "an alert volume of 0");
+        verify(SoundEffects.argvFor("notification", settings({uiEffects: false}), []) !== null, "not an interface sound");
+    }
+
+    // The error bell of libcanberra and GSound applications is the alert the person chose (audit 2026-12-09 § 10.3): a link
+    // named bell.wav in their data directory, made with argument vectors.
+    function test_bellFollowsTheChosenAlert() {
+        compare(SoundEffects.dataHome("/x/data/", "/home/u"), "/x/data");
+        compare(SoundEffects.dataHome("relative", "/home/u"), "/home/u/.local/share", "a relative XDG_DATA_HOME is ignored");
+        compare(SoundEffects.dataHome(undefined, "/home/u"), "/home/u/.local/share");
+        compare(SoundEffects.dataHome(undefined, undefined), "");
+        compare(SoundEffects.bellLinkArgvs("ember", "/home/u/.local/share"), [
+            ["mkdir", "-p", "--", "/home/u/.local/share/sounds/grassfield/stereo"],
+            ["ln", "-sfnT", "--", "/usr/share/sounds/grassfield/stereo/grassfield-alert-ember.wav", "/home/u/.local/share/sounds/grassfield/stereo/bell.wav"]
+        ]);
+        compare(SoundEffects.bellLinkArgvs("Basso", "/h")[1][3], "/usr/share/sounds/grassfield/stereo/grassfield-alert-meadow.wav", "an unknown alert is the default");
+        compare(SoundEffects.bellLinkArgvs("ember", ""), [], "no data directory: nothing");
     }
 
     function test_feedbackDebounce() {

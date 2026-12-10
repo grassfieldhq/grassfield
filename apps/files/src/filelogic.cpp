@@ -526,6 +526,13 @@ QString trashInfoOriginalPath(const QByteArray &trashinfo)
     return {};
 }
 
+QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
+{
+    if (!succeeded || shellIpc.isEmpty())
+        return {};
+    return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("sounds"), QStringLiteral("trashEmptied")};
+}
+
 QString foldForMatch(const QString &text)
 {
     const QString decomposed = text.normalized(QString::NormalizationForm_D);

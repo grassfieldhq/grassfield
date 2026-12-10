@@ -2,11 +2,12 @@ import QtQuick
 import QtTest
 import "../../shell/services/EmojiLogic.js" as Logic
 
-// Emoji & Symbols (ADR-0045 OC-3, docs/specs/clipboard.md ES-1 to ES-8): the panel's pure logic on a small fixture of our own
-// (tests/fixtures/emojis.json: 28 entries, each CLDR group's first emoji where Omarchy's list has it, never Omarchy's file):
-// the entries' validation, the categories from the groups' first emoji and the one "All" group when they are not where they
-// belong, the sections in macOS's order, the search's matches and ranking, Recently Used, the grid's rows and keys, the
-// placement at the pointer, the insertion's wait and its argument vector.
+// Emoji & Characters (owner decision Q-25; ADR-0045 OC-3, docs/specs/clipboard.md ES-1 to ES-8): the panel's pure logic on a
+// small fixture of our own (tests/fixtures/emojis.json: 28 entries, each CLDR group's first emoji where Omarchy's list has it,
+// never Omarchy's file): the entries' validation, the categories from the groups' first emoji and the one "All" group when they
+// are not where they belong, the sections in the panel's order, the search's matches and ranking, Recently Used, the grid's
+// rows and keys, the cells' names, the placement at the pointer, the insertion's wait and its argument vector; and the
+// panel's wiring and finish read from its source.
 TestCase {
     name: "Emoji"
 
@@ -422,8 +423,45 @@ TestCase {
 
     function test_ctrlSuperSpaceTogglesThePanel() {
         const bindings = read("config/hypr/grassfield/bindings.lua");
-        verify(bindings.indexOf("bind(\"SUPER + CTRL + SPACE\", \"Emoji & Symbols\", shell(\"emoji\", \"toggle\"))") >= 0);
-        verify(read("apps/settings/qml/Bindings.js").indexOf("QT_TRANSLATE_NOOP(\"Bindings\", \"Emoji & Symbols\")") >= 0,
+        verify(bindings.indexOf("bind(\"SUPER + CTRL + SPACE\", \"Emoji & Characters\", shell(\"emoji\", \"toggle\"))") >= 0);
+        verify(read("apps/settings/qml/Bindings.js").indexOf("QT_TRANSLATE_NOOP(\"Bindings\", \"Emoji & Characters\")") >= 0,
                "the binding's description is translated in Settings > Keyboard");
+    }
+
+    // Owner decision Q-25: the popover is "Emoji & Characters" wherever it is named on screen; the old name is gone.
+    function test_theNameIsEmojiAndCharacters() {
+        const menu = read("shell/overlay/InputMenu.qml");
+        verify(menu.indexOf("qsTr(\"Emoji & Characters…\")") >= 0, "the input menu's item");
+        const panel = read("shell/overlay/EmojiPanel.qml");
+        verify(panel.indexOf("Accessible.name: qsTr(\"Emoji & Characters\")") >= 0, "the popover's accessible name");
+        for (const file of ["shell/overlay/InputMenu.qml", "shell/overlay/EmojiPanel.qml", "apps/settings/qml/Bindings.js", "config/hypr/grassfield/bindings.lua"])
+            verify(read(file).indexOf("Emoji & Symbols") < 0, file + " no longer says Emoji & Symbols");
+    }
+
+    // UI audit 2026-12-09, 10.4: the field shows its focus ring, the cells are named and their hover fades, a Spinner while the
+    // list is read.
+    function test_panelFinish() {
+        const panel = read("shell/overlay/EmojiPanel.qml");
+        verify(panel.indexOf("focusRing: false") < 0, "the field's focus ring is on (R-8.3)");
+        verify(panel.indexOf("Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])") >= 0, "a cell is named");
+        verify(/Behavior on opacity \{\s*NumberAnimation \{\s*duration: Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "the hover fades");
+        verify(/Spinner \{[^}]*Emoji\.state === "loading"/.test(panel), "a Spinner while the list loads");
+        verify(panel.indexOf("macOS") < 0, "no macOS justification left");
+    }
+
+    function test_cellNames() {
+        compare(Logic.firstKeyword("grinning face smile"), "grinning");
+        compare(Logic.firstKeyword("  sweat_smile happy"), "sweat smile");
+        compare(Logic.firstKeyword(""), "");
+        compare(Logic.firstKeyword(undefined), "");
+        compare(Logic.cellName("\u{1F600}", "grinning"), "\u{1F600} grinning");
+        compare(Logic.cellName("\u{1F600}", ""), "\u{1F600}", "the glyph alone without a keyword");
+        compare(Logic.cellName("\u{1F600}", undefined), "\u{1F600}");
+        const map = Logic.keywordMap(Logic.parse(JSON.stringify([{e: "\u{1F990}", k: "shrimp seafood"}, {e: "\u{1F347}", k: "grapes"}, {e: "\u{1F9EA}", k: ""}])));
+        compare(map["\u{1F990}"], "shrimp");
+        compare(map["\u{1F347}"], "grapes");
+        compare(map["\u{1F9EA}"], "");
+        compare(map["constructor"], undefined, "no prototype");
+        compare(Object.keys(Logic.keywordMap(undefined)).length, 0);
     }
 }
