@@ -108,13 +108,16 @@ TestCase {
         // Now Playing draws the one popover form (Grassfield.Ui's Popover, docs/design-system.md section 12.10): its corner.
         compare(PopupKinds.blurCorner("nowplaying", undefined, Tokens), Tokens.radiusPopover);
         verify(source("shell/overlay/NowPlayingPopover.qml").indexOf("Popover {") >= 0, "the popover's glass has that corner");
+        // So does In Progress (lot C: the bar's popovers on the one form), with its tail.
+        compare(PopupKinds.blurCorner("ongoing", undefined, Tokens), Tokens.radiusPopover);
+        verify(source("shell/overlay/OngoingPopover.qml").indexOf("Popover {") >= 0, "the In Progress popover's glass has that corner");
         // The Emoji & Symbols popover draws its own corner (ADR-0045 OC-3, shell/overlay/EmojiPanel.qml): the blur takes it.
         compare(PopupKinds.blurCorner("emoji", undefined, Tokens), Tokens.radiusPopover);
         verify(source("shell/overlay/EmojiPanel.qml").indexOf("radius: Tokens.radiusPopover") >= 0, "the popover's glass has that corner");
         // A Dock stack opens in a Mist panel (cahier des charges R-4.2.3) with a panel's corner (R-4.5.1): the blur takes it.
         compare(PopupKinds.blurCorner("dockstack", undefined, Tokens), Tokens.radiusPanel);
         verify(source("shell/overlay/StackPopup.qml").indexOf("radius: Tokens.radiusPanel") >= 0, "the stack's panel has that corner");
-        for (const kind of PopupKinds.kinds.filter(k => PopupKinds.dialogs.indexOf(k) < 0 && k !== "nowplaying" && k !== "emoji" && k !== "dockstack"))
+        for (const kind of PopupKinds.kinds.filter(k => PopupKinds.dialogs.indexOf(k) < 0 && k !== "nowplaying" && k !== "ongoing" && k !== "emoji" && k !== "dockstack"))
             compare(PopupKinds.blurCorner(kind, Tokens.radiusSheet, Tokens), Tokens.radiusMenu, kind + " takes a menu's corner");
     }
 
@@ -124,6 +127,18 @@ TestCase {
         verify(region >= 0);
         const line = overlay.slice(region, overlay.indexOf("\n", overlay.indexOf("radius:", region)));
         verify(line.indexOf("radius: PopupKinds.blurCorner(Popups.kind, (holder.item as Dialog)?.cornerRadius, Tokens)") >= 0, line);
+    }
+
+    // A popover's tail is blurred too (Grassfield.Ui's Popover, docs/design-system.md section 12.10: the host's blur region takes
+    // `radius` and the tail): the In Progress popover's, a region of its own inside the popup's.
+    function test_theBlurTakesThePopoversTail() {
+        const overlay = source("shell/overlay/Overlay.qml");
+        const region = overlay.slice(overlay.indexOf("id: blurRegion"), overlay.indexOf("HoverHandler {", overlay.indexOf("id: blurRegion")));
+        verify(region.indexOf("item: (holder.item as OngoingPopover)?.tail ?? null") >= 0, region);
+        const popover = source("shell/overlay/OngoingPopover.qml");
+        verify(popover.indexOf("readonly property alias tail: popover.tail") >= 0);
+        verify(popover.indexOf("tailEdge: \"top\"") >= 0, "the tail points up at the bar item");
+        verify(!/\bMaterial \{/.test(popover), "no menu glass of its own");
     }
 
     // Each dialog kind's shape: Force Quit and an app's About are sheets, the others alerts.

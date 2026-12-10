@@ -509,8 +509,9 @@ conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's c
 **The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
 two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
 `popover.tailHeight`) on one edge pointing at what opened it, kept clear of the corners, filled with the body's Mist and
-overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it; the sound menu,
-the In Progress popover and the layout menu stay menus of the menu class until the bar's popovers are reshaped (lot C).
+overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it (no tail: it
+hangs under the bar), and the In Progress popover with its tail rising to the bar under its item; the sound menu and the
+layout menu are menus of the menu class.
 
 **One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
 the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:

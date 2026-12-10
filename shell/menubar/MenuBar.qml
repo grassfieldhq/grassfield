@@ -638,14 +638,17 @@ Scope {
                     win.openOngoing(button);
             }
 
-            // Opens (or closes, if it is open) an ongoing activity's popover, aligned to the right edge of its item (ADR-0052).
+            // Opens (or closes, if it is open) an ongoing activity's popover, aligned to the right edge of its item (ADR-0052), a
+            // tail's height under the bar: the popover's tail (Popover, docs/design-system.md section 12.10) rises from its top
+            // edge to the bar's foot under the item's centre (`tipX`).
             function openOngoing(button: Item): void {
                 if (isOpen("ongoing") && Popups.data.id === button.ongoingId) {
                     Popups.close();
                     return;
                 }
                 const x = button.mapToItem(null, button.width, 0).x;
-                Popups.open("ongoing", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {id: button.ongoingId});
+                const tipX = button.mapToItem(null, button.width / 2, 0).x;
+                Popups.open("ongoing", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight + Tokens.popoverTailHeight, "right", {id: button.ongoingId, tipX: tipX});
             }
 
             function hoverSwitchTray(button: Item, item: var): void {

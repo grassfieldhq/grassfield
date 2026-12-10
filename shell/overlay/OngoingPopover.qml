@@ -10,7 +10,7 @@ import "../platform/Ongoing.js" as Ongoing
 // name (the desktop entry the bridge verified, never anything the app drew), the title and subtitle it published (plain
 // text), its progress bar or its time, and at most three buttons the shell draws with the app's labels. A button sends its
 // action to the app and closes the popover. Locked (the bar is not shown then; a defence in depth): "In Progress", the kind's
-// symbol and the progress only. Closes when the activity ends.
+// symbol and the progress only. Closes when the activity ends. Drawn on the one popover form with its tail (Popover, below).
 FocusScope {
     id: root
 
@@ -23,6 +23,12 @@ FocusScope {
     readonly property real pad: Tokens.quicksettingsPadding
     // A timer's time is the menu bar's own (one clock, MenuBridge.ongoingNow).
     readonly property var shown: root.alive ? Ongoing.compact(root.item, MenuBridge.ongoingNow) : ({kind: "none"})
+    // The tail's tip: the centre of the bar item that opened the popover, in the window (the popover's middle when none was
+    // given); the popover's own left edge in the window (the Overlay's holder places it, kept inside the screen's margin).
+    readonly property real tipX: Popups.data.tipX !== undefined ? Number(Popups.data.tipX) : root.originX + root.width / 2
+    readonly property real originX: (root.parent ? root.parent.x : 0) + root.x
+    // The tail, for the Overlay's blur region (Popover: the host adds it beside the body).
+    readonly property alias tail: popover.tail
 
     width: Tokens.ongoingPopoverWidth
     height: column.implicitHeight + 2 * root.pad
@@ -38,11 +44,15 @@ FocusScope {
             Qt.callLater(Popups.close);
     }
 
-    // A status menu of the menu bar (Left and Right step between them): the menu class (docs/design-system.md sections 4.3 and 12.6).
-    Material {
+    // The one popover form (Grassfield.Ui's Popover, docs/design-system.md section 12.10): the panel class at the menu's
+    // elevation, the floating corner (radius.popover), and its tail on the top edge pointing at the bar item that opened it
+    // (Popups.data.tipX, the item's centre in the window; the Overlay places the popover a tail's height under the bar). The
+    // Overlay's blur region takes that corner (PopupKinds.blurCorner) and the tail (`tail`).
+    Popover {
+        id: popover
         anchors.fill: parent
-        mistClass: "menu"
-        radius: Tokens.radiusMenu
+        tailEdge: "top"
+        tailAt: root.tipX - root.originX
     }
 
     Column {

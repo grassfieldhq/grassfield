@@ -221,6 +221,12 @@ Variants {
                     radius: Tokens.radiusMenu
                 }
             }
+
+            // A popover's tail beside its body (Grassfield.Ui's Popover, docs/design-system.md section 12.10: the host's blur
+            // region takes `radius` and the tail): the In Progress popover's, pointing up at its bar item.
+            Region {
+                item: (holder.item as OngoingPopover)?.tail ?? null
+            }
         }
 
         // The pointer anywhere on the output, for a popup that closes when the pointer stays away from it (the tiling popover
