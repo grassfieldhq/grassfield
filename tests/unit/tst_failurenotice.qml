@@ -15,9 +15,10 @@ TestCase {
             verify(n.title !== "" && !n.title.endsWith("."), kind + ": a title without a full stop");
             verify(n.title[0] === n.title[0].toUpperCase(), kind + ": sentence case");
             verify(n.body.endsWith("."), kind + ": the body is whole sentences");
+            const words = String(n.title) + " " + String(n.body);
             for (const jargon of ["ktrash", "hyprsunset", "grassfield-nightshift", "BlueZ", "bluez", "exit", "rfkill", "D-Bus"])
-                verify((n.title + n.body).indexOf(jargon) < 0, kind + ": no tool or protocol name: " + jargon);
-            verify((n.title + n.body).indexOf("'") < 0, kind + ": typographic apostrophes");
+                verify(words.indexOf(jargon) < 0, kind + ": no tool or protocol name: " + jargon);
+            verify(words.indexOf("'") < 0, kind + ": typographic apostrophes");
         }
     }
 

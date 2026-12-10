@@ -15,10 +15,12 @@ TestCase {
 
     Component {
         id: maker
-        StateMessage {
-            width: tc.width
-            height: tc.height
-        }
+        StateMessage {}
+    }
+
+    // A message as large as the test case, with `props`.
+    function make(props: var): var {
+        return createTemporaryObject(maker, tc, Object.assign({width: tc.width, height: tc.height}, props));
     }
 
     SignalSpy {
@@ -50,7 +52,7 @@ TestCase {
     }
 
     function test_sentence() {
-        const m = createTemporaryObject(maker, tc, {text: "No notifications"});
+        const m = make({text: "No notifications"});
         const s = find(m, "stateSentence");
         verify(s !== null);
         compare(s.text, "No notifications");
@@ -66,14 +68,14 @@ TestCase {
     }
 
     function test_leading() {
-        const m = createTemporaryObject(maker, tc, {text: "The change could not be made.", leading: true});
+        const m = make({text: "The change could not be made.", leading: true});
         const s = find(m, "stateSentence");
         compare(s.horizontalAlignment, Text.AlignLeft, "a leading message starts at its column's edge");
         compare(s.width, m.width, "and takes the whole width, without padding");
     }
 
     function test_busy() {
-        const m = createTemporaryObject(maker, tc, {text: "Searching for networks…", busy: true});
+        const m = make({text: "Searching for networks…", busy: true});
         const sp = spinnerIn(m);
         verify(sp !== null, "the shared Spinner");
         verify(sp.visible && sp.running, "runs while busy");
@@ -83,7 +85,7 @@ TestCase {
     }
 
     function test_detailAndAction() {
-        const m = createTemporaryObject(maker, tc, {text: "No paired devices", detail: "Pair a device in Bluetooth Settings.", actionText: "Bluetooth Settings…"});
+        const m = make({text: "No paired devices", detail: "Pair a device in Bluetooth Settings.", actionText: "Bluetooth Settings…"});
         compare(find(m, "stateDetail").font.pixelSize, Tokens.typographyCalloutSize, "the detail is a callout");
         compare(m.Accessible.name, "No paired devices Pair a device in Bluetooth Settings.");
         const b = find(m, "stateAction");
@@ -96,7 +98,7 @@ TestCase {
     }
 
     function test_detailsOnlyOnRequest() {
-        const m = createTemporaryObject(maker, tc, {text: "The change could not be made.", alert: true, details: "wpctl: Connection refused"});
+        const m = make({text: "The change could not be made.", alert: true, details: "wpctl: Connection refused"});
         compare(m.Accessible.role, Accessible.AlertMessage, "a failure is an alert");
         const raw = find(m, "stateDetails");
         const d = find(m, "stateDisclose");
@@ -113,7 +115,7 @@ TestCase {
     }
 
     function test_glyph() {
-        const m = createTemporaryObject(maker, tc, {text: "This computer is offline.", glyph: "wifi-off"});
+        const m = make({text: "This computer is offline.", glyph: "wifi-off"});
         verify(spinnerIn(m) === null || !spinnerIn(m).visible, "no spinner when not busy");
     }
 }
