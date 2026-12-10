@@ -8,7 +8,30 @@ import Grassfield.Ui
 // reader) in Grassfield's own form. These surfaces need Quickshell and a compositor, so their sources are read and their tokens
 // measured; the Switcher's form is tests/unit/tst_selectionroles.qml. Run with QML_XHR_ALLOW_FILE_READ=1.
 TestCase {
+    id: tc
     name: "ShellForms"
+    width: 320
+    height: 80
+    visible: true
+    when: windowShown
+
+    // The one search field, as Search's Clipboard view uses it (its own glyph).
+    SearchField {
+        id: field
+        width: 280
+        glyph: "clipboard"
+    }
+
+    function findChild(item, name) {
+        if (item.objectName === name)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const hit = findChild(item.children[i], name);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
 
     // The file without its comments: a rule is what the code does, not what a comment says.
     function source(path) {
@@ -137,5 +160,22 @@ TestCase {
         verify(/case Qt\.Key_Alt:\s*if \(c\.editing\)\s*c\.stopEditing\(\);\s*else\s*c\.startEditing\(\);/.test(win));
         verify(/case Qt\.Key_Escape:\s*if \(c\.editing\) \{\s*c\.stopEditing\(\);/.test(win));
         verify(!/macOS|Launchpad/.test(raw("shell/launchpad/AppsCell.qml")), "no copied form named or justified");
+    }
+
+    // ---- Search's field (UI audit 5.7: an 85-tall field above the panel, its query at 22) ----
+
+    // The field is the shared SearchField, the one of Apps and Settings; a host names the glyph at its start (Search's Clipboard
+    // view: the clipboard), "search" otherwise.
+    function test_theSearchFieldTakesItsHostsGlyph() {
+        const glyph = findChild(field, "searchGlyph");
+        verify(glyph !== null, "the field's glyph");
+        compare(glyph.name, "clipboard");
+        field.glyph = "search";
+        compare(glyph.name, "search");
+        compare(field.height, Tokens.toolbarSearchHeight, "one field, one height");
+        compare(field.font.pixelSize, Tokens.typographyBodySize, "the body role, not 22");
+        const panel = source("shell/search/SearchPanel.qml");
+        verify(panel.indexOf("TextInput {") < 0, "no field of its own");
+        verify(!/macOS|Spotlight/.test(raw("ui/Grassfield/Ui/SearchField.qml")), "no copied form named or justified");
     }
 }

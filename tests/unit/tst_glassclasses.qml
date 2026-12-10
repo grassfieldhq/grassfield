@@ -108,7 +108,7 @@ TestCase {
             {tag: "Plateaus drag ghost", path: "shell/plateaus/Plateaus.qml", classes: ["panel"]},
             {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: ["panel"], elevation: "menu"},
             {tag: "menu bar", path: "shell/menubar/MenuBar.qml", classes: ["bar", "bar"]},
-            {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay", "overlay"]},
+            {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay"]},
             {tag: "Apps", path: "shell/launchpad/AppsWindow.qml", classes: ["overlay"]},
             {tag: "OSD", path: "shell/osd/OsdWindow.qml", classes: ["panel"]},
             // Quick Settings is one panel (cahier des charges § 6.7, lot 6); its tiles are no surfaces. The Now Playing popover

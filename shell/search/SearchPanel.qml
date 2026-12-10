@@ -14,11 +14,12 @@ import "KeyedRows.js" as KeyedRows
 
 // Search window, one per screen, mapped only on the controller's screen while open. Full-screen
 // transparent layer-shell overlay (a click outside closes), keyboard exclusive while open. Search is Grassfield's (cahier des
-// charges section 6.6, ADR-0068; docs/design-system.md section 12.8): the query sits in a field of Highland Mist with the search
-// field's corner (radius.search, R-4.5.1); the chips and results come in a Mist panel of the same width under it, shown once
-// there is something to show, each group of results under its header in Inter 13/600 (never Fraunces: it is a list, R-5.3.2).
-// The Clipboard view (ADR-0034) uses the same field and panel: the clipboard symbol and "Clipboard" in the field, the More
-// button at its right end, the history's rows (a thumbnail with the source app's badge, the title, the kind and time, the pin
+// charges section 6.6, ADR-0068; docs/design-system.md section 12.8; UI audit of 2026-12-09, 5.7, owner decision Q-35): ONE panel
+// of Highland Mist (the overlay class, the floating corner of the Apps panel) whose first row is the query's field, the shared
+// SearchField of Apps and Settings (the field is in the panel, as in Apps, not a separate capsule above it); the chips and the
+// results follow under it in the same panel, each group of results under its header in Inter 13/600 (never Fraunces: it is a
+// list, R-5.3.2), each row in the type scale (body and callout). The Clipboard view (ADR-0034) uses the same field and panel:
+// the clipboard symbol and "Clipboard" in the field, the More button at the field row's end, the history's rows (a thumbnail with the source app's badge, the title, the kind and time, the pin
 // and copy buttons), the first-use prompt, the row menu and the More menu inside this window, and a preview panel beside it.
 Variants {
     id: root
@@ -36,7 +37,8 @@ Variants {
         required property ShellScreen modelData
 
         readonly property bool shown: root.controller.open && root.controller.screenName === (modelData ? modelData.name : "")
-        readonly property real maxResults: height * Tokens.searchMaxHeightFraction - Tokens.searchCapsuleHeight - Tokens.searchCapsuleGap
+        // The room the results may take: the panel at most searchMaxHeightFraction of the output, less the field's row.
+        readonly property real maxResults: height * Tokens.searchMaxHeightFraction - (Tokens.searchFieldInset + Tokens.toolbarSearchHeight + Tokens.spacingSm)
         readonly property bool clipView: root.controller.clipboardView
 
         // The open menu: "" none, "row" (a clipboard row's menu), "more" (the More button's); the row it is for; where it opens.
@@ -75,16 +77,11 @@ Variants {
         Region {
             id: blur
             item: panel
-            radius: Tokens.radiusSearch
-
-            Region {
-                item: capsule
-                radius: Tokens.radiusSearch
-            }
+            radius: Tokens.searchPanelRadius
 
             Region {
                 item: preview.visible ? preview : null
-                radius: Tokens.radiusSearch
+                radius: Tokens.searchPanelRadius
             }
 
             // Only while a menu is open: a Loader keeps its last size once it unloads.
@@ -353,9 +350,10 @@ Variants {
             if (!win.clipView)
                 return;
             root.controller.zone = "field";
-            // Under the capsule, its right edge under the More button's (a pull-down at the right end of a field).
+            // Under the field's row, its right edge under the More button's (a pull-down at the row's right end).
             win.menuItem = null;
-            win.menuAt = Qt.point(capsule.x + capsuleButton.x + capsuleButton.width, capsule.y + capsule.height + Tokens.spacingSm);
+            const at = capsuleButton.mapToItem(win.contentItem, capsuleButton.width, capsuleButton.height);
+            win.menuAt = Qt.point(at.x, at.y + Tokens.spacingSm);
             win.menuKind = "more";
         }
 
@@ -486,14 +484,35 @@ Variants {
             radius: Tokens.searchClipThumbRadius
         }
 
-        // The query's field above the results panel: its own Mist and blur region, the search field's corner (R-4.5.1).
         Item {
-            id: capsule
+            id: panel
+
+            readonly property bool hasResults: root.controller.rows.length > 0
+            // The field's row: the field searchFieldInset from the panel's top, spacing.sm under it to what follows.
+            readonly property real fieldBlock: Tokens.searchFieldInset + field.height + Tokens.spacingSm
+            // Chips need something to choose between; a lone category is the list itself.
+            readonly property bool chipsShown: root.controller.chipsShown
+            readonly property real chipBlock: chipsShown ? Tokens.launcherChipHeight + Tokens.searchChipBottom : 0
+            // A query nothing answers (file search settled): a centred notice instead of a bare field.
+            readonly property bool noResults: !win.clipView && !hasResults && root.controller.query.trim() !== "" && !root.controller.filesPending
+            // The Clipboard view without rows: a notice (No Items, No Results, the helper's state) or the first-use prompt.
+            readonly property string clipStatus: win.clipView ? win.clipStatusText() : ""
+            readonly property bool prompt: win.clipView && root.controller.clipPrompt
+            readonly property bool notice: noResults || clipStatus !== ""
+            readonly property bool footer: root.controller.clipNotice !== "" && hasResults
+            readonly property real listTop: fieldBlock + chipBlock
+            // Something under the field's row; with nothing (an empty query without chips or recents) the panel is the field's row,
+            // the field as far from the panel's foot as from its top.
+            readonly property bool used: chipsShown || hasResults || notice || prompt
 
             x: (win.width - width) / 2
-            y: win.height * Tokens.searchCapsuleTopFraction
-            width: Math.min(Tokens.searchCapsuleWidth, win.width - 2 * Tokens.searchEdgeMargin)
-            height: Tokens.searchCapsuleHeight
+            // Where Apps opens (cahier des charges section 6.9): Search and Apps are one form.
+            y: win.height * Tokens.searchTopFraction
+            width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
+            // The height the panel glides to (the Behavior below): its Mist is judged over the panel at rest, so a keystroke
+            // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
+            readonly property real restHeight: fieldBlock + chipBlock + (hasResults ? Math.min(list.contentHeight + Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height : 0) + (used ? 0 : Tokens.searchFieldInset - Tokens.spacingSm)
+            height: restHeight
             opacity: win.shown ? 1 : 0
             Accessible.role: Accessible.Pane
             Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
@@ -506,49 +525,49 @@ Variants {
                 }
             }
 
-            // Swallows clicks on the capsule itself.
+            // Under Reduce Motion the results take their height at once (ADR-0039 step 5).
+            Behavior on height {
+                enabled: !Appearance.reduceMotion
+                NumberAnimation {
+                    duration: Appearance.duration(Tokens.motionFast)
+                    // A resize: the move curve (ADR-0039 step 20).
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
+            }
+
+            // Swallows clicks on the panel itself.
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
             }
 
-            // Search is a Mist overlay (docs/design-system.md sections 4.3 and 12.8): its field, its panel and its preview.
+            // Search is a Mist overlay (docs/design-system.md sections 4.3 and 12.8): its panel and its preview, the floating corner.
             Material {
                 mistClass: "overlay"
                 anchors.fill: parent
-                radius: Tokens.radiusSearch
+                radius: Tokens.searchPanelRadius
+                // The window covers the output, so the panel's own coordinates are the output's.
+                backdropRect: Qt.rect(panel.x, panel.y, panel.width, panel.restHeight)
             }
 
-            Icon {
-                id: glass
-                x: Tokens.searchCapsuleGlyphInset
-                y: (parent.height - height) / 2
-                size: Tokens.searchCapsuleGlyph
-                // The Clipboard view shows the clipboard symbol in the field (M-3).
-                name: win.clipView ? "clipboard" : "search"
-                color: Appearance.colors.textSecondary
-            }
-
-            TextInput {
+            // The query's field, the panel's first row: the shared SearchField (its fill, its capsule, the search glyph, its clear
+            // button, the placeholder in the secondary colour), as in Apps (cahier des charges section 6.9, UI audit 5.7). It keeps
+            // the text focus while Search is open, so its ring stays off: the caret marks it (the zones below move a ring of their own).
+            SearchField {
                 id: field
-                TextCursor {}
-                x: Tokens.searchCapsuleTextInset
-                y: 0
-                width: capsule.width - x - Tokens.searchCapsuleGlyphInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
-                height: capsule.height
-                verticalAlignment: TextInput.AlignVCenter
-                color: Appearance.colors.text
-                selectionColor: Appearance.highlight
-                selectedTextColor: Appearance.highlightText
-                font.family: Appearance.fontFamilyFor(Tokens.searchCapsuleTextSize)
-                font.pixelSize: Tokens.searchCapsuleTextSize
-                clip: true
+                x: Tokens.searchFieldInset
+                y: Tokens.searchFieldInset
+                width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
+                // The Clipboard view shows the clipboard symbol in the field (M-3).
+                glyph: win.clipView ? "clipboard" : "search"
+                placeholderText: win.clipView ? qsTr("Clipboard") : qsTr("Search")
+                accessibleName: win.clipView ? qsTr("Clipboard") : qsTr("Search")
+                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
                 focus: true
+                focusRing: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.
                 cursorVisible: activeFocus && !VisualFixtures.active
-                Accessible.role: Accessible.EditableText
-                Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
 
                 onTextChanged: {
                     if (!win.shown)
@@ -631,19 +650,9 @@ Variants {
                         event.accepted = (event.modifiers & (Qt.MetaModifier | Qt.AltModifier)) !== 0;
                     }
                 }
-
-                Text {
-                    anchors.fill: parent
-                    verticalAlignment: Text.AlignVCenter
-                    visible: field.text === "" && field.preeditText === ""
-                    text: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                    textFormat: Text.PlainText
-                    color: Appearance.colors.textSecondary
-                    font: field.font
-                }
             }
 
-            // Right of the field: the Clipboard button while the field is empty (M-1), the More button in the Clipboard view
+            // At the field row's end: the Clipboard button while the field is empty (M-1), the More button in the Clipboard view
             // (M-8, its menu: Clear History, Settings…).
             Item {
                 id: capsuleButton
@@ -651,10 +660,10 @@ Variants {
                 readonly property bool more: win.clipView
                 readonly property bool focused: more && root.controller.zone === "more"
 
-                // The glyph stays where it was (its right edge at the glyph inset); the hit target reaches density.minHit round
-                // it (R-5.4.3).
-                x: capsule.width - Tokens.searchCapsuleGlyphInset - Tokens.searchClipMoreSize - (width - Tokens.searchClipMoreSize) / 2
-                y: (capsule.height - height) / 2
+                // At the row's end, the field's inset from the panel's edge, on the field's middle; the hit target reaches
+                // density.minHit round the glyph (R-5.4.3).
+                x: panel.width - Tokens.searchFieldInset - width
+                y: field.y + (field.height - height) / 2
                 width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
                 height: width
                 visible: more || field.text === ""
@@ -701,70 +710,6 @@ Variants {
                     onClicked: capsuleButton.press()
                 }
             }
-        }
-
-        Item {
-            id: panel
-
-            readonly property bool hasResults: root.controller.rows.length > 0
-            // Chips need something to choose between; a lone category is the list itself.
-            readonly property bool chipsShown: root.controller.chipsShown
-            readonly property real chipBlock: chipsShown ? Tokens.searchPanelTop + Tokens.launcherChipHeight + Tokens.searchChipBottom : 0
-            // A query nothing answers (file search settled): a centred notice instead of a bare field.
-            readonly property bool noResults: !win.clipView && !hasResults && root.controller.query.trim() !== "" && !root.controller.filesPending
-            // The Clipboard view without rows: a notice (No Items, No Results, the helper's state) or the first-use prompt.
-            readonly property string clipStatus: win.clipView ? win.clipStatusText() : ""
-            readonly property bool prompt: win.clipView && root.controller.clipPrompt
-            readonly property bool notice: noResults || clipStatus !== ""
-            readonly property bool footer: root.controller.clipNotice !== "" && hasResults
-            readonly property real listTop: chipBlock + Tokens.spacingSm
-            // Nothing to show under the capsule: no panel at all (an empty query without chips or recents).
-            readonly property bool used: chipsShown || hasResults || notice || prompt
-
-            x: (win.width - width) / 2
-            y: capsule.y + capsule.height + Tokens.searchCapsuleGap
-            width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
-            // The height the panel glides to (the Behavior below): its glass is judged over the panel at rest, so a keystroke
-            // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
-            readonly property real restHeight: chipBlock + (hasResults ? Math.min(list.contentHeight + 2 * Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height : 0)
-            height: restHeight
-            visible: used
-            opacity: win.shown ? 1 : 0
-            Accessible.role: Accessible.Pane
-            Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
-
-            // Under Reduce Motion the results take their height at once (ADR-0039 step 5).
-            Behavior on height {
-                enabled: !Appearance.reduceMotion
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    // A resize: the move curve (ADR-0039 step 20).
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
-
-            // Swallows clicks on the panel itself.
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-            }
-
-            Material {
-                mistClass: "overlay"
-                anchors.fill: parent
-                radius: Tokens.radiusSearch
-                // The window covers the output, so the panel's own coordinates are the output's.
-                backdropRect: Qt.rect(panel.x, panel.y, panel.width, panel.restHeight)
-            }
 
             // Filter chips. The field keeps the text focus; Tab past the last result group (Shift+Tab before the first) moves
             // the focus ring to the chips, Left/Right move along them, Space or Return selects, Esc or Tab leaves.
@@ -772,7 +717,7 @@ Variants {
                 id: chipFlick
                 visible: panel.chipsShown
                 x: Tokens.searchFieldInset - Tokens.controlFocusOutline
-                y: Tokens.searchPanelTop - Tokens.controlFocusOutline
+                y: panel.fieldBlock - Tokens.controlFocusOutline
                 width: panel.width - 2 * Tokens.searchFieldInset + 2 * Tokens.controlFocusOutline
                 // Room around the chips for the focus ring outside them (the row clips).
                 height: Tokens.launcherChipHeight + 2 * Tokens.controlFocusOutline
@@ -818,7 +763,7 @@ Variants {
                 id: emptyNotice
                 visible: panel.notice
                 x: Tokens.searchFieldInset
-                y: panel.chipBlock
+                y: panel.fieldBlock + panel.chipBlock
                 width: panel.width - 2 * Tokens.searchFieldInset
                 height: Tokens.searchEmptyHeight
                 horizontalAlignment: Text.AlignHCenter
@@ -842,6 +787,7 @@ Variants {
                 id: promptBlock
                 visible: panel.prompt
                 x: Tokens.searchClipPromptPadding
+                y: panel.fieldBlock + panel.chipBlock
                 width: panel.width - 2 * Tokens.searchClipPromptPadding
                 spacing: Tokens.spacingMd
                 topPadding: Tokens.searchClipPromptPadding
@@ -943,8 +889,9 @@ Variants {
                 }
 
                 // One row per result; the first row of a group draws the group's header above itself (Inter 13/600 in the secondary
-                // colour, docs/design-system.md sections 5 and 12.8). The selected row is a neutral fill under the ordinary text
-                // colours (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py), concentric with the panel.
+                // colour, docs/design-system.md sections 5 and 12.8), its title in the body role and its line under it in the
+                // callout role (the type scale, UI audit 5.7). The selected row is a neutral fill under the ordinary text colours
+                // (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py), concentric with the panel.
                 delegate: Item {
                     id: row
 
@@ -1276,7 +1223,7 @@ Variants {
                 // The painted text's rectangle in the window (logical px): the footer centres its lines in its own box.
                 readonly property rect paintRect: {
                     // mapToItem does not track movement: the geometry it depends on is read here so the binding re-runs.
-                    const deps = [x, y, width, height, panel.x, panel.y, panel.width, panel.height, win.width, win.height, capsule.y, capsule.height];
+                    const deps = [x, y, width, height, panel.x, panel.y, panel.width, panel.height, win.width, win.height];
                     const p = footerText.mapToItem(win.contentItem, (width - contentWidth) / 2, (height - contentHeight) / 2 + (deps.length > 0 ? 0 : 1));
                     return Qt.rect(p.x, p.y, contentWidth, contentHeight);
                 }
@@ -1348,7 +1295,7 @@ Variants {
             Material {
                 mistClass: "overlay"
                 anchors.fill: parent
-                radius: Tokens.radiusSearch
+                radius: Tokens.searchPanelRadius
             }
 
             Image {

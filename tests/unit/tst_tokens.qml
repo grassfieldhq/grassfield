@@ -129,7 +129,7 @@ TestCase {
         compare(Tokens.menubarItemPadding, 10);
         compare(Tokens.panelAlertWidth, 260);
         compare(Tokens.searchWidth, 520);
-        compare(Tokens.searchRowHeight, 63);
+        compare(Tokens.searchRowHeight, 48);
         compare(Tokens.widgetRadius, Tokens.radiusBanner, "widgets float in the Feed's column, with the banners");
         compare(Tokens.widgetDesktopMargin, 16);
         compare(Tokens.overviewTileWidth, 138);

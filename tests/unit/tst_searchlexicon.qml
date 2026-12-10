@@ -91,16 +91,26 @@ TestCase {
         verify(Tokens.searchGroupHeaderHeight >= Tokens.typographyHeadlineSize * 1.2 + Tokens.spacingXs, "the header's line fits its row");
     }
 
-    function test_theFieldHasTheSearchFieldsCorner() {
+    // The field is in the panel, as in Apps (UI audit of 2026-12-09, 5.7; owner decision Q-35): one Mist panel whose first row is
+    // the shared SearchField (the one search field of Apps and Settings), no capsule of its own above it.
+    function test_theFieldIsInThePanel() {
         const panel = source("shell/search/SearchPanel.qml");
-        // R-4.5.1, docs/design-system.md section 12.8: the search field's corner is 26 (radius.search), not a capsule's half height.
-        compare(Tokens.radiusSearch, 26);
-        verify(/id: capsule[\s\S]*?Material \{[^}]*mistClass: "overlay"[^}]*radius: Tokens\.radiusSearch/.test(panel), "the field's Mist and corner");
-        verify(/Region \{\s*item: capsule\s*radius: Tokens\.radiusSearch\s*\}/.test(panel), "its blur region, the same corner");
-        verify(panel.indexOf("searchCapsuleHeight / 2") < 0, "no fully round field");
-        // Every surface of Search is the Mist overlay class (docs/design-system.md section 4.3).
+        verify(panel.indexOf("id: capsule\n") < 0 && panel.indexOf("searchCapsule") < 0, "no separate field above the panel");
+        verify(/id: panel[\s\S]*?Material \{\s*mistClass: "overlay"\s*anchors\.fill: parent\s*radius: Tokens\.searchPanelRadius[\s\S]*?SearchField \{\s*id: field/.test(panel), "the field inside the panel's Mist");
+        verify(/Region \{\s*id: blur\s*item: panel\s*radius: Tokens\.searchPanelRadius/.test(panel), "one blur region for the panel");
+        verify(/SearchField \{\s*id: field\s*x: Tokens\.searchFieldInset\s*y: Tokens\.searchFieldInset/.test(panel), "the panel's first row");
+        verify(panel.indexOf('glyph: win.clipView ? "clipboard" : "search"') >= 0, "the Clipboard view's symbol in the field");
+        verify(panel.indexOf("focusRing: false") >= 0, "the caret marks the field, which keeps the text focus");
+        verify(panel.indexOf("y: win.height * Tokens.searchTopFraction") >= 0, "where Apps opens");
+        verify(/font\.pixelSize: Tokens\.searchTitleSize/.test(panel) && /font\.pixelSize: Tokens\.searchSubtitleSize/.test(panel));
+        // The field's keys are kept: the Clipboard view's, Super+4, the chips, Actions, the groups, Up and Down, Return, Esc.
+        for (const part of ["ClipView.keyAction(event.key, event.modifiers, field.text === \"\", field.selectedText !== \"\")",
+                "ClipView.opensView(event.key, event.modifiers, event.nativeScanCode)", "c.chipKey(actions[event.key]",
+                "case \"actions\":", "c.activateSelected(ctrl);"])
+            verify(panel.indexOf(part) >= 0, "the field's keys: " + part);
+        // Every surface of Search is the Mist overlay class (docs/design-system.md section 4.3): the panel and the preview.
         const classes = (panel.match(/\bMaterial \{[^}]*?mistClass: "(\w+)"/g) ?? []).map(m => /mistClass: "(\w+)"/.exec(m)[1]);
-        compare(classes, ["overlay", "overlay", "overlay"]);
+        compare(classes, ["overlay", "overlay"]);
         // The More button's ring is the shared one.
         verify(panel.indexOf("border.color: Appearance.focusRingColor") < 0, "no hand-made ring");
     }

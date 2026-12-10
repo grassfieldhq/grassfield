@@ -1,17 +1,20 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Search field (macOS 27, an app window's sidebar and toolbar): a RimmedCapsule without an outline: the sidebar's is a flat
-// grey field, a toolbar's (`toolbar: true`) a white capsule lifted by a soft shadow like the other toolbar items; toolbar.searchHeight tall, the search glyph on its left and a clear button on its
-// right while there is text (ADR-0039 step 14: the one search field of Settings, Activity Monitor and the shared controls).
+// The one search field (ADR-0039 step 14; UI audit of 2026-12-09, 5.7: one component): an app window's sidebar and toolbar
+// (Settings, Activity, Files), the Apps panel and Search. A RimmedCapsule without an outline: a flat tinted field, or in a
+// window's toolbar (`toolbar: true`) a toolbar group's flat capsule; toolbar.searchHeight tall, its glyph on its left (the search
+// glyph, or the host's: Search's Clipboard view shows the clipboard) and a clear button on its right while there is text.
 // Escape clears the text first (a second Escape propagates, so a window can close on it); `cleared()` reports it.
 TextField {
     id: root
 
     signal cleared
 
-    // In a window's toolbar: a lifted white capsule instead of the sidebar's flat field.
+    // In a window's toolbar: a toolbar group's capsule instead of the flat field.
     property bool toolbar: false
+    // The symbol at the field's start: what is searched (Search's Clipboard view: "clipboard").
+    property string glyph: "search"
     // The 3-px focus ring while the field has the focus (default, R-8.3). A host that shows the keyboard focus another way may
     // turn it off; no shipped field does (Emoji & Characters shows it since the UI audit of 2026-12-09, 10.4).
     property bool focusRing: true
@@ -51,7 +54,8 @@ TextField {
     }
 
     Icon {
-        name: "search"
+        objectName: "searchGlyph"
+        name: root.glyph
         size: Tokens.menuIconSize
         color: Appearance.colors.textSecondary
         x: Tokens.spacingSm

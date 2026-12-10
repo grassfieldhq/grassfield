@@ -530,7 +530,7 @@ if want look; then
   r2=$(shot look-sel2)
   b01=$(bbox "$full" "$r1" 2); unpack "$b01"; t0=$gy; rw=$gw; rh=$gh
   b12=$(bbox "$r1" "$r2" 2); unpack "$b12"; t1=$gy
-  echo "    [look] selected row width $(lg "$rw") logical, row pitch $(lg $((t1 - t0))) logical (token searchRowHeight 63), union of two rows $(lg "$rh") high"
+  echo "    [look] selected row width $(lg "$rw") logical, row pitch $(lg $((t1 - t0))) logical (token searchRowHeight 48), union of two rows $(lg "$rh") high"
   pitch=$(awk -v a="$t1" -v b="$t0" -v s="$scale" 'BEGIN { printf "%d", (a - b) / s + 0.5 }')
   fl_check "row pitch is the token's 63 logical px (got $pitch)" test "$pitch" -eq 63
   fl_check "the panel is 520 logical px wide (got $(lg "$pw0"))" test "$(lg "$pw0")" = "520.0"

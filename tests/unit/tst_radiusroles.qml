@@ -58,8 +58,10 @@ TestCase {
         // Row: a selected row, whatever the sidebar or list.
         for (const r of [Tokens.settingsSidebarItemRadius, Tokens.filesSidebarItemRadius, Tokens.storeSidebarRowRadius, Tokens.previewPlateRadius, Tokens.emojiCellRadius])
             compare(r, Tokens.radiusHighlight);
-        // Nested: Search's selected row hugs the panel.
-        compare(Tokens.searchRowRadius, Tokens.radiusSearch - Tokens.searchRowInset);
+        // Nested: Search's selected row hugs the panel (the Apps panel's floating corner since the field moved into it, UI audit
+        // 5.7).
+        compare(Tokens.searchRowRadius, Tokens.searchPanelRadius - Tokens.searchRowInset);
+        compare(Tokens.searchPanelRadius, Tokens.radiusPanel);
         // Card: boxes in a window or a panel.
         for (const r of [Tokens.quicksettingsRadiusTile, Tokens.quicksettingsRadiusSlider, Tokens.storeCardRadius, Tokens.storeHeroRadius, Tokens.storeCategoryRadius, Tokens.storeNoticeRadius, Tokens.storeLockupHoverRadius, Tokens.plateausRingRadius])
             compare(r, Tokens.radiusGroup);
@@ -89,7 +91,7 @@ TestCase {
         verify(Tokens.switcherSelectionRadius < Tokens.switcherPanelRadius);
         verify(Tokens.quicksettingsRadiusTile < Tokens.radiusPanel);
         verify(Tokens.storeCardRadius <= Tokens.radiusSheet);
-        verify(Tokens.searchRowRadius < Tokens.radiusSearch);
+        verify(Tokens.searchRowRadius < Tokens.searchPanelRadius);
     }
 
     // A Settings group draws the group's corner.

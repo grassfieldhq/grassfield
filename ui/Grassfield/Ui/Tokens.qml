@@ -1139,26 +1139,30 @@ QtObject {
 
     // cahier des charges section 6.6: the Search panel is 520 wide, Mist overlay class (docs/design-system.md section 12.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int searchWidth: 520
-    // chip row 19-20 from the results panel's sides [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchFieldInset: 20
-    // two-line result rows, pitch about 63 (macOS 26: 56) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowHeight: 63
-    // result icon about 35 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
+    // the query's field stands this far inside the Search panel, from its top and its sides, and so do the chips, the notices and the preview's content (UI audit of 2026-12-09, 5.7: the field is in the panel, as in Apps; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchFieldInset: spacingLg
+    // the floating role (docs/design-system.md section 6.1): the Search panel, which holds its field as the Apps panel does, takes the Apps panel's corner; its preview beside it too [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchPanelRadius: radiusPanel
+    // the Search panel starts where the Apps panel starts (cahier des charges section 6.9): with the field inside both, Search and Apps are one form [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property real searchTopFraction: launcherTopFraction
+    // a result row of two lines, the title in the body role and its line in the callout role, at Text Size 1.3 (17 and 16 px, about 40 of lines) with spacing.xs above and below (UI audit of 2026-12-09, 5.7: the rows were 63 tall in 17/15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowHeight: 48
+    // a result's icon tile, a little taller than the row's two lines so an app's tile reads; the clipboard's thumbnails stand in it (docs/specs/clipboard.md) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchRowIconSize: 36
-    // the selected row 12 from the panel sides [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowInset: 12
-    // the nested role (docs/design-system.md section 6.1): the selected row hugs the 26 panel at its 12 inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int searchRowRadius: radiusSearch - searchRowInset
-    // result title and subtitle 80 from the panel edge in the 520-wide panel [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowTextInset: 80
-    // result title: macOS 27 cap height 12.5 pt (about 17.7-pt SF), Inter 17 has the same cap height (cap 0.727 em against SF's 0.705) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; docs/audits/visual-tahoe-2026-10-25.md § Search — partly close, 6/10]
-    readonly property int searchTitleSize: Math.round(17 * Appearance.textScale)
-    // result subtitle about 15 pt (macOS 26 and 27) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; docs/audits/visual-tahoe-2026-10-25.md § Search — partly close, 6/10]
-    readonly property int searchSubtitleSize: Math.round(15 * Appearance.textScale)
+    // the selected row's plate stands this far inside the Search panel's sides (its corner nests in the panel's: search.rowRadius) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowInset: spacingMd
+    // the nested role (docs/design-system.md section 6.1): the selected row hugs the 18 panel at its 12 inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowRadius: searchPanelRadius - searchRowInset
+    // a result's title and line start this far from the panel's edge: the icon's inset (search.rowIconInset), the icon tile (search.rowIconSize) and spacing.md [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowTextInset: 72
+    // a result's title in the body role, Inter 13 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 17) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchTitleSize: typographyBodySize
+    // a result's second line in the callout role, Inter 12 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchSubtitleSize: typographyCalloutSize
     // selected row: a neutral fill, not the accent; macOS 27 lifts the dark panel by 8-10 luminance (white at about 0.06); the light appearance darkens by the same alpha (no light reference). At most material.fillOpacity, so the A2 material roles cover the text on it (tests/visual/test_contrast_tokens.py) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target]
     readonly property real searchSelectionFillOpacity: 0.06
-    // F1 gap 8 (gs-086-210): chip row to the first result, about 12 with the list padding [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
-    readonly property int searchChipBottom: 4
+    // the chip row to the first result, the smallest step of the spacing scale (the rows carry their own margins) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchChipBottom: spacingXs
     // estimate: no usable reference (f1-reference-gaps.md, no capture of the empty state at a verified scale): notice area under the field
     readonly property int searchEmptyHeight: 88
     // estimate: glyph size relative to the row icon tile [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
@@ -1173,26 +1177,8 @@ QtObject {
     readonly property int searchMaxFiles: 20
     // estimate: recent documents shown for an empty query [ref: docs/testing/f1-reference-gaps.md § Search; docs/specs/search.md]
     readonly property int searchRecentCount: 5
-    // cahier des charges section 6.6: Search's field is as wide as its panel, 520 (docs/design-system.md section 12.8), with the search field's corner radius.search (R-4.5.1) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int searchCapsuleWidth: 520
-    // the search capsule 85.5 tall [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleHeight: 85
-    // Search's capsule top at 0.157 of the output (138.5 of 881) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property real searchCapsuleTopFraction: 0.157
-    // capsule to the panel under it (Search results, Apps) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleGap: 11
-    // the capsule glyph about 26.5 x 23 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleGlyph: 26
-    // the capsule glyph 32.5 from the capsule edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleGlyphInset: 32
-    // the query or placeholder after the glyph, 75 from the capsule edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleTextInset: 75
-    // the query and placeholder about 22 pt (cap 15.5-16), regular [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchCapsuleTextSize: Math.round(22 * Appearance.textScale)
-    // the results panel starts with its chips, 20 below its top [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchPanelTop: 20
-    // result icon 26 from the panel edge [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Search]
-    readonly property int searchRowIconInset: 26
+    // a result's icon stands this far from the panel's edge: the selected row's inset (search.rowInset) and spacing.md inside it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowIconInset: 24
     // the clipboard row's source app badge at the thumbnail's bottom right: a third of the 36 tile, an app icon that still reads [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipBadgeSize: 12
     // how far the badge overhangs the thumbnail's bottom right corner, a quarter of the badge, so that it reads as attached to the thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
@@ -1225,8 +1211,8 @@ QtObject {
     readonly property int searchClipPreviewWidth: 440
     // the narrowest the item preview is drawn beside the results panel; with less room beside it the preview goes under the panel (R-8.5: at 1366 x 768 it is 396 wide beside the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewMinWidth: 240
-    // the preview panel's gap to the results panel, beside or under it: the capsule-to-panel gap [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipPreviewGap: searchCapsuleGap
+    // the preview panel's gap to the results panel, beside or under it: one step of the spacing scale (it was the gap of the field that stood above the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipPreviewGap: spacingMd
     // estimate: the preview's plain text, a reading size (CB-11) [ref: docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewTextSize: Math.round(14 * Appearance.textScale)
     // the first-use prompt's margins inside the results panel (CB-6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
