@@ -1,5 +1,5 @@
 // What the Open and Save panels remember per application (docs/specs/system-dialogs.md FC5, ADR-0020's persisted files):
-// the last folder, the view and whether the Save panel was expanded, as the macOS panels do. One JSON file,
+// the last folder, the view and whether the Save panel was expanded, so a panel opens as it was left. One JSON file,
 // $XDG_STATE_HOME/grassfield/portal-filechooser.json (runmode::stateDir()):
 //   {"version": 1, "apps": {"<app id>": {"folder": "file:///home/u/Documents", "view": "list", "expanded": true,
 //                                        "used": 1761650000000}}}

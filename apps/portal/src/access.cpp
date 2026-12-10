@@ -77,7 +77,7 @@ QString inLanguage(const QString &text)
 
 // The frontend's own button labels (location: "Deny Access" and "Grant Access"; screenshots: "Deny" and "Allow"; running in
 // the background: "Don't allow" and "Allow"): the alert's own "Don't Allow" and "Allow" instead, in Grassfield's language, the
-// words macOS gives every privacy alert (ADR-0035 5a-9).
+// same two words on every privacy alert (ADR-0035 5a-9).
 bool frontendLabel(const QString &label)
 {
     static const QSet<QString> known{QStringLiteral("Deny Access"), QStringLiteral("Grant Access"), QStringLiteral("Deny"),
@@ -103,8 +103,8 @@ QVariantMap Access::toQml(const QString &appId, const QString &parentWindow, con
     QString icon = stringOption(options, QStringLiteral("icon"));
     if (!iconName.match(icon).hasMatch())
         icon.clear();
-    // macOS asks about the camera and screen recording with neither button the default: Return does nothing until a button
-    // has the keyboard (AC2). (Its microphone question has no xdg-desktop-portal 1.22.1 counterpart: no icon for it here.)
+    // The camera and screen recording questions have neither button as the default: Return does nothing until a button
+    // has the keyboard (AC2). (A microphone question has no xdg-desktop-portal 1.22.1 counterpart: no icon for it here.)
     static const QSet<QString> noDefault{QStringLiteral("camera-web-symbolic"), QStringLiteral("applets-screenshooter-symbolic")};
     const auto label = [&](const char *key) {
         const QString text = chooser::oneLine(chooser::withoutMnemonic(stringOption(options, QLatin1String(key))));

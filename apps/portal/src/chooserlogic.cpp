@@ -158,7 +158,7 @@ QString oneLine(const QString &text)
 }
 
 // GTK's mnemonic marker ("_Open" is "Open"; "__" is "_"): the labels GTK applications pass for the default button and the
-// choices. Grassfield's buttons show no mnemonics (macOS has none).
+// choices. Grassfield's buttons show no mnemonics.
 QString withoutMnemonic(const QString &label)
 {
     QString out;
@@ -404,7 +404,7 @@ Results results(const Request &r, const QVariantMap &answer)
     }
     }
     out.map.insert(QStringLiteral("uris"), uris);
-    // What the user picked, the application may write (macOS gives an application read and write access to what its panel
+    // What the user picked, the application may write (a choice in the panel is a grant to read and write what it
     // returns). xdg-desktop-portal 1.22.1 already reads a missing "writable" as writable and has no read-only option to
     // honour; the key is said anyway, so a frontend that defaults to read-only gives sandboxed applications the same (4b-17).
     out.map.insert(QStringLiteral("writable"), true);
