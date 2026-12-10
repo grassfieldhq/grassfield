@@ -374,7 +374,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
 - **FR25** `hl.plugin.grassfield.overview(json)`: one Lua string of at most 16 KiB, copied out of Lua with non-raising
   calls, parsed by a strict JSON reader (`core/Overview.*`): an object with `on` (bool) and `durationMs` (integer
   0..2000) required, `windows` (array of at most 64 objects `{"address","x","y","w","h"}`: address as in FR14, finite
-  numbers, w and h ≥ 1, no address twice) required when `on` is true, optional `curve` (4 finite numbers, x in [0, 1],
+  numbers, w and h ≥ 1, no address twice, optional `delayMs`, an integer 0..2000, default 0) required when `on` is true, optional `curve` (4 finite numbers, x in [0, 1],
   y in [-1, 2]); unknown keys are skipped, a key given twice, nesting deeper than 16, strings over 256 bytes, NaN /
   Infinity / out-of-range numbers and trailing characters are refused. A refused request changes nothing and posts the
   current state with `"reason":"invalid"`. Always returns `hl.dsp.no_op()`. Log lines go through the request log budget
@@ -398,7 +398,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
 - **FR27** Windows animate from their live box to their rect (opening) and back from where they are drawn to their
   live box (closing) over `durationMs` with the cubic-bezier `curve` (default 0.2, 0, 0, 1 = the shell's
   `Tokens.motionCurveStandard`), interpolated every frame by the plugin (no per-frame IPC); `durationMs` 0 jumps to the
-  end state. `on:true` while open, opening or closing retargets: listed windows continue from where they are drawn,
+  end state. A window entering the overview starts its glide `delayMs` after the request and stays at its live box until
+  then (the opening's stagger, docs/design-system.md section 8: the shell sends `motion.overviewStagger` apart in reading
+  order, `core/Motion.hpp` tracks with their own start); the phase is `opening` until the last window has settled. A window
+  already in the overview is retargeted at once, whatever its delay (`OverviewTest` `AWindowsDelayIsOptionalAndValidated`,
+  `Motion.ADelayedTrackWaitsAtItsStartThenRunsItsCurve`). `on:true` while open, opening or closing retargets: listed windows continue from where they are drawn,
   windows no longer listed go back at once. Events (FR24 channel `overview`, one key):
   `{"v":"gfc/1","type":"overview","state":"opening|open|closing|closed","windows":N}` with `"reason"` when a request is
   refused (`invalid`, `no-windows`, `no-chrome`), the plugin unloads (`unavailable`), the overview is interrupted
@@ -911,7 +915,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | shell → plugin | `hl.plugin.grassfield.appmenu("0x<hex>")` | re-posts that window's appmenu event (FR22) |
 | client → plugin | Wayland global `org_kde_kwin_appmenu_manager` v2 (`create(new_id, wl_surface)`, `release` since 2); `org_kde_kwin_appmenu.set_address(s, s)`, `release` | FR18–FR21 |
 | client → plugin | Wayland global `xdg_toplevel_drag_manager_v1` v1 (wayland-protocols staging: `get_xdg_toplevel_drag(new_id, wl_data_source)`, `destroy`); `xdg_toplevel_drag_v1.attach(xdg_toplevel, i, i)`, `destroy`; feature `toplevel-drag` while it is up | FR58 |
-| shell → plugin | `hl.plugin.grassfield.overview("<json>")` | `{"on":bool,"durationMs":int,"curve":[x1,y1,x2,y2]?,"windows":[{"address":"0x<hex>","x","y","w","h"}…]}` (FR25-FR27) |
+| shell → plugin | `hl.plugin.grassfield.overview("<json>")` | `{"on":bool,"durationMs":int,"curve":[x1,y1,x2,y2]?,"windows":[{"address":"0x<hex>","x","y","w","h","delayMs"?}…]}` (FR25-FR27) |
 | plugin → shell | socket2 event `grassfield` (overview state) | `{"v":"gfc/1","type":"overview","state":"opening\|open\|closing\|closed","windows":N}` (+ `"reason"`: `invalid`, `no-windows`, `no-chrome`, `unavailable`, `interrupted`, `fullscreen`; FR27) |
 | plugin → shell | socket2 event `grassfield` at unload (FR32) | `{"v":"gfc/1","type":"capabilities","features":[]}` |
 | plugin (no verb) | feature `desktop-focus` (+ `desktop-focus-v2`): click-to-focus for the layer surface `grassfield-desktop-icons` on pointer presses | FR30; contract `docs/specs/desktop.md` "Compositor focus policy" |

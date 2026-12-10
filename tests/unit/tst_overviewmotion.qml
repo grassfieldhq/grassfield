@@ -135,5 +135,10 @@ TestCase {
         const c = source("../../shell/overview/Overview.qml");
         verify(c.indexOf("Appearance.reduceMotion ? 0 : Tokens.motionOverviewOpen") >= 0, "the plugin's windows over the same time");
         verify(c.indexOf("Tokens.motionCurveEnter.slice(0, 4)") >= 0, "on the enter curve");
+        // The plugin's windows one after another (lot D): the opening's request carries each window's delay, the chrome's own
+        // stagger; a retarget while open and Reduce Motion carry none.
+        verify(w.indexOf("rect.delayMs = Motion.delay(staggerRanks[w.address] ?? 0, Tokens.motionOverviewStagger, Tokens.motionOverviewOpen, Tokens.overviewOpenCeiling)") >= 0,
+               "each window's delay is its place in the stagger");
+        verify(c.indexOf("const list = layoutWindows(!live && durationMs > 0);") >= 0, "only the opening staggers, never under Reduce Motion");
     }
 }

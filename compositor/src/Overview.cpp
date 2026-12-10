@@ -609,7 +609,9 @@ namespace gf::overviewer {
                      .address      = target.address,
                      .monitor      = mon,
                      .transformer  = nullptr,
-                     .track        = gf::motion::start(std::nullopt, target.rect, now, r.durationMs, r.curve),
+                     // A window entering the overview starts after its delay (the opening's stagger; at rest at its place
+                     // until then, core/Motion.hpp progressAt); one already in it is retargeted below, at once.
+                     .track        = gf::motion::start(std::nullopt, target.rect, now + target.delayMs, r.durationMs, r.curve),
                      .moving       = true,
                      .rect         = {},
                      .damaged      = {},

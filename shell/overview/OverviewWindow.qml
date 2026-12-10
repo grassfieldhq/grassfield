@@ -185,20 +185,26 @@ Variants {
         onPlacementChanged: root.controller.layoutChanged()
 
         // Where the compositor is asked to draw each window's surface (layout coordinates, Shell contract 3).
-        function v2Rects(): var {
+        // `stagger`: the opening's request, where each window starts motion.overviewStagger after the one before it in reading
+        // order (its delayMs, Motion.delay: the chrome's own timeline, within overview.openCeiling); the plugin glides them one
+        // after another (docs/design-system.md section 8). A retarget while open sends no delay.
+        function v2Rects(stagger: bool): var {
             const out = [];
             for (const w of wins) {
                 const r = placedMap[w.address];
                 if (!r || w.fullscreen)
                     continue;
                 const s = V2.surfaceRect(r, w.w, bandOf(w), modelData.x, modelData.y, Tokens.menubarHeight);
-                out.push({
+                const rect = {
                     address: w.address,
                     x: s.x,
                     y: s.y,
                     w: s.w,
                     h: s.h
-                });
+                };
+                if (stagger)
+                    rect.delayMs = Motion.delay(staggerRanks[w.address] ?? 0, Tokens.motionOverviewStagger, Tokens.motionOverviewOpen, Tokens.overviewOpenCeiling);
+                out.push(rect);
             }
             return out;
         }
@@ -595,7 +601,7 @@ Variants {
                 minFocus: minFocus,
                 tileRects: tileRects(),
                 v2: v2,
-                v2Rects: v2 ? v2Rects() : [],
+                v2Rects: v2 ? v2Rects(false) : [],
                 width: width,
                 height: height,
                 progress: progress,

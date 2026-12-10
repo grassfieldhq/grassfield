@@ -22,6 +22,7 @@ namespace gf::overview {
                 return Error{std::format("windows[{}]: not an object", index)};
             WindowTarget          target;
             bool                  haveAddress = false;
+            bool                  haveDelay   = false;
             std::array<bool, 4>   have{};
             std::array<double, 4> values{};
             if (!in.take('}')) {
@@ -38,6 +39,16 @@ namespace gf::overview {
                             return Error{std::format("windows[{}]: address is not \"0x\" + 1-16 hex digits", index)};
                         target.address = *address;
                         haveAddress    = true;
+                        continue;
+                    }
+                    if (*key == "delayMs") {
+                        if (haveDelay)
+                            return Error{std::format("windows[{}]: delayMs given twice", index)};
+                        const auto d = in.number();
+                        if (!d || *d != std::floor(*d) || *d < 0 || *d > kMaxDurationMs)
+                            return Error{std::format("windows[{}]: delayMs is not an integer in 0..{}", index, kMaxDurationMs)};
+                        target.delayMs = *d;
+                        haveDelay      = true;
                         continue;
                     }
                     static constexpr std::array<std::string_view, 4> NAMES = {"x", "y", "w", "h"};

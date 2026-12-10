@@ -44,6 +44,10 @@ namespace gf::overview {
     struct WindowTarget {
         uint64_t address = 0; // Hyprland window address (compared with the live windows, never dereferenced)
         Box      rect;        // where the window's surface box (hyprctl at/size) is drawn when the overview is open
+        // How long after the request a window that enters the overview starts gliding (ms, 0..kMaxDurationMs): the opening's
+        // stagger, windows one after another motion.overviewStagger apart in reading order (docs/design-system.md section 8;
+        // the shell's Motion.delay). A window already in the overview is retargeted at once, whatever its delay.
+        double delayMs = 0;
 
         bool     operator==(const WindowTarget&) const = default;
     };
@@ -55,10 +59,11 @@ namespace gf::overview {
         std::vector<WindowTarget> windows;
     };
 
-    // Parses and validates {"on":bool,"durationMs":int,"windows":[{"address":"0x…","x":…,"y":…,"w":…,"h":…}…],
+    // Parses and validates {"on":bool,"durationMs":int,"windows":[{"address":"0x…","x":…,"y":…,"w":…,"h":…,"delayMs":int}…],
     // "curve":[x1,y1,x2,y2]}. Strict: a JSON object of at most kMaxPayloadBytes; `on` (bool) and `durationMs` (integer,
     // 0..kMaxDurationMs) are required, `windows` is required when `on` is true (at most kMaxWindows objects, each with
-    // a valid address string and four finite numbers, w and h >= 1, no address twice), `curve` is optional (4 finite
+    // a valid address string and four finite numbers, w and h >= 1, no address twice, and an optional `delayMs`, an integer
+    // in 0..kMaxDurationMs, default 0), `curve` is optional (4 finite
     // numbers, x in [0, 1], y in [kMinCurveY, kMaxCurveY]). Unknown keys are skipped (additive gfc/1 fields), a key
     // given twice is an error. Whether a window exists, may be transformed and fits its monitor is checked by the glue.
     std::expected<Request, std::string> parseRequest(std::string_view json);
