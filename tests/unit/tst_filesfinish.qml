@@ -129,7 +129,7 @@ TestCase {
     }
 
     function test_theSearchOpensRingsAndClears() {
-        const ring = find(search, it => it.shapeRadius !== undefined && it.border !== undefined && it.anchors.margins === -Tokens.controlFocusOutline);
+        const ring = find(search, it => it.shapeRadius !== undefined && it.border !== undefined && it.anchors.margins === -(Tokens.controlFocusOutline + Tokens.controlFocusGap));
         verify(ring !== null, "the shared focus ring");
         verify(!ring.visible);
         search.focusField();
@@ -168,7 +168,7 @@ TestCase {
         tryVerify(() => segments().length === 2, 1000, "each segment a Tab stop");
         const home = segments()[0];
         home.forceActiveFocus(Qt.TabFocusReason);
-        const ring = find(home, it => it.shapeRadius !== undefined && it.anchors.margins === -Tokens.controlFocusOutline);
+        const ring = find(home, it => it.shapeRadius !== undefined && it.anchors.margins === -(Tokens.controlFocusOutline + Tokens.controlFocusGap));
         verify(ring !== null && ring.visible, "the ring on keyboard focus");
         keyClick(Qt.Key_Return);
         compare(tabStub.navigated, "file:///home/me");

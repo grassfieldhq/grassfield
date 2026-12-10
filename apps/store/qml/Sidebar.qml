@@ -150,14 +150,10 @@ FocusScope {
                      : (hover.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
             }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -Tokens.controlFocusOutline
-                radius: Tokens.storeSidebarRowRadius + Tokens.controlFocusOutline
+            // The keyboard's focus: the one FocusRing, outside the row.
+            FocusRing {
                 visible: row.selected && list.activeFocus && list.keyboardRing
-                color: "transparent"
-                border.width: Tokens.controlFocusOutline
-                border.color: Appearance.focusRingColor
+                shapeRadius: Tokens.storeSidebarRowRadius
             }
 
             Icon {

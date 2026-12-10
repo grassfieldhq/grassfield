@@ -299,10 +299,11 @@ Item {
                 border.color: Appearance.colors.accentLine
             }
 
-            // Keyboard focus: the focus ring outside the selection ring, set off from it, so both show on the chosen tile.
+            // Keyboard focus: the focus ring outside the selection ring, set off from it by the ring's own gap (FocusRing,
+            // control.focusGap), so both show on the chosen tile.
             Item {
                 id: focusBox
-                readonly property real outset: Tokens.settingsWallpaperRingOutset + Tokens.settingsWallpaperFocusGap
+                readonly property real outset: Tokens.settingsWallpaperRingOutset
                 x: -focusBox.outset
                 y: -focusBox.outset
                 width: Tokens.settingsWallpaperTileWidth + 2 * focusBox.outset

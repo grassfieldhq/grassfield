@@ -68,10 +68,10 @@ T.ToolButton {
     leftInset: root.plateInset
     rightInset: root.plateInset
     hoverEnabled: true
-    // Never takes the focus by a click or by Tab: a toolbar button does not take the focus from the view it acts on, and is
-    // outside the Tab chain unless Full Keyboard Access is on (macOS; that setting is not offered here). Space after a click
-    // still goes to the view; code and assistive technology can still focus it.
-    focusPolicy: Qt.NoFocus
+    // Tab reaches it, a click does not take the focus: a toolbar button never takes the focus from the view it acts on when
+    // pressed with the pointer (Space after a click still goes to the view), and every control is reachable by keyboard,
+    // toolbars included (docs/design-system.md section 16; UI audit T6). The ring shows on keyboard focus only.
+    focusPolicy: Qt.TabFocus
     Accessible.role: root.checkable ? (root.radio ? Accessible.RadioButton : Accessible.CheckBox) : Accessible.Button
     Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.text
     // An assistive technology's press (AT-SPI) acts only like the pointer and the keys would: never hidden or disabled (R12).

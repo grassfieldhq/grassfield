@@ -667,7 +667,19 @@ Window {
             }
         }
 
-        // The application's title, as NSSavePanel shows its message: one line above everything.
+        // The key window's horizon line (R-4.1.8) along the panel's own top edge, whatever is under it: the application's
+        // message, the Save header, the compact Save panel, the toolbar. The toolbar does not draw its own (it is not at the
+        // window's top when a message or the Save header is shown).
+        Rectangle {
+            objectName: "horizonLine"
+            z: 10
+            width: parent.width
+            height: Tokens.windowActiveLineHeight
+            color: Appearance.colors.accentLine
+            visible: panel.visibility !== Window.FullScreen && Appearance.looksKey(panel, panel.active)
+        }
+
+        // The application's message: one line above everything.
         Text {
             id: titleLine
             visible: panel.message !== ""
@@ -852,6 +864,8 @@ Window {
                     window: panel
                     showControls: false
                     showTitle: false
+                    // The panel draws the horizon line along its own top edge (above).
+                    horizonLine: false
                     doubleClickAction: "none"
 
                     // Choose Application has no place to go to: only its search field.

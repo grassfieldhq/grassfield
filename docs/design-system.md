@@ -994,6 +994,14 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `printRowInset` (refs to the Settings rows) and `printScreenRoom`. `tst_printsheet.qml` updated for the new form;
   `tst_filesfinish.qml` drops PrintSheet from the window-secondary list (its text on the Mist takes the material's); new
   `tst_printdocument.cpp`, `FolderChooserApplications.RecommendedFirstThenEveryOne`, `PrintsPicturesPdfsAndTextsOnly`.
+- The focus ring's gap (lot E; section 11): `FocusRing` stands `control.focusGap` 2 px off the shape, then
+  `control.focusOutline` 3 px of ring (it was flush with the shape); the Store sidebar's hand-made ring is a `FocusRing`.
+  Every ring of the shared component moves 2 px out, the lock and login faces' included (R12 review: visual only).
+  `tst_controlsbuttons` `test_oneFocusRingOfTheTokenWidth` asserts the outset; `tst_filesfinish` finds the ring by it;
+  `settings.wallpaperFocusGap` is retired (the wallpaper tile's focus ring takes the shared gap, at the same place as before).
+- Toolbar buttons in the Tab chain (lot E, audit T6; section 16 "every control reachable by keyboard, toolbars included"):
+  `ToolButton` takes `Qt.TabFocus` (Tab reaches it, a click still leaves the focus on the view it acts on); the ring shows on
+  keyboard focus only.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`

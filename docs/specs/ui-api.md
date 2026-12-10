@@ -241,6 +241,11 @@ Properties added to a public type (not machine-checked: the block above tracks t
   comment), which amends the line above that says no shipped field does. `UninstallLogic.jiggleAngle()` removed (the delete
   mode stands still). Test: `tests/unit/tst_shellforms.qml`.
 
+- 2026-12-10 `ToolButton` takes the focus by Tab (`focusPolicy: Qt.TabFocus`, was `Qt.NoFocus`): every toolbar button is in
+  the Tab chain, a click still does not take the focus (audit T6). `FocusRing` gains `outset` (readonly real,
+  `control.focusOutline` + `control.focusGap`): the ring stands 2 px off the shape. Tests: `tst_controlsbuttons`,
+  `tst_filesfinish`, `tst_settingswallpaper`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

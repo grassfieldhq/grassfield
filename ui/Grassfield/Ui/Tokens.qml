@@ -1559,8 +1559,6 @@ QtObject {
     readonly property int settingsWallpaperRingOutset: 1
     // the chosen wallpaper's picture inside its tile: inside the 3 px selection ring that starts 1 px outside, with 1 px clear between the ring and the picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperChosenInset: 3
-    // docs/design-system.md section 11, focus ring: the keyboard focus ring of a wallpaper tile stands this far outside its selection ring, so that both show on the chosen tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int settingsWallpaperFocusGap: 2
     // the hover plate of a wallpaper tile reaches this far round the picture and its name (docs/design-system.md section 8: every hover fades in and out) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperHoverPad: spacingXs
     // the card role (docs/design-system.md section 6.1): the hover plate behind a wallpaper tile and its name [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

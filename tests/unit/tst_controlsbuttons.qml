@@ -223,7 +223,8 @@ TestCase {
         verify(ring !== null, "a ring child of the focus outline width");
         verify(ring.visible);
         compare(ring.border.width, 3);
-        compare(ring.anchors.margins, -Tokens.controlFocusOutline);
+        // 3 px outside the shape, 2 px off it (design-system section 11).
+        compare(ring.anchors.margins, -(Tokens.controlFocusOutline + Tokens.controlFocusGap));
         tool.forceActiveFocus(Qt.TabFocusReason);
         verify(!ring.visible, "the ring leaves with the focus");
     }

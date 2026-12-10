@@ -321,7 +321,7 @@ TestCase {
         const focusRing = find(ring.parent, i => i.shapeRadius !== undefined && i.visible);
         verify(focusRing, "the focus ring shows");
         const at = focusRing.mapToItem(ring.parent, 0, 0);
-        compare(at.x, -(Tokens.settingsWallpaperRingOutset + Tokens.settingsWallpaperFocusGap + Tokens.controlFocusOutline), "outside the selection ring, set off from it");
+        compare(at.x, -(Tokens.settingsWallpaperRingOutset + Tokens.controlFocusGap + Tokens.controlFocusOutline), "outside the selection ring, set off from it by the ring's gap");
     }
 
     // A thumbnail being made shows the shared Spinner; one that could not be made the "can't read" glyph, and its tile says so.
