@@ -93,7 +93,7 @@ Singleton {
             probe.running = true;
     }
 
-    // Nothing is captured behind the lock (macOS): whenever the session is locked and the helper's state is not idle, the helper
+    // Nothing is captured behind the lock: whenever the session is locked and the helper's state is not idle, the helper
     // is stopped: a recording stops, a countdown or a choice captures nothing. Both edges count (CaptureFile.stopNeeded): the lock
     // coming while a capture runs, and a capture becoming active while locked (a helper slow to start after Record, a shell
     // restarted under the lock reading the state late). The helper also refuses to start under the lock and ends a recording when

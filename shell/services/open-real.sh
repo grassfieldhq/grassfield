@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # open-real.sh OPENER TARGET...: the open policy of a REAL Grassfield session (GRASSFIELD_SESSION=1, not dev).
 #
-# macOS model: Finder is the file manager of every folder the system opens, whatever the user's default handler is. Here
+# One file manager for every folder the system opens, whatever the user's default handler is. Here
 # every folder target (a directory, or the Trash: trash:/ or trash:///) opens in Grassfield Files, one process for all of
 # them; every other target goes to the opener the shell asked for (OPENER: `gio` runs `gio open`, `xdg-open` runs
 # `xdg-open`) so files keep the user's default handler. The shell starts this script in an application scope of its own

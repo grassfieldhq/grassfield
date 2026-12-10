@@ -3,7 +3,7 @@
 // "Not responding" (ADR-0035 D-3, step 3): the decisions of NotResponding.qml, pure (unit-tested by
 // tests/unit/tst_notresponding.qml). Hyprland runs `hyprland-dialog` when an app misses its pings; Grassfield's stand-in
 // (packaging/session-bin/hyprland-dialog) finds the app's process and reports it (`anr report`); the shell marks it in Force
-// Quit and the Dock menu while the stand-in lives (the macOS model: no alert).
+// Quit and the Dock menu while the stand-in lives (owner decision Q2: no alert).
 
 // A string argument of the stand-in carries a prefix ("c:" class, "t:" title, "i:" Hyprland instance): `qs ipc` takes an
 // argument that starts with "-" for an option. The value without it, or null when the prefix is missing.

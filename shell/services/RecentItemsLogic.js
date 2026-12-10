@@ -1,6 +1,6 @@
 .pragma library
 
-// Recent Items of the Grassfield menu (macOS Apple menu > Recent Items): pure logic, unit-tested in
+// Recent Items of the Grassfield menu: pure logic, unit-tested in
 // tests/unit/tst_recentitems.qml. State: {apps: [{id, at}], clearedAt}: the applications the shell launched, newest
 // first, with the time of their last launch (ms), and when the menu was last cleared (ms, 0: never).
 
@@ -46,7 +46,7 @@ function documents(list, state, max) {
     return (Array.isArray(list) ? list : []).filter(d => d && typeof d.path === "string" && d.path !== "" && d.modified > clearedAt).slice(0, max);
 }
 
-// Recent documents of one application (macOS: the app's Dock menu lists the documents it opened): the documents, newest
+// Recent documents of one application (listed in the app's Dock menu): the documents, newest
 // first, that registered `app` ({name, cmd}: the desktop entry's name and the program of its Exec line, both compared
 // without case) when they were used, after the menu was last cleared, at most `max`. A document that no application
 // registered is never listed.
@@ -58,7 +58,7 @@ function documentsForApp(list, app, state, max) {
     return documents(list, state, Infinity).filter(d => Array.isArray(d.apps) && d.apps.some(a => a && ((cmd !== "" && String(a.cmd || "").toLowerCase() === cmd) || (name !== "" && String(a.name || "").toLowerCase() === name)))).slice(0, max);
 }
 
-// The submenu rows: a header and the items of each section (macOS shows both headers, also when a section is empty),
+// The submenu rows: a header and the items of each section (both headers, also when a section is empty, so the menu keeps its shape),
 // then Clear Menu (disabled when there is nothing to clear). `t` holds the translated texts.
 // The two headers are section titles (MenuHeader), not greyed rows (ADR-0039 step 25, the menu grammar of step 8).
 function menu(apps, docs, t) {

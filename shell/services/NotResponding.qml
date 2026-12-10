@@ -10,7 +10,7 @@ import "NotResponding.js" as Logic
 // an app misses its pings; in the Grassfield session that is the stand-in packaging/session-bin/hyprland-dialog, which
 // reports the app's process here (`anr report`) and then waits, silently, until Hyprland kills it (the app answered or
 // closed). While it waits the app is marked: "(Not Responding)" in Force Quit, "Application Not Responding" in its Dock menu
-// (the macOS model, owner decision Q2: no alert). The mark goes when the stand-in ends. The decisions are NotResponding.js.
+// (owner decision Q2: no alert). The mark goes when the stand-in ends. The decisions are NotResponding.js.
 Singleton {
     id: root
 

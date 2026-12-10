@@ -18,7 +18,7 @@
 # within OUT_CAP. The shell then loads only that PNG, which it made, by its .png name.
 #
 # Media art an app names by an https URL (Spotify, browsers) is fetched by curl into memory, then re-encoded the same
-# way (macOS itself fetches nothing: apps hand over image bytes; review of dce68c2, minor 1, integrator decision):
+# way (fetching is the exception: most apps hand over image bytes; review of dce68c2, minor 1, integrator decision):
 #   - the URL: https only, a host name of letter-digit-hyphen labels (never an IP literal in any notation, never
 #     localhost or *.localhost, no empty label: no leading, trailing or doubled dot), no user, password or whitespace;
 #     curl is given a URL the helper rebuilds from the parts it checked, so curl's host, the --resolve name and the

@@ -92,14 +92,14 @@ Singleton {
         root.bars = all;
     }
 
-    // A menu asked for the next (+1) or previous (-1) menu bar title (Left/Right, macOS); the bar of `screen` answers.
+    // A menu asked for the next (+1) or previous (-1) menu bar title (Left/Right); the bar of `screen` answers.
     signal menuStepRequested(string screen, int direction)
 
     function stepMenu(direction: int): void {
         root.menuStepRequested(root.screenName, direction);
     }
 
-    // Press, drag, release (macOS): the button that opened a menu is still down, so the pointer stays with the surface it
+    // Press, drag, release: the button that opened a menu is still down, so the pointer stays with the surface it
     // was pressed on (the bar, or the overlay's strip over it, by the implicit grab) and the open menu gets no pointer
     // events. That surface reports the pointer and the release in output coordinates; the overlay of `screen` relays them to
     // the open PopupMenu (trackPointer, releasePointer).

@@ -29,7 +29,7 @@ Singleton {
     // Emitted when the listed apps may have changed: entries changed and the hidden list is
     // current again. Search and Apps rebuild their records on it.
     signal listChanged
-    // A desktop entry was launched through launch() (not one of its actions): Recent Items (macOS Apple menu).
+    // A desktop entry was launched through launch() (not one of its actions): Recent Items (the Grassfield menu).
     signal launched(string appId)
 
     // Entry a launcher may show: not NoDisplay, not hidden by OnlyShowIn / NotShowIn.
@@ -573,8 +573,8 @@ Singleton {
     // scripts/dev/shell-run.sh. Without it a dev session opens nothing.
     readonly property string openPolicy: Mode.devValue("OPEN_POLICY")
 
-    // A real Grassfield session opens every folder in Grassfield Files, whatever the user's default handler is (macOS: the
-    // Finder is the file manager of the system). `gio open` and `xdg-open` argv become services/open-real.sh calls there;
+    // A real Grassfield session opens every folder in Grassfield Files, whatever the user's default handler is (one
+    // file manager for the whole system). `gio open` and `xdg-open` argv become services/open-real.sh calls there;
     // a dev session keeps the open policy and gets the argv back unchanged.
     function folderAware(argv: var): var {
         return AppLaunch.folderAwareArgv(argv, Quickshell.shellPath("services/open-real.sh"), realSession);

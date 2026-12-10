@@ -7,14 +7,14 @@ import "RecentItemsLogic.js" as Logic
 import "../search/Files.js" as Files // layering-exception: GF-087
 import "../dock/DockModel.js" as DockModel // layering-exception: GF-087
 
-// Recent Items of the Grassfield menu (macOS Apple menu > Recent Items): the applications the shell launched (every
+// Recent Items of the Grassfield menu: the applications the shell launched (every
 // launch goes through Apps.launch: Dock, Apps, Search, menus) and the recently used documents (recently-used.xbel, read
 // only: other applications share it). Clear Menu empties the applications and hides the documents used before it,
 // without touching that file. State: $GRASSFIELD_STATE_HOME or $XDG_STATE_HOME/grassfield/recent-items.json (0600).
 Singleton {
     id: root
 
-    // Settings > Menu Bar > Recent items (macOS: Recent documents, applications, and servers); 0 hides the submenu.
+    // Settings > Menu Bar > Recent items; 0 hides the submenu.
     readonly property int max: Settings.menubarRecentItems
     readonly property string home: Quickshell.env("HOME")
     // Documents outside this root ($HOME; in a dev session never $HOME, see Apps.searchRoot) are not listed.

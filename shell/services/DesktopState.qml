@@ -4,7 +4,7 @@ import Quickshell
 import "DesktopHolders.js" as Holders
 
 // Whether a desktop icons surface holds the keyboard (DesktopIcons reports per display). The menu bar then shows the desktop's
-// name instead of the last window's app, like Finder on macOS.
+// name instead of the last window's app: the desktop is what the keyboard acts on.
 Singleton {
     id: root
 
