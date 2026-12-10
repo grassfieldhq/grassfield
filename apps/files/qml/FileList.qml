@@ -16,10 +16,10 @@ FocusScope {
 
     readonly property real nameWidth: Math.max(Tokens.filesListNameMinWidth, list.width - Tokens.filesListDateWidth - Tokens.filesListSizeWidth - Tokens.filesListKindWidth)
     // The columns keep their widths: a list narrower than them (a narrow window, the preview pane) scrolls sideways, the
-    // header with it (macOS).
+    // header with it.
     readonly property real columnsWidth: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.filesListKindWidth
     readonly property int pageRows: Math.max(1, Math.floor(list.height / Tokens.filesListRowHeight))
-    // The rows have moved up under the toolbar (the window draws the toolbar's hairline then, macOS).
+    // The rows have moved up under the toolbar (the window draws the toolbar's hairline then).
     readonly property bool scrolled: list.contentY > list.originY
 
     // Rubber band (Finder): a drag from the empty space under the rows, or from a row outside its icon and name, selects
@@ -237,7 +237,7 @@ FocusScope {
         anchors.topMargin: root.hairline
         anchors.left: parent.left
         anchors.right: parent.right
-        // The overlay scroll bar floats over the rows (macOS), no lane of its own (UI audit 2026-11-05 U32); the rows keep
+        // The overlay scroll bar floats over the rows, no lane of its own (UI audit 2026-11-05 U32); the rows keep
         // their inner padding.
         anchors.bottom: parent.bottom
         model: root.model

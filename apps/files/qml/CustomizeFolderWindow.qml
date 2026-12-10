@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "TagColors.js" as TagColors
 
-// Customize Folder (macOS 26): a colour (Default follows Settings > Appearance > Folder colour, the Accent, the seven
+// Customize Folder: a colour (Default follows Settings > Appearance > Folder colour, the Accent, the seven
 // tag colours, or any #rrggbb) and an optional symbol or emoji drawn on the folder, with a live preview. Done applies
 // to every folder in `urls` (FilesApp.applyFolderStyle), Reset goes back to the global colour and no symbol.
 Window {
@@ -49,7 +49,7 @@ Window {
 
     onClosing: Qt.callLater(root.destroy)
 
-    // Cmd+W closes the key window (macOS): like Cancel (Escape, below). Only while this window is the key window: Qt
+    // Cmd+W closes the key window: like Cancel (Escape, below). Only while this window is the key window: Qt
     // also matches it while the browser, its transient parent, has the keyboard.
     Shortcut {
         sequences: [StandardKey.Close]

@@ -128,7 +128,7 @@ QtObject {
         }
     }
 
-    // The keyboard given back to a browser window that a panel blocks goes on to the panel, as macOS keeps it on a modal panel
+    // The keyboard given back to a browser window that a panel blocks goes on to the panel, since a modal panel keeps the keyboard
     // (Hyprland gives it to the main window when an exclusive layer closes; integrator nested pass of step 5c, NIT).
     property Connections panelKeys: Connections {
         target: root.app

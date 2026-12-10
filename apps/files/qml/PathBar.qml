@@ -23,7 +23,7 @@ Item {
     // A search with no result selected shows no path (Finder-Search).
     readonly property var shownSegments: root.resultSegments ?? (root.tab && !root.tab.fileSearch ? root.tab.segments : [])
 
-    // A path wider than the bar shortens its middle segments first, the first and the last kept whole (macOS Finder; UI audit
+    // A path wider than the bar shortens its middle segments first, the first and the last kept whole (UI audit
     // 2026-11-05, LOW), none under files.pathSegmentMinWidth; what still does not fit scrolls as before. `naturals`: each
     // segment's whole width (with its chevron), from its label's own width, so that shortening never feeds back.
     property var naturals: []

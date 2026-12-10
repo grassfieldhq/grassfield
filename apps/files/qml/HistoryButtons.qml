@@ -1,7 +1,7 @@
 import QtQuick
 
 // The pointer's and the keyboard's Back and Forward of a Files window: a mouse's side buttons (Qt.BackButton and
-// Qt.ForwardButton) and the XF86Back and XF86Forward keys do what Cmd-[ and Cmd-] do (macOS Finder). The item covers its
+// Qt.ForwardButton) and the XF86Back and XF86Forward keys do what Cmd-[ and Cmd-] do. The item covers its
 // window, so the buttons work over every view and the sidebar; it takes no other button, no key, and no focus.
 Item {
     id: root

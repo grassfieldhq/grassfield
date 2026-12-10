@@ -269,7 +269,7 @@ Window {
             } else if (kind === 2) {
                 panel.alert(qsTr("“%1” is a folder.").arg(DisplayName.text(name)), qsTr("Choose another name, or open the folder to save in it."));
             } else if (kind === 1) {
-                // macOS: Cancel is the default; Replace overwrites (the application writes the file).
+                // Cancel is the default, so Return never overwrites; Replace overwrites (the application writes the file).
                 panel.ask(qsTr("“%1” already exists. Do you want to replace it?").arg(DisplayName.text(name)),
                           qsTr("A file or folder with the same name already exists in the folder “%1”. Replacing it will overwrite its current contents.").arg(DisplayName.text(title)),
                           qsTr("Replace"), () => panel.finish([target]));
@@ -408,7 +408,7 @@ Window {
     function viewChosen(mode: string): void {
     }
 
-    // Items dropped on the panel: the first is shown, selected, in its folder (macOS); nothing moves.
+    // Items dropped on the panel: the first is shown, selected, in its folder; nothing moves.
     function reveal(urls: var): void {
         if (!urls || urls.length === 0)
             return;
@@ -542,7 +542,7 @@ Window {
 
     // Keys (Ctrl stands for Command, as in Files) ----------------------------------------------------------------------------
 
-    // Go to Folder works in the compact Save panel too; going there expands it (macOS).
+    // Go to Folder works in the compact Save panel too; going there expands it.
     Shortcut {
         sequences: ["Ctrl+Shift+G", "Ctrl+L"]
         enabled: panel.keysLive
@@ -758,7 +758,7 @@ Window {
                     }
                 }
 
-                // The disclosure button: the compact panel or the browser (macOS: a chevron in a square).
+                // The disclosure button: the compact panel or the browser (a chevron in a square).
                 ToolButton {
                     iconName: "chevron-down"
                     iconRotation: panel.expanded ? 180 : 0
@@ -875,7 +875,7 @@ Window {
                             visible: !panel.choosingApp
                             tab: tab
                         },
-                        // The path pop-up: the shown folder; its menu lists the folders enclosing it (macOS panels).
+                        // The path pop-up: the shown folder; its menu lists the folders enclosing it.
                         RimmedCapsule {
                             id: pathButton
                             visible: !panel.choosingApp
@@ -979,7 +979,7 @@ Window {
             }
         }
 
-        // A file selected in the Save panel's browser gives its name (macOS).
+        // A file selected in the Save panel's browser gives its name.
         Connections {
             target: panel.saving ? tab.activeFolder : null
             function onSelectionChanged(): void {

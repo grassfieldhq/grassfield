@@ -3,8 +3,8 @@ import QtQuick
 import Grassfield.Ui
 import "TabsLogic.js" as TabsLogic
 
-// The tab bar of a browser window (docs/specs/files.md "Tabs and windows"; the macOS 26/27 AppKit tab bar the Finder
-// uses): a capsule track with one equal-width tab per BrowserTab, the current tab a lighter pill, a close button on the
+// The tab bar of a browser window (docs/specs/files.md "Tabs and windows"): a capsule track with one equal-width tab per
+// BrowserTab, the current tab a lighter pill, a close button on the
 // hovered tab and a round + after the track. A tab drags to reorder, onto another window's tab bar to move there, and
 // out of every Files window to become a window of its own (TabsLogic, Main.qml). Files dropped on a tab are copied or
 // moved into its folder (FilesApp.drop), and a tab hovered during a file drag comes to the front after the

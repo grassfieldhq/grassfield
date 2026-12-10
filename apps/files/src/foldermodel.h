@@ -96,7 +96,7 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
     // The Open and Save panels (grassfield-portal, ADR-0035 D-4): {globs, mimeTypes, foldersOnly, single}, empty in Files.
     // Files the panel cannot take (a folder panel: every file; else those its filter, FileLogic::passesFilter, refuses) are
-    // dimmed (role "dimmed") and never selected, as macOS dims them; `single` keeps at most one item selected. Folders are
+    // dimmed (role "dimmed") and never selected; `single` keeps at most one item selected. Folders are
     // never dimmed: they open. Every item of the Applications location is dimmed in a panel (a launcher, not a file), except
     // in Choose Application: `applications` (desktop ids) names the ones it takes, `allApplications` takes every one, and
     // `listed` (desktop ids) the ones the location lists there even when the Apps grid hides them (NoDisplay=true: the

@@ -420,7 +420,7 @@ void PlacesModel::relist()
 {
     QList<Place> places;
     const QString home = QDir::homePath();
-    // Recents first, under no heading (macOS 27 Finder; decision F-5).
+    // Recents first, under no heading (decision F-5).
     Place recents;
     recents.section = QStringLiteral("recents");
     recents.name = tr("Recents");

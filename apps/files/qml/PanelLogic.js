@@ -66,7 +66,7 @@ function parentUrl(url) {
 // What the Open panel's default button does with the selection (`selected`: [{url, isDir}] in view order; the listing never
 // selects a file the panel cannot take) in the folder `current`:
 //   {action: "choose", uris}  the answer;
-//   {action: "enter", url}    a folder selected in a file panel opens in the panel (macOS);
+//   {action: "enter", url}    a folder selected in a file panel opens in the panel;
 //   {action: "none"}          nothing to choose.
 function openAction(request, selected, current) {
     if (request.directory === true) {
@@ -98,7 +98,7 @@ function extensionOf(globs) {
     return "";
 }
 
-// The Save As name after the Format pop-up changed to a filter of `globs` (macOS: the extension follows the format). A
+// The Save As name after the Format pop-up changed to a filter of `globs` (the extension follows the format). A
 // name without an extension gets none; a filter without a plain extension changes nothing.
 function nameForFormat(name, globs) {
     const ext = extensionOf(globs);

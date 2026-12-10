@@ -9,7 +9,7 @@
 
 // Per-folder view settings (docs/specs/files.md FP-14, decision F-3): the view and the arrangement the user chose for a
 // folder, kept in a per-user state file keyed by the folder's URL (`files-views.json` in the Grassfield state directory,
-// 0600, written atomically). Files never writes into the folder itself (macOS keeps these in `.DS_Store`): read-only,
+// 0600, written atomically). Files never writes into the folder itself: read-only,
 // remote, Trash and search locations work alike and other applications never see a stray file. At most kMaxEntries
 // folders and kMaxFileSize bytes; the least recently set folders are dropped first. Several Files processes share the
 // file: reads follow its changes, and each write takes a lock, reads the file again and merges into it.

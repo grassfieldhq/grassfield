@@ -6,7 +6,7 @@ import "TabsLogic.js" as TabsLogic
 
 // A Files window: sidebar, toolbar (back/forward, title, view switcher, Action menu, search), tab bar
 // (from two tabs), the current tab's view, path bar and status bar. Keyboard shortcuts follow the
-// macOS file manager with Ctrl in place of Command.
+// habits kept from the file manager people know, with Ctrl as the command key.
 Window {
     id: browserWin
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
@@ -30,7 +30,7 @@ Window {
     // Where this window's tabs live (Main.qml moves a tab into another window's host).
     readonly property alias tabHost: tabHostItem
     readonly property bool tabBarVisible: TabsLogic.barVisible(browserWin.app.tabBarShown, browserWin.tabs.length)
-    // How far a preview pane's fill reaches up behind the toolbar (macOS 27: to the top of the window); not past the tab
+    // How far a preview pane's fill reaches up behind the toolbar (to the top of the window); not past the tab
     // bar or a banner.
     readonly property real previewExtension: browserWin.tabBarVisible || banner.visible ? 0 : tabHostItem.y
     // The view switcher folds into its pop-up while the search field is open (Finder-Search), or where the whole switcher
@@ -211,7 +211,7 @@ Window {
     // active together, whichever has the keyboard). Qt still counts this window as active then, and the shortcut matcher
     // of QtQuick.Templates, loaded with Grassfield.Ui's controls (GF-085), matches this window's Shortcuts and its global
     // menu's keys on that ground: Ctrl+W typed in Get Info closed this window, and Get Info with it. A key belongs to the
-    // key window alone (macOS), so this window's keys wait meanwhile (and those windows' own keys wait while this one is
+    // key window alone, so this window's keys wait meanwhile (and those windows' own keys wait while this one is
     // the key window: InfoWindow, CustomizeFolderWindow).
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
@@ -774,7 +774,7 @@ Window {
             browserWin.menuLayer.open(items, x, y, id => browserWin.tab.navigate(segments[parseInt(id)].url, true), browserWin.tab.view, false);
     }
 
-    // View > Hide Sidebar (Ctrl+Cmd+S): the lights move into the toolbar (macOS).
+    // View > Hide Sidebar (Ctrl+Cmd+S): the lights move into the toolbar.
     Sidebar {
         id: sidebar
         visible: browserWin.app.sidebarShown

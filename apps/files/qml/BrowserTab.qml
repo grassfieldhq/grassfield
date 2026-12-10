@@ -216,7 +216,7 @@ FocusScope {
         if (root.viewMode === "columns" && root.folder !== null && String(root.url) !== "")
             return;
         const stored = root.app.folderView(target);
-        // A panel keeps its application's view in every folder (macOS); the arrangement is the folder's own, as in Files.
+        // A panel keeps its application's view in every folder; the arrangement is the folder's own, as in Files.
         if (!root.chooser)
             root.viewMode = Nav.viewFor(String(root.url) === "" && !root.restore ? "" : root.viewMode, stored.mode, root.app.viewMode);
         // Recents opens sorted by Date Last Opened, newest first, until arranged otherwise.
@@ -257,7 +257,7 @@ FocusScope {
             root.view.applyPrefs();
     }
 
-    // After going up or back, select the folder we came from (macOS behavior).
+    // After going up or back, select the folder we came from, so the keyboard carries on from there.
     function selectChild(previous: url): void {
         if (root.app.isDirectChild(root.url, previous))
             root.folder.expect(previous, false);
@@ -708,7 +708,7 @@ FocusScope {
             root.win.showInfo(m.info(-1));
             return;
         }
-        // One window per item, like the macOS file manager (bounded).
+        // One window per item (bounded).
         for (let i = 0; i < Math.min(rows.length, 10); i++)
             root.win.showInfo(m.info(rows[i]));
     }
@@ -829,7 +829,7 @@ FocusScope {
         // FilesApp refuses a drop on the Applications location with the permission message.
         springTimer.stop();
         root.springOrigin = "";
-        // A panel never moves or copies: an item dropped on it is shown and selected there (macOS).
+        // A panel never moves or copies: an item dropped on it is shown and selected there.
         if (root.chooser) {
             root.chooser.reveal(urls);
             return;
@@ -939,7 +939,7 @@ FocusScope {
             return;
         }
         switch (event.key) {
-        // Return renames the selected item (macOS, decision F-4); Cmd+O and Cmd+Down open. In a panel, Return is its
+        // Return renames the selected item (decision F-4); Cmd+O and Cmd+Down open. In a panel, Return is its
         // default button.
         case Qt.Key_Return:
         case Qt.Key_Enter:
@@ -981,7 +981,7 @@ FocusScope {
             }
             return;
         }
-        // A panel: "/" or "~" typed in the listing opens Go to Folder with it (macOS panels).
+        // A panel: "/" or "~" typed in the listing opens Go to Folder with it.
         if (root.chooser && !ctrl && (event.text === "/" || event.text === "~")) {
             root.chooser.goToFolder(event.text);
             event.accepted = true;
@@ -1122,11 +1122,11 @@ FocusScope {
         items.push({id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C"),
                     alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy “%1” as Pathname") : qsTr("Copy %n Items as Pathnames", "", count), name: count === 1 ? name : "",
                                 shortcut: qsTr("Ctrl+Alt+C")}});
-        // Share…, after Copy where Finder places it (macOS 13 and later; ADR-0045 OC-13): it opens the toolbar Share button's
+        // Share…, after Copy (ADR-0045 OC-13): it opens the toolbar Share button's
         // menu where this menu was; none when there is nothing to share with (LocalSend not installed).
         if (root.shareMenu(model).length > 0)
             items.push({id: "share", text: qsTr("Share…")});
-        // Colour tags (macOS: a row of colour dots under the edit items).
+        // Colour tags (a row of colour dots under the edit items).
         items.push({separator: true});
         items.push(root.tagRow(model));
         if ((root.chooser && root.searchText !== "") || model.isSearch) {
@@ -1213,7 +1213,7 @@ FocusScope {
     }
 
     // The Share menu of the selection (the toolbar's Share button, and the item menu's Share…; ADR-0045 OC-13,
-    // ShareLogic.js): "Send with LocalSend…" first, where macOS puts its nearby-device sharing, when LocalSend is installed
+    // ShareLogic.js): "Send with LocalSend…" first, the nearby-device way, when LocalSend is installed
     // (looked up now: installed or removed while Files runs counts), enabled for local files and folders only.
     function shareMenu(model: var): var {
         const urls = model ? model.selectedUrls() : [];
@@ -1221,7 +1221,7 @@ FocusScope {
         return ShareLogic.menuItems(root.app.localSendAvailable(), ShareLogic.canSend(urls, where), qsTr("Send with LocalSend…"), root.app.devSession);
     }
 
-    // Share… (macOS 13 and later): the Share menu opens where the item menu was (the menu layer keeps that anchor: the pointer,
+    // Share…: the Share menu opens where the item menu was (the menu layer keeps that anchor: the pointer,
     // or the focused row or the Action button), with a row selected when that menu was opened from the keyboard.
     function openShareMenu(model: var): void {
         const items = root.shareMenu(model);

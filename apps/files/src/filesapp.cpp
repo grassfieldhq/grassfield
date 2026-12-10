@@ -1022,7 +1022,7 @@ QString storeProgram();
 const QString kTerminalEntry = QStringLiteral("grassfield:terminal");
 
 // What the terminal runs for Open With > Terminal: the script (its path is $1, never part of the command text), then Omarchy's
-// "Done" prompt so the window stays until a key is pressed (macOS: Terminal keeps the window of a finished script).
+// "Done" prompt so the window stays until a key is pressed (the person can read what the script printed).
 const QString kTerminalHold = QStringLiteral(
     "\"$1\"; code=$?; if command -v omarchy-show-done >/dev/null 2>&1; then omarchy-show-done \"$code\"; else read -r -s -n 1; fi");
 
@@ -1167,8 +1167,8 @@ void FilesApp::open(const QList<QUrl> &urls)
         emit operationFailed(tr("Opening files is disabled in this session (GRASSFIELD_FILES_NO_LAUNCH)."));
         return;
     }
-    // A web link file opens its address in the user's default web browser and nowhere else (macOS: a .webloc opens in the
-    // browser): never through KIO, which would fetch the address and run whatever handles the type the server announces,
+    // A web link file opens its address in the user's default web browser and nowhere else: never through KIO, which
+    // would fetch the address and run whatever handles the type the server announces,
     // and never with the application the file names (X-KDE-LastOpenedWith).
     for (const QUrl &address : std::as_const(webLinks)) {
         const KService::Ptr browser = KApplicationTrader::preferredService(QStringLiteral("x-scheme-handler/") + address.scheme().toLower());
@@ -1383,7 +1383,7 @@ void FilesApp::startProgram(const QString &path, const QString &name, bool appIm
             break;
         }
     });
-    // Its working folder is the home folder, the one apps started from the Dock have (macOS starts apps in "/"): never the
+    // Its working folder is the home folder, the one apps started from the Dock have: never the
     // folder it was opened from, so a program finds nothing planted next to it by the folder it happens to be in.
     run->start(program.isEmpty() ? path : program, args, QDir::homePath(), appImage, interpreter);
 }
@@ -1452,11 +1452,11 @@ void FilesApp::explainForeign(const QUrl &url, const LaunchGuard::Facts &facts, 
 
 void FilesApp::openInTextEditor(const QUrl &url)
 {
-    // macOS opens a script in its editor; here the default text editor (text/plain's application), whatever the script's own
+    // A script opens in the default text editor (text/plain's application), whatever the script's own
     // type would choose (a type's application may be the one that runs it). None set: the Choose Application panel.
     const KService::Ptr editor = KApplicationTrader::preferredService(QStringLiteral("text/plain"));
     if (editor && editor->desktopEntryName() != QLatin1String("org.grassfield.files")) {
-        // Files' own choice for a script it opened (the editor shows it, never runs it): no sheet, as on macOS.
+        // Files' own choice for a script it opened (the editor shows it, never runs it): no sheet.
         openWithChecked(editor->storageId(), {url}, {url});
         return;
     }
@@ -1555,7 +1555,7 @@ QVariantList FilesApp::applicationsFor(const QList<QUrl> &urls, bool withTermina
         else
             out.append(entry);
     }
-    // Open With > Terminal (macOS: Terminal is in a script's Open With): one executable script on this computer runs there.
+    // Open With > Terminal: one executable script on this computer runs there.
     if (withTerminal && urls.size() == 1 && facts.openScript)
         out.append(QVariantMap{{QStringLiteral("id"), kTerminalEntry}, {QStringLiteral("name"), tr("Terminal")}, {QStringLiteral("isDefault"), false},
                                {QStringLiteral("terminal"), true}});
@@ -2978,7 +2978,7 @@ void FilesApp::chooseDefaultApplication(const QUrl &url, const QJSValue &callbac
     if (url.scheme() == QLatin1String("grassfield-app") || ApplicationsLogic::isLocationUrl(url) || !cb.isCallable())
         return;
     // The Choose Application panel (Recommended or All Applications, as Open With > Other…): any application can be the
-    // document type's default, whether its desktop file lists the type or not (macOS: Get Info > Open with > Other…).
+    // document type's default, whether its desktop file lists the type or not.
     m_prompts->applications()->ask({url}, mimeTypeOf(url), nullptr, [cb](const QString &id) mutable {
         const KService::Ptr service = id.isEmpty() ? KService::Ptr() : KService::serviceByStorageId(id + QLatin1String(".desktop"));
         if (service)
@@ -3197,8 +3197,8 @@ void FilesApp::drop(const QList<QUrl> &urls, const QUrl &destination, QObject *f
 
 void FilesApp::startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::KeyboardModifiers mods, bool sameVolume, const QPointer<QObject> &target)
 {
-    // Across filesystems a drop copies, like the macOS file manager (unless a modifier says otherwise).
-    // Out of the Trash an item moves, wherever it goes (the Finder): a copy left the original in the Trash.
+    // Across filesystems a drop copies, so the original stays (unless a modifier says otherwise).
+    // Out of the Trash an item moves, wherever it goes: a copy left the original in the Trash.
     bool fromTrash = true;
     for (const QUrl &u : std::as_const(sources)) {
         if (u.scheme() != QLatin1String("trash"))
@@ -4119,7 +4119,7 @@ QString FilesApp::searchedTag(const QUrl &url) const
 void FilesApp::noteTags(const QStringList &tags)
 {
     rereadShared();
-    // A tag removed from the sidebar stays off it (macOS: Remove from Sidebar hides it; files keep the tag).
+    // A tag removed from the sidebar stays off it (Remove from Sidebar hides it; files keep the tag).
     const QStringList next = TagLogic::mergeKnown(m_knownTags, m_hiddenTags, tags, kMaxKnownTags);
     if (next == m_knownTags)
         return;
