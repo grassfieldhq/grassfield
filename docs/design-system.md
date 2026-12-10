@@ -328,6 +328,16 @@ Apple sound.
 - **Chrome weight**: the capsule's symbols are drawn at 10 px, where the grid's weights would be 0.7 and 0.9 px. They take a
   weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_strokes.py` (they are tokens, not SVG).
 - **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
+- **Cursors** (`branding/cursors/`, ADR-0014 amendment 2026-12-10): Grassfield's own set on a 32-unit grid, SVG hyprcursor
+  plus XCursor at `cursor.sizes`. Habits kept (an arrow up-left, a hand on links, an I-beam, a busy sign); forms Grassfield's
+  own. Ink: `cursor.fill` black under a `cursor.outline` white rim (21:1); any pair can be chosen in Settings, warned under
+  `cursor.minContrast` 3:1 and kept. One rim: every shape stroked `cursor.rim` 2.8 in the outline colour under its fill; badge
+  glyphs at 1.6. One arrow: `cursor.arrowPath`, hotspot (5,3), scaled `cursor.badgeArrowScale` 0.86 about its hotspot under a
+  badge; badges on a 5.6 disc at (24.5,24.5) that ends inside the grid. One busy form, the horizon arc, shared with `Spinner`
+  and `ProgressRing`'s waiting state: track at `cursor.busyTrack` 0.45, a 100° arc, one turn in 1100 ms over 18 frames; `wait`
+  is the ring, `progress` the arrow with the ring in its badge. Reduce Motion: the still twin `NAME-still`, the arc at the top,
+  switched live. Third-party apps: dconf locks the packaged theme; the Settings portal serves the live theme and size. Never:
+  fading spokes, a spinning colour disc, a pointer traced from another set.
 
 ---
 
@@ -927,6 +937,14 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   borders of Files (`files.dropBorder` stays only as the sidebar's insertion line). The Dock tile's and the Files sidebar's and
   gallery strip's keyboard focus moved outside, to `FocusRing`. Shift+F10 opens a Dock tile's menu. `tst_dropring`
   `test_theDockUsesIt` (new case).
+- Cursors and the busy form (audit 10.3, 10.5; ADR-0014 amendment 2026-12-10): `Spinner` draws the horizon arc
+  (`control.spinnerStroke` ref `dock.lineThickness`, `spinnerSweep` and `spinnerTurnMs` ref the progress ring; its `color` is
+  the arc's, the selection colour by default). Retired: `control.spinnerSpokes`, `spinnerSpokeWidth`, `spinnerSpokeLength`,
+  `spinnerTailOpacity`, `spinnerStepMs`. New `cursor` group (grid, fill, outline, rim, arrowPath, badgeArrowScale, busySweep,
+  busyTurnMs, busyFrames, busyTrack, minContrast, sizes), generated into `branding/cursors/tokens.sh`. Tests updated:
+  `tst_reducemotion` (the arc rests instead of the step), `cursors.sh` (sizes, frames and colours from the tokens),
+  `tst_portalvalues` (eleven announced keys with the third-party theming; Reduce Motion also changes cursor-theme),
+  `dconf_profile.sh` (three locks).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1021,3 +1039,4 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita and Qt (non-KDE) verified on Xvfb in light, dark and HC (2026-12-10) | Not yet on Hyprland or at 1.25; KDE apps keep Breeze (a Grassfield KDE colour scheme is not done) |
+| Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |

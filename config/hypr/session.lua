@@ -158,7 +158,10 @@ require("grassfield.system")
 
 -- Hyprland would write cursor-theme/cursor-size into the owner's dconf (org.gnome.desktop.interface), a database shared
 -- with the Omarchy session. Never touch it from this session; the theme reaches clients through XCURSOR_* (cursor.lua).
--- GTK applications keep whatever theme dconf already holds.
+-- GTK applications read the pointer from the session's own read-only dconf database, where cursor-theme and cursor-size are
+-- locked to the packaged theme at the default size (packaging/dconf/grassfield.d/40-cursor.conf), and the live pointer
+-- (pointer.size, custom colours, the still twin under Reduce Motion) from the Settings portal (apps/portal-settings), which
+-- GTK 3, GTK 4, libadwaita and Flatpak applications ask first (UI audit 2026-12-10, sections 10.3 and 10.5).
 hl.config({ cursor = { sync_gsettings_theme = false } })
 
 -- Optional compositor extension (ADR-0009, "Amendment 2026-10-23"). Loaded at parse time (Hyprland applies the plugin

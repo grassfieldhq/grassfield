@@ -225,6 +225,14 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-10 `Tooltip.maxWidth` (real, default 0 = unbounded): past it the tooltip's text elides; the accessible name keeps the
   whole text. The Dock sets `dock.tooltipMaxWidth`. Existing users unchanged. Test: `tests/unit/tst_dock*.qml`.
 
+- 2026-12-10 `Spinner`: `angle` (readonly real, the arc's turn) added, `step` removed; `color` is now the arc's colour (the
+  selection colour by default; the Weather widget passes its ink). The horizon arc replaces the spokes (audit 10.3). Test:
+  `tests/unit/tst_reducemotion.qml`.
+
+- 2026-12-10 `PointerColors.js`: `STILL_SUFFIX`, `plainTheme`, `variant`, `isCustom`, `stillStampPath`, `parseStamps`,
+  `luminance`, `contrast`, `lowContrast`, `ratioFloor`, `ratioText` added; `themeFor` gains a `still` argument (the Reduce
+  Motion twin). Test: `tests/unit/tst_pointercolors.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

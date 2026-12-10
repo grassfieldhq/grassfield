@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Pack PNG frames into one XCursor file (stdlib only; replaces xcursorgen, which is not installed here).
 
-usage: xcursor-pack.py OUT --hotspot HX HY --delay MS SIZE:PNG [SIZE:PNG ...]
+usage: xcursor-pack.py OUT --hotspot HX HY --delay MS [--grid G] SIZE:PNG [SIZE:PNG ...]
 
-HX/HY are in the 32 px design grid and scale with SIZE. Frames of one size are written in the order given
+HX/HY are in the G px design grid (cursor.grid, 32 when not given) and scale with SIZE. Frames of one size are written in the order given
 (animation order). PNGs must be 8-bit RGBA, non-interlaced (what rsvg-convert writes).
 """
 import math
@@ -78,6 +78,10 @@ def main(argv):
         raise SystemExit(__doc__)
     out_path, hx, hy, delay = argv[1], float(argv[3]), float(argv[4]), int(argv[6])
     specs = argv[7:]
+    grid = 32.0
+    if specs[:1] == ["--grid"]:
+        grid = float(specs[1])
+        specs = specs[2:]
     chunks = []
     # Animated cursors have many large frames: decode them on all cores.
     if len(specs) > 8:
@@ -88,8 +92,8 @@ def main(argv):
     for spec, (width, height, rgba) in zip(specs, decoded):
         size = int(spec.split(":", 1)[0])
         # Round half up, as libhyprcursor does (Python's round() rounds half to even: (8,4) against (8,5) at 48 px).
-        xhot = min(width - 1, max(0, math.floor(hx * size / 32 + 0.5)))
-        yhot = min(height - 1, max(0, math.floor(hy * size / 32 + 0.5)))
+        xhot = min(width - 1, max(0, math.floor(hx * size / grid + 0.5)))
+        yhot = min(height - 1, max(0, math.floor(hy * size / grid + 0.5)))
         header = struct.pack("<9I", 36, IMAGE_TYPE, size, 1, width, height, xhot, yhot, delay)
         chunks.append((size, header + argb_premultiplied(rgba)))
     if not chunks:

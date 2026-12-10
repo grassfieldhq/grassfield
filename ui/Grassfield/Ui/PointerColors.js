@@ -1,16 +1,19 @@
 .pragma library
 
 // Pointer outline and fill colours (Settings > Accessibility > Pointer, ADR-0014). Pure functions, no I/O, shared by the
-// Settings app (validation, colour maths) and the shell (theme regeneration plan, what it asks the compositor for).
-// The two colours are the two placeholders of the SVG sources in branding/cursors/src ({{OUTLINE}}, {{FILL}}); the
-// defaults are the packaged theme's own, so default colours never regenerate anything. Like macOS, any colour is
-// allowed (no contrast guard).
+// Settings app (validation, colour maths, the contrast warning) and the shell (theme regeneration plan, what it asks the
+// compositor for). The two colours are the two placeholders of the SVG sources in branding/cursors/src ({{OUTLINE}},
+// {{FILL}}); the defaults are the packaged theme's own (cursor.outline and cursor.fill, lower case: tst_pointercolors holds
+// them to the tokens), so default colours never regenerate anything. Any pair is allowed and kept: under cursor.minContrast
+// (3:1, A2 for glyphs) between the two the Settings pane warns (ADR-0014 amendment 2026-12-10), it never refuses or corrects.
 
 const DEFAULT_OUTLINE = "#ffffff";
 const DEFAULT_FILL = "#000000";
 // The packaged theme (default colours) and the one regenerated at runtime (custom colours).
 const BASE_THEME = "grassfield-cursors";
 const CUSTOM_THEME = "grassfield-cursors-custom";
+// Each of the two has a still twin, built with it, for Reduce Motion: the busy pair (wait, progress) as its first frame alone.
+const STILL_SUFFIX = "-still";
 
 function validColor(value) {
     return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
@@ -42,10 +45,34 @@ function key(outline, fill) {
 // default pair, the regenerated one otherwise. It follows the stored colours only, never the session environment: a
 // session that was started with the custom theme (it was on disk at login) still goes back to the packaged theme when the
 // colours are the defaults. A theme that is not ours (a session that does not use Grassfield's cursors) is left alone.
-function themeFor(outline, fill, sessionTheme) {
+// `still` (Reduce Motion) picks the still twin of a Grassfield theme.
+function themeFor(outline, fill, sessionTheme, still) {
     if (!isDefault(outline, fill))
-        return CUSTOM_THEME;
-    return baseTheme(sessionTheme);
+        return variant(CUSTOM_THEME, still);
+    return variant(baseTheme(sessionTheme), still);
+}
+
+// The moving theme of one of Grassfield's four (packaged or custom, moving or still), "" for any other name.
+function plainTheme(theme) {
+    if (theme === BASE_THEME || theme === CUSTOM_THEME)
+        return theme;
+    if (theme === BASE_THEME + STILL_SUFFIX || theme === CUSTOM_THEME + STILL_SUFFIX)
+        return theme.substring(0, theme.length - STILL_SUFFIX.length);
+    return "";
+}
+
+// A Grassfield theme in the form Reduce Motion asks for: its still twin when `still`, else the moving one. A theme that is
+// not Grassfield's (or "") is returned as it is.
+function variant(theme, still) {
+    const plain = plainTheme(theme);
+    if (plain === "")
+        return typeof theme === "string" ? theme : "";
+    return still ? plain + STILL_SUFFIX : plain;
+}
+
+// The custom theme, moving or still: the one whose colours are the stored pair.
+function isCustom(theme) {
+    return plainTheme(theme) === CUSTOM_THEME;
 }
 
 // The theme for the default colours: the packaged one, whatever Grassfield theme the session started with; "" when the
@@ -53,7 +80,7 @@ function themeFor(outline, fill, sessionTheme) {
 function baseTheme(sessionTheme) {
     if (typeof sessionTheme !== "string" || sessionTheme === "")
         return "";
-    return sessionTheme === CUSTOM_THEME ? BASE_THEME : sessionTheme;
+    return plainTheme(sessionTheme) !== "" ? BASE_THEME : sessionTheme;
 }
 
 // ---- regeneration (branding/cursors/build.sh) ----
@@ -84,6 +111,21 @@ function stampPath(dir) {
 function parseStamp(text) {
     const m = /^(#[0-9a-fA-F]{6}) (#[0-9a-fA-F]{6})\s*$/.exec(String(text || ""));
     return m ? key(m[1], m[2]) : "";
+}
+
+// The stamp of the custom theme's still twin (build.sh writes both, the twin first).
+function stillStampPath(dir) {
+    return typeof dir === "string" && dir !== "" ? dir + "/" + CUSTOM_THEME + STILL_SUFFIX + "/colors" : "";
+}
+
+// The colour key of the two stamps read one after the other (the theme's, then its still twin's): "" unless both are there
+// and name the same pair. A custom theme built before the still twin existed (or half replaced) is then built again, so
+// Reduce Motion never asks the compositor for a twin that is not on disk.
+function parseStamps(text) {
+    const lines = String(text || "").split("\n").filter(l => l.trim() !== "");
+    if (lines.length !== 2 || lines[0].trim() !== lines[1].trim())
+        return "";
+    return parseStamp(lines[0]);
 }
 
 // Argument vector that builds the custom theme, [] for an invalid colour, script or directory. No shell is involved:
@@ -232,6 +274,44 @@ function onDisk(state, diskKey) {
     const next = copy(state);
     next.built = typeof diskKey === "string" ? diskKey : "";
     return next;
+}
+
+// ---- contrast between the two colours (the Settings pane's warning) ----
+
+// WCAG relative luminance of "#rrggbb" (sRGB), -1 for an invalid colour.
+function luminance(color) {
+    if (!validColor(color))
+        return -1;
+    const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    const r = lin(parseInt(color.substring(1, 3), 16) / 255);
+    const g = lin(parseInt(color.substring(3, 5), 16) / 255);
+    const b = lin(parseInt(color.substring(5, 7), 16) / 255);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Contrast ratio between two colours, 1 to 21; 0 when one is invalid.
+function contrast(a, b) {
+    const la = luminance(a);
+    const lb = luminance(b);
+    if (la < 0 || lb < 0)
+        return 0;
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+// The pair is below `minimum` (cursor.minContrast): the fill and the outline blur into one shape, the pointer's edge is lost
+// over half of what it crosses. Stored values read as the shell reads them (an invalid one is its default). Only a warning:
+// the pair is kept.
+function lowContrast(outline, fill, minimum) {
+    return contrast(normalizeOutline(outline), normalizeFill(fill)) < minimum;
+}
+
+// The ratio as the pane writes it: one decimal, cut, never rounded up to the floor (2.9, not 3.0, for 2.97).
+function ratioFloor(outline, fill) {
+    return Math.floor(contrast(normalizeOutline(outline), normalizeFill(fill)) * 10) / 10;
+}
+
+function ratioText(outline, fill) {
+    return ratioFloor(outline, fill).toFixed(1);
 }
 
 // ---- colour maths for the Settings colour well ----

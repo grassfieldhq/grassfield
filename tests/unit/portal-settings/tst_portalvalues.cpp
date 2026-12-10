@@ -229,6 +229,73 @@ TEST(SettingsBackend, AppliedOnceAtStartThenAtEachChange)
               QStringLiteral(":close,minimize,maximize"));
 }
 
+// The pointer for GTK 3 and Flatpak apps (UI audit 2026-12-10, sections 10.3 and 10.5): the size as the shell reads it, the
+// theme as the shell asks the compositor for it (PointerSize.fromStored, PointerColors.themeFor; tst_pointercolors.qml).
+TEST(PortalValues, ThePointerSizeAsTheShellReadsIt)
+{
+    EXPECT_EQ(values(readInput(QJsonObject()), kNoon).cursorSize, 24);
+    EXPECT_EQ(values(readInput(json(R"({"pointer": {"size": 48}})")), kNoon).cursorSize, 48);
+    // The vectors of tests/fixtures/settings-vectors.json: clamped, rounded, a string is the default.
+    EXPECT_EQ(values(readInput(json(R"({"pointer": {"size": 200}})")), kNoon).cursorSize, 96);
+    EXPECT_EQ(values(readInput(json(R"({"pointer": {"size": 20}})")), kNoon).cursorSize, 24);
+    EXPECT_EQ(values(readInput(json(R"({"pointer": {"size": 51.5}})")), kNoon).cursorSize, 52);
+    EXPECT_EQ(values(readInput(json(R"({"pointer": {"size": "64"}})")), kNoon).cursorSize, 24);
+    EXPECT_EQ(values(readInput(json(R"({"pointer": {"size": true}})")), kNoon).cursorSize, 24);
+    EXPECT_EQ(values(readInput(json(R"({"pointer": 5})")), kNoon).cursorSize, 24);
+    const SettingsMap map = SettingsBackend::toMap(values(readInput(json(R"({"pointer": {"size": 32}})")), kNoon));
+    const QVariant size = map.value(QStringLiteral("org.gnome.desktop.interface")).value(QStringLiteral("cursor-size"));
+    // GSettings' cursor-size is an int32 ("i" on the bus).
+    EXPECT_EQ(size.metaType().id(), QMetaType::Int);
+    EXPECT_EQ(size.toInt(), 32);
+}
+
+TEST(PortalValues, ThePointerThemeAsTheShellAsksForIt)
+{
+    const auto theme = [](const char *text, const QString &stamp) { return values(readInput(json(text)), kNoon, stamp).cursorTheme; };
+    EXPECT_EQ(theme("{}", QString()), QStringLiteral("grassfield-cursors"));
+    // Custom colours: the custom theme only once the theme on disk is the one of these colours.
+    EXPECT_EQ(theme(R"({"pointer": {"outlineColor": "#FFFF00", "fillColor": "#ff0000"}})", QString()), QStringLiteral("grassfield-cursors"));
+    EXPECT_EQ(theme(R"({"pointer": {"outlineColor": "#FFFF00", "fillColor": "#ff0000"}})", QStringLiteral("#ffff00|#00ff00")),
+              QStringLiteral("grassfield-cursors"));
+    EXPECT_EQ(theme(R"({"pointer": {"outlineColor": "#FFFF00", "fillColor": "#ff0000"}})", QStringLiteral("#ffff00|#ff0000")),
+              QStringLiteral("grassfield-cursors-custom"));
+    // A stamp left on disk is nothing for the default colours; a colour that is not #rrggbb is its default.
+    EXPECT_EQ(theme("{}", QStringLiteral("#ffff00|#ff0000")), QStringLiteral("grassfield-cursors"));
+    EXPECT_EQ(theme(R"({"pointer": {"outlineColor": "yellow", "fillColor": "#000000"}})", QStringLiteral("#ffff00|#000000")),
+              QStringLiteral("grassfield-cursors"));
+    // Reduce Motion: the still twin of either.
+    EXPECT_EQ(theme(R"({"accessibility": {"reduceMotion": true}})", QString()), QStringLiteral("grassfield-cursors-still"));
+    EXPECT_EQ(theme(R"({"accessibility": {"reduceMotion": true}, "pointer": {"outlineColor": "#ffff00", "fillColor": "#ff0000"}})",
+                    QStringLiteral("#ffff00|#ff0000")),
+              QStringLiteral("grassfield-cursors-custom-still"));
+    const SettingsMap map = SettingsBackend::toMap(values(readInput(QJsonObject()), kNoon));
+    EXPECT_EQ(map.value(QStringLiteral("org.gnome.desktop.interface")).value(QStringLiteral("cursor-theme")).toString(),
+              QStringLiteral("grassfield-cursors"));
+}
+
+TEST(PortalValues, TheCustomThemeCountsWithItsStillTwin)
+{
+    EXPECT_EQ(pointer::stampKey("#ffff00 #ff0000\n", "#ffff00 #ff0000\n"), QStringLiteral("#ffff00|#ff0000"));
+    EXPECT_EQ(pointer::stampKey("#FFFF00 #FF0000", "#FFFF00 #FF0000"), QStringLiteral("#ffff00|#ff0000"));
+    EXPECT_EQ(pointer::stampKey("#ffff00 #ff0000\n", ""), QString());
+    EXPECT_EQ(pointer::stampKey("#ffff00 #ff0000\n", "#ffff00 #00ff00\n"), QString());
+    EXPECT_EQ(pointer::stampKey("#ffffff #000000\n", "#ffffff #000000\n"), QString());
+    EXPECT_EQ(pointer::stampKey("garbage", "garbage"), QString());
+    // On disk: both stamps, then the twin missing, then a stamp that is a directory (never read).
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    ASSERT_TRUE(QDir(dir.path()).mkpath(QStringLiteral("grassfield-cursors-custom")));
+    ASSERT_TRUE(QDir(dir.path()).mkpath(QStringLiteral("grassfield-cursors-custom-still")));
+    writeAtomically(dir.path() + QStringLiteral("/grassfield-cursors-custom/colors"), "#aa0000 #0000aa\n");
+    writeAtomically(dir.path() + QStringLiteral("/grassfield-cursors-custom-still/colors"), "#aa0000 #0000aa\n");
+    EXPECT_EQ(readCursorStamp(dir.path()), QStringLiteral("#aa0000|#0000aa"));
+    ASSERT_TRUE(QFile::remove(dir.path() + QStringLiteral("/grassfield-cursors-custom-still/colors")));
+    EXPECT_EQ(readCursorStamp(dir.path()), QString());
+    ASSERT_TRUE(QDir(dir.path()).mkpath(QStringLiteral("grassfield-cursors-custom-still/colors")));
+    EXPECT_EQ(readCursorStamp(dir.path()), QString());
+    EXPECT_EQ(readCursorStamp(QString()), QString());
+}
+
 TEST(PortalValues, ReadAllNamespaceFilter)
 {
     const QString appearance = QStringLiteral("org.freedesktop.appearance");
@@ -272,12 +339,13 @@ TEST(SettingsBackend, AnswersFromTheFileAndSignalsOnlyWhatChanged)
     changed.sort();
     EXPECT_EQ(changed, (QStringList{QStringLiteral("org.freedesktop.appearance accent-color"),
                                     QStringLiteral("org.gnome.desktop.interface gtk-theme")}));
-    // Reduce Motion: the two motion keys; after an atomic replace the file is still watched.
+    // Reduce Motion: the two motion keys and the pointer's still twin; after an atomic replace the file is still watched.
     changed.clear();
     writeAtomically(file, R"({"appearance": "light", "accent": {"color": "orange"}, "accessibility": {"reduceMotion": true}})");
-    ASSERT_TRUE(spin([&] { return changed.size() >= 2; }));
+    ASSERT_TRUE(spin([&] { return changed.size() >= 3; }));
     changed.sort();
     EXPECT_EQ(changed, (QStringList{QStringLiteral("org.freedesktop.appearance reduced-motion"),
+                                    QStringLiteral("org.gnome.desktop.interface cursor-theme"),
                                     QStringLiteral("org.gnome.desktop.interface enable-animations")}));
     // Increase Contrast: the contrast key and the GTK theme, which becomes the accent's -hc variant.
     changed.clear();
@@ -308,6 +376,46 @@ TEST(SettingsBackend, AnswersFromTheFileAndSignalsOnlyWhatChanged)
     writeAtomically(file, R"({"version": 1})");
     spin([] { return false; }, 300);
     EXPECT_TRUE(changed.isEmpty()) << changed.join(QLatin1Char(',')).toStdString();
+}
+
+// The pointer follows the file and the theme on disk: a new size or a theme that lands is signalled, nothing else.
+TEST(SettingsBackend, ThePointerFollowsTheFileAndTheThemeOnDisk)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString file = dir.path() + QStringLiteral("/grassfield.json");
+    const QString icons = dir.path() + QStringLiteral("/icons");
+    writeAtomically(file, R"({"pointer": {"size": 24, "outlineColor": "#aa0000", "fillColor": "#0000aa"}})");
+    SettingsBackend::Options options;
+    options.configFile = file;
+    options.clock = [] { return kNoon; };
+    options.cursorIconsDir = icons;
+    SettingsBackend backend(options);
+    const QString ns = QStringLiteral("org.gnome.desktop.interface");
+    // The custom colours are not built yet: the packaged theme.
+    EXPECT_EQ(backend.Read(ns, QStringLiteral("cursor-theme")).variant().toString(), QStringLiteral("grassfield-cursors"));
+    EXPECT_EQ(backend.Read(ns, QStringLiteral("cursor-size")).variant().toInt(), 24);
+    QStringList changed;
+    QObject::connect(&backend, &SettingsBackend::SettingChanged, [&](const QString &n, const QString &key, const QDBusVariant &) {
+        changed << n + QLatin1Char(' ') + key;
+    });
+    writeAtomically(file, R"({"pointer": {"size": 48, "outlineColor": "#aa0000", "fillColor": "#0000aa"}})");
+    ASSERT_TRUE(spin([&] { return !changed.isEmpty(); }));
+    spin([] { return false; }, 200);
+    EXPECT_EQ(changed, QStringList{ns + QStringLiteral(" cursor-size")});
+    EXPECT_EQ(backend.Read(ns, QStringLiteral("cursor-size")).variant().toInt(), 48);
+    // The build lands (the theme and its twin), then the shell writes pointer-theme.json next to grassfield.json.
+    changed.clear();
+    ASSERT_TRUE(QDir(icons).mkpath(QStringLiteral("grassfield-cursors-custom-still")));
+    ASSERT_TRUE(QDir(icons).mkpath(QStringLiteral("grassfield-cursors-custom")));
+    writeAtomically(icons + QStringLiteral("/grassfield-cursors-custom-still/colors"), "#aa0000 #0000aa\n");
+    writeAtomically(icons + QStringLiteral("/grassfield-cursors-custom/colors"), "#aa0000 #0000aa\n");
+    writeAtomically(dir.path() + QStringLiteral("/pointer-theme.json"), R"({"state": "ready"})");
+    ASSERT_TRUE(spin([&] { return !changed.isEmpty(); })) << "no signal for the theme that landed";
+    spin([] { return false; }, 200);
+    EXPECT_EQ(changed, QStringList{ns + QStringLiteral(" cursor-theme")});
+    EXPECT_EQ(backend.Read(ns, QStringLiteral("cursor-theme")).variant().toString(), QStringLiteral("grassfield-cursors-custom"));
 }
 
 // ADR-0020 §2: the file is never read without a bound. A FIFO, a device behind a symlink, a directory, a file over 1 MiB and
@@ -451,10 +559,11 @@ TEST(SettingsBackend, AnnouncesEveryValueOnce)
         announced.insert(ns + QLatin1Char(' ') + key, value.variant());
     });
     backend.announceAll();
-    // Four of org.freedesktop.appearance, four of org.gnome.desktop.interface (text-scaling-factor since the UI audit of
-    // 2026-12-09), button-layout of org.gnome.desktop.wm.preferences.
-    EXPECT_EQ(count, 9);
-    EXPECT_EQ(announced.size(), 9);
+    // Four of org.freedesktop.appearance, six of org.gnome.desktop.interface (text-scaling-factor since the UI audit of
+    // 2026-12-09, the pointer's theme and size since 2026-12-10), button-layout of org.gnome.desktop.wm.preferences.
+    EXPECT_EQ(count, 11);
+    EXPECT_EQ(announced.size(), 11);
+    EXPECT_EQ(announced.value(QStringLiteral("org.gnome.desktop.interface cursor-size")).toInt(), 24);
     EXPECT_EQ(announced.value(QStringLiteral("org.gnome.desktop.interface gtk-theme")).toString(), QStringLiteral("Grassfield-red"));
     EXPECT_EQ(announced.value(QStringLiteral("org.gnome.desktop.wm.preferences button-layout")).toString(),
               QStringLiteral("close,minimize,maximize:"));

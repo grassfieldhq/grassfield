@@ -274,6 +274,13 @@ ShellRoot {
         value: Settings.pointerSize
     }
 
+    // Reduce Motion: the pointer's still twin (the busy pointer stands still, ADR-0014 amendment 2026-12-10).
+    Binding {
+        target: Pointer
+        property: "still"
+        value: Settings.reduceMotion
+    }
+
     // Pointer colours: the cursor theme is regenerated (debounced, off the UI thread) and switched to; the state of the
     // build is written next to grassfield.json for the Settings app.
     Binding {

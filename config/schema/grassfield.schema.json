@@ -1100,7 +1100,7 @@
           "type": "integer",
           "minimum": 24,
           "maximum": 96,
-          "description": "Cursor size in pixels (the macOS slider Normal to Large). Applied live by the shell; the XCursor fallback uses the nearest of 24, 32, 48, 64, 96.",
+          "description": "Cursor size in pixels (Settings > Accessibility > Display, Normal to Large). Applied live by the shell and served to GTK and Flatpak apps by the Settings portal (cursor-size); the XCursor fallback uses the nearest of its sizes (cursor.sizes: 24, 30, 32, 36, 40, 48, 64, 96).",
           "default": 24
         },
         "outlineColor": {

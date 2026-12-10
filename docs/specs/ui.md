@@ -214,7 +214,7 @@ Every Grassfield control is built on `QtQuick.Templates` (keyboard, focus, hover
 | `ProgressBar` | ProgressBar | determinate, indeterminate sweep (still with Reduce Motion) |
 | `ProgressRing` | (none: a plain Item) | the determinate ring of macOS 27 (the Store's operations; `control.progressRing*`, ADR-0039 D4, step 24): the track and the accent arc of `value`, a turning short arc while indeterminate, a stop square |
 | `MenuPopup` | Popup | an app window's pull-down or context menu: `PopupMenu` in a Popup, `items`, `openAt(x, y)`, `chosen(id)`, the focus back to `focusBack` (the Store's and Settings' (…) button's one host, ADR-0039 step 24) |
-| `Spinner` | (none: a plain Item) | the indeterminate spokes of macOS 27 (Settings' section titles, Files' loading view; `control.spinner*`, ADR-0039 D4, step 23); it stands still under Reduce Motion |
+| `Spinner` | (none: a plain Item) | the horizon arc, Grassfield's one busy form (UI audit 2026-12-10, section 10.3): a pale track and an arc of the horizon line's 2 px weight that turns on it, the progress ring's waiting state at the spinner's size and the busy pointer's drawing (Settings' section titles, Files' loading view; `control.spinner*`, ADR-0039 D4, step 23); `angle` is the arc's turn; under Reduce Motion it rests at the top |
 | `ScrollBar` | ScrollBar | attached (`ScrollBar.vertical`) or standalone (`flickable: view`) |
 | `Sheet` | Pane (panel) | modal over its window, Return confirms, Esc cancels, field optional (`fieldPassword` hides what is typed) |
 
@@ -236,7 +236,7 @@ rounded up (`Math.ceil`), a measured half-point inset or gap is rounded in devic
 (a menu's shortcuts) keeps a whole right edge instead, its origin following the text width. `tst_pixelgrid.qml` walks a gallery of
 the shared controls at scale 1 (0 drawing items off the grid) and checks the check box label.
 
-Tests: `tst_controlsbuttons.qml`, `tst_controlstext.qml`, `tst_controlsmisc.qml` (pointer, keys, state, role and name, ring, Increase Contrast, Reduce Motion), plus the existing `tst_buttonkeys.qml` / `tst_a11ypress.qml` for the Button guard; `tst_increasecontrast.qml` (what the switches, sliders, knobs and rimmed capsules render with and without Increase Contrast, in both appearances, through `grabImage`; the inline pop-up's disc outline and its whole-pixel disc) and `tst_pixelgrid.qml` (above); `tst_reducemotion.qml` (the knobs jump, Settings' spinner and Preview's animated images stand still under Reduce Motion).
+Tests: `tst_controlsbuttons.qml`, `tst_controlstext.qml`, `tst_controlsmisc.qml` (pointer, keys, state, role and name, ring, Increase Contrast, Reduce Motion), plus the existing `tst_buttonkeys.qml` / `tst_a11ypress.qml` for the Button guard; `tst_increasecontrast.qml` (what the switches, sliders, knobs and rimmed capsules render with and without Increase Contrast, in both appearances, through `grabImage`; the inline pop-up's disc outline and its whole-pixel disc) and `tst_pixelgrid.qml` (above); `tst_reducemotion.qml` (the knobs jump, the spinner's arc rests at the top and Preview's animated images stand still under Reduce Motion).
 
 Left: `Slider` and `Toggle` are host-driven, not stock-shaped, so the style does not map them; a `Menu` / `Dialog` style needs the PopupMenu hosting question above; the polkit dialog (security) keeps using the shared `Button`, now on a Template (reviewer pass needed for `shell/security`, which was not edited).
 

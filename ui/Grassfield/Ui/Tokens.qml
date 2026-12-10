@@ -833,25 +833,21 @@ QtObject {
     readonly property int controlPageStepFactor: 10
     // GF-085: inset of the stepper arrow highlight [ref: docs/specs/ui.md § Controls on QtQuick.Templates; docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets]
     readonly property int controlStepperInset: 1
-    // moved from settings.spinnerSize, the spinner shared by every app (ADR-0039 D4, step 23): the progress spinner beside a section title: 8 spokes 2 wide, from 2.25 to 7.75 off its centre [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
+    // the horizon arc, Grassfield's one busy form (docs/design-system.md sections 10 and 12.7; UI audit 2026-12-10 section 10.3): its small size, beside a section title or in a loading view; it keeps the place of the spoked spinner it replaced, so every layout around it stays put [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real controlSpinnerSize: 15.5
-    // moved from settings.spinnerSpokes, the spinner shared by every app (ADR-0039 D4, step 23): the spinner's spokes [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int controlSpinnerSpokes: 8
-    // moved from settings.spinnerSpokeWidth, the spinner shared by every app (ADR-0039 D4, step 23): a spoke's width (round ends) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int controlSpinnerSpokeWidth: 2
-    // moved from settings.spinnerSpokeLength, the spinner shared by every app (ADR-0039 D4, step 23): a spoke's length [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real controlSpinnerSpokeLength: 5.5
-    // moved from settings.spinnerTailOpacity, the spinner shared by every app (ADR-0039 D4, step 23): the lightest spoke, behind the darkest (the secondary colour) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property real controlSpinnerTailOpacity: 0.2
-    // moved from settings.spinnerStepMs, the spinner shared by every app (ADR-0039 D4, step 23): the spinner's step: one spoke, 8 a second [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int controlSpinnerStepMs: 125
+    // the horizon arc's weight: the horizon line's 2 px (R-4.1.8, R-4.2.6) bent into a ring, its track and the arc that turns on it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int controlSpinnerStroke: dockLineThickness
+    // the horizon arc's length in degrees: the same arc as the progress ring's waiting state and the busy pointer (one busy form, R-4.9.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int controlSpinnerSweep: controlProgressRingSweep
+    // one turn of the horizon arc: the progress ring's and the busy pointer's pace (one busy form); a progress motion, the ambient class of docs/design-system.md section 8, still under Reduce Motion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int controlSpinnerTurnMs: controlProgressRingTurnMs
     // moved from store.ringSize, the determinate ring shared by every app (ADR-0039 D4, step 24): estimate: macOS 27 App Store's download ring in an app's button place [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int controlProgressRingSize: 26
     // moved from store.ringStroke, the determinate ring shared by every app (ADR-0039 D4, step 24): estimate: macOS 27 App Store's download ring in an app's button place [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property real controlProgressRingStroke: 2.5
-    // moved from store.ringSweep, the determinate ring shared by every app (ADR-0039 D4, step 24): estimate: the arc that turns while an operation waits or has no count yet (degrees) [ref: docs/audits/store-2026-10-27/parity.md]
+    // the horizon arc (docs/design-system.md section 12.7): the arc that turns on the track while an operation waits or has no count yet, in degrees; the spinner and the busy pointer turn the same arc (UI audit 2026-12-10 section 10.3: one busy form) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int controlProgressRingSweep: 100
-    // moved from store.ringTurnMs, the determinate ring shared by every app (ADR-0039 D4, step 24): estimate: one turn of that arc (none with Reduce Motion) [ref: docs/audits/store-2026-10-27/parity.md]
+    // one turn of the horizon arc, shared by the progress ring's waiting state, the spinner and the busy pointer; a progress motion (docs/design-system.md section 8, the ambient class), none under Reduce Motion, where the arc rests at the top [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int controlProgressRingTurnMs: 1100
     // moved from store.ringStopSize, the determinate ring shared by every app (ADR-0039 D4, step 24): estimate: macOS 27 App Store's download ring in an app's button place [ref: docs/audits/store-2026-10-27/parity.md]: the square inside it, removing a waiting operation from the queue
     readonly property int controlProgressRingStopSize: 8
@@ -4542,6 +4538,31 @@ QtObject {
     readonly property int mistGridRows: 10
     // R-5.2 (Contraste: A2 at every level; the adaptive tint from the wallpaper luminance is kept) and docs/design-system.md section 4.3: pixels per cell side in the small grab the grid is read from (128 x 80 for 16 x 10 cells); moved from glass.gridSample in lot 4 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int mistGridSample: 8
+
+    // the drawing grid of the cursor sources (branding/cursors/src, ADR-0014 amendment 2026-12-10): every cursor is drawn on 32 units, hotspots and the values below are in its units [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int cursorGrid: 32
+    // the pointer's fill by default (pointer.fillColor): the darkest ink, which under a white rim reads on any picture, light or dark (A2: 21:1 between the two, the highest pair there is); the packaged theme grassfield-cursors [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property string cursorFill: "#000000"
+    // the pointer's outline by default (pointer.outlineColor): the rim that separates the fill from what lies under it (A2: 21:1 against the fill); the packaged theme grassfield-cursors [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property string cursorOutline: "#FFFFFF"
+    // one outline weight for the whole set (UI audit 2026-12-10 section 10.3: 3 and 2.8 were mixed): each shape is stroked this wide in the outline colour under its fill, a rim of 1.4 units outside the shape (1.05 px at 24 px), the weight most of the set already had [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real cursorRim: 2.8
+    // the one arrow of the set (UI audit 2026-12-10 section 10.3: the tail ended at 25.6 alone and 25.4 under a badge): the default pointer, drawn smaller under every badge, and the Settings preview; a short notched tail under a broad head, Grassfield's own proportions (ADR-0014 amendment 2026-12-10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property string cursorArrowPath: "M5 3 L5 24.2 L10.1 19.6 L13.5 27.2 L17.3 25.6 L13.9 18.1 L20.6 18.1 Z"
+    // the arrow under a badge (copy, alias, help, no-drop, context-menu, progress): cursor.arrowPath scaled about its hotspot, so the badge has room in the 32 grid; build.sh scales the path, never the stroke, so the rim keeps cursor.rim [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real cursorBadgeArrowScale: 0.86
+    // the busy pointer turns the horizon arc of the spinner and the progress ring (one busy form, R-4.9.2; UI audit 2026-12-10 section 10.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int cursorBusySweep: controlProgressRingSweep
+    // one turn of the busy pointer's arc, the pace of the spinner and the progress ring [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int cursorBusyTurnMs: controlProgressRingTurnMs
+    // frames of one turn of the busy pointer (wait, progress): 20 degrees a frame, each shown cursor.busyTurnMs / 18, 61 ms, the nearest whole millisecond (an XCursor delay is whole); a frame of the still theme rests at the top [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int cursorBusyFrames: 18
+    // opacity of the busy pointer's track, the ring its arc turns on: in the fill colour over the rim (in the outline colour inside the progress badge); pale enough for the arc to lead (6.3:1 between them for the default colours), present enough to read as a ring on white (3.3:1, A2 for rings) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real cursorBusyTrack: 0.45
+    // A2 for glyphs and rings (cahier des charges section 11, docs/design-system.md section 11): under 3:1 between the pointer's fill and its outline the Settings pane warns, and keeps the person's choice [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int cursorMinContrast: 3
+    // the XCursor sizes built for the toolkits that read pictures, not the SVG theme: 24 and its 1.25 (30), 1.5 (36) and 2 (48) scales, 32 and its 1.25 (40), 2 (64) and 3 (96) scales, so a fractional display scale needs no blurry resize [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property var cursorSizes: [24, 30, 32, 36, 40, 48, 64, 96]
 
     // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real densityComfort: 1.0

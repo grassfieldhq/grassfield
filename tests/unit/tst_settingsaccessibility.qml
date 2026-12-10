@@ -176,6 +176,26 @@ TestCase {
         verify(named(t.page.contentItem, "Pointer fill colour"));
     }
 
+    // The contrast guard (ADR-0014 amendment 2026-12-10, A2 for glyphs): a pair under 3:1 is warned about in words, first in the
+    // Pointer footnote, and kept: the pane writes nothing back.
+    function test_pointerContrastWarning() {
+        const t = make(displayComponent);
+        const group = find(t.page.contentItem, i => i.caption === "Pointer" && i.footnote !== undefined);
+        verify(group, "the Pointer group");
+        verify(group.footnote.indexOf("hard to see") < 0, "no warning for the default colours");
+        t.store.setMany({"pointer.outlineColor": "#ffffff", "pointer.fillColor": "#ffff00"});
+        const writes = t.store.writes.length;
+        tryVerify(() => group.footnote.indexOf("The fill and the outline are close in brightness") === 0, 1000, "the warning leads the footnote: " + group.footnote);
+        verify(group.footnote.indexOf("Your colours are kept.") > 0);
+        verify(group.footnote.indexOf("\n") > 0, "the status line follows");
+        compare(t.store.writes.length, writes, "nothing written back");
+        compare(t.store.value("pointer.fillColor"), "#ffff00", "the choice kept");
+        const preview = find(t.page.contentItem, i => i.Accessible.name === "Pointer preview");
+        verify(preview && preview.lowContrast, "the preview says it too");
+        t.store.setMany({"pointer.fillColor": "#2f6d5f"});
+        tryVerify(() => group.footnote.indexOf("hard to see") < 0, 1000, "a pair of 3:1 or more is not warned about");
+    }
+
     function test_motion() {
         const t = make(motionComponent);
         const reduce = named(t.page.contentItem, "Reduce motion");
