@@ -13,7 +13,8 @@ pinned, not hidden) and, since the owner's choice B of 2026-10-30 (ADR-0040 step
 control.focusOutline wide at control.focusGap (R-8.3), each stylesheet holds only properties its GTK version reads (GTK 3 printed
 70 parse errors in every GTK 3 and Qt process), no generated file says "macOS", and the libadwaita sheet of each accent (owner
 decision Q-26) holds both appearances, its accent text at 4.5:1 or more (A2).
-The rendering itself is tests/integration/gtk_themes.sh.
+The icon theme's window-*-symbolic are the generator's, filled, in the theme's first layer. The rendering itself is
+tests/integration/gtk_themes.sh.
 """
 import importlib.util
 import pathlib
@@ -377,5 +378,24 @@ with tempfile.TemporaryDirectory() as out:
             sheets.append(f"{accent} names GTK_THEME")
     check(not sheets, f"one libadwaita sheet per accent, both appearances, the radii by role, the focus ring and the capsule {sheets[:3]}")
     check(not low_sheet, f"the libadwaita sheet's text on the accent and accent text hold 4.5:1 (A2) {low_sheet[:3]}")
+
+# The icon theme's title button symbols (lot G): window-close, -minimize, -maximize and -restore -symbolic in
+# branding/icons/theme/scalable/actions are what gen-gtk-themes.py --icons writes from the capsule's symbol geometry today, filled
+# outlines only (GTK recolours a symbolic icon by its fill; a stroke would keep its colour), in the theme's first layer.
+actions = ROOT / "branding" / "icons" / "theme" / "scalable" / "actions"
+want = gen.window_icons(gen.load())
+stale = [n for n, text in want.items() if not (actions / n).is_file() or (actions / n).read_text() != text]
+extra = sorted(p.name for p in actions.glob("*.svg") if p.name not in want)
+check(sorted(want) == ["window-close-symbolic.svg", "window-maximize-symbolic.svg", "window-minimize-symbolic.svg",
+                       "window-restore-symbolic.svg"] and not stale and not extra,
+      f"the icon theme's window-*-symbolic are the generator's (run ui/tools/gen-gtk-themes.py --icons {actions.relative_to(ROOT)}) "
+      f"[stale {stale}, extra {extra}]")
+stroked = [n for n, text in want.items() if "stroke" in text or "<path" not in text]
+check(not stroked, f"the window symbols are filled outlines, no stroke {stroked}")
+index = (ROOT / "branding" / "icons" / "theme" / "index.theme").read_text()
+composer = (ROOT / "packaging" / "arch" / "icons-compose.py").read_text()
+check("Directories=scalable/apps,scalable/actions," in index and "[scalable/actions]" in index
+      and 'if s in ("apps", "actions"):' in composer,
+      "the window symbols are in the icon theme's first layer (index.theme and the composer)")
 
 sys.exit(1 if failures else 0)

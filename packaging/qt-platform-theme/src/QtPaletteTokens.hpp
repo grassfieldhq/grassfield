@@ -24,10 +24,11 @@ struct Neutrals {
     double borderOpacity;
     double hoverOpacity;
     double separatorOpacity;
+    double stripeOpacity;       // alternate rows: the fill colour at files.stripeOpacity (Files' list stripes)
 };
 
-inline constexpr Neutrals kLight{0xF3F6F2, 0xFBFCFA, 0x1D1B18, 0x55645B, 0x55645B, 0x000000, 0x000000, 0x000000, 0x000000, 0xD9E0DA, 0x1F5FCC, 0.06, 0.14, 0.12, 0.08};
-inline constexpr Neutrals kDark{0x28322C, 0x1F2722, 0xF8F5F0, 0xA3B0A7, 0xC2BFBA, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x3A4640, 0x709FFD, 0.14, 0.14, 0.12, 0.16};
+inline constexpr Neutrals kLight{0xF3F6F2, 0xFBFCFA, 0x1D1B18, 0x55645B, 0x55645B, 0x000000, 0x000000, 0x000000, 0x000000, 0xD9E0DA, 0x1F5FCC, 0.06, 0.14, 0.12, 0.08, 0.04};
+inline constexpr Neutrals kDark{0x28322C, 0x1F2722, 0xF8F5F0, 0xA3B0A7, 0xC2BFBA, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x3A4640, 0x709FFD, 0.14, 0.14, 0.12, 0.16, 0.04};
 
 struct Accent {
     const char *name;

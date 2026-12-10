@@ -5,14 +5,22 @@
 // decision Q3), with one change: the palette is Grassfield's, made from the tokens (QtPaletteTokens.hpp; ADR-0054 amendment of
 // 2026-12-10, the UI audit of 2026-12-09, section 9): the window, view, text, button, placeholder, link, tool tip, selection
 // (the accent's) and accent roles of the appearance and accent the Settings portal publishes, followed live. Under the
-// Grassfield title bar a Qt app then shows no third palette (Fusion's neutral greys and blue, or Breeze's).
+// Grassfield title bar a Qt app then shows no third palette (Fusion's neutral greys and blue, or Breeze's). KDE apps also draw
+// with KColorScheme, which reads the colour scheme file named by the application property KDE_COLOR_SCHEME_PATH (KF6
+// kcolorscheme) and otherwise lets KDE's colour scheme manager apply Breeze: the plugin names Grassfield's scheme of the same
+// appearance, accent and contrast (ui/tools/gen-kde-colors.py, installed in grassfield/color-schemes of the data directories)
+// and keeps it named, live. No file of the user's (kdeglobals) is read or written; a scheme the user chose in an app stays.
 // QPA is private API: this file builds against Qt's private headers and is rebuilt with every Qt minor release.
 #include "QtPaletteTokens.hpp"
 
 #include <QtCore/QByteArray>
+#include <QtCore/QCoreApplication>
+#include <QtCore/QEvent>
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QObject>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QStringList>
+#include <QtCore/QVariant>
 #include <QtDBus/QDBusArgument>
 #include <QtDBus/QDBusConnection>
 #include <QtDBus/QDBusMessage>
@@ -40,6 +48,11 @@ const QString kPortalService = QStringLiteral("org.freedesktop.portal.Desktop");
 const QString kPortalPath = QStringLiteral("/org/freedesktop/portal/desktop");
 const QString kSettings = QStringLiteral("org.freedesktop.portal.Settings");
 const QString kAppearance = QStringLiteral("org.freedesktop.appearance");
+const QString kContrast = QStringLiteral("contrast");
+// The application property KColorScheme reads its colour scheme file from (KF6 kcolorscheme: kcolorschemehelpers_p.h
+// defaultConfig(), kcolorschememanager.cpp), and where the Grassfield schemes are installed under the data directories.
+constexpr char kSchemeProperty[] = "KDE_COLOR_SCHEME_PATH";
+const QString kSchemeDir = QStringLiteral("grassfield/color-schemes/");
 // The portal is asked once when the theme is made (Qt's own portal theme asks it right after, blocking); a portal that does
 // not answer within this costs the start no more than it.
 constexpr int kPortalTimeoutMs = 1000;
@@ -71,7 +84,8 @@ const tk::Accent &accentOf(uint32_t rgb, bool known)
 } // namespace
 
 // Grassfield's palette of one appearance and accent (the roles of the generated GTK themes, ui/tools/gen-gtk-themes.py):
-// window groupFill, views windowBackground, text, buttons the control fill over the window, placeholder fieldPlaceholder, links
+// window groupFill, views windowBackground and their alternate rows the fill colour at files.stripeOpacity (Files' stripes), text,
+// buttons the control fill over the window, placeholder fieldPlaceholder, links
 // one blue, selection the accent's selection pair (the light accent and its text colour; color.selectionDark in the dark
 // appearance), a window that is not active selects in inactiveSelection with the text colour (R-4.1.8), the accent role the
 // accent.
@@ -83,7 +97,7 @@ static QPalette grassfieldPalette(bool dark, const tk::Accent &accent)
     const QColor text = colour(n.text);
     const QColor button = mix(n.window, n.fill, n.fillOpacity);
     const QColor border = mix(n.window, n.border, n.borderOpacity);
-    const QColor alternate = mix(n.base, n.fill, n.fillOpacity);
+    const QColor alternate = mix(n.base, n.fill, n.stripeOpacity);
     const QColor selection = colour(dark ? accent.selectionDark : accent.light);
     const QColor selectionText = colour(dark ? accent.selectionDarkText : accent.lightText);
     QPalette p;
@@ -145,6 +159,13 @@ public:
                         SLOT(settingChanged(QString, QString, QDBusVariant)));
         }
         rebuild();
+        // KColorScheme's file is published before any KDE code asks for it (KDE's colour scheme manager applies Breeze when it
+        // finds the property empty), and watched: the manager empties it at each change of Qt's colour scheme or contrast
+        // preference, and the filter puts Grassfield's back at once, before anything is painted.
+        if (QCoreApplication *app = QCoreApplication::instance()) {
+            publishScheme(app);
+            app->installEventFilter(this);
+        }
     }
 
     const QPalette *palette(Palette type = SystemPalette) const override
@@ -236,12 +257,29 @@ public:
         return m_base ? m_base->motionPreference() : QPlatformTheme::motionPreference();
     }
 
+    // Only the application's dynamic property changes are looked at (one comparison per event otherwise): when the property is
+    // emptied (KDE's colour scheme manager does it at each change of Qt's colour scheme or contrast preference, and for its
+    // "Default" entry), Grassfield's scheme is named again, synchronously, so no KColorScheme reads Breeze in between.
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::DynamicPropertyChange && watched == QCoreApplication::instance()
+            && static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == kSchemeProperty
+            && watched->property(kSchemeProperty).toString().isEmpty()) {
+            publishScheme(watched);
+        }
+        return false;
+    }
+
 private Q_SLOTS:
     void settingChanged(const QString &ns, const QString &key, const QDBusVariant &value)
     {
         if (ns != kAppearance || !take(key, value.variant()))
             return;
         rebuild();
+        // The new scheme is named before Qt hands the new palette to the widgets, so KDE code reading KColorScheme on the
+        // palette change gets the scheme of the same appearance and accent.
+        if (QCoreApplication *app = QCoreApplication::instance())
+            publishScheme(app);
         QWindowSystemInterface::handleThemeChange();
     }
 
@@ -270,9 +308,43 @@ private:
             m_accentKnown = true;
             return changed;
         }
+        if (key == kContrast) {
+            const bool high = value.toUInt() == 1;
+            const bool changed = high != m_highContrast;
+            m_highContrast = high;
+            return changed;
+        }
         return false;
     }
     void rebuild() { m_palette = grassfieldPalette(dark(), accentOf(m_accent, m_accentKnown)); }
+
+    // The Grassfield KDE colour scheme of the current appearance, accent and contrast (gen-kde-colors.py names them as the GTK
+    // themes: Grassfield-<accent>[-hc][-dark].colors), found in the data directories; empty when it is not installed.
+    QString schemePath() const
+    {
+        const QString name = QStringLiteral("Grassfield-") + QLatin1String(accentOf(m_accent, m_accentKnown).name)
+            + (m_highContrast ? QStringLiteral("-hc") : QString()) + (dark() ? QStringLiteral("-dark") : QString())
+            + QStringLiteral(".colors");
+        return QStandardPaths::locate(QStandardPaths::GenericDataLocation, kSchemeDir + name);
+    }
+    // Names the scheme in the application's property unless the property names a scheme that is not Grassfield's (one the
+    // user chose in the app's colour scheme menu, which KDE's manager applies itself): that choice stays.
+    void publishScheme(QObject *app)
+    {
+        const QString current = app->property(kSchemeProperty).toString();
+        if (!current.isEmpty() && current != m_schemePath)
+            return;
+        const QString path = schemePath();
+        if (path.isEmpty()) {
+            if (!m_schemeMissingSaid)
+                qCWarning(lcGrassfieldTheme) << "Grassfield's KDE colour schemes are not installed; KDE apps keep their own colours";
+            m_schemeMissingSaid = true;
+            return;
+        }
+        m_schemePath = path;
+        if (current != path)
+            app->setProperty(kSchemeProperty, path);
+    }
 
     std::unique_ptr<QPlatformTheme> m_base;
     QPalette m_palette;
@@ -280,6 +352,9 @@ private:
     bool m_dark = false;
     bool m_accentKnown = false;
     uint32_t m_accent = 0;
+    bool m_highContrast = false;
+    QString m_schemePath;
+    bool m_schemeMissingSaid = false;
 };
 
 class GrassfieldThemePlugin : public QPlatformThemePlugin

@@ -1225,7 +1225,13 @@ apply to every app.
   GTK 4 window controls are the capsule (R-4.1.3): one 26 px group, the three symbols of the shared geometry
   (`window.capsuleGlyph*`, SVG files under `gtk-3.0/assets`, which GTK 3 needs: it reads no `data:` URL; `data:` URLs in GTK 4;
   1x and 2x) in the colour of each state, GTK's own icons hidden, Terre with a white symbol and the accent under the pointer, the
-  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads.
+  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads. What draws the
+  title buttons, or a close button, from the icon theme instead (browsers, GTK's close buttons on tabs, bars and dialogs) gets the
+  same three symbols: `window-close-symbolic`, `window-minimize-symbolic`, `window-maximize-symbolic` and
+  `window-restore-symbolic` (the zoom square) in `branding/icons/theme/scalable/actions`, filled outlines of the shared geometry
+  that GTK recolours (`ui/tools/gen-gtk-themes.py --icons`), in the first layer of `grassfield-icons`
+  (`packaging/arch/icons-compose.py`), ahead of every other theme's chevrons or dots (`tests/ci/gtk_themes.py`,
+  `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
 - AP4b (owner decision Q-26) the libadwaita sheet: `Grassfield-<accent>/gtk-4.0/libadwaita.css`, one per accent, generated with the
   themes: libadwaita's named colours for both appearances (`@media (prefers-color-scheme: dark)`: accent and its text colour,
   4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour; window, view, header bar,
@@ -1244,6 +1250,16 @@ apply to every app.
   tokens for the portal's appearance and accent and followed at each change: window `groupFill`, views `windowBackground`, text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
   the `Accent` role; no widget class keeps a palette of the gtk3 base.
+- AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
+  grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
+  names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK
+  themes' names and roles, every text role 4.5:1 on its grounds) in the application property `KDE_COLOR_SCHEME_PATH`, which
+  KColorScheme reads before any file and which keeps KDE's colour scheme manager from applying Breeze. It changes the property
+  with the portal's appearance, accent and contrast, before the new palette reaches the widgets, and names it again at once
+  when KDE's manager empties it (at each change of Qt's colour scheme or contrast): a running KDE app follows live, with no
+  Breeze in between. A scheme the user chose in an app's own menu (their `kdeglobals`, `[UiSettings] ColorScheme`) stays;
+  no file of the user's is read or written; outside the session the plugin is not loaded and KDE apps keep KDE's colours.
+  Schemes not installed: one warning on the app's stderr, KDE's colours.
 
 ### Acceptance criteria
 - A-AP1 (L0) the real xdg-desktop-portal 1.22.1 on a private bus, the session's routing directory first in its
@@ -1262,6 +1278,13 @@ apply to every app.
   marks 3:1 except the light yellow accent's (1.86:1 on GTK's window, 1.99:1 under high contrast; the shell's own yellow,
   pinned) (`tests/ci/gtk_themes.py`); the 36 themes rendered with GTK 3 and GTK 4 leave none of GTK's blue and
   show their own colours, against GTK's four stylesheets as controls (`tests/integration/gtk_themes.sh`).
+- A-AP3a (L0) the 36 KDE colour schemes: the tokens' colours, every text role 4.5:1 on its set's grounds, the selection's text on
+  the selection, Increase Contrast's secondary text and frame contrast, no Breeze colour, the plugin's lookup and the
+  PKGBUILD's install agree (`tests/ci/kde_colors.py`). (L0) on a scratch Xvfb under Qt's portal theme with KDE's colour scheme
+  manager running, through the real frontend and Settings backend: KColorScheme gives the scheme of the portal's settings,
+  follows a change live (no Breeze at any palette change), the -hc scheme with Increase Contrast; a user's chosen scheme stays
+  and their `kdeglobals` is unchanged, none is written; Hyprland first gives KDE's own colours; missing schemes warn
+  (`tests/integration/qt_platform_theme.sh` K, KWrite and KCalc captured in light and dark with `GRASSFIELD_CAPTURE_DIR`).
 - A-AP4 (L0) crash: the backend killed, the next read through the real frontend activates it again and returns Grassfield's
   values, and the new process signals the next change; with a frontend that never answers, the backend still starts (no GUI,
   no wait) (scenarios 3, 5); a backend whose activation fails when the frontend starts is left out by that frontend for good

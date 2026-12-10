@@ -22,7 +22,8 @@ _gf_dev_root=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
 #  * composed (scripts/dev/icons.sh, `just icons`): .dev/share/icons/grassfield-icons holds the full theme and the stamp
 #    .grassfield-icons-stamp, written last; it is used as is;
 #  * otherwise (offline, never provisioned) the wrapper theme (branding/icons/theme/index.theme: Grassfield's own icons,
-#    then Breeze, Adwaita and hicolor) is copied there, with the real directories GTK needs and its own device glyphs.
+#    then Breeze, Adwaita and hicolor) is copied there, with the real directories GTK needs, its own device glyphs and
+#    the title buttons' symbols.
 _gf_icon_src=$_gf_dev_root/branding/icons/theme/index.theme
 _gf_icon_dst=$_gf_dev_root/.dev/share/icons/grassfield-icons
 if [[ -f $_gf_dev_root/.dev/share/icons/.grassfield-icons-stamp && -f $_gf_icon_dst/index.theme ]]; then
@@ -30,9 +31,11 @@ if [[ -f $_gf_dev_root/.dev/share/icons/.grassfield-icons-stamp && -f $_gf_icon_
 elif [[ -f $_gf_icon_src ]]; then
   # A composed tree without its stamp is a half-finished composition: never mix it with the wrapper.
   [[ -d $_gf_icon_dst/base ]] && rm -rf "$_gf_icon_dst" 2>/dev/null
-  { mkdir -p "$_gf_icon_dst/scalable/apps" "$_gf_icon_dst/scalable/devices" && { cmp -s "$_gf_icon_src" "$_gf_icon_dst/index.theme" || cp -f "$_gf_icon_src" "$_gf_icon_dst/index.theme"; }; } 2>/dev/null || true
+  { mkdir -p "$_gf_icon_dst/scalable/apps" "$_gf_icon_dst/scalable/actions" "$_gf_icon_dst/scalable/devices" && { cmp -s "$_gf_icon_src" "$_gf_icon_dst/index.theme" || cp -f "$_gf_icon_src" "$_gf_icon_dst/index.theme"; }; } 2>/dev/null || true
   # Grassfield's own device glyphs that shadow the Apple device pictures of Breeze and Adwaita (E27).
   cp -f "$_gf_dev_root"/branding/icons/theme/scalable/devices/*.svg "$_gf_icon_dst/scalable/devices/" 2>/dev/null || true
+  # The title buttons' window-*-symbolic, the capsule's own symbols (ui/tools/gen-gtk-themes.py --icons).
+  cp -f "$_gf_dev_root"/branding/icons/theme/scalable/actions/*.svg "$_gf_icon_dst/scalable/actions/" 2>/dev/null || true
 fi
 unset _gf_icon_src _gf_icon_dst
 # The Dock's Apps tile (ADR-0040 IQ-B5 C): its own drawing in hicolor, as grassfield-desktop installs it (the Store and

@@ -728,6 +728,7 @@
  {"path": "tests/ci/import_graph.py", "layer": "logic"},
  {"path": "tests/ci/run_mode.py", "layer": "logic"},
  {"path": "tests/ci/gtk_themes.py", "layer": "logic"},
+ {"path": "tests/ci/kde_colors.py", "layer": "logic"},
  {"path": "tests/ci/icon_strokes.py", "layer": "logic"},
  {"path": "tests/ci/login_themes.py", "layer": "logic"},
  {"path": "tests/ci/greeter_ui.py", "layer": "logic"},

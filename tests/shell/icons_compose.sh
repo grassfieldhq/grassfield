@@ -99,6 +99,7 @@ put(S, "places/symbolic/folder-symbolic.svg", R)
 for d in ("16", "scalable"):
     put_unique(S, "places/%s/start-here.svg" % d, R)
 put(S, "places/symbolic/start-here-symbolic.svg", R)
+put(S, "places/symbolic/window-close-symbolic.svg", R)  # a title button symbol of MacTahoe's: ours answers to the name
 put_unique(S, "mimes/24/start-here.svg", R)   # directory the upstream index.theme does not list
 put_unique(S, "places/16/folder-apple.svg", R)
 put(S, "places/scalable/user-trash-dark.svg", R)  # upstream install.sh deletes it
@@ -202,6 +203,7 @@ br = tmp + "/branding"
 os.makedirs(br + "/scalable/apps")
 open(br + "/index.theme", "w").write(open(root + "/branding/icons/theme/index.theme").read())
 put(br, "scalable/apps/own-app.svg", B)
+put(br, "scalable/actions/window-close-symbolic.svg", B)
 put(br, "scalable/devices/dev-only.svg", B)
 put(br, "scalable/devices/dev-shared.svg", B)
 
@@ -251,6 +253,8 @@ res() { [[ $(readlink -f "$out/$1") == "$(readlink -f "$out")/$2" ]]; }
 
 desc="layer order: ours beats MacTahoe and Pebble (own-app)"
 check bash -ec '[ -f "$1/scalable/apps/own-app.svg" ] && [ ! -e "$1/base/apps/scalable/own-app.svg" ] && [ ! -e "$1/extra/scalable/apps/own-app.svg" ]' _ "$out"
+desc="layer order: our title button symbols (scalable/actions) beat MacTahoe's, and the index lists their directory"
+check bash -ec '[ -f "$1/scalable/actions/window-close-symbolic.svg" ] && [ ! -e "$1/base/places/symbolic/window-close-symbolic.svg" ] && grep -q "^Directories=scalable/apps,scalable/actions," "$1/index.theme" && grep -q "^\[scalable/actions\]$" "$1/index.theme"' _ "$out"
 desc="layer order: MacTahoe beats Pebble (shared) and Pebble fills the rest (pb-only)"
 check bash -ec '[ -f "$1/base/apps/scalable/shared.svg" ] && [ ! -e "$1/extra/scalable/apps/shared.svg" ] && [ -f "$1/extra/scalable/apps/pb-only.svg" ]' _ "$out"
 desc="layer order: our device glyph is used only where no other layer has the name"

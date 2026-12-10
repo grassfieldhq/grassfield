@@ -12,6 +12,12 @@
 #      by the dev hook) on the private bus: the portal theme's QFileDialog helper is the portal's and the probe.s
 #      QFileDialog::getExistingDirectory reaches the backend (a panel is shown); x-d-p-gtk (a stand-in) receives nothing. Under gtk3
 #      Qt's GTK 3 chooser draws in-process and the backend sees no call (the reason of the amendment of Q3).
+#   K  KDE apps (the Grassfield KDE colour schemes, ui/tools/gen-kde-colors.py): under Qt's portal theme on a scratch Xvfb (xcb, whose
+#      theme names include XDG_CURRENT_DESKTOP's, so the portal theme asks the plugin by itself), with KDE's colour scheme manager
+#      running as in KWrite (tests/fixtures/kde-scheme-probe): the plugin names the scheme of the portal's appearance, accent and
+#      contrast in KDE_COLOR_SCHEME_PATH and KColorScheme gives its colours; it follows a change live with no Breeze in between;
+#      a scheme the user chose stays; no kdeglobals is written; outside the session (Hyprland first) nothing changes; with the
+#      schemes missing a warning and KDE's own colours. GRASSFIELD_CAPTURE_DIR set: KWrite and KCalc captured in light and dark.
 #   D  the shell's start: a Qt process under a portal frontend that never answers, with gtk3 pinned (as the units do) and with the portal theme (timed).
 #   C  the Wayland integration, as in the session, only with a nested session of this tree (just nested-up; slot rule): the portal
 #      theme asks the plugin for XDG_CURRENT_DESKTOP's first item ("grassfield"): the look of gtk3 and the portal's dialog; with
@@ -24,8 +30,8 @@ set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/qt-platform-theme.XXXXXX")
 . "$root/tests/integration/portal-bus.sh"
-bw_pid=""
-stop_all() { stop_bus; [[ -n $bw_pid ]] && kill "$bw_pid" 2>/dev/null; wait 2>/dev/null; rm -rf "$tmp"; }
+bw_pid="" kx_pid=""
+stop_all() { stop_bus; [[ -n $bw_pid ]] && kill "$bw_pid" 2>/dev/null; [[ -n $kx_pid ]] && kill "$kx_pid" 2>/dev/null; wait 2>/dev/null; rm -rf "$tmp"; }
 trap stop_all EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -206,6 +212,155 @@ probe_timeout=6 run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=gtk3 XDG_CURRENT_DESK
 after=$(grep -c 'panel shown' "$d/backend.log" 2>/dev/null)
 desc="B under gtk3 (Omarchy's value) a QFileDialog never reaches the backend, GTK's chooser opens in-process (panels $before -> $after, rc $rc)"
 check bash -c '[[ $1 == $2 ]]' _ "$before" "$after"
+
+# K --------------------------------------------------------------------------------------------------------------------------
+section_k() {
+local kd=$d/kde xd kprobe=$root/.dev/build/kde-scheme-probe
+mkdir -p "$kd/share/grassfield/color-schemes" "$kd/cfg"
+"$root/tests/fixtures/build.sh" kde-scheme-probe >"$kd/build.log" 2>&1 || { tail -n 20 "$kd/build.log"; echo "FAIL: the KDE probe builds"; fail=1; return; }
+python3 -I "$root/ui/tools/gen-kde-colors.py" "$kd/share/grassfield/color-schemes" >/dev/null
+exec 6>"$kd/display"
+Xvfb -displayfd 6 -screen 0 1000x700x24 -nolisten tcp >"$kd/xvfb.log" 2>&1 &
+kx_pid=$!
+exec 6>&-
+wait_until 5 test -s "$kd/display" || { echo "FAIL: Xvfb starts [$(head -n 1 "$kd/xvfb.log")]"; fail=1; return; }
+xd=:$(head -n 1 "$kd/display")
+local kenv=(PATH="$PATH" HOME="$d/home" XDG_RUNTIME_DIR="$d/run" DBUS_SESSION_BUS_ADDRESS="$bus" QT_QPA_PLATFORM=xcb DISPLAY="$xd"
+      GDK_BACKEND=x11 NO_AT_BRIDGE=1 QT_FORCE_STDERR_LOGGING=1 "QT_PLUGIN_PATH=$tmp/plugins" QT_QPA_PLATFORMTHEME=xdgdesktopportal
+      XDG_CONFIG_HOME="$kd/cfg" XDG_DATA_DIRS="$kd/share:/usr/share")
+kp() { # kp <extra env...> -- <args>: the KDE probe, output in $kd/out and $kd/err
+  local envs=()
+  while (($#)) && [[ $1 != -- ]]; do envs+=("$1"); shift
+  done
+  shift
+  env -i "${kenv[@]}" XDG_CURRENT_DESKTOP=$desktop "${envs[@]}" timeout 40 "$kprobe" "$@" >"$kd/out" 2>"$kd/err"
+  rc=$?
+}
+settings() { printf '%s\n' "$1" >"$d/gfconfig/grassfield.json"; sleep 1; }
+# kexpected <accent> <dark 0|1> <hc 0|1>: the probe's lines the generated scheme (and the plugin's palette) gives
+kexpected() {
+  python3 -I -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("k", sys.argv[1]); k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+t = k.gtk.load(); dark, hc = sys.argv[3] == "1", sys.argv[4] == "1"
+g = k.scheme(t, sys.argv[2], dark, hc); p = k.gtk.palette(t, sys.argv[2], dark)
+v, w, s, i = g["Colors:View"], g["Colors:Window"], g["Colors:Selection"], g["Colors:Selection][Inactive"]
+rows = {"view-bg": v["BackgroundNormal"], "view-fg": v["ForegroundNormal"], "view-alt": v["BackgroundAlternate"],
+        "view-inactive": v["ForegroundInactive"], "view-link": v["ForegroundLink"], "view-negative": v["ForegroundNegative"],
+        "view-neutral": v["ForegroundNeutral"], "view-positive": v["ForegroundPositive"], "window-bg": w["BackgroundNormal"],
+        "window-fg": w["ForegroundNormal"], "button-bg": g["Colors:Button"]["BackgroundNormal"],
+        "header-bg": g["Colors:Header"]["BackgroundNormal"], "tooltip-bg": g["Colors:Tooltip"]["BackgroundNormal"],
+        "selection-bg": s["BackgroundNormal"], "selection-fg": s["ForegroundNormal"], "inactive-selection-bg": i["BackgroundNormal"],
+        "inactive-selection-fg": i["ForegroundNormal"], "focus": v["DecorationFocus"], "hover": v["DecorationHover"],
+        "palette-window": p["groundWindow"], "palette-base": p["groundView"], "palette-highlight": p["selection"]}
+for key, c in rows.items():
+    print(f"{key}={c.lower()}")' "$root/ui/tools/gen-kde-colors.py" "$1" "$2" "$3"
+}
+# kmatch <expected lines> <file> [after]: every key exact (the files hold whole colours); "after": the lines after the probe's ---
+kmatch() {
+  python3 -I -c '
+import sys
+want = dict(l.split("=", 1) for l in sys.argv[1].split())
+text = open(sys.argv[2]).read()
+if len(sys.argv) > 3: text = text.split("---", 1)[-1]
+got = {}
+for l in text.splitlines():
+    if "=" in l: got.setdefault(l.split("=", 1)[0], l.split("=", 1)[1])
+bad = [f"{k}:{got.get(k)}!={v}" for k, v in want.items() if got.get(k) != v]
+print(" ".join(bad) or "all")
+sys.exit(1 if bad else 0)' "$@"
+}
+# ktext <file>: the contrast of each text role on the view ground (A2: 4.5:1); exits 1 below it
+ktext() {
+  python3 -I -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+o = dict(l.split("=", 1) for l in open(sys.argv[2]).read().split() if "=" in l)
+r = {k: g.contrast(o[k], o["view-bg"]) for k in ("view-fg", "view-inactive", "view-link", "view-negative", "view-neutral", "view-positive")}
+print(" ".join(f"{k[5:]} {v:.2f}" for k, v in r.items()))
+sys.exit(0 if min(r.values()) >= 4.5 else 1)' "$root/ui/tools/gen-gtk-themes.py" "$1"
+}
+kval() { sed -n "s/^$1=//p" "$kd/out" | head -n 1; }
+kafter() { sed -n '/^---$/,$p' "$kd/out" | sed -n "s/^$1=//p" | head -n 1; }
+
+settings '{"appearance": "dark", "accent": {"color": "blue"}}'
+kp --
+got=$(kmatch "$(kexpected blue 1 0)" "$kd/out")
+desc="K1 a KDE app (KDE's colour scheme manager running, as in KWrite) under the plugin: KColorScheme reads Grassfield's scheme of the portal's appearance and accent (dark, blue) and the palette is the plugin's [rc $rc, $(basename "$(kval scheme-path)"); $got]"
+check bash -c '[[ $1 == 0 && $2 == */grassfield/color-schemes/Grassfield-blue-dark.colors && $3 == all ]]' _ "$rc" "$(kval scheme-path)" "$got"
+desc="K1 ... its text roles hold 4.5:1 on the view (A2) [$(ktext "$kd/out")]"
+check ktext "$kd/out"
+
+# K2: live. The probe runs; the settings change to light and the default accent.
+env -i "${kenv[@]}" XDG_CURRENT_DESKTOP=$desktop timeout 40 "$kprobe" --follow 6 >"$kd/out" 2>"$kd/err" &
+local live=$!
+sleep 2.5
+settings '{"appearance": "light", "accent": {"color": "multicolor"}}'
+wait "$live"
+rc=$?
+got=$(kmatch "$(kexpected multicolor 0 0)" "$kd/out" after)
+desc="K2 live: after the change to light and the default accent the running app's KColorScheme and palette are the new scheme's [rc $rc, $(basename "$(kafter scheme-path)"); $got]"
+check bash -c '[[ $1 == 0 && $2 == */Grassfield-multicolor.colors && $3 == all ]]' _ "$rc" "$(kafter scheme-path)" "$got"
+local old_bg new_bg
+old_bg=$(kexpected blue 1 0 | sed -n 's/^view-bg=//p')
+new_bg=$(kexpected multicolor 0 0 | sed -n 's/^view-bg=//p')
+desc="K2 ... at every palette change KColorScheme already gave a Grassfield ground, never KDE's (old $old_bg, new $new_bg; seen: $(sed -n 's/^palette-change-view-bg=//p' "$kd/out"); scheme trace: $(sed -n 's/^scheme-trace=//p' "$kd/out"))"
+check bash -c 'seen=$(sed -n "s/^palette-change-view-bg=//p" "$1"); [[ -n $seen ]] || exit 1; for c in ${seen//,/ }; do [[ $c == "$2" || $c == "$3" ]] || exit 1; done' _ "$kd/out" "$old_bg" "$new_bg"
+
+# K3: Increase Contrast.
+settings '{"appearance": "light", "accent": {"color": "multicolor"}, "accessibility": {"increaseContrast": true}}'
+kp --
+got=$(kmatch "$(kexpected multicolor 0 1)" "$kd/out")
+desc="K3 Increase Contrast: the -hc scheme, secondary text in the text colour [$(basename "$(kval scheme-path)"); inactive $(kval view-inactive), text $(kval view-fg); $got]"
+check bash -c '[[ $1 == */Grassfield-multicolor-hc.colors && $2 == all && $3 == "$4" ]]' _ "$(kval scheme-path)" "$got" "$(kval view-inactive)" "$(kval view-fg)"
+settings '{"appearance": "light", "accent": {"color": "multicolor"}}'
+
+desc="K4 no kdeglobals is written by the runs above (nothing of the user's is touched) [$(ls -A "$kd/cfg" | tr '\n' ' ')]"
+check bash -c '[[ ! -e $1/kdeglobals ]]' _ "$kd/cfg"
+printf '[UiSettings]\nColorScheme=BreezeDark\n' >"$kd/cfg/kdeglobals"
+local sum
+sum=$(sha256sum <"$kd/cfg/kdeglobals")
+kp --
+desc="K4 a scheme the user chose in an app (kdeglobals [UiSettings] ColorScheme) stays theirs, and their file is unchanged [$(basename "$(kval scheme-path)")]"
+check bash -c '[[ $1 == *BreezeDark.colors && $2 == "$(sha256sum <"$3")" ]]' _ "$(kval scheme-path)" "$sum" "$kd/cfg/kdeglobals"
+rm -f "$kd/cfg/kdeglobals"
+
+kp XDG_CURRENT_DESKTOP=Hyprland --
+desc="K5 outside the Grassfield session (Hyprland first: the plugin is not asked): no Grassfield scheme, KDE's own [$(basename "$(kval scheme-path)")]"
+check bash -c '[[ $1 != *Grassfield* ]]' _ "$(kval scheme-path)"
+kp XDG_DATA_DIRS=/usr/share --
+desc="K6 the schemes not installed: KDE's own colours and one warning, never a crash [rc $rc, $(basename "$(kval scheme-path)"), $(grep -c 'colour schemes are not installed' "$kd/err") warning(s)]"
+check bash -c '[[ $1 == 0 && $2 != *Grassfield* && $3 -ge 1 ]]' _ "$rc" "$(kval scheme-path)" "$(grep -c 'colour schemes are not installed' "$kd/err")"
+
+# Captures (GRASSFIELD_CAPTURE_DIR): KWrite and KCalc in light and dark (no window manager: no title bar).
+if [[ -n ${GRASSFIELD_CAPTURE_DIR:-} ]] && command -v import >/dev/null; then
+  mkdir -p "$GRASSFIELD_CAPTURE_DIR"
+  local app look pid
+  for look in light dark; do
+    settings "{\"appearance\": \"$look\", \"accent\": {\"color\": \"multicolor\"}}"
+    for app in kwrite kcalc; do
+      command -v "$app" >/dev/null || continue
+      env -i "${kenv[@]}" XDG_CURRENT_DESKTOP=$desktop "$app" >"$kd/$app.log" 2>&1 &
+      pid=$!
+      sleep 5
+      DISPLAY=$xd import -window root "$GRASSFIELD_CAPTURE_DIR/kde_${app}_$look.png" 2>/dev/null
+      kill "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+    done
+  done
+  echo "INFO: K captures in $GRASSFIELD_CAPTURE_DIR"
+fi
+kill "$kx_pid" 2>/dev/null
+wait "$kx_pid" 2>/dev/null
+kx_pid=""
+}
+if ! command -v Xvfb >/dev/null; then
+  echo "SKIP: qt_platform_theme: section K needs Xvfb"
+elif [[ ! -e /usr/include/KF6/KColorScheme/KColorScheme ]]; then
+  echo "SKIP: qt_platform_theme: section K needs KDE Frameworks 6 KColorScheme (kcolorscheme)"
+else
+  section_k
+fi
 
 # C --------------------------------------------------------------------------------------------------------------------------
 # The Wayland integration, as in the session: only with a nested session of this tree (just nested-up; slot rule), through
