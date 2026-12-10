@@ -4216,9 +4216,9 @@ QtObject {
     readonly property int activityWindowWidth: 980
     // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowHeight: 620
-    // UI audit 2026-11-05 U5: the folded toolbar fits in English and French with a margin (lights 87, title room 120, actions 106, the resource pop-up 116 in French, the compact search 140, gaps and inset 32: 601 measured off-screen); was 600, the name and three columns as Files' minimum [ref: docs/specs/activity.md]
-    readonly property int activityWindowMinWidth: 640
-    // Activity (docs/design-system.md section 13): the smallest window height, px: the toolbar and about ten rows, as Files' minimum (files.windowMinHeight) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Small windows]
+    // UI audit 2026-11-05 U5 and 2026-12-09 (T7, 5.13): the folded toolbar fits in English and French with a margin: lights 87, title room 120, the view group 96 (three toolbar group buttons), actions 96, the resource pop-up 116 in French, the compact search 140, gaps and inset 40 (705; estimate from the toolbar tokens, the 601 measured off-screen before the view group plus its width and a gap) [ref: docs/specs/activity.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int activityWindowMinWidth: 720
+    // Activity (docs/design-system.md section 13): the smallest window height, px: the toolbar and about ten rows, as Files' minimum (files.windowMinHeight) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation]
     readonly property int activityWindowMinHeight: 360
     // Activity (docs/design-system.md section 13): a row of the process table, px: the same as Files' list view (files.listRowHeight), one row height for every table of the apps [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityRowHeight: 20
@@ -4238,7 +4238,7 @@ QtObject {
     readonly property int activityColumnMinWidth: 40
     // the toolbar's search field: Files' expanded capsule less 20, beside the five tabs [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activitySearchWidth: 180
-    // Activity (docs/design-system.md section 13): the search field while the five tabs are folded into their pop-up in a narrow window, px: the field narrows before anything else goes, its placeholder still whole (UI audit 2026-11-05 U5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/activity.md § Small windows]
+    // Activity (docs/design-system.md section 13): the search field while the five tabs are folded into their pop-up in a narrow window, px: the field narrows before anything else goes, its placeholder still whole (UI audit 2026-11-05 U5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/activity.md § Window and navigation]
     readonly property int activitySearchCompactWidth: 140
     // UI audit 2026-11-05 U5: the room the title and its subtitle keep before the five tabs fold into a pop-up, as Files' toolbarTitleMinWidth [ref: docs/specs/activity.md]
     readonly property int activityToolbarTitleMinWidth: 120
@@ -4246,8 +4246,8 @@ QtObject {
     readonly property real activityRowAlternate: 0.04
     // Activity (docs/design-system.md section 13): the summary under the table, px: four figure rows at the caption size and a graph under its title; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activitySummaryHeight: 120
-    // Activity (docs/design-system.md section 13): one graph of the summary, px: a sample every pixel and a half at activity.historySamples; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
-    readonly property int activityGraphWidth: 200
+    // the summary band's graph, first in the band (UI audit 2026-12-09, 5.13): two pixels a sample at historySamples (120) [ref: docs/specs/activity.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int activityGraphWidth: 240
     // Activity (docs/design-system.md section 13): a column of the summary's figures at most, px: a label and its value such as "Compressed: 1.23 GB" with room between; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]
     readonly property int activityFigureWidth: 210
     // Activity (docs/design-system.md section 13): one level of All Processes, Hierarchically and of a GPU's group, px: the disclosure triangle and its gap, an outline list; on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/activity.md § The table]
@@ -4268,24 +4268,8 @@ QtObject {
     readonly property int activityInspectLabelWidth: 120
     // own value: the room an Inspect window's labels always leave to the values (a path or a command wraps in it) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityInspectValueMinWidth: 140
-    // Activity (docs/design-system.md section 13): the App History window (AM67, a feature brought from Windows 11) shows its five columns without a scroll at this width, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § From Windows 11]
-    readonly property int activityAppHistoryWidth: 720
-    // own value: App History's caption, its pop-up and about twelve rows [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityAppHistoryHeight: 440
-    // own value: App History's name column and its four figures still readable [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityAppHistoryMinWidth: 480
-    // own value: App History's caption, its pop-up and a few rows [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityAppHistoryMinHeight: 280
     // own value: App History's name column (icon and app name); the figures share the rest [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityAppHistoryNameWidth: 200
-    // Activity (docs/design-system.md section 13): the Performance window (AM66, from Windows 11) shows its sidebar, a large graph and two columns of figures without a scroll at this width, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § From Windows 11]
-    readonly property int activityPerformanceWidth: 860
-    // own value: the Performance window's large graph, the composition bar and its figures [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityPerformanceHeight: 600
-    // own value: the sidebar and a readable graph [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityPerformanceMinWidth: 640
-    // own value: the sidebar's first rows, the graph and a few figures [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityPerformanceMinHeight: 440
     // own value: a resource's small graph, its name, model and value on two lines [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityPerformanceSidebarWidth: 230
     // own value: a sidebar row's live graph (Windows 11's thumbnails are about this wide) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
@@ -4304,22 +4288,8 @@ QtObject {
     readonly property int activityPerformanceFigureWidth: 260
     // Activity (docs/design-system.md section 13): a logical processor's bar in CPU Usage (AM71), px: a narrow column of lit segments; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § CPU]
     readonly property int activityCpuUsageBarWidth: 12
-    // estimate: CPU Usage's bars, twenty segments of 5 with their gaps [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityCpuUsageBarHeight: 120
-    // Activity (docs/design-system.md section 13): the lit segments of a CPU Usage bar: the load reads as a count of segments, not a colour (R-8.4); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § CPU]
-    readonly property int activityCpuUsageSegments: 20
     // own value: between two CPU Usage bars [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityCpuUsageGap: 4
-    // own value: CPU Usage's narrowest width, its title beside the window controls (a machine of few processors) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityCpuUsageMinWidth: 190
-    // estimate: CPU History (AM72), two columns of small graphs [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityCpuHistoryWidth: 420
-    // estimate: CPU History, about five rows of small graphs before a scroll [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityCpuHistoryHeight: 360
-    // estimate: GPU History (AM72), one graph per GPU [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityGpuHistoryWidth: 360
-    // estimate: GPU History, two GPUs' graphs [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-    readonly property int activityGpuHistoryHeight: 220
 
     // a new memo's width, px: a small square-ish note that sits on the desktop beside others (ADR-0051) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/memos.md § Requirements; ADR-0051]
     readonly property int memosWindowWidth: 240

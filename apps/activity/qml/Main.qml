@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Activity Monitor (ADR-0038 steps 2a and 2b; spec AM1 to AM19, AM5): the toolbar (the title with the view as its subtitle,
-// the five tabs, the search field) over the table of the tab's processes, and the tab's summary under it. App windows are
-// opaque (master-prompt 5.5). Step 2c: the Stop button and the action menu, Quit, Force Quit and Send Signal (AM50 to
-// AM56). Step 2d: the Info button and Inspect's windows (AM57 to AM59).
+// Activity (ADR-0038 steps 2a and 2b; spec AM1 to AM19, AM5): one window, three views chosen in the toolbar's view group
+// (UI audit 2026-12-09, section 3 T7 and 5.13; owner decision Q-35): Processes, the tab's summary as a band under the toolbar
+// (its graph first, then its figures) over the table of the tab's processes; Performance (AM66, with what the CPU Usage,
+// CPU History and GPU History windows showed, AM71, AM72); App History (AM67). No window of its own covers the summary any
+// more; Inspect keeps its windows. App windows are opaque (master-prompt 5.5). Step 2c: the Stop button and the action menu,
+// Quit, Force Quit and Send Signal (AM50 to AM56). Step 2d: the Info button and Inspect's windows (AM57 to AM59).
 Window {
     id: root
 
@@ -27,11 +29,18 @@ Window {
     readonly property alias actionMenu: actionMenuItem
     readonly property alias sheets: sheetsItem
     readonly property alias tabsPopup: tabsPopup
+    readonly property alias viewGroup: viewGroup
+    // Made while shown, gone while another view is (nothing of theirs is built, read or announced meanwhile).
+    readonly property PerformanceView performanceView: performanceLoader.item as PerformanceView
+    readonly property AppHistoryView historyView: historyLoader.item as AppHistoryView
+    // The view shown: "processes", "performance" or "history" (the toolbar's view group, the View menu, Ctrl+1 to Ctrl+6).
+    property string view: "processes"
+    readonly property bool processesShown: root.view === "processes"
     // The five tabs fold into one pop-up and the search field narrows where the whole toolbar would leave the title less
     // than its room (UI audit 2026-11-05 U5); measured with the unfolded widths, so folding cannot unfold it again (as Files'
     // compactViews).
     readonly property bool compactToolbar: {
-        const trailing = actionGroup.width + tabsControl.implicitWidth + Tokens.activitySearchWidth + 2 * Tokens.windowItemsGap;
+        const trailing = viewGroup.width + actionGroup.width + tabsControl.implicitWidth + Tokens.activitySearchWidth + 3 * Tokens.windowItemsGap;
         const room = toolbar.width - toolbar.contentStart - Tokens.spacingSm - trailing - toolbar.contentEnd;
         return room < Math.min(titleText.implicitWidth, Tokens.activityToolbarTitleMinWidth);
     }
@@ -43,6 +52,10 @@ Window {
     minimumHeight: Tokens.activityWindowMinHeight
     visible: true
     color: Appearance.colors.windowBackground
+
+    // The view's main control takes the keyboard when the view changes (the other two take it as they are made).
+    onViewChanged: if (root.view === "processes")
+        processList.forceActiveFocus()
 
     // AM2: the window opens at its last size. AD17: closing it quits the app, its Inspect windows with it.
     onClosing: {
@@ -84,84 +97,48 @@ Window {
         InspectWindow {}
     }
 
-    // The app's own windows other than Inspect (AM66, AM67, AM71, AM72): one each, made or brought forward, transient
-    // children as the Inspect windows (closed with this one, their keys their own). `kind`: its objectName.
-    function showOwn(kind: string, component: Component): void {
-        for (const w of root.ownWindows) {
-            if (w.objectName === kind) {
-                w.show();
-                w.raise();
-                w.requestActivate();
-                return;
-            }
-        }
-        const w = component.createObject(root, {transientParent: root, app: root.backend, objectName: kind});
-        if (w) {
-            root.ownWindows = root.ownWindows.concat([w]);
-            w.closing.connect(() => {
-                root.ownWindows = root.ownWindows.filter(o => o !== w);
-                Qt.callLater(w.destroy);
-            });
-        }
-    }
-
-    // AM67 (step 4): View > App History, Ctrl+6.
-    function showAppHistory(): void {
-        root.showOwn("appHistoryWindow", appHistoryComponent);
-    }
-
-    // Ctrl+1: the main window, from any of its windows.
-    function showMain(): void {
+    // The views (UI audit 2026-12-09, T7: they were five windows of their own), from any of the app's windows: the window
+    // comes forward on the view.
+    function present(view: string): void {
+        root.view = view;
         root.show();
         root.raise();
         root.requestActivate();
     }
 
-    // AM66 (step 4): View > Performance, Ctrl+5.
-    function showPerformance(): void {
-        root.showOwn("performanceWindow", performanceComponent);
+    // Ctrl+1: Processes.
+    function showMain(): void {
+        root.present("processes");
     }
 
-    // AM71, AM72 (step 5): View > CPU Usage (Ctrl+2), CPU History (Ctrl+3), GPU History (Ctrl+4).
+    // AM66 (step 4): View > Performance, Ctrl+5.
+    function showPerformance(): void {
+        root.present("performance");
+        root.performanceView.show("", "");
+    }
+
+    // AM71, AM72 (step 5): View > CPU Usage (Ctrl+2): Performance on CPU, its overall graph with each processor's bar; CPU
+    // History (Ctrl+3): CPU's logical processors, a graph each; GPU History (Ctrl+4): the first GPU in use.
     function showCpuUsage(): void {
-        root.showOwn("cpuUsageWindow", cpuUsageComponent);
+        root.present("performance");
+        root.performanceView.show("cpu", "overall");
     }
     function showCpuHistory(): void {
-        root.showOwn("cpuHistoryWindow", cpuHistoryComponent);
+        root.present("performance");
+        root.performanceView.show("cpu", "logical");
     }
     function showGpuHistory(): void {
-        root.showOwn("gpuHistoryWindow", gpuHistoryComponent);
+        root.present("performance");
+        root.performanceView.show("gpu", "");
     }
     // AM72: View > Clear CPU History (Ctrl+K).
     function clearCpuHistory(): void {
         root.backend.performance.clearCpuHistory();
     }
 
-    Component {
-        id: appHistoryComponent
-        AppHistoryWindow {}
-    }
-
-    Component {
-        id: performanceComponent
-        PerformanceWindow {}
-    }
-
-    Component {
-        id: cpuUsageComponent
-        CpuUsageWindow {}
-    }
-
-    Component {
-        id: cpuHistoryComponent
-        CpuHistoryWindow {}
-    }
-
-    Component {
-        id: gpuHistoryComponent
-        CpuHistoryWindow {
-            gpu: true
-        }
+    // AM67 (step 4): View > App History, Ctrl+6.
+    function showAppHistory(): void {
+        root.present("history");
     }
 
     Connections {
@@ -172,6 +149,7 @@ Window {
     }
 
     function focusSearch(): void {
+        root.view = "processes";
         search.forceActiveFocus();
         search.selectAll();
     }
@@ -242,10 +220,40 @@ Window {
         doubleClickAction: root.backend.titlebarDoubleClick
 
         trailing: [
+            // The three views: one toolbar group of choices, the selected view its pill (docs/design-system.md section 12.9).
+            ToolbarGroup {
+                id: viewGroup
+                objectName: "viewGroup"
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                Accessible.role: Accessible.Grouping
+                Accessible.name: qsTr("View")
+
+                Repeater {
+                    model: [
+                        {id: "processes", icon: "list", name: qsTr("Processes")},
+                        {id: "performance", icon: "chart-line", name: qsTr("Performance")},
+                        {id: "history", icon: "clock", name: qsTr("App History")}
+                    ]
+
+                    ToolButton {
+                        id: viewButton
+                        required property var modelData
+                        objectName: "view-" + viewButton.modelData.id
+                        capsule: true
+                        checkable: true
+                        radio: true
+                        checked: root.view === viewButton.modelData.id
+                        iconName: viewButton.modelData.icon
+                        accessibleName: viewButton.modelData.name
+                        onClicked: root.view = viewButton.modelData.id
+                    }
+                }
+            },
             // AM3: Stop (Quit Process), Info (Inspect) and the action menu, one toolbar group with its dividers
-            // (docs/design-system.md section 12.9).
+            // (docs/design-system.md section 12.9). The table's: shown with the Processes view.
             ToolbarGroup {
                 id: actionGroup
+                visible: root.processesShown
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Process actions")
@@ -306,7 +314,7 @@ Window {
             SegmentedControl {
                 id: tabsControl
                 objectName: "tabs"
-                visible: !root.compactToolbar
+                visible: root.processesShown && !root.compactToolbar
                 // A toolbar control as tall as the groups and the search field beside it (docs/design-system.md section 12.9).
                 height: Tokens.toolbarSearchHeight
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -323,7 +331,7 @@ Window {
             ComboBox {
                 id: tabsPopup
                 objectName: "tabsPopup"
-                visible: root.compactToolbar
+                visible: root.processesShown && root.compactToolbar
                 minimumWidth: 0
                 height: Tokens.toolbarSearchHeight
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -341,6 +349,7 @@ Window {
             SearchField {
                 id: search
                 objectName: "search"
+                visible: root.processesShown
                 toolbar: true
                 width: root.compactToolbar ? Tokens.activitySearchCompactWidth : Tokens.activitySearchWidth
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -380,7 +389,7 @@ Window {
                 width: parent.width
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: root.backend.viewTitle
+                text: root.view === "performance" ? qsTr("Performance") : root.view === "history" ? qsTr("App History") : root.backend.viewTitle
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCalloutSize
@@ -390,50 +399,93 @@ Window {
         }
     }
 
-    ProcessList {
-        id: processList
-        backend: root.backend
+    // Processes: the summary band under the toolbar, the table under it, the Network tab's note at the foot.
+    Item {
+        id: processesView
+        objectName: "processesView"
         anchors.top: toolbar.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: networkNote.visible ? networkNote.top : summary.top
-        focus: true
-        // AM57: a double-click inspects the row.
-        onRowActivated: row => root.backend.inspectRow(row)
-        onContextMenuRequested: (x, y) => {
-            const p = processList.mapToItem(root.contentItem, x, y);
-            root.openActionMenu(p.x, p.y);
+        anchors.bottom: parent.bottom
+        visible: root.processesShown
+
+        Summary {
+            id: summary
+            objectName: "summary"
+            backend: root.backend
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: implicitHeight
+        }
+
+        ProcessList {
+            id: processList
+            backend: root.backend
+            anchors.top: summary.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: networkNote.visible ? networkNote.top : parent.bottom
+            focus: true
+            // AM57: a double-click inspects the row.
+            onRowActivated: row => root.backend.inspectRow(row)
+            onContextMenuRequested: (x, y) => {
+                const p = processList.mapToItem(root.contentItem, x, y);
+                root.openActionMenu(p.x, p.y);
+            }
+        }
+
+        // AM43: the Network tab's columns count TCP only; UDP shows in the totals of the summary.
+        Text {
+            id: networkNote
+            objectName: "networkNote"
+            visible: root.backend.tab === "network"
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            leftPadding: Tokens.spacingLg
+            rightPadding: Tokens.spacingLg
+            topPadding: Tokens.spacingXs
+            bottomPadding: Tokens.spacingXs
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: qsTr("UDP traffic, such as some video, is counted only in the totals above.")
+            color: Appearance.windowSecondary
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCaptionSize
         }
     }
 
-    // AM43: the Network tab's columns count TCP only; UDP shows in the totals of the summary.
-    Text {
-        id: networkNote
-        objectName: "networkNote"
-        visible: root.backend.tab === "network"
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: summary.top
-        leftPadding: Tokens.spacingLg
-        rightPadding: Tokens.spacingLg
-        topPadding: Tokens.spacingXs
-        bottomPadding: Tokens.spacingXs
-        textFormat: Text.PlainText
-        wrapMode: Text.Wrap
-        text: qsTr("UDP traffic, such as some video, is counted only in the totals below.")
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyCaptionSize
-    }
-
-    Summary {
-        id: summary
-        objectName: "summary"
-        backend: root.backend
+    // Performance: the resources and their graphs (AM66, AM71, AM72).
+    Loader {
+        id: performanceLoader
+        anchors.top: toolbar.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: implicitHeight
+        active: root.view === "performance"
+        sourceComponent: Component {
+            PerformanceView {
+                objectName: "performanceView"
+                app: root.backend
+            }
+        }
+    }
+
+    // App History (AM67).
+    Loader {
+        id: historyLoader
+        anchors.top: toolbar.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        active: root.view === "history"
+        sourceComponent: Component {
+            AppHistoryView {
+                objectName: "historyView"
+                app: root.backend
+            }
+        }
     }
 
     // AM3: every toolbar control has a tooltip, under it after the shared delay; declared after the list so it shows over it.
@@ -597,8 +649,8 @@ Window {
         enabled: true
         run: () => root.close()
     }
-    // Spec "Keyboard": the windows, from any of the app's windows (an application shortcut: the Inspect, Performance and
-    // CPU windows have none of their own for these keys).
+    // Spec "Keyboard": the views, from any of the app's windows (an application shortcut: an Inspect window has none of its
+    // own for these keys).
     component WindowKey: Key {
         enabled: true
         context: Qt.ApplicationShortcut

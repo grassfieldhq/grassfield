@@ -2,21 +2,22 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// App History (Windows 11's, spec AM67; ADR-0038 g, AD31): each app's use over a period, from systemd's records of the
-// launches that ended and the live app units. A period pop-up (Last 12 Hours, Last 7 Days, Last 30 Days), a line "Resource
-// use since <date> for <user>", and a sortable list: name and icon, CPU Time, Memory Peak, Launches, Last Used. Read when the
-// window opens and when the period changes; nothing can be deleted. Without the journal: "Usage history isn't available."
-// and nothing else. Opened by Main.qml as one of its own windows (View > App History, Ctrl+6).
-Window {
+// App History (spec AM67; ADR-0038 g, AD31): each app's use over a period, from systemd's records of the launches that ended
+// and the live app units. A period pop-up (Last 12 Hours, Last 7 Days, Last 30 Days), a line "Resource use since <date> for
+// <user>", and a sortable list: name and icon, CPU Time, Memory Peak, Launches, Last Used. Read each time the view shows and
+// when the period changes; nothing can be deleted. Without the journal: "Usage history isn't available." and nothing else.
+// One of the main window's three views since the UI audit of 2026-12-09 (section 3, T7: its own window covered the
+// summary); Main.qml shows it from the toolbar's view group, View > App History and Ctrl+6.
+Item {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
     readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
 
     required property var app
-    // ADR-0015: the titlebar-only style, as Inspect and Files' Get Info.
-    property string gfChromeRole: "info"
     readonly property var history: root.app.appHistory
+    // The table's accessible name.
+    readonly property string title: qsTr("App History")
     // The tests read them.
     readonly property alias periodPicker: periodPicker
     readonly property alias rows: rowsItem
@@ -36,40 +37,16 @@ Window {
         return index === 0 ? Tokens.activityAppHistoryNameWidth : root.figureUnit * root.columns[index].weight;
     }
 
-    // AM74: the size it had when it last closed.
-    readonly property size savedSize: root.app.savedWindowSize("appHistory")
-
-    title: qsTr("App History")
-    width: root.savedSize.width > 0 ? root.savedSize.width : Tokens.activityAppHistoryWidth
-    height: root.savedSize.height > 0 ? root.savedSize.height : Tokens.activityAppHistoryHeight
-    minimumWidth: Tokens.activityAppHistoryMinWidth
-    minimumHeight: Tokens.activityAppHistoryMinHeight
-    color: Appearance.colors.windowBackground
-    visible: true
-
-    Component.onCompleted: root.history.reload()
-    onClosing: root.app.saveWindowSize("appHistory", root.width, root.height)
-
-    Shortcut {
-        sequences: [StandardKey.Close]
-        enabled: root.app.focusWindow === root
-        onActivated: root.close()
-        onActivatedAmbiguously: root.close()
-    }
-
-    UnifiedToolbar {
-        id: chrome
-        width: parent.width
-        window: root
-        style: "titlebar"
-        title: root.title
-        doubleClickAction: root.app.titlebarDoubleClick
-        canMinimize: root.app.canMinimize
+    // Made each time the view shows (Main.qml's loader): read then, the journal having moved on meanwhile; its list takes the
+    // keyboard.
+    Component.onCompleted: {
+        root.history.reload();
+        rowsItem.forceActiveFocus();
     }
 
     Item {
         id: bar
-        anchors.top: chrome.bottom
+        anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Tokens.spacingMd

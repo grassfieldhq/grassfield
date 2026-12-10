@@ -16,7 +16,10 @@ AM79's fixture roots as test options; AM-P2 measured), is built in its own pull 
 `docs/audits/activity-2026-10-28/step1.md`, and the places it changed say "step 1"; those the integrator's opus review of
 949fc98 changed say "review of 949fc98", and those of its re-review "review of f68789c". Steps 2a to 2c are merged (pull
 requests #47, #53 and #63); step 2d, Inspect, is built in its own pull request (`docs/audits/activity-2026-10-28/step2d.md`;
-ADR-0038 AD45 to AD47), and the places it changed say "step 2d".
+ADR-0038 AD45 to AD47), and the places it changed say "step 2d". The UI audit of 2026-12-09 (section 3, T7: five windows of
+their own covered the summary; 5.13: the summary's layout copied; owner decision Q-35, the audit's directions; Q-24 keeps
+their content in the 1.0) folded CPU Usage, CPU History, GPU History, Performance and App History into the main window as
+views, and gave the summary Grassfield's own layout; the places it changed say "UI audit 2026-12-09".
 
 ## macOS reference behavior (Apple's Activity Monitor User Guide, macOS 27; described in words, no Apple image committed)
 - One window: a toolbar with the Stop button, the Info button and an action menu, five tabs (CPU, Memory, Energy, Disk,
@@ -82,15 +85,26 @@ items (Settings does it); a background collector; any network access.
   CPU, Memory, Energy, Disk, Network; the search field. Every control has a tooltip, an accessible name and keyboard
   focus. Step 2d: the Info button sits between Stop and the action menu. Since the UI audit of 2026-12-09 (8.2) the three
   are one `ToolbarGroup` with its dividers, the title is 15/600 with a Callout subtitle, and the segmented control and the
-  search field are as tall as the group (26; docs/design-system.md section 12.9).
+  search field are as tall as the group (26; docs/design-system.md section 12.9). UI audit 2026-12-09 (T7): the window has
+  three views, chosen in a `ToolbarGroup` of radio buttons at the head of the trailing controls (Processes `list`,
+  Performance `chart-line`, a new symbol of the shared set, App History `clock`; the selected view its pill), by the View menu's checked items and by
+  Ctrl+1 to Ctrl+6. The subtitle names the view (the table's view for Processes, "Performance", "App History"). The Stop,
+  Info and action group, the five tabs and the search field belong to the table: shown with Processes only. Ctrl+F from
+  another view goes back to Processes and its search field. A view not shown is not made (a `Loader`): nothing of it is
+  built, read or announced meanwhile; Performance and App History take the keyboard as they are made, the table when
+  Processes comes back.
 - **AM4** The tab chosen is remembered. Each tab has its own columns, sort and summary.
-- **AM5** The summary area at the bottom of the window has the token height `activity.summaryHeight`; it holds the tab's
-  figures (label and value pairs, tokens' type scale) and its graph. Its graphs and the table update at the same sample.
-  Step 2b, left to right as macOS: CPU — System, User, Idle | CPU Load | Threads, Processes; Memory — Memory Pressure |
-  Physical Memory, Memory Used, Cached Files, Swap Used | App Memory, Wired Memory, Compressed; Energy — Energy Impact
-  (with a battery: | its figures | Battery (Last 12 hours)); Disk — Reads in, Writes out and their rates | the IO or Data
-  graph | Data read, Data written and their rates; Network — Packets in, Packets out and their rates | the Packets or Data
-  graph | Data received, Data sent and their rates. A figure that the graph draws has a square of its colour
+- **AM5** The summary has the token height `activity.summaryHeight`; it holds the tab's figures (label and value pairs,
+  tokens' type scale) and its graph. Its graphs and the table update at the same sample. UI audit 2026-12-09 (5.13):
+  Grassfield's own layout, a band under the toolbar over the table (a hairline parts them) that reads from the left: the
+  tab's graph first (`activity.graphWidth` 240, in its well under its title, in the title's own case, the Disk and
+  Network pop-ups at its left), then the tab's figure groups as columns of at most `activity.figureWidth`, each figure a
+  label and its value, from the band's top. The blocks the backend gives (step 2b): CPU — System, User, Idle | CPU Load |
+  Threads, Processes; Memory — Memory Pressure | Physical Memory, Memory Used, Cached Files, Swap Used | App Memory, Wired
+  Memory, Compressed; Energy — Energy Impact (with a battery: | its figures | Battery (Last 12 hours)); Disk — Reads in,
+  Writes out and their rates | the IO or Data graph | Data read, Data written and their rates; Network — Packets in,
+  Packets out and their rates | the Packets or Data graph | Data received, Data sent and their rates; the band puts each
+  tab's graphs first and its figure groups after them in this order. A figure that the graph draws has a square of its colour
   (`activity.swatchSize`) before its label (ADR-0038 AD38). Every graph keeps `activity.historySamples` samples, each tab's
   at every sample whichever tab is shown (AD37); a rate the sampler could not give is a gap, never a zero.
   Drawing (audit apps-misc, round 2): every graph is a `GraphItem` (`src/graphitem.h`, registered as
@@ -250,7 +264,7 @@ items (Settings does it); a background collector; any network access.
   yet is counted once it is. A dump that fails (out of descriptors, say) changes no total: the last ones show again (review
   of 949fc98: read as "every socket closed", it doubled them). Another owner's
   process shows "—" (its descriptors cannot be read). A line under the
-  table: "UDP traffic, such as some video, is counted only in the totals below." The dump leaves out listening, TIME_WAIT
+  table: "UDP traffic, such as some video, is counted only in the totals above." (the summary band, UI audit 2026-12-09). The dump leaves out listening, TIME_WAIT
   and closed sockets: a listener carries no bytes, a TIME_WAIT socket no owner, and a closed one's counters were kept when
   it left the dump (review of f68789c).
 - **AM44** Summary from `/proc/net/dev`, every interface except `lo`: Packets in, Packets out, Data received, Data sent
@@ -412,7 +426,8 @@ items (Settings does it); a background collector; any network access.
   split at "-" and "@" (an escaped part holds neither: uwsm writes "-" as `\x2d`), `<name>` unescaped (`\xNN` to its byte);
   the sub-group's name and icon come from the window's app id, else the desktop entry whose id is `<name>` (a launch by
   desktop entry), else the one whose `Exec` basename is `<name>`, else `<name>` itself, sanitized as AM17.
-- **AM66** Performance window (Window > Performance, Ctrl+5): a sidebar with one row per resource (CPU; Memory; each
+- **AM66** Performance view (View > Performance, Ctrl+5, the toolbar's view group; a window of its own until the UI audit
+  of 2026-12-09, T7): a sidebar with one row per resource (CPU; Memory; each
   physical disk; each network interface but `lo`, Wi-Fi or Ethernet from `/sys/class/net/<if>/wireless` and `type`; each GPU
   with clients), each with a small live graph and its current value; the selected resource's large graph (`activity.
   historySamples` samples) and details:
@@ -426,9 +441,10 @@ items (Settings does it); a background collector; any network access.
   - Network: Send and Receive throughput (two series), Interface, Kind, IPv4 and IPv6 addresses (`getifaddrs`), and for Wi-Fi
     the network's name from NetworkManager (system bus, read-only) and the signal from `/proc/net/wireless`.
   - GPU: one graph per engine (AM47), memory per region where `drm-memory-*` reports it, Driver.
-- **AM67** App History window (Window > App History, Ctrl+6): a period pop-up (Last 12 Hours (default), Last 7 Days, Last 30
+- **AM67** App History view (View > App History, Ctrl+6, the toolbar's view group; a window of its own until the UI audit
+  of 2026-12-09, T7): a period pop-up (Last 12 Hours (default), Last 7 Days, Last 30
   Days) and a line "Resource use since <date> for <user>"; rows per app: name and icon, CPU Time, Memory Peak, Launches, Last
-  Used; sortable. Source, read when the window opens and on the period's change: `journalctl --user -o json
+  Used; sortable. Source, read each time the view shows and on the period's change: `journalctl --user -o json
   MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0 --since <start>` (records of the units AM65 names, under
   `app-graphical.slice`; fields `CPU_USAGE_NSEC` and `MEMORY_PEAK` as systemd 262 writes them, A6, checked on the owner's
   journal at step 4, read-only), plus each live app unit's `cpu.stat` `usage_usec`. Apps match AM65's naming. Nothing can be
@@ -451,16 +467,21 @@ items (Settings does it); a background collector; any network access.
   shell's launch path or `uwsm-app`); nothing of that pane is in the app.
 - **AM70** Status column and Copy: AM27, AM19.
 
-### Small windows (step 5, built in the pull request of steps 2d to 5: ADR-0038 AD56, AD57; AM73 not built, AD57)
-- **AM71** Window > CPU Usage (Ctrl+2): a small window with one vertical bar per logical processor, current share,
-  System and User stacked.
-- **AM72** Window > CPU History (Ctrl+3): one small graph per logical processor; Window > GPU History (Ctrl+4): one graph per
-  GPU (AM47); View > Clear CPU History (Ctrl+K) empties the CPU graphs.
-- **AM73** Window > Keep CPU Windows on Top: those windows carry a toplevel tag the Grassfield session's Hyprland rules pin
-  above other windows (AD23); without the rule the item is absent.
+### CPU Usage, CPU History, GPU History (step 5, built in the pull request of steps 2d to 5: ADR-0038 AD56, AD57; AM73 not built, AD57; views of the Performance view since the UI audit of 2026-12-09, T7)
+- **AM71** View > CPU Usage (Ctrl+2): the Performance view on CPU, Overall Utilization: under the large graph, "CPU Usage",
+  one bar per logical processor, its current share, System from the bottom then User, each a solid bar with full corners
+  (`activity.cpuUsageBarWidth`, narrower when many processors share the row; `activity.performanceTileHeight` tall), named
+  "Processor N: P%". Each processor's share is boxed only while these bars are on screen (`setAuxShown("cpuUsage")`).
+- **AM72** View > CPU History (Ctrl+3): the Performance view on CPU, Logical Processors (one small graph per logical
+  processor); View > GPU History (Ctrl+4): the Performance view on the first GPU with clients (one graph per engine, AM47),
+  or, with no GPU in use, the detail's place says "No app is using a GPU." until another resource is chosen; View > Clear
+  CPU History (Ctrl+K) empties the CPU graphs.
+- **AM73** Keep CPU Windows on Top: not built, and without object since the CPU windows became views (UI audit 2026-12-09).
 
 ### Persistence, degraded behaviour, dev (every step)
-- **AM74** `activity.json` (state, version 1, written by the app only, ADR-0020 row): window frames, tab, view, columns,
+- **AM74** `activity.json` (state, version 1, written by the app only, ADR-0020 row): window frames (the main window's; the
+  sizes the Performance, App History, CPU History and GPU History windows kept are still read and written by the backend,
+  no longer used by a window, UI audit 2026-12-09), tab, view, columns,
   widths and sort per tab, graph pop-ups, update frequency, Dock icon, "Don't ask again", App History's period. An unknown
   version or a broken file is set aside (renamed `.bad`) and defaults are used.
 - **AM75** No shell: no projection (no "(Not Responding)", no Windowed Processes view, Quit as AM52), no Dock graph; everything
@@ -478,8 +499,8 @@ items (Settings does it); a background collector; any network access.
     each sample (`SamplerWorker` `AppNames`): the scan of every `.desktop` file for a command-launched app never runs on
     the window's thread.
   - The processors' current speed and the uptime are read by the sampler (`ReadSystemSpeed`), only while Performance shows
-    CPU; each logical processor's series are boxed only while a window draws them (CPU Usage, CPU History, Performance's
-    logical processors).
+    CPU; each logical processor's series are boxed only while a view draws them (CPU's bars, Performance's logical
+    processors).
   - "Data read/written", "Packets in/out" and the network and disk byte totals keep the last counters of a disk or an
     interface that went away (or restarted from zero): they never go back.
   - A TCP socket counts for one process: the one that holds it and held it first; one handed to another process counts
@@ -494,7 +515,7 @@ items (Settings does it); a background collector; any network access.
 | Ctrl+I | Inspect the selected process |
 | Ctrl+Alt+Q | Quit Process (the sheet) |
 | Ctrl+C, Ctrl+A | Copy, Select All |
-| Ctrl+1 to Ctrl+6 | the main window, CPU Usage, CPU History, GPU History, Performance, App History |
+| Ctrl+1 to Ctrl+6 | the views: Processes, CPU Usage (Performance on CPU with its bars), CPU History (CPU's logical processors), GPU History (the first GPU), Performance, App History |
 | Ctrl+K | Clear CPU History |
 | Ctrl+W, Ctrl+Q | close the window (an Inspect window when it has the keyboard, step 2d), quit the app |
 | Up, Down, Home, End, Page Up, Page Down, Shift+arrows | move and extend the selection |
@@ -554,7 +575,7 @@ utilisé »; « (ne répond pas) » as the Force Quit panel. Sizes and times in 
 | A-S13 | AM68: available for an own app unit only, the reasons, nothing without the user manager (AM76); the unit read again when chosen; idle on, 1 on an older systemd, unset off; a failure said; the sampler's `cpu.idle` and `cpu.weight` reads, once per unit, a change made elsewhere followed | `tests/unit/activity/window/tst_efficiency.cpp`, `tst_sampler.cpp`, `tests/unit/tst_activitymain.qml` (step 4) | L0 |
 | A-S20 | AM77: `tests/unit/activity/tst_sampler.cpp` (TotalsKeepTheCountersOfDevicesThatWent, ASocketCountsForTheProcessThatHoldsIt, TheSpeedIsReadOnlyWhenAsked), `window/tst_apphistory.cpp` (TheJournalIsReadOnTheWorker), `window/tst_performance.cpp`, `window/tst_processtable.cpp` (OnlyTheRowsThatChangedAreAnnounced) | L0 |
 | A-S14 | AM67: the journal's records of the launches only, summed per app with the live units, the period, the caption, the sort, "not available" when journalctl fails | `tests/unit/activity/window/tst_apphistory.cpp`, `tests/unit/tst_activitymain.qml` (step 4) | L0 |
-| A-S15 | AM66, AM71, AM72: the machine's facts on fixture trees (processors, caches once, speeds, uptime, a disk, an interface's kind, a Wi-Fi signal); the sidebar and details built only while shown, Memory's bar whole, a selection that went away, each processor's split and history, Clear CPU History, a GPU without clients idling; the windows on a fake backend | `tests/unit/activity/tst_machine.cpp`, `window/tst_performance.cpp`, `tests/unit/tst_activitymain.qml` (steps 4 and 5) | L0 |
+| A-S15 | AM66, AM71, AM72: the machine's facts on fixture trees (processors, caches once, speeds, uptime, a disk, an interface's kind, a Wi-Fi signal); the sidebar and details built only while shown, Memory's bar whole, a selection that went away, each processor's split and history, Clear CPU History, a GPU without clients idling; the views on a fake backend (the three views, the view group, Ctrl+1 to Ctrl+6, the bars, the logical processors, the GPU row or its message, on screen only while shown: `test_threeViews`, `test_performanceView`, `test_appHistoryView`) | `tests/unit/activity/tst_machine.cpp`, `window/tst_performance.cpp`, `tests/unit/tst_activitymain.qml` (steps 4 and 5) | L0 |
 | A-W3 | the Info button's window on the real /proc: its reads, a second request raising it, its Quit sending SIGTERM, the window closing with its process; another owner's process (pid 1) with "—" and Quit off; the windows closed with the main window. The backend: one inspection per process, the tabs' texts, the reads on the worker's thread and only on screen. The window on a fake backend: the Info button, Ctrl+I, the menus, a double-click, the tabs, the parent link, the disabled Quit's tooltip, the keys of the key window | `tests/apps/activity_actions.sh` (`ActivityInspect.*`), `tests/unit/activity/window/tst_inspection.cpp`, `tests/unit/tst_activitymain.qml` (step 2d) | L1 |
 | A-N1 | nested: a SIGSTOP'd foot shows "(Not Responding)" (the ANR stand-in path of ADR-0035), Quit through the shell closes a foot window, the Dock tile graph draws and goes at quit | `tests/apps/activity_nested.sh` (the files and IPC side, written at step 5, run by the integrator) + `just shot activity` (the drawing) | L1 |
 | A-N2 | dev guard: an action on a process outside the nested session is refused | the refusal through the window: A-W2's dev-guard case (`tests/apps/activity_actions.sh`); `activity_nested.sh` checks the nested app runs as a dev session | L1 |

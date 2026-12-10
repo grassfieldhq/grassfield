@@ -166,6 +166,14 @@ QtObject {
     function watchAux(window: var, kind: string): void {
         backend.record("watchAux:" + kind);
     }
+    // The Performance view on screen or not (UI audit 2026-12-09, T7: a view of the main window, no longer a window).
+    property var auxShown: ({})
+    function setAuxShown(kind: string, shown: bool): void {
+        const next = Object.assign({}, auxShown);
+        next[kind] = shown;
+        auxShown = next;
+        backend.record("aux:" + kind + ":" + shown);
+    }
     // AM74: the windows' sizes, as the backend remembers them.
     property var windowSizes: ({})
     function savedWindowSize(kind: string): size {

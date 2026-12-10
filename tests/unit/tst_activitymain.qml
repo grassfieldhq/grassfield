@@ -5,9 +5,10 @@ import "activity"
 
 // The activity monitor's window (apps/activity/qml/Main.qml, ADR-0038 steps 2a to 2d) with a fake backend: the title with
 // the view as its subtitle, the five tabs, the live search, the table's headers (sort, the columns menu) and rows, the
-// keyboard and the accessible names, the summary's figures and graphs, the Disk pop-up and the Network tab's line, the
+// keyboard and the accessible names, the summary band's figures and graphs, the Disk pop-up and the Network tab's line, the
 // Stop button, the action and context menus and the sheets of Quit, Force Quit and Send Signal; the Info button and the
-// Inspect windows. The backend's own logic has its gtest cases (tests/unit/activity/window).
+// Inspect windows; the three views (Processes, Performance, App History) that replaced the five windows of their own (UI
+// audit 2026-12-09, T7). The backend's own logic has its gtest cases (tests/unit/activity/window).
 TestCase {
     id: testCase
     name: "ActivityMain"
@@ -154,7 +155,8 @@ TestCase {
         tryVerify(() => texts(t.win.contentItem).indexOf("Wake Ups") >= 0);
     }
 
-    // AM5: the tab's figures under the table, the graphs between them; a figure a graph draws has its colour's square.
+    // AM5: the summary band under the toolbar, over the table (UI audit 2026-12-09, 5.13): the graph first, then the figures; a
+    // figure a graph draws has its colour's square.
     function test_summaryFiguresAndGraphs() {
         const t = make();
         const shown = texts(t.win.summary);
@@ -164,9 +166,14 @@ TestCase {
         const graphs = findAll(t.win.summary, i => i.visible && i.Accessible && i.Accessible.role === Accessible.Graphic);
         compare(graphs.length, 1);
         compare(graphs[0].Accessible.name, "CPU Load");
-        verify(t.win.summary.y + t.win.summary.height <= t.win.height + 0.5, "the summary is at the bottom");
         compare(t.win.summary.height, Tokens.activitySummaryHeight);
-        verify(t.win.processList.y + t.win.processList.height <= t.win.summary.y + 0.5, "the table ends above it");
+        const top = t.win.summary.mapToItem(t.win.contentItem, 0, 0).y;
+        const table = t.win.processList.mapToItem(t.win.contentItem, 0, 0).y;
+        verify(top < table, "the summary heads the table");
+        verify(top + t.win.summary.height <= table + 0.5, "the table starts under it");
+        const graphX = graphs[0].mapToItem(t.win.summary, 0, 0).x;
+        const figure = findAll(t.win.summary, i => i.text === "System:" && i.visible)[0];
+        verify(graphX < figure.mapToItem(t.win.summary, 0, 0).x, "the graph first, then the figures");
         const squares = findAll(t.win.summary, i => i.width === Tokens.activitySwatchSize && i.height === Tokens.activitySwatchSize && i.visible);
         compare(squares.length, 2); // System and User, not Idle
         verify(Qt.colorEqual(squares[0].color, Appearance.colors.activityGraphSystem));
@@ -222,7 +229,7 @@ TestCase {
         verify(!t.win.networkNote.visible);
         t.backend.tab = "network";
         verify(t.win.networkNote.visible);
-        compare(t.win.networkNote.text, "UDP traffic, such as some video, is counted only in the totals below.");
+        compare(t.win.networkNote.text, "UDP traffic, such as some video, is counted only in the totals above.");
         verify(t.win.processList.y + t.win.processList.height <= t.win.networkNote.y + 0.5);
     }
 
@@ -517,90 +524,124 @@ TestCase {
         compare(item(), undefined);
     }
 
-    // AM67: View > App History (Ctrl+6): one window, read when it opens; the period pop-up reads again; a header sorts; no
-    // journal shows the message alone. Ctrl+1 brings the main window back.
-    function test_appHistoryWindow() {
+    // UI audit 2026-12-09 (T7): one window, three views in the toolbar's view group; the table's controls only with Processes.
+    function test_threeViews() {
         const t = make();
+        compare(t.win.view, "processes");
+        const group = t.win.viewGroup;
+        const buttons = findAll(group, i => i.objectName && i.objectName.startsWith("view-"));
+        compare(buttons.map(b => b.Accessible.name), ["Processes", "Performance", "App History"]);
+        verify(buttons[0].checked && !buttons[1].checked && !buttons[2].checked);
+        verify((t.win.tabs.visible || t.win.tabsPopup.visible) && t.win.searchField.visible && t.win.stopButton.visible);
+        mouseClick(buttons[1]);
+        compare(t.win.view, "performance");
+        verify(t.win.performanceView !== null && t.win.performanceView.visible && !t.win.summary.visible && !t.win.processList.visible);
+        compare(t.win.historyView, null, "a view not shown is not made");
+        verify(!t.win.tabs.visible && !t.win.tabsPopup.visible && !t.win.searchField.visible && !t.win.stopButton.visible, "the table's controls go with it");
+        verify(texts(t.win.contentItem).indexOf("Performance") >= 0, "the view is the subtitle");
+        compare(t.win.ownWindows.length, 0, "no window of its own");
         keyClick(Qt.Key_6, Qt.ControlModifier);
-        const w = t.win.ownWindows.find(o => o.objectName === "appHistoryWindow");
-        verify(w, "the App History window opened");
-        compare(w.title, "App History");
+        compare(t.win.view, "history");
+        verify(t.win.historyView !== null && t.win.historyView.visible);
+        compare(t.win.performanceView, null);
+        keyClick(Qt.Key_1, Qt.ControlModifier);
+        compare(t.win.view, "processes");
+        verify(t.win.processList.activeFocus, "the table takes the keyboard back");
+        // Ctrl+F from another view: back to the table's search.
+        t.win.view = "performance";
+        keyClick(Qt.Key_F, Qt.ControlModifier);
+        compare(t.win.view, "processes");
+        tryVerify(() => t.win.searchField.activeFocus);
+    }
+
+    // AM67: View > App History (Ctrl+6): the view, read each time it shows; the period pop-up reads again; a header sorts; no
+    // journal shows the message alone.
+    function test_appHistoryView() {
+        const t = make();
+        compare(calls(t).filter(c => c.startsWith("history")), [], "nothing read while hidden");
+        keyClick(Qt.Key_6, Qt.ControlModifier);
+        const w = t.win.historyView;
+        verify(w.visible);
         compare(calls(t).filter(c => c.startsWith("history")), ["history:reload"]);
-        t.win.showAppHistory(); // a second request raises it
-        compare(t.win.ownWindows.filter(o => o.objectName === "appHistoryWindow").length, 1);
         tryCompare(w.rows, "count", 2);
+        verify(w.rows.activeFocus, "its list takes the keyboard");
         w.periodPicker.picked("7d");
         compare(t.backend.appHistory.period, "7d");
         verify(calls(t).indexOf("history:period:7d") >= 0);
-        const headers = findChild(w.contentItem, "historyHeaders");
-        verify(headers);
+        verify(findChild(w, "historyHeaders"));
         verify(!w.unavailableText.visible);
         t.backend.appHistory.unavailable = true;
         verify(w.unavailableText.visible);
         verify(!w.rows.visible);
         verify(!w.periodPicker.visible);
-        w.close();
-        tryVerify(() => t.win.ownWindows.length === 0);
-        verify(t.backend.calls.indexOf("saveWindowSize:appHistory:" + w.width + "x" + w.height) >= 0, "AM74: its size kept");
-        // AM74: it opens at the size it had.
-        t.backend.windowSizes = {appHistory: Qt.size(800, 500)};
+        t.backend.appHistory.unavailable = false;
+        // Shown again: made and read again.
+        keyClick(Qt.Key_1, Qt.ControlModifier);
+        compare(t.win.historyView, null);
         t.win.showAppHistory();
-        const again = t.win.ownWindows.find(o => o.objectName === "appHistoryWindow");
-        compare(again.width, 800);
-        compare(again.height, 500);
-        again.close();
-        tryVerify(() => t.win.ownWindows.length === 0);
+        compare(calls(t).filter(c => c === "history:reload").length, 2);
     }
 
-    // AM66, AM71, AM72: Ctrl+5 Performance (the sidebar selects, CPU's pop-up shows the logical processors), Ctrl+2 CPU
-    // Usage (a bar per processor, System lit first), Ctrl+3 CPU History and Ctrl+4 GPU History (a graph each), Ctrl+K
-    // clears; each window says when it is on screen, one of each.
-    function test_performanceAndCpuWindows() {
+    // AM66, AM71, AM72: Ctrl+5 Performance (the sidebar selects, CPU's pop-up shows the logical processors), Ctrl+2 CPU's
+    // overall graph with a bar per processor, Ctrl+3 CPU's logical processors and Ctrl+4 the first GPU, Ctrl+K clears; the
+    // view tells the backend when it is on screen.
+    function test_performanceView() {
         const t = make();
         keyClick(Qt.Key_5, Qt.ControlModifier);
-        const perf = t.win.ownWindows.find(o => o.objectName === "performanceWindow");
-        verify(perf, "the Performance window opened");
-        compare(perf.gfChromeRole, "info");
+        const perf = t.win.performanceView;
+        compare(t.win.view, "performance");
+        verify(t.backend.auxShown.performance === true, "on screen");
         tryCompare(perf.sidebar, "count", 3);
+        verify(perf.sidebar.activeFocus, "the sidebar takes the keyboard");
         perf.step(1); // Down in the sidebar
         compare(t.backend.performance.selected, "memory");
+        verify(t.backend.auxShown.cpuUsage === false, "no processor bars away from CPU");
         perf.step(5); // past the end: the last one
         compare(t.backend.performance.selected, "disk:nvme0n1");
-        verify(calls(t).indexOf("watchAux:performance") >= 0);
         t.backend.performance.selected = "cpu";
+        verify(t.backend.auxShown.cpuUsage === true, "the processor bars under CPU's overall graph");
         verify(perf.cpuModePicker.visible);
-        perf.cpuModePicker.picked("logical");
-        compare(t.backend.performance.cpuMode, "logical");
         compare(perf.figures.children.filter(c => c.Accessible && c.Accessible.role === Accessible.StaticText).length, 2);
 
-        t.win.showCpuUsage();
-        const usage = t.win.ownWindows.find(o => o.objectName === "cpuUsageWindow");
-        verify(usage);
-        tryCompare(usage.bars.children.filter(c => c.Accessible && c.Accessible.role === Accessible.StaticText), "length", 2);
-        compare(usage.bars.children[0].Accessible.name, "Processor 1: 60%");
-        compare(usage.bars.children[0].systemLit, 2); // 0.1 of 20 segments
-        compare(usage.bars.children[0].lit, 12);
-        t.win.showCpuHistory();
-        const cpuHistory = t.win.ownWindows.find(o => o.objectName === "cpuHistoryWindow");
-        verify(cpuHistory);
-        compare(cpuHistory.title, "CPU History");
-        t.win.showGpuHistory();
-        const gpuHistory = t.win.ownWindows.find(o => o.objectName === "gpuHistoryWindow");
-        verify(gpuHistory);
-        compare(gpuHistory.title, "GPU History");
-        compare(gpuHistory.graphs.length, 1);
-        // Spec "Accessibility": each graph names its value now.
-        const named = n => findAll(n.contentItem, i => i.Accessible && i.Accessible.role === Accessible.Graphic).map(i => i.Accessible.name);
-        verify(named(cpuHistory).indexOf("Processor 1: 60%") >= 0, JSON.stringify(named(cpuHistory)));
-        verify(named(gpuHistory).indexOf("Intel UHD Graphics: 40%") >= 0, JSON.stringify(named(gpuHistory)));
+        // Ctrl+2: CPU Usage is CPU's overall graph and each processor's bar, System from the bottom.
+        t.backend.performance.selected = "memory";
+        keyClick(Qt.Key_2, Qt.ControlModifier);
+        compare(t.backend.performance.selected, "cpu");
+        compare(t.backend.performance.cpuMode, "overall");
+        verify(perf.usageBars.visible);
+        const bars = findAll(perf.usageBars, i => i.Accessible && i.Accessible.role === Accessible.StaticText && i.Accessible.name.startsWith("Processor"));
+        compare(bars.length, 2);
+        compare(bars[0].Accessible.name, "Processor 1: 60%");
+        compare(bars[0].systemShare, 0.1);
+
+        // Ctrl+3: CPU History is CPU's logical processors, a graph each that names its value.
+        keyClick(Qt.Key_3, Qt.ControlModifier);
+        compare(t.backend.performance.cpuMode, "logical");
+        verify(perf.logicalTiles.visible && !perf.usageBars.visible);
+        verify(t.backend.auxShown.cpuUsage === false);
+        const named = findAll(perf.logicalTiles, i => i.Accessible && i.Accessible.role === Accessible.Graphic).map(i => i.Accessible.name);
+        verify(named.indexOf("Processor 1: 60%") >= 0, JSON.stringify(named));
+
+        // Ctrl+4: GPU History is the first GPU's row; without one, the detail says no app uses a GPU.
+        keyClick(Qt.Key_4, Qt.ControlModifier);
+        compare(t.backend.performance.selected, "cpu", "the fake has no GPU resource");
+        const noGpu = findAll(perf, i => i.objectName === "noGpu")[0];
+        verify(noGpu.visible);
+        compare(noGpu.text, "No app is using a GPU.");
+        t.backend.performance.resources = t.backend.performance.resources.concat([{key: "gpu:0000", kind: "gpu", title: "GPU 0", subtitle: "Intel UHD Graphics", value: "40%", graph: t.backend.performance.graph}]);
+        compare(t.backend.performance.selected, "gpu:0000", "the GPU that comes after the request is chosen");
+        verify(!noGpu.visible);
+        t.backend.performance.selected = "cpu";
+        keyClick(Qt.Key_4, Qt.ControlModifier);
+        compare(t.backend.performance.selected, "gpu:0000");
+        verify(!noGpu.visible);
+
         t.win.clearCpuHistory();
         verify(calls(t).indexOf("performance:clear") >= 0);
-        compare(t.win.ownWindows.length, 4);
-        t.win.showCpuUsage(); // raised, not a second one
-        compare(t.win.ownWindows.length, 4);
-        for (const w of t.win.ownWindows.slice())
-            w.close();
-        tryVerify(() => t.win.ownWindows.length === 0);
+        // Another view: off screen.
+        keyClick(Qt.Key_1, Qt.ControlModifier);
+        verify(t.backend.auxShown.performance === false, "off screen with Processes");
+        compare(t.win.ownWindows.length, 0, "no window of its own at any point");
     }
 
     // AM54: the app's own row quit: the window closes.
