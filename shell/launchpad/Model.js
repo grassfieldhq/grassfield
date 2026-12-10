@@ -111,28 +111,39 @@ function grid(innerWidth, o) {
     return {cols: cols, cellW: innerWidth / cols, cellH: o.cellHeight};
 }
 
+// How far the grid's icons stand inside its cells (a cell `cellW` wide centres an icon `iconSize` wide): the inset of the
+// column the heading, the field and the chips align on, so the first icon's edge is under the heading's start and the last
+// icon's under the field's end (UI audit 2026-12-09, 5.7: the grid was 22 px off the title and the chips). Whole pixels.
+function columnInset(cellW, iconSize) {
+    return Math.max(0, Math.round((cellW - iconSize) / 2));
+}
+
 // The heading's row at the top of the panel (cahier des charges section 6.9; docs/design-system.md section 12.15): the heading
 // "Apps" at the start, the search field at the end, both centred on the row; the chips start `gap` under it. panelW: the
-// panel's width. o: {padding (the panel's inset), headingWidth and headingHeight (the heading's own size), fieldWidth (the
-// field's width when the row has room), fieldHeight, gap (between the heading and the field, and under the row)}. The heading
-// keeps its own width up to half the row, the field takes the rest up to fieldWidth, and the heading has the room left (one
-// longer than half the row ends with an ellipsis, R-8.5). Returns {rowY, rowHeight, headingX, headingY, headingWidth, fieldX,
-// fieldY, fieldWidth, chipsY}, whole pixels.
+// panel's width. o: {padding (the panel's inset), inset (columnInset: the row and the chips stand that much further in, on the
+// grid's column; 0 when absent), headingWidth and headingHeight (the heading's own size), fieldWidth (the field's width when
+// the row has room), fieldHeight, gap (between the heading and the field, and under the row)}. The heading keeps its own width
+// up to half the row, the field takes the rest up to fieldWidth, and the heading has the room left (one longer than half the
+// row ends with an ellipsis, R-8.5). Returns {rowY, rowHeight, headingX, headingY, headingWidth, fieldX, fieldY, fieldWidth,
+// chipsY, columnX, columnWidth}, whole pixels (columnX and columnWidth: the column the chips take).
 function headerLayout(panelW, o) {
-    const inner = Math.max(0, panelW - 2 * o.padding);
+    const start = o.padding + Math.max(0, o.inset || 0);
+    const inner = Math.max(0, panelW - 2 * start);
     const rowHeight = Math.ceil(Math.max(o.headingHeight, o.fieldHeight));
     const fieldWidth = Math.floor(Math.max(0, Math.min(o.fieldWidth, inner - o.gap - Math.min(o.headingWidth, inner / 2))));
     const headingWidth = Math.max(0, Math.floor(inner - fieldWidth - o.gap));
     return {
         rowY: o.padding,
         rowHeight: rowHeight,
-        headingX: o.padding,
+        headingX: start,
         headingY: o.padding + Math.round((rowHeight - o.headingHeight) / 2),
         headingWidth: headingWidth,
-        fieldX: o.padding + inner - fieldWidth,
+        fieldX: start + inner - fieldWidth,
         fieldY: o.padding + Math.round((rowHeight - o.fieldHeight) / 2),
         fieldWidth: fieldWidth,
-        chipsY: o.padding + rowHeight + o.gap
+        chipsY: o.padding + rowHeight + o.gap,
+        columnX: start,
+        columnWidth: inner
     };
 }
 

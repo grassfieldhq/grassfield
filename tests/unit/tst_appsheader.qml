@@ -128,8 +128,11 @@ TestCase {
     }
 
     function gridRows(p) {
+        const g = Model.grid(p.w - 2 * Tokens.launcherPadding, {columns: Tokens.launcherColumns, minColumns: Tokens.launcherMinColumns,
+            minCellWidth: Tokens.launcherMinCellWidth, cellHeight: Tokens.launcherCellHeight});
         const h = Model.headerLayout(p.w, {
             padding: Tokens.launcherPadding,
+            inset: Model.columnInset(g.cellW, Tokens.launcherIconSize),
             headingWidth: heading.implicitWidth,
             headingHeight: heading.implicitHeight,
             fieldWidth: Tokens.launcherFieldWidth,
@@ -182,6 +185,39 @@ TestCase {
         verify(Tokens.toolbarFieldFillOpacityDark <= Tokens.materialFillOpacity);
         compare(field.Accessible.role, Accessible.EditableText);
         verify(field.Accessible.searchEdit);
+    }
+
+    // UI audit 2026-12-09, 5.7: the grid stood 22 px inside the title and the chips (580 against 558). The heading, the field and
+    // the chips stand on the grid's column: the first icon's left edge under the heading's start, the last icon's right edge
+    // under the field's end, at every column count.
+    function test_theRowAndTheChipsStandOnTheGridColumn() {
+        for (const w of [844, 592, 400]) {
+            const inner = w - 2 * Tokens.launcherPadding;
+            const g = Model.grid(inner, {columns: Tokens.launcherColumns, minColumns: Tokens.launcherMinColumns,
+                minCellWidth: Tokens.launcherMinCellWidth, cellHeight: Tokens.launcherCellHeight});
+            const inset = Model.columnInset(g.cellW, Tokens.launcherIconSize);
+            const h = Model.headerLayout(w, opts({inset: inset}));
+            const firstIcon = Tokens.launcherPadding + (g.cellW - Tokens.launcherIconSize) / 2;
+            const lastIconEnd = Tokens.launcherPadding + (g.cols - 1) * g.cellW + (g.cellW + Tokens.launcherIconSize) / 2;
+            verify(Math.abs(h.headingX - firstIcon) <= 0.5, w + ": the heading over the first icon (" + h.headingX + " / " + firstIcon + ")");
+            verify(Math.abs(h.columnX - firstIcon) <= 0.5, w + ": the chips from the first icon");
+            verify(Math.abs(h.fieldX + h.fieldWidth - lastIconEnd) <= 0.5, w + ": the field ends over the last icon");
+            verify(Math.abs(h.columnX + h.columnWidth - lastIconEnd) <= 0.5, w + ": the chips' row ends there too");
+            verify(!overlaps(h), w + ": no overlap");
+        }
+        compare(Model.columnInset(106, 62), 22);
+        compare(Model.columnInset(50, 62), 0, "never outside the cell");
+        compare(Model.headerLayout(844, opts()).headingX, 20, "no inset: the padding");
+        const text = source("shell/launchpad/AppsWindow.qml");
+        verify(text.indexOf("inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize)") > 0, "the window passes the grid's inset");
+        verify(/x: panel\.header\.columnX - ringRoom/.test(text) && /width: panel\.header\.columnWidth \+ 2 \* ringRoom/.test(text), "the chips on the column");
+    }
+
+    // The chips' labels are running text's size (body), not larger (UI audit 2026-12-09, 5.7).
+    function test_theChipsAreAtBodySize() {
+        const text = source("shell/launchpad/AppsChip.qml");
+        verify(text.indexOf("font.pixelSize: Tokens.typographyBodySize") > 0);
+        verify(text.indexOf("launcherChipTextSize") < 0);
     }
 
     // ---- AppsWindow's wiring (source) ------------------------------------------------------------------------------------

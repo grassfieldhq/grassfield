@@ -3057,8 +3057,6 @@ QtObject {
     readonly property int launcherChipGap: 8
     // the room inside a chip on each side of its label, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipPadding: 12
-    // the category chips' labels, px: on the type scale's 15 (the title size, docs/design-system.md section 5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/apps.md § Functional requirements]
-    readonly property int launcherChipTextSize: Math.round(15 * Appearance.textScale)
     // the tile role (docs/design-system.md section 6.1): the hover and focus plate round an app icon keeps the icon tile's proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real launcherHighlightRadiusScale: radiusTileRatio
     // the Apps grid's overlay scroll indicator, px: a thin bar that shows only while scrolling, on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
