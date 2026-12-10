@@ -10,6 +10,7 @@ singleton Journal 1.0 Journal.qml
 singleton ShellHealth 1.0 ShellHealth.qml
 singleton Entrance 1.0 Entrance.qml
 singleton Trash 1.0 Trash.qml
+singleton Failures 1.0 Failures.qml
 singleton Audio 1.0 Audio.qml
 singleton Sounds 1.0 Sounds.qml
 singleton Apps 1.0 Apps.qml

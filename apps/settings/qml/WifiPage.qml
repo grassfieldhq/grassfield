@@ -278,7 +278,7 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: root.answered && !root.available ? qsTr("Wi-Fi is not available: NetworkManager did not answer.")
+        footnote: root.answered && !root.available ? qsTr("Wi-Fi is not available: the network service does not answer.")
             : root.available && root.device === null ? qsTr("No Wi-Fi hardware was found.") : ""
 
         HeaderRow {

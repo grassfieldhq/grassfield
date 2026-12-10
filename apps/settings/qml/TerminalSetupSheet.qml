@@ -19,17 +19,17 @@ Sheet {
 
     readonly property var texts: ({
             "fingerprint-setup": {title: qsTr("Set Up Fingerprint"),
-                message: qsTr("Omarchy installs the fingerprint reader's driver, enrols your right index finger and turns fingerprint on for the lock screen, administrator prompts and sudo. It runs in a Terminal window because it installs software and changes how this computer checks who you are; it asks for your password there.")},
+                message: qsTr("Omarchy installs the fingerprint reader’s driver, enrols your right index finger and turns fingerprint on for the lock screen, administrator prompts and sudo. It runs in a Terminal window because it installs software and changes how this computer checks who you are; it asks for your password there.")},
             "fingerprint-remove": {title: qsTr("Remove Fingerprint Setup"),
-                message: qsTr("Omarchy turns fingerprint off for the lock screen, administrator prompts and sudo, and removes the reader's driver. It runs in a Terminal window and asks for your password there.")},
+                message: qsTr("Omarchy turns fingerprint off for the lock screen, administrator prompts and sudo, and removes the reader’s driver. It runs in a Terminal window and asks for your password there.")},
             "fido2-setup": {title: qsTr("Set Up Security Key"),
                 message: qsTr("Omarchy installs the security key tools, registers the key you plug in and touch, and turns it on for administrator prompts and sudo. It runs in a Terminal window because it installs software and changes how this computer checks who you are; it asks for your password there.")},
             "fido2-remove": {title: qsTr("Remove Security Key"),
                 message: qsTr("Omarchy turns the security key off for administrator prompts and sudo, deletes its registration and removes the security key tools. It runs in a Terminal window and asks for your password there.")},
             "sshd-setup": {title: qsTr("Set Up Remote Login"),
-                message: qsTr("Omarchy installs the SSH server if needed and starts it, opens the firewall's SSH port, adds your public key (from GitHub or pasted) and turns password logins off. It runs in a Terminal window because it asks for your key there. Afterwards the switch turns Remote Login on and off here.")},
+                message: qsTr("Omarchy installs the SSH server if needed and starts it, opens the firewall’s SSH port, adds your public key (from GitHub or pasted) and turns password logins off. It runs in a Terminal window because it asks for your key there. Afterwards the switch turns Remote Login on and off here.")},
             "drive-password": {title: qsTr("Change Disk Password"),
-                message: qsTr("The disk service does not answer, so Omarchy changes the start-up disk's password in a Terminal window: it asks for the new password twice, then for the current one.")},
+                message: qsTr("The disk service does not answer, so Omarchy changes the start-up disk’s password in a Terminal window: it asks for the new password twice, then for the current one.")},
             "hibernation-setup": {title: qsTr("Set Up Hibernation"),
                 message: qsTr("Omarchy makes a swap file as large as the memory on the start-up disk, adds it to the start-up settings and rebuilds the start-up files. It runs in a Terminal window, asks before it starts and offers to restart at the end.")},
             "hibernation-remove": {title: qsTr("Remove Hibernation"),
@@ -47,7 +47,7 @@ Sheet {
     property string missing: ""
 
     title: root.texts[root.setupId] ? root.texts[root.setupId].title : ""
-    message: root.missing !== "" ? qsTr("This needs Omarchy's “%1”, which is not installed on this computer.").arg(root.missing)
+    message: root.missing !== "" ? qsTr("This needs Omarchy’s “%1”, which is not installed on this computer.").arg(root.missing)
         : root.texts[root.setupId] ? root.texts[root.setupId].message : ""
     confirmText: qsTr("Open Terminal")
     confirmEnabled: root.missing === ""

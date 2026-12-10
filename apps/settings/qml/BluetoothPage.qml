@@ -271,22 +271,11 @@ SettingsPage {
             }
         }
 
-        Item {
+        // The shared state form: the Spinner while the adapter looks, then the empty list's sentence.
+        EmptyListRow {
             visible: nearbyModel.count === 0
-            width: parent.width
-            height: Tokens.settingsEmptyListHeight
-            Accessible.role: Accessible.StaticText
-            Accessible.name: searchingText.text
-
-            Text {
-                id: searchingText
-                textFormat: Text.PlainText
-                anchors.centerIn: parent
-                text: root.controller.discovering ? qsTr("Searching…") : qsTr("No devices found")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-            }
+            busy: root.controller.discovering
+            text: root.controller.discovering ? qsTr("Searching…") : qsTr("No devices found")
         }
     }
 

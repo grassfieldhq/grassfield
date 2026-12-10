@@ -652,6 +652,56 @@ TEST_F(BackendTest, WithoutAShellTheCheckerRunsHere)
     EXPECT_EQ(backend.softwareUpdateFile(), scratch(QStringLiteral("state")) + QStringLiteral("/software-update.json"));
 }
 
+// A tool's own words never reach a page as the reason (UI audit 2026-12-09, section 10.6): the reason is a written clause for
+// the kind of failure, and what the tool said goes to the journal and to failureDetail (the page's Show Details).
+TEST_F(BackendTest, AToolsOwnWordsAreTheDetailNeverTheReason)
+{
+    EnvGuard env{"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_UPDATE_CHECK_CMD", "GRASSFIELD_UPDATE_FIXTURE", "GRASSFIELD_STATE_HOME"};
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    qunsetenv("GRASSFIELD_UPDATE_FIXTURE");
+    qputenv("GRASSFIELD_STATE_HOME", QFile::encodeName(scratch(QStringLiteral("state"))));
+    const auto writeFailing = [this](const QString &name, const QByteArray &said) {
+        QFile f(scratch(name));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("#!/bin/sh\nprintf '%s\\n' '" + said + "' >&2\nexit 3\n");
+        f.close();
+        ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    };
+    writeFailing(QStringLiteral("gf-failing"), "Failed to connect: org.bluez.Error.Failed br-connection-page-timeout");
+    writeFailing(QStringLiteral("gf-refused"), "Error executing command as another user: Not authorized");
+
+    Answers seen;
+    QMap<QString, QString> detail;
+    Backend backend;
+    seen.listen(backend);
+    QObject::connect(&backend, &Backend::failureDetail, [&detail, &seen](const QString &tag, const QString &text) {
+        EXPECT_FALSE(seen.reason.contains(tag)) << "the detail comes before the reason";
+        detail[tag] = text;
+    });
+    const auto run = [&](const QString &program, const QString &tag) {
+        qputenv("GRASSFIELD_UPDATE_CHECK_CMD", QFile::encodeName(program));
+        backend.runUpdateChecker(tag);
+        EXPECT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; })) << tag.toStdString();
+        EXPECT_FALSE(seen.ok.value(tag));
+    };
+
+    run(scratch(QStringLiteral("gf-failing")), QStringLiteral("failing"));
+    EXPECT_EQ(seen.reason.value(QStringLiteral("failing")), QStringLiteral("the system did not complete it"));
+    EXPECT_TRUE(detail.value(QStringLiteral("failing")).contains(QStringLiteral("br-connection-page-timeout")));
+
+    run(scratch(QStringLiteral("gf-refused")), QStringLiteral("refused"));
+    EXPECT_EQ(seen.reason.value(QStringLiteral("refused")), QStringLiteral("not allowed: the system refused the request"));
+    EXPECT_TRUE(detail.value(QStringLiteral("refused")).contains(QStringLiteral("Not authorized")));
+
+    run(scratch(QStringLiteral("gf-not-there")), QStringLiteral("missing"));
+    EXPECT_EQ(seen.reason.value(QStringLiteral("missing")), QStringLiteral("a program it needs is missing"));
+    EXPECT_TRUE(detail.value(QStringLiteral("missing")).startsWith(scratch(QStringLiteral("gf-not-there"))));
+
+    for (const QString &tag : {QStringLiteral("failing"), QStringLiteral("refused"), QStringLiteral("missing")})
+        EXPECT_FALSE(seen.reason.value(tag).contains(QStringLiteral("org.bluez"))) << tag.toStdString();
+}
+
 // Default web browser (ADR-0055 D-6): the two files the row writes, nothing else; a dev session writes only under <worktree>/.dev
 // (ADR-0019), never the owner's ~/.config or state folder (review of PR #38, MED-4); a file that is not valid UTF-8 is not read as text.
 TEST_F(BackendTest, TheDefaultBrowserRowWritesItsTwoFilesAndNothingElse)

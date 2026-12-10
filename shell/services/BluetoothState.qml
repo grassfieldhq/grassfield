@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 pragma Singleton
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.lib
 import Quickshell.Bluetooth
 import "../overlay/controlcenter/Model.js" as Model // layering-exception: GF-087
@@ -70,9 +71,54 @@ Singleton {
     function toggleDevice(row: var): void {
         if (guarded(row.connected ? "bluetooth disconnect" : "bluetooth connect"))
             return;
+        root.pending = {dev: row.dev, name: row.name, connect: !row.connected, moved: false};
+        pendingTimer.restart();
         if (row.connected)
             row.dev.disconnect();
         else
             row.dev.connect();
     }
+
+    // The connection or disconnection asked for last and not settled yet ({dev, name, connect, moved}), null for none. It failed
+    // when the device fell back to where it was after moving (Connecting, then Disconnected), or has not arrived after
+    // quicksettings.bluetoothConnectTimeoutMs: then the shell's failure notice says so (Failures), never silence (UI audit
+    // 2026-12-09, section 10.6). Quickshell's connect() and disconnect() return nothing; the device's state is the answer.
+    property var pending: null
+
+    function settle(failed: bool, why: string): void {
+        const p = root.pending;
+        root.pending = null;
+        pendingTimer.stop();
+        if (failed && p)
+            Failures.report(p.connect ? "bluetoothConnect" : "bluetoothDisconnect", p.name, why);
+    }
+
+    Timer {
+        id: pendingTimer
+        interval: Tokens.quicksettingsBluetoothConnectTimeoutMs
+        onTriggered: {
+            if (root.pending)
+                root.settle(root.pending.dev.connected !== root.pending.connect, "no answer from the device in time");
+        }
+    }
+
+    // qmllint disable unresolved-type
+    Connections {
+        target: root.pending ? root.pending.dev : null
+        ignoreUnknownSignals: true
+
+        function onStateChanged(): void {
+            const p = root.pending;
+            if (!p)
+                return;
+            const s = p.dev.state;
+            if (s === BluetoothDeviceState.Connecting || s === BluetoothDeviceState.Disconnecting)
+                p.moved = true;
+            else if (p.connect ? s === BluetoothDeviceState.Connected : s === BluetoothDeviceState.Disconnected)
+                root.settle(false, "");
+            else if (p.moved)
+                root.settle(true, "the device went back to " + BluetoothDeviceState.toString(s));
+        }
+    }
+    // qmllint enable unresolved-type
 }

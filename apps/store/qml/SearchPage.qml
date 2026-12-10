@@ -37,7 +37,7 @@ ScrollPage {
         case "asking":
             return qsTr("Searching the AUR…");
         case "offline":
-            return qsTr("The AUR can't be searched while you're offline.");
+            return qsTr("The AUR cannot be searched while this computer is offline.");
         case "short":
             return qsTr("Type at least two characters to search the AUR.");
         case "tooMany":

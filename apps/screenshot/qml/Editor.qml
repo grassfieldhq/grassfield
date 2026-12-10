@@ -569,6 +569,19 @@ Window {
         }
     }
 
+    // The last failure of Done or Revert, as a written sentence for its kind (UI audit 2026-12-09, section 10.6): the backend's
+    // reason is a developer's (English, an errno text), so it goes to the journal and never on screen.
+    function failureSentence(reason: string): string {
+        if (reason === "")
+            return "";
+        console.warn("capture editor: " + reason);
+        if (reason.indexOf("clipboard") >= 0)
+            return qsTr("The capture was saved, but the clipboard could not be updated, so it was emptied. Choose Done again to try once more.");
+        if (reason.indexOf("changed since it was opened") >= 0)
+            return qsTr("The picture file was changed by another app after it was opened. Your edits are still here.");
+        return qsTr("The capture could not be saved. The file is unchanged, and your edits are still here.");
+    }
+
     // The last failure of Done or Revert: the window stays and the file keeps its old bytes whole.
     Rectangle {
         id: failure
@@ -593,7 +606,7 @@ Window {
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            text: qsTr("Could not finish: %1").arg(editorWin.backend.lastError)
+            text: editorWin.failureSentence(editorWin.backend.lastError)
             color: Appearance.colors.destructiveText
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize

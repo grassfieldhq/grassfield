@@ -558,17 +558,12 @@ FocusScope {
         anchors.margins: Tokens.spacingXs
     }
 
-    Text {
-        textFormat: Text.PlainText
-        anchors.centerIn: parent
+    FolderState {
+        objectName: "folderState"
+        anchors.fill: parent
         visible: root.model !== null && root.model.count === 0 && !root.model.loading
-        text: root.tab.searchText !== "" || (root.model && root.model.isFileSearch && root.model.error === "") ? qsTr("No Results") : root.model && root.model.error !== "" ? root.model.error : qsTr("This folder is empty.")
-        width: parent.width - 2 * Tokens.spacingLg
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+        tab: root.tab
+        model: root.model
     }
 
     // One item: icon or thumbnail, name, tag dots, inline rename, drop target and drag source.

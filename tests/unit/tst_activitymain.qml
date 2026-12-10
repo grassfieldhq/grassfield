@@ -98,7 +98,7 @@ TestCase {
         t.backend.table = t.backend.makeTable([]);
         t.backend.search = "zzz";
         tryVerify(() => note.visible, 1000, "no row for the search: the note");
-        compare(note.text, "No Results");
+        compare(note.text, "No results", "sentence case, the shared state form");
         verify(Qt.colorEqual(note.color, Appearance.windowSecondary));
         t.backend.search = "";
         verify(!note.visible, "no search: no note");
@@ -414,7 +414,7 @@ TestCase {
         // The app's own row: refused before anything is sent.
         t.backend.actions.sheet = Object.assign({}, t.backend.actions.sheet, {self: true});
         t.win.sheets.openSignal();
-        compare(sheet.errorText, "This app can't send a signal to itself.");
+        compare(sheet.errorText, "This app can’t send a signal to itself.");
         verify(!buttonNamed(sheet, "Send").enabled);
         keyClick(Qt.Key_Return);
         verify(sheet.shown);
@@ -464,7 +464,7 @@ TestCase {
     }
 
     // AM68, AM76: Efficiency Mode, a checked item of the action menu for the selected process (absent without the user
-    // manager); the first time on asks with its sheet ("Don't ask again" remembered), off at once; a failure says so.
+    // manager); the first time on asks with its sheet ("Don’t ask again" remembered), off at once; a failure says so.
     function test_efficiencyMode() {
         const t = make();
         const e = t.backend.efficiency;

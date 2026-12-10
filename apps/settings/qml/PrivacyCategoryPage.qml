@@ -35,7 +35,7 @@ SettingsPage {
     // What the footnote says: the store's reason, the last change's, the portal that is not there, or what the list means.
     readonly property string footnote: grants.error !== "" ? qsTr("The permissions cannot be read: %1.").arg(grants.error)
         : root.system.errors[Privacy.actTag(root.key)] !== undefined ? qsTr("The change could not be made: %1.").arg(root.system.errors[Privacy.actTag(root.key)])
-        : Privacy.portalMissing(grants.state, root.key) ? qsTr("This system's desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.")
+        : Privacy.portalMissing(grants.state, root.key) ? qsTr("This system’s desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.")
         : root.explanation
 
     function forgetSelected(): void {

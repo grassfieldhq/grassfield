@@ -48,6 +48,7 @@ namespace {
 constexpr qint64 kMaxRead = 4 * 1024 * 1024;
 constexpr int kRunTimeoutMs = 3000;
 constexpr int kMaxReason = 160;
+constexpr int kMaxDetail = 400; // the raw text behind a page's Show Details (failureDetail)
 constexpr int kQueryJobMs = 10000;  // a D-Bus state read: past this the page gets "timed out"
 constexpr int kActionJobMs = 60000; // a D-Bus action: its look-ups are 3 s reads (kReadMs), then exactly one call of up to kActMs (30 s)
 constexpr int kPrivilegedJobMs = 370000; // three calls that may each wait for the polkit dialog (kPrivilegedMs, 120 s): Add Printer, ADR-0030
@@ -76,8 +77,9 @@ QProcessEnvironment cLocaleEnvironment()
     return env;
 }
 
-// One short line explaining a failure: first non-empty line of stderr, else of stdout (bluetoothctl reports errors there).
-QString reasonOf(const QByteArray &err, const QByteArray &out)
+// The tool's own words about a failure: the first non-empty line of stderr, else of stdout (bluetoothctl reports errors there).
+// English and a developer's (wpctl, bluetoothctl, pkexec): the journal and Show Details only, never the reason a page shows.
+QString toolMessage(const QByteArray &err, const QByteArray &out)
 {
     for (const QByteArray &src : {err, out}) {
         for (const QString &line : QString::fromUtf8(src).split(QLatin1Char('\n'))) {
@@ -88,6 +90,17 @@ QString reasonOf(const QByteArray &err, const QByteArray &out)
         }
     }
     return QString();
+}
+
+// The written reason for a tool that ended with an error, from what it said (UI audit 2026-12-09, section 10.6: one written,
+// translated sentence per kind of failure): refused by the system (polkit, permissions), or not done.
+QString writtenToolFailure(const QString &message)
+{
+    static const QRegularExpression refused(QStringLiteral("not authori[sz]ed|not allowed|permission denied|access denied|authentication failed|dismissed"), // i18n-ignore: a match on the tool's English
+                                            QRegularExpression::CaseInsensitiveOption);
+    if (refused.match(message).hasMatch())
+        return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
+    return QCoreApplication::translate("SystemBus", "the system did not complete it");
 }
 
 QString resolveConfigFile()
@@ -243,25 +256,48 @@ void Backend::start(const QStringList &argv, const QString &tag, int timeoutMs, 
         p->setProperty("timedOut", true);
         p->kill();
     });
-    connect(p, &QProcess::errorOccurred, this, [this, p, tag, settle](QProcess::ProcessError e) {
+    const QString program = argv.first();
+    connect(p, &QProcess::errorOccurred, this, [this, p, tag, settle, program](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart) {
             settle();
-            emit failed(tag, p->errorString().left(kMaxReason));
+            fail(tag, QCoreApplication::translate("SystemBus", "a program it needs is missing"), program + QStringLiteral(": ") + p->errorString());
             emit finished(tag, false, QString());
             p->deleteLater();
         }
     });
-    connect(p, &QProcess::finished, this, [this, p, tag, settle, reduce](int code, QProcess::ExitStatus status) {
+    connect(p, &QProcess::finished, this, [this, p, tag, settle, reduce, program](int code, QProcess::ExitStatus status) {
         settle();
         const bool ok = status == QProcess::NormalExit && code == 0;
         const QByteArray out = p->readAllStandardOutput();
-        if (!ok)
-            emit failed(tag, p->property("timedOut").toBool() ? QCoreApplication::translate("SystemBus", "timed out") : reasonOf(p->readAllStandardError(), out));
+        if (!ok) {
+            if (p->property("timedOut").toBool()) {
+                fail(tag, QCoreApplication::translate("SystemBus", "timed out"), program + QStringLiteral(": stopped after its time limit")); // i18n-ignore: a log line
+            } else {
+                const QString message = toolMessage(p->readAllStandardError(), out);
+                const QString said = message.isEmpty() ? QStringLiteral("exit status %1").arg(code) : message; // i18n-ignore: a log line
+                fail(tag, writtenToolFailure(message), program + QStringLiteral(": ") + said);
+            }
+        }
         emit finished(tag, ok, reduce ? reduce(out) : QString::fromUtf8(out));
         p->deleteLater();
     });
     p->start(argv.first(), argv.mid(1), QIODevice::ReadOnly);
     timer->start(timeoutMs);
+}
+
+// Every failure a page hears of: the written reason it shows, and the tool's or the service's own words (`detail`, "" for none)
+// to the journal first, then to the page for its Show Details (failureDetail before failed).
+void Backend::fail(const QString &tag, const QString &reason, const QString &detail)
+{
+    // Once per tag while the same failure repeats (a page that polls a missing service would fill the journal).
+    const QString line = detail.isEmpty() ? reason : reason + QStringLiteral(" | ") + detail;
+    if (m_loggedFailures.value(tag) != line) {
+        m_loggedFailures.insert(tag, line);
+        qWarning().noquote() << "settings:" << tag << "failed:" << line;
+    }
+    if (!detail.isEmpty())
+        emit failureDetail(tag, detail.left(kMaxDetail));
+    emit failed(tag, reason);
 }
 
 // A command that names the wallpaper helper runs only as one of the vectors of systemguard.h::isWallpaperQuery, with the
@@ -429,9 +465,9 @@ void Backend::askShellToCheck(const QString &tag)
     if (ipc.isEmpty()) {
         // Answered on the next turn of the event loop, like a run: the pane asks while it is being built (its Component.onCompleted),
         // before its connections to this signal exist, and a refusal emitted at once was lost and left it on "Checking" for good.
-        const QString reason = grassfield::apps::runmode::shellIpcRefusal().left(kMaxReason);
-        QTimer::singleShot(0, this, [this, tag, reason] {
-            emit failed(tag, reason);
+        const QString refusal = grassfield::apps::runmode::shellIpcRefusal().left(kMaxReason);
+        QTimer::singleShot(0, this, [this, tag, refusal] {
+            fail(tag, QCoreApplication::translate("SystemBus", "this development session has no shell to ask"), refusal);
             emit finished(tag, false, QString());
         });
         return;
@@ -501,7 +537,10 @@ void Backend::runBus(const QString &tag, std::function<QString(grassfield::setti
             if (action)
                 endAction(tag);
             if (!reason.isEmpty()) {
-                emit failed(tag, reason);
+                // A service's own message is marked raw (systembus.h rawReason): the page gets the written part only.
+                QString detail;
+                const QString written = grassfield::settings::writtenReason(reason, &detail);
+                fail(tag, written, detail);
                 emit finished(tag, false, QString());
             } else {
                 emit finished(tag, true, output);

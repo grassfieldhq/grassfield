@@ -38,11 +38,11 @@ Sheet {
 
             SettingsGroup {
                 SettingsRow {
-                    title: qsTr("Slow down apps you can't see while on battery")
+                    title: qsTr("Slow down apps you can’t see while on battery")
                     subtitle: qsTr("Apps whose windows are covered, minimized or on another desktop get less processor and disk time. The app you are using, and apps that play sound, record, set an alarm or are still working, keep their full speed. Nothing is slowed down on the power adapter.")
 
                     Toggle {
-                        accessibleName: qsTr("Slow down apps you can't see while on battery")
+                        accessibleName: qsTr("Slow down apps you can’t see while on battery")
                         checked: root.store.value("energy.slowHiddenApps") === true
                         onToggled: c => root.store.set("energy.slowHiddenApps", c)
                     }

@@ -31,14 +31,20 @@ WidgetBase {
     readonly property string placeText: WeatherSampler.place !== "" ? WeatherSampler.place : qsTranslate("Weather", "Current Location")
     readonly property string tempText: WeatherLogic.tempText(current ? WeatherLogic.pick({c: current.tempC, f: current.tempF}, fahrenheit) : null)
     readonly property string rangeText: report && report.high && report.low ? qsTranslate("Weather", "H:%1 L:%2").arg(WeatherLogic.tempText(WeatherLogic.pick(report.high, fahrenheit))).arg(WeatherLogic.tempText(WeatherLogic.pick(report.low, fahrenheit))) : ""
-    // The line under the symbol: the condition, or what keeps it from being known.
+    // The first report is on its way: the shared Spinner stands where the symbol goes, in the sky's ink (no text: the widget is
+    // small; its accessible name says it). UI audit 2026-12-09, section 10.6: a loading state is the Spinner, not a word.
+    readonly property bool loading: status === "loading" && !root.preview
+    // The line under the symbol: the condition, or what keeps it from being known: the one offline sentence of every surface
+    // when this computer is offline, else "Weather unavailable"; nothing while loading.
     readonly property string conditionText: {
         if (status === "unavailable")
-            return qsTranslate("Weather", "Weather unavailable");
+            return WeatherSampler.offline ? qsTranslate("Weather", "This computer is offline") : qsTranslate("Weather", "Weather unavailable");
         if (!report || !current)
-            return root.preview ? "" : qsTranslate("Weather", "Loading…");
+            return "";
         return root.conditionName(now.key, current.night);
     }
+    // Without a report there is no temperature above the state line: it may wrap to a second line instead of shrinking.
+    readonly property bool stateOnly: root.report === null && root.conditionText !== ""
     // Now and the next forecast slots (medium).
     readonly property var columns: {
         if (!report)
@@ -64,7 +70,8 @@ WidgetBase {
     readonly property color ink: Appearance.darkColors.text
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: report ? qsTranslate("Weather", "Weather, %1, %2, %3").arg(placeText).arg(tempText).arg(conditionText) + (rangeText !== "" ? ", " + rangeText : "") : qsTranslate("Weather", "Weather, %1").arg(conditionText !== "" ? conditionText : placeText)
+    Accessible.name: report ? qsTranslate("Weather", "Weather, %1, %2, %3").arg(placeText).arg(tempText).arg(conditionText) + (rangeText !== "" ? ", " + rangeText : "")
+        : qsTranslate("Weather", "Weather, %1").arg(root.loading ? qsTranslate("Weather", "Loading…") : conditionText !== "" ? conditionText : placeText)
 
     // macOS's names of the conditions (Weather.js keys).
     function conditionName(key: string, night: bool): string {
@@ -207,14 +214,23 @@ WidgetBase {
             color: root.ink
         }
 
+        Spinner {
+            visible: root.loading
+            running: root.loading
+            color: root.ink
+        }
+
         WidgetLabel {
             width: parent.width
             visible: text !== ""
             text: root.conditionText
             font.weight: Tokens.typographyTitleWeight
-            // One line, as macOS draws it: a long name (French "Partiellement nuageux") shrinks toward the caption size, then is
-            // elided (WidgetLabel), so the column keeps its height and never grows into the temperature above it.
-            fontSizeMode: Text.HorizontalFit
+            // One line: a long name (French "Partiellement nuageux") shrinks toward the caption size, then is elided (WidgetLabel),
+            // so the column keeps its height and never grows into the temperature above it. A state with no report under it
+            // (offline, unavailable) has no temperature above: it wraps to a second line instead.
+            fontSizeMode: root.stateOnly ? Text.FixedSize : Text.HorizontalFit
+            wrapMode: root.stateOnly ? Text.WordWrap : Text.NoWrap
+            maximumLineCount: root.stateOnly ? 2 : 1
             minimumPixelSize: Tokens.typographyCaptionSize
             color: root.ink
         }
@@ -247,12 +263,21 @@ WidgetBase {
             color: root.ink
         }
 
+        Spinner {
+            anchors.right: parent.right
+            visible: root.loading
+            running: root.loading
+            color: root.ink
+        }
+
         WidgetLabel {
             width: parent.width
             horizontalAlignment: Text.AlignRight
             visible: text !== ""
             text: root.conditionText
             font.weight: Tokens.typographyTitleWeight
+            wrapMode: root.stateOnly ? Text.WordWrap : Text.NoWrap
+            maximumLineCount: root.stateOnly ? 2 : 1
             color: root.ink
         }
 

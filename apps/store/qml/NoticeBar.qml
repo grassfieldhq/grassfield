@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A one-line notice above the page (spec SR29): offline ("You're offline. The catalog is from 27 October."), or a catalog
+// A one-line notice above the page (spec SR29): offline ("This computer is offline. The catalog is from 27 October.", the one offline sentence of every surface), or a catalog
 // older than 30 days; and how an operation ended or a lock pacman left (SR19, SR20), with its actions as links after the
 // text ([{id, text}]: Try Again, Details…, Close). Read by assistive technologies when it appears.
 Rectangle {

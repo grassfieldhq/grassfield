@@ -243,7 +243,7 @@ TestCase {
         const p = host.panel;
         const heading = find(p, i => i.Accessible.role === Accessible.Heading);
         verify(heading !== null, "a heading");
-        compare(heading.text, "What's New");
+        compare(heading.text, "What’s New");
         compare(heading.font.family, HeadingFont.family, "Fraunces (R-5.3.2)");
         verify(find(p, i => i.text === "Grassfield 1.0.1") !== null, "the version");
         for (const thing of host.panel.items)
@@ -251,7 +251,7 @@ TestCase {
         const button = find(p, i => i.Accessible.role === Accessible.Button);
         compare(button.text, "Continue");
         compare(p.Accessible.role, Accessible.Dialog);
-        compare(p.Accessible.name, "What's New");
+        compare(p.Accessible.name, "What’s New");
         compare(p.Accessible.description, "Grassfield 1.0.1");
         compare(p.width, Tokens.panelDialogWidth);
         const material = p.surface;

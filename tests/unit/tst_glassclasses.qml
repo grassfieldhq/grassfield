@@ -122,7 +122,7 @@ TestCase {
             {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: ["panel"], elevation: "menu"},
             {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: ["panel"], elevation: "menu"},
             {tag: "dialog", path: "shell/overlay/Dialog.qml", classes: ["panel"], elevation: "alert"},
-            {tag: "What's New", path: "shell/whatsnew/WhatsNewPanel.qml", classes: ["panel"], elevation: "alert"},
+            {tag: "What’s New", path: "shell/whatsnew/WhatsNewPanel.qml", classes: ["panel"], elevation: "alert"},
             {tag: "banner", path: "shell/notifications/Banner.qml", classes: ["notification"]},
             // Le Fil (lot 6): the footer pill and the close circle; its head's plate; its list: the empty card and the cards (no
             // stack layers: a group that is not opened says "N more").

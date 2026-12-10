@@ -1,0 +1,25 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import "FailureNotice.js" as FailureNotice
+
+// The shell's one failure notice (UI audit 2026-12-09, section 10.6: a failed operation is said, never silent). A service whose
+// operation failed calls report(kind, subject, detail): the detail (an exit status, a tool's message) goes to the journal, and
+// `reported` carries the written notice (FailureNotice.js), which shell.qml posts to the Feed with Notifications.postInternal
+// (postInternalAction when a Settings pane explains more). The services cannot import the Feed (it imports them).
+Singleton {
+    id: root
+
+    // A written notice: what did not happen, what to do, and the Settings section a click opens ("" for none).
+    signal reported(string title, string body, string section)
+
+    // `kind`: "trash", "nightLight", "bluetoothConnect", "bluetoothDisconnect" (FailureNotice.notice). `subject`: the device's
+    // name, or "". `detail`: what the journal gets (English, a developer's words), never shown.
+    function report(kind: string, subject: string, detail: string): void {
+        console.warn("grassfield-shell: " + kind + " failed" + (subject !== "" ? " (" + subject + ")" : "") + (detail !== "" ? ": " + detail : ""));
+        const n = FailureNotice.notice(kind, subject);
+        if (n === null)
+            return;
+        root.reported(n.title, n.body, n.section);
+    }
+}

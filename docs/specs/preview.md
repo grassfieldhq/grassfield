@@ -240,6 +240,12 @@ environment. P13 uses `tesseract`, `tesseract-data-eng` and `zbar`, Omarchy base
 of v4.0.6), at run time only and only when installed (no package dependency of Grassfield). Build: `apps/preview/build-direct.sh` (g++), `CMakeLists.txt` for the package (not built here, cmake
 is not installed).
 
+## States (UI audit 2026-12-09, section 10.6)
+Every notice in place of a view (`Message.qml`) is the shared state form (StateMessage, docs/specs/ui.md, States): its first line,
+the line under it, the shared Spinner while a PDF loads ("Loading…"). A media file that cannot be played says a written sentence
+for the kind of error (format, permission, unreachable, unreadable); a decoder that refuses an image says "This image cannot be
+decoded."; the media framework's or the decoder's own words go to the journal, and the media failure's behind Show Details.
+
 ## Known limitations
 - Markdown: Qt's reader (CommonMark with GitHub tables, task lists, strikethrough and autolinks), not every extension
   (no footnotes, math, diagrams, emoji shortcodes, heading anchors); raw HTML in a document shows as text; a remote

@@ -66,15 +66,11 @@ Window {
         canMinimize: root.app.canMinimize
     }
 
-    // No GPU has a client yet: said, not an empty window.
-    Text {
-        anchors.centerIn: parent
+    // No GPU has a client yet: said in the shared state form (StateMessage), not an empty window.
+    StateMessage {
+        anchors.fill: parent
         visible: root.gpu && root.graphs.length === 0
-        textFormat: Text.PlainText
         text: qsTr("No app is using a GPU.")
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
     }
 
     Flickable {

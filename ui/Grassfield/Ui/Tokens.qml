@@ -868,6 +868,15 @@ QtObject {
     // the drawing role (docs/design-system.md section 6.1): the stop square inside the determinate ring, a glyph's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int controlProgressRingStopRadius: 2
 
+    // StateMessage, the one component for an empty, loading, failed, missing-service or offline view (UI audit 2026-12-09, section 10.6; docs/design-system.md section 12, States): its symbol at the largest optical size of the symbol grid (docs/design-system.md section 10: 16, 20, 24), scaled by density as every icon (section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int stateMessageGlyphSize: Math.round(24 * Appearance.densityScale)
+    // StateMessage: between its glyph, its sentence, its detail and its buttons, the small step of the spacing scale (R-5.1.3, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int stateMessageGap: spacingSm
+    // StateMessage: round a centred message, the large step of the spacing scale (R-5.1.3, docs/design-system.md section 3); a leading message (a note under a list) has none [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int stateMessagePadding: spacingLg
+    // StateMessage: its text column, about 48 characters of body text (Inter 13), so a state reads as one short sentence and wraps as a designed second line (docs/design-system.md section 16.1, Typography and Layout; R-8.5); narrower in a narrower view, wider with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int stateMessageMaxWidth: Math.round(320 * Appearance.textScale)
+
     // F1 gap 6: Quick Settings column 291 +-1 (4 x 63 cells + 3 x 13 gaps) [ref: docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets; docs/specs/controlcenter.md]
     readonly property int panelControlCenterWidth: 291
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Quick Settings and Dialogs, alerts and sheets)
@@ -1002,6 +1011,10 @@ QtObject {
     readonly property int quicksettingsPadding: 14
     // estimate: back button of an opened detail module [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]
     readonly property int quicksettingsBackSize: 28
+    // Quick Settings' Wi-Fi list: how long it says Searching for networks… (with the shared Spinner) before an empty scan says No networks found (UI audit 2026-12-09, section 10.6: it never ended); a few of NetworkManager's scan rounds (ms) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int quicksettingsWifiScanTimeoutMs: 10000
+    // Quick Settings' Bluetooth list: a device asked to connect that has not connected in this time, or fell back to disconnected, is a failed connection, said by the shell's failure notice (UI audit 2026-12-09, section 10.6: it was silent) (ms) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int quicksettingsBluetoothConnectTimeoutMs: 20000
     // ms after Airplane Mode is switched on, or at start, before a persisted on that no radio backs is erased: the rfkill and NetworkManager state settle in this time (behaviour pinned by tests/unit/tst_airplane.qml) [ref: docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsAirplaneSettleMs: 3000
     // ms: a burst of rfkill events re-reads the list once [ref: docs/testing/f1-reference-gaps.md § Quick Settings; docs/specs/controlcenter.md]

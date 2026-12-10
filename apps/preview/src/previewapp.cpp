@@ -11,6 +11,7 @@
 #include <QBuffer>
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QDebug>
 #include <QGuiApplication>
 #include <QMutexLocker>
 #include <QDir>
@@ -427,7 +428,9 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
             // A few formats only know their size after decoding; the allocation limit still applies.
             const QImage probe = reader.read();
             if (probe.isNull()) {
-                out[QStringLiteral("error")] = tr("This image cannot be decoded: %1").arg(reader.errorString());
+                // The decoder's own words go to the journal; the view says the written sentence (UI audit 2026-12-09, 10.6).
+                qWarning().noquote() << "preview: decoding failed:" << reader.errorString();
+                out[QStringLiteral("error")] = tr("This image cannot be decoded.");
                 return out;
             }
             size = probe.size();

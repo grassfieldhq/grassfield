@@ -40,6 +40,7 @@ SegmentedControl 1.0 SegmentedControl.qml
 ComboBox 1.0 ComboBox.qml
 ProgressBar 1.0 ProgressBar.qml
 Spinner 1.0 Spinner.qml
+StateMessage 1.0 StateMessage.qml
 ProgressRing 1.0 ProgressRing.qml
 MenuPopup 1.0 MenuPopup.qml
 ScrollBar 1.0 ScrollBar.qml

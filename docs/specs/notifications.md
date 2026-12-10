@@ -43,7 +43,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   the group or the keyboard focus is on them, Show Less and Clear All, a capsule with its word (no x that grows into a pill).
   Clear All clears the group (a group of two or more only: a single notification has its own x).
 - **The clear model** (kept): hovering (or focusing) a card shows a small round x at its top-left corner (accessible name
-  "Close", fr « Fermer »). A clear takes effect at once (history, "No Notifications", the file); the column only animates it: the
+  "Close", fr « Fermer »). A clear takes effect at once (history, "No notifications", the file); the column only animates it: the
   cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below
   slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Quiet, then Clear All, then each card,
   then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return
@@ -322,7 +322,16 @@ The nested session shares the owner's D-Bus session bus, where omarchy-shell own
 ## Degraded behavior (implemented)
 If another process owns the name (probe 1.5 s after start: `busctl --user status` PID differs from Quickshell's), one warning is logged
 ("owned by another process; banners and history are off"), `serverState` becomes `external` and history writes are blocked. Quickshell
-itself logs its own registration warning. Verified on a private bus with a foreign owner.
+itself logs its own registration warning. Verified on a private bus with a foreign owner. The Feed says it too (UI audit 2026-12-09,
+section 10.6): its state plate reads "Notifications from apps are not reaching the Feed." with "Another program is showing them
+instead." (StateMessage; the other program's name is in the log only). With no notification and the server active it reads "No
+notifications" (sentence case, body size, the secondary colour, on a plate of the cards' Mist: the Feed has no panel behind its
+cards).
+
+**The shell's failure notices.** A failed operation of the shell (Empty Trash, Night Light, a Bluetooth connection or
+disconnection) posts one shell notice (`Failures.report` → `shell.qml` → `postInternal`, or `postInternalAction` opening the
+Settings pane that explains): a title that says what did not happen, a body that says what to do (`shell/services/FailureNotice.js`,
+`tests/unit/tst_failurenotice.qml`). Normal urgency: Quiet holds the banner back, the Feed keeps the entry.
 
 ## Verified (L1, nested, private bus, 2026-10-17)
 N1 name owned by qs (`busctl --user status`: PID of qs) · N2/N3 three normal banners gone after 6 s, critical (`-t 1000`) stays ·

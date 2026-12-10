@@ -88,7 +88,7 @@ FocusScope {
             Heading {
                 id: heading
                 width: parent.width
-                text: qsTr("What's New")
+                text: qsTr("What’s New")
             }
 
             Text {

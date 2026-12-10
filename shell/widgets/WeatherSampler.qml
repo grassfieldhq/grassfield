@@ -55,6 +55,9 @@ Item {
     // Observable by tests and the journal.
     property int fetchCount: 0
     property string lastFailure: ""
+    // The report is unavailable because this computer is offline (no usable network): the widget says the one offline
+    // sentence instead of "Weather unavailable" (UI audit 2026-12-09, section 10.6).
+    readonly property bool offline: status === "unavailable" && (lastFailure === "no usable network" || (!Mode.dev && !Connectivity.fullyConnected))
 
     onUsersChanged: {
         if (users > 0) {

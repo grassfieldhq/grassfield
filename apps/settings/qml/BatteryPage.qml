@@ -175,7 +175,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.power !== null && root.power.present
-        footnote: root.power !== null && root.power.present && root.profiles.length === 0 ? qsTr("Power profiles are not available: power-profiles-daemon is not running.") : ""
+        footnote: root.power !== null && root.power.present && root.profiles.length === 0 ? qsTr("Power profiles are not available: the power profiles service is not running.") : ""
 
         SettingsRow {
             title: qsTr("Low Power Mode")
@@ -292,16 +292,13 @@ SettingsPage {
         }
     }
 
-    Text {
-        textFormat: Text.PlainText
+    // The missing service or the missing battery, in the shared state form (StateMessage, at the start of the column).
+    StateMessage {
         visible: root.answered && (root.power === null || !root.power.present)
-        width: parent.width
-        leftPadding: Tokens.settingsRowInset
-        wrapMode: Text.Wrap
-        text: root.power === null ? qsTr("The battery cannot be read: UPower did not answer.") : qsTr("This computer has no battery.")
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyCaptionSize
+        x: Tokens.settingsRowInset
+        width: parent.width - Tokens.settingsRowInset
+        leading: true
+        text: root.power === null ? qsTr("The battery cannot be read: the power service does not answer.") : qsTr("This computer has no battery.")
     }
 
     ErrorNote {

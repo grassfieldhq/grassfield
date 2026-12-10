@@ -83,7 +83,7 @@ Reads `Compositor` (toplevels, focused app, pid, hide, close, exitSession), `Men
 Quickshell 0.3.1: PanelWindow, WlrLayershell, BackgroundEffect, SystemClock, DesktopEntries, UPower, Pipewire, Networking, Mpris, Services.SystemTray (StatusNotifierItem host), QsMenuOpener (DBusMenu), Io (Process, FileView), IpcHandler. Hyprland IPC only inside `shell/platform`.
 
 ## Degraded behavior
-No battery: item hidden. NetworkManager absent: network menu says so. No PipeWire sink: slider shows 0 and does nothing. No `lspci`: graphics line omitted. Unknown PID: Stop disabled (Stop an App's panel).
+No battery: item hidden. No network service: the network menu hides Turn Wi-Fi On (never a dead row), says "The network is not available" and ends with Wi-Fi Settings… (the service's name to the log only). No sound output: the Volume menu hides its mute button and slider (never dead controls) and says "Sound is not available"; both menus end with their pane's row (Wi-Fi Settings…, Sound Settings…), where Settings explains (docs/specs/ui.md, States: the shell hides the control, Settings explains). No `lspci`: graphics line omitted. Unknown PID: Stop disabled (Stop an App's panel).
 
 ## Automated tests · Manual verification steps
 `scripts/dev/test.sh`. Manual: nested-up, open foot, `qs ipc call menubar open system GF-REF`, `shot.sh`; keyboard flows with `wtype -k Down -k Return` on the nested socket.

@@ -570,7 +570,7 @@ Window {
 
             Text {
                 width: parent.width
-                text: qsTr("Its text can't be recovered.")
+                text: qsTr("Its text can’t be recovered.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
@@ -657,7 +657,7 @@ Window {
             Text {
                 objectName: "memoQuitReason"
                 width: parent.width
-                text: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn't be saved.")
+                text: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn’t be saved.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter

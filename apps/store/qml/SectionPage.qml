@@ -107,7 +107,7 @@ ScrollPage {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            text: qsTr("The Store Isn't Available Right Now")
+            text: qsTr("The Store Isn’t Available Right Now")
             wrapMode: Text.Wrap
             color: Appearance.colors.text
             font.family: Appearance.fontFamily

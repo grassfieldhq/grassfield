@@ -491,19 +491,14 @@ FocusScope {
         }
     }
 
-    Text {
-        textFormat: Text.PlainText
+    FolderState {
+        objectName: "folderState"
         x: 0
         y: 0
         width: pager.width
         height: pager.height
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        visible: strip.count === 0 && root.model && !root.model.loading
-        text: root.tab.searchText !== "" || (root.model && root.model.isFileSearch && root.model.error === "") ? qsTr("No Results") : root.model && root.model.error !== "" ? root.model.error : qsTr("This folder is empty.")
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+        visible: strip.count === 0 && !!root.model && !root.model.loading
+        tab: root.tab
+        model: root.model
     }
 }

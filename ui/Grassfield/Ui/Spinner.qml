@@ -3,13 +3,16 @@ import QtQuick
 import Grassfield.Ui
 
 // The indeterminate progress indicator of every app (ADR-0039 D4: Settings' spinner, shared since step 23): beside a section
-// title while something is under way (macOS 27 Wi-Fi > Other Networks while it scans), in a view that loads (Files). Spokes
-// around a centre, the head one in the secondary colour and the others fading behind it, one step at a time. It runs only
+// title while something is under way (Settings' Wi-Fi > Other Networks while it scans), in a view that loads (Files), in a
+// state message (StateMessage). Spokes around a centre, the head one in `color` (the secondary colour of its surface) and the
+// others fading behind it, one step at a time. It runs only
 // while visible, and stands still under Reduce Motion (ADR-0039 step 5): the fading spokes still say "under way".
 Item {
     id: root
 
     property bool running: true
+    // The head spoke's colour: the window's or the material's secondary text; a surface of its own (a widget's sky) passes its ink.
+    property color color: Appearance.windowSecondary
     property int step: 0
 
     implicitWidth: Tokens.controlSpinnerSize
@@ -38,7 +41,7 @@ Item {
             width: Tokens.controlSpinnerSpokeWidth
             height: Tokens.controlSpinnerSpokeLength
             radius: width / 2
-            color: Appearance.windowSecondary
+            color: root.color
             opacity: 1 - (1 - Tokens.controlSpinnerTailOpacity) * spoke.behind / (Tokens.controlSpinnerSpokes - 1)
             transform: Rotation {
                 origin.x: spoke.width / 2

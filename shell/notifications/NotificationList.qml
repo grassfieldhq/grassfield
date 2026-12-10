@@ -191,10 +191,17 @@ ListView {
             }
         }
     }
+    // The Feed's state, in the shared form (StateMessage, UI audit 2026-12-09, section 10.6): "No notifications" in sentence case at
+    // body size, or, when another program holds the notification name (Notifications.serverState "external": banners and history
+    // are off), that apps' notifications do not reach the Feed. The Feed has no panel behind its cards, so the message sits on a
+    // plate of the cards' own Mist: on the bare wallpaper it could not be read.
     header: Item {
+        readonly property bool degraded: Notifications.serverState === "external"
+        readonly property bool shown: Notifications.count === 0 || degraded
+
         width: list.width
-        height: Notifications.count === 0 ? emptyText.implicitHeight + 2 * Tokens.spacingLg + Tokens.notificationBannerGap : 0
-        visible: Notifications.count === 0
+        height: shown ? emptyState.implicitHeight + Tokens.notificationBannerGap : 0
+        visible: shown
 
         Material {
             id: emptySurface
@@ -207,16 +214,15 @@ ListView {
             Component.onCompleted: list.host.addSurface(emptySurface, true, Tokens.radiusBanner, null)
         }
 
-        Text {
-            id: emptyText
-            textFormat: Text.PlainText
-            x: list.panel.gutter + (parent.width - list.panel.gutter - width) / 2
-            y: Tokens.spacingLg
-            text: qsTr("No Notifications")
+        StateMessage {
+            id: emptyState
+            objectName: "feedState"
+            x: emptySurface.x
+            width: emptySurface.width
+            height: emptySurface.height
             color: Appearance.colors.textSecondary
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyTitleSize
-            font.weight: Tokens.typographyMenuWeight
+            text: parent.degraded ? qsTr("Notifications from apps are not reaching the Feed.") : qsTr("No notifications")
+            detail: parent.degraded ? qsTr("Another program is showing them instead.") : ""
         }
     }
 
@@ -694,7 +700,7 @@ ListView {
         }
 
         // Clears this card, or (group) the entries of its app group that exist now. The model changes at once
-        // (history, "No Notifications", persistence); this delegate only animates out. Where the focus goes is
+        // (history, "No notifications", persistence); this delegate only animates out. Where the focus goes is
         // the resolver's (it was on this card or its group: it moves on; accessibility paths with the focus
         // elsewhere (`refocus`) move it to the card that follows; a focus on another card stays).
         function clearCard(group: bool, refocus: bool): void {

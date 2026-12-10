@@ -183,7 +183,7 @@ TestCase {
         verify(find(t.page, i => i.text === "This computer has no battery." && i.visible));
         t.backend.finished("power.state", false, "");
         compare(t.page.power, null);
-        verify(find(t.page, i => i.text === "The battery cannot be read: UPower did not answer." && i.visible));
+        verify(find(t.page, i => i.text === "The battery cannot be read: the power service does not answer." && i.visible));
     }
 
     // Low Power Mode: Omarchy's command once per source, one after another, the source in use last; the state files read again.
@@ -365,7 +365,7 @@ TestCase {
         t.backend.finished("energy.profiles", false, "");
         const pop = find(t.page, i => i.accessibleName === "Energy Mode" && i.picked !== undefined);
         verify(!pop.enabled);
-        verify(find(t.page, i => i.footnote === "Energy modes are not available: power-profiles-daemon is not running."));
+        verify(find(t.page, i => i.footnote === "Energy modes are not available: the power profiles service is not running."));
         pop.picked("high");
         compare(t.backend.actions, []);
         const sw = find(t.page, i => i.accessibleName === "Prevent automatic sleeping when the display is off" && i.toggled !== undefined);
@@ -420,7 +420,7 @@ TestCase {
         sw.toggled(true);
         compare(store.values["energy.preventSleep"], true);
         // ADR-0048: apps you can't see, on by default, written at once.
-        const slow = find(sheet, i => i.accessibleName === "Slow down apps you can't see while on battery" && i.toggled !== undefined);
+        const slow = find(sheet, i => i.accessibleName === "Slow down apps you can’t see while on battery" && i.toggled !== undefined);
         verify(slow);
         verify(slow.checked);
         slow.toggled(false);

@@ -331,6 +331,12 @@ Solid), gtest (tests only). No new package. Build: `apps/files/build-direct.sh` 
 installed (not built here).
 
 ## Degraded behavior
+- A folder KIO cannot list (UI audit 2026-12-09, section 10.6): the view shows a written sentence for the kind of failure
+  (`KioPromptLogic::folderError`: "This folder can’t be found.", "You don’t have permission to see what’s in this folder.", "The
+  server isn’t responding."…, `tests/unit/files/tst_kioprompts.cpp`), never KIO's `errorString()`, which goes to the journal and
+  behind the view's Show Details (`FolderModel.errorDetail`). A listing stopped on purpose says nothing. The list, icon, gallery
+  and column views say their states with one component, `FolderState` (StateMessage, docs/specs/ui.md, States): "No results",
+  that sentence, or "This folder is empty.".
 - No thumbnailer for a type: the theme icon for the MIME type.
 - No udisks2/Solid backend: only Computer under Locations.
 - No KIO network worker: no Network entry.

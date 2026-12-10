@@ -174,15 +174,12 @@ SettingsPage {
         }
     }
 
-    Text {
-        textFormat: Text.PlainText
+    // The missing service, in the shared state form (StateMessage, at the start of the column).
+    StateMessage {
         visible: root.answered && root.net === null
-        width: parent.width
-        leftPadding: Tokens.settingsRowInset
-        wrapMode: Text.Wrap
-        text: qsTr("The network is not available: NetworkManager did not answer.")
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyCaptionSize
+        x: Tokens.settingsRowInset
+        width: parent.width - Tokens.settingsRowInset
+        leading: true
+        text: qsTr("The network is not available: the network service does not answer.")
     }
 }

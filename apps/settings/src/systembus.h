@@ -70,9 +70,18 @@ private:
 // Registers the container types the readers demarshal (once per process; harmless to repeat).
 void registerBusTypes();
 
-// A short single-line reason (at most 160 characters, no control characters) for a failed call: "NetworkManager is not running",
-// the service's own message, "timed out".
+// A short single-line reason (at most 160 characters, no control characters) for a failed call: a written, translated clause
+// for the errors it knows ("the service is not running", "timed out", "not allowed: the system refused the request"), else the
+// service's own message marked as raw (rawReason): a developer's text that never reaches the screen as the reason.
 QString reasonOf(const QString &error);
+
+// A service's or a tool's own message, marked so that the Backend keeps it off the screen (UI audit 2026-12-09, section 10.6:
+// developer messages go to the journal and behind Show Details, never into the sentence).
+QString rawReason(const QString &text);
+
+// The written part of a reason and, in `detail`, its raw part ("" when it has none): a reason that is all raw becomes "the
+// system did not complete it". What the pages show is always the written part.
+QString writtenReason(const QString &reason, QString *detail);
 
 // State for the pages, as JSON the QML parses (qml/System.js):
 //   wifiState: {"radio": bool, "device": {"name", "connected"} | null,

@@ -7,6 +7,7 @@
 #include "fskind.h"
 #include "imageproviders.h"
 #include "imagesize.h"
+#include "kiopromptlogic.h"
 #include "launchguard.h"
 #include "navlogic.h"
 #include "recents.h"
@@ -18,6 +19,7 @@
 
 #include <QAbstractListModel>
 #include <QDBusConnection>
+#include <QDebug>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QElapsedTimer>
@@ -376,9 +378,16 @@ FolderModel::FolderModel(QObject *parent)
         if (selectionTouched)
             emit selectionChanged();
     });
+    // A listing that failed: a written sentence for its kind (KioPromptLogic::folderError), KIO's own text to the journal and to
+    // errorDetail (the view's Show Details), never on screen as the message (UI audit 2026-12-09, section 10.6).
     connect(m_lister, &KCoreDirLister::jobError, this, [this](KIO::Job *job) {
-        if (job)
-            setError(job->errorString());
+        if (!job)
+            return;
+        const QString said = job->errorString();
+        qWarning().noquote() << "files: listing" << m_url.toDisplayString() << "failed:" << job->error() << said;
+        const QString sentence = KioPromptLogic::folderError(job->error());
+        if (!sentence.isEmpty())
+            setError(sentence, said);
     });
     connect(m_lister, qOverload<const QUrl &, const QUrl &>(&KCoreDirLister::redirection), this, [this](const QUrl &, const QUrl &to) {
         if (to != m_url) {
@@ -2260,10 +2269,11 @@ void FolderModel::onItemsDeleted(const KFileItemList &items)
     refreshFreeSpace();
 }
 
-void FolderModel::setError(const QString &error)
+void FolderModel::setError(const QString &error, const QString &detail)
 {
-    if (error == m_error)
+    if (error == m_error && detail == m_errorDetail)
         return;
     m_error = error;
+    m_errorDetail = error.isEmpty() ? QString() : detail;
     emit errorChanged();
 }

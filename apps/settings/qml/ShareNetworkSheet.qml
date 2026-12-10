@@ -23,7 +23,7 @@ Sheet {
     readonly property var cells: NetworkQr.runs(root.code)
 
     title: root.net ? qsTr("Share “%1”").arg(root.net.label) : ""
-    message: qsTr("Point the camera of a phone or a tablet at this code to join the network. The code holds the network's password.")
+    message: qsTr("Point the camera of a phone or a tablet at this code to join the network. The code holds the network’s password.")
     confirmText: qsTr("Done")
     showCancel: false
 
@@ -64,7 +64,7 @@ Sheet {
             }
             root.code = code;
             if (code === null && root.error === "")
-                root.error = qsTr("Omarchy's answer could not be read.");
+                root.error = qsTr("Omarchy’s answer could not be read.");
         }
     }
 

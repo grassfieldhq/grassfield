@@ -347,8 +347,8 @@ Settings window (Ctrl+, ; step 2 reads, step 3 writes)
   foreign packages' names wait for an unmetered connection).
 
 Offline
-- SR29. ADR-0037 "Offline": the bar "You're offline. The catalog is from 27 October." (« Vous êtes hors ligne. Le catalogue date
-  du 27 octobre. »), Get and Update All disabled with the reason, Open and Uninstall available, uncached screenshots replaced
+- SR29. ADR-0037 "Offline": the bar "This computer is offline. The catalog is from 27 October." (« Cet ordinateur est hors ligne.
+  Le catalogue date du 27 octobre. »): the one offline sentence of every surface (docs/specs/ui.md, States), Get and Update All disabled with the reason, Open and Uninstall available, uncached screenshots replaced
   by a placeholder; a catalog older than 30 days is used with a note.
 
 Dev sessions (ADR-0019)

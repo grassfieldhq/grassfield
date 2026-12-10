@@ -52,8 +52,11 @@ Singleton {
     Process {
         id: setter
         // qmllint disable signal-handler-parameters
+        // A failed change is said (Failures: one notice in the Feed), never silent (UI audit 2026-12-09, section 10.6).
         onExited: exitCode => {
             root.failed = exitCode !== 0;
+            if (root.failed)
+                Failures.report("nightLight", "", "grassfield-nightshift " + (setter.command[1] || "") + " exit status " + exitCode);
             root.refresh();
         }
         // qmllint enable signal-handler-parameters
