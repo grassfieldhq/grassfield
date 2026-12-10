@@ -4,7 +4,7 @@ import Qt.labs.platform as Platform
 
 // The editor's menus in the global menu bar (T1: master-prompt 5.7, ADR-0008), exported by Qt through DBusMenu. Editor.qml creates
 // it only while the registrar is there, and a fresh one when the registrar restarts (src/main.cpp, apps/globalmenu.h); the
-// toolbar stays either way. macOS structure: File, Edit, Tools, View; the app menu and Window are the shell's T0 menus. Edit and
+// toolbar stays either way. Menus: File, Edit, Tools, View; the app menu and Window are the shell's T0 menus. Edit and
 // Tools came with the tools (slices B3 and B4); B5 to B8 added the pen, highlighter, text, counter, eyedropper and crop (B7: redact, pixelate, blur and spotlight), and Rotate and Flip
 // (Preview's own Tools menu names them). Every item runs the same action as the toolbar and the
 // window's shortcuts. A shortcut that an in-window Shortcut also registers is handled once: Qt hands an ambiguous key to one of

@@ -54,7 +54,7 @@ struct BoundedRun {
 };
 BoundedRun runBlocking(const QStringList &argv, const QByteArray &input, int timeoutMs);
 
-// Started with no file (the Apps entry): macOS's Screenshot app opens the capture toolbar, so this one asks the running shell to.
+// Started with no file (the Apps entry): the app opens the capture toolbar, so it asks the running shell to.
 // `shellIpc` is grassfield::apps::runmode::shellIpcArgs() (the arguments after `qs`: ipc -p <dir> call), empty when there is no
 // shell to call. The target is "capture" and the function "toggle", the one the Shift-Super-5 key calls: "open" answers only in a
 // fixture session (shell/capture/Capture.qml), so a click on the entry would do nothing. Returns the arguments of `qs`, or an

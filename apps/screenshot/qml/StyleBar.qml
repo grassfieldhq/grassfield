@@ -4,7 +4,7 @@ import QtQuick.Templates as T
 import Grassfield.Ui
 
 // The options strip under the unified toolbar (slices B4 to B8): the style of the tool at hand, or of the selected layer when the
-// Select tool is at hand, as the second row of macOS 27's markup toolbar. It shows only what the thing styled has: a colour for
+// Select tool is at hand, as a second row of the toolbar. It shows only what the thing styled has: a colour for
 // every drawing tool, a stroke width for the line-like ones, an arrow's style, a shape's fill, a text's style and size, a counter's
 // size, and for the Crop tool the aspect presets with rotate, flip, Cancel and Apply. Every control calls the backend, which keeps
 // the style of the next layer and edits the selected one in one undo step; this item holds no state of its own.

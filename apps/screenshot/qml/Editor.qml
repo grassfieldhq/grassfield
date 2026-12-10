@@ -61,7 +61,7 @@ Window {
             editorWin.close();
     }
 
-    // Closing with changes asks first (macOS: Save, Don't Save, Cancel); a window with none closes at once.
+    // Closing with changes asks first (Save, Don't Save, Cancel); a window with none closes at once.
     onClosing: close => {
         if (editorWin.backend.dirty && !editorWin.discarding) {
             close.accepted = false;
@@ -302,7 +302,7 @@ Window {
     // ---- toolbar ---------------------------------------------------------------------------------
 
     // The unified toolbar of grassfield-ui (ADR-0015): the lights, the file name and the tools; the zoom group leads, Revert and the
-    // primary button Done trail (macOS 27 places the default action last, on the right).
+    // primary button Done trail (the default action last, on the right).
     UnifiedToolbar {
         id: toolbar
         z: 2
