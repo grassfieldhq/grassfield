@@ -39,6 +39,12 @@ QtObject {
             property: "transparency"
             value: 0
         },
+        // The Mist's level (material.level, Q-8): Appearance > Material's preview shows the level chosen.
+        Binding {
+            target: Appearance
+            property: "mistLevel"
+            value: root.config.value("material.level")
+        },
         Binding {
             target: Appearance
             property: "reduceMotion"

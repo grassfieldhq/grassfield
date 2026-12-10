@@ -5,7 +5,7 @@ import "../../apps/settings/qml/Displays.js" as Displays
 import "../../apps/settings/qml/System.js" as System
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Displays (ADR-0031): the state the shell publishes, the resolution choices (Larger Text … More Space) and refresh
+// Settings > Displays (ADR-0031): the state the shell publishes, the resolution choices (Larger text … More room) and refresh
 // rates of a monitor, the lines of displays.conf and of a trial (the same rule as config/hypr/grassfield/displays.lua), the
 // merge of a change into the kept lines, and the arrangement's snap. Then the page on a fake backend: a choice writes a trial
 // with the kept lines of the other displays and asks for the keep sheet; Keep is taken only while the shell says the trial is
@@ -595,35 +595,57 @@ TestCase {
         verify(t.service.suppressedNote);
     }
 
-    // The choice in use keeps its accent ring; the keyboard's focus is a ring of its own outside it.
-    function test_resolutionChoiceFocusRing() {
+    // Resolution is a stepped slider with words (UI audit of 2026-12-09, 5.10: five window thumbnails were another system's
+    // chooser): one stop per choice in the same order, "Larger text" and "More room" under its ends, what the choice looks like
+    // on the right. A drag shows the choice under the pointer and chooses once, at the release; a key chooses at once; the
+    // choice in use is never chosen again, and a refused choice leaves the slider on the one in use.
+    function test_resolutionSliderChoosesOnceAndKeepsTheValues() {
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ResolutionChoices.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
         const choices = createTemporaryObject(comp, testCase, {width: 468, current: 1,
             choices: [{scale: 2.5, width: 1152, height: 720, isDefault: false}, {scale: 2, width: 1440, height: 900, isDefault: true},
                 {scale: 1.6, width: 1800, height: 1125, isDefault: false}]});
-        const cells = choices.children.filter(c => c.inUse !== undefined);
-        compare(cells.length, 3);
-        const rings = cell => cell.children.filter(r => r.border !== undefined && r.color.a === 0 && r.border.width > 1);
-        const inUse = cells[1];
-        compare(rings(inUse).length, 2);
-        const focus = rings(inUse).find(r => r.border.width === Tokens.controlFocusOutline);
-        const accent = rings(inUse).find(r => r.border.width === Tokens.settingsDisplayChoiceRing);
-        verify(focus && accent);
-        verify(accent.visible && !focus.visible);
-        verify(Qt.colorEqual(accent.border.color, Appearance.colors.accent));
-        inUse.forceActiveFocus(Qt.TabFocusReason);
-        verify(accent.visible && focus.visible, "both: in use and focused");
-        verify(Qt.colorEqual(focus.border.color, Appearance.focusRingColor));
-        // Outside the accent ring, set off from it.
-        compare(accent.x - focus.x, Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline);
-        compare(focus.width - accent.width, 2 * (Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline));
-        // Another choice with the focus: its focus ring only.
-        cells[2].forceActiveFocus(Qt.TabFocusReason);
-        verify(!focus.visible && accent.visible);
-        const other = rings(cells[2]);
-        verify(other.find(r => r.border.width === Tokens.controlFocusOutline).visible);
-        verify(!other.find(r => r.border.width === Tokens.settingsDisplayChoiceRing).visible);
+        const spy = createTemporaryObject(spyComponent, testCase, {target: choices, signalName: "chosen"});
+        const named = n => find(choices, i => i.objectName === n);
+        const slider = named("resolutionSlider");
+        compare(slider.stops, 3);
+        compare(slider.value, 1);
+        compare(named("resolutionValue").text, "Looks like 1440 × 900 (default)");
+        compare(named("resolutionLargerText").text, "Larger text");
+        compare(named("resolutionMoreRoom").text, "More room");
+        verify(named("resolutionLargerText").x < named("resolutionMoreRoom").x, "the larger text on the left, the room on the right");
+        compare(slider.Accessible.name, "Resolution");
+        compare(slider.Accessible.description, "Looks like 1440 × 900 (default)");
+        // Not one window picture left of the former chooser.
+        verify(!find(choices, i => i.objectName === "choiceCapsule"));
+
+        // A drag across: the value follows the pointer, nothing is chosen until the release, then the last stop once.
+        const y = slider.height / 2;
+        mousePress(slider, slider.width / 2, y);
+        mouseMove(slider, 2, y);
+        compare(named("resolutionValue").text, "Looks like 1152 × 720");
+        compare(spy.count, 0, "nothing while the pointer holds the slider");
+        mouseRelease(slider, 2, y);
+        compare(spy.count, 1);
+        compare(spy.signalArguments[0][0], 0);
+        // The host refused it (no pending trial): the slider stands on the choice in use again.
+        compare(slider.shown, 1);
+        compare(named("resolutionValue").text, "Looks like 1440 × 900 (default)");
+
+        // A key chooses at once; the host's pending choice moves the slider.
+        slider.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Right);
+        compare(spy.count, 2);
+        compare(spy.signalArguments[1][0], 2);
+        choices.pending = 2;
+        compare(slider.shown, 2);
+        compare(named("resolutionValue").text, "Looks like 1800 × 1125");
+        // Released on the choice shown: nothing.
+        mouseClick(slider, slider.width - 2, y);
+        compare(spy.count, 2, "the choice shown is not chosen again");
+        // Not settable (a trial runs): the slider is off.
+        choices.settable = false;
+        verify(!slider.enabled);
     }
 
     readonly property var panel: ({name: "eDP-1", description: "BOE 0x0BCA", make: "BOE", model: "0x0BCA", width: 2880, height: 1800,

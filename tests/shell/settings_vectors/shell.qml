@@ -25,6 +25,7 @@ ShellRoot {
             "windows.controlsSide": "controlsSide",
             "material.transparency": "transparency",
             "material.profile": "materialProfile",
+            "material.level": "mistLevel",
             "accessibility.reduceTransparency": "reduceTransparency",
             "accessibility.reduceMotion": "reduceMotion",
             "accessibility.increaseContrast": "increaseContrast",

@@ -246,6 +246,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `control.focusOutline` + `control.focusGap`): the ring stands 2 px off the shape. Tests: `tst_controlsbuttons`,
   `tst_filesfinish`, `tst_settingswallpaper`.
 
+- 2026-12-10 `Slider.pressed` (readonly bool). `Appearance.mistLevel` also takes "opaque" (the `material.level` setting), and
+  `effectiveTransparency` is 0 at Opaque, as under Reduce Transparency. `DevicePicture`'s implicit size is the Displays
+  picture's. Tests: `tst_settingsdisplays`, `tst_settingsappearance`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

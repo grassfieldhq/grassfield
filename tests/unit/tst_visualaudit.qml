@@ -97,7 +97,7 @@ TestCase {
         verify(toIcons >= 30 && toIcons <= 42, String(toIcons));
     }
 
-    // Priority 10, ADR-0024 lot 1: the Settings sidebar is a floating panel since the 2026-11-03 amendment (10 pt inset for the selection, 32-pt rows, 20-pt tiles); Files rows 32.
+    // Priority 10, ADR-0024 lot 1: the Settings sidebar (10 pt inset for the selection, 32-pt rows, a 20-pt column for its symbols, which carry no tile since the UI audit of 2026-12-09, 5.10); Files rows 32.
     function test_sidebarMetrics() {
         compare(Tokens.settingsSidebarInset, 10);
         compare(Tokens.settingsSidebarItemHeight, 32);

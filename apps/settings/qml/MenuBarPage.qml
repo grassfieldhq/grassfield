@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// System Settings > Menu Bar as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Menu Bar): the bar's auto-hide,
+// Settings > Menu Bar (docs/specs/settings.md, Menu Bar): the bar's auto-hide,
 // background and recent items, then Menu Bar Controls: a list of the controls with a check box (shown in the menu bar), their
 // tile and name, and their options (Clock Options…, Battery Options…: sheets that Main opens), then the status items of
 // applications. Every control writes one key of the `menubar` group; the shell reads them live (shell/menubar/MenuBar.qml).
@@ -23,7 +23,7 @@ SettingsPage {
     signal batteryOptionsRequested
 
     // One control of the menu bar: its check box (`key`, a boolean of the menubar group; none for the clock, which is always
-    // there), its tile and its name, and its options on the right (declared inside).
+    // there: its box is checked and dimmed), its tile and its name, and its options on the right (declared inside).
     component ControlRow: Item {
         id: control
 
@@ -46,13 +46,16 @@ SettingsPage {
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 
+        // The clock has no key: it is always in the menu bar, so its box is checked and cannot be changed, and the column of boxes
+        // has no hole (UI audit of 2026-12-09, 5.10).
         CheckBox {
-            visible: control.key !== ""
             x: Tokens.settingsMenuBarCheckX
             anchors.verticalCenter: parent.verticalCenter
-            accessibleName: qsTr("Show %1 in the menu bar").arg(control.title)
-            checked: control.key !== "" && root.store.value(control.key) === true
-            onToggled: root.store.set(control.key, checked)
+            enabled: control.key !== ""
+            accessibleName: control.key !== "" ? qsTr("Show %1 in the menu bar").arg(control.title) : qsTr("%1 is always in the menu bar").arg(control.title)
+            checked: control.key === "" || root.store.value(control.key) === true
+            onToggled: if (control.key !== "")
+                root.store.set(control.key, checked)
         }
 
         Rectangle {

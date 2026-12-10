@@ -242,8 +242,9 @@ TestCase {
         }
     }
 
-    // A window that is not key (ADR-0039 step 17): its sidebar selection turns neutral, the hover ink at the inactive opacity
-    // with the label in the text colour, and takes the accent back when the window is key.
+    // A window that is not key (R-4.1.8, ADR-0039 step 17): its sidebar selection takes the inactive selection role (UI audit of
+    // 2026-12-09, 5.10: it was the hover ink at 4.5 %, hardly seen) with the label in the text colour, and takes the accent back
+    // when the window is key.
     function test_theSelectionTurnsNeutralWhileNotKey() {
         const t = make(touchpad);
         showPage(t.win, "desktop");
@@ -252,20 +253,20 @@ TestCase {
         wait(50);
         const fillOf = () => find(t.win.contentItem, i => String(i).indexOf("QQuickRectangle") === 0 && i.visible
                                   && (Qt.colorEqual(i.color, Appearance.colors.selection)
-                                      || Qt.colorEqual(i.color, Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity))));
+                                      || Qt.colorEqual(i.color, Appearance.colors.inactiveSelection)));
         let fill = fillOf();
         verify(fill !== null, "the selected row's fill");
         verify(Qt.colorEqual(fill.color, Appearance.colors.selection), "key: the accent");
         const other = createTemporaryObject(otherWindow, null);
         other.requestActivate();
         tryVerify(() => !t.win.active, 2000);
-        verify(Qt.colorEqual(fill.color, Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity)), "not key: neutral");
+        verify(Qt.colorEqual(fill.color, Appearance.colors.inactiveSelection), "not key: neutral");
         // A shell menu or the Control Center holds the keyboard for this window (the app holds it key, apps/keywindow.h): the
         // accent stays (the integrator's macOS decision on #88).
         Appearance.heldKeyWindow = t.win;
         verify(Qt.colorEqual(fill.color, Appearance.colors.selection), "held key: the accent");
         Appearance.heldKeyWindow = null;
-        verify(Qt.colorEqual(fill.color, Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity)), "released: neutral");
+        verify(Qt.colorEqual(fill.color, Appearance.colors.inactiveSelection), "released: neutral");
         other.close();
         t.win.requestActivate();
         tryVerify(() => t.win.active, 2000);
@@ -597,16 +598,10 @@ TestCase {
         compare(list.mapToItem(win.contentItem, 0, list.height).y, win.contentItem.height - listBottom, "the list ends the inset above the window's bottom");
     }
 
-    // A window that is not key greys its sidebar tiles to a mid grey that keeps the white glyph at 3:1 (macOS; the icon floor of
-    // gate A2), in both appearances; key again, the tiles take their colours back.
-    function test_inactiveTilesKeepTheGlyphReadable() {
-        function lum(c) {
-            const f = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-            return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
-        }
-        const glyph = Qt.color(Tokens.settingsSidebarTileGlyph);
-        for (const grey of [Tokens.settingsSidebarTileInactiveLight, Tokens.settingsSidebarTileInactiveDark])
-            verify((lum(glyph) + 0.05) / (lum(Qt.color(grey)) + 0.05) >= 3.0, grey + " under the white glyph is under 3:1");
+    // The sidebar draws each section's symbol on no tile (UI audit of 2026-12-09, 5.10): monochrome, in the window's secondary
+    // ink, the selection's text colour on the selected row of a key window; not key, the selected row's symbol takes the
+    // secondary ink again on the inactive selection. No coloured tile, no gradient, one symbol per meaning.
+    function test_sidebarSymbolsAreMonochromeOnNoTile() {
         const t = make(touchpad);
         showPage(t.win, "desktop");
         // The window sets the appearance from its own source once made: the light one is the one under test here.
@@ -614,11 +609,10 @@ TestCase {
         t.win.requestActivate();
         tryVerify(() => t.win.active, 2000);
         wait(50);
-        const tiles = () => {
+        const glyphs = () => {
             const out = [];
             const walk = i => {
-                if (String(i).indexOf("QQuickRectangle") === 0 && i.visible && i.width === Tokens.settingsSidebarIconSize && i.height === i.width
-                        && i.mapToItem(t.win.contentItem, 0, 0).x < Tokens.settingsSidebarWidth)
+                if (i.objectName === "sidebarGlyph" && i.visible)
                     out.push(i);
                 for (let k = 0; k < (i.children || []).length; k++)
                     walk(i.children[k]);
@@ -626,28 +620,68 @@ TestCase {
             walk(t.win.contentItem);
             return out;
         };
-        verify(tiles().length > 3, "the sidebar's tiles");
-        verify(!tiles().some(r => Qt.colorEqual(r.color, Tokens.settingsSidebarTileInactiveLight)), "key: coloured");
-        verify(tiles().every(r => r.gradient !== null), "key: every tile a vivid gradient");
+        verify(glyphs().length > 3, "the sidebar's symbols");
+        // No tile: nothing coloured or graded behind a symbol, in the sidebar.
+        const tiles = [];
+        const walk = i => {
+            if (String(i).indexOf("QQuickRectangle") === 0 && i.visible && i.gradient !== undefined && i.gradient !== null
+                    && i.mapToItem(t.win.contentItem, 0, 0).x < Tokens.settingsSidebarWidth)
+                tiles.push(i);
+            for (let k = 0; k < (i.children || []).length; k++)
+                walk(i.children[k]);
+        };
+        walk(t.win.contentItem);
+        compare(tiles.length, 0, "no tile gradient in the sidebar");
+        const selected = glyphs().filter(g => Qt.colorEqual(g.ink, Appearance.colors.selectionText));
+        compare(selected.length, 1, "the selected row's symbol takes the selection's text colour");
+        verify(glyphs().filter(g => g !== selected[0]).every(g => Qt.colorEqual(g.ink, Appearance.windowSecondary)), "the others: the secondary ink");
         const other = createTemporaryObject(otherWindow, null);
         other.requestActivate();
         tryVerify(() => !t.win.active, 2000);
         wait(50);
-        verify(tiles().every(r => Qt.colorEqual(r.color, Tokens.settingsSidebarTileInactiveLight)), "not key: every tile the inactive grey: ");
-        verify(tiles().every(r => r.gradient === null), "not key: no gradient, the flat grey");
+        verify(glyphs().every(g => Qt.colorEqual(g.ink, Appearance.windowSecondary)), "not key: every symbol in the secondary ink");
         other.close();
+        // One symbol, one meaning: two sections share a symbol only for one subject (Calm and Quiet, its one mode).
+        const seen = {};
+        for (const s of t.win.sections) {
+            if (seen[s.icon] !== undefined)
+                verify([seen[s.icon], s.id].sort().join() === "dnd,focus", "\"" + s.icon + "\" means " + seen[s.icon] + " and " + s.id);
+            seen[s.icon] = s.id;
+        }
     }
 
-    // The sidebar tiles sit on whole device pixels in window coordinates (the 1-pixel dark rim and the edge stay crisp), also
-    // after the list scrolls by a fractional offset. Run with QT_SCALE_FACTOR=1.25 to see it at the owner's ratio.
-    function test_sidebarTilesSitOnWholeDevicePixels() {
+    // Search results name the hub of a sub-pane after its title (UI audit of 2026-12-09, 5.10: "Keyboard" twice, one of them
+    // Accessibility's), and say it to the screen reader; the sidebar's own rows name none.
+    function test_searchResultsNameTheirHub() {
+        const t = make(touchpad);
+        const list = findDeep(t.win.contentItem, i => i.Accessible.name === "Sections" && i.contentY !== undefined);
+        const rows = () => list.contentItem.children.filter(r => r.modelData !== undefined && r.visible);
+        const hubOf = row => find(row, i => i.objectName === "sidebarHub");
+        verify(rows().every(r => !hubOf(r).visible), "the sidebar: no hub names");
+        t.win.searchField.text = "keyboard";
+        tryVerify(() => rows().length >= 2);
+        const keyboards = rows().filter(r => r.modelData.title === "Keyboard");
+        compare(keyboards.length, 2);
+        const own = keyboards.find(r => r.modelData.id === "keyboard");
+        const access = keyboards.find(r => r.modelData.id === "accessibility-keyboard");
+        verify(!hubOf(own).visible);
+        verify(hubOf(access).visible);
+        compare(hubOf(access).text, "Accessibility");
+        compare(access.Accessible.name, "Keyboard, in Accessibility");
+        compare(own.Accessible.name, "Keyboard");
+        verify(own.modelData.icon !== access.modelData.icon, "two symbols for two meanings");
+        t.win.searchField.text = "";
+    }
+
+    // The sidebar's symbols sit on whole device pixels in window coordinates (their strokes stay crisp), also after the list
+    // scrolls by a fractional offset. Run with QT_SCALE_FACTOR=1.25 to see it at the owner's ratio.
+    function test_sidebarSymbolsSitOnWholeDevicePixels() {
         const t = make(testCase.touchpad, {height: 360});
         const dpr = t.win.devicePixelRatio;
         const tiles = () => {
             const out = [];
             const walk = i => {
-                if (String(i).indexOf("QQuickRectangle") === 0 && i.visible && i.width === Tokens.settingsSidebarIconSize && i.height === i.width
-                        && i.mapToItem(t.win.contentItem, 0, 0).x < Tokens.settingsSidebarWidth)
+                if (i.objectName === "sidebarGlyph" && i.visible && i.mapToItem(t.win.contentItem, 0, 0).x < Tokens.settingsSidebarWidth)
                     out.push(i);
                 for (let k = 0; k < (i.children || []).length; k++)
                     walk(i.children[k]);

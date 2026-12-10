@@ -25,6 +25,7 @@ TestCase {
                     "appearance": "light",
                     "material.transparency": 0.25,
                     "material.profile": "balanced",
+                    "material.level": "mist",
                     "density": "comfort",
                     "accent.color": "multicolor",
                     "accent.highlight": "automatic",
@@ -275,12 +276,48 @@ TestCase {
         }
     }
 
-    function test_glassEffects() {
+    // material.profile is named for what it does (UI audit of 2026-12-09, 5.10: it was "Mist effects").
+    function test_livePreviews() {
         const t = make();
-        const profile = named(t.page, "Mist effects");
+        verify(!named(t.page, "Mist effects"));
+        const profile = named(t.page, "Live previews");
         verify(profile);
+        compare(profile.value, "balanced");
         profile.picked("reduced");
         compare(last(t.store), ["material.profile", "reduced"]);
+    }
+
+    // The Mist's level (cahier des charges Q-8, docs/design-system.md section 4.2): a segmented control of three, Opaque, Mist
+    // and Light Mist, in that order, writing material.level; Opaque rests the transparency slider, and the preview's tint follows
+    // the level the Settings process reads (Appearance.mistLevel): Light Mist lighter than Mist, Opaque the Opaque tint.
+    function test_mistLevel() {
+        const t = make();
+        const level = named(t.page, "Material");
+        verify(level);
+        compare(level.model.map(m => m.id), ["opaque", "mist", "light"]);
+        compare(level.model.map(m => m.text), ["Opaque", "Mist", "Light Mist"]);
+        compare(level.value, "mist");
+        const preview = find(t.page, i => i.tint !== undefined && i.opaque !== undefined);
+        verify(preview);
+        verify(preview.enabled);
+        const was = Appearance.mistLevel;
+        Appearance.mistLevel = "mist";
+        const mist = Appearance.mistDensity("panel", Tokens.materialDefaultTransparency, false);
+        const mistTint = preview.tint;
+        level.picked("light");
+        compare(last(t.store), ["material.level", "light"]);
+        Appearance.mistLevel = "light";
+        fuzzyCompare(Appearance.mistDensity("panel", Tokens.materialDefaultTransparency, false), mist * Tokens.mistLevelLightScale, 1e-9);
+        verify(preview.tint <= mistTint, "Light Mist is never denser: " + preview.tint + " <= " + mistTint);
+        level.picked("opaque");
+        compare(last(t.store), ["material.level", "opaque"]);
+        compare(level.value, "opaque");
+        verify(!preview.enabled, "Opaque: no transparency to set");
+        Appearance.mistLevel = "opaque";
+        verify(preview.opaque);
+        compare(preview.tint, Tokens.mistLevelOpaque);
+        compare(Appearance.effectiveTransparency, 0, "Opaque is Reduce Transparency's transparency");
+        Appearance.mistLevel = was;
     }
 
     // Density (cahier des charges R-5.4, R-8.1): the pop-up shows the stored density and writes the one picked.

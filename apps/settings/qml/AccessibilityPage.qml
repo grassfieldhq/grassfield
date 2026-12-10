@@ -31,7 +31,7 @@ SettingsPage {
         NavigationRow {
             compact: true
             text: qsTr("Display")
-            glyph: "display"
+            glyph: "eye"
             tileColor: "blue"
             onClicked: root.open("accessibility-display")
         }
@@ -50,7 +50,7 @@ SettingsPage {
         NavigationRow {
             compact: true
             text: qsTr("Alerts")
-            glyph: "bell"
+            glyph: "flag"
             tileColor: "pink"
             onClicked: root.open("accessibility-alerts")
         }
@@ -62,7 +62,7 @@ SettingsPage {
         NavigationRow {
             compact: true
             text: qsTr("Keyboard")
-            glyph: "keyboard"
+            glyph: "key"
             onClicked: root.open("accessibility-keyboard")
         }
     }

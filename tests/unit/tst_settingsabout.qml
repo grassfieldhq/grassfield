@@ -6,8 +6,8 @@ import Grassfield.Ui
 // hostname1 and lspci (a query, off the GUI thread) have answered, or after settings.aboutWindowRevealTimeout with what it
 // has, a late line then filling in (P-2, P-6); Grassfield first (the artwork band, the mark in the brand green whatever the
 // accent beside "Grassfield" in Fraunces, the version), then the computer, processor, memory and graphics; a line with
-// nothing to say is not shown; a window of fixed size that Esc and Ctrl+W close; More Info… asks the running Settings
-// (src/settingsinstance.h) for General > About.
+// nothing to say is not shown; a window of fixed size that Esc and Ctrl+W close; Details in Settings asks the running
+// Settings (src/settingsinstance.h) for General > About. General > About leads with the brand too (UI audit 2026-12-09, 5.10).
 // The backend and the instance are fakes in a dev session: nothing reaches a bus, a tool or a file.
 TestCase {
     id: testCase
@@ -276,7 +276,6 @@ TestCase {
         verify(!find(t.win.contentItem, i => i.objectName === "factTip").shown, "the whole name: nothing more to show");
     }
 
-    // ADR-0040 ID-11 (step 1c): General > About's Grassfield row draws its tile in the brand green, not the pickable Green.
     // What AboutPage and its DevNote read of SystemService.qml (review of 5391761: a fake with act() alone left three
     // TypeErrors that gate Q2, tests/ci/qml_warnings.py, counts).
     Component {
@@ -302,26 +301,46 @@ TestCase {
         }
     }
 
-    function test_generalAboutsGrassfieldTileIsTheBrandGreen() {
+    // General > About leads with the brand (R-0.4, R-5.3.2; UI audit of 2026-12-09, 5.10): its heading is "Grassfield" in
+    // Fraunces at the page role, after the mark in the brand green whatever the accent (ADR-0040 ID-11: not the pickable Green),
+    // the version under it, then the Grassfield artwork; no picture of a computer, the model a fact among the others; the Name
+    // row waits for hostname1 (it showed empty).
+    function test_generalAboutLeadsWithTheBrand() {
         const backend = fakeBackend.createObject(testCase, {config: ""});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/AboutPage.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const page = createTemporaryObject(comp, testCase, {backend: backend, system: fakeSystem.createObject(testCase), width: 600});
+        const page = createTemporaryObject(comp, testCase, {backend: backend, system: fakeSystem.createObject(testCase), width: 600, height: 600});
         verify(page);
-        const grassfield = find(page, i => i.title === "Grassfield" && i.tileColor !== undefined);
-        verify(grassfield, "the Grassfield row");
-        compare(grassfield.tileColor, "grassfield");
         compare(page.system.queried, ["host.state"], "the page asked hostname1 through the fake");
-        // The brand green of the appearance (review of a51b62c: the light-only #195E3F stays in the light appearance; in the
-        // dark one the tile is color.dark.accent, as the About window's mark).
+        compare(page.title, "About", "the toolbar, the sidebar and the search keep the pane's title");
+        const heading = find(page.contentItem, i => i.objectName === "paneHeading");
+        compare(heading.text, "Grassfield");
+        compare(heading.role, "page");
+        compare(heading.font.family, HeadingFont.family);
+        compare(find(page.contentItem, i => i.objectName === "paneHeadingDetail").text, "Version 1.0.0-rc1");
+        const mark = find(page.contentItem, i => i.objectName === "paneHeadingMark");
+        verify(mark.visible);
+        compare(mark.name, "grassfield-logo");
         const wasDark = Appearance.dark;
         Appearance.dark = false;
-        verify(find(grassfield, i => i.radius !== undefined && i.visible && Qt.colorEqual(i.color, Tokens.colorLight.accent)), "light: a tile of the brand green");
+        verify(Qt.colorEqual(mark.color, Tokens.colorLight.accent), "light: the brand green");
         Appearance.dark = true;
-        verify(find(grassfield, i => i.radius !== undefined && i.visible && Qt.colorEqual(i.color, Tokens.colorDark.accent)), "dark: the dark brand green");
-        verify(!find(grassfield, i => i.radius !== undefined && i.visible && Qt.colorEqual(i.color, Tokens.colorLight.accent)), "dark: not the light one");
+        verify(Qt.colorEqual(mark.color, Tokens.colorDark.accent), "dark: the dark brand green");
         Appearance.dark = wasDark;
         verify(!Qt.colorEqual(Tokens.colorLight.accent, Tokens.colorAccentLight.green), "the pickable Green is another green");
+        const art = find(page.contentItem, i => i.objectName === "aboutArtwork");
+        compare(art.height, Tokens.settingsAboutArtHeight);
+        verify(art.mapToItem(page.contentItem, 0, 0).y > heading.mapToItem(page.contentItem, 0, 0).y, "the artwork under the heading");
+        verify(!find(page.contentItem, i => i.kind !== undefined && i.laptop !== undefined), "no picture of a computer");
+        verify(!find(page.contentItem, i => i.title === "Grassfield" && i.tileColor !== undefined), "the version is the heading's");
+        const nameRow = find(page.contentItem, i => i.title === "Name" && i.subtitle !== undefined);
+        const computer = find(page.contentItem, i => i.title === "Computer" && i.valueText !== undefined);
+        verify(!nameRow.visible, "no empty Name row before hostname1 answers");
+        verify(!computer.visible);
+        page.backend.finished("host.state", true, testCase.host);
+        verify(nameRow.visible);
+        verify(computer.visible);
+        compare(computer.valueText, "LENOVO ThinkPad X1 Carbon Gen 11");
     }
 
     // ADR-0053: General > About > Create Diagnostic Report… runs the installed report (no argument), says it is running, then
@@ -403,10 +422,11 @@ TestCase {
         verify(Qt.colorEqual(mark.color, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent), String(mark.color));
     }
 
-    function test_moreInfoAsksForGeneralAbout() {
+    function test_detailsInSettingsAsksForGeneralAbout() {
         const t = make();
         testCase.answer(t);
-        const button = find(t.win.contentItem, i => i.text === "More Info…" && i.clicked !== undefined);
+        verify(!find(t.win.contentItem, i => i.text === "More Info…"), "not the other system's button");
+        const button = find(t.win.contentItem, i => i.text === "Details in Settings" && i.clicked !== undefined);
         verify(button);
         button.clicked();
         compare(t.instance.asked, ["about"]);

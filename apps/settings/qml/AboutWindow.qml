@@ -10,7 +10,8 @@ import "General.js" as General
 // the Grassfield artwork in the appearance's light (the brand's picture), the mark in the brand green (the default accent's
 // green, whatever accent is chosen; IQ-B1 B) beside "Grassfield" in Fraunces (the large heading role) and the version under
 // them; then the computer's facts in two columns (Computer: hostname1's model name; processor, memory and graphics:
-// AboutFacts, the lines of Settings > General > About); More Info…, which brings the one Settings window to General > About;
+// AboutFacts, the lines of Settings > General > About); Details in Settings, which brings the one Settings window to General >
+// About (it was "More Info…", the form of another system's About window: UI audit of 2026-12-09, 5.10);
 // "Built for Omarchy · based on Arch Linux" (master-prompt §14). Nothing waits on the GUI thread (hostname1 and lspci answer
 // asynchronously); the window maps once both have answered, at the latest after settings.aboutWindowRevealTimeout with what
 // it has, a late line then filling in (P-2, P-6), and says so once in the log (P-8).
@@ -19,9 +20,9 @@ Window {
 
     // Set by the launcher (src/main.cpp).
     required property var backend
-    // The running Settings (src/settingsinstance.h): More Info… asks it for the Settings window at General > About.
+    // The running Settings (src/settingsinstance.h): Details in Settings asks it for the Settings window at General > About.
     required property var instance
-    // ADR-0015: the titlebar-only style of Get Info; the compositor plugin draws no titlebar on it, and the shell finds this
+    // ADR-0015: the titlebar-only style of Show Card; the compositor plugin draws no titlebar on it, and the shell finds this
     // window by its role to bring it forward (shell/services/SettingsApp.qml openAbout).
     property string gfChromeRole: "info"
     // hostname1's answer (General.parseHost), null until it came or when it failed; `hostDone` once it came.
@@ -278,7 +279,7 @@ Window {
         Button {
             anchors.horizontalCenter: parent.horizontalCenter
             push: true
-            text: qsTr("More Info…")
+            text: qsTr("Details in Settings")
             onClicked: root.instance.openSettings("about")
         }
 

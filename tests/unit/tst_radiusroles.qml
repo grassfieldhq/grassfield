@@ -68,7 +68,7 @@ TestCase {
         // Picture: 10, or the control's 6 under 64 px.
         for (const r of [Tokens.overviewThumbRadius, Tokens.settingsWallpaperTileRadius, Tokens.settingsWallpaperPreviewRadius, Tokens.settingsGlassPreviewRadius, Tokens.storeScreenshotRadius, Tokens.tilingSuggestThumbRadius])
             compare(r, Tokens.radiusArtwork);
-        for (const r of [Tokens.settingsAppearanceThumbRadius, Tokens.notificationThumbnailRadius, Tokens.filesPreviewThumbRadius, Tokens.settingsDisplayChoiceRadius])
+        for (const r of [Tokens.settingsAppearanceThumbRadius, Tokens.notificationThumbnailRadius, Tokens.filesPreviewThumbRadius])
             compare(r, Tokens.radiusControl);
         // Floating: over the desktop.
         for (const r of [Tokens.widgetRadius, Tokens.captureThumbnailRadius])

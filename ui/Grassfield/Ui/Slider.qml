@@ -41,6 +41,9 @@ T.Control {
     // The pointer let go of the slider after a drag or a click (or the press was taken away): a host that throttles its
     // writes (Settings' ConfigStore) writes the last position now.
     signal released
+    // The pointer holds the slider: a host that acts once per choice (Settings > Displays' resolution, a trial with a sheet)
+    // acts at the release, and at once on a key.
+    readonly property bool pressed: dragArea.pressed
 
     // `value` stays a pure input (external bindings survive). A user change is held in `local`
     // until the host sets a new value, so an unbound slider still follows the user.

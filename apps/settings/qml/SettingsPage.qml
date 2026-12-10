@@ -12,6 +12,12 @@ Flickable {
     id: root
 
     property string title: ""
+    // The heading's text: the title, or what the pane leads with instead (About: "Grassfield", the brand first; the toolbar, the
+    // sidebar and the search keep the title).
+    property string heading: root.title
+    // A mark before the heading, in its colour (About: the Grassfield mark in the brand green); "" for none.
+    property string headingMark: ""
+    property color headingMarkColor: Appearance.colors.text
     // A pane may go without the heading (none does today); its toolbar then shows the title at once.
     property bool showHeading: root.title !== ""
     // A line under the heading, in the secondary colour (Battery: "Fully Charged").
@@ -41,11 +47,28 @@ Flickable {
         width: column.width
         spacing: Tokens.spacingXs
 
-        Heading {
-            objectName: "paneHeading"
+        Item {
             width: parent.width
-            role: "page"
-            text: root.title
+            height: paneHeading.height
+
+            Icon {
+                id: headingMark
+                objectName: "paneHeadingMark"
+                visible: root.headingMark !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                name: root.headingMark
+                size: Tokens.settingsHeadingMarkSize
+                color: root.headingMarkColor
+            }
+
+            Heading {
+                id: paneHeading
+                objectName: "paneHeading"
+                x: headingMark.visible ? headingMark.width + Tokens.spacingSm : 0
+                width: parent.width - x
+                role: "page"
+                text: root.heading
+            }
         }
 
         Text {

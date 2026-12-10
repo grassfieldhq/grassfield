@@ -2,8 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The (…) button at the end of a list row (macOS 27 Wi-Fi networks): a ringed ellipsis in the secondary colour that opens a
-// pull-down menu of the row's actions below it, its left edge on the button's. `items`: [{id, text, destructive?}] as
+// The (…) button at the end of a list row (Wi-Fi's networks): a ringed ellipsis in the secondary colour, the (i) button's glyph
+// size in a hit target of density.minHit (R-5.4.3; UI audit of 2026-12-09, 5.10: it was 17), that opens a pull-down menu of
+// the row's actions below it, its left edge on the button's. `items`: [{id, text, destructive?}] as
 // PopupMenu takes them; choosing one emits chosen(id). Space, Return and a click open it; the menu keeps the keyboard.
 Item {
     id: root
@@ -18,8 +19,8 @@ Item {
 
     signal chosen(string id)
 
-    implicitWidth: Tokens.settingsWifiMoreSize
-    implicitHeight: Tokens.settingsWifiMoreSize
+    implicitWidth: Tokens.densityMinHit
+    implicitHeight: Tokens.densityMinHit
     activeFocusOnTab: true
     onActiveFocusChanged: if (!root.activeFocus)
         root.clickFocused = false
@@ -51,7 +52,7 @@ Item {
     Icon {
         anchors.centerIn: parent
         name: "ellipsis-circle"
-        size: Tokens.settingsWifiMoreSize
+        size: Tokens.settingsInfoSize
         color: mouse.pressed ? Appearance.colors.text : Appearance.windowSecondary
     }
 

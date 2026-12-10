@@ -23,12 +23,12 @@ SettingsPage {
     SettingsGroup {
         NavigationRow {
             text: qsTr("About")
-            glyph: "laptop"
+            glyph: "info"
             onClicked: root.open("about")
         }
         NavigationRow {
             text: qsTr("Updates")
-            glyph: "gear"
+            glyph: "arrow-down-circle"
             badge: root.updateCount
             onClicked: root.open("software-update")
         }
@@ -39,7 +39,7 @@ SettingsPage {
         }
     }
 
-    // macOS 27 keeps Date & Time, Language & Region, Login Items and Sharing together (after AutoFill & Passwords, not built).
+    // Date & Time, Language & Region, Login Items and Sharing together: the computer's settings for its person and its region.
     SettingsGroup {
         NavigationRow {
             text: qsTr("Date & Time")
@@ -61,7 +61,7 @@ SettingsPage {
         // ADR-0045 OC-7: Sharing holds Remote Login only (superseding the owner decision of 2026-10-26 for exactly that).
         NavigationRow {
             text: qsTr("Sharing")
-            glyph: "remote-desktop"
+            glyph: "transfer"
             onClicked: root.open("sharing")
         }
     }

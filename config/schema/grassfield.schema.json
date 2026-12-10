@@ -56,6 +56,15 @@
             "reduced"
           ],
           "default": "balanced"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "opaque",
+            "mist",
+            "light"
+          ],
+          "default": "mist"
         }
       }
     },

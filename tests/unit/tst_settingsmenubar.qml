@@ -171,8 +171,18 @@ TestCase {
             mouseClick(box);
             compare(last(t.store), {[key]: false}, title);
         }
-        // The clock is always in the menu bar: no check box, its options.
+        // The clock is always in the menu bar: its box is checked and cannot be changed, in the column of the others (UI audit of
+        // 2026-12-09, 5.10: the row had no box, a hole in the column); its options.
         verify(!find(t.page.contentItem, i => i.accessibleName === "Show Clock in the menu bar" && i.visible));
+        const clock = named(t.page.contentItem, "Clock is always in the menu bar");
+        verify(clock && clock.visible);
+        verify(clock.checked);
+        verify(!clock.enabled);
+        compare(clock.x, Tokens.settingsMenuBarCheckX);
+        const writes = t.store.writes.length;
+        mouseClick(clock);
+        verify(clock.checked);
+        compare(t.store.writes.length, writes, "nothing written");
         let asked = 0;
         t.page.clockOptionsRequested.connect(() => asked++);
         find(t.page.contentItem, i => i.text === "Clock Options…" && i.clicked !== undefined).clicked();
