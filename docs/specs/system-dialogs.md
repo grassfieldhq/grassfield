@@ -1297,7 +1297,7 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
 - PR4 no printer: the sheet says "No printers available" with "Add Printer…" (opens Settings > Printers).
 - PR5 never blocks: CUPS calls run off the UI thread with deadlines (a dead network printer never freezes the sheet); the UI
   falls back to forwarding the call to x-d-p-gtk as D-4.
-- PR6 Grassfield's own apps print (owner decision Q-32): File > Print… (Super+P) in the Viewer and in Memos makes the
+- PR6 Grassfield's own apps print (owner decision Q-32, ADR-0072): File > Print… (Super+P) in the Viewer and in Memos makes the
   document a PDF and sends it to the session's Print portal without a token, so the sheet above opens with its preview
   (`apps/printdocument.h`; `docs/specs/preview.md`, `docs/specs/memos.md`).
 

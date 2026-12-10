@@ -150,6 +150,13 @@ QtObject {
         return root.memos.length;
     }
 
+    // MemosApp.printText (File > Print…, Q-32): the documents asked for, by their plain text and title.
+    property var printed: []
+    function printText(document, title) {
+        root.printed = root.printed.concat([{title: title}]);
+        return true;
+    }
+
     function lastUpdate(id, key) {
         for (let i = root.updates.length - 1; i >= 0; i--) {
             if (root.updates[i].id === id && root.updates[i].changes[key] !== undefined)

@@ -195,6 +195,15 @@ Window {
         memo.backend.formatter.toggleList(textEdit.textDocument, textEdit.selectionStart, textEdit.selectionEnd);
     }
 
+    // File > Print… (owner decision Q-32; docs/specs/memos.md, Print): the memo's text as a document, titled by its first line,
+    // on Grassfield's print sheet (the backend makes the PDF and sends it to the session's Print portal). Not for a memo with
+    // no text.
+    readonly property bool canPrint: memo.firstLine !== ""
+    function printMemo(): void {
+        if (memo.canPrint)
+            memo.backend.printText(textEdit.textDocument, MemoLogic.title(memo.firstLine, qsTr("Memo")));
+    }
+
     // A close the compositor asks for (the Dock's or the app menu's Quit closes every window, a key binding one) keeps the
     // memo: only the close box, Ctrl+W and File > Close delete (ADR-0051 D-5). The window goes; the memo comes back at the
     // next launch or activation.
@@ -275,6 +284,13 @@ Window {
         sequence: "Ctrl+Q"
         onActivated: memo.manager.requestQuit()
         onActivatedAmbiguously: memo.manager.requestQuit()
+    }
+    // Print… on Super+P (Q-32): Super reaches the app as Qt's Meta (the compositor binds no Super+P).
+    Shortcut {
+        sequence: "Meta+P"
+        enabled: memo.canPrint
+        onActivated: memo.printMemo()
+        onActivatedAmbiguously: memo.printMemo()
     }
     Shortcut {
         sequence: "Ctrl+B"
