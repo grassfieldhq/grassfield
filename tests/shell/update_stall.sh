@@ -69,6 +69,10 @@ case \$mode in
   locked)
     echo "error: failed to init transaction (unable to lock database)"
     exit 1 ;;
+  conflict)
+    echo "error: failed to prepare transaction (conflicting dependencies)"
+    echo ":: unresolvable package conflicts detected"
+    exit 1 ;;
   daemon)
     echo "upgrading foo..."
     (exec -a "\$t/daemon" sleep 60) &
@@ -98,7 +102,7 @@ expect "no progress: stopped (pacman's exit), stalled" "$rc $st" "1 1"
 expect "no progress: SIGINT, pacman's own interruption" "$(tr '\n' ' ' <"$tmp/signals" 2>/dev/null)" "int "
 [[ ${secs:-99} -le 10 ]] && pass "stopped within the bound and a poll ($secs s)" || fail "stopped after ${secs:-?} s"
 [[ ! -e $tmp/db/db.lck ]] && pass "the db.lck the stopped pacman left, held by no process, is removed" || fail "the stopped pacman's db.lck is left"
-expect "it is the transaction's own arguments, download only" "$(cat "$tmp/args")" "-Su --noconfirm --noprogressbar --downloadonly"
+expect "it is the transaction's own arguments, --downloadonly right after the operation" "$(cat "$tmp/args")" "-Su --downloadonly --noconfirm --noprogressbar"
 read -r rc st sd lk secs < <(run pacman_fetch deaf)
 expect "a pacman deaf to SIGINT: stalled" "$st" 1
 expect "a pacman deaf to SIGINT: SIGTERM after the grace" "$(tr '\n' ' ' <"$tmp/signals" 2>/dev/null)" "int term "
@@ -111,6 +115,17 @@ expect "pacman could not take db.lck: seen" "$rc $lk" "1 1"
 read -r rc st sd lk secs < <(run pacman_fetch daemon)
 expect "a scriptlet's daemon keeps the output open: pacman's end is enough" "$rc" 0
 [[ ${secs:-99} -le 10 ]] && pass "...within a poll or two ($secs s)" || fail "the daemon held the run ${secs:-?} s"
+
+# A package conflict the download-only run met ends as the transaction's would: exit 7, needs conflict (Omarchy's terminal).
+awk '/^pacman_stopped\(\) \{/ { on = 1 } on { print } on && /^}/ { exit }' "$helper" >"$tmp/stopped.sh"
+printf 'conflict\n' >"$tmp/mode"
+got=$( ( PATH=$tmp/bin:/usr/bin GU_DIR=$tmp/status op=OP log=$tmp/log GU_LOG_MAX=$((8 << 20)) tmpdb=$tmp/tmpdb dbpath=$tmp/db
+  caches=("$tmp/cache") GU_STALL=3 GU_QUIET=3 GU_WATCH_POLL=1 GU_STOP_GRACE=2
+  started=0 stalled=0 saw_conflict=0 saw_initcpio=0 saw_initcpio_ok=0 saw_locked=0 watched_pid="" outcome=()
+  . "$tmp/fn.sh"; . "$tmp/stopped.sh"
+  finish() { echo "finish $1 ${outcome[*]}"; exit 0; }
+  pacman_fetch 0 0 -Su --noconfirm >/dev/null || pacman_stopped 8 "could not download" ) )
+expect "a conflict in the download-only run: exit 7, needs conflict" "$got" "finish 7 needs conflict"
 
 echo "-- the transaction (pacman_run): never signalled"
 read -r rc st sd lk secs < <(run pacman_run quiet)
@@ -134,7 +149,7 @@ awk '
     n++; if (f == "" || f != r) bad = 1; f = "" }
   END { exit (bad || n != 2) }' "$helper" && pass "both transactions download the same plan first (same targets, flags and databases)" ||
   fail "a transaction runs without a download-only run of the same plan before it"
-grep -q 'pacman_watch fetch "$report" "$downloads" "$@" --downloadonly' "$helper" &&
+grep -q 'pacman_watch fetch "$report" "$downloads" "$operation" --downloadonly "$@"' "$helper" &&
   grep -q '^  pacman_watch commit "$@"$' "$helper" && pass "pacman_fetch is the watched download only, pacman_run the unwatched commit" ||
   fail "pacman_fetch or pacman_run is not what it says"
 ! grep -q 'stdbuf' "$helper" && pass "no stdbuf: no preload reaches a hook or a scriptlet" || fail "stdbuf is still used"

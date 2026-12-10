@@ -1048,18 +1048,23 @@ checked_dbs() {
 pacman_run() { # report downloads pacman-argument...
   pacman_watch commit "$@"
 }
-# Its downloads first, watched: the same pacman arguments with -w (download only), each run preceded by no_db_lock and
+# Its downloads first, watched: the same pacman arguments with --downloadonly right after the operation (-S or -Su), before
+# every other option and target, so nothing relies on getopt permuting arguments; each run preceded by no_db_lock and
 # checked_dbs as well.
-pacman_fetch() { # report downloads pacman-argument...
-  local report=$1 downloads=$2
-  shift 2
-  pacman_watch fetch "$report" "$downloads" "$@" --downloadonly
+pacman_fetch() { # report downloads operation pacman-argument...
+  local report=$1 downloads=$2 operation=$3
+  shift 3
+  [[ $operation == -S || $operation == -Su ]] || { say "pacman_fetch: not a sync operation: $operation"; return 1; }
+  pacman_watch fetch "$report" "$downloads" "$operation" --downloadonly "$@"
 }
 # What ends a run whose pacman stopped before changing anything: the watchdog (U41: `stalled download`, the download-only
-# run), another pacman that took db.lck between the check and this one (`busy`); otherwise the caller's code and message.
+# run), another pacman that took db.lck between the check and this one (`busy`), a package conflict (`needs conflict`,
+# Omarchy's terminal, as for the transaction); otherwise the caller's code and message.
 pacman_stopped() { # code message
   ((stalled)) && { outcome+=("stalled download"); finish 8 "pacman stopped making progress before changing anything: nothing was installed"; }
   ((saw_locked && !started)) && finish 3 "another pacman took $dbpath/db.lck after the check: nothing was installed"
+  # A package conflict the download-only run met (pacman prepares the same plan): a person's call, Omarchy's terminal.
+  ((saw_conflict && !started)) && { outcome+=("needs conflict"); finish 7 "pacman needs an answer: nothing was installed"; }
   finish "$1" "$2"
 }
 
