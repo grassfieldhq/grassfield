@@ -192,7 +192,7 @@ function inRange(rule, value) {
 }
 
 // The value a reader uses for a stored value (any JSON type): a number is clamped to its range, an integer is rounded
-// first, anything else invalid takes the key's default (how macOS reads a defaults value that is out of range: the Dock
+// first, anything else invalid takes the key's default (a value out of range is clamped, never refused: the Dock
 // clamps its tile size). A colour is lower case. Any other valid value is returned as it is. A string, a boolean or null
 // where a number is expected is never turned into one ("0" and false are not 0: lock.idleMinutes must never read 0 from them).
 // A rule with zeroIsExact (lock.idleMinutes, where 0 means "never") fails closed: a value below 0, or one that rounds to 0
