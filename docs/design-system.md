@@ -498,6 +498,14 @@ plate in accent at 20 %. Widgets in the Mist panel class, sizes S / M / L. Third
 
 ---
 
+### 12.19 Drop target
+One look for every drop target (Files' rows, icons, columns, sidebar and path bar, the Dock, the Overview's desktops,
+Plateaus, the desktop): `DropRing`, the selection ring outside the target's shape (`drop.ringWidth`, `drop.ringGap`, ref the
+Overview's selection), in `colors.accentLine`, fading in and out on `motion.fast` (a fade within `motion.reducedMax` under
+Reduce Motion). A target that does not take the drag over it shows the ring in the secondary colour with a no-entry mark at
+its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
+never drawn in the keyboard focus colour. (UI audit 10.6.)
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:

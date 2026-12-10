@@ -99,6 +99,7 @@ add ShakeCue
 add LockFace
 add CloseGlyph
 add ToolbarGroup
+add DropRing
 ```
 
 ## Property changes of public types

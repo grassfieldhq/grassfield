@@ -860,17 +860,22 @@ Variants {
                             border.width: tile.isPlus && !face.plusLit ? 0 : win.hairline
                             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
-                            // The selection ring outside the miniature, so the picture keeps its size: the keyboard's place or a drop
-                            // target, in the horizon line's colour (win.ringColor).
+                            // The selection ring outside the miniature, so the picture keeps its size: the keyboard's place, in the
+                            // horizon line's colour (win.ringColor). A drop target wears the one drop ring (DropRing).
                             Rectangle {
                                 objectName: "desktopRing"
                                 anchors.fill: parent
                                 anchors.margins: -Tokens.overviewSelectionWidth - Tokens.overviewRingGap
                                 radius: parent.radius + Tokens.overviewSelectionWidth + Tokens.overviewRingGap
                                 color: "transparent"
-                                visible: tile.focused || tile.dropTarget
+                                visible: tile.focused && !tile.dropTarget
                                 border.width: Tokens.overviewSelectionWidth
                                 border.color: win.ringColor
+                            }
+
+                            DropRing {
+                                active: tile.dropTarget
+                                shapeRadius: parent.radius
                             }
 
                             // A real miniature of the desktop: its windows at their place, captured, not a grey tile with icons.

@@ -366,7 +366,7 @@ TestCase {
     function test_theFocusRingShowsOnlyForTheKeyboard() {
         const tier = makeTier({keyboard: false});
         tier.forceActiveFocus();
-        const ring = find(tier, it => it.shapeRadius !== undefined);
+        const ring = find(tier, it => it.shapeRadius !== undefined && it.refused === undefined); // the FocusRing, not the DropRing
         verify(ring !== null);
         verify(!ring.visible, "no ring without the keyboard mode");
         tier.keyboard = true;

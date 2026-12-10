@@ -1342,6 +1342,15 @@ QtObject {
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit)
     readonly property int polkitFieldHeight: 28
 
+    // the one drop target of every surface (Files, the Dock, the Overview, Plateaus, the desktop): the selection ring outside the target's shape, as wide as the Overview's selection (design-system 12, Drop target; the UI audit of 2026-12-10, 10.6: five looks, none specified) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int dropRingWidth: overviewSelectionWidth
+    // the drop ring's gap outside the target's edge, the selection ring's (design-system 12, Drop target) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int dropRingGap: overviewRingGap
+    // the refusal mark of a drop target that does not take this drop: a no-entry sign of the symbol grid's small size, so a refusal is told by shape, not colour alone (R-8.4; design-system 12, Drop target) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int dropMarkSize: 16
+    // the refusal mark's stroke, the symbol grid's regular weight (design-system section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real dropMarkStroke: 1.75
+
     // spec O2: max window scale 0.8 [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
     readonly property real overviewMaxScale: 0.8
     // spec O2: min gap 24 px [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]

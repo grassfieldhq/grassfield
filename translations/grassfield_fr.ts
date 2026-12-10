@@ -5520,6 +5520,13 @@
     </message>
 </context>
 <context>
+    <name>DropRing</name>
+    <message>
+        <source>Can’t drop here</source>
+        <translation>Dépôt impossible ici</translation>
+    </message>
+</context>
+<context>
     <name>Editor</name>
     <message>
         <source>Zoom Out</source>
