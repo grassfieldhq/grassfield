@@ -240,7 +240,7 @@ Item {
         // Bare over the selection plate; the rename field keeps its own fill and radius.
         radius: Tokens.desktopIconSelectionRadius
         color: root.renaming ? Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity) : "transparent"
-        border.width: root.renaming ? Tokens.controlFocusOutline : 0
+        border.width: root.renaming ? Tokens.controlFocusOutline : 0 // ring-ok: the rename field's own edge, a filled field, not a ring round another shape
         border.color: root.renameError !== "" ? Appearance.darkColors.danger : Appearance.colors.accent
         onWidthChanged: Qt.callLater(root.measureLabel)
         onHeightChanged: Qt.callLater(root.measureLabel)

@@ -111,7 +111,7 @@ Variants {
                 }
 
                 // The kind's name, or the input source's: the headline role (docs/design-system.md section 5).
-                Text {
+                ElidedText {
                     id: kindName
                     objectName: "osdKindName"
                     anchors {
@@ -123,7 +123,6 @@ Variants {
                     }
                     textFormat: Text.PlainText
                     text: Osd.kind === "inputsource" ? Osd.label : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
-                    elide: Text.ElideRight
                     maximumLineCount: 1
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily

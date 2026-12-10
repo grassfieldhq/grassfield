@@ -54,6 +54,6 @@ TestCase {
     }
 
     function test_appsChip() {
-        checkGuard(make(Qt.resolvedUrl("../../shell/launchpad/AppsChip.qml"), {label: "Apps"}), "AppsChip");
+        checkGuard(make(Qt.resolvedUrl("../../shell/apps/AppsChip.qml"), {label: "Apps"}), "AppsChip");
     }
 }

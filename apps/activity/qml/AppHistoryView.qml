@@ -62,14 +62,13 @@ Item {
             onPicked: id => root.history.period = id
         }
 
-        Text {
+        ElidedText {
             anchors.left: periodPicker.right
             anchors.leftMargin: Tokens.spacingMd
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: !root.history.unavailable
             textFormat: Text.PlainText
-            elide: Text.ElideRight
             text: root.history.caption
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
@@ -127,7 +126,7 @@ Item {
                     color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.spacingSm
@@ -136,7 +135,6 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: column.modelData.numeric ? Text.AlignRight : Text.AlignLeft
                     text: column.modelData.title
-                    elide: Text.ElideRight
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -239,7 +237,7 @@ Item {
                             smooth: true
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             anchors.left: cell.isName ? glyph.right : parent.left
                             anchors.leftMargin: cell.isName ? Tokens.spacingXs : Tokens.spacingSm

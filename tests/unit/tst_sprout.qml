@@ -114,11 +114,13 @@ TestCase {
         verify(Minimized.motionCall(true).indexOf("gfSprout") < 0, "no overshoot under Reduce Motion");
     }
 
-    // The shell's own window that opens without an action behind it (What's New, cahier des charges section 6.11) sprouts on
-    // the same tokens and fades under Reduce Motion (its behaviour: tests/unit/tst_whatsnew.qml).
-    function test_theShellsOwnOpeningSprouts() {
-        const qml = read("shell/whatsnew/WhatsNewPanel.qml");
-        for (const needle of ["Tokens.motionCurveSprout", "Tokens.motionSproutDuration", "Tokens.motionSproutFrom", "Appearance.reduceMotion", "Tokens.motionReducedMax"])
-            verify(qml.indexOf(needle) >= 0, needle);
+    // The sprout is the gesture of a window opened from the Dock (R-7.2). What's New is a simple alert with nothing behind it
+    // (UI audit 2026-12-09, 5.8): it enters as every alert (AlertFrame: from motion.alertFrom), never on the sprout's tokens;
+    // its behaviour and its Reduce Motion fade: tests/unit/tst_whatsnew.qml.
+    function test_whatsNewIsAnAlertNotASprout() {
+        const qml = read("shell/whatsnew/WhatsNewPanel.qml").replace(/\/\/.*$/gm, "");
+        verify(qml.indexOf("AlertFrame {") >= 0, "the alert's form");
+        for (const needle of ["Tokens.motionCurveSprout", "Tokens.motionSproutDuration", "Tokens.motionSproutFrom"])
+            verify(qml.indexOf(needle) < 0, "no sprout: " + needle);
     }
 }

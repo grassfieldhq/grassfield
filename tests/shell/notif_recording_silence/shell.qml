@@ -7,15 +7,15 @@ import Grassfield.Ui
 import qs.notifications
 import qs.services
 
-// Do Not Disturb while recording (capture suite A8, owner decision 2026-11-24) on the REAL Notifications and CaptureState singletons
+// Calm while recording (capture suite A8, owner decision 2026-11-24) on the REAL Notifications and CaptureState singletons
 // (scripts/dev/test.sh: `qs -p tests/shell/notif_recording_silence`, a dev session: see the dev-session marker file). The helper's
-// state file is written here (a fake recording), the option capture.recordDnd is set, and a stand-in sender posts:
+// state file is written here (a fake recording), the option capture.recordCalm is set, and a stand-in sender posts:
 //  - a normal notification while recording with the option on gets no banner but lands in the Notification Center;
 //  - a critical one still shows;
-//  - the user's own Do Not Disturb (the saved setting, the indicators' `dnd`) stays off, and is never written;
+//  - the person's own Calm (the saved setting, the indicators' `calm`) stays off, and is never written;
 //  - during a recording's countdown the same holds; a screenshot's countdown and the option off silence nothing;
 //  - once the state is idle again, a notification gets its banner.
-// Putting `dnd` back in place of `silenced` in Notifications.qml fails the first checks (tests/shell/notif_recording_silence is the
+// Putting `calm` back in place of `recordingCalm` in Notifications.qml fails the first checks (tests/shell/notif_recording_silence is the
 // proof of the wiring; the pure rule is in tests/unit/tst_capturefile.qml). Prints "notif-recording-silence: PASS" or the failures.
 ShellRoot {
     id: root
@@ -124,12 +124,12 @@ ShellRoot {
         if (phase === "start") {
             if (!Notifications.historyReady || !Settings.loaded || writer.running || CaptureState.path === "")
                 return;
-            Notifications.setDnd(false);
-            Settings.setCaptureOption("recordDnd", true);
+            Notifications.setCalm(false);
+            Settings.setCaptureOption("recordCalm", true);
             writeState(recording);
             phase = "recording";
         } else if (phase === "recording") {
-            if (writer.running || CaptureState.phase !== "recording" || !Settings.captureRecordDnd)
+            if (writer.running || CaptureState.phase !== "recording" || !Settings.captureRecordCalm)
                 return;
             root.k1 = post("normal", NotificationUrgency.Normal);
             root.k2 = post("critical", NotificationUrgency.Critical);
@@ -137,27 +137,27 @@ ShellRoot {
             check("recording, option on: a normal notification has no banner", !bannered(k1));
             check("recording, option on: it is in the Notification Center", inCenter(k1));
             check("recording, option on: a critical one still shows", bannered(k2));
-            check("the user's own Do Not Disturb stays off (the indicators' dnd)", Notifications.dnd === false && Settings.notificationsDnd === false);
+            check("the person's own Calm stays off (the indicators' calm)", Notifications.calm === false && Settings.calmOn === false);
             // The option off: the same state, a banner.
-            Settings.setCaptureOption("recordDnd", false);
+            Settings.setCaptureOption("recordCalm", false);
             phase = "optionOff";
         } else if (phase === "optionOff") {
-            if (Settings.captureRecordDnd)
+            if (Settings.captureRecordCalm)
                 return;
             root.k3 = post("optionoff", NotificationUrgency.Normal);
             check("recording, option off: a banner", bannered(k3));
             // A recording's countdown, the option on.
-            Settings.setCaptureOption("recordDnd", true);
+            Settings.setCaptureOption("recordCalm", true);
             writeState('{"v": 1, "phase": "countdown", "kind": "recording", "until": ' + (Date.now() + 600000) + '}');
             phase = "countdown";
         } else if (phase === "countdown") {
-            if (writer.running || CaptureState.phase !== "countdown" || !Settings.captureRecordDnd)
+            if (writer.running || CaptureState.phase !== "countdown" || !Settings.captureRecordCalm)
                 return;
             check("the state is a recording's countdown", CaptureState.kind === "recording");
             const k = post("countdown", NotificationUrgency.Normal);
             check("a recording's countdown: no banner", k !== "" && !bannered(k));
             check("a recording's countdown: it is in the centre", inCenter(k));
-            check("the user's Do Not Disturb stays off", Notifications.dnd === false && Settings.notificationsDnd === false);
+            check("the person's Calm stays off", Notifications.calm === false && Settings.calmOn === false);
             writeState('{"v": 1, "phase": "countdown", "kind": "shot", "until": ' + (Date.now() + 600000) + '}');
             phase = "shotCountdown";
         } else if (phase === "shotCountdown") {
@@ -172,8 +172,8 @@ ShellRoot {
                 return;
             const k = post("afterwards", NotificationUrgency.Normal);
             check("idle again: a banner", bannered(k));
-            check("the saved Do Not Disturb was never written", Settings.notificationsDnd === false);
-            Settings.setCaptureOption("recordDnd", false);
+            check("the saved Calm was never written", Settings.calmOn === false);
+            Settings.setCaptureOption("recordCalm", false);
             phase = "done";
             finish();
         }

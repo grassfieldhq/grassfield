@@ -93,7 +93,7 @@ class, `osd.alertEdge` = `spacing.lg` wide on each side, no rim, no shadow) with
 `osd.alertLine` = `window.activeLineHeight`) along its inner side. It comes in over `motion.fast` on the entrance curve, is held as
 long, and leaves over `motion.normal` on the exit curve; under Reduce Motion each fade is at most `motion.reducedMax` (100 ms,
 `Appearance.duration`). It flashes at any alert volume, 0 included (the flash is for a sound that cannot be heard), and is held with
-the alert under Quiet or Calm (Q-28). Never more than three flashes a second (WCAG 2.3.1): a bell within `osd.alertMinIntervalMs`
+the alert under Calm (Q-28, Q-42). Never more than three flashes a second (WCAG 2.3.1): a bell within `osd.alertMinIntervalMs`
 (350 ms, longer than a whole flash and than a third of a second) of the last flash changes nothing (`VisualAlertLogic.allowed`,
 which also never goes under a third of a second whatever the token). The colour carries nothing: the flash itself is the signal,
 and the alert sound plays with it. Pieces: `shell/services/VisualAlert.qml` (the state: `shown`, `screenName`, `alert()`),

@@ -266,13 +266,12 @@ Window {
                 Accessible.role: Accessible.Grouping
                 Accessible.name: tagLabel.text
 
-                Text {
+                ElidedText {
                     id: tagLabel
                     textFormat: Text.PlainText
                     width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideRight
                     text: qsTr("Tags:")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -434,13 +433,12 @@ Window {
                             onPicked: id => root.app.setGroup(root.info.url, id)
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             objectName: "nameText"
                             visible: !groupChoice.visible
                             width: permissionRow.nameWidth
                             anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
                             text: DisplayName.text(permissionRow.modelData.name)
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily

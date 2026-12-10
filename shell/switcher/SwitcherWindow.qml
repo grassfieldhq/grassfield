@@ -195,22 +195,21 @@ Variants {
                     Accessible.focused: current
                     Accessible.onPressAction: root.controller.click(index)
 
-                    // The selection: the horizon ring, Tokens.switcherRingWidth of the ring colour, Tokens.switcherRingGap
-                    // outside the card round the icon (the card itself is not drawn): the Overview's selection ring, so the
-                    // chosen app is told by a shape, not a tint (R-8.4). The Switcher is driven by the keyboard from start
-                    // to end: the ring is its keyboard place, shown in every mode, Increase Contrast included.
-                    Rectangle {
-                        objectName: "switcherRing"
-                        readonly property real outset: Tokens.switcherRingWidth + Tokens.switcherRingGap
-
+                    // The selection: the one selection ring (SelectionRing) outside the card round the icon (the card itself
+                    // is not drawn), the Overview's, so the chosen app is told by a shape, not a tint (R-8.4). The Switcher
+                    // is driven by the keyboard from start to end: the ring is its keyboard place, shown in every mode,
+                    // Increase Contrast included.
+                    Item {
                         anchors.centerIn: parent
-                        width: Tokens.switcherSelectionSize + 2 * outset
+                        width: Tokens.switcherSelectionSize
                         height: width
-                        radius: Tokens.switcherSelectionRadius + outset
-                        visible: tile.current
-                        color: "transparent"
-                        border.width: Tokens.switcherRingWidth
-                        border.color: win.ringColor
+
+                        SelectionRing {
+                            objectName: "switcherRing"
+                            shapeRadius: Tokens.switcherSelectionRadius
+                            visible: tile.current
+                            ringColor: win.ringColor
+                        }
                     }
 
                     TintedIcon {
@@ -231,7 +230,7 @@ Variants {
                 }
             }
 
-            Text {
+            ElidedText {
                 id: name
 
                 readonly property real center: Tokens.switcherPadding + ((win.selected < 0 ? 0 : win.selected) % win.layout.columns + 0.5) * panel.cell
@@ -245,7 +244,6 @@ Variants {
                 readonly property var app: root.controller.apps[win.selected]
                 text: app ? (app.entry ? Apps.displayName(app.entry) : app.name) : ""
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: Appearance.colors.text

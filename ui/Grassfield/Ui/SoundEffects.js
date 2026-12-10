@@ -6,14 +6,14 @@
 //
 // Events and what gates them:
 //   alert            the alert sound (an application's error bell): sound.alert at sound.alertVolume (0 silences it), through
-//                    sound.effectsOutput; held while Quiet or Calm is on (cahier des charges section 13, Q-28)
+//                    sound.effectsOutput; held while Calm is on (cahier des charges section 13, Q-28, Q-42)
 //   notification     a banner posted (Q-38): only with sound.notificationSound, at sound.alertVolume, through
-//                    sound.effectsOutput; held while Quiet or Calm is on
+//                    sound.effectsOutput; held while Calm is on
 //   screen-capture, trash-empty, dock-remove, power-plug
 //                    interface sounds, the answer to the person's own action: only with sound.uiEffects, at sound.alertVolume,
-//                    through sound.effectsOutput; Quiet and Calm keep them (Q-28)
+//                    through sound.effectsOutput; Calm keeps them (Q-28)
 //   volume-change    volume feedback: only with sound.volumeFeedback, at sound.alertVolume (the alerts' level, the file at their
-//                    loudness) through the default output (the output whose volume changed); Quiet and Calm keep it
+//                    loudness) through the default output (the output whose volume changed); Calm keeps it
 // Volumes are cubic, as wpctl and the volume keys: the stream volume is the level cubed. Every file is set to its class's
 // loudness by branding/sounds/generate.py (docs/design-system.md section 9).
 
@@ -106,14 +106,14 @@ function playArgv(themeDir, file, level, node) {
     return argv;
 }
 
-// Quiet (Silence) or Calm holds the calls from outside (an application's alert, a banner's sound), never the answer to the
+// Calm (the one mode of Q-42) holds the calls from outside (an application's alert, a banner's sound), never the answer to the
 // person's own action (Q-28). Only an exact true holds them.
 function held(kind, settings) {
-    return (kind === "alert" || kind === "notice") && settings.quiet === true;
+    return (kind === "alert" || kind === "notice") && settings.calm === true;
 }
 
 // What the shell plays for `event`, or null when nothing plays (unknown event, switched off, an alert volume of 0, held by
-// Quiet or Calm). settings: {alert, alertVolume, effectsOutput, uiEffects, volumeFeedback, notificationSound, quiet}; sinks: the
+// Calm). settings: {alert, alertVolume, effectsOutput, uiEffects, volumeFeedback, notificationSound, calm}; sinks: the
 // node names of the outputs now.
 function argvFor(event, settings, sinks, themeDir) {
     const e = EVENTS[event];
@@ -146,12 +146,12 @@ function previewArgv(alert, level, output) {
 // ---- Applications that play theme sounds themselves (libcanberra, GSound) ----------------------------------------------------
 
 // org.gnome.desktop.sound event-sounds: such applications play theme sounds (their error bell included) only while it is on,
-// so it is on only while Grassfield plays its own: interface sounds on, an alert volume above 0, and neither Quiet nor Calm on
+// so it is on only while Grassfield plays its own: interface sounds on, an alert volume above 0, and Calm off
 // (their bell is an alert, Q-28). GNOME has one switch for every sound of those applications; the stricter reading wins.
 // input-feedback-sounds (clicks on buttons and keys) stays off: Grassfield's palette has no such sound (cahier des charges
 // R-4.7.1).
 function gnomeEventSounds(settings) {
-    return !!settings && settings.uiEffects === true && clamp01(settings.alertVolume) > 0 && settings.quiet !== true;
+    return !!settings && settings.uiEffects === true && clamp01(settings.alertVolume) > 0 && settings.calm !== true;
 }
 
 // What the shell runs to keep them in step (Sounds.qml; never in a dev session).

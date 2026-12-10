@@ -73,27 +73,17 @@ FocusScope {
             Accessible.checked: swatch.selected
             Accessible.onPressAction: root.chosen(swatch.index)
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: swatch.size + 2 * (root.ringPad + Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline)
-                height: width
-                radius: width / 2
-                color: "transparent"
-                border.width: Tokens.controlFocusOutline
-                border.color: Appearance.focusRingColor
-                visible: swatch.selected && root.activeFocus
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: swatch.size + 2 * root.ringPad
-                height: width
-                radius: width / 2
-                color: "transparent"
-                border.width: Tokens.settingsChoiceRingWidth
-                // The swatch's own vivid colour where it holds the focus ring's contrast on the window, else the accent.
-                border.color: Accent.focusRing(swatch.modelData.color, Appearance.windowFill, Appearance.colors.accent, Tokens.controlFocusRingMinContrast)
+            // The selection ring (the shared one, outside the swatch) and, outside it, the keyboard's focus ring.
+            SelectionRing {
                 visible: swatch.selected
+                shapeRadius: swatch.size / 2
+                // The swatch's own vivid colour where it holds the focus ring's contrast on the window, else the accent.
+                ringColor: Accent.focusRing(swatch.modelData.color, Appearance.windowFill, Appearance.colors.accent, Tokens.controlFocusRingMinContrast)
+
+                FocusRing {
+                    visible: swatch.selected && root.activeFocus
+                    shapeRadius: parent.radius
+                }
             }
 
             Rectangle {

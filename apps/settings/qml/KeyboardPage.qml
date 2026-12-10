@@ -129,11 +129,10 @@ SettingsPage {
         SettingsRow {
             title: qsTr("Input Sources")
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, Tokens.settingsGroupLabelWidth)
-                elide: Text.ElideRight
                 text: root.sources.map(s => Keyboard.sourceName(s, root.layouts.names)).join(", ")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily

@@ -12,7 +12,7 @@ import "../../shell/overlay/controlcenter" as CC
 //    in every accent and appearance, over the panel's Mist at its floor;
 //  - the entrance from the edge on motion.panel and the panel curve (its overshoot slight), a fade within motion.reducedMax under
 //    Reduce Motion;
-//  - the lexicon's words (Quiet, Plateaus), never Do Not Disturb, Control Center or Focus.
+//  - the lexicon's words (Calm, Plateaus), never Do Not Disturb, Control Center or Focus.
 // QuickSettings.qml itself needs Quickshell's services (a nested session): its wiring is read as source.
 TestCase {
     id: tc
@@ -76,7 +76,7 @@ TestCase {
         CC.ToggleTile {
             cols: 2
             iconName: "moon"
-            title: "Quiet"
+            title: "Calm"
             subtitle: "Off"
         }
     }
@@ -89,7 +89,7 @@ TestCase {
 
             CC.ToggleTile { objectName: "wifi"; cols: 2; title: "Wi-Fi" }
             CC.ToggleTile { objectName: "bluetooth"; cols: 2; title: "Bluetooth" }
-            CC.ToggleTile { objectName: "quiet"; cols: 2; title: "Quiet" }
+            CC.ToggleTile { objectName: "calm"; cols: 2; title: "Calm" }
             CC.ToggleTile { objectName: "appearance"; cols: 2; title: "Appearance" }
             CC.ToggleTile { objectName: "airplane"; cols: 1; title: "Airplane Mode" }
             CC.ToggleTile { objectName: "plateaus"; cols: 1; title: "Plateaus" }
@@ -147,7 +147,7 @@ TestCase {
         tryVerify(() => flow.height > 0);
         compare(at("wifi"), [0, 0]);
         compare(at("bluetooth"), [2, 0]);
-        compare(at("quiet"), [0, 1]);
+        compare(at("calm"), [0, 1]);
         compare(at("appearance"), [2, 1]);
         compare(at("airplane"), [0, 2]);
         compare(at("plateaus"), [1, 2]);
@@ -158,13 +158,13 @@ TestCase {
         childNamed(flow, "bluetooth").available = false;
         childNamed(flow, "airplane").available = false;
         flow.forceLayout();
-        compare(at("quiet"), [2, 0]);
+        compare(at("calm"), [2, 0]);
         compare(at("appearance"), [0, 1]);
         compare(at("plateaus"), [2, 1]);
         compare(at("lowPower"), [0, 2]);
         // The order is the source's too (Tab follows the rows).
         const qs = code("shell/overlay/QuickSettings.qml");
-        const order = ["id: wifi", "id: bluetooth", "id: quiet", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: lowPower"]
+        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: lowPower"]
             .map(s => qs.indexOf(s));
         for (let i = 0; i < order.length; i++)
             verify(order[i] > 0 && (i === 0 || order[i] > order[i - 1]), "toggle " + i + " in row order");
@@ -194,7 +194,7 @@ TestCase {
         Appearance.increaseContrast = true;
         fuzzyCompare(plate.border.color.a, Math.min(1, 2 * Tokens.quicksettingsTileOnOutlineOpacity), 0.01);
         // The state is also the word: the accessible name says it.
-        compare(tile.row.accessibleName, "Quiet, Off");
+        compare(tile.row.accessibleName, "Calm, Off");
         verify(tile.row.checked);
         // A toggle with nothing behind it is not shown.
         tile.available = false;
@@ -278,7 +278,7 @@ TestCase {
                 verify(!/Do Not Disturb|Control Cent(er|re)|Notification Cent(er|re)|\bFocus\b|Stage Manager|\bStages?\b/.test(m[1]), f + ": " + m[1]);
         }
         const qs = code("shell/overlay/QuickSettings.qml");
-        verify(qs.indexOf("title: qsTr(\"Quiet\")") > 0, "the Quiet tile (Silence)");
+        verify(qs.indexOf("title: qsTr(\"Calm\")") > 0, "the Calm tile (Calme)");
         verify(qs.indexOf("PlateausToggle {") > 0, "the Plateaus tile");
         // The reworked module's own identifiers lost their old names (R-4.8.3); the popup kind, the IPC target and the
         // settings keys keep theirs (wire names).

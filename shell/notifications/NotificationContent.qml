@@ -115,13 +115,12 @@ Item {
                 font.weight: Tokens.typographySmallWeight
             }
 
-            Text {
+            ElidedText {
                 id: title
                 width: parent.width - stamp.implicitWidth - Tokens.spacingSm - root.trailingReserve
                 text: root.summary !== "" ? root.summary : root.appName
                 textFormat: Text.PlainText
                 color: root.urgency === 2 ? Appearance.colors.danger : Appearance.colors.text
-                elide: Text.ElideRight
                 maximumLineCount: 1
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize

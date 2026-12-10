@@ -1,1 +1,1 @@
-../../../shell/launchpad/AppsGrid.qml
+../../../shell/apps/AppsGrid.qml

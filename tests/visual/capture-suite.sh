@@ -381,7 +381,7 @@ if want toolbar; then
   rows_not[screen]="Keep the Last Area|Capture the Last Area Again|Microphone"
   rows_have[text]="Options|Show a Thumbnail Afterwards|Keep the Last Area|Hide Icons on the Desktop"
   rows_not[text]="Destination|Delay|Include the Pointer|Microphone|Capture the Last Area Again"
-  rows_have[recordScreen]="Destination|Delay|Microphone|Show a Thumbnail Afterwards|Include the Pointer|Hide Icons on the Desktop|Quiet While Recording"
+  rows_have[recordScreen]="Destination|Delay|Microphone|Show a Thumbnail Afterwards|Include the Pointer|Hide Icons on the Desktop|Calm While Recording"
   rows_not[recordScreen]="Keep the Last Area|Capture the Last Area Again"
   for m in selection window screen text recordScreen; do
     # A video of the whole screen is two choices: Video (from the text of an area: a video of an area), then Whole Screen.

@@ -17,7 +17,7 @@ import qs.capture
 import qs.desktop
 import qs.dock
 import qs.lib
-import qs.launchpad
+import qs.apps
 import qs.menubar
 import qs.notifications
 import qs.osd

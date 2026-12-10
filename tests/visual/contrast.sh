@@ -163,7 +163,7 @@ need_json() {
   fail "$target is not $field=$want before the capture (got '$got')"
 }
 
-# notif_state KEY: value of KEY in `notifications status` (server= history= banners= dnd= center=).
+# notif_state KEY: value of KEY in `notifications status` (server= history= banners= calm= center=).
 notif_state() { vs_ipc notifications status 2>/dev/null | tr ' ' '\n' | sed -n "s/^$1=//p"; }
 
 # need_notif KEY WANT [SECONDS]: wait until the notification state KEY equals WANT, else fail.

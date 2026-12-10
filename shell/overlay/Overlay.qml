@@ -442,6 +442,8 @@ Variants {
                     return tilingSuggestions;
                 case "emoji":
                     return emojiPanel;
+                case "barnav":
+                    return barNav;
                 }
                 return null;
             }
@@ -458,6 +460,12 @@ Variants {
         Component {
             id: systemMenu
             SystemMenu {}
+        }
+
+        // The menu bar's keyboard mode with no menu open: a key holder, nothing drawn (the bar draws the focus ring).
+        Component {
+            id: barNav
+            BarNav {}
         }
 
         Component {

@@ -16,13 +16,12 @@ Item {
     Accessible.role: Accessible.Heading
     Accessible.name: root.text
 
-    Text {
+    ElidedText {
         id: label
         textFormat: Text.PlainText
         x: root.checkColumn ? Tokens.menuCheckInset : Tokens.menuItemPadding
         width: Math.max(0, root.width - x - Tokens.menuItemPadding)
         anchors.verticalCenter: parent.verticalCenter
-        elide: Text.ElideRight
         text: root.text
         color: Appearance.colors.textSecondary
         font.family: Appearance.fontFamily

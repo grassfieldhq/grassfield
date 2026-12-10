@@ -511,13 +511,12 @@ FocusScope {
                     color: rowLabel.color
                 }
 
-                Text {
+                ElidedText {
                     id: rowLabel
                     textFormat: Text.PlainText
                     x: Tokens.menuItemPadding + Tokens.menuIconSize + Tokens.spacingSm
                     width: parent.width - x - Tokens.menuItemPadding
                     anchors.verticalCenter: parent.verticalCenter
-                    elide: Text.ElideRight
                     rightPadding: row.modelData.submenu ? Tokens.menuIconSize : 0
                     text: row.modelData.text
                     color: !row.enabledHere ? Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)

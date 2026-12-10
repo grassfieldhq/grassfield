@@ -237,24 +237,19 @@ T.AbstractButton {
             spacing: 0
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
 
-            Text {
+            // Two lines, then an ellipsis with the whole title in the shared tooltip over the row (or while the row holds the
+            // keyboard's focus): the one text that may be cut (ElidedText, R-8.5).
+            ElidedText {
                 id: titleText
                 objectName: "rowTitle"
-                textFormat: Text.PlainText
                 width: parent.width
                 text: root.title
                 visible: root.title !== ""
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
-                elide: Text.ElideRight
                 color: root.selected ? Appearance.colors.selectionText : Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-
-                HoverHandler {
-                    id: titleHover
-                    enabled: titleText.truncated
-                }
             }
 
             Row {
@@ -291,27 +286,22 @@ T.AbstractButton {
             }
         }
 
-        Text {
+        // A cut value shows itself whole in the tooltip under the pointer over it (its own host, so the title's tooltip stays the row's).
+        ElidedText {
             id: valueLabel
             objectName: "rowValue"
-            textFormat: Text.PlainText
+            host: valueLabel
             visible: root.valueText !== ""
             // The natural width comes from TextMetrics, not from this Text's implicitWidth, which changes as the text elides.
             width: Math.min(root.valueNatural, root.maxValueWidth)
             x: (root.stacked || !root.hasControls ? root.trailEnd - root.badgeWidth : slot.x - Tokens.spacingSm) - width
             y: root.stacked ? parent.labelsTop + (titleText.visible ? titleText.y : 0) : Math.round(root.middle - height / 2)
             text: root.valueText
-            elide: Text.ElideRight
             horizontalAlignment: Text.AlignRight
             color: root.selected ? Appearance.colors.selectionText : Appearance.windowSecondary
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-
-            HoverHandler {
-                id: valueHover
-                enabled: valueLabel.truncated
-            }
         }
 
         Row {
@@ -351,23 +341,6 @@ T.AbstractButton {
             id: valueMetrics
             font: valueLabel.font
             text: root.valueText
-        }
-
-        // The whole title, or the whole value, of one that ends in an ellipsis (R-8.5), over the window's content so no
-        // neighbouring row or pane edge covers it.
-        Tooltip {
-            id: tip
-            objectName: "rowTooltip"
-            readonly property Item host: titleHover.hovered ? titleText : valueHover.hovered ? valueLabel : null
-            readonly property Item overlay: root.Window.window ? root.Window.window.contentItem : null
-            readonly property point place: tip.host && tip.overlay ? tip.host.mapToItem(tip.overlay, 0, tip.host.height) : Qt.point(0, 0)
-            parent: tip.overlay ?? root
-            z: 10
-            text: tip.host === valueLabel ? root.valueText : root.title
-            shown: tip.host !== null
-            maxWidth: tip.overlay ? tip.overlay.width - 2 * Tokens.spacingSm : 0
-            x: tip.overlay ? Math.round(Math.max(Tokens.spacingSm, Math.min(tip.overlay.width - width - Tokens.spacingSm, tip.place.x))) : 0
-            y: Math.round(tip.place.y + Tokens.spacingXs)
         }
     }
 }

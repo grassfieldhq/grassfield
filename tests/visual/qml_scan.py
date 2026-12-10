@@ -27,7 +27,7 @@ in the scanned tree; a palette passed through a function argument or a JS object
 import os
 import re
 
-TEXT_TYPES = {"Text", "TextInput", "TextEdit", "TextField", "Label"}
+TEXT_TYPES = {"Text", "ElidedText", "TextInput", "TextEdit", "TextField", "Label"}
 PALETTE = r"(?:Appearance\.(?:dark|base)?[cC]olors|Tokens\.color(?:Dark|Light))"
 TEXT_TOKENS = ("text", "accentText", "selectionText", "textSecondary", "danger")
 PRIMARY_TOKENS = ("text", "accentText", "selectionText", "fieldText")

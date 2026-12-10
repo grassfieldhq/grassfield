@@ -862,15 +862,11 @@ Variants {
 
                             // The selection ring outside the miniature, so the picture keeps its size: the keyboard's place, in the
                             // horizon line's colour (win.ringColor). A drop target wears the one drop ring (DropRing).
-                            Rectangle {
+                            SelectionRing {
                                 objectName: "desktopRing"
-                                anchors.fill: parent
-                                anchors.margins: -Tokens.overviewSelectionWidth - Tokens.overviewRingGap
-                                radius: parent.radius + Tokens.overviewSelectionWidth + Tokens.overviewRingGap
-                                color: "transparent"
+                                shapeRadius: parent.radius
                                 visible: tile.focused && !tile.dropTarget
-                                border.width: Tokens.overviewSelectionWidth
-                                border.color: win.ringColor
+                                ringColor: win.ringColor
                             }
 
                             DropRing {
@@ -938,15 +934,16 @@ Variants {
                             width: parent.width
                             height: Tokens.overviewTileLabelHeight
 
-                            Text {
+                            ElidedText {
                                 id: nameText
+                                // Its own tooltip (desktopNameTip, under the name area) shows the whole name.
+                                tipEnabled: false
                                 objectName: "desktopName"
                                 visible: !tile.renaming
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, parent.width)
                                 horizontalAlignment: Text.AlignHCenter
-                                elide: Text.ElideRight
                                 text: tile.tileLabel
                                 textFormat: Text.PlainText
                                 color: Appearance.colors.text
@@ -955,17 +952,19 @@ Variants {
                                 font.weight: tile.desk.active === true ? Tokens.typographyTitleWeight : Tokens.typographySmallWeight
                             }
 
-                            // The keyboard on the name (Down from the miniature): the ring around it; Return renames.
-                            Rectangle {
-                                objectName: "desktopNameRing"
-                                visible: tile.nameFocused && !tile.renaming
+                            // The keyboard on the name (Down from the miniature): the ring around it, round a control-cornered box
+                            // a little wider than the name; Return renames.
+                            Item {
                                 anchors.centerIn: nameText
-                                width: nameText.width + 2 * Tokens.spacingXs + 2 * (Tokens.overviewSelectionWidth + Tokens.overviewRingGap)
-                                height: parent.height + 2 * (Tokens.overviewSelectionWidth + Tokens.overviewRingGap)
-                                radius: Tokens.radiusControl + Tokens.overviewSelectionWidth + Tokens.overviewRingGap
-                                color: "transparent"
-                                border.width: Tokens.overviewSelectionWidth
-                                border.color: win.ringColor
+                                width: nameText.width + 2 * Tokens.spacingXs
+                                height: parent.height
+
+                                SelectionRing {
+                                    objectName: "desktopNameRing"
+                                    visible: tile.nameFocused && !tile.renaming
+                                    shapeRadius: Tokens.radiusControl
+                                    ringColor: win.ringColor
+                                }
                             }
 
                             // Double click renames; a single click goes to the desktop, as a click on its miniature does, once the
@@ -1015,7 +1014,7 @@ Variants {
                                 height: parent.height + 2 * Tokens.spacingXs
                                 radius: Tokens.radiusControl
                                 color: Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity)
-                                border.width: Tokens.controlFocusOutline
+                                border.width: Tokens.controlFocusOutline // ring-ok: the rename field's own edge, a filled field in the ring colour, not a ring round another shape
                                 border.color: win.ringColor
 
                                 TextInput {
@@ -1289,20 +1288,17 @@ Variants {
                         anchors.fill: parent
                         radius: Tokens.overviewThumbRadius
                         color: Appearance.withAlpha(Appearance.colors.accent, Tokens.materialFillOpacity)
-                        border.width: Tokens.overviewSelectionWidth
+                        border.width: Tokens.overviewSelectionWidth // ring-ok: the dragged window's ghost, a filled shape whose edge is part of it
                         border.color: Appearance.colors.accent
                         visible: thumb.v2 && thumb.dragging
                     }
 
                     // Selection / hover outline: one ring outside the window, the desktops' gap clear of it (UI audit 2026-11-05, LOW:
                     // one ring model for the windows and the desktops), in the horizon line's colour (win.ringColor).
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -Tokens.overviewSelectionWidth - Tokens.overviewRingGap
-                        radius: Tokens.overviewThumbRadius + Tokens.overviewSelectionWidth + Tokens.overviewRingGap
-                        color: "transparent"
-                        border.width: Tokens.overviewSelectionWidth
-                        border.color: win.ringColor
+                    SelectionRing {
+                        objectName: "windowRing"
+                        shapeRadius: Tokens.overviewThumbRadius
+                        ringColor: win.ringColor
                         visible: thumb.isSelected
                     }
 
@@ -1416,8 +1412,8 @@ Variants {
                         // (one role each, ADR-0039 step 12, G6).
                         color: mini.focused || miniMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
                             : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-                        border.width: mini.focused || miniMouse.containsMouse ? Tokens.overviewSelectionWidth : win.hairline
-                        border.color: mini.focused || miniMouse.containsMouse ? win.ringColor : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+                        border.width: win.hairline
+                        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
                         ScreencopyView {
                             // Fit inside the plate keeping the aspect ratio; live only in the full profile (a still icon otherwise).
@@ -1454,14 +1450,23 @@ Variants {
                             source: ThemeIcons.appIcon(mini.entry ? mini.entry.icon : mini.modelData.appId, "application-x-executable")
                             asynchronous: true
                         }
+
+                        // Under the pointer or the keyboard: the one selection ring on the plate's own edge, inside it, so the
+                        // strip's thumbnails keep their pitch (O7) and neighbours are never covered.
+                        SelectionRing {
+                            objectName: "minimizedRing"
+                            inside: true
+                            shapeRadius: plate.radius
+                            ringColor: win.ringColor
+                            visible: mini.focused || miniMouse.containsMouse
+                        }
                     }
 
-                    Text {
+                    ElidedText {
                         anchors.top: plate.bottom
                         anchors.topMargin: Tokens.spacingXs
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
                         text: mini.name
                         textFormat: Text.PlainText
                         color: Appearance.colors.text
@@ -1534,12 +1539,11 @@ Variants {
                         asynchronous: true
                     }
 
-                    Text {
+                    ElidedText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, Tokens.overviewLabelMaxWidth - 2 * Tokens.spacingMd - Tokens.overviewLabelIconSize - Tokens.spacingSm)
                         text: label.title
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize

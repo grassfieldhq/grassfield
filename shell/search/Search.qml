@@ -19,7 +19,7 @@ import "Ranking.js" as Ranking
 import "Scripts.js" as ScriptsJs
 import "SettingsPages.js" as SettingsPages
 import "Units.js" as Units
-import "../launchpad/Model.js" as Model // layering-exception: GF-087
+import "../apps/Model.js" as Model // layering-exception: GF-087
 
 // Search (spec docs/specs/search.md): a centered floating field with grouped results.
 // This Scope owns the state and all providers; SearchPanel renders it, one overlay window per
@@ -133,16 +133,19 @@ Scope {
         {id: "appearance", title: qsTr("Appearance"), keywords: [qsTr("dark"), qsTr("light"), qsTr("auto"), qsTr("theme"), qsTr("accent"), qsTr("transparency"), qsTr("icons")]},
         {id: "wallpaper", title: qsTr("Wallpaper"), keywords: [qsTr("background"), qsTr("picture"), qsTr("shuffle")]},
         {id: "accessibility", title: qsTr("Accessibility"), keywords: [qsTr("pointer"), qsTr("cursor"), qsTr("contrast"), qsTr("reduce motion"), qsTr("text size")]},
-        {id: "desktop", title: qsTr("Desktop & Dock"), keywords: [qsTr("dock"), qsTr("dock form"), qsTr("horizon line"), qsTr("mist shelf"), qsTr("screen corners"), qsTr("tile"), qsTr("tiling"), qsTr("layouts"), qsTr("plateaus"), qsTr("window groups")]},
+        {id: "desktop", title: qsTr("Desktop & Dock"), keywords: [qsTr("dock"), qsTr("dock form"), qsTr("horizon line"), qsTr("mist shelf"), qsTr("screen corners")]},
+        // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): the windows' settings, tiling and Plateaus.
+        {id: "windows", title: qsTr("Windows"), keywords: [qsTr("tile"), qsTr("tiling"), qsTr("layouts"), qsTr("plateaus"), qsTr("window groups"), qsTr("window controls"), qsTr("minimize animation")]},
         {id: "menubar", title: qsTr("Menu Bar"), keywords: [qsTr("clock"), qsTr("menu bar background"), qsTr("status items"), qsTr("hide menu bar"), qsTr("battery percentage")]},
         {id: "search", title: qsTr("Search"), keywords: [qsTr("search results"), qsTr("search history")]},
-        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
+        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("calm"), qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
         // The lexicon's name (R-4.8.5: Concentration -> Calme / Calm); the former names stay keywords, so a habit still finds it.
-        {id: "focus", title: qsTr("Calm"), keywords: [qsTr("focus"), qsTr("quiet"), qsTr("do not disturb"), qsTr("silence")]},
+        {id: "calm", title: qsTr("Calm"), keywords: [qsTr("focus"), qsTr("quiet"), qsTr("do not disturb"), qsTr("silence"), qsTr("schedule")]},
         {id: "lock", title: qsTr("Lock Screen", "Settings page"), keywords: [qsTr("idle"), qsTr("password")]},
         {id: "privacy", title: qsTr("Privacy & Security"), keywords: [qsTr("permissions"), qsTr("location"), qsTr("camera"), qsTr("screen sharing"), qsTr("disk encryption"), qsTr("disk password")]},
         {id: "fingerprint", title: qsTr("Fingerprint & Key"), keywords: [qsTr("fingerprint"), qsTr("security key"), qsTr("unlock"), qsTr("sign in")]},
         {id: "sharing", title: qsTr("Sharing"), keywords: [qsTr("remote login"), qsTr("ssh")]},
+        {id: "default-apps", title: qsTr("Default Apps"), keywords: [qsTr("default apps"), qsTr("web browser"), qsTr("email"), qsTr("terminal"), qsTr("open with")]},
         {id: "mouse", title: qsTr("Mouse"), keywords: [qsTr("pointer"), qsTr("tracking speed"), qsTr("scrolling")]},
         {id: "trackpad", title: qsTr("Trackpad"), keywords: [qsTr("touchpad"), qsTr("tracking speed"), qsTr("tap to click"), qsTr("gestures")]},
         {id: "printers", title: qsTr("Printers"), keywords: [qsTr("printer"), qsTr("paper size"), qsTr("print")]},

@@ -162,13 +162,12 @@ FocusScope {
             height: row.header ? Tokens.emojiHeaderHeight : Tokens.emojiCellSize
 
             // A section's title (the caption size, bold, in the secondary colour), aligned with the selection squares.
-            Text {
+            ElidedText {
                 visible: row.header
                 x: Tokens.emojiCellInset
                 width: row.width - 2 * Tokens.emojiCellInset
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 text: row.header ? row.modelData.title : ""
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily

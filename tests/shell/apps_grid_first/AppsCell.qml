@@ -1,1 +1,1 @@
-../../../shell/launchpad/AppsCell.qml
+../../../shell/apps/AppsCell.qml

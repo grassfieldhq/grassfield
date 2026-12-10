@@ -37,8 +37,8 @@ Window {
 
     // The sidebar's sections in their groups (`group`: a gap before each new one; docs/specs/settings.md). Sub-panes name their
     // hub (`parent`): they are not in the sidebar, the hub's rows open them, and the search finds them and names their hub.
-    // One symbol, one meaning (UI audit of 2026-12-09, 5.10): two sections share a symbol only when they are one subject (Calm
-    // and Quiet, its one mode, both take the moon the menu bar and the Feed show for Quiet).
+    // One symbol, one meaning (UI audit of 2026-12-09, 5.10): no two sections share a symbol (Calm alone takes the moon the menu
+    // bar and the Feed show for it; Q-42 made Calm and the former Quiet one mode and one pane).
     readonly property var sections: [
         {id: "wifi", group: 1, title: qsTr("Wi-Fi"), icon: "wifi-3", keywords: qsTr("wireless network internet networkmanager")},
         {id: "bluetooth", group: 1, title: qsTr("Bluetooth"), icon: "bluetooth", keywords: qsTr("devices headphones pair connect")},
@@ -54,12 +54,13 @@ Window {
         // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): how windows minimize, their controls, tiling, Plateaus.
         {id: "windows", group: 2, title: qsTr("Windows"), icon: "overview", keywords: qsTr("window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild")},
         {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness external display ddc")},
-        {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm quiet focus now playing background transparent")},
+        {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent")},
         {id: "search", group: 2, title: qsTr("Search"), icon: "search", keywords: qsTr("search results history calculator conversions documents commands clipboard copy paste")},
         {id: "wallpaper", group: 2, title: qsTr("Wallpaper"), icon: "wallpaper", keywords: qsTr("background picture photo image folder slideshow shuffle colour color desktop picture")},
-        {id: "notifications", group: 3, title: qsTr("Notifications"), icon: "bell", keywords: qsTr("the feed quiet do not disturb previews banners")},
+        {id: "notifications", group: 3, title: qsTr("Notifications"), icon: "bell", keywords: qsTr("the feed calm do not disturb previews banners")},
         {id: "sound", group: 3, title: qsTr("Sound"), icon: "volume-3", keywords: qsTr("volume output input speakers microphone mute audio alert sound effects beep feedback")},
-        {id: "focus", group: 3, title: qsTr("Calm"), icon: "moon", keywords: qsTr("calm quiet focus do not disturb silence banners")},
+        // Calm, the one mode (Q-42): the former names stay lower-case keywords, so a habit still finds it.
+        {id: "calm", group: 3, title: qsTr("Calm"), icon: "moon", keywords: qsTr("calm quiet focus do not disturb silence banners schedule allowed apps")},
         {id: "lock", group: 4, title: qsTr("Lock Screen"), icon: "lock", keywords: qsTr("idle inactivity password")},
         {id: "privacy", group: 4, title: qsTr("Privacy & Security"), icon: "hand", keywords: qsTr("privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks")},
         // ADR-0045 OC-6: the fingerprint reader and security keys.
@@ -76,7 +77,6 @@ Window {
         {id: "language", parent: "general", title: qsTr("Language & Region"), icon: "globe", keywords: qsTr("language region formats locale date number first day of week calendar text in images text recognition qr code")},
         {id: "default-apps", parent: "general", title: qsTr("Default Apps"), icon: "apps", keywords: qsTr("default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code")},
         {id: "sharing", parent: "general", title: qsTr("Sharing"), icon: "transfer", keywords: qsTr("sharing remote login ssh server")},
-        {id: "dnd", parent: "focus", title: qsTr("Quiet"), icon: "moon", keywords: qsTr("quiet do not disturb calm focus silence banners notifications")},
         {id: "accessibility-zoom", parent: "accessibility", title: qsTr("Zoom"), icon: "zoom-in", keywords: qsTr("accessibility magnify magnifier zoom level larger screen")},
         {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "eye", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
         {id: "accessibility-motion", parent: "accessibility", title: qsTr("Motion"), icon: "motion", keywords: qsTr("accessibility reduce motion animations")},
@@ -261,10 +261,8 @@ Window {
                     return searchPage;
                 case "notifications":
                     return notificationsPage;
-                case "focus":
-                    return focusPage;
-                case "dnd":
-                    return dndPage;
+                case "calm":
+                    return calmPage;
                 case "lock":
                     return lockPage;
                 case "privacy":
@@ -361,7 +359,9 @@ Window {
     // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…).
     function paneOf(id: string): string {
         const i = id.indexOf("@");
-        return i < 0 ? id : id.substring(0, i);
+        const pane = i < 0 ? id : id.substring(0, i);
+        // The former ids of Calm (Focus, and Quiet's sub-pane before Q-42 made them one mode) still open it.
+        return pane === "focus" || pane === "dnd" ? "calm" : pane;
     }
 
     function displayOf(id: string): string {
@@ -700,7 +700,7 @@ Window {
 
                     // The name, and among search results the hub of a sub-pane after it in the secondary ink (two "Keyboard" rows
                     // read "Keyboard" and "Keyboard  Accessibility"); the hub's name gives way first when the row is short.
-                    Text {
+                    ElidedText {
                         id: titleText
                         objectName: "sidebarTitle"
                         readonly property real room: (countBadge.visible ? countBadge.x : parent.width) - Tokens.spacingSm - x
@@ -709,14 +709,13 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, titleText.room)
                         text: entry.modelData.title
-                        elide: Text.ElideRight
                         color: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                         font.weight: Tokens.typographyMenuWeight
                     }
 
-                    Text {
+                    ElidedText {
                         objectName: "sidebarHub"
                         visible: entry.hubTitle !== "" && width > 0
                         textFormat: Text.PlainText
@@ -724,7 +723,6 @@ Window {
                         anchors.baseline: titleText.baseline
                         width: Math.max(0, titleText.room - titleText.width - Tokens.spacingXs)
                         text: entry.hubTitle
-                        elide: Text.ElideRight
                         color: glyph.ink
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCalloutSize
@@ -806,11 +804,10 @@ Window {
                 Accessible.role: Accessible.Heading
                 Accessible.name: root.sectionTitle + ", " + root.pageSubtitle
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     y: Tokens.settingsToolbarSubtitleTitleBaseline - baselineOffset
                     width: parent.width
-                    elide: Text.ElideRight
                     text: root.sectionTitle
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
@@ -826,13 +823,12 @@ Window {
                     color: Appearance.windowSecondary
                 }
 
-                Text {
+                ElidedText {
                     id: subtitleText
                     textFormat: Text.PlainText
                     x: subtitleGlyph.width + Tokens.settingsToolbarSubtitleGlyphGap
                     y: Tokens.settingsToolbarSubtitleBaseline - baselineOffset
                     width: parent.width - x
-                    elide: Text.ElideRight
                     text: root.pageSubtitle
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -1204,17 +1200,10 @@ Window {
     }
 
     Component {
-        id: focusPage
+        id: calmPage
         FocusPage {
             store: cfg
-            onOpen: id => root.select(id)
-        }
-    }
-
-    Component {
-        id: dndPage
-        DoNotDisturbPage {
-            store: cfg
+            backend: root.backend
         }
     }
 

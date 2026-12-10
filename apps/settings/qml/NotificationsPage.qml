@@ -4,8 +4,8 @@ import Grassfield.Ui
 
 // Settings > Notifications (docs/audits/settings-parity-2026-10-26.md § Notifications): the header
 // card, the Notifications panel (what it is, then how previews show and how long the panel keeps notifications), and the
-// apps that have sent notifications, each opening its own sub-pane (appRequested; Main shows NotificationAppPage). Do Not
-// Disturb is in Focus.
+// apps that have sent notifications, each opening its own sub-pane (appRequested; Main shows NotificationAppPage). Calm (Q-42)
+// has its own pane.
 SettingsPage {
     id: root
 

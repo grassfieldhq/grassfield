@@ -237,4 +237,36 @@ TestCase {
         const bottom = cancel.mapToItem(dialog, 0, cancel.height).y;
         compare(dialog.height - bottom, dialog.pad, "the stack ends one padding above the bottom edge");
     }
+
+    // The grain never moves (docs/design-system.md section 8; UI audit 2026-12-09 T5.7): while the panel travels as an image, its
+    // own grain is held and the grain is drawn beside the image (MistGrain, in window coordinates), then the panel's comes back.
+    function named(item, name) {
+        const stack = [item];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.objectName === name)
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
+    function test_theGrainStaysStillWhileTheSheetSlides() {
+        Appearance.reduceMotion = false;
+        // The last test's sheet may still be leaving: a sheet opened over its leaving image takes its place without motion.
+        tryVerify(() => sheet.leaving === null, 3000);
+        sheet.open();
+        const m = materialIn(sheet);
+        verify(m && m.grainShown);
+        tryVerify(() => m.grainHeld, 1000, "the panel's grain is held while it enters");
+        const still = named(sheet, "sheetStillGrain");
+        verify(still && still.visible, "the grain is drawn beside the entering image");
+        compare(still.radius, m.radius);
+        tryVerify(() => !m.grainHeld, 3000, "back on the panel once it rests");
+        verify(named(m, "mistGrain").visible);
+        sheet.close();
+        verify(m.grainHeld, "held again while the leaving image goes");
+        tryVerify(() => !m.grainHeld, 3000);
+    }
 }

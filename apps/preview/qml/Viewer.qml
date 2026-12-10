@@ -384,7 +384,7 @@ Window {
             }
             visible: width > 0
 
-            Text {
+            ElidedText {
                 width: parent.width
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
@@ -397,10 +397,9 @@ Window {
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
-            Text {
+            ElidedText {
                 width: parent.width
                 visible: text !== ""
-                elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: viewerWin.subtitle
                 color: Appearance.windowSecondary
@@ -667,18 +666,17 @@ Window {
                     Accessible.role: Accessible.StaticText
                     Accessible.name: qsTr("%1: %2").arg(infoRow.modelData[0]).arg(infoRow.modelData[1])
 
-                    Text {
+                    ElidedText {
                         id: infoLabel
                         width: Tokens.previewInfoWidth / 3
                         anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
                         textFormat: Text.PlainText
                         text: infoRow.modelData[0]
                         color: Appearance.colors.textSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
                     }
-                    Text {
+                    ElidedText {
                         anchors {
                             left: infoLabel.right
                             leftMargin: Tokens.spacingSm
@@ -838,7 +836,7 @@ Window {
                             color: Tokens.previewPaper
                             clip: true
 
-                            Text {
+                            ElidedText {
                                 id: snippet
                                 anchors {
                                     fill: parent
@@ -851,7 +849,6 @@ Window {
                                 font.family: Tokens.typographyMonoFamily
                                 font.pixelSize: Tokens.previewThumbnailTextSize
                                 wrapMode: Text.NoWrap
-                                elide: Text.ElideRight
                             }
                         }
                         // Other kinds without a picture: a plain tile.
@@ -863,7 +860,7 @@ Window {
                         }
                     }
 
-                    Text {
+                    ElidedText {
                         id: labelText
                         anchors {
                             left: parent.left

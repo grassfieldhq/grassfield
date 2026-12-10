@@ -54,7 +54,7 @@ Window {
                     color: Appearance.windowSecondary
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     x: Tokens.filesProgressTextInset
                     y: Tokens.filesProgressTitleCenter - height / 2
@@ -81,12 +81,11 @@ Window {
                     accessibleName: row.modelData.title
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     x: Tokens.filesProgressTextInset
                     y: Tokens.filesProgressDetailCenter - height / 2
                     width: track.width
-                    elide: Text.ElideRight
                     text: row.modelData.detail
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily

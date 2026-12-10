@@ -144,17 +144,17 @@ FocusScope {
             Accessible.checked: cell.selected
             Accessible.onPressAction: root.picked(cell.modelData.id)
 
-            // The keyboard focus: outside the selection ring, set off from it, in the focus colour.
-            Rectangle {
-                x: -(root.ringPad + Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline)
+            // The keyboard focus: the shared focus ring, outside the selection ring and set off from it.
+            Item {
+                x: -root.ringPad
                 y: x
                 width: root.pictureWidth - 2 * x
                 height: root.pictureHeight - 2 * x
-                radius: root.pictureRadius - x
-                color: "transparent"
-                border.width: Tokens.controlFocusOutline
-                border.color: Appearance.focusRingColor
                 visible: cell.selected && root.activeFocus
+
+                FocusRing {
+                    shapeRadius: root.pictureRadius + root.ringPad
+                }
             }
 
             // The selection ring, in the accent, a little outside the picture.

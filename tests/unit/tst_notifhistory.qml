@@ -234,7 +234,8 @@ TestCase {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../shell/notifications/Notifications.qml"), false);
         xhr.send();
-        verify(/if \(timeout !== null\) \{\s*showBanner\(entry, timeout\);[\s\S]{0,200}History\.bannerSound\(isNew, entry\.urgency, n\.hints\)\)\s*Sounds\.play\("notification"\)/.test(xhr.responseText));
+        verify(/if \(timeout !== null\) \{\s*showBanner\(entry, timeout\);[\s\S]{0,400}History\.bannerSound\(isNew, entry\.urgency, n\.hints\)\)\s*Sounds\.playNotice\("notification", calm && !recordingCalm && NotificationPrefs\.allowedIn\(Settings\.calmAllowedApps, entry\.appName\)\)/.test(xhr.responseText),
+               "the sound with the banner; through Calm only for one of its allowed apps (Q-42)");
         verify(/extraHints: \["suppress-sound"\]/.test(xhr.responseText));
     }
 

@@ -125,7 +125,7 @@ TestCase {
         verify(text.indexOf('Accessible.name: qsTr("Capture")') >= 0, "the bar is Capture");
         for (const word of ["Picture", "Video", "Whole Screen", "One Window", "An Area", "Text in an Area", "Destination", "Delay",
                             "Show a Thumbnail Afterwards", "Keep the Last Area", "Include the Pointer", "Hide Icons on the Desktop",
-                            "Quiet While Recording", "Capture the Last Area Again", "Options", "Close", "Record"])
+                            "Calm While Recording", "Capture the Last Area Again", "Options", "Close", "Record"])
             verify(text.indexOf('qsTr("' + word + '")') >= 0, word);
         for (const copied of ["Show Floating Thumbnail", "Remember Last Selection", "Show Mouse Pointer", "Capture Previous Area",
                               "Capture Entire Screen", "Capture Selected Window", "Capture Selected Portion", "Record Entire Screen",
@@ -143,7 +143,7 @@ TestCase {
     // shadow) with its Remove button, the shared push button whose name says the app (the visible word is in it, WCAG 2.5.3).
     function test_theDeleteModeIsStatic() {
         compare(Tokens.launcherRemovePlateRadius, Tokens.radiusGroup, "the card role");
-        const cell = source("shell/launchpad/AppsCell.qml");
+        const cell = source("shell/apps/AppsCell.qml");
         verify(!/jiggle|rotation|NumberAnimation|loops:/i.test(cell), "nothing moves to say the mode is on");
         verify(cell.indexOf("Tokens.colors.destructive") < 0 && cell.indexOf("colors.destructive") < 0, "no red badge");
         verify(cell.indexOf("CloseGlyph") < 0, "no cross on the icon");
@@ -152,14 +152,14 @@ TestCase {
         verify(/objectName: "appsRemove"\s*visible: root\.editing && root\.removable/.test(cell), "the Remove button");
         verify(/push: true[\s\S]{0,80}text: qsTr\("Remove"\)\s*Accessible\.name: qsTr\("Remove \u201c%1\u201d"\)\.arg\(root\.info\.name\)\s*onClicked: root\.deleteRequested\(\)/.test(cell), "the shared push button, named after the app");
         verify(/onClicked: mouse => \{[\s\S]{0,200}else if \(!root\.editing\)\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
-        verify(source("shell/launchpad/AppsGrid.qml").indexOf("position: index") < 0, "no phase to hand each icon");
+        verify(source("shell/apps/AppsGrid.qml").indexOf("position: index") < 0, "no phase to hand each icon");
         // The keys: Return on the selected removable app is its Remove button; Alt starts and ends the mode, Esc ends it.
-        const controller = source("shell/launchpad/AppsController.qml");
+        const controller = source("shell/apps/AppsController.qml");
         verify(/if \(editing\)\s*requestDelete\(items\[at\]\);\s*else\s*activate\(items\[at\]\);/.test(controller), "Return in the mode");
-        const win = source("shell/launchpad/AppsWindow.qml");
+        const win = source("shell/apps/AppsWindow.qml");
         verify(/case Qt\.Key_Alt:\s*if \(c\.editing\)\s*c\.stopEditing\(\);\s*else\s*c\.startEditing\(\);/.test(win));
         verify(/case Qt\.Key_Escape:\s*if \(c\.editing\) \{\s*c\.stopEditing\(\);/.test(win));
-        verify(!/macOS|Launchpad/.test(raw("shell/launchpad/AppsCell.qml")), "no copied form named or justified");
+        verify(!/macOS|Launchpad/.test(raw("shell/apps/AppsCell.qml")), "no copied form named or justified");
     }
 
     // ---- Search's field (UI audit 5.7: an 85-tall field above the panel, its query at 22) ----

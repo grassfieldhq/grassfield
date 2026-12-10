@@ -105,7 +105,9 @@ TestCase {
     function test_theOtherKinds() {
         // A dialog not loaded yet, and the kinds that are no dialog.
         compare(PopupKinds.blurCorner("forcequit", undefined, Tokens), Tokens.radiusMenu);
-        compare(PopupKinds.blurCorner("nowplaying", undefined, Tokens), Tokens.quicksettingsRadiusTile);
+        // Now Playing draws the one popover form (Grassfield.Ui's Popover, docs/design-system.md section 12.10): its corner.
+        compare(PopupKinds.blurCorner("nowplaying", undefined, Tokens), Tokens.radiusPopover);
+        verify(source("shell/overlay/NowPlayingPopover.qml").indexOf("Popover {") >= 0, "the popover's glass has that corner");
         // The Emoji & Symbols popover draws its own corner (ADR-0045 OC-3, shell/overlay/EmojiPanel.qml): the blur takes it.
         compare(PopupKinds.blurCorner("emoji", undefined, Tokens), Tokens.radiusPopover);
         verify(source("shell/overlay/EmojiPanel.qml").indexOf("radius: Tokens.radiusPopover") >= 0, "the popover's glass has that corner");

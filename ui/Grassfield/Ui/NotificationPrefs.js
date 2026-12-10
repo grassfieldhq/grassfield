@@ -131,6 +131,59 @@ function appsToList(seen, list) {
     return out.sort((a, b) => a.localeCompare(b));
 }
 
+// ---- Calm's allowed apps (cahier des charges section 13, Q-42; Settings > Calm > Allowed During Calm) ----------
+// `calm.allowedApps` lists the senders whose banners and notification sound still come through while Calm is on: plain
+// names, matched as the other lists match them (keyOf).
+
+// "" when `list` is a valid allowedApps array (at most MAX_APPS valid names, none twice), else the reason.
+function problemNames(list) {
+    if (!Array.isArray(list))
+        return "expected a list";
+    if (list.length > MAX_APPS)
+        return "at most " + MAX_APPS + " apps";
+    const seen = Object.create(null);
+    for (const name of list) {
+        if (!validApp(name))
+            return "expected names of 1 to " + MAX_NAME + " characters without control characters";
+        const k = keyOf(name);
+        if (seen[k])
+            return "app " + name + " appears twice";
+        seen[k] = true;
+    }
+    return "";
+}
+
+// The valid names of a stored value, without repeats and at most MAX_APPS; anything else gives [].
+function normalizeNames(raw) {
+    const out = [];
+    const seen = Object.create(null);
+    for (const name of asArray(raw)) {
+        if (!validApp(name))
+            continue;
+        const k = keyOf(name);
+        if (seen[k] || out.length >= MAX_APPS)
+            continue;
+        seen[k] = true;
+        out.push(name);
+    }
+    return out;
+}
+
+// Whether `app` is one of the allowed apps of `list`.
+function allowedIn(list, app) {
+    const k = keyOf(app);
+    return k !== "" && normalizeNames(list).some(n => keyOf(n) === k);
+}
+
+// A new list with `app` allowed (`on`) or not.
+function withAllowed(list, app, on) {
+    const k = keyOf(app);
+    const rest = normalizeNames(list).filter(n => keyOf(n) !== k);
+    if (!on || !validApp(app))
+        return rest;
+    return rest.concat([app]).slice(0, MAX_APPS);
+}
+
 // ---- alert style per app (GF-107; Settings > Notifications > <app> > Banners / Alerts / None) ----------
 // `notifications.appStyles` lists the apps that do not use the default style: [{app, style}]. "banners" (the default)
 // disappear after a few seconds, "alerts" stay until they are dismissed, "none" shows no banner at all (the

@@ -210,12 +210,11 @@ Sheet {
                             opacity: tile.isMain ? 1 : Tokens.materialDisabledOpacity
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: parent.width - 2 * Tokens.spacingXs
                             horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
                             text: tile.Accessible.name
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily

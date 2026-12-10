@@ -62,7 +62,7 @@ Column {
                 color: Appearance.colors.textSecondary
             }
 
-            Text {
+            ElidedText {
                 id: label
                 x: chevron.width + Tokens.spacingXs
                 width: parent.width - x
@@ -73,7 +73,6 @@ Column {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 font.weight: Tokens.typographyMenuBoldWeight
-                elide: Text.ElideRight
                 Accessible.ignored: true
             }
         }
@@ -87,7 +86,7 @@ Column {
     Repeater {
         model: root.expanded ? root.shownLines : []
 
-        Text {
+        ElidedText {
             required property var modelData
             objectName: "alertDetail_" + (modelData.key ?? "")
             width: root.width
@@ -98,7 +97,6 @@ Column {
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
             maximumLineCount: root.maximumLines
-            elide: Text.ElideRight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }

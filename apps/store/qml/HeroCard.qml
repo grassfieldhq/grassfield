@@ -48,7 +48,7 @@ FocusScope {
         source: root.app.icon || ""
     }
 
-    Text {
+    ElidedText {
         id: eyebrow
         objectName: "eyebrow"
         x: Tokens.storeHeroTextInset
@@ -56,7 +56,6 @@ FocusScope {
         width: Tokens.storeHeroTextWidth
         textFormat: Text.PlainText
         text: root.item.eyebrow
-        elide: Text.ElideRight
         color: Appearance.withAlpha(Tokens.storeHeroText, Tokens.storeHeroSecondaryOpacity)
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeHeroEyebrowSize
@@ -80,14 +79,13 @@ FocusScope {
         color: Tokens.storeHeroText
     }
 
-    Text {
+    ElidedText {
         x: Tokens.storeHeroTextInset
         // Under the title's last line, whether it has one line or two.
         y: title.y + title.baselineOffset + (title.lineCount - 1) * Tokens.storeHeroTitleLineHeight + Tokens.storeHeroTextGap - baselineOffset
         width: Tokens.storeHeroTextWidth
         textFormat: Text.PlainText
         text: root.item.text
-        elide: Text.ElideRight
         maximumLineCount: 1
         color: Appearance.withAlpha(Tokens.storeHeroText, Tokens.storeHeroSecondaryOpacity)
         font.family: Appearance.fontFamily

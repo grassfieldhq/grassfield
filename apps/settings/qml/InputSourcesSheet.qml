@@ -149,12 +149,11 @@ Sheet {
                                 color: list.activeFocus ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableSelectionOpacity)
                             }
 
-                            Text {
+                            ElidedText {
                                 textFormat: Text.PlainText
                                 x: Tokens.settingsRowInset
                                 width: parent.width - 2 * Tokens.settingsRowInset
                                 anchors.verticalCenter: parent.verticalCenter
-                                elide: Text.ElideRight
                                 text: entry.Accessible.name
                                 color: entry.isSelected && list.activeFocus ? Appearance.colors.selectionText : Appearance.colors.text
                                 font.family: Appearance.fontFamily

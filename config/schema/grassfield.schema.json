@@ -403,8 +403,11 @@
       "additionalProperties": false,
       "properties": {
         "dnd": {
-          "type": "boolean",
-          "default": false
+          "description": "Retired by Q-42 (Calm and Quiet are one mode): the former Quiet switch. A file that still has it and no calm.on reads it as calm.on.",
+          "x-grassfield": {
+            "retired": true,
+            "movedTo": "calm.on"
+          }
         },
         "previews": {
           "type": "string",
@@ -485,6 +488,61 @@
           "default": [],
           "x-grassfield": {
             "rule": "notificationApps"
+          }
+        }
+      }
+    },
+    "calm": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Calm (fr Calme), the one mode that holds banners and the calls' sounds (cahier des charges section 13, Q-42; Q-28 and Q-38 apply to it). [ref: docs/cahier-des-charges.md section 13, Q-42, Q-28, Q-38; docs/specs/notifications.md]",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "default": false,
+          "description": "Calm is on: no banner but critical ones and those of the allowed apps; no alert sound, no notification sound (Q-28, Q-38). The notifications still collect in the Feed. Replaces notifications.dnd (read from it when absent)."
+        },
+        "scheduled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Turn on automatically: Calm turns on at calm.from on the days of calm.days and off at calm.until. Turning it off by hand during that time keeps it off until the next start."
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439,
+          "default": 1320,
+          "description": "The schedule's start, minutes after local midnight (22:00 by default)."
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439,
+          "default": 420,
+          "description": "The schedule's end, minutes after local midnight (07:00 by default); an end at or before the start is on the next day."
+        },
+        "days": {
+          "type": "string",
+          "enum": [
+            "everyDay",
+            "weekdays",
+            "weekends"
+          ],
+          "default": "everyDay",
+          "description": "The days the schedule starts on: every day, Monday to Friday, or Saturday and Sunday."
+        },
+        "allowedApps": {
+          "type": "array",
+          "description": "Calm's exceptions (at most 200): the apps whose banners and notification sound still come through while Calm is on, by the sender's name (case and surrounding blanks ignored).",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "maxItems": 200,
+          "default": [],
+          "x-grassfield": {
+            "rule": "appNames"
           }
         }
       }
@@ -815,8 +873,15 @@
           "default": true
         },
         "showFocus": {
+          "description": "Retired by Q-42: the former name of menubar.showCalm. A file that still has it and no menubar.showCalm reads it as menubar.showCalm.",
+          "x-grassfield": {
+            "retired": true,
+            "movedTo": "menubar.showCalm"
+          }
+        },
+        "showCalm": {
           "type": "boolean",
-          "description": "Show the Focus (Do Not Disturb) item in the menu bar while it is on. Default true.",
+          "description": "Show Calm's moon in the menu bar while Calm is on (a click turns it off). Default true. Replaces menubar.showFocus (read from it when absent).",
           "default": true
         },
         "showScreenCapture": {
@@ -1249,9 +1314,16 @@
           "description": "Options > Record System Audio (recordings): the sound the computer plays is recorded with the microphone, if one is chosen. Off by default."
         },
         "recordDnd": {
+          "description": "Retired by Q-42: the former name of capture.recordCalm. A file that still has it and no capture.recordCalm reads it as capture.recordCalm.",
+          "x-grassfield": {
+            "retired": true,
+            "movedTo": "capture.recordCalm"
+          }
+        },
+        "recordCalm": {
           "type": "boolean",
           "default": false,
-          "description": "Options > Do Not Disturb (recordings): notices are held back while a recording runs, and the previous state is restored afterwards."
+          "description": "Options > Calm While Recording: banners are held back while a recording runs (a runtime silence: calm.on is never written). Replaces capture.recordDnd (read from it when absent)."
         },
         "historyRetention": {
           "type": "string",
@@ -1513,7 +1585,7 @@
         "notifications": {
           "type": "boolean",
           "default": true,
-          "description": "Play a sound when a notification banner is posted (cahier des charges section 13, Q-38): never for a low-urgency or silent notification, nor while Quiet or Calm is on."
+          "description": "Play a sound when a notification banner is posted (cahier des charges section 13, Q-38): never for a low-urgency or silent notification, nor while Calm is on (unless its app is one of Calm's allowed apps)."
         }
       }
     },

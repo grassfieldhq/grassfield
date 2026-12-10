@@ -102,7 +102,7 @@
   {"id": "text during a fade, crossfade or swipe (steady state opacity 1)", "fg": "colors.text", "backdrop": "material", "kind": "text",
    "exempt": "opacity only animates the show/hide, page crossfade, hover reveal or swipe of the surface and is 1 once it is shown; the rendered steady state is measured by contrast.sh",
    "sites": [
-    {"file": "shell/launchpad/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
+    {"file": "shell/apps/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 1},
@@ -208,6 +208,7 @@
                {"file": "apps/store/qml/Sidebar.qml", "count": 1}, {"file": "apps/store/qml/StoreButton.qml", "count": 1}]},
   {"id": "text and glyphs in the accent colour on material", "fg": "colors.accentGlass", "backdrop": "mist", "kind": "text", "sites": [],
    "readers": [{"file": "shell/overlay/Dialog.qml", "count": 1}, {"file": "shell/overlay/controlcenter/ListRow.qml", "count": 1},
+               {"file": "shell/whatsnew/WhatsNewPanel.qml", "count": 1},
                {"file": "shell/widgets/builtin/calendar/Calendar.qml", "count": 1}, {"file": "shell/widgets/builtin/clock/Clock.qml", "count": 1},
                {"file": "shell/widgets/builtin/weather/Weather.qml", "count": 1}]}
  ]

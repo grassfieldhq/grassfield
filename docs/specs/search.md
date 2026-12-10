@@ -10,7 +10,7 @@
   `SearchField` of Apps and Settings (the field is in the panel, as in Apps, not a separate field above it; the former field
   above the panel, 85 tall with its query at 22, is retired); each group of results opens under its header in Inter 13/600
   (never Fraunces: Search is a list, R-5.3.2), each result in the type scale (title body 13, line callout 12); the words are the
-  lexicon's (Best Result, Recents, Quiet, Calm, Updates). The selected result is a neutral fill under the ordinary text colours
+  lexicon's (Best Result, Recents, Calm, Updates). The selected result is a neutral fill under the ordinary text colours
   (it stays inside the A2 fill overlay).
 
 ## Purpose and non-goals
@@ -84,7 +84,7 @@ command); in French the Settings page reads "Écran verrouillé" and the command
     keystroke. The app ranking with a usage record per app (`test_performanceOn300Entries`) stays about 2.5 ms per keystroke.
 - Apps: entries with NoDisplay, or hidden by OnlyShowIn/NotShowIn for `$XDG_CURRENT_DESKTOP`, are not listed. Search uses the same list as the Apps window (`Apps.isListed()` in `shell/services/Apps.qml`, fed by `launchpad/hidden-entries.sh`); the list is rebuilt, debounced, when desktop entries change and Search re-ranks on `Apps.listChanged`.
 - Commands: Sleep, Restart, Shut Down, Log Out reuse `Power` and the confirmation dialogs. Lock Screen (REQ-SRCH-PRV-d2) locks through the lock module (`Lock.lock("search")`, the singleton behind the `lock` IPC target of shell/security/lock; the System menu calls the same function); `Search.lockAvailable` is true.
-- Settings pages provider (REQ-SRCH-PRV-d1; cahier § 6.6: Search finds the Settings pages): typing a page name or one of its keywords (title scores like a command, keywords at 0.8 of that) lists the page in a "Settings" group (also as Best Result when it beats the best app and command) and Return opens Grassfield Settings on it (`SettingsApp.openSection(id)`, `grassfield-settings --section=<id>`). Pure matching in `shell/search/SettingsPages.js` (page ids = the Settings sections); a fourth filter chip "Settings" joins Applications, Commands and Documents. The pages are listed in the lexicon's words (lot 5, R-4.8.5): Focus as **Calm**, Software Update as **Updates**, their former names kept as keywords (the Settings app's own titles follow in its lot). The toggles of B7 likewise say **Quiet** ("Turn Quiet On", "Quiet for 1 Hour", "Quiet Until Tomorrow"), "do not disturb" a keyword. Test: `tests/unit/tst_searchsettings.qml`, `tests/unit/tst_searchlexicon.qml`.
+- Settings pages provider (REQ-SRCH-PRV-d1; cahier § 6.6: Search finds the Settings pages): typing a page name or one of its keywords (title scores like a command, keywords at 0.8 of that) lists the page in a "Settings" group (also as Best Result when it beats the best app and command) and Return opens Grassfield Settings on it (`SettingsApp.openSection(id)`, `grassfield-settings --section=<id>`). Pure matching in `shell/search/SettingsPages.js` (page ids = the Settings sections; Desktop & Dock, Windows and Default Apps are three pages since the UI audit of 2026-12-09, 5.10, the tiling words finding Windows); a fourth filter chip "Settings" joins Applications, Commands and Documents. The pages are listed in the lexicon's words (lot 5, R-4.8.5): Focus as **Calm**, Software Update as **Updates**, their former names kept as keywords (the Settings app's own titles follow in its lot). The toggles of B7 likewise say **Quiet** ("Turn Quiet On", "Quiet for 1 Hour", "Quiet Until Tomorrow"), "do not disturb" a keyword. Test: `tests/unit/tst_searchsettings.qml`, `tests/unit/tst_searchlexicon.qml`.
 - The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). The panel's height glides, its legibility floor judged over its height at rest.
 - Rows (lot 5, cahier § 6.6, `docs/design-system.md` § 12.8): one row per result; **the first row of each group draws the
   group's header above itself**: the group's title in Inter 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
@@ -99,7 +99,8 @@ command); in French the Settings page reads "Écran verrouillé" and the command
   36 icon tile `search.rowIconInset` 24 and the text `search.rowTextInset` 72 from the panel's edge (each `spacing.md` past the
   one before); the selected row `search.rowInset` = `spacing.md` from the panel sides, its corner nested in the panel's
   (`search.rowRadius` = `search.panelRadius` − `search.rowInset`, 6), a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary text colours, inside the A2
-  material fill overlay) with the one selection ring inside its edge (`search.selectionRingWidth`, ref `overview.selectionWidth`, in
+  material fill overlay) with the one selection ring inside its edge (Grassfield.Ui's `SelectionRing`, `inside`; `search.selectionRingWidth`, ref
+  `selection.ringWidth`, in
   the horizon line's colour or the text colour where that falls under 3.5:1 on the Mist; UI audit 5.7: the fill alone was about
   1.14:1). Tests: `tests/unit/tst_selectionroles.qml`, `tests/unit/tst_searchrows.qml`, `tests/unit/tst_searchlexicon.qml`.
 - Field, integrated (UI audit of 2026-12-09, 5.7: the field stood 85 tall above the panel with its query at 22, the

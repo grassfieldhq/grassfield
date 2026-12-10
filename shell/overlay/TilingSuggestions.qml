@@ -200,11 +200,10 @@ FocusScope {
                         asynchronous: true
                     }
 
-                    Text {
+                    ElidedText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, tile.width - Tokens.menuIconSize - Tokens.spacingXs)
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         text: tile.modelData.toplevel.title
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily

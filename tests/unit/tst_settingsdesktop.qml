@@ -365,8 +365,8 @@ TestCase {
         }
     }
 
-    // Settings' own search (Main.qml's sections) finds Windows for the tiling words and Desktop & Dock for the Dock's, and the
-    // shell's Search (Search.qml's pages) still finds its Desktop & Dock page for them (integrator review of 1c08d6b, MINOR 5).
+    // Settings' own search (Main.qml's sections) and the shell's Search (Search.qml's pages) find Windows for the tiling words and
+    // Desktop & Dock for the Dock's (integrator review of 1c08d6b, MINOR 5).
     function source(path) {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
@@ -391,9 +391,20 @@ TestCase {
         verify(appsLine && appsLine.indexOf('parent: "general"') >= 0, "Default Apps is a sub-pane of General");
         const searchLine = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
         verify(searchLine, "Search.qml: the desktop page");
-        for (const w of ["tile", "tiling", "layouts", "dock form", "horizon line", "mist shelf"])
+        for (const w of ["dock form", "horizon line", "mist shelf", "screen corners"])
             verify(searchLine.indexOf('qsTr("' + w + '")') >= 0, "the shell's Search finds Desktop & Dock for " + w);
         verify(searchLine.indexOf("magnification") < 0, "the shell's Search offers no magnification");
+        // The shell's Search sends the tiling words to Windows and has Default Apps (SettingsPages.js knows both).
+        const shellWindows = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "windows"') >= 0);
+        verify(shellWindows, "Search.qml: the windows page");
+        for (const w of ["tile", "tiling", "layouts", "plateaus"]) {
+            verify(shellWindows.indexOf('qsTr("' + w + '")') >= 0, "the shell's Search finds Windows for " + w);
+            verify(searchLine.indexOf('qsTr("' + w + '")') < 0, "and not Desktop & Dock for " + w);
+        }
+        verify(source("shell/search/Search.qml").indexOf('{id: "default-apps"') >= 0, "Search.qml: the default apps page");
+        const pages = source("shell/search/SettingsPages.js");
+        verify(pages.indexOf('{id: "windows", icon: "overview"}') >= 0 && pages.indexOf('{id: "default-apps", icon: "apps"}') >= 0
+               && pages.indexOf('{id: "desktop", icon: "desktop"}') >= 0, "SettingsPages.js: the pages and their symbols");
     }
 
     function test_showItemsOnDesktop() {

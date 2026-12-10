@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import qs.launchpad
+import qs.apps
 import qs.notifications
 import qs.overview
 import qs.platform

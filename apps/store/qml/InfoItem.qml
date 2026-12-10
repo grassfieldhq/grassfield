@@ -17,25 +17,23 @@ Column {
     Accessible.name: root.label + ": " + root.value
     Accessible.ignored: root.link !== ""
 
-    Text {
+    ElidedText {
         width: root.width
         textFormat: Text.PlainText
         text: root.label
-        elide: Text.ElideRight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeInfoLabelSize
         font.letterSpacing: Appearance.tracking(Tokens.storeInfoLabelSize)
     }
 
-    Text {
+    ElidedText {
         width: root.width
         visible: root.link === ""
         textFormat: Text.PlainText
         text: root.value
         wrapMode: Text.Wrap
         maximumLineCount: 6
-        elide: Text.ElideRight
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeInfoValueSize

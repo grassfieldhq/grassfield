@@ -224,6 +224,9 @@ Item {
                 mistClass: "panel"
                 elevation: "alert"
                 radius: Tokens.radiusSheet
+                // While the panel travels as an image (entering, the leaving image) its grain is drawn beside the image, not in
+                // it, so it stays fixed to the screen (stillGrain).
+                grainHeld: enter.running || root.leaving !== null
             }
 
             contentItem: Column {
@@ -401,6 +404,20 @@ Item {
         y: panel.y - margin + shiftY
         width: panel.width + 2 * margin
         height: panel.height + 2 * margin
+
+        // The grain over the travelling image: its shape moves with the panel, its pattern stays in window coordinates
+        // (MistGrain), so the grain never moves (docs/design-system.md section 8; UI audit 2026-12-09 T5.7).
+        MistGrain {
+            objectName: "sheetStillGrain"
+            visible: sheetMaterial.surfaceVisible && sheetMaterial.grainShown
+            x: entering.margin
+            y: entering.margin
+            width: panel.width
+            height: panel.height
+            grainColor: sheetMaterial.grainColor
+            strength: sheetMaterial.grainStrength
+            radius: sheetMaterial.radius
+        }
     }
 
     ParallelAnimation {
@@ -464,6 +481,19 @@ Item {
                 y: leavingItem.panelY - leavingItem.margin
                 width: panel.width + 2 * leavingItem.margin
                 height: panel.height + 2 * leavingItem.margin
+
+                // As while entering: the grain beside the image, fixed to the screen.
+                MistGrain {
+                    objectName: "sheetStillGrain"
+                    visible: sheetMaterial.surfaceVisible && sheetMaterial.grainShown
+                    x: leavingItem.margin
+                    y: leavingItem.margin
+                    width: panel.width
+                    height: panel.height
+                    grainColor: sheetMaterial.grainColor
+                    strength: sheetMaterial.grainStrength
+                    radius: sheetMaterial.radius
+                }
             }
 
             ParallelAnimation {

@@ -86,7 +86,7 @@ TestCase {
 
     // R-4.9.2: one drawing. No close button draws the icon file's cross, and the two other drawings are gone.
     function test_noOtherCross() {
-        const files = ["../../shell/notifications/Feed.qml", "../../shell/notifications/NotificationList.qml", "../../shell/notifications/Banner.qml", "../../shell/notifications/FeedHead.qml", "../../shell/launchpad/AppsCell.qml", "../../shell/capture/CaptureToolbar.qml", "../../shell/capture/CaptureThumbnailCard.qml", "../../apps/files/qml/ProgressWindow.qml", "../../apps/files/qml/SearchCapsule.qml", "../../apps/files/qml/BrowserWindow.qml", "../../apps/files/qml/GoToFolderPanel.qml", "../../apps/files/qml/TabBar.qml", "../../apps/activity/qml/Main.qml", "../../ui/Grassfield/Ui/SearchField.qml"];
+        const files = ["../../shell/notifications/Feed.qml", "../../shell/notifications/NotificationList.qml", "../../shell/notifications/Banner.qml", "../../shell/notifications/FeedHead.qml", "../../shell/apps/AppsCell.qml", "../../shell/capture/CaptureToolbar.qml", "../../shell/capture/CaptureThumbnailCard.qml", "../../apps/files/qml/ProgressWindow.qml", "../../apps/files/qml/SearchCapsule.qml", "../../apps/files/qml/BrowserWindow.qml", "../../apps/files/qml/GoToFolderPanel.qml", "../../apps/files/qml/TabBar.qml", "../../apps/activity/qml/Main.qml", "../../ui/Grassfield/Ui/SearchField.qml"];
         for (const f of files) {
             const src = read(f);
             verify(src.length > 0, f);

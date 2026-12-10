@@ -171,9 +171,9 @@ SettingsPage {
             }
         }
 
-        // Calm (cahier R-4.8.5) shows its moon while Quiet is on, and a click turns it off; the key keeps its name (R-4.8.3).
+        // Calm (cahier R-4.8.5 and section 13, Q-42) shows its moon while it is on, and a click turns it off.
         ControlRow {
-            key: "menubar.showFocus"
+            key: "menubar.showCalm"
             title: qsTr("Calm")
             symbol: "moon"
         }

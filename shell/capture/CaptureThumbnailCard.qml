@@ -319,25 +319,23 @@ PanelWindow {
             width: plate.width - 2 * win.controller.textPad
             spacing: Tokens.spacingXs
 
-            Text {
+            ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
                 text: win.textTitle
                 color: Appearance.colors.text
-                elide: Text.ElideRight
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographyTitleWeight
             }
 
-            Text {
+            ElidedText {
                 visible: text !== ""
                 width: parent.width
                 textFormat: Text.PlainText
                 text: win.isText && win.card !== null && !win.isQr ? win.card.text : ""
                 color: Appearance.colors.textSecondary
                 wrapMode: Text.Wrap
-                elide: Text.ElideRight
                 maximumLineCount: win.entry ? Math.max(1, win.entry.lines) : 1
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize

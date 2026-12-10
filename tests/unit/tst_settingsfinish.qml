@@ -107,7 +107,7 @@ TestCase {
     }
 
     function test_anEmptyListSaysSoCentredAndSecondary() {
-        const label = find(empty, it => String(it).indexOf("QQuickText") === 0 && it.text === "No printers");
+        const label = find(empty, it => /^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(it)) && it.text === "No printers");
         verify(label !== null);
         compare(empty.height, Tokens.settingsEmptyListHeight);
         verify(Math.abs(label.mapToItem(empty, label.width / 2, 0).x - empty.width / 2) < 1, "centred");

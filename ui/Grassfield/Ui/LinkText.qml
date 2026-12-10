@@ -59,13 +59,14 @@ Item {
         }
     }
 
-    Text {
+    ElidedText {
         id: label
+        host: root
+        hostFocused: keyFocus.active
         width: root.width
         textFormat: Text.PlainText
         wrapMode: Text.WrapAnywhere
         maximumLineCount: root.maximumLineCount
-        elide: Text.ElideRight
         text: root.text
         font.underline: true
         color: Appearance.colors.text

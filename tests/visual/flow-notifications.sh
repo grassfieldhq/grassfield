@@ -25,7 +25,7 @@ n_ge() { [[ $(fl_notif "$1") -ge $2 ]]; }
 out=$VS_STATE/flow-notifications-action.out
 
 vs_ipc notifications clearAll >/dev/null
-vs_ipc notifications dnd false >/dev/null
+vs_ipc notifications calm false >/dev/null
 fl_check_wait "the notification server is up and empty (status: $(vs_ipc notifications status))" 10 n_is history 0
 fl_check "no banner before anything is sent" n_is banners 0
 vs_park
@@ -70,18 +70,18 @@ fl_check_wait "the Center closes (center=false)" 5 n_is center false
 
 # 4. Do Not Disturb hides banners
 hist=$(fl_notif history)
-vs_ipc notifications dnd true >/dev/null
-fl_check_wait "Do Not Disturb is on" 5 n_is dnd true
+vs_ipc notifications calm true >/dev/null
+fl_check_wait "Calm is on" 5 n_is calm true
 send -a Mail -t 0 "Silenced" "This one must not show a banner."
 fl_check_wait "the notification still reaches the history while DND is on" 10 n_is history $((hist + 1))
 vs_sleep 2
 fl_check "no banner shows while DND is on (banners=$(fl_notif banners))" n_is banners 0
-fl_shot dnd-quiet >/dev/null
+fl_shot calm-on >/dev/null
 send -a "Software Update" -u critical -t 0 "Critical alert" "Breaks through Do Not Disturb."
 fl_check_wait "a critical notification still shows its banner (banners=1)" 10 n_is banners 1
 vs_ipc notifications dismissAll >/dev/null
-vs_ipc notifications dnd false >/dev/null
-fl_check_wait "Do Not Disturb is off" 5 n_is dnd false
+vs_ipc notifications calm false >/dev/null
+fl_check_wait "Calm is off" 5 n_is calm false
 send -a Mail -t 0 "Back again" "Banners show again."
 fl_check_wait "with DND off the banner shows again (banners=1)" 10 n_is banners 1
 

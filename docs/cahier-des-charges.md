@@ -210,8 +210,7 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 | Forcer à quitter (menu, bouton) | Arrêter une app…, Arrêter | Stop an App…, Stop |
 | À propos de cet ordinateur | À propos de Grassfield | About Grassfield |
 | Centre de notifications | Le Fil | The Feed |
-| Ne pas déranger | Silence | Quiet |
-| Concentration | Calme | Calm |
+| Ne pas déranger, Concentration | Calme (un seul mode, Q-42) | Calm |
 | Trousseau | Coffre | Vault |
 | Moniteur d'activité | Activité | Activity |
 | Aperçu (l'app) | Visionneuse | Viewer |
@@ -358,7 +357,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 *Change* :
 - disposition des modules et animations propres ;
 - l'historique s'appelle **Le Fil** ;
-- Ne pas déranger devient **Silence**, les modes de Concentration deviennent **Calme** ;
+- Ne pas déranger et les modes de Concentration deviennent un seul mode, **Calme** (Q-42) ;
 - la ligne de titre et les piles de notifications calquées sur macOS 27 sont redessinées.
 
 ### 6.8 Écran de verrouillage et connexion
@@ -505,7 +504,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | 2 | Capsule (apps et plugin), menu de disposition, ligne d'horizon de la fenêtre active, repli sans Genie | `WindowControls.qml`, `Titlebar.cpp`, `GenieDraw.cpp`, `Minimize.cpp` |
 | 3 | Dock :<br>• formes Ligne d'horizon et Étagère en Brume, réglage en direct ;<br>• traits indicateurs ;<br>• attention sans saut ;<br>• pas de grossissement, de rebond, de poof ni d'éventail ;<br>• dossiers en panneau.<br>Premier D1b à la fin du lot | `shell/dock/`, `docs/specs/dock.md`, `apps/settings/`, rapport D1b |
 | 4 | Brume sur toutes les surfaces, ombres, menus, barres latérales et barres d'outils, couleurs végétales, alias fontconfig retirés, symboles sur la grille Grassfield (`icon_strokes.py` recalculé), retrait de `glass.*` | `looknfeel.lua`, `windows.lua`, composants `Grassfield.Ui`, `fonts.conf`, `branding/icons/` |
-| 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/launchpad/` |
+| 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/apps/` |
 | 6 | Pousse et repli selon la spec de mouvement, sons, Réglages rapides, Le Fil, lexique dans les fichiers de traduction, Quoi de neuf, écran de verrouillage (revue de sécurité) | `shell/overlay/`, `shell/notifications/`, `shell/security/lock/`, `translations/` |
 | 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 | `docs/testing/`, notes de version |
 
@@ -591,7 +590,7 @@ Toutes les questions de direction sont tranchées.
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
-- **Le Fil** : l'historique des notifications. **Silence** : ne pas déranger. **Calme** : les modes de concentration.
+- **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
 - **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
 - **D1** : test de différence avec macOS (§ 11).
 - **A2, P1 à P5, C1, Q1, Q3, R12** : tests et règles du dépôt (`docs/testing/gates.md`).

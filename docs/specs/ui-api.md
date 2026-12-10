@@ -105,6 +105,10 @@ add BatteryLogic
 add AlertFrame
 add AlertButtons
 add AlertDetails
+add SelectionRing
+add SectionHeader
+add Popover
+add ElidedText
 ```
 
 ## Property changes of public types
@@ -257,6 +261,15 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-10 `LockClock.hours` ("auto", "12" or "24": the menu bar's setting on the lock; the greeter keeps "auto");
   `AccountPicture.loginName` (string) and read-only `shownName` (the full name, else the login name; initials from it).
   Tests: `tst_clocktext`, `tst_accountpicker`, `tst_lockmachine`.
+
+- 2026-12-10 `Material.grainHeld` (bool), read-only `grainColor`, `grainStrength` (the grain stays still while a sheet
+  slides); `NotificationPrefs.problemNames`, `normalizeNames`, `allowedIn`, `withAllowed` (Calm's allowed apps);
+  `SettingsContract.MOVED`, `rawAt`, `storedVia` (a key moved by a decision loads from its old name). Tests:
+  `tst_sheetbuttons`, `tst_calmmode`, `tst_settingscontract`.
+
+- 2026-12-10 add ElidedText: a Text that elides and, only while cut, shows its whole text in the shared Tooltip on hover or
+  keyboard focus of its host (`host`, `hostFocused`, `hostHovered`, `tipEnabled`, `tipDelay`, `tipShown`); accessible name
+  whole; R-8.5; `tests/unit/tst_elidedtext.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

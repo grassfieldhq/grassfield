@@ -56,7 +56,7 @@ TestCase {
         const stack = [bar];
         while (stack.length > 0) {
             const it = stack.shift();
-            if (String(it).indexOf("QQuickText") === 0 && it.text === "Desktop & Dock")
+            if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(it)) && it.text === "Desktop & Dock")
                 return it;
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);

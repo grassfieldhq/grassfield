@@ -419,6 +419,12 @@ if want logic; then
   python3 -I tests/ci/gtk_themes.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/gtk_themes.py "$rc" PASS
+  # The generated KDE colour schemes (ADR-0054 amendment): 36, the tokens' colours, every text role at 4.5:1, where the plugin
+  # looks them up. What a KDE app draws with them is tests/integration/qt_platform_theme.sh section K.
+  rc=0
+  python3 -I tests/ci/kde_colors.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/kde_colors.py "$rc" PASS
   # Symbols on the Grassfield grid (R-4.9.2: 24 units, weights 1.75 and 2.25, round caps and joins): the scanner on samples,
   # then every shipped symbol set.
   rc=0
@@ -457,6 +463,18 @@ if want logic; then
   python3 -I tests/ci/token_sources.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/token_sources.py "$rc" PASS
+  # Scale references (R-5.1.3): a token that copies a step of a scale refers to it; the rule on samples, then tokens.json.
+  rc=0
+  python3 -I tests/ci/token_primitives.py --selftest || rc=1
+  python3 -I tests/ci/token_primitives.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/token_primitives.py "$rc" PASS
+  # The three rings are components (FocusRing, SelectionRing, DropRing): none redrawn by hand.
+  rc=0
+  python3 -I tests/ci/rings.py --selftest || rc=1
+  python3 -I tests/ci/rings.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/rings.py "$rc" PASS
   # Contract drift (docs vs code vs shell, qmldir vs changelog): the extractors on fixtures; the tree is `just check-contracts`.
   rc=0
   python3 -I tests/ci/gfc_parity.py --selftest || rc=1

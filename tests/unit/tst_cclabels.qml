@@ -4,7 +4,7 @@ import "../../shell/overlay/controlcenter" as CC
 
 // GF-097, R-8.5: the fixed labels of a 2x1 Quick Settings tile never end in an ellipsis, in English or in French (about 30 %
 // longer). A long title wraps to two lines at its own size (a title never shrinks); a fixed state wraps too. The words are the
-// lexicon's (R-4.8.5: Quiet / Silence, Plateaus / Plateaux).
+// lexicon's (R-4.8.5 and Q-42: Calm / Calme, Plateaus / Plateaux).
 TestCase {
     name: "CcLabels"
     when: windowShown
@@ -49,7 +49,7 @@ TestCase {
     }
 
     function test_quietFits() {
-        check_row("Quiet", "Off");
+        check_row("Calm", "Off");
     }
 
     function test_airplaneState() {

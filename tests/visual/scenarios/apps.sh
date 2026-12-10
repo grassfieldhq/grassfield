@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apps (launchpad) page 1.
+# Apps panel, page 1.
 source "$(dirname "$0")/../lib.sh"
 vs_session
 vs_reset

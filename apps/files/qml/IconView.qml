@@ -413,14 +413,13 @@ FocusScope {
                             body.place();
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             x: Tokens.spacingSm
                             anchors.verticalCenter: header.verticalCenter
                             // Up to "Show All" when it shows, else the row's width (UI audit 2026-11-05, LOW).
                             width: (showAll.visible ? showAll.x : parent.width) - x - Tokens.spacingSm
                             text: section.title
-                            elide: Text.ElideRight
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
@@ -698,7 +697,7 @@ FocusScope {
             y: label.y + (label.paintedHeight / Math.max(1, label.lineCount) - height) / 2
         }
 
-        Text {
+        ElidedText {
             id: label
             textFormat: Text.PlainText
             visible: !cell.renaming
@@ -711,7 +710,6 @@ FocusScope {
             text: DisplayName.text(cell.name)
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             maximumLineCount: Tokens.filesIconLabelLines
-            elide: Text.ElideRight
             color: cell.selected && cell.focused ? Appearance.colors.selectionText : Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.filesIconLabelSize

@@ -116,7 +116,7 @@ Window {
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("%1: %2").arg(fact.label).arg(fact.value)
 
-        Text {
+        ElidedText {
             id: labelText
             width: Math.round(fact.width * Tokens.settingsAboutWindowLabelColumn)
             horizontalAlignment: Text.AlignRight
@@ -234,12 +234,11 @@ Window {
             }
         }
 
-        Text {
+        ElidedText {
             objectName: "aboutVersion"
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            elide: Text.ElideRight
             text: qsTr("Version %1").arg(root.backend.appVersion)
             color: Appearance.colors.textSecondary
             font.family: Appearance.fontFamily

@@ -347,7 +347,7 @@ Item {
     }
 
     // What the region tool does and does not hide: after the controls, cut at the window's edge (the tool's tooltip says it whole).
-    Text {
+    ElidedText {
         objectName: "regionNote"
         visible: root.regionNote !== ""
         anchors {
@@ -358,7 +358,6 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         text: root.regionNote
-        elide: Text.ElideRight
         textFormat: Text.PlainText
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily

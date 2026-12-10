@@ -267,13 +267,12 @@ Item {
                     width: parent.width - x
                     spacing: Tokens.filesPreviewNameGap
 
-                    Text {
+                    ElidedText {
                         textFormat: Text.PlainText
                         width: parent.width
                         text: root.selectedCount > 1 ? qsTr("%n items", "", root.selectedCount) : root.info ? DisplayName.text(root.info.name) : ""
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         maximumLineCount: Tokens.filesPreviewNameLines
-                        elide: Text.ElideRight
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Tokens.filesPreviewNameLineHeight * Appearance.textScale // with the name under Text size (ADR-0039 step 23)
                         color: Appearance.colors.text
@@ -371,19 +370,18 @@ Item {
                         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                     }
 
-                    Text {
+                    ElidedText {
                         id: lineLabel
                         textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         width: Tokens.filesInfoLabelWidth
                         text: line.modelData.label
-                        elide: Text.ElideRight
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
                     }
 
-                    Text {
+                    ElidedText {
                         textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         x: lineLabel.width + Tokens.spacingSm
@@ -461,14 +459,13 @@ Item {
                             colors: root.selectedCount <= 1 && root.info && root.info.tagColors ? root.info.tagColors : []
                         }
 
-                        Text {
+                        ElidedText {
                             id: tagNames
                             textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             visible: text !== ""
                             width: Math.min(implicitWidth, tagRow.width / 2)
                             text: tagsBlock.names.join(", ")
-                            elide: Text.ElideRight
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
@@ -576,12 +573,11 @@ Item {
                             color: actionMouse.pressed ? Appearance.colors.text : Appearance.windowSecondary
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: action.modelData.text
-                            elide: Text.ElideRight
                             color: actionMouse.pressed ? Appearance.colors.text : Appearance.windowSecondary
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyCaptionSize

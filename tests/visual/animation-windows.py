@@ -14,7 +14,7 @@ animation are not misses).
 Usage: animation-windows.py <frames.all> <events.txt> <marks.all> <refresh Hz> <durations> <tail ms> <out events.anim>
   frames.all every presented frame, "<us> <interval us>" (the first one after a request is the animation's first frame)
   events.txt "<label> <request ns> [duration ms]" (a duration given there wins: the Dock glide as timed by the harness)
-  durations  "prefix=ms,..." (the longest prefix of the label wins), e.g. overview=350,launchpad=220,dock-hover=1320
+  durations  "prefix=ms,..." (the longest prefix of the label wins), e.g. overview=350,apps=220,dock-hover=1320
 Writes "<label> <start ns> <window ms> <tail ms>" per request to <out> (frame-stats.py reads the first three columns:
 the window starts at the animation's first frame), and prints one line per request.
 """

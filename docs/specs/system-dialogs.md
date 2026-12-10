@@ -377,7 +377,8 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   picker cannot know which app); "Remember this choice" unticked at opening (owner decision Q14; opening it ticked when
   xdph passes `--allow-token`, as xdph intends that flag for its picker's "Allow a restore token" box, is built behind
   `SharePickerPanel.followAllowToken` = false and waits for the owner's agreement, see "After rc6" below); Cancel / Share (default once something is selected); double-click shares at
-  once.
+  once. The selected thumbnail wears the one selection ring outside it (Grassfield.Ui's `SelectionRing`, docs/design-system.md
+  section 12.13; it was a hand-drawn ring of the selection colour touching the tile).
 - SP7 keyboard: arrows move in the grid, Return shares, Esc cancels, Cmd-1/2/3 switch tabs.
 - SP8 the recording indicator in the menu bar while an app shares through the portal (xdph's PipeWire streams, ADR-0035 7-9:
   Hyprland's screencast event comes from every capture, the shell's thumbnails too); its menu says what is shared (the
@@ -1224,7 +1225,13 @@ apply to every app.
   GTK 4 window controls are the capsule (R-4.1.3): one 26 px group, the three symbols of the shared geometry
   (`window.capsuleGlyph*`, SVG files under `gtk-3.0/assets`, which GTK 3 needs: it reads no `data:` URL; `data:` URLs in GTK 4;
   1x and 2x) in the colour of each state, GTK's own icons hidden, Terre with a white symbol and the accent under the pointer, the
-  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads.
+  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads. What draws the
+  title buttons, or a close button, from the icon theme instead (browsers, GTK's close buttons on tabs, bars and dialogs) gets the
+  same three symbols: `window-close-symbolic`, `window-minimize-symbolic`, `window-maximize-symbolic` and
+  `window-restore-symbolic` (the zoom square) in `branding/icons/theme/scalable/actions`, filled outlines of the shared geometry
+  that GTK recolours (`ui/tools/gen-gtk-themes.py --icons`), in the first layer of `grassfield-icons`
+  (`packaging/arch/icons-compose.py`), ahead of every other theme's chevrons or dots (`tests/ci/gtk_themes.py`,
+  `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
 - AP4b (owner decision Q-26) the libadwaita sheet: `Grassfield-<accent>/gtk-4.0/libadwaita.css`, one per accent, generated with the
   themes: libadwaita's named colours for both appearances (`@media (prefers-color-scheme: dark)`: accent and its text colour,
   4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour; window, view, header bar,
@@ -1243,6 +1250,16 @@ apply to every app.
   tokens for the portal's appearance and accent and followed at each change: window `groupFill`, views `windowBackground`, text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
   the `Accent` role; no widget class keeps a palette of the gtk3 base.
+- AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
+  grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
+  names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK
+  themes' names and roles, every text role 4.5:1 on its grounds) in the application property `KDE_COLOR_SCHEME_PATH`, which
+  KColorScheme reads before any file and which keeps KDE's colour scheme manager from applying Breeze. It changes the property
+  with the portal's appearance, accent and contrast, before the new palette reaches the widgets, and names it again at once
+  when KDE's manager empties it (at each change of Qt's colour scheme or contrast): a running KDE app follows live, with no
+  Breeze in between. A scheme the user chose in an app's own menu (their `kdeglobals`, `[UiSettings] ColorScheme`) stays;
+  no file of the user's is read or written; outside the session the plugin is not loaded and KDE apps keep KDE's colours.
+  Schemes not installed: one warning on the app's stderr, KDE's colours.
 
 ### Acceptance criteria
 - A-AP1 (L0) the real xdg-desktop-portal 1.22.1 on a private bus, the session's routing directory first in its
@@ -1261,6 +1278,13 @@ apply to every app.
   marks 3:1 except the light yellow accent's (1.86:1 on GTK's window, 1.99:1 under high contrast; the shell's own yellow,
   pinned) (`tests/ci/gtk_themes.py`); the 36 themes rendered with GTK 3 and GTK 4 leave none of GTK's blue and
   show their own colours, against GTK's four stylesheets as controls (`tests/integration/gtk_themes.sh`).
+- A-AP3a (L0) the 36 KDE colour schemes: the tokens' colours, every text role 4.5:1 on its set's grounds, the selection's text on
+  the selection, Increase Contrast's secondary text and frame contrast, no Breeze colour, the plugin's lookup and the
+  PKGBUILD's install agree (`tests/ci/kde_colors.py`). (L0) on a scratch Xvfb under Qt's portal theme with KDE's colour scheme
+  manager running, through the real frontend and Settings backend: KColorScheme gives the scheme of the portal's settings,
+  follows a change live (no Breeze at any palette change), the -hc scheme with Increase Contrast; a user's chosen scheme stays
+  and their `kdeglobals` is unchanged, none is written; Hyprland first gives KDE's own colours; missing schemes warn
+  (`tests/integration/qt_platform_theme.sh` K, KWrite and KCalc captured in light and dark with `GRASSFIELD_CAPTURE_DIR`).
 - A-AP4 (L0) crash: the backend killed, the next read through the real frontend activates it again and returns Grassfield's
   values, and the new process signals the next change; with a frontend that never answers, the backend still starts (no GUI,
   no wait) (scenarios 3, 5); a backend whose activation fails when the frontend starts is left out by that frontend for good
@@ -1718,18 +1742,18 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   (Screenshots, Desktop, Documents, Clipboard, Viewer; a video lists Videos, Desktop, Documents and Viewer: Screenshots and
   Videos are one choice, the default place, named after its folder), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
   Microphone for a video (None, and the default input by its name), then Options: Show a Thumbnail Afterwards, Keep the Last
-  Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Quiet While Recording (a video) and, for a picture of
+  Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Calm While Recording (a video) and, for a picture of
   an area, the action Capture the Last Area Again (ADR-0066 A8; unavailable while Keep the Last Area is off). French: Destination,
   Délai, Microphone, Options; « Afficher une vignette ensuite », « Garder la dernière zone », « Inclure le pointeur »,
-  « Masquer les icônes du bureau », « Silence pendant l’enregistrement », « Capturer à nouveau la dernière zone ». Capture Text has Options only (its text goes to the clipboard: no Destination, Delay or pointer). A choice is saved at once
+  « Masquer les icônes du bureau », « Calme pendant l’enregistrement », « Capturer à nouveau la dernière zone ». Capture Text has Options only (its text goes to the clipboard: no Destination, Delay or pointer). A choice is saved at once
   (`capture.location`, `capture.timer`, `capture.microphone`, `capture.showPointer`, `capture.showThumbnail`,
-  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordDnd`). Hide Icons on the Desktop hides the desktop icons while
-  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Quiet While Recording
+  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordCalm`). Hide Icons on the Desktop hides the desktop icons while
+  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Calm While Recording
   silences notification banners while it runs, while the screen is being filmed: a runtime fact only (the notification
-  service's silence is the user's own Do Not Disturb, as saved, or a recording with `capture.recordDnd` on). Nothing is saved and
-  `notifications.dnd` is never written, so a crash, a restart or a log out cannot leave anything on, and the user's own choice is never
-  overwritten. The notifications are held as under Do Not Disturb (kept in the Notification Center, critical ones still shown); the
-  menu bar's and the Control Center's Do Not Disturb indicators follow the user's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
+  service's silence is the person's own Calm, as saved, or a recording with `capture.recordCalm` on, `CaptureFile.recordingCalm`; no allowed app breaks it). Nothing is saved and
+  `calm.on` is never written, so a crash, a restart or a log out cannot leave anything on, and the user's own choice is never
+  overwritten. The notifications are held as under Calm (kept in the Feed, critical ones still shown); the
+  menu bar's and Quick Settings' Calm indicators follow the person's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
 - SC10 The action hides the toolbar first, then (once its surface has given the keyboard back and gone,

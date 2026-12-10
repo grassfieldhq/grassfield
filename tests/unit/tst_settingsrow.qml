@@ -223,9 +223,11 @@ TestCase {
         const title = findByName(row, "rowTitle");
         verify(title.lineCount <= 2, "two lines at most: " + title.lineCount);
         verify(title.truncated, "the end is an ellipsis");
-        const tip = findByName(row.Window.window.contentItem, "rowTooltip");
-        verify(tip !== null);
-        compare(tip.text, row.title);
+        // The shared cut text (ElidedText): its whole title for assistive technology, and in the tooltip over the row.
+        compare(title.Accessible.name, row.title);
+        compare(title.effectiveHost, row);
+        mouseMove(row, row.width / 4, row.height / 4);
+        tryVerify(() => title.tipShown, 3000, "the tooltip shows the whole title");
     }
 
     // A navigation row: a chevron, its value before it, the button role; a click, Space and Return emit clicked.

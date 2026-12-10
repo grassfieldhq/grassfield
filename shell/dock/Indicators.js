@@ -130,6 +130,13 @@ function veilRect(iconX, iconY, iconSize, inset) {
     return {x: iconX - half, y: iconY - half, w: iconSize + 2 * half, h: iconSize + 2 * half};
 }
 
+// Remove from Dock (docs/design-system.md section 8: the icon dissolves into Mist, 220 ms on the exit curve; UI audit 2026-12-09
+// T5.4): the icon fades out over `normal` while a Mist veil rises behind it and goes with it (`veil`: its half to rise, its half to
+// go). Under Reduce Motion a fade of the icon alone within `reducedMax`, no veil. Nothing moves or grows: no burst, no "poof".
+function dissolvePlan(reduceMotion, normal, reducedMax) {
+    return reduceMotion ? {duration: Math.min(normal, reducedMax), veil: false} : {duration: normal, veil: true};
+}
+
 // How far a hovered icon rises (the shelf form, R-4.2.1): `lift` away from the screen edge, none with the horizon line (it has
 // the veil) or under Reduce Motion (it would jump).
 function hoverLift(formName, hovered, reduceMotion, lift) {

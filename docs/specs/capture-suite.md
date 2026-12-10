@@ -236,7 +236,7 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
   Close | Entire Screen, Selected Window, Selected Portion, Text, Scrolling Area | Record Entire Screen, Record Selected
   Portion | Options | Capture.
 - **Options** gains Show Floating Thumbnail, Remember Last Selection, Freeze Screen, Hide Desktop Icons and Show Last
-  Thumbnail. In a recording mode it also gains the microphone list, Record System Audio and Quiet (Do Not Disturb before lot 6; cahier R-4.8.5).
+  Thumbnail. In a recording mode it also gains the microphone list, Record System Audio and Calm While Recording (Do Not Disturb before lot 6, Quiet before Q-42; `capture.recordCalm`).
 - **Freeze Screen** on: the toolbar's frame and window modes, and Shift-Super-4, work on the frozen frames with the loupe.
   Slurp stays the fallback without a shell.
 
@@ -404,7 +404,7 @@ gitleaks.
 | A5 | Freeze surface: the frozen frames shown at device pixels, the choice sent through `choose`. | C4, A1 | Unit: logical-to-device mapping at 1.25; the `choose` argv; Esc sends `--cancel`. L1: frozen surface screenshot. |
 | A6 | Loupe ×8 with pixel grid and readout. | A5 | Unit: loupe geometry and clamping at edges. L1: loupe screenshot. |
 | A7 | Toolbar mode Capture Scrolling Area, landing with its helper, and the scroll plate: frame, live strip, Done (`choose --done`), Cancel. | C5, C6 | Unit `tst_capturemodel.qml` for the mode and `helperArgs`; plate model; L1: plate with a fake helper writing strips. |
-| A8 | Options batch: Remember Last Selection switch, Capture Previous Area, Hide Desktop Icons, Quiet (Do Not Disturb before lot 6) while recording, 3 s timer, Show Floating Thumbnail. **Built** in the shell (`capture.rememberSelection` is the one new key). The helper's `--timer` list still stops at 10 (lane C: add `3` to `TIMERS`, usage text and its L0 test). | C8 | Unit: `menuModel` rows and checks per mode, `choice` mapping; DND restored after a recording; desktop icons hidden while the phase is not idle. |
+| A8 | Options batch: Remember Last Selection switch, Capture Previous Area, Hide Desktop Icons, Calm (Do Not Disturb before lot 6, Quiet before Q-42) while recording, 3 s timer, Show Floating Thumbnail. **Built** in the shell (`capture.rememberSelection` is the one new key). The helper's `--timer` list still stops at 10 (lane C: add `3` to `TIMERS`, usage text and its L0 test). | C8 | Unit: `menuModel` rows and checks per mode, `choice` mapping; DND restored after a recording; desktop icons hidden while the phase is not idle. |
 | A9 | Recording card: first frame (from B20), duration, Play, Trim and Save as GIF buttons. | A3, B20 | Unit: card model for a recording result; L1 screenshot. |
 | A10 | Show Last Thumbnail from the history. | A2, B14 | Unit: reads the newest index entry; a missing file shows nothing. |
 | A11 | `CaptureClicks.qml`: ripples from the plugin capability, only while recording. | D1 | Unit: ripple model; hidden without the capability. L1 nested with the plugin. |

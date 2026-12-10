@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../shell/launchpad/Model.js" as Model
+import "../../shell/apps/Model.js" as Model
 import "../../shell/search/Ranking.js" as Ranking
 
 // Apps panel model (docs/specs/apps.md): category mapping, alphabetical order, panel and grid metrics,

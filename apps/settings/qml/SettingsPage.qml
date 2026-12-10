@@ -76,6 +76,7 @@ Flickable {
             }
         }
 
+        // Prose that wraps, never cut: a Text, not an ElidedText.
         Text {
             objectName: "paneHeadingDetail"
             visible: root.headingDetail !== ""

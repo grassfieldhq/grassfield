@@ -1,0 +1,558 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Grassfield.Ui
+import qs.lib
+import qs.platform
+import qs.services
+import "Model.js" as Model
+
+// Apps overlay: ONE transparent full-screen layer-shell window (a click outside the panel closes it), on the controller's screen,
+// holding the Apps panel (cahier des charges section 6.9; docs/design-system.md section 12.15): one Mist overlay (R-5.2.1) with,
+// inside it, the heading "Apps" in Fraunces and the search field on one row, the category chips and the scrolling grid. Keyboard
+// exclusive while open; typing goes to the field at once. The compositor blurs the region of `frame` (never faked).
+//
+// One window for every display (it was one per display, each with its own grid, its own warmed cell pool and its own copy of
+// every change of the list at each keystroke): the window moves to the display Apps opens on. It is unmapped whenever Apps is
+// closed, so the move costs nothing more than the mapping every opening does.
+Scope {
+    id: root
+
+    required property var controller
+
+    // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        // qmllint enable uncreatable-type
+        id: win
+
+        // The display Apps is on (the controller's), else the first one until it has chosen.
+        readonly property ShellScreen modelData: Screens.list.find(s => s.name === root.controller.screenName) ?? (Screens.list.length > 0 ? Screens.list[0] : null)
+
+        readonly property bool shown: root.controller.open && root.controller.screenName === (modelData ? modelData.name : "")
+        // 0 = hidden, 1 = fully shown: the panel clears as it rises launcher.openRise into place (R-7.1, R-7.7); Reduce Motion: it
+        // only fades, in at most motion.reducedMax (R-7.3). While a pinch drives Apps, the fingers' progress
+        // (AppsController.gesture, CIO-01).
+        property real progress: shown && root.controller.gesture.progress >= 0 ? root.controller.gesture.progress : (shown ? 1 : 0)
+
+        screen: modelData
+        // Never unmapped in the same turn that drops the keyboard (also with Reduce Motion, where the fade is instant):
+        // a layer destroyed while Exclusive leaves the compositor with no keyboard focus.
+        visible: release.mapped || progress > 0.001
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.namespace: "grassfield-apps"
+        // qmllint disable missing-type
+        // The whole surface takes input while shown; nothing once it closed: it stays mapped for the fade and the keyboard
+        // release, and a click then belongs to the window under it (never to a tile that is fading out).
+        mask: shown ? null : passThrough
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && shown ? blur : null
+        // qmllint enable missing-type
+
+        Region {
+            id: blur
+            item: frame
+            radius: Tokens.radiusPanel
+        }
+
+        Region {
+            id: passThrough
+        }
+
+        KeyboardRelease {
+            id: release
+            shown: win.shown
+        }
+
+        // Closed but still mapped (the fade, the hold): a press the compositor delivered before the empty mask landed (late
+        // whenever the GUI thread was busy) is swallowed here, never launching the tile under it.
+        MouseArea {
+            anchors.fill: parent
+            z: 1000
+            visible: !win.shown
+            acceptedButtons: Qt.AllButtons
+        }
+
+        Behavior on progress {
+            NumberAnimation {
+                // Each step of a pinch is drawn as it comes; the rest of the way animates from there, on the curve of an element
+                // arriving (docs/design-system.md section 8).
+                duration: root.controller.gesture.active ? 0 : Appearance.duration(Tokens.motionNormal)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curveEnter
+            }
+        }
+
+        // Idle time: fills the cell pool while nothing is shown (the first query would pay for it otherwise).
+        Connections {
+            target: root.controller
+
+            function onItemsChanged(): void {
+                if (!win.shown)
+                    Qt.callLater(grid.warmPool);
+            }
+        }
+
+        Component.onCompleted: {
+            if (!shown)
+                Qt.callLater(grid.warmPool);
+        }
+
+        onShownChanged: {
+            if (shown) {
+                grid.warmPool();
+                field.text = "";
+                grid.toBeginning();
+                host.focusZone("search");
+                // The field takes the focus as Apps opens, for typing at once: the caret marks it, and its ring waits for a key
+                // that moves the focus (R-8.3; ADR-0039 step 8: a surface that gives an item the focus when it opens).
+                fieldFocus.pointer = true;
+                host.updateView();
+                firstFrame.done = false;
+            }
+        }
+
+        // Logs IPC call -> first rendered frame once per opening (P3).
+        Connections {
+            id: firstFrame
+
+            property bool done: true
+
+            target: win.shown ? frame.Window.window : null
+
+            function onFrameSwapped(): void {
+                if (done)
+                    return;
+                done = true;
+                console.info("grassfield-shell: apps open->visible", Date.now() - root.controller.openStartMs, "ms,", root.controller.items.length, "items");
+            }
+        }
+
+        // Logs query change -> next rendered frame when a keystroke takes more than three frames.
+        Connections {
+            target: win.shown && root.controller.pendingSearchMs.length > 0 ? frame.Window.window : null
+
+            // Each keystroke is timed from its own query change to the frame that shows it.
+            function onFrameSwapped(): void {
+                const now = Date.now();
+                const pending = root.controller.pendingSearchMs;
+                root.controller.pendingSearchMs = [];
+                for (const start of pending) {
+                    if (root.controller.trace || now - start > 50)
+                        console.info("grassfield-shell: apps search->frame", now - start, "ms,", root.controller.items.length, "items");
+                }
+            }
+        }
+
+        // The field follows the controller's query (a chip click clears it).
+        Connections {
+            target: win.shown ? root.controller : null
+
+            function onQueryChanged(): void {
+                if (field.text !== root.controller.query)
+                    field.text = root.controller.query;
+            }
+
+            function onItemsChanged(): void {
+                if (!root.controller.listRefresh)
+                    grid.positionViewAtBeginning();
+                host.updateView();
+            }
+
+            function onSelectedChanged(): void {
+                if (root.controller.selected >= 0) {
+                    const before = grid.contentY;
+                    grid.positionViewAtIndex(root.controller.selected, GridView.Contain);
+                    if (grid.contentY !== before)
+                        scrollbar.poke();
+                }
+            }
+        }
+
+        Item {
+            id: host
+
+            readonly property var c: root.controller
+            readonly property var zones: ["search", "chips", "grid"]
+
+            anchors.fill: parent
+
+            // Moves the keyboard focus to a zone (the controller records it).
+            function focusZone(z: string): void {
+                c.setZone(z);
+                if (z === "search")
+                    field.forceActiveFocus();
+                else
+                    keys.forceActiveFocus();
+            }
+
+            // Tab order: search, chips, grid (the grid is skipped while it is empty).
+            function cycleZone(dir: int): void {
+                const order = c.items.length > 0 ? zones : ["search", "chips"];
+                const i = Math.max(0, order.indexOf(c.zone));
+                focusZone(order[(i + dir + order.length) % order.length]);
+            }
+
+            // Publishes the first and last item whose row is in the view (IPC status, tests).
+            function updateView(): void {
+                if (!win.shown)
+                    return;
+                const n = c.items.length;
+                if (n === 0) {
+                    c.viewFirst = -1;
+                    c.viewLast = -1;
+                    return;
+                }
+                const cols = c.grid.cols;
+                const cellH = c.grid.cellH;
+                c.viewFirst = Math.min(n - 1, Math.floor(Math.max(0, grid.contentY) / cellH) * cols);
+                c.viewLast = Math.min(n - 1, (Math.floor((Math.max(0, grid.contentY) + grid.height - 1) / cellH) + 1) * cols - 1);
+            }
+
+            function handleKey(event: var, inField: bool): void {
+                event.accepted = true;
+                const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                const pageRows = Model.visibleRows(grid.height, c.grid.cellH);
+                switch (event.key) {
+                case Qt.Key_Alt:
+                    // Alt starts the delete mode, as a press held on an icon does (ADR-0046); again, or Esc, ends it.
+                    if (c.editing)
+                        c.stopEditing();
+                    else
+                        c.startEditing();
+                    return;
+                case Qt.Key_Escape:
+                    // In the field, SearchField clears a query first (its own Esc): this one ends the delete mode, then closes.
+                    if (c.editing) {
+                        c.stopEditing();
+                        return;
+                    }
+                    if (field.text !== "")
+                        field.text = "";
+                    else
+                        c.hide();
+                    return;
+                case Qt.Key_Tab:
+                case Qt.Key_Backtab:
+                    // Some injectors (wtype) deliver Shift+Tab as Tab with Shift held.
+                    cycleZone(event.key === Qt.Key_Backtab || shift ? -1 : 1);
+                    return;
+                case Qt.Key_Return:
+                case Qt.Key_Enter:
+                    if (c.zone === "chips")
+                        c.selectCategory(c.chipFocus);
+                    else
+                        c.activateSelected();
+                    return;
+                case Qt.Key_Space:
+                    if (c.zone === "chips") {
+                        c.selectCategory(c.chipFocus);
+                        return;
+                    }
+                    break;
+                case Qt.Key_Left:
+                case Qt.Key_Right:
+                case Qt.Key_Home:
+                case Qt.Key_End:
+                    if (c.zone === "search") {
+                        // The field handles its own caret; with no text there is nothing to move.
+                        event.accepted = field.text === "";
+                        return;
+                    }
+                    if (c.zone === "chips") {
+                        if (event.key === Qt.Key_Left)
+                            c.moveChip(-1);
+                        else if (event.key === Qt.Key_Right)
+                            c.moveChip(1);
+                        else
+                            c.moveChip(event.key === Qt.Key_Home ? -c.chips.length : c.chips.length);
+                        return;
+                    }
+                    c.move(event.key === Qt.Key_Left ? "left" : (event.key === Qt.Key_Right ? "right" : (event.key === Qt.Key_Home ? "home" : "end")), pageRows);
+                    return;
+                case Qt.Key_Up:
+                case Qt.Key_Down:
+                case Qt.Key_PageUp:
+                case Qt.Key_PageDown: {
+                    const down = event.key === Qt.Key_Down || event.key === Qt.Key_PageDown;
+                    if (c.zone === "search") {
+                        if (down && c.items.length > 0)
+                            focusZone("grid");
+                        return;
+                    }
+                    if (c.zone === "chips") {
+                        if (down) {
+                            if (c.items.length > 0)
+                                focusZone("grid");
+                        } else {
+                            focusZone("search");
+                        }
+                        return;
+                    }
+                    const key = event.key === Qt.Key_Up ? "up" : (event.key === Qt.Key_Down ? "down" : (event.key === Qt.Key_PageUp ? "pageup" : "pagedown"));
+                    // Up from the first row leaves the grid: to the chips, or to the field while searching.
+                    if (!c.move(key, pageRows))
+                        focusZone(c.searching ? "search" : "chips");
+                    return;
+                }
+                default:
+                    break;
+                }
+                // Anything else: typing in the chips or the grid goes to the field.
+                if (inField) {
+                    event.accepted = false;
+                } else if (event.text !== "" && event.text.charCodeAt(0) >= 32 && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0) {
+                    focusZone("search");
+                    field.insert(field.length, event.text);
+                } else if (event.key === Qt.Key_Backspace && field.text !== "") {
+                    focusZone("search");
+                    field.text = field.text.slice(0, -1);
+                }
+            }
+
+            // Outside the panel: a click closes.
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: root.controller.hide()
+            }
+
+            FocusScope {
+                id: keys
+                anchors.fill: parent
+                Keys.onPressed: event => host.handleKey(event, false)
+            }
+
+            // The panel's footprint: it does not move, so that the blur region does not follow the open animation.
+            Item {
+                id: frame
+
+                x: host.c.panel.x
+                y: host.c.panel.y
+                width: host.c.panel.w
+                height: host.c.panel.h
+                Accessible.role: Accessible.Pane
+                Accessible.name: qsTr("Apps")
+
+                Item {
+                    id: panel
+
+                    // The heading's row: "Apps" at the start, the search field at the end (Model.headerLayout).
+                    readonly property var header: Model.headerLayout(width, ({
+                            padding: Tokens.launcherPadding,
+                            // The heading, the field and the chips stand on the grid's column: the first icon's edge under the
+                            // heading's start, the last icon's under the field's end (UI audit 2026-12-09, 5.7).
+                            inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize),
+                            headingWidth: heading.implicitWidth,
+                            headingHeight: heading.implicitHeight,
+                            fieldWidth: Tokens.launcherFieldWidth,
+                            fieldHeight: field.implicitHeight,
+                            gap: Tokens.spacingMd
+                        }))
+
+                    anchors.fill: parent
+                    opacity: win.progress
+                    // It rises into place as it clears; Reduce Motion: no rise, the fade alone (R-7.3).
+                    transform: Translate {
+                        y: Appearance.reduceMotion ? 0 : Tokens.launcherOpenRise * (1 - win.progress)
+                    }
+
+                    // Swallows clicks on the panel itself.
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.AllButtons
+                        onPressed: keys.forceActiveFocus()
+                    }
+
+                    // The Apps panel is a Mist overlay (docs/design-system.md sections 4.3 and 12.15), a panel's corner (R-4.5.1).
+                    Material {
+                        mistClass: "overlay"
+                        anchors.fill: parent
+                        radius: Tokens.radiusPanel
+                    }
+
+                    // The panel's title, in Fraunces (cahier des charges section 6.9, R-5.3.2): the page role, the title of a whole
+                    // surface as a Settings pane's is (R-5.3.5, docs/design-system.md section 5), not the large role of a hero.
+                    Heading {
+                        id: heading
+                        role: "page"
+                        x: panel.header.headingX
+                        y: panel.header.headingY
+                        width: panel.header.headingWidth
+                        text: qsTr("Apps")
+                    }
+
+                    // The search field inside the panel (cahier des charges section 6.9; docs/design-system.md section 12.8): the shared
+                    // SearchField (fieldFill, the search field's round corner, its Esc that clears first). The field has the focus while
+                    // Apps is open unless a key took it to the chips or the grid; its ring shows for a key's focus only (R-8.3).
+                    SearchField {
+                        id: field
+                        x: panel.header.fieldX
+                        y: panel.header.fieldY
+                        width: panel.header.fieldWidth
+                        focus: true
+                        focusRing: fieldFocus.active
+                        accessibleName: qsTr("Search")
+                        Accessible.description: qsTr("Type to filter applications")
+
+                        KeyFocus {
+                            id: fieldFocus
+                        }
+
+                        onTextChanged: {
+                            if (win.shown)
+                                root.controller.setQuery(text);
+                        }
+                        // A click in the field brings the keyboard zone with it.
+                        onActiveFocusChanged: {
+                            if (activeFocus && root.controller.zone !== "search")
+                                root.controller.setZone("search");
+                        }
+                        Keys.onPressed: event => host.handleKey(event, true)
+                    }
+
+                    // Category chips (scroll sideways when the panel is narrower than the row). The view reaches the focus
+                    // ring's width beyond the chips on every side, so its clip no longer cuts the ring outside a chip
+                    // (UI audit 2026-11-05 LOW); the chips stay where they were.
+                    Flickable {
+                        id: chipFlick
+
+                        readonly property real ringRoom: Tokens.controlFocusOutline
+
+                        x: panel.header.columnX - ringRoom
+                        y: panel.header.chipsY - ringRoom
+                        width: panel.header.columnWidth + 2 * ringRoom
+                        height: Tokens.launcherChipHeight + 2 * ringRoom
+                        contentWidth: chipRow.width + 2 * ringRoom
+                        contentHeight: height
+                        clip: true
+                        flickableDirection: Flickable.HorizontalFlick
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentWidth > width
+                        Accessible.role: Accessible.Pane
+                        Accessible.name: qsTr("Categories")
+
+                        Row {
+                            id: chipRow
+                            x: chipFlick.ringRoom
+                            y: chipFlick.ringRoom
+                            spacing: Tokens.launcherChipGap
+
+                            Repeater {
+                                model: root.controller.chips
+
+                                AppsChip {
+                                    id: chip
+
+                                    required property string modelData
+
+                                    label: root.controller.categoryLabels[modelData]
+                                    // While searching no chip is selected: the results span every category.
+                                    active: !root.controller.searching && root.controller.category === modelData
+                                    focused: root.controller.zone === "chips" && root.controller.chipFocus === modelData
+                                    onClicked: root.controller.selectCategory(modelData)
+                                    onFocusedChanged: {
+                                        if (focused)
+                                            chipFlick.contentX = Math.max(0, Math.min(chipFlick.contentWidth - chipFlick.width, chipRow.x + x + width / 2 - chipFlick.width / 2));
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Scrolling grid, alphabetical (or ranked while searching).
+                    AppsGrid {
+                        id: grid
+
+                        x: Tokens.launcherPadding
+                        y: panel.header.chipsY + Tokens.launcherChipHeight
+                        width: panel.width - 2 * Tokens.launcherPadding
+                        // Down to the panel's edge (inside its border): rows scroll out under it, the last one clears it.
+                        height: panel.height - y - Tokens.appsBorderWidth
+                        // Room for the focus ring above the first row and below the last one; the first row starts launcherGridGap
+                        // below the chips (rows scroll up to them).
+                        topMargin: Tokens.spacingSm + Tokens.launcherGridGap
+                        bottomMargin: Tokens.spacingMd
+                        cellWidth: root.controller.grid.cellW
+                        cellHeight: root.controller.grid.cellH
+                        items: root.controller.items
+                        keepScroll: root.controller.listRefresh
+                        selectedIndex: root.controller.selected
+                        ringVisible: root.controller.keyNav || root.controller.searching
+                        onActivated: item => root.controller.activate(item)
+                        editing: root.controller.editing
+                        removable: item => root.controller.removableItem(item)
+                        onDeleteRequested: item => root.controller.requestDelete(item)
+                        onHoldStarted: root.controller.startEditing()
+                        onContentYChanged: host.updateView()
+                        // The indicator shows while the user scrolls (it lingers after the movement) and when the keyboard
+                        // scrolls; not when a filter or an opening resets the view.
+                        onMovingChanged: {
+                            if (!moving)
+                                scrollbar.poke();
+                        }
+                        onHeightChanged: host.updateView()
+                    }
+
+                    // A search that matches no app, in the shared state form (StateMessage: body size, the secondary colour of
+                    // the panel's Mist), a third of the way down the grid.
+                    StateMessage {
+                        objectName: "appsNoResults"
+                        x: grid.x
+                        y: grid.y + grid.height * Tokens.launcherEmptyOffsetFraction
+                        width: grid.width
+                        height: implicitHeight
+                        visible: root.controller.items.length === 0
+                        glyph: "search"
+                        text: qsTr("No results")
+                    }
+
+                    // Overlay scroll indicator: shown while scrolling, fades after Tokens.launcherScrollbarIdleMs.
+                    Rectangle {
+                        id: scrollbar
+
+                        readonly property bool needed: grid.contentHeight > grid.height
+                        property bool recent: false
+
+                        function poke(): void {
+                            recent = true;
+                            idle.restart();
+                        }
+
+                        x: grid.x + grid.width + (Tokens.launcherPadding - width) / 2
+                        y: grid.y + (grid.contentHeight > 0 ? grid.height * (grid.contentY + grid.topMargin) / (grid.contentHeight + grid.topMargin + grid.bottomMargin) : 0)
+                        width: Tokens.launcherScrollbarWidth
+                        height: grid.contentHeight > 0 ? Math.max(Tokens.launcherScrollbarWidth * Tokens.launcherScrollbarMinLengthFactor, grid.height * grid.height / (grid.contentHeight + grid.topMargin + grid.bottomMargin)) : 0
+                        radius: width / 2
+                        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.launcherScrollbarOpacity)
+                        visible: needed && opacity > 0.01
+                        opacity: recent || grid.moving ? 1 : 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Appearance.duration(Tokens.motionNormal)
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Appearance.curve
+                            }
+                        }
+
+                        Timer {
+                            id: idle
+                            interval: Tokens.launcherScrollbarIdleMs
+                            onTriggered: scrollbar.recent = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

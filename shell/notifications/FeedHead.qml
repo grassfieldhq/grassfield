@@ -5,27 +5,27 @@ import Grassfield.Ui
 // The head of Le Fil / The Feed (cahier des charges § 6.7: the title line is redrawn, R-4.8.5; docs/design-system.md sections 5,
 // 4.3 and 12.11): one Mist plate of the notification class across the column, there whenever the Feed is open. On it:
 //  * the Feed's name, "The Feed" (fr « Le Fil »), in Fraunces, the small heading (R-5.3.2: the Feed's own title);
-//  * Calm's switch: Calm (R-4.8.5: Concentration -> Calme) has one mode in Grassfield, Quiet (Ne pas déranger -> Silence):
-//    banners are held back but critical ones, the Feed keeps collecting. Its glyph, its name written beside it and the switch;
+//  * Calm's switch: Calm (R-4.8.5; Q-42: the one mode, the former Quiet merged into it): banners are held back but critical
+//    ones and those of its allowed apps, the Feed keeps collecting. Its glyph, its name written beside it and the switch;
 //  * Clear All, a round x, while there are notifications (`clearShown`).
 // Its text sits on its own Mist, so it holds A2 over any wallpaper at every Mist level: no ink is read from the backdrop.
-// The host (Feed.qml) binds `quiet` and `clearShown`, answers `quietToggled` and `clearAllRequested`, registers `plate` as a
+// The host (Feed.qml) binds `calm` and `clearShown`, answers `calmToggled` and `clearAllRequested`, registers `plate` as a
 // blur surface and gives `backdropRect` (the head at rest). Keyboard: the switch, then Clear All, are the Feed's first Tab stops
 // (NotificationList.headTarget and clearTarget, CenterLogic.headStep).
 Item {
     id: root
 
-    // Quiet is on (notifications.dnd).
-    property bool quiet: false
+    // Calm is on (calm.on).
+    property bool calm: false
     // There is something to clear: Clear All shows.
     property bool clearShown: false
     // The area of the output the plate's Mist is judged over (the head at rest, not where the sliding column is).
     property alias backdropRect: headPlate.backdropRect
     readonly property alias plate: headPlate
-    readonly property alias quietSwitch: quietToggle
+    readonly property alias calmSwitch: calmToggle
     readonly property alias clearAllButton: clearAll
 
-    signal quietToggled(bool on)
+    signal calmToggled(bool on)
     signal clearAllRequested
 
     implicitHeight: Math.max(Tokens.notificationHeadHeight, headTitle.implicitHeight + 2 * Tokens.spacingSm)
@@ -65,10 +65,10 @@ Item {
         }
 
         Text {
-            id: quietLabel
-            objectName: "quietLabel"
+            id: calmLabel
+            objectName: "calmLabel"
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Quiet")
+            text: qsTr("Calm")
             textFormat: Text.PlainText
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
@@ -77,12 +77,12 @@ Item {
         }
 
         Toggle {
-            id: quietToggle
-            objectName: "quietSwitch"
+            id: calmToggle
+            objectName: "calmSwitch"
             anchors.verticalCenter: parent.verticalCenter
-            checked: root.quiet
-            accessibleName: qsTr("Quiet")
-            onToggled: value => root.quietToggled(value)
+            checked: root.calm
+            accessibleName: qsTr("Calm")
+            onToggled: value => root.calmToggled(value)
         }
 
         Item {

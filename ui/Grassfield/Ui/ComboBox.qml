@@ -134,13 +134,12 @@ T.ComboBox {
         }
     }
 
-    contentItem: Text {
+    contentItem: ElidedText {
         textFormat: Text.PlainText
         leftPadding: root.inline ? 0 : Tokens.spacingMd
         rightPadding: root.inline ? Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset : Tokens.menuIconSize + Tokens.spacingSm + Tokens.spacingXs
         horizontalAlignment: root.inline ? Text.AlignRight : Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
         text: root.displayText
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
         color: Appearance.colors.text

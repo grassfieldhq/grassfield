@@ -169,7 +169,7 @@ TestCase {
     function test_controlsList() {
         const t = make(true);
         waitForRendering(t.page);
-        const keys = [["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showFocus"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"]];
+        const keys = [["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"]];
         for (const [title, key] of keys) {
             const box = named(t.page.contentItem, "Show " + title + " in the menu bar");
             verify(box, title);

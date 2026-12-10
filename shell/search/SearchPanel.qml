@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
 import qs.lib
-import qs.launchpad // layering-exception: GF-087
+import qs.apps // layering-exception: GF-087
 import qs.platform
 import qs.services
 import "Actions.js" as ActionsJs
@@ -759,7 +759,7 @@ Variants {
                 }
             }
 
-            Text {
+            ElidedText {
                 id: emptyNotice
                 visible: panel.notice
                 x: Tokens.searchFieldInset
@@ -921,7 +921,7 @@ Variants {
                     Accessible.onPressAction: root.controller.activate(info, false)
 
                     // The group's header (cahier des charges section 6.6): Inter, never Fraunces (R-5.3.2), level with the icons.
-                    Text {
+                    ElidedText {
                         visible: row.header !== ""
                         x: Tokens.searchRowIconInset - Tokens.searchRowInset
                         width: row.width - x - Tokens.spacingMd
@@ -930,7 +930,6 @@ Variants {
                         verticalAlignment: Text.AlignBottom
                         text: row.header
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         maximumLineCount: 1
                         color: Appearance.colors.textSecondary
                         font.family: Appearance.fontFamily
@@ -950,15 +949,18 @@ Variants {
 
                         // The selected row: the neutral fill and the one selection ring (UI audit 5.7: the fill alone was about
                         // 1.14:1), inside the row so it never covers its neighbours, in the horizon line's colour where it holds
-                        // 3.5:1 on the panel's Mist, else the text colour (Accent.focusRing, as the Overview's and the switcher's).
+                        // 3.5:1 on the panel's Mist, else the text colour (SelectionRing, the Overview's and the switcher's).
                         Rectangle {
                             objectName: "searchSelection"
                             visible: row.selected
                             anchors.fill: parent
                             radius: Tokens.searchRowRadius
                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
-                            border.width: Tokens.searchSelectionRingWidth
-                            border.color: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
+
+                            SelectionRing {
+                                inside: true
+                                shapeRadius: Tokens.searchRowRadius
+                            }
                         }
 
                         Item {
@@ -1086,11 +1088,10 @@ Variants {
                                 verticalCenter: parent.verticalCenter
                             }
 
-                            Text {
+                            ElidedText {
                                 width: parent.width
                                 text: row.info.title
                                 textFormat: Text.PlainText
-                                elide: Text.ElideRight
                                 maximumLineCount: 1
                                 color: Appearance.colors.text
                                 font.family: Appearance.fontFamily
@@ -1099,7 +1100,7 @@ Variants {
                                 font.weight: Tokens.typographyMenuWeight
                             }
 
-                            Text {
+                            ElidedText {
                                 width: parent.width
                                 text: row.subtitle
                                 textFormat: Text.PlainText

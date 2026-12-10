@@ -25,13 +25,12 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: root.title
 
-    Text {
+    ElidedText {
         id: titleText
         y: root.lead - baselineOffset
         width: parent.width - (more.visible ? more.width + Tokens.spacingLg : 0)
         textFormat: Text.PlainText
         text: root.title
-        elide: Text.ElideRight
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize

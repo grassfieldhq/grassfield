@@ -14,7 +14,7 @@ import "CenterLogic.js" as CenterLogic
 // of the notifications, a column at the right of the screen under the menu bar, opened from the clock, SUPER+N or IPC. Every
 // surface in it is Highland Mist of the notification class. From the top:
 //  * the head: one Mist plate with the name "The Feed" (Fraunces, the small heading: the Feed's own title, R-5.3.2), Calm's
-//    switch (Quiet, the Calm mode Grassfield has: notifications.dnd) and, while there are notifications, Clear All;
+//    switch (Calm, the one mode: calm.on) and, while there are notifications, Clear All;
 //  * the cards, grouped by app, newest first. A group of two or more that is not opened shows its newest card only, and on that
 //    card a line "N more" (the group's Show All); opened, its first card carries the group's header (app name, Counter, Show
 //    Less, Clear All) and every card follows. A card shows a round x at its top-left corner on hover or focus. A clear takes
@@ -31,7 +31,7 @@ import "CenterLogic.js" as CenterLogic
 // The window exists per screen but its content (a Loader) only while the Feed is open on that screen, so a closed Feed costs
 // nothing. Rows come from the keyed Notifications.centerModel (displayed rows only, ordered by group; the first row of a group
 // draws its header), so new notifications never rebuild the list.
-// Keyboard: Tab moves in visual order (tabStep): Quiet, Clear All, the cards and their controls, the widgets, Edit Widgets, the
+// Keyboard: Tab moves in visual order (tabStep): Calm, Clear All, the cards and their controls, the widgets, Edit Widgets, the
 // close circle. Return opens the row's default action, Delete or Backspace clears the row and moves focus to the next card (the
 // previous one when it was the last).
 Variants {
@@ -157,13 +157,12 @@ Variants {
                 Component.onCompleted: pill.surfaceHost.addSurface(pillSurface, false, Math.floor(height / 2), null)
             }
 
-            Text {
+            ElidedText {
                 id: label
                 anchors.centerIn: parent
                 width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingSm)
                 horizontalAlignment: Text.AlignHCenter
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
                 text: pill.text
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
@@ -472,16 +471,16 @@ Variants {
                 }
 
                 // The head (docs/design-system.md 12.11, FeedHead.qml): one Mist plate across the column, always there while the
-                // Feed is open: the name, Calm's switch (Quiet) and Clear All.
+                // Feed is open: the name, Calm's switch and Clear All.
                 FeedHead {
                     id: head
                     objectName: "feedHead"
                     width: parent.width
-                    quiet: Notifications.dnd
+                    calm: Notifications.calm
                     clearShown: list.count > 0
                     // Over the head at rest, not where the sliding column was when the plate was made.
                     backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y, panelItem.width, head.height)
-                    onQuietToggled: on => Notifications.setDnd(on)
+                    onCalmToggled: on => Notifications.setCalm(on)
                     onClearAllRequested: Notifications.clearAll()
                     Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
                 }
@@ -495,7 +494,7 @@ Variants {
                     panel: panelItem
                     editTarget: editPill
                     closeTarget: closeDisk
-                    headTarget: head.quietSwitch
+                    headTarget: head.calmSwitch
                     clearTarget: head.clearAllButton
                     // As tall as its content (the area below the last card is outside the list, so a click there closes);
                     // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.

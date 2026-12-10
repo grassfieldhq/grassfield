@@ -246,7 +246,7 @@ vs_reset() {
   vs_ipc controlcenter transparency "$transparency" >/dev/null
   vs_ipc controlcenter reduceTransparency false >/dev/null
   vs_ipc controlcenter reduceMotion true >/dev/null
-  vs_ipc notifications dnd false >/dev/null || true
+  vs_ipc notifications calm false >/dev/null || true
   vs_park
 }
 
