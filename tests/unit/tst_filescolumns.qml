@@ -472,6 +472,9 @@ TestCase {
         const other = rowIn(0, "Other");
         mouseClick(other, 40, other.height / 2, Qt.RightButton);
         compare(String(fakeTab.segments[1].url), "file:///sandbox/Other", "the next column shows the folder right-clicked");
+        // The right click replaced the second column: until the Row lays it out it sits over the first one, and the next
+        // click would land on its own "Other" row (a third navigation, CI since 2026-12-01 when no frame came before it).
+        waitForColumns(2);
         tryCompare(fakeTab, "menus", ["Other"], 2000, "and its menu opens");
         compare(columns.activeColumn, 0);
         verify(columns.activeModel.isSelected(4), "Other is the selection");
