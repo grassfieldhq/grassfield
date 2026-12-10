@@ -8892,10 +8892,6 @@
         <translation>%1 (%2 octets)</translation>
     </message>
     <message>
-        <source>Open with:</source>
-        <translation>Ouvrir avec&#xa0;:</translation>
-    </message>
-    <message>
         <source>Open with</source>
         <translation>Ouvrir avec</translation>
     </message>
@@ -15512,6 +15508,10 @@
         <translation>Afficher les captures d’écran</translation>
     </message>
     <message>
+        <source>What the Store fetches</source>
+        <translation>Ce que le Store récupère</translation>
+    </message>
+    <message>
         <source>The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
         <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield&#xa0;: à l’ouverture du Store, au plus toutes les 6&#xa0;heures, et avec Actualiser.</translation>
     </message>
@@ -15550,10 +15550,6 @@
     <message>
         <source>Refresh</source>
         <translation>Actualiser</translation>
-    </message>
-    <message>
-        <source>What the Store Fetches</source>
-        <translation>Ce que le Store récupère</translation>
     </message>
     <message>
         <source>From the AUR (aur.archlinux.org), while it is on: what you search for after Return, the pages you open, the names of the packages installed from outside the repositories, and a build script when you ask to see it.</source>

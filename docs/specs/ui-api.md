@@ -270,6 +270,7 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-10 add ElidedText: a Text that elides and, only while cut, shows its whole text in the shared Tooltip on hover or
   keyboard focus of its host (`host`, `hostFocused`, `hostHovered`, `tipEnabled`, `tipDelay`, `tipShown`); accessible name
   whole; R-8.5; `tests/unit/tst_elidedtext.qml`.
+- 2026-12-10 `SectionHeader.baselineOffset`: the title's first baseline, for hosts that place a caption on a baseline; the title now wraps instead of eliding (R-8.5).
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

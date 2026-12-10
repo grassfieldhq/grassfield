@@ -1175,6 +1175,12 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   Banners leave on `curveExit` (slide and fade; the slot closes on the move curve). Tests: tst_popupkinds,
   panel_exit_wiring, tst_feedform. Still compositor-faded: the desktop icons' and widgets' menus (their own layers); at once:
   menus inside another window (Search's row menus, the Feed's widget menu). Not verified on a Hyprland session.
+- SectionHeader adopted (2026-12-10): Settings' group captions and Wallpaper's sections, Quick Settings' Output/Input, Files'
+  print sheet, preview pane and Show Card, the Store's settings; the header sets `baselineOffset` and its title wraps
+  (R-8.5); tokens retired: `settings.captionToGroup`, `settings.captionDetailGap`, `settings.captionDetailLineHeight`. The In
+  Progress popover is on `Popover` with its tail (`radius.popover`, the tail's blur region). Left: Files' Group By headers,
+  Search's group headers, the Emoji categories (content views). Tests: tst_sectionheader, tst_settingsrow, tst_printsheet,
+  tst_overlayblur, tst_glassclasses.
 - Cut text (lot E, R-8.5): `ElidedText` is the one cut label; 153 sites converted (the R12 surfaces, the Apps cell and
   the Settings rows follow); `tst_elidedtext`; `qml_scan.py` and `check-textformat.py` read it as text. Menu bar keyboard
   (lot E, T6): one cycle over every item (titles, More menus, desktop, status items, Search, Calm, clock); popup kind
@@ -1284,7 +1290,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
-| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader not yet adopted, bar popovers other than Now Playing still menus |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |

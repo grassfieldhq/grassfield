@@ -14,7 +14,7 @@ import "../platform/Ongoing.js" as Ongoing
 FocusScope {
     id: root
 
-    // The activity it shows: read while it is open, and kept through its exit (Popups.close() empties Popups.data).
+    // The activity it shows: read while it is open, and kept through its exit (Popups.open() for another kind replaces Popups.data).
     property string activityId: ""
     Binding on activityId {
         when: Popups.kind === "ongoing"
