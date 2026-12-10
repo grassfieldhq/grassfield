@@ -42,7 +42,7 @@ TestCase {
     function test_theSelectionToken() {
         compare(Tokens.materialSelectionOpacity, 0.25, "the neutral selection on the Mist");
         verify(Tokens.materialSelectionOpacity > Tokens.materialHoverOpacity, "a selection reads stronger than a hover");
-        // macOS 27 measures 1.8:1 on its glass; on the opaque material tint of each appearance the role reads at least as much.
+        // On the opaque material tint of each appearance the role reads at least as much.
         for (const palette of [Tokens.colorLight, Tokens.colorDark]) {
             const r = ratio(over(palette.hover, Tokens.materialSelectionOpacity, palette.materialTint), Qt.color(palette.materialTint));
             verify(r >= 1.7, palette.materialTint + ": " + r.toFixed(2));

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Go to Folder (⇧⌘G, macOS 27 Finder-Go-To-Folder, FP-76): a panel over the window with the path field, the rest of the
+// Go to Folder (⇧⌘G, FP-76): a panel over the window with the path field, the rest of the
 // first matching folder's name inline (Tab or → takes it), and a "Go to:" list of the matching folders (FilesApp
 // completeFolder, listed off the GUI thread); the recent folders while the field is empty. Return goes to the typed
 // location when it exists (a folder: itself, so "/" and "~/" open the root and the home folder; a URL: trash:/, smb://…;

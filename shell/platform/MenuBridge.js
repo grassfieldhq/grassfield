@@ -310,7 +310,7 @@ function findItem(items, id) {
 
 // Shortcut text as the menus show it ("Ctrl+Shift+N", in French "Ctrl+Maj+N"); the first shortcut only. The key names are the
 // ones the shell's own menus carry (they are translated: AppMenuModel's shortcuts, MenuShortcut.js maps the same names to the
-// macOS symbols on a Mac), so an application's shortcut and the shell's look the same. A key the table does not know keeps the
+// keycap symbols on an Apple keyboard), so an application's shortcut and the shell's look the same. A key the table does not know keeps the
 // name the application sent.
 function keyName(k) {
     // Both naming schemes, in any letter case: GTK/X names (BackSpace, Delete, Escape, Page_Up, space, Prior) and Qt's own

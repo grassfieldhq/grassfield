@@ -61,7 +61,7 @@ TestCase {
         compare(FR.restoreTarget({address: "", workspaceId: 1}, null), null);
     }
 
-    // ---- The frontmost changed while the surface was open (macOS: the key window is the frontmost one now) ----
+    // ---- The frontmost changed while the surface was open (the key window is the frontmost one now) ----
 
     readonly property var opened: ({address: "a1", workspaceId: 3, gen: 4})
 

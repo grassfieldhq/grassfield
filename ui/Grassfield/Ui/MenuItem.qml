@@ -6,7 +6,7 @@ Item {
 
     property string text: ""
     // An item's name for the label's "%1" (Compress “%1”, Glance at “%1”): drawn shortened in its middle to menu.nameMaxWidth,
-    // its start and its end kept, so that a long file name never widens the menu (macOS Finder; owner report 2026-11-07). The
+    // its start and its end kept, so that a long file name never widens the menu (owner report 2026-11-07). The
     // accessible name keeps the whole name. Empty: the label is `text` as it is.
     property string name: ""
     property string shortcut: ""
@@ -20,7 +20,7 @@ Item {
     property bool hasSubmenu: false
     property bool destructive: false
     // The row's section holds a checkable row (set by the menu): the label starts after the check column, the check is drawn
-    // in it. An icon shifts only its own row (macOS 27 keeps icons on the rows that have one).
+    // in it. An icon shifts only its own row (icons stay on the rows that have one).
     property bool checkColumn: false
 
     signal clicked
@@ -35,7 +35,7 @@ Item {
     readonly property real iconX: root.checkColumn || root.checked ? Tokens.menuCheckInset : Tokens.menuItemPadding
     readonly property real labelX: root.iconX + (root.iconName !== "" || root.glyph ? Tokens.menuIconSize + Tokens.spacingSm : 0)
 
-    // The shortcut and the chevron sit in their own right-aligned column (macOS model, docs/specs/ui.md); the
+    // The shortcut and the chevron sit in their own right-aligned column (docs/specs/ui.md); the
     // minimum gap to the label is unchanged. Whole pixels, so that the menu's edges and right-aligned shortcuts are sharp.
     readonly property real trailRoom: trail.implicitWidth > 0 ? Tokens.menuShortcutGap + 2 * Tokens.spacingSm + trail.implicitWidth : 0
     implicitWidth: Math.ceil(root.labelX + label.implicitWidth + root.trailRoom + Tokens.menuItemPadding)
@@ -95,7 +95,7 @@ Item {
         id: label
         x: root.labelX
         // A row narrower than its label (a menu at menu.maxWidth, the Sound menu's fixed width) shortens it in the middle, so a
-        // long file or device name keeps its start and its end (macOS; UI audit 2026-11-05 U10).
+        // long file or device name keeps its start and its end (UI audit 2026-11-05 U10).
         width: Math.max(0, root.width - root.labelX - root.trailRoom - Tokens.menuItemPadding)
         elide: Text.ElideMiddle
         anchors.verticalCenter: parent.verticalCenter
@@ -137,7 +137,7 @@ Item {
             textFormat: Text.PlainText
             visible: root.shortcut !== ""
             anchors.verticalCenter: parent.verticalCenter
-            // In the device's style: the text on a PC, the macOS symbols on a Mac (MenuShortcut.label).
+            // In the device's style: the text on a PC, keycap symbols on an Apple keyboard (MenuShortcut.label).
             text: MenuShortcut.label(root.shortcut, Appearance.shortcutStyle)
             color: root.highlighted && root.enabled ? root.foreground : Appearance.colors.textSecondary
             font.family: Appearance.fontFamily

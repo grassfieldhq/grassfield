@@ -118,7 +118,7 @@ FocusScope {
         }
     }
 
-    // macOS 27's scroll edge under the toolbar: the window's colour fading out over what scrolls beneath.
+    // The scroll edge under the toolbar: the window's colour fading out over what scrolls beneath.
     Rectangle {
         width: parent.width
         height: Tokens.windowUnifiedHeight

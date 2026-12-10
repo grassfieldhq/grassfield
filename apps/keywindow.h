@@ -1,4 +1,4 @@
-// Shared by the Grassfield apps (R5: one copy). ADR-0039 step 17 and the integrator's macOS decision on #88: a window keeps its
+// Shared by the Grassfield apps (R5: one copy). ADR-0039 step 17 and the integrator's decision on #88: a window keeps its
 // key look while a shell menu or the Control Center holds the keyboard; only another window taking the focus makes it inactive.
 // Hyprland withdraws the window's activation (xdg_toplevel activated, which Qt follows) as soon as a shell layer takes the
 // keyboard, so an app cannot tell a menu from another window by itself. The shell writes the client of the window that looks

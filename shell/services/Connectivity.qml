@@ -157,7 +157,7 @@ Singleton {
     // opened through the session's uaccess ACL). NetworkManager and BlueZ follow the block. When rfkill is not usable
     // (no /dev/rfkill, not writable, no rfkill tool) the state is derived from the services' power switches and
     // switching them is the fallback; `airplaneNote` then says why (shown once per use, and logged).
-    // Airplane Mode is its own state (macOS): `airplaneState` {on, restore} is set by setAirplane, persisted in
+    // Airplane Mode is its own state: `airplaneState` {on, restore} is set by setAirplane, persisted in
     // $stateDir/airplane.json and read back at start. On remembers the radios that were on, off restores exactly those; Wi-Fi
     // off alone is not Airplane Mode (Airplane.js).
     property var airplaneState: Airplane.end()

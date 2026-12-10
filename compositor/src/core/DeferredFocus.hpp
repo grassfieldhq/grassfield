@@ -153,7 +153,7 @@ namespace gf::deferredfocus {
         None,       // a press into an Exclusive layer (a dialog, Search): it chooses no window
         ThisPress,  // Hyprland refocuses at the cursor while it handles the press: a CLICK focus then is this press
         UntilFocus, // a press beside every Exclusive layer, on a window: the user clicked that window; Hyprland refocuses
-                    // there only when the layer is gone, and that focus is the user's choice (macOS: a click outside a
+                    // there only when the layer is gone, and that focus is the user's choice (a click outside a
                     // panel activates the window clicked)
     };
 

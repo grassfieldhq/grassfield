@@ -65,7 +65,7 @@ public:
     // The window of `id`, hidden meanwhile (the print sheet while its Save panel is up), shown again as present() first showed it:
     // under the application's id (Qt's Wayland platform makes a new toplevel at each show; review of step 6a, MINOR 6).
     Q_INVOKABLE void reshow(int id);
-    // For the QML: the window for `id` waits for another one to go (one alert at a time, as macOS shows them): no deadline runs
+    // For the QML: the window for `id` waits for another one to go (one alert at a time): no deadline runs
     // until present() (integrator nested pass of 1745c0c, MINOR 5).
     Q_INVOKABLE void queue(int id);
     // The application's name as its desktop entry gives it in the UI language, "" when the frontend could not name it, it has
@@ -77,7 +77,7 @@ public:
     QString appIcon(const QString &appId) const;
 
     // The Wayland app id a window of `appId` gets (exposed for the tests): the application's own when the frontend named it
-    // (a desktop id), so the window counts as that application's (Dock, menu bar, Force Quit), as a macOS sheet does;
+    // (a desktop id), so the window counts as that application's (Dock, menu bar, Force Quit), like the application's own sheet;
     // org.grassfield.Files otherwise.
     static QString windowAppId(const QString &appId);
 

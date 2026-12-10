@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Bluetooth > (i): a paired device (macOS 27 shows its picture, name, battery and options): the address and the battery,
+// Bluetooth > (i): a paired device: the address and the battery,
 // Connect or Disconnect, and Forget This Device…. The page acts on the choice (`connectRequested`, `forgetRequested`).
 Sheet {
     id: root

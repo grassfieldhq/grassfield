@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grassfield-crash-watch follows the macOS model: "<App> quit unexpectedly" only when an application of the user QUIT by crashing
+# grassfield-crash-watch says "<App> quit unexpectedly" only when an application of the user QUIT by crashing
 # (its scope is gone or empty), never for a tool run in a terminal, a helper of a running app, a service or a forged entry.
 # Journal entries recorded with `journalctl -o json MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1` in the owner's real session
 # (2026-10-25, tests/shell/crash_watch/real-*.json; only the large dump fields are dropped) are the input; the cgroup tree is a

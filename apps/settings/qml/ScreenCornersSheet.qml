@@ -3,8 +3,8 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 
-// Desktop & Dock > Screen Corners… (macOS: Hot Corners…, a sheet with a picture of the screen and a pop-up at each of its
-// corners; no macOS 27 capture of it, docs/audits/settings-parity-2026-10-26.md § Desktop & Dock). Each pop-up writes its
+// Desktop & Dock > Screen Corners… (a sheet with a picture of the screen and a pop-up at each of its
+// corners; docs/audits/settings-parity-2026-10-26.md § Desktop & Dock). Each pop-up writes its
 // hotCorners key at once; Done closes the sheet.
 Sheet {
     id: root

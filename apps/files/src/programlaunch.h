@@ -88,18 +88,18 @@ class ApproveHooks
     static inline int s_execIgnored = 0;
 };
 
-// ~/Applications (macOS: an app is copied to the Applications folder), made if missing; "" when it can't be.
+// ~/Applications (where Open copies an app that cannot run where it is), made if missing; "" when it can't be.
 QString applicationsFolder();
 
 // A name not taken in `folder` for `name`: "Tool.AppImage", then "Tool 2.AppImage", "Tool 3.AppImage", ...
 QString freeName(const QString &folder, const QString &name);
 
 // One start, watched for its first second. The program runs in its own session with stdin and stdout on /dev/null, in
-// `workingDirectory` (Files passes the home folder: an app does not start in the folder it was opened from, as macOS starts
-// apps in "/"), through the Dock's launch path (grassfield::apps::scopedCommand: its own uwsm-app scope in a real
+// `workingDirectory` (Files passes the home folder: an app does not start in the folder it was opened from, so it finds
+// nothing planted there), through the Dock's launch path (grassfield::apps::scopedCommand: its own uwsm-app scope in a real
 // session; a program uwsm would read as a desktop entry, LaunchGuard::uwsmReadsAsEntry, is refused), as the user only (never
 // when Files runs as root), with Files' environment. Its error output goes to a datagram socket that Files reads for the first second and then
-// closes: later writes fail without a signal (a GUI app's output goes nowhere, as on macOS), and Files never holds the program
+// closes: later writes fail without a signal (a GUI app's output goes nowhere), and Files never holds the program
 // up. finished() comes once, after the first second, or after the program's end within it. The object stays until the program
 // has ended (it reaps it) or Files quits, then deletes itself.
 class Run : public QObject

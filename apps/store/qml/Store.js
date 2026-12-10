@@ -469,7 +469,7 @@ function permissionLines(grants) {
     return groups.map(g => qsTr("%1: %2").arg(g.title).arg(g.items.map(i => i.text).join(", ")));
 }
 
-// The same for an install sheet, short to scan (macOS's sheets say one thing per line): one line per group, its title only,
+// The same for an install sheet, short to scan (one thing per line): one line per group, its title only,
 // and the notes that warn (a wide grant: a service that starts programs, all of the user's access), each once, on a line
 // of their own. The page lists the items. {titles: [], warnings: []}; null when unread.
 function permissionSummary(grants) {

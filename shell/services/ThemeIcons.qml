@@ -26,7 +26,7 @@ import "../widgets/ArtUrl.js" as ArtUrl // layering-exception: GF-087
 //    $XDG_RUNTIME_DIR/grassfield-icons-<display>/<n>.png (0700, emptied at start, maxCopyBytes in all, the least
 //    recently used copies deleted to make room). The Image loads only that PNG, asynchronously. Anything else (refused,
 //    not made yet): the caller's generic icon.
-// Media art named by an https URL (macOS shows the artwork apps provide; Spotify and browsers name https URLs) is fetched
+// Media art named by an https URL (the artwork apps provide; Spotify and browsers name https URLs) is fetched
 // by the same helper (curl, https only, public addresses only, 5 MiB, 5 s, no cookies or credentials) and re-encoded like
 // a file; one URL key per address, in the same budget and least-recently-used order. Only the newest asked URL is fetched
 // (older queued ones are forgotten, asked again if still shown). No fetch starts while the session is locked, and a run

@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Setups.js" as Setups
 
-// General > Sharing as macOS 15 lays it out (docs/specs/settings.md § macOS 27 parity inventory: the look from the 27 panes),
+// General > Sharing (docs/specs/settings.md, the parity inventory: the look of the other panes),
 // with one service, Remote Login (ADR-0045 OC-7, OC-0.7, superseding the owner decision "no Sharing pane" for exactly that):
 // its switch is systemd's sshd.service, enabled and started or stopped and disabled over D-Bus (systembus.h ssh.enable; systemd
 // asks polkit, Grassfield's polkit sheet asks the password). The first time, Omarchy's own setup runs instead, in its

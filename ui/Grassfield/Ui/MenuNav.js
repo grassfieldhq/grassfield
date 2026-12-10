@@ -2,7 +2,7 @@
 
 // Keyboard navigation model of a popup menu (pure functions, unit-tested).
 // An item is {text, enabled?, separator?, header?, submenu?}; enabled defaults to true. A header names the section below it
-// (macOS Window > Move & Resize: Halves, Quarters, Arrange) and is never selected.
+// (Window > Move & Resize: Halves, Quarters, Arrange) and is never selected.
 
 function selectable(item) {
     return item !== undefined && item !== null && !item.separator && !item.header && item.enabled !== false;
@@ -52,7 +52,7 @@ function stepSwatch(item, swatchIndex, dir) {
 
 // Result of a key press: {index, action} with action one of
 // "", "activate", "close", "openSubmenu", "closeSubmenu", "swatchPrevious", "swatchNext", "nextMenu", "previousMenu".
-// nextMenu / previousMenu (macOS): Right on a row without a submenu, or Left in a top-level menu, moves to the
+// nextMenu / previousMenu: Right on a row without a submenu, or Left in a top-level menu, moves to the
 // neighbouring title of a menu bar; a host without one ignores them.
 // On a swatch row "activate" means: choose the swatch under the row's cursor.
 function handleKey(items, index, key, isSubmenu) {

@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Wi-Fi > a secured network: its password (macOS asks in a dialog with "Show password"). Join hands the network and the
+// Wi-Fi > a secured network: its password (asked in a sheet with "Show password"). Join hands the network and the
 // password back (`join`) and the field is emptied; Cancel and Escape empty it too, so the password stays nowhere in the window.
 // A password NetworkManager would refuse (8 to 63 characters, or 64 hex digits) keeps the sheet open with the reason.
 Sheet {

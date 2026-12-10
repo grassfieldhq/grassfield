@@ -9,8 +9,8 @@ shell/, ui/, apps/, packaging/greetd/ (qml, js, cpp, h; the greetd login screen,
 Keywords line of a .desktop file. Comments and internal identifiers are not scanned (D-13 renames those later).
 Owner decisions of 2026-10-27: "Night Shift" and "Notification Center" never come back (the UI says "Night Light" and
 "Notifications", "The Feed" since lot 6); "Focus" stays allowed (owner decision, same day), so it is not in the list.
-Tiling step 6a (2026-10-29): macOS's "Split View" is not shown either (the UI says Full Screen, Left of Screen, Right of
-Screen, Full Screen Tile; the specs keep the name as the macOS reference). The rest of the list is the pattern of
+Tiling step 6a (2026-10-29): the Apple name "Split View" is not shown either (the UI says Full Screen, Left of Screen, Right of
+Screen, Full Screen Tile; the specs keep the name as a reference). The rest of the list is the pattern of
 visual-review section 3.1.
 Lot 6 of the direction change (cahier des charges R-4.8.1, R-4.8.5; docs/design-system.md section 13): LEXICON, the words
 of Apple's interface, English and French, that the Grassfield lexicon replaces (Get Info -> Show Card / Afficher la fiche,

@@ -110,7 +110,7 @@ check "G6 the refusal is never scheduled" $MG \
   "        Qt.callLater(root.refuseUnseen)" "        console.info(\"refusal\")"
 check "G2 only the request in the sheet is guarded (not one waiting behind a secret sheet)" $MG \
   "readonly property bool refusesUnseen: !answerable && pamTalks(request)" "readonly property bool refusesUnseen: !answerable && pamTalks(flow)"
-check "G3 a password prompt is refused too (the macOS model lost)" $MG \
+check "G3 a password prompt is refused too (the password rule lost)" $MG \
   "        return !!f && f.isResponseRequired !== true && " "        return !!f && "
 check "G4 answerable until the agent says otherwise (fails open)" $MG \
   "    property bool answerable: false" "    property bool answerable: true"

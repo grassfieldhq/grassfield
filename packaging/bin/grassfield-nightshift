@@ -1,5 +1,5 @@
 #!/bin/bash
-# Night Shift: warmer screen colours (macOS Night Shift; Omarchy's night light plugin does not run in Grassfield).
+# Night Shift: warmer screen colours (Omarchy's night light plugin does not run in Grassfield).
 #
 #   grassfield-nightshift on|off|toggle|status
 #

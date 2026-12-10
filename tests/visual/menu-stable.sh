@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# A context menu never moves once open (macOS model; owner report 2026-10-23: the desktop menu moved when the pointer went
-# over a row with a submenu) and opens with no row highlighted (macOS: until the pointer or a key selects one). The desktop
+# A context menu never moves once open (owner report 2026-10-23: the desktop menu moved when the pointer went
+# over a row with a submenu) and opens with no row highlighted (until the pointer or a key selects one). The desktop
 # menu is opened in the middle, near the right edge, near the bottom edge and in the corner; the pointer is walked up its
 # rows (10 px steps from the bottom, "Clean Up By" is the last row) until a submenu opens (the menu's box grows); the parent's
 # top border (a strip of its frosted panel) must be pixel-identical before and after.

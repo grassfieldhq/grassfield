@@ -16,7 +16,7 @@ import "CaptureThumbs.js" as Thumbs
 // depends on it) and keeps its state across that (no slide-in again, its timer paused and then resumed). Its slide-in and its
 // slide-out toward the screen edge (timeout, Close, a swipe, an action) are its own, a fade only under Reduce Motion.
 //
-// The card is the picture itself (macOS 27: no plate around it): a rounded clip, a device-pixel rim and a shadow; only the
+// The card is the picture itself (no plate around it): a rounded clip, a device-pixel rim and a shadow; only the
 // Capture Text card has a glass of its own, as tall as its first lines. Every size is on whole device pixels (CaptureThumbs.cardSize).
 // The picture is a PNG the shell made from the capture (CaptureThumbnails.makeCopy), never the capture file itself.
 // A press on the picture: a click opens a screenshot in the Screenshot app (a recording in Preview), a drag toward the screen edge

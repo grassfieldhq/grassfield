@@ -429,7 +429,7 @@ function validWorkspace(workspace) {
     return /^(?:[1-9][0-9]{0,8}|special:[A-Za-z0-9_-]{1,64})$/.test(String(workspace));
 }
 
-// The Desktop a window restored WITHOUT the plugin goes to (owner decision D-1, the macOS model; audit GF-001): the one the
+// The Desktop a window restored WITHOUT the plugin goes to (owner decision D-1; audit GF-001): the one the
 // display it was minimized from (`screen`, recorded at the minimize) shows now; else (no record, display gone) the focused
 // Desktop. `monitors`: [{name, workspace}] with the id of the Desktop each display shows. "" when neither is valid. The
 // plugin, when present, does this itself (and gives the frame back).

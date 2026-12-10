@@ -961,7 +961,7 @@ sleep 0.6
 # keyboard from the swap's front window). After a swap under an Exclusive layer the swapped-in front window gets the keys
 # with the pointer over (a) an unrelated tiled window u, (b) the swapped-in stage's back window h1 (a stage of h1, 1200x900,
 # and h2, 600x400 in front), (c) empty desktop; (d) when that front window closes under the layer, the window now in front
-# of its stage gets them (macOS: the frontmost app's key window); (e) a real click wins: on another window beside the layer
+# of its stage gets them (the frontmost app's key window); (e) a real click wins: on another window beside the layer
 # while it is up, or just after the layer went away. While the layer holds the keyboard after the swap Hyprland has no
 # active window and the Stages event names the front window and its app (what the menu bar keeps showing).
 cap_u=$run/capture-u.cap cap_h1=$run/capture-h1.cap cap_h2=$run/capture-h2.cap
@@ -1123,7 +1123,7 @@ sleep 0.8
 pointer abs $((mon_w / 2)) $((mon_h / 2)) sleep 100
 
 # 8j. a keyboard device appears while an Exclusive layer holds the keyboard after a swap (integrator decision 2026-10-24,
-# macOS: a modal system prompt always gets the keyboard; wlr-layer-shell: an Exclusive Top or Overlay surface gets every
+# A modal system prompt always gets the keyboard; wlr-layer-shell: an Exclusive Top or Overlay surface gets every
 # key). c3 holds the keyboard, the layer takes it, b's stage is activated (c3 goes to the strip). Then a new keyboard
 # device (tests/tools/vkbd) appears and types j k, and while it is still there another one (keys.sh) types l m: the layer
 # gets the four keys, no window one. Then a Top-layer surface that takes the keyboard on demand (a clickable banner, the

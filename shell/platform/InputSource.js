@@ -1,6 +1,6 @@
 .pragma library
 
-// Keyboard layout changes (macOS input source HUD). Pure functions, tested in tests/unit/tst_inputsource.qml.
+// Keyboard layout changes (the input source HUD). Pure functions, tested in tests/unit/tst_inputsource.qml.
 //
 // Hyprland sends `activelayout>>keyboard,layout` when a keyboard's active layout changes, and also when a keyboard
 // appears. Nothing says how many layouts are configured, so the HUD is shown only for a CHANGE: the first layout seen on
@@ -21,7 +21,7 @@ function parse(data) {
 }
 
 // A layout name a person can read. A virtual keyboard that brings its own keymap (wtype, a remapper, a remote desktop) has no
-// layout names in it: Hyprland reports xkb's failure word, "error", for it. That keyboard is not an input source (macOS: the
+// layout names in it: Hyprland reports xkb's failure word, "error", for it. That keyboard is not an input source (the
 // input source is the system's, one per user setting, a virtual keyboard never changes it), so its events are ignored
 // and "error" is never shown.
 function named(layout) {
@@ -52,7 +52,7 @@ function step(state, event) {
     return {state: {last: last}, show: known !== undefined && known !== event.layout};
 }
 
-// The input sources (macOS: the Input menu in the menu bar, Keyboard > Input Sources). Hyprland's `kb_layout` and `kb_variant`
+// The input sources (the Input menu in the menu bar, Settings > Keyboard > Input Sources). Hyprland's `kb_layout` and `kb_variant`
 // (comma lists, one field per layout, the order xkb numbers the groups in) are the sources; `j/devices` on the request socket
 // gives them, and `activelayout` names the one in use (its xkb name, "French"), not its position.
 
@@ -160,7 +160,7 @@ function parseTranslations(output, sourcesList, names) {
     return out;
 }
 
-// The short label the menu bar shows (macOS shows the source's flag or abbreviation): the layout's code in capitals, "FR", "US";
+// The short label the menu bar shows: the layout's code in capitals, "FR", "US";
 // a variant of a layout another source also uses adds its own ("FR bepo"), so two sources never show the same label.
 function label(source, all) {
     const code = source.layout.toUpperCase();
@@ -216,7 +216,7 @@ function switchRequest(index, count) {
     return "switchxkblayout all " + index;
 }
 
-// Whether the Input menu is shown: two sources or more (macOS: on by default as soon as there are two).
+// Whether the Input menu is shown: two sources or more (on by default as soon as there are two).
 function menuShown(count, enabled) {
     return enabled !== false && count >= 2;
 }

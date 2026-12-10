@@ -7,7 +7,7 @@ import qs.services // layering-exception: GF-087
 import "FocusReturn.js" as FR
 import "StagesState.js" as StagesState
 
-// Gives the keyboard back when a full-attention surface closes (macOS: Spotlight, Launchpad, a menu or the app switcher
+// Gives the keyboard back when a full-attention surface closes (Search, Apps, a menu or the app switcher
 // closing returns key focus to the window that was key before). Every Exclusive shell surface reports `opened(name)` and
 // `closed(name, restore)`; when the last one is gone the window that was active when the first one opened is asked for:
 //  - with the plugin capability `overview-focus`: ONE `remembered` request (the compositor waits for the last Exclusive
@@ -27,7 +27,7 @@ Singleton {
     // {address, workspaceId} of the window active when the first surface opened (null: none, or the desktop had the keyboard).
     property var previous: null
     // Counts the events that change what is frontmost while a surface is open (FR.changesFront). `previous` keeps the value
-    // at open: a close restores the remembered window only when it is unchanged (macOS: the key window is the frontmost one
+    // at open: a close restores the remembered window only when it is unchanged (the key window is the frontmost one
     // now, so a Stages swap, a Desktop switch or a new window while the surface was open is not undone).
     property int generation: 0
     property bool restoreWanted: false

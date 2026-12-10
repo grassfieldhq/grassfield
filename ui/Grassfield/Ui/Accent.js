@@ -20,8 +20,8 @@ function normalize(setting) {
 // {accent, accentText, accentInk} for a setting in the dark or the light appearance, or null when the palette's own roles
 // apply (multicolor, or anything invalid: a hand-edited value reads as the default). accentInk: the colour of text and glyphs
 // drawn in the accent colour (a link-like label, a checkmark, a sidebar glyph); the accent itself, or in the light appearance
-// the darker shade a light accent has in `color.accentInkLight` (yellow, green: 4.5:1 on an app window; pink since the 2026-11-03 sidebar needs none, as macOS draws
-// a light accent's text darker; the integrator's review of 5391761, ADR-0040 step 1c).
+// the darker shade a light accent has in `color.accentInkLight` (yellow, green: 4.5:1 on an app window; pink since the 2026-11-03 sidebar needs none: a light accent's
+// text is drawn darker; the integrator's review of 5391761, ADR-0040 step 1c).
 function resolve(setting, dark, tokens) {
     const name = normalize(setting);
     if (name === "multicolor")
@@ -65,7 +65,7 @@ function apply(base, setting, dark, tokens) {
     return c;
 }
 
-// Text highlight colour (`accent.highlight`, macOS 27 Appearance > Text highlight colour): the fill of selected text in fields
+// Text highlight colour (`accent.highlight`, Settings > Appearance > Text highlight colour): the fill of selected text in fields
 // and editors and the text on it. "automatic" follows the accent (`palette`, with the accent applied); a name uses that accent
 // colour and its text colour in this appearance, whatever the accent is; anything else reads as "automatic".
 const HIGHLIGHTS = ["automatic", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"];
@@ -82,7 +82,7 @@ function highlight(setting, dark, palette, tokens) {
     return {highlight: group[name], highlightText: group[name + "Text"]};
 }
 
-// Selection: macOS draws white text on its accent fill in both appearances (a selected row, a default button, a checked box).
+// Selection: white text on the accent fill in both appearances (a selected row, a default button, a checked box).
 // The dark palette's accent is bright for glyphs, rings and indicators and holds 4.5:1 only with dark text, so a fill that
 // carries text or a mark has its own pair (ADR-0024 section 1): the light appearance's accent and text colour in the light
 // appearance; in the dark one a lighter shade of it that keeps white at 4.85:1 or more (`color.selectionDark`: the
@@ -139,14 +139,14 @@ function focusRing(accent, tint, text, minContrast) {
 }
 
 // The white knob of a switch or a slider on its "on" fill, the selection colour (ADR-0039 step 11, D-Q4: switches, slider
-// fills, check boxes and default buttons share one fill, as macOS 27 draws them): outlined in the fill's mark colour where
+// fills, check boxes and default buttons share one fill): outlined in the fill's mark colour where
 // white holds under `minContrast` there (the yellow and green fills, which keep dark marks: 2.02:1 and 2.52:1), so that its
 // edge reaches it (the mark colour holds 4.5:1 or more against its own fill).
 function knobOutlined(knob, fill, minContrast) {
     return contrast(knob, fill) < minContrast;
 }
 
-// Increase Contrast (macOS Accessibility > Display): the secondary text colour is the primary one; the borders, separators and
+// Increase Contrast (Settings > Accessibility): the secondary text colour is the primary one; the borders, separators and
 // fills are drawn stronger by the tokens that carry an `increaseContrast` value.
 function contrastBoost(palette, on) {
     if (!on)

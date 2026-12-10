@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Grassfield.Ui
 
-// One service of the Network pane (macOS 27): a group of its own with the service's tile, its name, a status line (a coloured
+// One service of the Network pane: a group of its own with the service's tile, its name, a status line (a coloured
 // dot, the state in the secondary colour) and a chevron when it opens something. A click, Space or Return opens it (clicked).
 // Placed as measured (docs/audits/settings-parity-2026-10-26.md § Network and VPN).
 T.AbstractButton {
@@ -40,7 +40,7 @@ T.AbstractButton {
         border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
-        // Held down: the group darkens, as macOS does while the pointer holds it.
+        // Held down: the group darkens while the pointer holds it.
         Rectangle {
             anchors.fill: parent
             radius: parent.radius

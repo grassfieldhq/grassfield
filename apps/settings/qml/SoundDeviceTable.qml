@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The device table of Sound > Output & Input (macOS 27): a column header (Name, Type) between two lines, then one row per
+// The device table of Sound > Output & Input: a column header (Name, Type) between two lines, then one row per
 // device, every second one striped. The current device is selected: grey while the table does not have the focus, the accent
-// with white text while it has it (a focused macOS table). A click on a row, or Up, Down, Home and End while the table has the
+// with white text while it has it (a focused table). A click on a row, or Up, Down, Home and End while the table has the
 // focus, chooses a device. Placed as measured (docs/audits/settings-parity-2026-10-26.md § Sound).
 Item {
     id: root

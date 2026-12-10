@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reduce Motion replaces motion with fades on the shell's free surfaces (ADR-0039 step 5, G10; macOS: slides become fades),
+# Reduce Motion replaces motion with fades on the shell's free surfaces (ADR-0039 step 5, G10: slides become fades),
 # checked statically: these surfaces need Quickshell and a compositor (the controls, Settings' spinner and Preview's animated
 # images are tests/unit/tst_reducemotion.qml; the look is the nested pass). Fails when one of these is reverted:
 #  * in the banners, the Notification Center, the Overview, Search, the stack popup, the OSD, the saver and Plateaus (cahier
@@ -11,7 +11,7 @@
 #    charges R-7.3, R-7.7);
 #  * the stack panel opens in place with no motion of its own (the fan that sprang out of the tile is retired, R-4.2.3);
 #  * a banner dropped short of dismissing is back in place at once;
-#  * the saver's slide crossfade stays a whole dissolve (not motion; macOS keeps its dissolves).
+#  * the saver's slide crossfade stays a whole dissolve (not motion).
 set -uo pipefail
 root=${WIRING_ROOT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}
 cd "$root" || exit 2

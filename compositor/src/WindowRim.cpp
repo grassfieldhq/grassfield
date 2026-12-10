@@ -92,7 +92,7 @@ void CGrassfieldRim::updateWindow(PHLWINDOW /*window*/) {
 }
 
 eDecorationLayer CGrassfieldRim::getDecorationLayer() {
-    // Over the surface (macOS lights the content's edge pixel), under the window's popups (menus are windows of their own).
+    // Over the surface (the rim lights the content's edge pixel), under the window's popups (menus are windows of their own).
     return DECORATION_LAYER_OVER;
 }
 

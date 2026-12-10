@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared helpers for the in-session functional flows (tests/visual/flow-*.sh; source it, do not run it).
 #
-# A flow uses one module the way a user does (macOS model) in the NESTED session and asserts what happened: the shell's
+# A flow uses one module the way a user does in the NESTED session and asserts what happened: the shell's
 # own state over its dev IPC (never pixels alone), files on disk, the windows the compositor reports (read-only
 # nestctl queries), plus a screenshot per step in $VS_SHOTS/flow-<name>-*.png for the visual check. Pixels are used
 # only to prove that something appeared or went away (vs_px_diff against a capture of the same desktop without it).

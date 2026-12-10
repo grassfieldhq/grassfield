@@ -4,7 +4,7 @@
 // reports, each event with its time in milliseconds, and carries out the "switch" actions it returns; it keeps no timer of
 // its own (nextDeadline() says when to call tick()). It never asks the person anything.
 //
-// Rules (macOS model): headphones, headsets, earbuds and Bluetooth audio the person connects take the sound at once; displays,
+// Rules: headphones, headsets, earbuds and Bluetooth audio the person connects take the sound at once; displays,
 // docks, USB sound cards, virtual and other outputs never do; network outputs are never chosen. Outputs present at start or
 // appearing within STARTUP_GRACE_MS change nothing. Arrivals settle together (SETTLE_MS after the last, at most MAX_SETTLE_MS
 // after the first). Moving the sound away from such a device while it stays connected (still there MANUAL_WINDOW_MS later)

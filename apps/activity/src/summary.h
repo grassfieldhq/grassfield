@@ -1,7 +1,7 @@
 // The summary under the table (ADR-0038 step 2b; spec AM5, AM29, AM32 to AM35, AM39, AM42, AM44): each tab's figures and
 // graphs, from the sampler's system snapshot and UPower's battery. Every graph keeps the last `capacity` samples (the
 // historySamples token, set by the window), each tab's at every sample: the sampler reads every system file whatever the
-// tab (2b), so a graph has its history when its tab is shown again, as on macOS. Energy Impact is the exception: its sum
+// tab (2b), so a graph has its history when its tab is shown again. Energy Impact is the exception: its sum
 // needs the Energy tab's reads, so its graph takes only the samples that computed it. A rate the sampler could not give
 // (the first sample, or the one after the window was hidden, AM8) is a gap in its graph, never a zero.
 #pragma once

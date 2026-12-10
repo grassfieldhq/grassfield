@@ -9,14 +9,14 @@ Item {
     property string subtitle: ""
     // Read-only value shown instead of a control (About, Keyboard).
     property string valueText: ""
-    // An optional coloured tile before the title (macOS 27 rows with an icon: About's software and displays, Storage).
+    // An optional coloured tile before the title (rows with an icon: About's software and displays, Storage).
     property string glyph: ""
     // A colour of color.accentLight ("graphite" for an unknown one), or "grassfield": the brand green of the appearance,
     // color.light.accent or color.dark.accent as the About window's mark (About's and Software Update's Grassfield rows,
     // ADR-0040 ID-11: not the pickable Green; the light-only brand green of 2026-10-30 stays in the light appearance).
     property string tileColor: "graphite"
     property real tileSize: Tokens.settingsNavTileSize
-    // The labels' offset from the row's middle (macOS 27 slider rows set their title a little higher).
+    // The labels' offset from the row's middle (a slider row sets its title a little higher).
     property real labelsOffset: 0
     default property alias control: slot.data
     // The labels dim with the row's control, once (UI audit 2026-11-05 U18): when the row itself is disabled or a control in it
@@ -34,7 +34,7 @@ Item {
     }
 
     width: parent ? parent.width : implicitWidth
-    // A control keeps the margin a push button has in a plain row (settings.rowHeight 38 for control.buttonHeight 24, macOS 27),
+    // A control keeps the margin a push button has in a plain row (settings.rowHeight 38 for control.buttonHeight 24),
     // so a row with a pop-up button or a segmented control is 38 like the others (UI audit 2026-11-05 U19); the labels keep
     // spacingSm above and below.
     implicitHeight: Math.max(Tokens.settingsRowHeight, labels.implicitHeight + 2 * Tokens.spacingSm, slot.implicitHeight + Math.min(2 * Tokens.spacingSm, Tokens.settingsRowHeight - Tokens.controlButtonHeight))

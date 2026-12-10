@@ -1,7 +1,7 @@
 .pragma library
 
-// Screen magnification (Settings > Accessibility > Zoom, GF-064; macOS: Accessibility > Zoom, Option-Command-8 toggles,
-// Option-Command-= and - change the level). The compositor does it: Hyprland's `cursor:zoom_factor` magnifies the whole
+// Screen magnification (Settings > Accessibility > Zoom, GF-064; Super+Alt+8 toggles,
+// Super+Alt+= and - change the level). The compositor does it: Hyprland's `cursor:zoom_factor` magnifies the whole
 // output around the pointer (1 = off). Pure functions, unit-tested; Zoom.qml sends the request.
 
 const MIN = 1.5;

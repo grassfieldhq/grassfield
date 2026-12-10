@@ -5,7 +5,7 @@ import qs.lib
 import Quickshell.Services.SystemTray
 import "StatusLogic.js" as Logic
 
-// StatusNotifierItem host (macOS menu extras: third-party status items). Quickshell's SystemTray owns the watcher and
+// StatusNotifierItem host (third-party status items). Quickshell's SystemTray owns the watcher and
 // the host; the bar draws `items`, one slot per live, active item with an icon. Items are identified by their object
 // (one per service and path), never by id: Chromium and Electron apps register several items with the same id.
 //

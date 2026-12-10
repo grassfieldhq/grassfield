@@ -7,7 +7,7 @@ import "../../apps/files/qml" as FilesQml
 // are step 14's rimmed capsule, the search with the shared ring outside it and a clear button; the path bar's segments take the
 // keyboard; the window's secondary text, the Customize Folder wells, the tags ring, the loading note in the view and the
 // preview pane's actions are read in the source (their hosts need the whole FilesApp). The list's sort keeps its keyboard path
-// in View > Sort By, as macOS (the headers are no Tab stops without Full Keyboard Access).
+// in View > Sort By (the headers are no Tab stops).
 TestCase {
     id: tc
 

@@ -776,7 +776,7 @@ TestCase {
         panel.pressDefault();
         tryVerify(() => panel.sheetShown, 1000, "the replace question");
         compare(fakeHost.answers.length, 0);
-        // Return is Cancel (macOS: Replace is never the default here).
+        // Return is Cancel (Replace is never the default here).
         keyClick(Qt.Key_Return);
         tryVerify(() => !panel.sheetShown);
         compare(fakeHost.answers.length, 0);
@@ -966,7 +966,7 @@ TestCase {
         fakeHost.slow = [];
     }
 
-    // Go to Folder (Cmd-Shift-G) in the compact Save panel: the sheet opens, and going there expands the panel (macOS;
+    // Go to Folder (Cmd-Shift-G) in the compact Save panel: the sheet opens, and going there expands the panel (
     // integrator review of bd78424, MINOR 2); a folder that is not there brings the sheet back with the reason.
     function test_go_to_folder_in_the_compact_save_panel(): void {
         const panel = test.openPanel({kind: "save", currentName: "a.txt", currentFolder: "file:///home/u/Documents"});

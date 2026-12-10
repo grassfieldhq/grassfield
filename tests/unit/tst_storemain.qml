@@ -860,7 +860,7 @@ TestCase {
         t.backend.textScale = 1;
     }
 
-    // The keyboard brings what it focuses into view, below the toolbar (as macOS): Tab to an item below the fold scrolls
+    // The keyboard brings what it focuses into view, below the toolbar: Tab to an item below the fold scrolls
     // down to it, and an item above the view scrolls back up.
     function test_focusScrollsIntoView() {
         const t = make({height: 400});

@@ -114,7 +114,7 @@ TestCase {
         Appearance.reduceMotion = false;
         verify(image.playing);
         verify(!control.visible, "no control while the image plays on its own");
-        // Under Reduce Motion it waits on its first frame with a play control (macOS: "Auto-play animated images" off).
+        // Under Reduce Motion it waits on its first frame with a play control.
         Appearance.reduceMotion = true;
         verify(!image.playing, "an animated image waits under Reduce Motion");
         compare(image.currentFrame, 0);

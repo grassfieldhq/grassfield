@@ -3,7 +3,7 @@
 -- Omarchy's default.hypr.input (or reproduces it); this file sets a kb_* or repeat_* key only when the user chose it in
 -- Settings > Keyboard (keyboard.lua below), never numlock.
 --
--- Order (macOS: the Mouse and Trackpad settings belong to the user): omarchy.lua applies this file AFTER Omarchy's input
+-- Order (the Mouse and Trackpad settings belong to the user): omarchy.lua applies this file AFTER Omarchy's input
 -- defaults and BEFORE the user's own ~/.config/hypr/input.lua, so anything the user writes there wins over Grassfield's
 -- defaults. Settings > Mouse and Settings > Trackpad write the Grassfield-owned file below; it is read here, after the
 -- packaged defaults, and also before the user's input.lua.
@@ -127,8 +127,8 @@ function M.latin(layout)
   return not M.non_latin:find(" " .. layout .. " ", 1, true)
 end
 
--- The layouts (and their variants, one field each) with a Latin one first, as Settings' Input Sources keeps them (macOS
--- always keeps a Latin input source): the first Latin layout of the list moves to the front, else U.S. is added before the
+-- The layouts (and their variants, one field each) with a Latin one first, as Settings' Input Sources keeps them (a Latin
+-- input source is always there to type a password): the first Latin layout of the list moves to the front, else U.S. is added before the
 -- others, as Omarchy does (at most four: xkb has four groups). Returns kb_layout, kb_variant and the number of layouts.
 function M.latin_first(kb_layout, kb_variant)
   local layouts, variants = {}, {}
@@ -214,7 +214,7 @@ function M.apply(path, keyboard_path)
   end
   hl.config({
     input = {
-      -- Click to focus keyboard; pointer focus (scrolling, hover) follows the mouse, like macOS.
+      -- Click to focus keyboard; pointer focus (scrolling, hover) follows the mouse.
       follow_mouse = 2,
       float_switch_override_focus = 0,
       mouse_refocus = false,

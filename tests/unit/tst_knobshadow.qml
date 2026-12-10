@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// The switch knob's drop shadow (ADR-0039 step 28, G9 with Increase Contrast off; audit §3.24, measured on macOS 27): a real
+// The switch knob's drop shadow (ADR-0039 step 28, G9 with Increase Contrast off; audit §3.24): a real
 // RectangularShadow under the knob of Toggle and Switch, on the tokens, a child of the knob.
 TestCase {
     id: tc
@@ -72,7 +72,7 @@ TestCase {
 
     // The shadow is the knob's child: it moves with the knob and fades with a dimmed knob. Its pixels need the GPU renderer
     // (a RectangularShadow is a shader: the offscreen software renderer here draws none); the 2x render of audit §3.24 is
-    // the evidence that it matches the macOS 27 measure.
+    // the evidence that it matches the measure.
     function test_theShadowFollowsTheKnob() {
         const s = shadowOf(toggle);
         const knob = s.parent;

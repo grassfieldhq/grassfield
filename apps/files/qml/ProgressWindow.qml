@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The copy window (FP-68, macOS 27 Finder-Copy): one row per running copy, move or deletion with the document icon,
+// The copy window (FP-68): one row per running copy, move or deletion with the document icon,
 // "Copying “name” to “Desktop”", the bar, "41.9 MB of 111.6 MB – About 10 seconds" and the stop button (FilesApp.jobs,
 // cancelJob). Main.qml shows it once a job has run for Tokens.filesProgressShowDelay and hides it when none is left.
 Window {

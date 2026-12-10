@@ -40,7 +40,7 @@ FocusScope {
         y: Tokens.menuPadding
         width: root.width - 2 * Tokens.menuPadding
 
-        // The menu's own title (macOS: the status menu's name, bold, in the label colour), a row tall.
+        // The menu's own title (the status menu's name, bold, in the label colour), a row tall.
         Text {
             textFormat: Text.PlainText
             x: Tokens.menuItemPadding
@@ -173,7 +173,7 @@ FocusScope {
                     anchors.fill: parent
                     text: Audio.describe(deviceRow.modelData)
                     checked: Audio.sink === deviceRow.modelData
-                    // Every device row is checkable: all labels start after the check column (macOS).
+                    // Every device row is checkable: all labels start after the check column, aligned.
                     checkColumn: true
                     // One highlight: the pointer moving onto a row gives it the focus (a menu's hover and keys share one
                     // current row), so a focused row and a hovered one are never both lit.

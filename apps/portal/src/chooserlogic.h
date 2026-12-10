@@ -81,7 +81,7 @@ void registerTypes();
 // A string an application gave, as a window shows it (spec common rule 5): one line, plain, capped at kMaxTextLength.
 // Control characters become spaces; the bidi embedding, override and isolate controls go.
 QString oneLine(const QString &text);
-// GTK's mnemonic marker removed ("_Open" is "Open"; "__" is "_"): Grassfield's buttons show none (macOS has none).
+// GTK's mnemonic marker removed ("_Open" is "Open"; "__" is "_"): Grassfield's buttons show none.
 QString withoutMnemonic(const QString &label);
 // The choices of an options vardict (D-Bus a(ssa(ss)s), FileChooser's and Access's), checked: at most kMaxChoices, unique
 // ids, labels as one line; a pop-up's initial value one of its options (else the first), a check box's "true" or "false".

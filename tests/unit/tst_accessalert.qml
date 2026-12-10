@@ -6,7 +6,7 @@ import "../../apps/files/qml"
 
 // grassfield-portal's permission alert (apps/files/qml/AccessAlert.qml; ADR-0035 D-5, docs/specs/system-dialogs.md section 2,
 // AC1-AC3) offscreen, over a stand-in Access (the answers it gets): the buttons and their labels, the default button only
-// where macOS has one (AC2), Esc and the window closed, the choices, no answer before the alert is armed, and the hold rule
+// where AC2 sets one, Esc and the window closed, the choices, no answer before the alert is armed, and the hold rule
 // for an alert that gets the keyboard late (AC3).
 TestCase {
     id: test
@@ -320,7 +320,7 @@ TestCase {
     }
 
     // MAJOR 1 of the integrator's nested pass of 1745c0c: two labels that do not fit side by side (French) stack, both inside the
-    // alert, the default button on top as macOS stacks them (re-review of a4740a2, MINOR 1); short ones stay side by side.
+    // alert, the default button on top, nearest the message (re-review of a4740a2, MINOR 1); short ones stay side by side.
     function test_buttons_that_do_not_fit_stack(): void {
         const wide = test.openAlert({denyLabel: "Ne pas autoriser", grantLabel: "Autoriser"});
         const deny = test.button(wide, "Ne pas autoriser");

@@ -1,7 +1,7 @@
 [Unit]
 Description=Grassfield removable media (mounts USB drives and cards when they are connected)
 Documentation=file:///usr/share/doc/grassfield/README.md
-# macOS mounts connected volumes and shows them in Files; Omarchy's session starts udiskie for this and Grassfield does not
+# Connected volumes are mounted and shown in Files; Omarchy's session starts udiskie for this and Grassfield does not
 # load that autostart. udiskie only asks udisks2 over the system bus (polkit decides); it has no tray and no notifications.
 PartOf=graphical-session.target
 After=graphical-session.target

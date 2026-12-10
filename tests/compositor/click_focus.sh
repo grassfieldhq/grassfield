@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Click-to-focus scenario (macOS model): a press anywhere on a window that does not hold the keyboard (its content or its
+# Click-to-focus scenario: a press anywhere on a window that does not hold the keyboard (its content or its
 # Grassfield titlebar) makes it the key window, and the keys typed next reach it. Real-session bug 2026-10-20 (packages
 # 0.4.0-3): "when a window does not have the focus, a simple click on it does not give it the focus back".
 #
@@ -29,7 +29,7 @@
 #             XWayland: with foot A holding the keyboard, a click on the client's content, then on its titlebar, gives it
 #             the keyboard (client's wl_keyboard enter, Hyprland's active window; Chromium: the typed letter reaches its page)
 #   closed    Search, Apps, Notification Center, Overview, a menu (Escape) and a menu closed by a click outside (that click is
-#             the menu's, as on macOS): once the keys are back in A, a click on window B gives B the keyboard (a second click
+#             the menu's): once the keys are back in A, a click on window B gives B the keyboard (a second click
 #             when the first fell between the keyboard release and the empty input mask) and no app is launched; a click on
 #             another window while the Overview is still "releasing" (dev hook holdNextRelease) reaches it
 #   menubar   a menu opened from the bar and closed with Escape while the pointer rests on the bar: the keys reach the window
@@ -505,7 +505,7 @@ for entry in search:grassfield-search apps:grassfield-apps notifications:grassfi
   check "$surface closed with Escape: a click on B gives B the keyboard, nothing else happens" $? \
     "$r; keys back in A after ${landed:-never} ms; $layer $still at the click; first click $first; windows $n0 -> $n1"
 done
-# A click outside an open menu closes it and is the menu's (macOS); the next click on that window gives it the keyboard.
+# A click outside an open menu closes it and is the menu's; the next click on that window gives it the keyboard.
 focus_a
 open_surface menu
 click_b 0
@@ -573,7 +573,7 @@ for round in 1 2 3; do
   [[ $r == "A= B=x active=B" ]]
   check "round $round: a click on B then gives B the keyboard" $? "$r"
 done
-# A click on an empty part of the bar (keyboard None) leaves the keys with the window (macOS: the app stays key).
+# A click on an empty part of the bar (keyboard None) leaves the keys with the window (the app stays key).
 focus_a
 click $((mon_w / 2)) 12
 ms 500
@@ -657,7 +657,7 @@ for where in desktop bar window; do
       check "unlock with the pointer on the $where: the session was locked" 1 "foreign locker did not lock"
       continue
     fi
-    # macOS model: the window active before the lock has the keys again with no click (plugin 0.8.2: refocus after the
+    # The window active before the lock has the keys again with no click (plugin 0.8.2: refocus after the
     # unlock; Hyprland 0.56.2 alone leaves the keyboard on no surface when the pointer is off the windows). Letters are
     # typed until one lands in a window (max 25 x 400 ms); none lost is not required (the unlock is asynchronous).
     lost=0

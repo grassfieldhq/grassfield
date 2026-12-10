@@ -1,11 +1,11 @@
 #!/usr/bin/python3 -I
-"""End the Grassfield session the way macOS does (GF-025, owner decision 2026-10-23).
+"""End the Grassfield session without losing work (GF-025, owner decision 2026-10-23).
 
     grassfield-session-end logout|restart|shutdown [--force] [--timeout SECONDS]
 
 Every open window is asked to close (xdg_toplevel.close, never a kill), so an application with unsaved work can show its
 own "Save?" sheet and keep the window open. Only when every window has gone is the session ended. If windows are still
-open after the timeout nothing is ended: a notice lists the applications and offers "<Action> Anyway" (macOS: "Shut Down
+open after the timeout nothing is ended: a notice lists the applications and offers "<Action> Anyway" ("Shut Down
 Anyway"). Unsaved work is never lost silently. Omarchy's equivalent (omarchy-system-logout) closes the windows, waits one
 second and ends the session regardless; this one waits for the applications and lets them veto.
 
@@ -357,7 +357,7 @@ def main(argv):
                     return 3
                 forced = True
         # Chromium and friends finish writing; then one more look: a window that appeared during the grace (a late Save
-        # sheet) or an answer that cannot be read stops the logout. macOS ends it only when every app has really quit.
+        # sheet) or an answer that cannot be read stops the logout. The session ends only when every app has really quit.
         time.sleep(bounded_seconds(os.environ.get("GRASSFIELD_SESSION_END_GRACE"), 1.0, 0.0, 30.0))
         if not forced:
             last = windows()

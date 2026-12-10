@@ -1309,7 +1309,7 @@ void FolderModel::select(int row, int modifiers, bool pointer)
             next.insert(url);
         m_anchor = url;
     } else {
-        // A click on a panel's dimmed item does nothing (macOS: a disabled item takes no click; integrator nested pass of
+        // A click on a panel's dimmed item does nothing (a disabled item takes no click; integrator nested pass of
         // f9a25ce, NIT: it cleared the preselected application). A key that lands there selects nothing, as before: no
         // selection left out of sight for Return to take (review of step 5c, MINOR 2).
         if (pointer && !m_chooser.isEmpty() && dimmed(itemAt(row)))

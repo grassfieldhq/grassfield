@@ -14,7 +14,7 @@ struct ColumnInfo {
     unsigned reads;
 };
 
-// Titles as macOS 27 words them; the Network tab's say "(TCP)" (owner, AQ2). Translated in the "ActivityColumn" context.
+// Column titles, short and plain; the Network tab's say "(TCP)" (owner, AQ2). Translated in the "ActivityColumn" context.
 const ColumnInfo kColumns[] = {
     {Column::Name, "name", QT_TRANSLATE_NOOP("ActivityColumn", "Process Name"), false, 0},
     {Column::CpuPercent, "cpuPercent", QT_TRANSLATE_NOOP("ActivityColumn", "% CPU"), true, 0},

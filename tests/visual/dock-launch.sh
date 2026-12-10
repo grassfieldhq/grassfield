@@ -7,7 +7,7 @@
 #   forward   a running app with two windows behind another app's window: a click brings both forward, the most recent one has the
 #             focus; a second click does not cycle
 #   minimized every window of the app minimized: a click restores the most recent one only
-#   (forward and minimized run with dock.clickMinimizes off: they check the macOS click)
+#   (forward and minimized run with dock.clickMinimizes off: they check the plain click)
 #   clickmin  dock.clickMinimizes on (the default): a click on a frontmost app minimizes all its windows, a click on an app with every
 #             window minimized restores them all, the most recent focused; a click on an app that is not frontmost brings it forward
 #   reopen    every window closed (the tile stays as a recent app): a click starts the app again
@@ -620,7 +620,7 @@ fi
 
 if want interrupt; then
   clean_state interrupt
-  # macOS: a press that something else interrupts does nothing. Qt ends such a press with a release while the button is still down and
+  # A press that something else interrupts does nothing. Qt ends such a press with a release while the button is still down and
   # fires the tap: the Dock refuses it (dock-launch: tap-refused-interrupted), like an interrupted drag.
   quiet gfLA gfLB
   ensure_recent gfLA
@@ -682,7 +682,7 @@ fi
 
 if want rightclick; then
   clean_state rightclick
-  # macOS: a secondary click opens the Dock menu on the press, however long the button is held (Qt's 0.8 s long press used to decide).
+  # A secondary click opens the Dock menu on the press, however long the button is held (Qt's 0.8 s long press used to decide).
   quiet gfLA gfLB
   ensure_recent gfLA
   read -r x y <<<"$(tile_xy gfLA)"

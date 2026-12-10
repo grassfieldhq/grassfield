@@ -233,7 +233,7 @@ FocusScope {
     }
 
     // The rename field lost the keyboard (a click elsewhere, the pointer left for a window): commit what was typed,
-    // as macOS does. Deferred one turn so that a rename ended by the same event is not committed twice.
+    // so nothing typed is lost. Deferred one turn so that a rename ended by the same event is not committed twice.
     function renameFocusLost(name: string): void {
         Qt.callLater(() => {
             if (root.renaming === name)
@@ -380,7 +380,7 @@ FocusScope {
         files.readMeta(meta => files.setPositions(Logic.arrange(Logic.orderBy(files.names, key, meta), grid.cols, grid.rows, blocked)));
     }
 
-    // A press elsewhere ends the rename: it commits (macOS). The press goes on with its own action.
+    // A press elsewhere ends the rename: it commits what was typed. The press goes on with its own action.
     function commitRenameOnPress(): void {
         if (renaming !== "")
             commitRename(renaming, renameDraft, true);
@@ -528,7 +528,7 @@ FocusScope {
     // ---- keyboard --------------------------------------------------------------------------------
 
     // Active only while the desktop surface holds the keyboard (keysActive).
-    // Keyboard actions that change or open files (Return/F2 rename, Ctrl+O, Ctrl+Backspace, and as on macOS Ctrl+I Get
+    // Keyboard actions that change or open files (Return/F2 rename, Ctrl+O, Ctrl+Backspace, and the file keys Ctrl+I Get
     // Info, Ctrl+D Duplicate, Ctrl+C Copy, Ctrl+V Paste) are on only while the
     // compositor enforces the desktop focus policy (ADR-0012, "desktop-focus-v2" capability), set by the host: without
     // it the desktop can keep the keyboard after a click on Hyprland's active window, which the shell cannot observe.
@@ -558,11 +558,11 @@ FocusScope {
             root.selectOnly(Logic.navigate(root.lay, root.current, dir));
             event.accepted = true;
         } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-            // Tab and Shift+Tab walk through the icons (macOS), so the keyboard alone reaches every one.
+            // Tab and Shift+Tab walk through the icons, so the keyboard alone reaches every one.
             root.selectOnly(Logic.cycle(root.lay, root.current, event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0));
             event.accepted = true;
         } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !ctrl && root.fileKeyActions) {
-            // Return renames the selected file (macOS); opening is Ctrl+O or a double click.
+            // Return renames the selected file (the habit kept); opening is Ctrl+O or a double click.
             if (root.selectedNames.length === 1)
                 root.beginRename(root.selectedNames[0]);
             event.accepted = true;
@@ -579,7 +579,7 @@ FocusScope {
                 root.beginRename(root.selectedNames[0]);
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_I && root.fileKeyActions) {
-            // Get Info of the selection, or of the desktop folder when nothing is selected (macOS).
+            // Get Info of the selection, or of the desktop folder when nothing is selected.
             files.showInfo(root.selectedPaths.length > 0 ? root.selectedPaths : [files.dir]);
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_D && root.fileKeyActions) {
@@ -768,7 +768,7 @@ FocusScope {
 
         // The popup covers the whole desktop surface and never resizes or repositions: the menu is placed inside it by
         // MenuPlace.place (pure) and a submenu opens inside it too (PopupMenu.bounds), so nothing the compositor does to fit
-        // a growing popup (flip, slide) can move the menu once it is open (macOS: a context menu never moves).
+        // a growing popup (flip, slide) can move the menu once it is open (a context menu stays where it opened).
         // qmllint disable missing-type incompatible-type
         anchor.window: root.hostWindow
         anchor.rect: Qt.rect(0, 0, root.hostWindow.width, root.hostWindow.height)

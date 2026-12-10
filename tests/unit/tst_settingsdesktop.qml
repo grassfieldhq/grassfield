@@ -273,7 +273,7 @@ TestCase {
         compare(last(t.store), {"dock.allDisplays": false});
     }
 
-    // The owner's question (2026-11-07): whether apps stay in the Dock after they quit. The macOS switch answers it; its row says
+    // The owner's question (2026-11-07): whether apps stay in the Dock after they quit. A switch answers it; its row says
     // so under the title, and turning it off writes dock.showRecents false (the Dock drops the recent section at once).
     function test_recentAppsRowSaysAppsStayAfterTheyQuit() {
         const t = make();
@@ -281,7 +281,7 @@ TestCase {
         verify(row, "the row");
         compare(row.subtitle, "Apps you quit that are not kept in the Dock stay in their own section until newer ones replace them.");
         const toggle = named(t.page.contentItem, "Show recent apps in Dock");
-        verify(toggle.checked, "on by default, as macOS");
+        verify(toggle.checked, "on by default");
         toggle.toggled(false);
         compare(last(t.store), {"dock.showRecents": false});
         compare(toggle.checked, false);
@@ -311,12 +311,12 @@ TestCase {
         compare(group.footnote, "Needs the Grassfield compositor extension.");
         const action = named(t.page.contentItem, "Window title bar double-click action");
         compare(action.model.map(m => m.id), ["fill", "zoom", "minimize", "none"]);
-        compare(action.model.map(m => m.text), ["Fill", "Zoom", "Minimize", "No Action"], "macOS 27's names (parity matrix M40)");
+        compare(action.model.map(m => m.text), ["Fill", "Zoom", "Minimize", "No Action"], "the action names (parity matrix M40)");
         action.picked("fill");
         compare(last(t.store), {"windows.titlebarDoubleClick": "fill"});
     }
 
-    // M38: the Alt row names the key as the menus do (keyboard.shortcutStyle): its symbol in the macOS style.
+    // M38: the Alt row names the key as the menus do (keyboard.shortcutStyle): its symbol in the "mac" style.
     function test_optionDragLabelFollowsShortcutStyle() {
         const before = Appearance.shortcutStyle;
         try {

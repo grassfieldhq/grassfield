@@ -97,7 +97,7 @@ TestCase {
         return {ref: ref, title: title, stamp: stamp, minimized: minimized};
     }
 
-    // Window list at the top of an app's Dock menu (macOS): most recent first, a check on the most recent visible window.
+    // Window list at the top of an app's Dock menu: most recent first, a check on the most recent visible window.
     function test_menuWindowsSameTitleIsNumberedInWindowOrder() {
         Launch.resetNumbers();
         const rows = Launch.menuWindows([wi("a", "foot", 1, false), wi("b", "foot", 9, false), wi("c", "", 5, false), wi("d", "App", 2, false)], 40, "App");
@@ -189,7 +189,7 @@ TestCase {
         compare(Launch.forceQuitPids(null).length, 0);
     }
 
-    // Options rows (macOS): Remove from Dock for every Dock app that is not running, pinned or recent.
+    // Options rows: Remove from Dock for every Dock app that is not running, pinned or recent.
     function test_optionRows() {
         const rows = (fixed, running, pinned, recent) => Launch.optionRows({fixed: fixed, running: running, pinned: pinned, recent: recent});
         compare(JSON.stringify(rows(false, false, true, false)), JSON.stringify({keep: false, remove: true}));

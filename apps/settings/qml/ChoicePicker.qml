@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A row of pictures to choose from, each with its name under it (macOS 27 Appearance: the Light / Dark / Auto thumbnails,
+// A row of pictures to choose from, each with its name under it (Appearance: the Light / Dark / Auto thumbnails,
 // the icon styles). The chosen one has an accent ring around its picture and its name in bold and the text colour; the
 // others have their name in the secondary colour. One focus stop like a segmented control: Left/Right (and Up/Down) move
 // the choice; the keyboard focus is a ring in the focus colour outside the selection ring. The component's box is the

@@ -161,7 +161,7 @@ TestCase {
         compare(tc.moves, 1);
     }
 
-    // The macOS rule: a hidden or disabled control cannot act, and hiding or disabling the one that has the focus closes its
+    // The rule: a hidden or disabled control cannot act, and hiding or disabling the one that has the focus closes its
     // pop-up and moves the focus on.
     function test_hiddenOrDisabledControlsCannotActAndLoseTheFocus() {
         // SegmentedControl, Slider: handed the focus by code while hidden, their keys do nothing.
@@ -367,7 +367,7 @@ TestCase {
         combo.model = [{id: "x", text: "Ex"}, {id: "y", text: "Why"}];
     }
 
-    // 40 rows do not fit: the list is capped to the window and scrolls (macOS), the keyboard cursor stays in view.
+    // 40 rows do not fit: the list is capped to the window and scrolls, the keyboard cursor stays in view.
     function test_comboListOf40RowsScrollsInsideTheWindow() {
         const rows = [];
         for (let i = 0; i < 40; i++)
@@ -487,7 +487,7 @@ TestCase {
         flick.contentY = 0;
     }
 
-    // macOS 27 overlay scroll bars (owner report 2026-11-02): nothing over a still view; the thumb shows while the view moves,
+    // Overlay scroll bars (owner report 2026-11-02): nothing over a still view; the thumb shows while the view moves,
     // stays a moment after it stops, then fades out.
     function test_scrollBarHidesWhileTheViewIsStill() {
         verify(scroll.visible);

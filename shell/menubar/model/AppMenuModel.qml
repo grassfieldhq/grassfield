@@ -95,7 +95,7 @@ QtObject {
     }
 
     // An arrangement's glyph: the window's own zone (the first) in full, the others light; Quarters, four equal windows, in full
-    // (as macOS draws it).
+    // (each of the four is placed).
     function layoutGlyph(layout: string): var {
         const zones = root.layoutZones[layout];
         return zones ? {zones: zones, own: layout === "quarters" ? -1 : 0} : null;
@@ -205,7 +205,7 @@ QtObject {
     }
 
     // The popover's rows in full screen (Exit Full Screen) or on a Split View Desktop: Exit Full Screen, or with the plugin's
-    // tiling-split-rows (step 6d, ADR-0036 D71) the macOS Split View rows: Move Window to Desktop (Exit Full Screen's effect,
+    // tiling-split-rows (step 6d, ADR-0036 D71) the Split View rows: Move Window to Desktop (Exit Full Screen's effect,
     // D44), Make Window Full Screen, and Replace Tiled Window while the other half holds a window (`splitPair`).
     function exitRows(ctx: var): var {
         const glyph = {zones: [], own: -1};
@@ -352,7 +352,7 @@ QtObject {
     function windowMenu(ctx: var): var {
         const fw = ctx.focusedWindow;
         const focusedMinimized = fw ? ctx.windows.some(w => w.ref === fw && w.minimized) : false;
-        // displayOnly: the app is named from the Stages event while no window is key (macOS greys window commands then).
+        // displayOnly: the app is named from the Stages event while no window is key (window commands are greyed then).
         const canAct = fw !== null && fw !== undefined && !focusedMinimized && ctx.displayOnly !== true;
         // Desktops by name, or numbered by position as in the Overview, never by the compositor's workspace id (§ 6.4).
         const spaces = ctx.spaces.map((s, i) => ({
@@ -365,13 +365,13 @@ QtObject {
         spaces.push({separator: true});
         spaces.push({id: "moveToNew", space: ctx.newSpaceId, text: qsTr("New Desktop")});
 
-        // Window tiling (macOS 15+, TL25): Fill, Center, Move & Resize and Move to <display>, placed by the compositor plugin
-        // (window-tiling). The plugin places floating windows only: not in full screen, not zoomed (unzoom first, as macOS greys
-        // them for a zoomed window). Move & Resize has the headed sections Halves, Quarters and Arrange (with Alt the "&
+        // Window tiling (TL25): Fill, Center, Move & Resize and Move to <display>, placed by the compositor plugin
+        // (window-tiling). The plugin places floating windows only: not in full screen, not zoomed (unzoom first; the items are greyed
+        // for a zoomed window). Move & Resize has the headed sections Halves, Quarters and Arrange (with Alt the "&
         // Quarters" alternates in place, M28; with the plugin's tiling-arrange only), then Return to Previous Size. A window of a
         // Split View Desktop (TL33) is placed by its Desktop: no tiling command, no Zoom.
         // A window of fixed size (ADR-0040 step 1b): its zoom light is disabled, and so are Zoom, Enter Full Screen and the
-        // tiling items (macOS greys them for a window that cannot be resized); Unzoom and Exit Full Screen still bring it back.
+        // tiling items (greyed: the window cannot be resized); Unzoom and Exit Full Screen still bring it back.
         const fixed = ctx.fixedSize === true;
         const canTile = canAct && ctx.canTile === true && !ctx.fullscreen && !ctx.maximized && ctx.inSplit !== true && !fixed;
         // ADR-0036 D69: the places and arrangements the window does not fit are greyed with their keys (the plugin refuses
@@ -427,7 +427,7 @@ QtObject {
         ].concat(ctx.canSplit === true ? [{id: "fullScreenTile", text: qsTr("Full Screen Tile"), enabled: canSplit, submenu: [root.splitItem("left", canSplit), root.splitItem("right", canSplit)]}] : []);
 
         const items = [
-            // A window in full screen or on a Split View Desktop is not minimized (macOS; D56, D61).
+            // A window in full screen or on a Split View Desktop is not minimized (D56, D61).
             {id: "minimize", text: qsTr("Minimize"), shortcut: root.shortcuts.minimize, enabled: canAct && ctx.inSplit !== true && ctx.fullscreen !== true},
             // Zoom is Fill (ADR-0036 D78): a filled window says Unzoom, as one in Hyprland's maximized mode.
             {id: "zoom", text: ctx.maximized || ctx.filled === true ? qsTr("Unzoom") : qsTr("Zoom"), shortcut: root.shortcuts.zoom, enabled: canAct && ctx.inSplit !== true && (ctx.maximized || ctx.filled === true || !fixed)}

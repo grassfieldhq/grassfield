@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every new window can be moved (macOS model: a window opens with its title bar below the menu bar, never under it or
+# Every new window can be moved (a window opens with its title bar below the menu bar, never under it or
 # off the screen; a window taller than the free area is made to fit). Owner defect 2026-10-22: Spotify opened under the
 # menu bar and could not be moved. Clients that ask for a size larger than the free area of GF-REF, or for its top-left
 # corner (as an application restoring a stored geometry does):

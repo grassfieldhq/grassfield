@@ -146,7 +146,7 @@ FocusScope {
         }
     }
 
-    // Eject (macOS File > Eject, Cmd+E here Ctrl+E, and Eject in the sidebar item's context menu): the volume of the row the
+    // Eject (File > Eject, Ctrl+E, and Eject in the sidebar item's context menu): the volume of the row the
     // keyboard is on while the sidebar has the focus, else the one whose folder is shown; -1 when that is not an ejectable,
     // idle volume. The toolbar buttons are out of the Tab chain, so this is the keyboard path to the eject button.
     property int ejectRow: -1
@@ -235,7 +235,7 @@ FocusScope {
         }
     }
 
-    // The window is key (the toolbar's own test); an inactive window greys the sidebar's selection icon (macOS).
+    // The window is key (the toolbar's own test); an inactive window greys the sidebar's selection icon, so the key window stands out.
     readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
 
     // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the content straight
@@ -447,7 +447,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             name: entry.iconName
             size: Tokens.filesSidebarIconSize
-            // Monochrome in the text colour; the accent only on the selected row of a key window (macOS).
+            // Monochrome in the text colour; the accent only on the selected row of a key window.
             color: entry.current && root.keyLook ? Appearance.colors.accentInk : Appearance.colors.text
         }
 

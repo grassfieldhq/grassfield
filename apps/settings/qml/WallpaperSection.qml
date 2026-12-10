@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A section of Settings > Wallpaper as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Wallpaper): on the
+// A section of Settings > Wallpaper (docs/audits/settings-parity-2026-10-26.md § Wallpaper): on the
 // window's background, no group: its title (bold) and, when the tiles run past one row, Show All (n) at the right (Show Fewer
 // once shown), then its WallpaperGrid. `lead`: the title's baseline below the section's top. The section ends where the next
 // title is wallpaperAddSectionGap away: on the tiles' bottom, or wallpaperSectionGap minus that under their names. Anything

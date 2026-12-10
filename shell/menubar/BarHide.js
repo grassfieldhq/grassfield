@@ -3,7 +3,7 @@
 // Menu bar auto-hide policy (pure, unit-tested by tests/unit/tst_barhide.qml). The state machine itself (shown, hiding, hidden,
 // revealing, dwell at the edge) is the Dock's shell/dock/AutoHide.js; this file only answers what the setting means.
 //
-// Setting "Automatically hide and show the menu bar" (macOS names), key `menubar.autoHide`:
+// Setting "Automatically hide and show the menu bar", key `menubar.autoHide`:
 //   always      hidden on the desktop and in full screen
 //   desktop     hidden on the desktop only ("On Desktop Only"), shown over full-screen windows
 //   fullscreen  hidden in full screen only ("In Full Screen Only", the default)
@@ -32,7 +32,7 @@ function hides(mode, fullscreen) {
 
 // Whether the bar keeps its exclusive zone. Only a bar that is on the desktop in its mode reserves space, and the
 // reservation never changes with reveal or hide (no window reflows): `fullscreen` and `never` reserve, `always` and
-// `desktop` do not (a maximized window then sits under the bar while it is revealed, like macOS).
+// `desktop` do not (a maximized window then sits under the bar while it is revealed).
 function reservesSpace(mode) {
     const m = normalize(mode);
     return m === "fullscreen" || m === "never";

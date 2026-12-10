@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Placement scenario (macOS model, config/hypr/grassfield/placement.lua): a browser's first window opens at least at the
+# Placement scenario (config/hypr/grassfield/placement.lua): a browser's first window opens at least at the
 # default size (72 % x 82 % of the output), centred; a client that arrives with a larger size keeps it; an application
 # that is not a browser keeps the small size it asks for.
 #

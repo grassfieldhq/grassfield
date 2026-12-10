@@ -471,7 +471,7 @@ void ScreenshotApp::selectNone()
 void ScreenshotApp::restyleSelection(const std::function<screenshot::Layer(const screenshot::Layer &)> &edit)
 {
     if (m_textEditing) {
-        // While a text is typed a style change is the text's, part of the same edit (macOS: the controls act on what is being typed): it
+        // While a text is typed a style change is the text's, part of the same edit (the controls act on what is being typed): it
         // goes in the preview, never into a step of its own, and never on another layer.
         m_textRestyles.append(edit);
         previewText(m_textPreview);

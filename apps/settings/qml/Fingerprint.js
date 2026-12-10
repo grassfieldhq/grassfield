@@ -1,7 +1,7 @@
 .pragma library
 
 // Fingerprint & Security Key > Fingerprint (ADR-0045 OC-6, OC-0.7): fprintd's state as the pane shows it, and the enrolment
-// as the sheet shows it (macOS 27's: place the finger, a ring that fills with each accepted touch, one message per status).
+// as the sheet shows it (place the finger, a ring that fills with each accepted touch, one message per status).
 // Pure logic: the sheet (FingerprintEnrollSheet.qml) words the message keys, the Backend talks to fprintd (systembus.h
 // fingerprintState, enrollFinger: each EnrollStatus arrives as Backend.progress, the end as finished).
 
@@ -63,7 +63,7 @@ function nextFinger(enrolled) {
 //            "failed", "stopped"
 //   stages   touches fprintd needs (num-enroll-stages; 5 when it gave none); passed: those it accepted
 //   message  the key of the line under the ring (the sheet words it): "place" (the first touch), "again" (lift and touch
-//            again), "edges" (macOS's second half: adjust the grip), "retry", "short", "center", "remove", "completed",
+//            again), "edges" (the second half: adjust the grip), "retry", "short", "center", "remove", "completed",
 //            "failed", "full", "disconnected", "duplicate", "unknown", or "error" (a failed call: `reason` holds its text)
 
 // fprintd's EnrollStatus values that end an enrolment, with their message keys.

@@ -5,7 +5,7 @@ Omarchy's watcher (omarchy-crash-watch.service) waits for the Omarchy shell's no
 Grassfield session; packaging/systemd/omarchy-crash-watch.service.d/10-grassfield.conf keeps it off there. This one follows
 the journal for systemd-coredump entries of this user.
 
-The macOS model: "<App> quit unexpectedly" means the application is gone. A tool crashing in a terminal, a helper process of an
+"<App> quit unexpectedly" means the application is gone. A tool crashing in a terminal, a helper process of an
 application that goes on, a background service and the shell itself (systemd restarts it) give no notice; the journal and
 coredumpctl keep every dump. So an entry is announced only when
   1. it was written by systemd-coredump (the trusted journal fields _EXE and _SYSTEMD_UNIT, which no other process can set: a
@@ -99,8 +99,8 @@ CGROUP_ROOT = os.environ.get("GRASSFIELD_CGROUP_ROOT") or "/sys/fs/cgroup"
 TITLE = "%s quit unexpectedly"
 BODY = "It stopped unexpectedly (%s). The report is kept by the system: coredumpctl list."
 REOPEN = "Reopen"
-# An application killed for memory (systemd-oomd, the kernel's OOM killer): macOS tells the user the system ran out of application
-# memory; GNOME names the application it stopped.
+# An application killed for memory (systemd-oomd, the kernel's OOM killer): the notice names the application and says the computer ran out of
+# memory.
 MEMORY_TITLE = "%s was closed to free up memory"
 MEMORY_BODY = "Your computer ran out of memory, so the system closed the app. Changes it had not saved may be lost."
 CATALOG = {

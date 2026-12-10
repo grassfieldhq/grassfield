@@ -1,7 +1,7 @@
 .pragma library
 
-// Quick Look windows (pure, unit-tested by tests/unit/tst_quicklook.qml). macOS: Quick Look belongs to the app that opened
-// it: it gets no Dock tile, the menu bar keeps naming that app (the Finder), and the switcher does not list it. Grassfield's
+// Quick Look windows (pure, unit-tested by tests/unit/tst_quicklook.qml). A quick look belongs to the app that opened
+// it: it gets no Dock tile, the menu bar keeps naming that app, and the switcher does not list it. Grassfield's
 // Quick Look is Glance, the panel of Preview (`grassfield-preview --glance`, Wayland app id org.grassfield.Preview.Glance,
 // apps/preview/src/main.cpp): a window of its own, so every list of apps (Dock, switcher) skips it and the bar and the
 // application's menus follow the window that was in front when it opened.
@@ -15,7 +15,7 @@ function isQuickLook(appId) {
 }
 
 // Who is in front, for the bar and the menus: "desktop" or "window" (the last regular window). A quick look belongs to whoever was in
-// front when it opened (macOS: Quick Look from the desktop keeps the Finder's menus, from an app that app's). The state follows
+// front when it opened (from the desktop it keeps the desktop's menus, from an app that app's). The state follows
 // events, not time stamps:
 //   desktopHeld      the desktop took the keyboard                                -> desktop
 //   regularFocused   a regular window got the focus                              -> window

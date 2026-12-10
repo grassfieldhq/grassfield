@@ -5,8 +5,8 @@
 # `hyprland-dialog --title T --text X --buttons "A;B"`, reads the answer on stdout, and SIGKILLs the dialog's pid when it no
 # longer needs it (Hyprland 0.56.2 src/helpers/AsyncDialogBox.cpp:103, 148).
 #
-# "Application Not Responding" (ANR, en_US or fr_FR, the two languages of Grassfield): no alert (owner decision Q2, the
-# macOS model). The stand-in finds the hung app's process from the window Hyprland names (its class and title, exactly one
+# "Application Not Responding" (ANR, en_US or fr_FR, the two languages of Grassfield): no alert (owner decision Q2).
+# The stand-in finds the hung app's process from the window Hyprland names (its class and title, exactly one
 # client pid), reports it to the shell (`anr report`), which marks the app in Force Quit and in its Dock menu, and then
 # waits silently with the same pid: Hyprland kills it when the app answers again or closes, and the shell clears the mark
 # when it ends. Every other call (Safe Mode, a permission prompt, another language, an unknown button set), and every case

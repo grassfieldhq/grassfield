@@ -276,7 +276,7 @@ TEST(LaunchGuardVerdict, ScriptsOpenInTheEditorNeverRun)
     const QString exe = QStringLiteral("application/x-executable");
     EXPECT_EQ(verdict(localFile(QStringLiteral("run.sh"), QStringLiteral("application/x-shellscript"), {exe, QStringLiteral("text/plain")}, true)), Verdict::OpenScript);
     EXPECT_EQ(verdict(localFile(QStringLiteral("run.py"), QStringLiteral("text/x-python3"), {QStringLiteral("text/x-python"), exe}, true)), Verdict::OpenScript);
-    // Without the permission bit a script is text: KIO opens it in its type's application (KIO and macOS do the same).
+    // Without the permission bit a script is text: KIO opens it in its type's application.
     EXPECT_EQ(verdict(localFile(QStringLiteral("run.sh"), QStringLiteral("application/x-shellscript"), {exe, QStringLiteral("text/plain")}, false)), Verdict::Open);
     // Every file of a FAT or NTFS volume has the permission bit: documents still open.
     EXPECT_EQ(verdict(localFile(QStringLiteral("report.pdf"), QStringLiteral("application/pdf"), {}, true)), Verdict::Open);

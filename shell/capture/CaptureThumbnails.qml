@@ -37,7 +37,7 @@ Scope {
     // the acknowledgement is late rather than early.
     readonly property bool mapped: root.cards.length > 0 && !root.hidden
     readonly property string script: Quickshell.shellPath("services/capture-thumb.sh")
-    // The picture is the card (macOS 27: no plate around it), so a picture card has no inset; a Capture Text card is as tall as its
+    // The picture is the card (no plate around it), so a picture card has no inset; a Capture Text card is as tall as its
     // title and its first lines (the same fonts the card sets them in).
     readonly property var metrics: ({
             width: Tokens.captureThumbnailWidth,
@@ -101,7 +101,7 @@ Scope {
         }
     }
 
-    // The card goes the way macOS's thumbnail does: it slides out toward its screen edge (CaptureThumbnailCard, which then calls
+    // The card leaves by sliding out toward its screen edge (CaptureThumbnailCard, which then calls
     // `remove`; a card that is not mapped is removed at once). Timeout, Close, a swipe, a drop, Move to Trash and an opened file.
     function dismiss(id: string): void {
         if (root.cardById(id) === null || root.leaving[id] === true)

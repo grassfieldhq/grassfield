@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Low-battery warnings (macOS warns at 20 %, 10 % and 5 %; Omarchy's battery plugin does not run in Grassfield).
+"""Low-battery warnings at 20 %, 10 % and 5 % (Omarchy's battery plugin does not run in Grassfield).
 
 Reads /sys/class/power_supply/BAT*/{capacity,status} and sends one notification each time the charge falls through 20, 10
 and 5 percent while discharging; the warnings are armed again when the battery charges or is back above 20 percent. The next

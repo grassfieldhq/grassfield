@@ -109,7 +109,7 @@ namespace gf::overview {
         WindowOpened, // a new window took focus when it mapped
     };
 
-    // A window getting focus ends the overview (macOS: the chosen window becomes key and Mission Control zooms back),
+    // A window getting focus ends the overview (the chosen window becomes key and the overview zooms back),
     // except when Hyprland only moved focus because a window closed or opened: the overview then stays and the shell
     // retargets (spec: "on:true again while open (a window opened or closed …) retargets").
     bool focusEndsOverview(FocusCause cause);

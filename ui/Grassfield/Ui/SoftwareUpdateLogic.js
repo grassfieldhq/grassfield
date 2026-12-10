@@ -201,7 +201,7 @@ function withToolkitAsked(file, replaced) {
 }
 
 // The packages that moved away from the record this Grassfield was built with (U27's rule): for the log line, never for a
-// sentence (the integrator's decision on #77: macOS never names libraries in an update notice).
+// sentence (the integrator's decision on #77: an update notice never names libraries).
 function toolkitMoved(answer) {
     return toolkitPackages(answer).filter(p => p.moved === true);
 }
@@ -409,7 +409,7 @@ function buildReady(repositoryConf) {
     return m !== null && m[1] !== "invalid" && !/\.invalid$/.test(m[1]);
 }
 
-// The channel rule (ADR-0033 O15b, owner decision of 2026-11-04, the macOS model: a prerelease build enrolls in the beta
+// The channel rule (ADR-0033 O15b, owner decision of 2026-11-04: a prerelease build enrolls in the beta
 // updates, and "you can turn off beta updates once the release is installed"). `versionText` is /usr/share/grassfield/VERSION.
 // Only an installed plain X.Y.Z can follow stable; a -betaN or -rcN version, and a missing, empty or malformed one, can only
 // follow beta (beta carries every release, stable carries nothing until a plain version is published, and a stable set up on

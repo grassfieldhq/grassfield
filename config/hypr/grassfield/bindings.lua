@@ -44,7 +44,7 @@ end
 local security_selector = (shell_dir and shell_dir ~= "") and ("-p '" .. shell_dir .. "/security.qml'") or "-p '/usr/share/grassfield/shell/security.qml'"
 local security_ipc = "env -u QS_CONFIG_PATH -u QS_CONFIG_NAME -u QS_MANIFEST qs ipc " .. security_selector
 
--- A lock request always ends in a locked session (macOS; the opus review of 77a0ceb3, MAJOR-1): when the security process
+-- A lock request always ends in a locked session (the opus review of 77a0ceb3, MAJOR-1): when the security process
 -- does not answer `lock lock` (restarting, stopped at its start limit, an earlier build without the target), the request goes
 -- to Grassfield's stand-in, which clears the unit's failed state, starts it and asks it to lock (its own 10 s of tries), as
 -- grassfield-lid's fallback does. A real session only: in a dev session the installed stand-in would act on the owner's
@@ -66,7 +66,7 @@ local function bind(keys, description, dispatcher, opts)
   hl.bind(keys, dispatcher, opts)
 end
 
--- App switcher (macOS Cmd+Tab, shell/switcher; docs/specs/switcher.md, Key handling). No key map (submap) is used: the
+-- App switcher (Super+Tab, Super as ⌘; shell/switcher; docs/specs/switcher.md, Key handling). No key map (submap) is used: the
 -- shell takes the keyboard with an exclusive layer surface when SUPER+TAB fires, so no global mode can get stuck.
 -- Hyprland records the key map that was active when a key went DOWN and checks only that map's binds on release
 -- (KeybindManager.cpp, efb5099), so a release bind inside a map entered after SUPER went down never fires; the release
@@ -133,7 +133,7 @@ bind("SUPER + Q", "Close window", in_switcher_else("quit", hl.dsp.window.close()
 bind("SUPER + W", "Close window", hl.dsp.window.close())
 bind("SUPER + CTRL + F", "Full screen", window_size("fullscreen"))
 bind("SUPER + ALT + F", "Zoom (fill the screen)", window_size("maximized"))
--- Window tiling (macOS 15+ Globe+Ctrl+arrows; Super plays Command here): halves, and back to the size from before. The
+-- Window tiling (Super+Ctrl+arrows; Super plays Command here): halves, and back to the size from before. The
 -- compositor plugin places the window (window-tiling); the Window menu's Move & Resize shows the same keys
 -- (docs/specs/tiling.md TL26). The quarters are bound by key position (code: keycodes 30, 31, 44 and 45: U, I, J and K, in
 -- the same place on QWERTY and AZERTY), the arrangements take the window and the next ones of its output (tiling-arrange),
@@ -191,7 +191,7 @@ for space = 1, 9 do
   bind("CTRL + code:" .. tostring(space + 9), "Switch to Space " .. space, hl.dsp.focus({ workspace = tostring(space) }))
 end
 
--- Input sources (macOS: Ctrl+Space selects the previous input source, Ctrl+Option+Space the next one). Hyprland 0.56 has no Lua
+-- Input sources (Ctrl+Space selects the previous input source, Ctrl+Alt+Space the next one). Hyprland 0.56 has no Lua
 -- dispatcher for it (only `hyprctl switchxkblayout`), and an xkb group option would switch only the keyboard being typed on,
 -- so both go through hyprctl with "all": every keyboard follows. Bound from two layouts only: with one, Ctrl+Space stays with
 -- the applications (completion in an editor), as on a Mac with a single input source. Settings > Keyboard writes the layouts and
@@ -264,7 +264,7 @@ bind("CTRL + UP", "Overview", shell("overview", "toggle"))
 bind("SUPER + CTRL + Q", "Lock screen", security("lock", "lock"))
 -- The lid switch is bound once, in system.lua (real session only): /usr/lib/grassfield/grassfield-lid calls `lock lid`.
 bind("SUPER + N", "Notification Center", shell("notifications", "toggleCenter"))
--- The capture toolbar (macOS Shift-Command-5; ADR-0045 OC-1): a shell surface, so it opens in the nested session too, where it
+-- The capture toolbar (Shift-Super-5; ADR-0045 OC-1): a shell surface, so it opens in the nested session too, where it
 -- runs no capture (shell/services/CaptureState.qml). Bound by keycode (digits need Shift on some layouts). The screenshot keys
 -- and the stop key are system.lua's (real session only).
 bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
@@ -273,18 +273,18 @@ bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("captu
 hl.bind("SUPER + SHIFT + code:84", shell("capture", "toggle"), { description = "Screenshot and recording options" })
 bind("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
 
--- Keyboard access to the menu bar, its status menus and the Dock (gate A1), like macOS's Ctrl+F2, Ctrl+F8 and Ctrl+F3.
+-- Keyboard access to the menu bar, its status menus and the Dock (gate A1): Ctrl+F2, Ctrl+F8 and Ctrl+F3.
 bind("CTRL + F2", "Focus the menu bar", shell("menubar", "open system ''"))
--- macOS "Move focus to status menus": the first status item's menu (MenuBar.openFirstStatus); Left/Right then walk the bar.
+-- "Move focus to status menus": the first status item's menu (MenuBar.openFirstStatus); Left/Right then walk the bar.
 bind("CTRL + F8", "Focus the status menus", shell("menubar", "open status ''"))
 bind("CTRL + F3", "Focus the Dock", shell("dock", "keyboard"))
--- Show Desktop (macOS F11 / Command-F3): hides the windows of the Space and gives the desktop icons the keyboard; again, they return.
+-- Show Desktop (Super+F3, Super as ⌘): hides the windows of the Desktop and gives the desktop icons the keyboard; again, they return.
 bind("SUPER + F3", "Show Desktop", shell("windows", "showDesktop"))
--- Screen zoom (macOS Option-Command-8, -= and --; GF-064). Bound by keycode (8, =, - keys) so it works on every layout.
+-- Screen zoom (Super+Alt+8, = and -; GF-064). Bound by keycode (8, =, - keys) so it works on every layout.
 bind("SUPER + ALT + code:17", "Turn screen zoom on or off", shell("zoom", "toggle"))
 bind("SUPER + ALT + code:21", "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
 bind("SUPER + ALT + code:20", "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
--- Turn Dock hiding on or off (macOS Option-Command-D).
+-- Turn Dock hiding on or off (Super+Alt+D).
 bind("SUPER + ALT + D", "Turn Dock hiding on or off", shell("dock", "toggleAutohide"))
 -- Plateaus (cahier des charges R-4.8.2: the UI name of Stages; the shell's IPC target keeps "stages"; they only do anything
 -- while Plateaus is on): bring the group of the n-th tier forward (1 = the front tier, the most recent group), make the focused
@@ -333,7 +333,7 @@ local gestures = (type(input) == "table" and input.settings) and input.settings(
 if gestures.gesture_spaces then
   hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 end
--- Overview and Apps follow the fingers (macOS; CIO-01's gesture part): each update of the swipe or pinch sends its progress
+-- Overview and Apps follow the fingers (CIO-01's gesture part): each update of the swipe or pinch sends its progress
 -- (0..1) to the shell, `custom>>gfgesture/1 <kind> <phase> <progress>` on socket2, and the end says whether the gesture
 -- completes (past half way, or flicked toward its goal) or goes back. A shell surface that follows the progress animates
 -- with it; otherwise the shell opens or closes at a completed end, as the discrete gesture did (shell/platform/shortcuts/Shortcuts.qml).
@@ -415,7 +415,7 @@ if gestures.gesture_overview then
     hl.gesture({ fingers = 3, direction = "down", action = function() hl.exec_cmd(qs_ipc .. " call overview close") end })
   end
 end
--- Apps: pinch with the thumb and three fingers opens it, spreading them closes it (macOS 26, docs/specs/apps.md A11).
+-- Apps: pinch with the thumb and three fingers opens it, spreading them closes it (docs/specs/apps.md A11).
 if gestures.gesture_apps then
   if in_process then
     hl.gesture({ fingers = 4, direction = "pinchin", action = tracked.gesture("apps-open", pinch_in) })

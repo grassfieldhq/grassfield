@@ -100,7 +100,7 @@ Item {
             target: null
             acceptedButtons: Qt.LeftButton
             // Never from a control: a press on a button, a field or the capsule is that item's (it holds the grab), and a drag
-            // that starts there must not take it over and move the window (macOS: a toolbar button tracks the pointer, its
+            // that starts there must not take it over and move the window (a toolbar button tracks the pointer, its
             // click is not lost to a move). Qt's default lets a drag handler take over from items; only empty space moves.
             grabPermissions: PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
             // The threshold is Qt's own drag distance; the compositor then follows the pointer (ADR-0015, step 3). A drag
@@ -162,7 +162,7 @@ Item {
         width: Math.max(0, Math.min(titleText.implicitWidth, root.titleEnd - titleText.x))
         text: root.title
         elide: Text.ElideRight
-        // Dimmed while the window is not key (macOS 27; ADR-0039 step 17).
+        // Dimmed while the window is not key (ADR-0039 step 17).
         color: Appearance.looksKey(root.Window.window, root.Window.active) ? Appearance.colors.text : Appearance.withAlpha(Appearance.colors.text, Appearance.inactiveTextOpacity)
         font.family: Appearance.fontFamily
         font.pixelSize: root.titlebarStyle ? Tokens.typographyBodySize : Tokens.windowTitleSize

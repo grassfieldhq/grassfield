@@ -101,8 +101,8 @@ namespace {
         return nullptr;
     }
 
-    // The workspace shows a full-screen window (FSMODE_FULLSCREEN; maximized does not count). On macOS a full-screen app
-    // is a Space of its own, and Hyprland draws only the full-screen window there: such a workspace is not overviewed.
+    // The workspace shows a full-screen window (FSMODE_FULLSCREEN; maximized does not count). A full-screen app
+    // is a Desktop of its own, and Hyprland draws only the full-screen window there: such a workspace is not overviewed.
     bool showsFullscreen(const PHLWORKSPACE& ws) {
         const auto& fullscreen = Fullscreen::controller();
         return !fullscreen || (ws && fullscreen->getFullscreenModes(ws).internal == Fullscreen::FSMODE_FULLSCREEN);
@@ -479,7 +479,7 @@ namespace gf::overviewer {
             });
         }));
         l.push_back(ev.window.fullscreen.listen([](const PHLWINDOW& w) { gf::guarded("overview window.fullscreen", [&] { onFullscreen(w); }); }));
-        // Failsafes: a window chosen by the user getting focus ends the overview (macOS: the clicked window becomes key and
+        // Failsafes: a window chosen by the user getting focus ends the overview (the clicked window becomes key and
         // the overview zooms back); Hyprland moving focus because a window closed or opened does not (the shell retargets).
         // Hyprland 0.56.2 also emits this for a window that is closing, with reason "other", while it refuses the keyboard
         // to the next window because the chrome is Exclusive (measured): only a mapped window that took the keyboard away
@@ -528,7 +528,7 @@ namespace gf::overviewer {
                     return !w || !mon || mon->m_activeWorkspace != w->m_workspace;
                 });
                 // WM-17: the windows go back to their places with the closing animation (those of the Desktop sliding out
-                // go back while it slides; macOS zooms out of Mission Control into the chosen Space), never in one frame.
+                // go back while it slides; the overview zooms out into the chosen Desktop), never in one frame.
                 if (moved && animatingOrOpen())
                     startClosing(s.durationMs, s.curve, ov::Reason::Interrupted);
             });

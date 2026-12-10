@@ -12,7 +12,7 @@ Item {
 
     property string accessibleName: ""
     property bool active: false
-    // Opens one of the bar's menus: the bar switches to it on hover while another menu is open (macOS tracking).
+    // Opens one of the bar's menus: the bar switches to it on hover while another menu is open (menu tracking).
     property bool opensMenu: false
     // The popup kind this item opens ("network", "volume", ...) for the keyboard cycle (Left/Right in an open menu, Ctrl+F8); empty: not in it.
     property string menuKind: ""
@@ -64,7 +64,7 @@ Item {
         color: Appearance.withAlpha(root.tint, root.active ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : Tokens.materialHoverOpacity)
         opacity: tap.pressed || root.active ? 1 : 0
 
-        // The highlight appears at once with its menu and fades only when it goes (macOS, audit F6, C-23).
+        // The highlight appears at once with its menu and fades only when it goes (audit F6, C-23).
         Behavior on opacity {
             id: highlightFade
 
@@ -129,7 +129,7 @@ Item {
     TapHandler {
         id: tap
         // No forceActiveFocus: the bar never has the keyboard (keyboard focus None), and a pointer press left the focus ring
-        // drawn on the title until another item took the focus (macOS shows the ring only in keyboard navigation).
+        // drawn on the title until another item took the focus (the ring is for keyboard navigation only, CLAUDE.md §4).
         // The menu this press opens must map while the button is known to be down (Popups.pointerHeld, cleared by the bar on the release).
         onPressedChanged: if (pressed) {
             Popups.pointerHeld = true;

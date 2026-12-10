@@ -291,7 +291,7 @@ grim, copied = calls("grim"), calls("wl-copy")
 check(r.returncode == 0 and len(grim) == 1 and grim[0]["argv"] == ["-o", "HDMI-A-1", "-"] and copied
       and copied[0]["argv"] == ["--type", "image/png"] and copied[0]["stdin"].startswith("�PNG fake -o HDMI-A-1")
       and calls("notify-send") == [] and (files(desktop), files(documents)) == before,
-      "Save to Clipboard: the focused display's picture copied as PNG, no file, no notice (macOS) [%r]"
+      "Save to Clipboard: the focused display's picture copied as PNG, no file, no notice [%r]"
       % (grim[0]["argv"] if grim else None))
 # The capture sound plays for a picture copied alone too (ADR-0047 B-5; pw-play is not waited for).
 for _ in range(40):

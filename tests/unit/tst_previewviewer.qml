@@ -388,7 +388,7 @@ TestCase {
         compare(mainBar.width, viewer.contentItem.width);
     }
 
-    // The page plate (macOS Preview, gs-092-232 at 1.0585 px/pt): a 164-pt plate in the 196-pt panel (16 pt from its edges), the page
+    // The page plate (gs-092-232 at 1.0585 px/pt): a 164-pt plate in the 196-pt panel (16 pt from its edges), the page
     // 152 wide with 6 pt around it, the number in an 18-pt strip.
     function test_thePagePlateTokens() {
         const panel = Tokens.previewSidebarWidth - Tokens.windowSidebarPanelInset;

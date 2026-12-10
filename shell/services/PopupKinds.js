@@ -60,7 +60,7 @@ function blurCorner(kind, dialogCorner, tokens) {
     return tokens.radiusMenu;
 }
 
-// Log Out, Restart and Shut Down confirm with macOS's countdown (ADR-0040 ID-21): left alone, the confirmation proceeds by
+// Log Out, Restart and Shut Down confirm with a countdown (ADR-0040 ID-21): left alone, the confirmation proceeds by
 // itself after session.exitCountdownSeconds. The other confirmations (Force Quit, Empty Trash) never act without a click.
 const countdowns = ["logout", "restart", "shutdown"];
 

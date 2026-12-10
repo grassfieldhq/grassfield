@@ -82,7 +82,7 @@ class FilesApp : public QObject
     // accent.color: multicolor (the Grassfield green), blue, purple, pink, red, orange, yellow, green or graphite.
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
-    // keyboard.shortcutStyle resolved for this device: "mac" (macOS symbols in menus) or "pc" (text), shortcutstyle.h.
+    // keyboard.shortcutStyle resolved for this device: "mac" (keycap symbols in menus) or "pc" (text), shortcutstyle.h.
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
     Q_PROPERTY(QString iconMode READ iconMode NOTIFY appearanceChanged)
     Q_PROPERTY(QString iconTint READ iconTint NOTIFY appearanceChanged)
@@ -301,7 +301,7 @@ public:
     static bool stagingItem(const QUrl &url);
     QList<QUrl> applicationFiles(const QList<QUrl> &urls) const;
     Q_INVOKABLE bool isApplicationUrl(const QUrl &url) const;
-    // How many applications the Applications location lists (Get Info on the location: macOS shows the size of the folder).
+    // How many applications the Applications location lists (the location's card shows it as its size).
     Q_INVOKABLE int applicationsCount() const;
     Q_INVOKABLE void launchApplication(const QUrl &url);
     // Asks the Store which applications it may uninstall (one run at a time, again at most once a minute), then removableText.
@@ -337,7 +337,7 @@ public:
     Q_INVOKABLE void rename(const QUrl &url, const QString &newName, QObject *folder);
 
     // File commands (docs/specs/files.md FP-54..FP-59, FP-64, FP-79). Make Alias: a symbolic link "<name> alias" next to
-    // each local item, to its absolute path (a macOS alias survives a move; a link does not: limit). Show Original: the
+    // each local item, to its absolute path (a link does not survive a move of its target: a known limit). Show Original: the
     // item a local link points to (invalid when it is no link or its target is gone).
     Q_INVOKABLE void makeAlias(const QList<QUrl> &urls, QObject *folder);
     Q_INVOKABLE QUrl linkTarget(const QUrl &url) const;
@@ -393,7 +393,7 @@ public:
     // The tags of one local item by their shown names, in display order (colour tags first); empty for anything else.
     // Read now: callers depend on tagRevision to read again after Files' own writes.
     Q_INVOKABLE QStringList tagNamesOf(const QUrl &url) const;
-    // macOS behaviour: removes colour `index` from every item when all have it, else adds it to those without.
+    // Removes colour `index` from every item when all have it, else adds it to those without.
     Q_INVOKABLE void toggleColorTag(const QList<QUrl> &urls, int index);
     // Adds `tag` (a stored tag name) to the local items among `urls` (a drop on a sidebar tag).
     Q_INVOKABLE void addTag(const QList<QUrl> &urls, const QString &tag);
@@ -484,7 +484,7 @@ public:
     Q_INVOKABLE bool addFavoriteServer(const QString &text);
     Q_INVOKABLE void removeFavoriteServer(int index);
     Q_INVOKABLE void clearRecentServers();
-    // Remove from Sidebar (macOS): hides the tag from the sidebar's Tags section for good (tags/hidden); files keep it
+    // Remove from Sidebar: hides the tag from the sidebar's Tags section for good (tags/hidden); files keep it
     // and it stays usable. Setting that tag in Files again lists it again.
     Q_INVOKABLE void forgetTag(const QString &tag);
     // The way back: lists a tag removed from the sidebar again (Tags section's menu).

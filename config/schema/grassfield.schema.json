@@ -303,7 +303,7 @@
         "allDisplays": {
           "type": "boolean",
           "default": true,
-          "description": "Show the Dock on every display (on) or only on one display at a time, the one where the pointer last reached the Dock's edge (off, macOS). Every other Dock setting applies to each Dock shown."
+          "description": "Show the Dock on every display (on) or only on one display at a time, the one where the pointer last reached the Dock's edge (off). Every other Dock setting applies to each Dock shown."
         },
         "clickMinimizes": {
           "type": "boolean",
@@ -508,7 +508,7 @@
           "minimum": 0,
           "maximum": 240,
           "default": 2,
-          "description": "Minutes without input on battery before the displays turn off while the session is unlocked (macOS 27 Lock Screen: Turn display off on battery when inactive); 0 = never. Any input turns them on again; the lock follows lock.idleMinutes."
+          "description": "Minutes without input on battery before the displays turn off while the session is unlocked (Settings > Lock Screen: Turn display off on battery when inactive); 0 = never. Any input turns them on again; the lock follows lock.idleMinutes."
         },
         "displayOffPower": {
           "type": "integer",
@@ -529,7 +529,7 @@
             "never"
           ],
           "default": "immediately",
-          "description": "When a display that turned off for inactivity locks the session (ADR-0040 IQ-T4 A, macOS's Require password after the display is turned off): at once (the lock is drawn just before the displays go off), after this delay with no input, or never. lock.idleMinutes stays the ceiling either way."
+          "description": "When a display that turned off for inactivity locks the session (ADR-0040 IQ-T4 A, Require password after the display is turned off): at once (the lock is drawn just before the displays go off), after this delay with no input, or never. lock.idleMinutes stays the ceiling either way."
         },
         "showUser": {
           "type": "boolean",
@@ -559,7 +559,7 @@
         "preventSleep": {
           "type": "boolean",
           "default": true,
-          "description": "The computer does not go to sleep by itself once the displays are off for inactivity, on battery and on the power adapter alike (macOS 27 Energy, and Battery > Options…: Prevent automatic sleeping when the display is off; integrator decision 2026-11-04: macOS has no switch for battery, Grassfield does). Off: it sleeps a minute after the displays went off, only while its lock is confirmed. The displays still turn off and the session still locks as lock.* says; the only lock this key can add is the one before an automatic sleep. Default on: a Grassfield computer never went to sleep by itself before this key, and an unreadable value keeps it that way."
+          "description": "The computer does not go to sleep by itself once the displays are off for inactivity, on battery and on the power adapter alike (Settings > Energy, and Battery > Options…: Prevent automatic sleeping when the display is off; integrator decision 2026-11-04: it applies on battery too). Off: it sleeps a minute after the displays went off, only while its lock is confirmed. The displays still turn off and the session still locks as lock.* says; the only lock this key can add is the one before an automatic sleep. Default on: a Grassfield computer never went to sleep by itself before this key, and an unreadable value keeps it that way."
         },
         "slowHiddenApps": {
           "type": "boolean",
@@ -821,7 +821,7 @@
         },
         "showScreenCapture": {
           "type": "boolean",
-          "description": "Show the Screen Capture item in the menu bar (macOS 26/27: the Screen Capture control added to the menu bar): a click, or Return or Space from the keyboard, opens the capture toolbar as Shift-Super-5 does; Esc or the toolbar's Close button dismisses it. Optional (it gives way when the bar is crowded). Default false.",
+          "description": "Show the Screen Capture item in the menu bar: a click, or Return or Space from the keyboard, opens the capture toolbar as Shift-Super-5 does; Esc or the toolbar's Close button dismisses it. Optional (it gives way when the bar is crowded). Default false.",
           "default": false
         },
         "clockDate": {
@@ -956,7 +956,7 @@
             "green",
             "graphite"
           ],
-          "description": "Text highlight colour (Settings > Appearance > Text highlight colour, macOS 27): the colour of selected text in fields and editors, in the shell and the apps. \"automatic\" follows the accent (default); a name uses that accent colour whatever the accent is.",
+          "description": "Text highlight colour (Settings > Appearance > Text highlight colour): the colour of selected text in fields and editors, in the shell and the apps. \"automatic\" follows the accent (default); a name uses that accent colour whatever the accent is.",
           "default": "automatic"
         }
       }
@@ -1003,12 +1003,12 @@
             "mac",
             "pc"
           ],
-          "description": "How menus show keyboard shortcuts: \"mac\" with the macOS symbols (⌃ ⌥ ⇧ ⌘, ⌘ for Super), \"pc\" as text (Ctrl+Shift+Q). \"automatic\" (default) picks mac on Apple hardware (firmware vendor \"Apple Inc.\") or with an Apple keyboard attached, pc otherwise (owner decision 2026-10-26, ADR-0024).",
+          "description": "How menus show keyboard shortcuts: \"mac\" with keycap symbols (⌃ ⌥ ⇧ ⌘, ⌘ for Super), \"pc\" as text (Ctrl+Shift+Q). \"automatic\" (default) picks mac on Apple hardware (firmware vendor \"Apple Inc.\") or with an Apple keyboard attached, pc otherwise (owner decision 2026-10-26, ADR-0024).",
           "default": "automatic"
         },
         "showInputMenu": {
           "type": "boolean",
-          "description": "Show the Input menu (the input source in use, FR or US) in the menu bar (Settings > Keyboard > Input Sources). The menu only exists with two input sources or more, as on macOS, where it is on by default from two. Default true.",
+          "description": "Show the Input menu (the input source in use, FR or US) in the menu bar (Settings > Keyboard > Input Sources). The menu only exists with two input sources or more. Default true.",
           "default": true
         },
         "dictation": {
@@ -1058,7 +1058,7 @@
       "properties": {
         "textInImages": {
           "type": "boolean",
-          "description": "Select Text in Images (Settings > General > Language & Region; macOS: Live Text; ADR-0045 OC-2): Preview and Glance read the text and the QR codes of a still image with tesseract and zbarimg when they are installed, so that its words can be selected and copied and a QR code's link opened. Read in the background from the file, never stored. Default true.",
+          "description": "Select Text in Images (Settings > General > Language & Region; ADR-0045 OC-2): Preview and Glance read the text and the QR codes of a still image with tesseract and zbarimg when they are installed, so that its words can be selected and copied and a QR code's link opened. Read in the background from the file, never stored. Default true.",
           "default": true
         }
       }
@@ -1135,7 +1135,7 @@
     "capture": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The capture toolbar (Shift-Super-5, ADR-0045 OC-1; macOS 27's screenshot toolbar): the mode chosen last and its Options menu. The toolbar writes these keys itself; no Settings pane shows them (as macOS).",
+      "description": "The capture toolbar (Shift-Super-5, ADR-0045 OC-1): the mode chosen last and its Options menu. The toolbar writes these keys itself; no Settings pane shows them.",
       "properties": {
         "mode": {
           "type": "string",
@@ -1191,7 +1191,7 @@
             "default"
           ],
           "default": "none",
-          "description": "Options > Microphone (recordings): none, or the default input. The desktop's own sound is never recorded (macOS)."
+          "description": "Options > Microphone (recordings): none, or the default input. The desktop's own sound is never recorded."
         },
         "showPointer": {
           "type": "boolean",
@@ -1202,7 +1202,7 @@
           "type": "string",
           "pattern": "^$|^[A-Za-z0-9._-]{1,64}=-?[0-9]{1,6},-?[0-9]{1,6},[0-9]{1,6},[0-9]{1,6}(;[A-Za-z0-9._-]{1,64}=-?[0-9]{1,6},-?[0-9]{1,6},[0-9]{1,6},[0-9]{1,6}){0,15}$",
           "default": "",
-          "description": "The last frame of Capture/Record Selected Portion per display, which the toolbar opens on again (macOS): `NAME=x,y,w,h` entries joined by `;` (at most 16), the display's connector name and the frame in its own logical coordinates; a frame off its display is brought back on it, an empty value or a display without one gets a centred frame. The toolbar writes it.",
+          "description": "The last frame of Capture/Record Selected Portion per display, which the toolbar opens on again: `NAME=x,y,w,h` entries joined by `;` (at most 16), the display's connector name and the frame in its own logical coordinates; a frame off its display is brought back on it, an empty value or a display without one gets a centred frame. The toolbar writes it.",
           "x-grassfield": {
             "rule": "plainText"
           }
@@ -1210,7 +1210,7 @@
         "rememberSelection": {
           "type": "boolean",
           "default": true,
-          "description": "Options > Remember Last Selection (macOS): Capture/Record Selected Portion and Capture Text open on the last frame of the display, and keep the frame made last. Off, the frame opens centred and nothing is kept, so Capture Previous Area has no new frame to use."
+          "description": "Options > Remember Last Selection: Capture/Record Selected Portion and Capture Text open on the last frame of the display, and keep the frame made last. Off, the frame opens centred and nothing is kept, so Capture Previous Area has no new frame to use."
         },
         "showThumbnail": {
           "type": "boolean",
@@ -1231,7 +1231,7 @@
             "left"
           ],
           "default": "right",
-          "description": "The side of the display the floating thumbnail appears on: the bottom right corner (macOS) or the bottom left one."
+          "description": "The side of the display the floating thumbnail appears on: the bottom right corner (the default) or the bottom left one."
         },
         "freeze": {
           "type": "boolean",
@@ -1292,7 +1292,7 @@
     "search": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Search (Settings > Search; macOS 27 Spotlight).",
+      "description": "Search (Settings > Search).",
       "properties": {
         "showApps": {
           "type": "boolean",
@@ -1371,7 +1371,7 @@
             "enabled": {
               "type": "boolean",
               "default": false,
-              "description": "Results from Clipboard (Settings > Search; macOS 27). Off until the user allows it (the Clipboard view's prompt). Turning it off deletes the unpinned items; pinned items stay on disk, unread."
+              "description": "Results from Clipboard (Settings > Search). Off until the user allows it (the Clipboard view's prompt). Turning it off deletes the unpinned items; pinned items stay on disk, unread."
             },
             "retention": {
               "type": "string",
@@ -1381,7 +1381,7 @@
                 "7d"
               ],
               "default": "8h",
-              "description": "How long an unpinned item stays in the history: 30 minutes, 8 hours or 7 days (macOS 27's three choices). Pinned items never expire."
+              "description": "How long an unpinned item stays in the history: 30 minutes, 8 hours or 7 days. Pinned items never expire."
             },
             "keepOnDisk": {
               "type": "boolean",

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// macOS Tahoe Menu Bar > Clock Options…: a sheet over the Settings window. Digital style only (the analog clock is not
+// Menu Bar > Clock Options…: a sheet over the Settings window. Digital style only (the analog clock is not
 // built). Every control writes at once (docs/specs/settings.md); Done closes the sheet.
 Sheet {
     id: root

@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 
 // Quick Settings: the focus ring is for the keyboard only (a click leaves none), and the module sliders are knobless with a
-// white fill (visual audit 2026-10-25, integrator decisions, macOS model).
+// white fill (visual audit 2026-10-25, integrator decisions).
 TestCase {
     id: testCase
     name: "QuickSettingsFocus"

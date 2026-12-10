@@ -52,7 +52,7 @@ TEST(Format, CpuTimeShares)
 
 TEST(Columns, EachTabsColumnsAndDefaults)
 {
-    // ADR-0038 "What each tab reads": macOS's defaults; the name always first, PID and User on every tab (AM10).
+    // ADR-0038 "What each tab reads": the defaults; the name always first, PID and User on every tab (AM10).
     for (Tab tab : {Tab::Cpu, Tab::Memory, Tab::Energy, Tab::Disk, Tab::Network}) {
         const TabColumns &t = tabColumns(tab);
         ASSERT_FALSE(t.defaults.empty());

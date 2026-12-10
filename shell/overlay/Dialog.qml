@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
 
-// Dialog frame on the material, in one of two shapes (measured on macOS 27, ADR-0039 step 10):
+// Dialog frame on the material, in one of two shapes (docs/design-system.md 12.10, ADR-0039 step 10):
 // - alert (default): radius.alert, an icon in a 64 frame at the top left, bold title and message left-aligned under it,
 //   28-pt capsule buttons of one width filling the row;
 // - sheet (sheet: true): radius.sheet (the window's corner), title, message and custom content, then a full-width hairline
@@ -110,7 +110,7 @@ FocusScope {
 
     // Buttons. Alert: capsules of one width filling the row (two of them are half each), never narrower than the widest
     // label; when they do not fit side by side (long labels, French), they stack full width, the default (last) one on
-    // top, as macOS stacks an alert's buttons (UI audit 2026-11-05 U2). Sheet: 24-pt sheet buttons of one width (a pair is
+    // top, nearest the message (UI audit 2026-11-05 U2). Sheet: 24-pt sheet buttons of one width (a pair is
     // equal width), right-aligned in the footer. Laid out by hand (not a positioner): a stack reverses the order.
     Item {
         id: buttonRow

@@ -463,7 +463,7 @@ Scope {
                 WallpaperState.setShown(win.modelData.name, desc, {artwork: feed.cfg.artwork, variant: win.artVariant, src: WallpaperConfig.sourceKey(feed.cfg)});
             }
             // The default artwork is a FALLBACK for a source that failed, never a replacement for a wallpaper that is still
-            // loading (macOS: the owner's picture or its poster from the first frame). The desktop picture comes first and the
+            // loading (the owner's picture, or its poster, from the first frame). The desktop picture comes first and the
             // bar, the Dock and the icons after it, together (ADR-0040 P-3): a slow picture holds the entrance (its own hard
             // bound ends the hold if the picture never comes); only a failed source shows the artwork, and with it the bars.
             // No decode is ever cancelled.
@@ -806,7 +806,7 @@ Scope {
                 cancelPending();
             }
 
-            // The incoming slot is ready. One fixed crossfade (macOS: a crossfade of fixed length); Reduce Motion: a plain
+            // The incoming slot is ready. One fixed crossfade (the same length every time); Reduce Motion: a plain
             // switch. P3 for the fade is measured on real hardware with real frame timing (owner L2, docs/specs/desktop.md).
             function beginFade(): void {
                 fadePending = false;

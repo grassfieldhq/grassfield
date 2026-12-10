@@ -5,7 +5,7 @@ import "../services/PopupKinds.js" as PopupKinds
 
 // Confirmation for destructive session actions. Payload (Popups.data): title, message,
 // confirmLabel, action, args, destructive. Destructive actions focus Cancel first.
-// Log Out, Restart and Shut Down count down instead of showing a message (ADR-0040 ID-21, macOS): left alone, the dialog
+// Log Out, Restart and Shut Down count down instead of showing a message (ADR-0040 ID-21): left alone, the dialog
 // confirms itself after session.exitCountdownSeconds. Closing it stops the count: Cancel, Esc, another popup in its place, and
 // the lock (Lock.qml closes every popup as it locks, so a countdown never ends the session from behind the lock screen).
 Dialog {

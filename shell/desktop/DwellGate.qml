@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Dwell detector for hot corners (macOS: a corner fires once when the pointer enters it, never again until the pointer
+// Dwell detector for hot corners (a corner fires once when the pointer enters it, never again until the pointer
 // has left it): `triggered` fires once, `interval` ms after `hovering` became true. After firing the gate is latched
 // until the pointer has truly left the corner, so closing the surface the action opened (which covered the corner window
 // and gave a hover exit + re-enter with a pointer that never moved) does not fire it again.

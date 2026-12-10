@@ -58,7 +58,7 @@ namespace gf::stager {
     void refuse(gf::stages::Reason reason);
 
     // A titlebar drag of `window` released at (x, y) (layout); `tiling`: the release tiles the window. When the release is on
-    // the strip of that monitor (core inDropZone, dropAction; macOS: a window dragged onto the strip becomes a stage of its
+    // the strip of that monitor (core inDropZone, dropAction; a window dragged onto the strip becomes a stage of its
     // own), the window goes to the strip as a stage of its own (what op move "new" does) and is drawn into its tile from
     // where it was dropped; `before` (its box at the press) given, its real place goes back there once it is drawn in the
     // strip. A stages event follows as for any change. True when it did.

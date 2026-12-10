@@ -49,7 +49,7 @@ FocusScope {
     }
 
     // The shared search field (ADR-0039 step 24: the rimmed 28-pt capsule with a clear button, Settings' field), centred in the
-    // 29-pt slot measured on macOS 27 Discover. Return searches (and asks the AUR, SR7), Down moves to the list, Escape clears
+    // 29-pt slot of the sidebar. Return searches (and asks the AUR, SR7), Down moves to the list, Escape clears
     // the field and, once it is empty, leaves it for the list (SR6: the field lets that Escape through to its host here).
     Item {
         x: Tokens.storeSidebarInset
@@ -103,7 +103,7 @@ FocusScope {
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Sidebar")
 
-        // The ring is for the keyboard (macOS): it shows with the first key that moves the selection and goes with the focus.
+        // The ring is for the keyboard (CLAUDE.md §4): it shows with the first key that moves the selection and goes with the focus.
         property bool keyboardRing: false
         onActiveFocusChanged: if (!activeFocus)
             keyboardRing = false

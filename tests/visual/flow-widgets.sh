@@ -8,7 +8,7 @@
 #   2. move: the Clock is dragged with the pointer (left button down, drag, up) to a free place on the right of the
 #      desktop: it snaps to the grid near the drop point and the new place is saved;
 #   3. edit mode: "Edit Widgets..." of the desktop's context menu opens the widget gallery (the Notification Center opens
-#      on it, macOS model); it is reached with the keyboard from the menu (the row's position is found, not assumed);
+#      on it); it is reached with the keyboard from the menu (the row's position is found, not assumed);
 #   4. remove: "Remove Widget" of a widget's context menu removes it, also from widgets.json;
 #   5. the widgets' clocks follow GRASSFIELD_FIXED_TIME (09:41) in the captures (look at flow-widgets-added).
 # The gallery's own buttons are not driven (the add call above is the one they make).

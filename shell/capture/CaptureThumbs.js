@@ -352,7 +352,7 @@ function blurWanted(isText, pictureShown) {
     return isText === true || pictureShown !== true;
 }
 
-// Whether letting go of a swipe dismisses the card (macOS: a flick or a drag far enough toward the edge): it moved `distance`
+// Whether letting go of a swipe dismisses the card (a flick or a drag far enough toward the edge): it moved `distance`
 // toward the edge, or it moved toward it at all and left at `flick` points per second or more.
 function swipeDismisses(side, dx, velocity, distance, flick) {
     const toward = side === "left" ? -dx : dx;

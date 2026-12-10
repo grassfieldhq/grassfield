@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Moving the Preview windows (owner report on 1.0.0-rc9, "the Preview window cannot be moved"): a press on the empty space of
 # the viewer's toolbar and of the Glance's header and a drag of 200,100 move the window by about that delta (Qt's drag
-# threshold makes it lag by up to 10 px: tolerance 12), as a macOS window moves by its title bar. The viewer with an image and
+# threshold makes it lag by up to 10 px: tolerance 12), as a window moves by its title bar. The viewer with an image and
 # with a Markdown file (rendered), then the Glance of the same files; captures of each after the move.
 # Standalone (not part of `just visual`: no baselines). Run as a BARE command: tests/visual/preview-move.sh
 # Shots: .dev/visual/shots/pm-*.en.png. Exit 1 when a window did not follow the drag.

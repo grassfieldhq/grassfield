@@ -1,6 +1,6 @@
 import QtQuick
 
-// Hiding or disabling a control that has the keyboard focus moves the focus to the next control that can take it (macOS:
+// Hiding or disabling a control that has the keyboard focus moves the focus to the next control that can take it (
 // the focus never stays on something that cannot act). Put one inside a control; it watches its parent. A control that
 // keeps the focus while hidden or disabled (code can still give it) swallows its activation keys as well (each control).
 // Not used by Button: a hidden or disabled Button keeps the focus and swallows only its activation keys, so that Escape

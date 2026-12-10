@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Settings > Lock Screen as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Lock Screen): when the displays
+// Settings > Lock Screen (docs/audits/settings-parity-2026-10-26.md § Lock Screen): when the displays
 // turn off without input (on battery, only with a battery, and on the power adapter), when the session asks for the password,
 // then what the lock screen shows: the account's name and picture, and a message (Set… asks for it: messageRequested, Main
 // opens LockMessageSheet). The shell follows the keys live (shell/security/idle, shell/security/lock; ADR-0010).
@@ -47,8 +47,8 @@ SettingsPage {
     readonly property var displayOffSteps: [0, 1, 2, 3, 5, 10, 20, 30, 60, 120, 180]
 
     // A display turns off before the session locks (on battery by default: 2 minutes against 5): a dark display is not a locked
-    // one, so the note under the delays says when it comes back without the password (macOS notes the same in its Screen Saver
-    // sheet). 0 is Never.
+    // one, so the note under the delays says when it comes back without the password.
+    // 0 is Never.
     readonly property int idleMinutes: root.store.value("lock.idleMinutes")
     readonly property bool offFirst: {
         const delays = [root.store.value("lock.displayOffPower")].concat(root.hasBattery ? [root.store.value("lock.displayOffBattery")] : []);
@@ -70,7 +70,7 @@ SettingsPage {
         ? qsTr("The session locks after this much time without keyboard or pointer input. A display that turns off earlier is not locked: until the session locks, any input turns it back on without the password.")
         : qsTr("The session locks after this much time without keyboard or pointer input, whether the displays are on or off.")
 
-    // macOS's Require password after the display is turned off.
+    // Require password after the display is turned off.
     readonly property var requireAfterModel: [{id: "immediately", text: qsTr("Immediately")}, {id: "5s", text: qsTr("After 5 seconds")}, {id: "1m", text: qsTr("After 1 minute")}, {id: "5m", text: qsTr("After 5 minutes")}, {id: "15m", text: qsTr("After 15 minutes")}, {id: "1h", text: qsTr("After 1 hour")}, {id: "never", text: qsTr("Never")}]
 
     SettingsGroup {
@@ -89,7 +89,7 @@ SettingsPage {
         }
 
         SettingsRow {
-            // macOS names the power adapter only where there is a battery.
+            // The power adapter is named only where there is a battery.
             title: root.hasBattery ? qsTr("Turn display off on power adapter when inactive") : qsTr("Turn display off when inactive")
             ComboBox {
                 inline: true
@@ -146,7 +146,7 @@ SettingsPage {
                     checked: root.store.value("lock.showMessage")
                     onToggled: c => {
                         root.store.set("lock.showMessage", c);
-                        // Turned on without a message yet: ask for one (macOS opens the same sheet from Set…).
+                        // Turned on without a message yet: ask for one (the same sheet as Set…).
                         if (c && root.store.value("lock.message") === "")
                             root.messageRequested();
                     }

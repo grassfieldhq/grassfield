@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Bluetooth as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Bluetooth): a header group (the switch, then
+// Bluetooth (docs/audits/settings-parity-2026-10-26.md § Bluetooth): a header group (the switch, then
 // the computer's Bluetooth name), My Devices (the paired devices: a click connects or disconnects, (i) opens the device's sheet
 // with Forget This Device…) and Nearby Devices (found while the pane is open: Connect pairs, trusts and connects; Settings
 // registers no pairing agent, so a device that needs a PIN says so). BlueZ over D-Bus: one read-only state (`bt.state`), every
@@ -182,7 +182,7 @@ SettingsPage {
             onToggled: c => root.system.act("bluetooth " + (c ? "on" : "off"), System.btPower(c), "bt.act")
         }
 
-        // The computer's Bluetooth name (macOS: "This Mac is discoverable as …").
+        // The computer's Bluetooth name ("discoverable as …").
         Item {
             id: note
             visible: root.on && root.controller.alias !== ""

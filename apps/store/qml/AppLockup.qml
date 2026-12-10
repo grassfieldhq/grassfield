@@ -16,7 +16,7 @@ FocusScope {
     property bool showButton: true
     property bool separator: true
     readonly property bool openable: root.app && root.app.page !== false
-    // The focus ring is for the keyboard: a click that gives the focus shows none (macOS).
+    // The focus ring is for the keyboard: a click that gives the focus shows none (CLAUDE.md §4).
     property bool clicked: false
 
     signal opened(string id)

@@ -90,7 +90,7 @@ QString viewTitle(View view)
 
 const std::vector<View> &views()
 {
-    // macOS's order, the grouped views last: by Type (Windows 11's, AM65), then by GPU.
+    // The plain views first, the grouped views last: by Type (Windows 11's, AM65), then by GPU.
     static const std::vector<View> all{View::All,      View::Tree, View::Mine,     View::System,   View::OtherUsers,
                                        View::Active,   View::Inactive, View::Gpu,  View::Windowed, View::Selected,
                                        View::ByType,   View::ByGpu};
@@ -397,7 +397,7 @@ QString ProcessTable::cellText(const TableRow &row, Column column) const
     case Column::Kind:
         return kindText(row);
     case Column::Status:
-        // AM27: what is wrong first (macOS's red mark), then Windows' Efficiency Mode leaf, then the kernel's states.
+        // AM27: what is wrong first (the not-responding mark), then Windows' Efficiency Mode leaf, then the kernel's states.
         if (row.notResponding)
             return QCoreApplication::translate("ActivityTable", "Not Responding");
         if (row.process.efficient)

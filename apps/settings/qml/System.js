@@ -224,7 +224,7 @@ function wifiClickKind(net, known) {
     return /WPA/.test(net.security) ? "password" : net.enterprise ? "account" : "unsupported";
 }
 
-// The two lists of the pane (macOS 27): Known Network (the networks in range with a saved profile, the current one first)
+// The two lists of the pane: Known Network (the networks in range with a saved profile, the current one first)
 // and Other Networks (the rest, strongest first). `networks` as parseWifiState gives them.
 function wifiSections(networks, known) {
     const out = {known: [], other: []};
@@ -304,7 +304,7 @@ function ufwEnabled(text) {
     return m ? m[1] === "yes" : null;
 }
 
-// The services of the Network pane (macOS 27), from parseNetState and the Wi-Fi radio (true, false or null): one per device,
+// The services of the Network pane, from parseNetState and the Wi-Fi radio (true, false or null): one per device,
 // {id, kind ("wifi" | "ethernet"), name, status ("connected", "connecting", "notConnected", "unplugged", "off"), device}.
 // Connected ones (and connecting) first, in device order: `active`; the rest: `other`. Several Ethernet devices are numbered.
 function networkServices(state, radio) {

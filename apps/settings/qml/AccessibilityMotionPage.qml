@@ -1,8 +1,8 @@
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility > Motion (macOS 15 and later): Reduce motion, live in the shell (windows and Spaces included). The same key
-// as in Appearance and Quick Settings. Not built: macOS's Auto-play animated images, Dim flashing lights and Prefer
+// Accessibility > Motion: Reduce motion, live in the shell (windows and Spaces included). The same key
+// as in Appearance and Quick Settings. Not built: Auto-play animated images, Dim flashing lights and Prefer
 // non-blinking cursor (no keys).
 SettingsPage {
     id: root

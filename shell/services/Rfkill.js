@@ -2,7 +2,7 @@
 
 // Pure logic of the rfkill soft block behind Airplane Mode (REQ-QS-CC3; unit-tested in tests/unit/tst_rfkill.qml).
 
-// The radios Airplane Mode switches (macOS: Wi-Fi, Bluetooth, cellular), as `rfkill` type names.
+// The radios Airplane Mode switches (Wi-Fi, Bluetooth, cellular), as `rfkill` type names.
 const TYPES = ["wlan", "bluetooth", "wwan"];
 
 // `rfkill --json list` output -> [{id, type, soft: bool, hard: bool}]. Both util-linux key spellings are accepted;

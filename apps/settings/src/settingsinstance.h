@@ -1,4 +1,4 @@
-// One Settings per user (macOS: one Settings window and one About This Computer window; review of ce69dc6, ADR-0040 step
+// One Settings per user (one Settings window and one About This Computer window; review of ce69dc6, ADR-0040 step
 // 1b). The pattern of Activity Monitor's AM1 (ADR-0038 AD34): the running Settings owns a name on the session bus, object
 // /org/grassfield/Settings, interface org.grassfield.Settings; a second launch hands it what it was asked for, with its
 // xdg-activation token, and leaves. Open(s section, s token) shows the Settings window (on `section` when one is given),
@@ -103,7 +103,7 @@ inline Launch claimOrHandOver(QDBusConnection &bus, SettingsInstance *instance, 
             return Launch::Leave;
         // Only a name left meanwhile is taken: the bus said it has no owner, or, whatever the error, it has none now (the
         // running Settings died while it was asked: the bus answers NoReply; the re-review of 85c2c10, whose click was lost).
-        // A running Settings that answers late (still starting) or not at all keeps its one window, as a busy app on macOS
+        // A running Settings that answers late (still starting) or not at all keeps its one window: a busy app
         // opens nothing more.
         const QString error = reply.errorName();
         const bool noOwner = error == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")

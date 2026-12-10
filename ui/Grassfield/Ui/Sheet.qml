@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Templates as T
 
 // Modal sheet over its window: a title, a message, an optional text field and Cancel / confirm buttons, with more buttons
-// at the leading edge when asked (macOS: "Keep Both", "Show Certificate"). Return activates the visible default button: the
+// at the leading edge when asked ("Keep Both", "Show Certificate"). Return activates the visible default button: the
 // confirm one (red when `destructive`), or Cancel with `returnCancels`; Esc cancels, a click outside the panel is swallowed. Used for Go to Folder, for irreversible actions (Empty Trash) and
 // for KIO's questions in Files (apps/files/qml/KioSheets.qml).
 // Declare it as a child of the window's content; it fills it. The panel is a QtQuick.Templates Pane on the frosted material.
@@ -22,7 +22,7 @@ Item {
     // function(text) returning an error message to keep the sheet open, or "" to close it.
     property var confirmHandler: null
     property Item focusBack: null
-    // False: only the confirm button (an options sheet whose changes apply at once, macOS "Done").
+    // False: only the confirm button (an options sheet whose changes apply at once: "Done").
     property bool showCancel: true
     // The cancel button's text (Displays' countdown sheet says "Revert").
     property string cancelText: qsTr("Cancel")
@@ -180,7 +180,7 @@ Item {
 
     FocusScope {
         id: panel
-        // A sheet never exceeds its window (macOS): it narrows to the window less the side margins, its text wraps; never
+        // A sheet never exceeds its window: it narrows to the window less the side margins, its text wraps; never
         // narrower than its Cancel / confirm pair, which stays whole.
         width: Math.max(Math.min(Tokens.controlSheetWidth, root.width - 2 * Tokens.spacingLg), mainRow.implicitWidth + pane.leftPadding + pane.rightPadding)
         height: pane.implicitHeight
@@ -210,7 +210,7 @@ Item {
             hoverEnabled: root.holdInput
         }
 
-        // macOS 27 sheets (Print, Open): the window's corner (radius.sheet), the buttons 20 from the right and bottom edges
+        // Sheets (Print, Open; docs/design-system.md 12.10): the window's corner (radius.sheet), the buttons 20 from the right and bottom edges
         // (panel.sheetPadding, the shell's sheets' too; ADR-0039 step 10).
         T.Pane {
             id: pane
@@ -345,7 +345,7 @@ Item {
                         }
                     }
 
-                    // Cancel and the default button: one width, the wider label's (macOS 27).
+                    // Cancel and the default button: one width, the wider label's.
                     Row {
                         id: mainRow
                         readonly property real pairWidth: Math.max(cancelButton.visible ? cancelButton.implicitWidth : 0, confirmButton.implicitWidth)

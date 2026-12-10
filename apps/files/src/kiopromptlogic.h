@@ -60,7 +60,7 @@ int messageResult(KIO::AskUserActionInterface::MessageDialogType type, MessageBu
 int certificateFollowUpAnswer(bool alwaysTrust);
 
 // Delete and trash confirmations KIO asks for (AskUserActionInterface::DeletionType, ConfirmationType). A move to the Trash
-// is not asked (macOS) unless KIO forces the question; every permanent deletion is.
+// is not asked (it can be undone) unless KIO forces the question; every permanent deletion is.
 bool deleteNeedsAsking(KIO::AskUserActionInterface::DeletionType deletionType, KIO::AskUserActionInterface::ConfirmationType confirmationType);
 
 // The text a sheet shows for a KIO message, which may be Qt rich text and names files and hosts others chose: its plain

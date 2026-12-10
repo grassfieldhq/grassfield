@@ -1,6 +1,6 @@
 import QtQuick
 
-// A menu's section title (macOS 27: small, bold, in the secondary label colour; a row tall, never selected), aligned with
+// A menu's section title (small, bold, in the secondary label colour; a row tall, never selected), aligned with
 // the leading edge of the rows below it: the plain inset, or after the check column when the section holds a checkable row.
 // The one header of PopupMenu's `header` rows and of the shell's hand-built menus (the sound menu, the tiling popover), so
 // that they cannot drift apart again (ADR-0039 step 8, G17).

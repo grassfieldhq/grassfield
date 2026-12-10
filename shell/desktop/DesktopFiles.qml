@@ -262,7 +262,7 @@ Scope {
     }
 
     // Paste Item(s): copies of the clipboard's files on the desktop, under unclaimed names (never overwrites); an item
-    // that already lives on the desktop gets a "copy" next to it, as on macOS. Cut items are moved here instead, as
+    // that already lives on the desktop gets a "copy" next to it, so nothing is replaced. Cut items are moved here instead, as
     // Files' Paste moves them, and the cut is forgotten once one of them has moved; the clipboard is emptied then only if
     // it still holds that very list (anything copied while a slow move ran stays). An item already on the desktop stays
     // where it is; a cut where nothing moved keeps the clipboard.
@@ -285,7 +285,7 @@ Scope {
         return importPaths(clipboardPaths, false, null).concat(duplicate(here));
     }
 
-    // Get Info: Grassfield Files' Get Info window of each path (macOS model). A dev session runs the dev build
+    // Get Info: Grassfield Files' Get Info window of each path (one card for a file wherever it is shown). A dev session runs the dev build
     // (GRASSFIELD_FILES_CMD) with the isolated environment.
     function showInfo(paths: var): void {
         const list = paths.filter(p => typeof p === "string" && p.startsWith("/"));
@@ -336,7 +336,7 @@ Scope {
         return added;
     }
 
-    // Compress: one zip archive of the items ("Report.pdf.zip", or "Archive.zip" for several), as macOS does. Names are
+    // Compress: one zip archive of the items ("Report.pdf.zip", or "Archive.zip" for several), named after what it holds. Names are
     // given as ./name so that none is read as an option.
     function compress(itemNames: var): string {
         if (itemNames.length === 0)

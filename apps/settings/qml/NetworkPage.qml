@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Network as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Network and VPN): each service a group of its own
+// Network (docs/audits/settings-parity-2026-10-26.md § Network and VPN): each service a group of its own
 // with its state, the connected ones and the Firewall first, the others under Other Services. NetworkManager over D-Bus, read
 // only (`net.state`); Wi-Fi opens the Wi-Fi pane, an Ethernet service a sheet with its addresses (NetworkDetailsSheet, through
 // Main.qml). The Firewall row shows ufw's or firewalld's state (ufw: its unit and ENABLED= of /etc/ufw/ufw.conf); changing it

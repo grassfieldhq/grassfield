@@ -51,7 +51,7 @@ TestCase {
         compare(s.message, "retry");
         compare(s.passed, 1, "a retry counts nothing");
         s = Fingerprint.step(s, "enroll-stage-passed");
-        compare(s.message, "edges", "the second half: the edges, as macOS asks");
+        compare(s.message, "edges", "the second half: the edges");
         s = Fingerprint.step(s, "enroll-stage-passed");
         s = Fingerprint.step(s, "enroll-stage-passed");
         compare(s.passed, 3, "never full before fprintd says completed");

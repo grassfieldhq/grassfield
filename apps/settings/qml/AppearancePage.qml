@@ -78,7 +78,7 @@ SettingsPage {
         return Tokens.iconModeTintColors.map((c, i) => ({id: c, text: root.paletteNames[i], color: c}));
     }
 
-    // A row whose title sits at the top, above taller content placed by the caller from `contentY` (macOS 27: the thumbnails,
+    // A row whose title sits at the top, above taller content placed by the caller from `contentY` (the thumbnails,
     // the glass, the colours, the icon styles). After the first row, the row starts with its separator line.
     component TallRow: Item {
         id: tall
@@ -204,7 +204,7 @@ SettingsPage {
         TallRow {
             id: iconRow
             title: qsTr("Icon style")
-            // macOS: a choice row never overlaps its title. When the choices do not fit beside it they go on their own line
+            // A choice row never overlaps its title. When the choices do not fit beside it they go on their own line
             // under it (and the names wrap under their pictures when even that is tight).
             readonly property real rightMargin: Tokens.settingsIconStyleInset - Tokens.settingsIconStyleSize / 2 - iconPicker.ringPad
             readonly property bool stacked: iconRow.width - iconRow.rightMargin - iconPicker.naturalWidth < iconRow.titleRight + Tokens.spacingMd
@@ -254,7 +254,7 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Folder colour")
-            // Its separator line, then the row (macOS 27: 2 taller than a plain row).
+            // Its separator line, then the row (2 taller than a plain row).
             height: 1 + Tokens.settingsFolderRowHeight
 
             ColorPopup {
@@ -298,7 +298,7 @@ SettingsPage {
     }
 
     // ADR-0045 OC-11: the rows, switch and pop-ups of every other Settings group (OC-0.7: nothing of Omarchy's own UI). The theme
-    // pop-ups follow the switch (dimmed while it is off, as macOS dims the rows a switch governs). Omarchy's theme is the
+    // pop-ups follow the switch (dimmed while it is off, as every row a switch governs). Omarchy's theme is the
     // Omarchy session's too: the footnote says so.
     SettingsGroup {
         visible: root.terminalThemes.length > 0

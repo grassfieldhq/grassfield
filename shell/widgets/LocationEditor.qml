@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The Weather widget's Edit Location… (ADR-0045 OC-14): a popover on the menus' glass where the widget's menu was (macOS 27
-// edits a widget in a popover beside it): the place to look up, prefilled with Omarchy's saved one, a line saying what an
+// The Weather widget's Edit Location… (ADR-0045 OC-14): a popover on the menus' glass where the widget's menu was (the
+// edit stays beside the widget): the place to look up, prefilled with Omarchy's saved one, a line saying what an
 // empty field means, Cancel and Done. Return or Done saves it through WeatherSampler.setLocation (Omarchy's own
 // `omarchy-weather-location --set <name>`, `--clear` when empty: back to the place wttr.in finds from the IP address); Esc,
 // Cancel or a click outside (the host's) closes without saving. The host places it, gives it the keyboard and a blur region

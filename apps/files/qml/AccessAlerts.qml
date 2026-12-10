@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // grassfield-portal's permission alerts (ADR-0035 D-5; docs/specs/system-dialogs.md section 2, AC1-AC3): one AccessAlert for
-// each AccessDialog of xdg-desktop-portal, one at a time as macOS shows them: the others wait in the order they came, with no
+// each AccessDialog of xdg-desktop-portal, one at a time: the others wait in the order they came, with no
 // deadline (Access::queue), and the next shows when the one on screen goes (integrator nested pass of 1745c0c, MINOR 5: two
 // opened at the same spot, the second hiding the first). Loaded by apps/portal/src/main.cpp at the first request, next to
 // FilePanels.qml (one engine), with the portal's Access (`host`).

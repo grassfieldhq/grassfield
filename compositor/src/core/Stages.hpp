@@ -57,7 +57,7 @@ namespace gf::stages {
 
     struct WindowInfo {
         WindowId    id = 0;
-        std::string app; // the window's class: windows of one app share a stage (macOS "all at once")
+        std::string app; // the window's class: windows of one app share a stage ("all at once")
     };
 
     struct Stage {
@@ -191,7 +191,7 @@ namespace gf::stages {
     // to its reveal zone at the edge (stages.md, Shell side work item 2). A reveal (hidden:false) is checked again.
     bool stripAccepted(bool hidden, bool layerOk, bool tilesInside, bool boxCovers, bool inputCovers);
 
-    // ---- a window dragged to the strip (macOS: a window dragged onto the strip becomes a stage of its own) ----
+    // ---- a window dragged to the strip (a window dragged onto the strip becomes a stage of its own) ----
 
     // How far right of the strip's tiles a titlebar drag release still counts as on the strip (logical px).
     inline constexpr double kStripDropMargin = 16.0;
@@ -203,7 +203,7 @@ namespace gf::stages {
     struct DropFacts {
         bool on       = false; // Stages is on (the shell sent op:on)
         bool hasStrip = false; // the release monitor has the shell's strip
-        bool hidden   = false; // that strip is hidden (slid out): no drop zone (macOS: the drop target is the visible strip; the
+        bool hidden   = false; // that strip is hidden (slid out): no drop zone (the drop target is the visible strip; the
                                // shell reveals it, hidden:false, while the pointer rests at the edge)
         bool inZone   = false; // inDropZone
         bool managed  = false; // the dragged window is in a stage of the Desktop shown there
@@ -245,7 +245,7 @@ namespace gf::stages {
         std::vector<EventWindow> windows;   // back to front
     };
 
-    // The front window of the active stage of the Desktop shown on a monitor: the app the menu bar names (macOS keeps naming
+    // The front window of the active stage of the Desktop shown on a monitor: the app the menu bar names (it keeps naming
     // the frontmost app). It is the window that holds, or takes once a layer surface lets go, the keyboard; while an
     // Exclusive layer holds the keyboard after a swap Hyprland has no active window at all (ST24), so the shell cannot learn
     // it from Hyprland.
@@ -321,7 +321,7 @@ namespace gf::stages {
     // stage's front window takes it (`hasFront`), otherwise nothing holds it.
     KeyboardTarget keyboardAfterLeave(const KeyboardHolder& holder, bool hasFront);
 
-    // Before every key (keepKeyboardFocus in Stages.cpp; integrator decision 2026-10-24, by the macOS model: a modal system
+    // Before every key (keepKeyboardFocus in Stages.cpp; integrator decision 2026-10-24: a modal system
     // prompt always gets the keyboard, and there is always a key window). wlr-layer-shell: a Top or Overlay surface with
     // Exclusive keyboard interactivity gets every key; on Bottom and Background ones the compositor's normal focus stays.
     // Hyprland drops a keyboard focus change while the session has no keyboard device (CSeatManager::setKeyboardFocus:
@@ -422,7 +422,7 @@ namespace gf::stages {
     // locked): the window (a swap's incoming front window, the keyboard rule's front window) and its Desktop are remembered;
     // once the refusal is over the front window of that Desktop's active stage takes the focus, checked again then: the
     // remembered window, or, when it closed, was minimized or moved away or another stage came forward meanwhile, the window
-    // in front now (macOS: the frontmost app's key window gets the keyboard back). Tried after a layer surface unmaps, after
+    // in front now (the frontmost app's key window gets the keyboard back). Tried after a layer surface unmaps, after
     // a keyboard focus change (an Exclusive layer dropping its keyboard interactivity), after the unlock and before a key.
     struct PendingFocusState {
         bool remembered  = false; // the remembered window is mapped, not hidden and still the front window of its Desktop's

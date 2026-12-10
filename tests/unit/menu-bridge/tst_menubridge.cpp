@@ -661,7 +661,7 @@ TEST(MenuClientRetry, AFirstReadThatKeepsFailingIsGivenUpAfterFourTries) {
 }
 
 // A menu shown before keeps its last good layout when a re-read fails (an application busy past the timeout after a
-// LayoutUpdated: a long filter in GIMP; macOS keeps a busy app's menus): the bridge reads it again by itself never, the
+// LayoutUpdated: a long filter in GIMP: a busy app keeps its menus): the bridge reads it again by itself never, the
 // application's next signal does, and only three failed re-reads in a row give it up (review of fac5bff3: the retries had
 // dropped a shown menu to T0 after 15 s of a busy app).
 TEST(MenuClientRetry, AShownMenuKeepsItsLayoutWhenARefreshFails) {

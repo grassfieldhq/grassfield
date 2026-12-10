@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// A window that is not key (ADR-0039 step 17; audit §3.13, measured on macOS 27): the toolbar's title and a ToolButton's glyph
+// A window that is not key (ADR-0039 step 17; audit §3.13): the toolbar's title and a ToolButton's glyph
 // dim to the text colour at Appearance.inactiveTextOpacity, and come back when the window is key again. While a shell menu or
 // the Control Center holds the keyboard the window keeps its key look (Appearance.heldKeyWindow, set by the app from the
 // shell's key-window file: apps/keywindow.h, tests/unit/activity/qml/tst_keywindow.cpp); only another window taking the focus

@@ -1,8 +1,8 @@
 .pragma library
 
 // Auto appearance (`appearance` = "auto", docs/specs/ui.md, Settings > Appearance, Quick Settings).
-// macOS model: Auto is light by day and dark at night, switching at sunset and sunrise. Grassfield has no location
-// service, so the rule is the macOS fallback: a fixed local schedule, dark from `darkFrom` o'clock to `darkTo` o'clock
+// Auto is light by day and dark at night. Grassfield has no location
+// service, so the rule is a fixed local schedule, dark from `darkFrom` o'clock to `darkTo` o'clock
 // (tokens `autoAppearance.darkFromHour` 19 and `darkToHour` 7). Pure functions, no I/O, so a test can pass any date.
 
 // True while the local hour of `date` lies in the dark window. The window may wrap midnight (19 to 7) or not (0 to 6).

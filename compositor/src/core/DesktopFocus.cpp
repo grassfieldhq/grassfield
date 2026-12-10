@@ -41,7 +41,7 @@ namespace gf::desktopfocus {
             case SurfaceKind::None:
             case SurfaceKind::DesktopPopup: // the menu's grab decides (Esc, item, outside click)
             case SurfaceKind::WindowPopup:
-            case SurfaceKind::ShellLayer: // Dock, menu bar, widgets: macOS keeps Finder active
+            case SurfaceKind::ShellLayer: // Dock, menu bar, widgets: the desktop stays active
             case SurfaceKind::OtherLayer:
             case SurfaceKind::Other: return Action::None;
         }

@@ -237,7 +237,7 @@ saved = files(desktop)
 base = [f for f in saved if " (" not in f]
 check(r.returncode == 0 and [g["argv"][:2] for g in grim] == [["-o", "HDMI-A-1"], ["-o", "DP-1"]] and len(saved) == 2
       and all(name.fullmatch(f) for f in saved) and len(base) == 1 and base[0][:-4] + " (2).png" in saved,
-      "Shift-Cmd-3: every display, the focused one first, as macOS names them (the next one \" (2)\") [%r %r]"
+      "Shift-Cmd-3: every display, the focused one first, named in order (the next one \" (2)\") [%r %r]"
       % ([g["argv"] for g in grim], saved))
 first = os.path.join(desktop, base[0]) if base else ""
 second = first[:-4] + " (2).png" if first else ""

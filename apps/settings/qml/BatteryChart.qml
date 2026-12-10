@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Battery > Battery Level (macOS 27): the plot of four bands with its value labels, one bar per time bucket (Power.bars),
+// Battery > Battery Level: the plot of four bands with its value labels, one bar per time bucket (Power.bars),
 // the charging strip under the bars of the charging times, dashed lines at each time label, and the date under them. Placed as
 // measured (docs/audits/settings-parity-2026-10-26.md § Battery); drawn with rectangles (whole points, no canvas).
 Item {

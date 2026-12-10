@@ -3,7 +3,7 @@ import QtTest
 import "../../shell/services/Airplane.js" as Airplane
 import "../../shell/services/Rfkill.js" as Rfkill
 
-// Airplane Mode is its own state (REQ-QS-CC3, macOS model): on remembers the radios that were on, off restores exactly
+// Airplane Mode is its own state (REQ-QS-CC3): on remembers the radios that were on, off restores exactly
 // those, and Wi-Fi off alone is not Airplane Mode.
 TestCase {
     name: "Airplane"

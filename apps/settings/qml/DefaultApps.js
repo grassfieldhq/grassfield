@@ -2,14 +2,14 @@
 .import "DefaultBrowser.js" as DefaultBrowser
 
 // Settings > Desktop & Dock > Default Apps (owner report 2026-11-22: "set the default application per file type, as on Windows";
-// "choose the default terminal"). macOS 27 keeps one popup, Default web browser, in that pane and the per-type choice in Get
-// Info > Open with > Change All…; Grassfield keeps both and adds, under the browser, Mail, Terminal and one row per kind of
+// "choose the default terminal"). The per-type choice is also in Get
+// Info > Open with > Change All…; this pane has the browser and, under it, Mail, Terminal and one row per kind of
 // document. Pure functions: the page reads the files through the backend and gives their text. Every choice of a type goes to
 // the session's own list ($XDG_CONFIG_HOME/grassfield-mimeapps.list) through the backend's setDefaultApps, which is Files' Change
 // All… writer (DefaultApps::writeSessionDefaults); the terminal goes to grassfield-xdg-terminals.list (setDefaultTerminal), which
 // xdg-terminal-exec reads first in this session only.
 
-// "Other…" in a row's popup: the application picker, every installed application (macOS: Other… in Open with).
+// "Other…" in a row's popup: the application picker, every installed application.
 var OTHER = "grassfield:other";
 
 // The kinds of documents, in the order the page shows them, each with the types it sets. The first type is the one the row
@@ -74,7 +74,7 @@ function applications(entries, lang, exists) {
     return out;
 }
 
-// The applications that list one of `types` (the capable ones, macOS's "Recommended Applications").
+// The applications that list one of `types` (the capable ones, "Recommended Applications").
 function capable(apps, types) {
     return apps.filter(a => a.mimeTypes.some(t => types.indexOf(t) >= 0));
 }
@@ -113,7 +113,7 @@ function current(texts, types) {
 }
 
 // The application that opens the first of `types` when no list names a default (review of the Default Apps change: the row
-// shows what really opens, macOS-style, never "None" while an app would open it): GLib and xdg-mime then take the first
+// shows what really opens, never "None" while an app would open it): GLib and xdg-mime then take the first
 // application of the type's line in each applications folder's mimeinfo.cache, in the folders' order (`caches`: their text, the
 // user's first); only an application of `apps` (installed and runnable) counts. "" when none.
 function opener(caches, types, apps) {

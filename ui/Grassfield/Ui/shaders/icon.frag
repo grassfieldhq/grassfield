@@ -2,7 +2,7 @@
 // Icon appearance modes (ADR-0014): dark, clear and tinted renderings of an arbitrary theme icon.
 // Build: scripts/dev/build-shaders.sh (qsb) -> icon.frag.qsb. Algorithm and limits: docs/specs/ui.md "Icon shader".
 //
-// One pass, no analysis of the icon (macOS gives every icon that is not made for the mode a system plate; so does this):
+// One pass, no analysis of the icon (every icon that is not made for the mode gets a system plate):
 //  1. PLATE. Every icon sits on a system plate: a rounded square (squircle proportions) filling the box less an inset, graphite
 //     in Dark, glass in Clear (light on a dark material, smoked on a light one or over the bare wallpaper), tinted in Tinted.
 //  2. ARTWORK. The icon is drawn scaled down about the centre onto the plate, recoloured by a fixed transform per mode that

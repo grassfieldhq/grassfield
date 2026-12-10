@@ -4,12 +4,12 @@ import Grassfield.Ui
 import "Fingerprint.js" as Fingerprint
 import "Setups.js" as Setups
 
-// Fingerprint & Security Key (ADR-0045 OC-6, OC-0.7), after Lock Screen, in the place of macOS 27's Touch ID & Password
+// Fingerprint & Security Key (ADR-0045 OC-6, OC-0.7), after Lock Screen
 // (superseding the owner decision that left it out, for exactly what this pane holds). Two parts:
-//   Fingerprint, shown only where Omarchy's omarchy-hw-fingerprint finds a reader (macOS shows Touch ID only on a Mac that has
-//   it). Before Omarchy's setup has run (fprintd missing, or none of the sign-in rules it edits uses it): Set Up…, Omarchy's
+//   Fingerprint, shown only where Omarchy's omarchy-hw-fingerprint finds a reader (a computer without one
+//   has nothing to set up). Before Omarchy's setup has run (fprintd missing, or none of the sign-in rules it edits uses it): Set Up…, Omarchy's
 //   omarchy-setup-security-fingerprint in its terminal behind a sheet that says why (it installs the driver and edits the PAM
-//   files). After it: the enrolled fingers as macOS lists them, each with Delete…, and Add Fingerprint… (fprintd over D-Bus,
+//   files). After it: the enrolled fingers, each with Delete…, and Add Fingerprint… (fprintd over D-Bus,
 //   FingerprintEnrollSheet.qml; fprintd asks polkit), then where the fingerprint is used, read from the files Omarchy's setup
 //   edits: the lock screen (Grassfield's lock uses Omarchy's PAM service omarchy-lock-fingerprint when it exists),
 //   administrator prompts (/etc/pam.d/polkit-1) and sudo (/etc/pam.d/sudo).
@@ -117,7 +117,7 @@ SettingsPage {
         }
     }
 
-    // The enrolled fingers (macOS lists each with its name), Add Fingerprint… and Delete….
+    // The enrolled fingers (each with its name), Add Fingerprint… and Delete….
     SettingsGroup {
         visible: root.reader === true && root.fingerprintSetUp
         caption: qsTr("Fingerprints")

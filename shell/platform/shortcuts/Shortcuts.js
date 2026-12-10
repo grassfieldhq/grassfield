@@ -142,7 +142,7 @@ function attached(list, handler) {
 // progress stays where it is and goes on to 0 from there once the surface has closed) or "" (the progress alone), and
 // `progress` the value it draws from now on (-1: its own state again, animated from where it is: 1 open, 0 closed).
 // The *-close kinds mirror the *-open ones (progress 1 - p). With Reduce Motion nothing follows the fingers: the end
-// alone counts, as the discrete gesture did (macOS: the gesture still works, without the zoom).
+// alone counts, as the discrete gesture did (the gesture still works, without the motion).
 function followStep(target, open, current, step, reduceMotion) {
     if (!step || typeof step.kind !== "string")
         return null;

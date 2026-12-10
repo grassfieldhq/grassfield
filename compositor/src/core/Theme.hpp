@@ -113,7 +113,7 @@ namespace gf::theme {
         Rgba ink;
         // Window-tiling preview (core/Tiling.hpp, FR48; owner decision D-8): the frame of the place a titlebar drag would
         // tile into, drawn under the dragged window as the blurred material (Hyprland's blur of what is behind it, under
-        // this tint, as macOS's frosted pane), and its edge.
+        // this tint), and its edge.
         Rgba previewTint;
         Rgba previewRim;
         // The hairline under the bar (ADR-0039 Q8, step 21): the apps' toolbar rule, the bar itself the window's own colour.

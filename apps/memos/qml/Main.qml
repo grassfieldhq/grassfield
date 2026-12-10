@@ -217,7 +217,7 @@ QtObject {
         }
         for (let i = 0; i < stored.length; i++)
             root.openMemo(stored[i]);
-        // macOS: launching the app with no note opens a new one.
+        // Launching the app with no note opens a new one, ready to type in.
         if (root.windows.length === 0)
             root.newMemo();
     }

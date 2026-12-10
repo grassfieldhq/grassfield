@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nested scenario (L1): closing a full-attention surface gives the keyboard to the window that is frontmost NOW, not to the
-# one remembered when the surface opened (macOS model; shell/platform/FocusReturn.*). Bare command, nested session only,
+# one remembered when the surface opened (shell/platform/FocusReturn.*). Bare command, nested session only,
 # the compositor plugin with Stages loaded (feature "stages-available"); without a session or the plugin it SKIPs.
 #   1 control: the Notification Center opens and closes with nothing changed: the window that had the keyboard gets it back;
 #   2 the Center is open, a Stages swap brings the strip stage of A forward (the plugin by IPC, as the shell's tile press

@@ -9,14 +9,14 @@ T.Control {
 
     property bool checked: false
     property string accessibleName: ""
-    // The large switch of a pane's header row (macOS 27 Wi-Fi, Bluetooth): a 44 x 20 track, a 26 x 16 knob.
+    // The large switch of a pane's header row (Wi-Fi, Bluetooth): a 44 x 20 track, a 26 x 16 knob.
     property bool large: false
 
     signal toggled(bool checked)
 
     implicitWidth: root.large ? Tokens.controlToggleLargeWidth : Tokens.controlToggleWidth
     implicitHeight: root.large ? Tokens.controlToggleLargeHeight : Tokens.controlToggleHeight
-    // Disabled on its own, as macOS draws a switch that cannot be changed: the track stays (an off switch remains visible,
+    // Disabled on its own: the track stays (an off switch remains visible,
     // on white too), the knob fades, and the accent when on. Inside a disabled container drawn dimmed (Settings' blocked page),
     // the container dims it once already (Appearance.dimsDisabled, UI audit 2026-11-05 U18).
     readonly property bool dimmed: Appearance.dimsDisabled(root)
@@ -50,7 +50,7 @@ T.Control {
         }
     }
 
-    // Off, light: black at control.toggleOffTrackOpacity, as macOS 27 (UI audit 2026-11-05 U35).
+    // Off, light: black at control.toggleOffTrackOpacity (UI audit 2026-11-05 U35).
     Rectangle {
         anchors.fill: parent
         radius: height / 2
@@ -91,7 +91,7 @@ T.Control {
         border.color: root.knobOutlined ? Appearance.colors.selectionText : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         opacity: root.dimmed ? Tokens.controlToggleDisabledKnobOpacity : 1
 
-        // The knob's soft drop shadow, which sets it apart from a light off track (macOS 27, measured: ADR-0039 step 28, G9 with
+        // The knob's soft drop shadow, which sets it apart from a light off track (ADR-0039 step 28, G9 with
         // Increase Contrast off): drawn under the knob (z -1) and faded with it.
         RectangularShadow {
             anchors.fill: parent

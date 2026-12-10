@@ -242,7 +242,7 @@ TestCase {
         verify(!shown, "no ring after a click");
     }
 
-    // macOS toolbar buttons never take the focus on a click: the view they act on keeps it (Space then goes to the view).
+    // Toolbar buttons never take the focus on a click: the view they act on keeps it (Space then goes to the view).
     function test_toolButtonClickKeepsTheFocusOnTheView() {
         view.forceActiveFocus();
         mouseClick(tool);
@@ -465,7 +465,7 @@ TestCase {
         forwarder.target = null;
     }
 
-    // Hiding or disabling the control that has the focus moves the focus on (macOS): it never stays on what cannot act.
+    // Hiding or disabling the control that has the focus moves the focus on: it never stays on what cannot act.
     // Qt.Key_Select is an activation key too (the templates click on it): a hidden or disabled Button, ToolButton, CheckBox or
     // Switch that holds the focus swallows it as it does Space, Return and Enter; an enabled Button acts on it.
     function test_selectKeyIsGuardedLikeTheOtherActivationKeys() {

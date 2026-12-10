@@ -24,7 +24,7 @@ function merge(pinned, running, lookup) {
     }
     for (let j = 0; j < running.length; j++) {
         const win = running[j];
-        // A Quick Look window (Glance) is the opening app's, never a tile of its own (macOS), nor an app of the switcher.
+        // A Quick Look window (Glance) is the opening app's, never a tile of its own, nor an app of the switcher.
         if (!win.appId || QuickLook.isQuickLook(win.appId))
             continue;
         const entry = lookup(win.appId);
@@ -95,18 +95,18 @@ function folderItems(paths) {
     return (paths ? paths : []).map(p => ({kind: "folder", key: p, name: p.replace(/\/+$/, "").replace(/^.*\//, "") || "/", path: p}));
 }
 
-// Apps, a separator, the folder stacks (macOS: right section, left of the minimized windows), minimized windows, then the trash.
+// Apps, a separator, the folder stacks (the right section, left of the minimized windows), minimized windows, then the trash.
 function withTail(apps, minimized, folders) {
     return apps.concat([{kind: "separator"}], folders ? folders : [], minimized ? minimized : [], [{kind: "trash"}]);
 }
 
-// The fixed first tile, "Apps" (macOS 26: Launchpad became Apps and keeps its Dock tile). Not an app: never pinned,
+// The fixed first tile, "Apps" (the launcher, always one click away). Not an app: never pinned,
 // dragged, removed or counted by the drag and reorder logic (they filter on kind "app").
 function withApps(items) {
     return [{kind: "apps", key: "grid"}].concat(items);
 }
 
-// ---- The fixed Files tile (macOS: the Finder is always the first tile and cannot be removed) ----
+// ---- The fixed Files tile (always the first tile; it cannot be removed) ----
 
 // Desktop entry id of Grassfield Files.
 const FILES_ID = "org.grassfield.Files";
@@ -241,7 +241,7 @@ function unpinKey(pinned, key, lookup) {
     return (pinned ? pinned : []).filter(p => !sameApp(p, key, lookup));
 }
 
-// Whether a tile can be dragged out of the Dock (macOS): an app kept in the Dock or listed as recent, running or not. A running
+// Whether a tile can be dragged out of the Dock: an app kept in the Dock or listed as recent, running or not. A running
 // app that is removed keeps its tile (not kept any more) until it quits. Files, Apps, folders, minimized windows and the Trash
 // are fixed.
 function removable(item) {
@@ -262,7 +262,7 @@ function reservedHeight(t, autohide) {
 
 // Whether the Dock hides on an output (the auto-hide machine runs there): the setting (`setting`), an output that does not
 // have the Dock (`dockScreen` false: it stays away), a Dock that just moved there (`pending`, until it slid in), or a
-// full-screen window or Split View Desktop shown there (`fullscreen`, Compositor.fullscreenOn; ADR-0036 D66, macOS: the Dock
+// full-screen window or Split View Desktop shown there (`fullscreen`, Compositor.fullscreenOn; ADR-0036 D66: the Dock
 // hides in full screen and comes back at its edge).
 function hides(setting, dockScreen, pending, fullscreen) {
     return !!(setting || !dockScreen || pending || fullscreen);
@@ -318,7 +318,7 @@ function isApp(item, id) {
     return !!item && item.kind === "app" && [String(item.key || "").toLowerCase(), String(item.entry && item.entry.id || "").toLowerCase()].indexOf(id) >= 0;
 }
 
-// Badge of an app tile: the count the app set itself when it did (macOS: the app is authoritative, 0 hides the badge),
+// Badge of an app tile: the count the app set itself when it did (the app is authoritative, 0 hides the badge),
 // else the number of its notifications.
 function tileBadge(history, item, launcher) {
     const own = launcherOf(launcher, item);
@@ -393,7 +393,7 @@ function withRecents(apps, recent, lookup, max, listed) {
         if (!entry || have[entry.id] || (listed && !listed(entry)))
             continue;
         have[entry.id] = true;
-        // macOS: the recent applications are their own section, set off by a divider.
+        // The recent applications are their own section, set off by a divider.
         if (added === 0)
             out.push({kind: "separator", divider: true});
         added++;
@@ -526,7 +526,7 @@ function draggedOut(y, threshold) {
 }
 
 // ---- Files dropped on an app tile ----
-// macOS model: a tile accepts a drop only when the app can open that kind of document. Here: the Exec line has a file field
+// A tile accepts a drop only when the app can open that kind of document. Here: the Exec line has a file field
 // code (%f %F %u %U, Desktop Entry spec) AND the entry's MimeType matches the type of every dropped file (an entry without
 // MimeType accepts nothing).
 
@@ -669,7 +669,7 @@ function entryArgs(entry) {
     return typeof entry.execString === "string" ? execArgs(entry.execString) : Array.from(entry.command || []);
 }
 
-// Whether the app of `entry` opens documents at all (macOS lists recent documents only for such apps): its Exec line has a file
+// Whether the app of `entry` opens documents at all (recent documents are listed only for such apps): its Exec line has a file
 // field code (%f %F %u %U).
 function opensDocuments(entry) {
     return !!entry && hasFileCode(entryArgs(entry));

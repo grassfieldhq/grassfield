@@ -16,7 +16,7 @@ import "Store.js" as Store
 // installs it in its terminal, which asks for the password, and when Flathub's apps reach the launcher, then pacman's plan.
 // A plan that cannot run says why instead, and offers Software Update when the system must be updated first; Esc
 // or Cancel close it and nothing runs. A Flatpak's update (step 4) asks only when it lets an app reach more than before, or
-// when that could not be read (SD25 for an update): otherwise it starts at once, as an update does on macOS. Update All
+// when that could not be read (SD25 for an update): otherwise it starts at once, with nothing to ask. Update All
 // never asks: what asks for more waits for its own Update (ADR-0049), whose sheet says what changes, grant by grant.
 Sheet {
     id: root
@@ -175,7 +175,7 @@ Sheet {
                 // What it can reach, never less than its metadata grants (SD25), grouped as its page's cards (ADR-0049):
                 // unread, nothing is said.
                 const grants = root.plan.permissions === undefined || root.plan.permissions === null ? null : root.plan.permissions;
-                // Short (macOS's way, the details are on its page): the groups on one line, then only the real warnings
+                // Short (the details are on its page): the groups on one line, then only the real warnings
                 // (a reassurance is not one: Store.js marks it calm).
                 const summary = grants === null ? null : Store.permissionSummary(grants);
                 return [qsTr("It’s installed in your own folder, for you alone, without administrator rights."),

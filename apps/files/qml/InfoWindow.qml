@@ -130,7 +130,7 @@ Window {
 
     // Open with (FP-65): the applications of the item's type, the default first chosen; Change All… makes the chosen one
     // the default for every document of the type (mimeapps.list). Files only, not folders or applications.
-    // Shown for every document, also one whose type no application lists: Other… (macOS) then picks any application.
+    // Shown for every document, also one whose type no application lists: Other… then picks any application.
     readonly property bool openWithShown: !root.isApplication && !root.info.isDir && root.mimeType !== ""
     readonly property string mimeType: root.isApplication || root.info.isDir ? "" : root.app.mimeTypeOf(root.info.url)
     // The type's applications, then the ones chosen with Other… (owner report 2026-11-22: an application whose desktop file
@@ -392,7 +392,7 @@ Window {
             // Sharing & Permissions (Finder): Name and Privilege, one row each for the owner, the group and everyone.
             Column {
                 visible: root.permissionsShown
-                // The table keeps the window's one content margin (the macOS 27 inspector); the Privilege pop-up hugs its
+                // The table keeps the window's one content margin; the Privilege pop-up hugs its
                 // widest choice and the Name column takes the rest.
                 width: content.width
                 spacing: Tokens.spacingXs
@@ -450,7 +450,7 @@ Window {
                         ComboBox {
                             id: privilege
                             objectName: "privilege"
-                            // A table cell's pop-up (Finder's Privilege column, macOS 27): the value as text and the up-down disc,
+                            // A table cell's pop-up (the Privilege column): the value as text and the up-down disc,
                             // no bezel, so the Name column keeps room for a short name in every language.
                             inline: true
                             minimumWidth: Tokens.filesInfoPrivilegeMinWidth

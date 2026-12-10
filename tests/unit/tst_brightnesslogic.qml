@@ -199,7 +199,7 @@ TestCase {
         compare(f.start, ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1", "+25%"], "what waited, once the first has ended");
     }
 
-    // The keys act on the active display when it can be changed; else on the built-in panel's backlight (macOS).
+    // The keys act on the active display when it can be changed; else on the built-in panel's backlight.
     function test_keyTarget() {
         const ddc = {"DP-1": okEntry(40), "HDMI-A-1": Object.assign(Logic.fresh(), {status: "none"}), "DP-2": Object.assign(Logic.fresh(), {status: "probing"})};
         const names = ["eDP-1", "DP-1", "HDMI-A-1", "DP-2"];

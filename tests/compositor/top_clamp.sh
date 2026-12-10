@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# L1 nested scenario: a window's titlebar never goes under the menu bar (macOS; owner report from the 1.0.0-rc1 real
+# L1 nested scenario: a window's titlebar never goes under the menu bar (owner report from the 1.0.0-rc1 real
 # session: Chromium dragged up until its tab strip was under the menu bar could not be grabbed again). Plugin: core and
 # glue TopClamp (docs/specs/compositor.md FR56).
 #

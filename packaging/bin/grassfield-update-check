@@ -15,8 +15,8 @@ usage error or when started as root.
 What it does, in order (its own lock first: a second run answers `busy`):
   1. `pacman-conf --repo-list`: no [grassfield] -> `repair` when /etc/pacman.d/grassfield.conf exists, else `not-set-up`;
      the [grassfield] lines without that file, or twice (pacman cannot run then) -> `repair` too. `not-set-up` (never set
-     up, or turned off) still lists the system's updates: steps 4 and 5 run without [grassfield] (macOS always offers its
-     system updates; ADR-0033 "Step 2 as built", the integrator's decision of 2026-10-28);
+     up, or turned off) still lists the system's updates: steps 4 and 5 run without [grassfield] (the system's own updates are always offered;
+     ADR-0033 "Step 2 as built", the integrator's decision of 2026-10-28);
   2. the channel: the file's first Server is <base>/stable/$arch or <base>/beta/$arch for this build's base, else `custom`;
   3. a sync of [grassfield] alone, under fakeroot, in its own database ($XDG_CACHE_HOME/grassfield/health-db) with
      checkupdates' --disable-sandbox-filesystem. A failure while online is counted: a second failure at least 15

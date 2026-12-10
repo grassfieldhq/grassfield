@@ -46,7 +46,7 @@
 # the same items as real StatusNotifierItems on a PRIVATE bus (dbus-daemon in the scratch directory, every process under
 # `env -i` with only that address, a guard refusing any other bus; the session bus's default policy, checked first by
 # theme_icon_files.d/bus_check.py: a reply and a signal must arrive; SKIP where Unix sockets cannot be created).
-# Part 6, media art over https (coordinator, after the review of 80f0f19: macOS shows the artwork apps provide), offline:
+# Part 6, media art over https (coordinator, after the review of 80f0f19: the artwork apps provide is shown), offline:
 # a local HTTPS server on 127.0.0.1 with a throwaway CA (theme_icon_files.d/fake_https.py; no proxy variable, no other
 # host), reached as art.test through a test stand-in of the helper that changes only name resolution
 # (image-copy-testnet.py). The helper fetches a PNG (from the checked address: --resolve) and an SVG naming a FIFO

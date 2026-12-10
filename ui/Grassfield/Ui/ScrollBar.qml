@@ -13,7 +13,7 @@ T.ScrollBar {
     readonly property bool standalone: root.flickable !== null
     readonly property real thumbMin: Tokens.controlScrollbarMinLength
 
-    // The thumb (scrollbarWidth) sits scrollbarInset inside its lane, clear of the view's edge and of its corners (macOS 27;
+    // The thumb (scrollbarWidth) sits scrollbarInset inside its lane, clear of the view's edge and of its corners (
     // UI audit 2026-11-05 U31: it filled the 10-pt lane, flush with the edge).
     implicitWidth: orientation === Qt.Vertical ? Tokens.controlScrollbarWidth + 2 * Tokens.controlScrollbarInset : 0
     implicitHeight: orientation === Qt.Horizontal ? Tokens.controlScrollbarWidth + 2 * Tokens.controlScrollbarInset : 0
@@ -47,8 +47,8 @@ T.ScrollBar {
         }
     }
 
-    // Shown while the view moves, under the pointer or while dragged; it stays a moment after that, then fades out (macOS 27
-    // overlay scroll bars: nothing is drawn over a still view).
+    // Shown while the view moves, under the pointer or while dragged; it stays a moment after that, then fades out (
+    // nothing is drawn over a still view).
     readonly property bool showing: (root.standalone ? root.flickable.moving : root.active) || root.hovered || root.pressed
     property bool lingering: false
     onShowingChanged: {

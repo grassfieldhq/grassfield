@@ -153,7 +153,7 @@ namespace {
             // that may follow takes it out of the zoom under the pointer (ADR-0015 P4).
             gf::guarded("client chrome press", [&] { gf::chrome::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             // The release that ends one of Hyprland's own moves or resizes (an app's move request, a mouse binding): the
-            // window's titlebar is held below the menu bar once Hyprland ended the drag (macOS).
+            // window's titlebar is held below the menu bar once Hyprland ended the drag.
             gf::guarded("top clamp release", [&] { gf::topClamp::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             // After the top clamp's (its callback runs first): a resize of a tiled window ends with the box it left; a move
             // released over the place shown tiles there (the top clamp skipped); a double-click on a resize border extends the
@@ -460,7 +460,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             gf::guarded("frame probe rollback", [] { gf::frameProbe::stop(); });
             gf::log(Log::WARN, "frame probe listeners failed to register; frame-times not advertised");
         }
-        // The titlebar never goes under the menu bar (macOS): the plugin's own titlebar drags and the end of Hyprland's drags.
+        // The titlebar never goes under the menu bar: the plugin's own titlebar drags and the end of Hyprland's drags.
         gf::guarded("top clamp start", [] { gf::topClamp::start(); });
         // Optional feature: without its listeners the tile records only follow the windows' boxes and tiling-arrange is not
         // advertised (tile and the titlebar drag still tile). Before registerAll: arrange registers only when this is ready.

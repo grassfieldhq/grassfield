@@ -133,7 +133,7 @@ FocusScope {
         highlightRangeMode: ListView.StrictlyEnforceRange
         preferredHighlightBegin: 0
         preferredHighlightEnd: pager.width
-        // The preview changes in place, as on macOS (no slide).
+        // The preview changes in place (no slide).
         highlightMoveDuration: 0
         currentIndex: root.model ? root.model.currentRow : -1
         cacheBuffer: Math.max(0, pager.width)
@@ -313,7 +313,7 @@ FocusScope {
         preferredHighlightBegin: Math.max(0, (strip.width - Tokens.filesGalleryStripCellWidth) / 2)
         preferredHighlightEnd: Math.max(0, (strip.width + Tokens.filesGalleryStripCellWidth) / 2)
         highlightMoveDuration: Appearance.reduceMotion ? 0 : Tokens.motionFast
-        // A short strip is centred, as on macOS.
+        // A short strip is centred.
         leftMargin: Math.max(0, (strip.width - strip.count * Tokens.filesGalleryStripCellWidth) / 2)
         cacheBuffer: Tokens.filesGalleryStripCellWidth * 4
         // Cells scrolled out are kept in a pool and given the items scrolled in (the cell's pooled/reused protocol).

@@ -1,6 +1,6 @@
 .pragma library
 
-// Airplane Mode as its own state (macOS model, REQ-QS-CC3): turning it on remembers which radios were on and switches
+// Airplane Mode as its own state (REQ-QS-CC3): turning it on remembers which radios were on and switches
 // them all off; turning it off restores exactly those and leaves the others as they were. Wi-Fi switched off alone is not
 // Airplane Mode. Pure functions; Connectivity.qml owns the persisted state {on, restore: [radio types]}.
 // Radio types are the rfkill names: wlan, bluetooth, wwan.

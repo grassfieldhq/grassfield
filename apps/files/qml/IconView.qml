@@ -33,7 +33,7 @@ FocusScope {
     readonly property var groupTops: Nav.groupedIconTops(root.navGroups, Tokens.filesIconGroupHeight, Tokens.filesIconCellHeight)
     // The flickable that holds the items now.
     readonly property Flickable flick: root.grouped ? groupedView : grid
-    // The content has moved up under the toolbar (the window draws the toolbar's hairline then, macOS).
+    // The content has moved up under the toolbar (the window draws the toolbar's hairline then).
     readonly property bool scrolled: root.flick.contentY > root.flick.originY
 
     Accessible.role: Accessible.List
@@ -249,7 +249,7 @@ FocusScope {
         id: grid
         anchors.fill: parent
         anchors.margins: Tokens.spacingSm
-        // The overlay scroll bar floats over the icons (macOS), no lane of its own (UI audit 2026-11-05 U32).
+        // The overlay scroll bar floats over the icons, no lane of its own (UI audit 2026-11-05 U32).
         visible: !root.grouped
         cellWidth: root.cellWidth
         cellHeight: Tokens.filesIconCellHeight

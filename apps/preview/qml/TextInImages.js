@@ -2,7 +2,7 @@
 
 // Select Text in Images (ADR-0045 OC-2, docs/specs/preview.md P13): the pure part, unit tested in
 // tests/unit/tst_previewtextinimages.qml. What tesseract and zbarimg answered (PreviewApp.recognize) becomes a page of words
-// in reading order, a selection between two points at word granularity (macOS Live Text), the text a copy puts on the
+// in reading order, a selection between two points at word granularity, the text a copy puts on the
 // clipboard, and the chips of the QR codes. Everything here is data from an untrusted image: nothing is ever run or opened
 // from it but the http(s) link of a chip, which the backend checks again (PreviewApp.openLink).
 //
@@ -223,7 +223,7 @@ function selectionText(page, anchor, focus) {
 }
 
 // The highlight of the selection: one box per line it covers, from its first to its last selected word, as tall as the
-// line ({x, y, w, h}, page pixels), the way macOS draws a selection of Live Text.
+// line ({x, y, w, h}, page pixels), so a selection reads line by line.
 function selectionBoxes(page, anchor, focus) {
     const r = range(page, anchor, focus);
     const out = [];

@@ -77,7 +77,7 @@ TestCase {
         compare(Appearance.colors.text, Tokens.colorLight.text);
     }
 
-    // macOS keeps white text on its accent fill in both appearances (ADR-0024): a selected row, a default button or a checked
+    // White text on the accent fill in both appearances (ADR-0024): a selected row, a default button or a checked
     // box uses the light appearance's accent and text colour in the light appearance and the dark selection shade
     // (color.selectionDark, never darker than the light accent) in the dark one; 4.5:1 for every accent.
     function test_selectionPairPerAppearance() {
@@ -271,7 +271,7 @@ TestCase {
     }
 
     function test_textHighlightColour() {
-        // accent.highlight (macOS 27 Text highlight colour): Automatic follows the accent; a name keeps its colour whatever the
+        // accent.highlight (Settings > Appearance > Text highlight colour): Automatic follows the accent; a name keeps its colour whatever the
         // accent is; anything else reads as Automatic.
         Appearance.dark = false;
         Appearance.accentSetting = "purple";

@@ -6,7 +6,7 @@ import "../../apps/files/qml"
 import "../../apps/files/qml/KioSheetsLogic.js" as KioSheetsLogic
 
 // KIO's questions in Files as sheets (apps/files/qml/KioSheets.qml, KioSheetsLogic.js; ADR-0035 D-12 a,
-// docs/specs/system-dialogs.md section 9): the macOS texts and buttons for each kind, and the replies the sheet sends
+// docs/specs/system-dialogs.md section 9): the texts and buttons for each kind, and the replies the sheet sends
 // (FilesApp.prompts.reply) for the buttons, Return, Esc, "Apply to All", "Show Certificate" and "Always trust"; a question
 // withdrawn while shown; a kind this version doesn't know. The C++ side, with real KIO jobs, is
 // tests/unit/files/tst_kiodialogs.cpp; the window that shows a question, tests/unit/tst_filesbrowser.qml.

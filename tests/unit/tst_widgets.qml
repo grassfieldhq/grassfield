@@ -124,7 +124,7 @@ TestCase {
         compare(Placements.parse("{not json").state.center.length, 0);
     }
 
-    // macOS model: Notification Center shows the Calendar widget on the first day; the parsed empty state stays empty so
+    // Notification Center shows the Calendar widget on the first day; the parsed empty state stays empty so
     // that a user who removed every widget keeps it that way.
     function test_firstRunShowsCalendar() {
         const s = Placements.firstRun();

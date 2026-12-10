@@ -136,7 +136,7 @@ FocusScope {
             }
         }
 
-        // The app's buttons (at most three), in the order it gave them, right-aligned as a macOS popover's.
+        // The app's buttons (at most three), in the order it gave them, right-aligned like a dialog's buttons.
         Row {
             anchors.right: parent.right
             spacing: Tokens.spacingSm

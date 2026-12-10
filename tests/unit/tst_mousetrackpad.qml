@@ -160,7 +160,7 @@ TestCase {
 
     function test_trackingStops() {
         compare(MT.TRACKING.length, 10);
-        // The session's 0 is the fourth stop, as macOS's default.
+        // The session's 0 is the fourth stop, the default.
         compare(MT.TRACKING[MT.trackingIndex(0)], 0);
         compare(MT.trackingIndex(0), 3);
         compare(MT.trackingIndex(-1), 0);
@@ -266,7 +266,7 @@ TestCase {
 
     function test_gestureRows() {
         const host = createTemporaryObject(rowHost, testCase);
-        // The first row has no separator above it; the others one each (macOS 27 pitches 50, 37 + 1, 52 + 1).
+        // The first row has no separator above it; the others one each (pitches 50, 37 + 1, 52 + 1).
         compare(host.first.height, 50);
         compare(host.second.height, 38);
         compare(host.third.height, 53);

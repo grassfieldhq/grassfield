@@ -45,7 +45,7 @@ TestCase {
         compare(Logic.copyName(nfd, [nfc.replace(".txt", " copy.txt")], false), "Re\u0301sume\u0301 copy 2.txt");
     }
 
-    // Desktop icons always snap to the grid (macOS Sort By > Snap to Grid, on at first start here with no way to turn it
+    // Desktop icons always snap to the grid (Snap to Grid, on at first start with no way to turn it
     // off): a drop at any pixel lands on a whole cell, and an occupied cell gives the nearest free one.
     function test_dropSnapsToTheNearestFreeCell() {
         const w = 1000, cw = 100, ch = 100, cols = 10, rows = 5;

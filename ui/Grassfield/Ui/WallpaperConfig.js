@@ -428,7 +428,7 @@ function advance(files, shuffle, state, bad) {
     return {file: file, state: st};
 }
 
-// The picture a folder wallpaper keeps showing at start instead of advancing (macOS: the wallpaper does not change just
+// The picture a folder wallpaper keeps showing at start instead of advancing (the wallpaper does not change just
 // because the shell restarted). `state` is the stored {last, changedAt, loginKey}; "" means advance. With a timed interval
 // the picture stays until the interval has elapsed since the last change; with "login" (intervalMs 0) it stays while the
 // login is the same one (`loginKey` names the running login: the compositor's instance, "" when unknown, which always
@@ -1164,7 +1164,7 @@ function lockStillStatOk(text, maxBytes) {
 }
 
 // ---- the moving Grassfield artwork (ADR-0040 step 9, as the integrator decided in the review of e067f26f) ----
-// Its clouds move on the lock screen only, as macOS's moving wallpapers do; the desktop draws them still. The position is in
+// Its clouds move on the lock screen only; the desktop draws them still. The position is in
 // milliseconds of motion (Artwork.cloudX, Artwork.lightAt), one per output: 0 until a lock moved them.
 
 // Where the clouds rest on `output` in a map {<output>: ms} (WallpaperState.motion): 0 for anything that is not a finite

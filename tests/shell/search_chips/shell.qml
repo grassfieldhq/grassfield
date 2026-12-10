@@ -110,7 +110,7 @@ ShellRoot {
         search.setQuery("zzz-new");
         check("a new query closes the Actions", !search.actionsOpen);
 
-        // macOS: an empty field lists nothing (no recent documents); the first keystroke brings the results.
+        // An empty field lists nothing (no recent documents); the first keystroke brings the results.
         search.recentList = [{path: "/home/u/report.txt"}, {path: "/home/u/notes.txt"}];
         search.fileHits = [];
         search.query = "";
@@ -124,7 +124,7 @@ ShellRoot {
         const ids = search.groups.map(g => g.id);
         check("a keystroke brings the matching recent document", ids.indexOf("recent") >= 0 || ids.indexOf("top") >= 0);
         check("non-matching recents stay out", JSON.stringify(search.groups).indexOf("notes.txt") < 0);
-        // macOS: no group headers, every row is a result.
+        // No group headers, every row is a result.
         check("rows carry no group header", search.rows.length > 0 && search.rows.every(r => !r.header));
 
         // Settings > Search > Search Results: a kind of result turned off never shows, the top hit included.

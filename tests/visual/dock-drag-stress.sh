@@ -156,7 +156,7 @@ else
   fail=1
 fi
 
-# Running app (owner report 2026-11-08: foot could not be removed while it ran; macOS allows it): kept again and started with its
+# Running app (owner report 2026-11-08: foot could not be removed while it ran): kept again and started with its
 # own app id, the tile dragged out and released far above the Dock is unpinned (the file and the live list), and the tile stays
 # with its window until the app quits.
 jq '.dock.pinned = ["foot"]' "$cfg" >"$cfg.new" && mv "$cfg.new" "$cfg"

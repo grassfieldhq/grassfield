@@ -3,8 +3,8 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Radius roles and concentric shapes (ADR-0039 step 13, G5; docs/audits/design-polish-2026-10-29.md § 3.11, measured on the
-// 512 Pixels macOS 27 release captures): a Settings group has its own corner, the switcher's selection is a card inside its
+// Radius roles and concentric shapes (ADR-0039 step 13, G5; docs/audits/design-polish-2026-10-29.md § 3.11, measured on release
+// captures): a Settings group has its own corner, the switcher's selection is a card inside its
 // panel, Force Quit's rows and the stack's rows with what holds them, a cover art and a notification's icon tile have their
 // own corner, a tiling suggestion's thumbnail is rounded. The Settings group is built here; the shell's surfaces need
 // Quickshell, so their sources are read.

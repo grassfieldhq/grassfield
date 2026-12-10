@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The + / − footer of a list inside a SettingsGroup (macOS: under a table): a top line, a slightly darker fill, then two
+// The + / − footer of a list inside a SettingsGroup (under a table): a top line, a slightly darker fill, then two
 // 24-wide borderless buttons with a divider after each (docs/audits/settings-parity-2026-10-26.md § Login Items). The last row
 // of the group: its bottom corners follow the group's.
 Item {

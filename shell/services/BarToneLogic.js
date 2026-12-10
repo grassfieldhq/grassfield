@@ -34,7 +34,7 @@ function contrastRatio(a, b) {
 // Tone from the luminance distribution of the strip (ADR-0016 section 7): white text is limited by the lightest pixels
 // of the strip (p95), black text by the darkest (p5). The tone with the better worst case wins; the previous tone stays
 // unless the other is better by less than `margin` and the previous one reaches `needed` (no flip-flopping between two
-// similar wallpapers). When the CHOSEN tone is below `needed` (4.5:1), `assist` is true: the bar shows the frosted band (macOS's "show menu bar background",
+// similar wallpapers). When the CHOSEN tone is below `needed` (4.5:1), `assist` is true: the bar shows the frosted band (the menu bar background,
 // switched on for that output) until the wallpaper changes.
 // Returns {tone: "light" | "dark", white, black, best, assist}.
 function stripTone(p5, p95, previous, needed, margin) {
@@ -54,7 +54,7 @@ function stripTone(p5, p95, previous, needed, margin) {
 
 // Where the bar's tone of a wallpaper description comes from (WallpaperFeed.display): "strip" for a picture or a video, whose
 // own pixels the helper measured (a video's poster and sampled frames, never the artwork); "none" for a picture or a video
-// without usable statistics (no band, no tone change: macOS keeps the text on its shadow, gate A2); "color" for a plain
+// without usable statistics (no band, no tone change: the text keeps its shadow, gate A2); "color" for a plain
 // colour; "art" for the procedural artwork, whose gradient is known.
 function toneSource(desc) {
     if (!desc || desc.kind === "art" || desc.kind === undefined)

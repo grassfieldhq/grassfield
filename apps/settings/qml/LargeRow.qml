@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Grassfield.Ui
 
-// A row with a 28-pt picture (macOS 27 Notifications' apps, Focus's focuses; docs/audits/settings-parity-2026-10-26.md
+// A row with a 28-pt picture (Notifications' apps, Focus's focuses; docs/audits/settings-parity-2026-10-26.md
 // § Notifications, § Focus): 52 tall, the picture (`pictureSize`; Privacy & Security's categories have 23) at `pictureX` (a
 // coloured tile with `glyph`, or the app's `appIcon`), the name at `titleX` with an optional second line, and on the right a
 // chevron (`chevron`: the row opens a sub-pane; a click, Space or Return emit clicked) or the controls declared inside. Inside a
@@ -51,7 +51,7 @@ T.AbstractButton {
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 
-        // Held down: the row darkens, as macOS does while the pointer holds it.
+        // Held down: the row darkens while the pointer holds it.
         Rectangle {
             anchors.fill: parent
             anchors.topMargin: root.separator + Tokens.spacingXs / 2

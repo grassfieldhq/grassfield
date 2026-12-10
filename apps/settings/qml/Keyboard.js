@@ -5,7 +5,7 @@
 // user's own input.lua. It holds only what the user chose: without a key, the session's value stays. Also the xkb layouts of
 // /usr/share/X11/xkb/rules/base.lst for Input Sources. Pure functions, unit-tested (tests/unit/tst_settingskeyboard.qml).
 
-// The stops of the two sliders (macOS: 8 for the rate, Off first, 6 for the delay, Long first). Omarchy's 40 and 250 are stops.
+// The stops of the two sliders (8 for the rate, Off first, 6 for the delay, Long first). Omarchy's 40 and 250 are stops.
 var RATES = [0, 2, 5, 10, 15, 25, 40, 60];
 var DELAYS = [1800, 1400, 1000, 600, 400, 250];
 // The session's values when keyboard.lua does not set them (Omarchy's default.hypr.input, and omarchy.lua's fallback).
@@ -137,8 +137,7 @@ function sourceName(source, names) {
 
 // Layouts that cannot type Latin letters: the list of Omarchy's default/hypr/input.lua, as config/hypr/grassfield/input.lua
 // keeps it (tests/shell/session_input.sh compares the three). Hyprland resolves the key bindings against the first layout, and
-// a session starts in it (a Latin password at the lock screen), so a Latin one is always first (macOS keeps a Latin input
-// source too).
+// a session starts in it (a Latin password at the lock screen), so a Latin one is always first.
 var NON_LATIN = ["af", "am", "ara", "bd", "bg", "by", "et", "ge", "gr", "il", "in", "iq", "ir", "kg", "kh", "kz", "la", "lk", "mk",
     "mm", "mn", "mv", "np", "rs", "ru", "sy", "th", "tj", "ua"];
 

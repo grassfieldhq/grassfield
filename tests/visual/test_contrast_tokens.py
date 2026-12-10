@@ -768,7 +768,7 @@ class ContrastTokens(unittest.TestCase):
 
     def test_lock_password_selection(self):
         # R12 review #3 residual: a selection in the lock's password field drew white dots on the focus ring colour (white at
-        # lock.focusRingOpacity), 1.7-2.1:1. As on macOS and in every other field of the shell, the selection is now the accent
+        # lock.focusRingOpacity), 1.7-2.1:1. As in every other field of the shell, the selection is now the accent
         # band with accent-text dots: readable (4.5:1) and the band visible against the field (3:1) over every wallpaper colour.
         dots = next(r for r in self.roles if r["id"] == "lock password selection (dots on the accent band)")
         band = next(r for r in self.roles if r["id"] == "lock password selection band against the field")
@@ -885,8 +885,8 @@ class ContrastTokens(unittest.TestCase):
                             if r is not None:
                                 self.assertGreaterEqual(r, need, "%s / %s / %s t=%s wp=%s: %.2f:1" % (accent, role["id"], ap, t, wp, r))
 
-    # Text and glyphs drawn in the accent colour on glass (Appearance.colors.accentGlass, the legibility-adjusted accent that
-    # macOS also draws on vibrancy): every accent holds 4.5:1 on every wallpaper and transparency up to 0.6, in both
+    # Text and glyphs drawn in the accent colour on glass (Appearance.colors.accentGlass, the legibility-adjusted accent for
+    # translucent surfaces): every accent holds 4.5:1 on every wallpaper and transparency up to 0.6, in both
     # appearances. The role carries no exemption (gate A2, audit rc7 R7-A11Y-01).
     def test_accent_text_on_glass_holds_4_5(self):
         role = next(r for r in self.roles if r["id"] == "text and glyphs in the accent colour on material")
@@ -1101,7 +1101,7 @@ class ContrastTokens(unittest.TestCase):
 
     # Memos (ADR-0051, docs/specs/memos.md MM4): the memo ink reads at 4.5:1 or more on every paper and every strip, and the
     # strip's boxes (the ink at memos.boxOpacity) at 3:1, a graphic, on every strip. Opaque here; a Translucent memo shows the
-    # desktop through and is the user's choice, as on macOS.
+    # desktop through and is the user's choice.
     def test_memo_ink_reads_on_every_paper_and_strip(self):
         d = self.tok.data["memos"]
         ink = hex_rgb(d["ink"]["value"])
@@ -1232,7 +1232,7 @@ class ContrastTokens(unittest.TestCase):
             self.assertEqual(len(roles), 2 * (len(self.ACCENTS) - 1))
 
     def test_selection_pair_per_appearance(self):
-        # macOS keeps white text on its accent fill in both appearances (ADR-0024): the light accent's pair in the light
+        # White text on the accent fill in both appearances (ADR-0024): the light accent's pair in the light
         # appearance; in the dark one the color.selectionDark shade (owner decision 2026-10-26: #2E8049 for the Grassfield
         # green, #2F804B since gate D1a's identity floor), never darker than the light accent, white at 4.85:1 or more wherever the light pair has white text.
         roles = self.tok.data["color"]["selectionDark"]
@@ -1466,7 +1466,7 @@ class WindowSurfacePairs(unittest.TestCase):
     def test_dark_settings_groups_stay_visible_against_the_window(self):
         win = self.window("dark")
         group = self.tok.color("colors", "dark", "groupFill")
-        # ADR-0024 lot 1: macOS 27 groups are #313131 on a #292929 window, a step the eye reads as a surface (1.1:1).
+        # ADR-0024 lot 1: a group needs a step the eye reads as a surface against the window (1.1:1).
         self.assertGreaterEqual(wcag(group, win), 1.1, "dark group against the window: %.2f:1" % wcag(group, win))
 
     def test_toolbar_capsules_and_their_selected_pill(self):

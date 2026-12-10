@@ -155,7 +155,7 @@ R102 = {"version": "1.0.2-1", "date": "2026-11-09", "notes": {"en": "Later."}}
 setup(listed=False, conf=False); r = run()
 check("no [grassfield] and no file -> not-set-up", r["state"] == "not-set-up" and r["channel"] is None, r)
 # Turned off (or never set up): the system's updates are still listed, without any [grassfield] sync (integrator decision
-# of 2026-10-28: macOS always offers its system updates; ADR-0033 "Step 2 as built").
+# of 2026-10-28: the system's own updates are always offered; ADR-0033 "Step 2 as built").
 setup(listed=False, conf=False)
 put("updates", "omarchy 4.0.4-1 -> 4.0.6-1\nlinux 6.18.1-1 -> 6.18.2-1\ngrassfield-desktop 1.0.0-1 -> 1.0.1-1\n")
 r = run()

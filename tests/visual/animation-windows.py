@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The window gate P3 measures for each request of tests/visual/presented-frames.sh: the animation itself (ADR-0006
-amendment, integrator decision 2026-10-24 under D-5, the macOS model: a static screen owes no frames, so frames after the
+amendment, integrator decision 2026-10-24 under D-5: a static screen owes no frames, so frames after the
 animation are not misses).
 
   start  the first frame presented after the request: the animation's first frame. The request's own latency (the qs ipc

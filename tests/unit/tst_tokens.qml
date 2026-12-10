@@ -116,7 +116,7 @@ TestCase {
         compare(Tokens.typographyFallbackFamily, "Noto Sans");
     }
 
-    // F1 fidelity pass 1 (docs/testing/f1-reference-gaps.md): measured macOS 26 values, in points.
+    // F1 fidelity pass 1 (docs/testing/f1-reference-gaps.md): the measured values, in points.
     function test_referenceMetrics() {
         compare(Tokens.menuItemHeight, 24);
         compare(Tokens.menuSeparatorHeight, 11);

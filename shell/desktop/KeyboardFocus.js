@@ -1,6 +1,6 @@
 .pragma library
 
-// Keyboard focus of the desktop icons surface, macOS model (docs/decisions/ADR-0012-desktop-focus-model.md,
+// Keyboard focus of the desktop icons surface (docs/decisions/ADR-0012-desktop-focus-model.md,
 // docs/specs/desktop.md "Keyboard focus"): a pure state machine. Hyprland decides who holds the keyboard;
 // this only decides what the surface ASKS for (keyboard interactivity) and when its own actions may run.
 //
@@ -26,7 +26,7 @@
 //
 // Compositor policy (capability "desktop-focus-v2", docs/specs/desktop.md "Compositor focus policy"): when `policy` is
 // true the compositor itself gives the keyboard to a clicked window and to the clicked desktop. The desktop then
-// keeps it until the user clicks something else (macOS Finder): no kicker, no drop on pointer leave, no re-arm after
+// keeps it until the user clicks something else: no kicker, no drop on pointer leave, no re-arm after
 // an outside dismissal of the menu. Without it (no plugin, or withdrawn) the safe behaviour above applies.
 
 function initial() {

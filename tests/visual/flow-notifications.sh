@@ -7,10 +7,10 @@
 #      and the notification is in the history;
 #   2. act: a notification with actions (notify-send -A) is invoked through the dev hook as a click on its button, and the
 #      SENDER receives the action id (notify-send prints it): the full D-Bus round trip, ActionInvoked included;
-#   3. history: the Notification Center (`toggleCenter`, the macOS date-and-time click / SUPER+N) opens and holds what was
+#   3. history: the Notification Center (`toggleCenter`, the click on the date and time / SUPER+N) opens and holds what was
 #      received, and closes again;
 #   4. Do Not Disturb hides banners: while on, a normal notification goes to the history but no banner appears; a critical
-#      one still shows (macOS: time-sensitive alerts break through); with DND off banners show again;
+#      one still shows (time-sensitive alerts break through); with DND off banners show again;
 #   5. dismissing banners keeps the history; clearing empties it.
 # Captures: $VS_SHOTS/flow-notifications-*.en.png.
 # Run (bare command, starts a nested session when none is up, cleans up after itself):  tests/visual/flow-notifications.sh
@@ -58,7 +58,7 @@ wait "$sender" 2>/dev/null
 # 3. history in the Notification Center
 vs_ipc notifications dismissAll >/dev/null
 fl_check_wait "banners are dismissed (banners=0)" 5 n_is banners 0
-fl_check_wait "acting on a notification clears it from the history, as on macOS (history=1: only the first is left)" 5 n_is history 1
+fl_check_wait "acting on a notification clears it from the history (history=1: only the first is left)" 5 n_is history 1
 vs_ipc notifications toggleCenter >/dev/null
 fl_check_wait "the Notification Center opens (center=true)" 5 n_is center true
 vs_sleep 2

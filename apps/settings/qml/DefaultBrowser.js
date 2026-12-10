@@ -1,6 +1,6 @@
 .pragma library
 
-// Settings > Desktop & Dock > Default web browser (ADR-0055 D-6; macOS 27 has the popup in that pane). Pure functions: the page
+// Settings > Desktop & Dock > Default web browser (ADR-0055 D-6). Pure functions: the page
 // reads the files through the backend and gives their text. The choice goes to the session's own list,
 // $XDG_CONFIG_HOME/grassfield-mimeapps.list (read first by the specification's lookup in this session, the Omarchy session never
 // reads it), and is recorded as the user's in Grassfield's state folder, default-apps.state ("web.state=user"), which keeps the

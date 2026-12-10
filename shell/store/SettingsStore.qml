@@ -434,7 +434,7 @@ Scope {
     readonly property bool menubarShowBattery: read("menubar.showBattery")
     readonly property bool menubarShowBatteryPercentage: read("menubar.showBatteryPercentage")
     readonly property bool menubarShowFocus: read("menubar.showFocus")
-    // The Screen Capture item (macOS 26/27: the control added to the menu bar), off by default: it opens the capture toolbar.
+    // The Screen Capture item, off by default: it opens the capture toolbar.
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
     readonly property string menubarClockDate: read("menubar.clockDate")
     readonly property bool menubarClockShowAmPm: read("menubar.clockShowAmPm")
@@ -496,7 +496,7 @@ Scope {
     readonly property bool lockShowMessage: read("lock.showMessage")
     readonly property string lockMessage: read("lock.message")
     // On the power adapter (or without a battery) the computer does not sleep by itself once the displays are off
-    // (macOS 27 Energy, Battery > Options). Sleep only: never read by a lock decision (shell/security/idle).
+    // (Settings > Energy). Sleep only: never read by a lock decision (shell/security/idle).
     readonly property bool energyPreventSleep: read("energy.preventSleep")
     // The kinds of results Search shows (Settings > Search > Search Results), and the last Delete Search History (milliseconds
     // since the epoch, 0 = never; a real: it does not fit an int).

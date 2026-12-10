@@ -80,7 +80,7 @@ Group groupOf(const SortEntry &e, GroupBy by, const QDateTime &now, const QLocal
 // Negative when group a comes before b.
 int compareGroups(const Group &a, const Group &b, const QCollator &collator);
 
-// Decimal (SI) sizes like the macOS file manager: "Zero bytes", "1 byte", "999 bytes", "12 KB",
+// Decimal (SI) sizes: "Zero bytes", "1 byte", "999 bytes", "12 KB",
 // "1.23 MB", "12.3 GB", "123 TB". Negative sizes (folders) give "--".
 QString formatSize(qint64 bytes, const QLocale &locale = QLocale());
 
@@ -121,7 +121,7 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
 QString displayName(const QString &name);
 
 // Names that differ only by Unicode normalization (NFC "e acute" and NFD "e" + combining acute) are the same name to a
-// person: macOS compares them equal (GF-105). The file system keeps them apart, so Files checks collisions with this.
+// person, so they compare equal (GF-105). The file system keeps them apart, so Files checks collisions with this.
 bool sameName(const QString &a, const QString &b);
 
 // The entry of `names` that is the same name as `name` to a person but not the same string (an NFC/NFD twin), or "".
