@@ -29,8 +29,8 @@ Item {
     property int turns: 0
     property bool fitMode: true
     property real zoom: 1
-    // An animated image under Reduce Motion waits on its first frame with a play control, as macOS does with "Auto-play
-    // animated images" off: Reduce Motion is for the chrome, the content is the viewer's to play (ADR-0039 step 6; the
+    // An animated image under Reduce Motion waits on its first frame with a play control:
+    // Reduce Motion is for the chrome, the content is the viewer's to play (ADR-0039 step 6; the
     // integrator's call on #74). The viewer's own play lasts until the setting changes.
     readonly property bool animated: root.info.animated ?? false
     property bool playRequested: false
@@ -191,7 +191,7 @@ Item {
             }
         }
 
-        // Double click toggles between Zoom to Fit and Actual Size (macOS Preview).
+        // Double click toggles between Zoom to Fit and Actual Size.
         TapHandler {
             acceptedButtons: Qt.LeftButton
             onDoubleTapped: root.toggleActualSize()
@@ -247,7 +247,7 @@ Item {
         }
     }
 
-    // The QR codes of the picture: one glass chip each at the bottom right, as macOS's data detector buttons, in the order
+    // The QR codes of the picture: one glass chip each at the bottom right, in the order
     // zbarimg found them.
     Column {
         id: chips

@@ -52,7 +52,7 @@ class PreviewApp : public QObject
     // accent.color: multicolor (the Grassfield green), blue, purple, pink, red, orange, yellow, green or graphite.
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
-    // keyboard.shortcutStyle resolved for this device: "mac" (macOS symbols in menus) or "pc" (text), shortcutstyle.h.
+    // keyboard.shortcutStyle resolved for this device: "mac" (keycap symbols in menus) or "pc" (text), shortcutstyle.h.
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
     // preview.textInImages of grassfield.json (default true): Select Text in Images (ADR-0045 OC-2), off when it is false.
     Q_PROPERTY(bool textInImages READ textInImages NOTIFY appearanceChanged)

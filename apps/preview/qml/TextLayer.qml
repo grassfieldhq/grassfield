@@ -3,10 +3,10 @@ import QtQuick
 import Grassfield.Ui
 import "TextInImages.js" as TextInImages
 
-// The text of an image as macOS Live Text offers it (ADR-0045 OC-2, docs/specs/preview.md P13): laid exactly over the
+// The text of an image, selectable (ADR-0045 OC-2, docs/specs/preview.md P13): laid exactly over the
 // picture (ImageView gives it the picture's size, centre and rotation, so a press maps to the picture's own pixels whatever
 // the zoom and the quarter turns), an I-beam over the words, a press on a word and a drag select words in reading order,
-// across lines; a double click selects the word; a click clears the selection, as macOS's (there is no caret in a picture).
+// across lines; a double click selects the word; a click clears the selection (there is no caret in a picture).
 // A press elsewhere clears it too and goes on to the view under it (panning, the double click of Zoom to Fit). The selection is drawn per line in the text highlight colour (Settings >
 // Appearance), translucent so that the text stays readable under it. Right button: contextMenuRequested.
 Item {

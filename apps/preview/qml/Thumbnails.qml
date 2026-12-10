@@ -4,7 +4,7 @@ import QtQuick.Pdf
 import Grassfield.Ui
 
 // Page thumbnails of the open PDF; clicking one goes to that page. The current page sits on a rounded accent plate with
-// its number under it (macOS Preview).
+// its number under it.
 ListView {
     id: root
 
@@ -29,7 +29,7 @@ ListView {
         required property int index
         readonly property size pageSize: root.document ? root.document.pagePointSize(cell.index) : Qt.size(1, 1)
         readonly property bool selected: cell.index === root.currentIndex
-        // The accent plate while the window is key, a neutral one while it is not (macOS 27; ADR-0039 step 17).
+        // The accent plate while the window is key, a neutral one while it is not (ADR-0039 step 17).
         readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
 
         width: root.width
@@ -38,7 +38,7 @@ ListView {
         Accessible.name: qsTr("Page %1").arg(cell.index + 1)
         Accessible.selected: cell.selected
 
-        // The plate (macOS Preview, gs-092-232): the page and its number on a rounded plate, filled in the selection colour for
+        // The plate (gs-092-232): the page and its number on a rounded plate, filled in the selection colour for
         // the current page (the inactive selection while the window is not key), a light plate under the hovered one. Its size
         // is fixed by the tokens, not by the list's width: the list keeps its place when the sidebar is hidden and shown again.
         Rectangle {

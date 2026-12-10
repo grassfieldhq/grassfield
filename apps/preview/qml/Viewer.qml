@@ -35,7 +35,7 @@ Window {
     readonly property bool isPdf: content.info.kind === "pdf" && content.info.ok === true
     readonly property bool hasSidebar: viewerWin.fileCount > 1 || viewerWin.isPdf
     // What the toolbar needs beside the sidebar: its inset, the toggle, the tools and their margins. A window narrower than the
-    // sidebar plus this collapses the sidebar by itself (as macOS) and shows it again when it widens, if it was open; the
+    // sidebar plus this collapses the sidebar by itself and shows it again when it widens, if it was open; the
     // toolbar's items never overlap.
     // The open search counts with its least width (preview.searchMinWidth), not its full one: opening it keeps the thumbnails
     // wherever that fits, and the field takes what room is left up to its own width (UI audit 2026-11-05, LOW).
@@ -315,7 +315,7 @@ Window {
 
     // The unified toolbar of grassfield-ui (ADR-0015): the lights, then the sidebar toggle, the two-line title block and the
     // tools; its layer for a layout of its own holds them.
-    // The lights of a shown sidebar sit in the corner of its panel (as Files and Settings; macOS 26): this toolbar over the
+    // The lights of a shown sidebar sit in the corner of its panel (as Files and Settings): this toolbar over the
     // sidebar holds them alone, the one over the view starts to its right.
     UnifiedToolbar {
         id: sidebarToolbar
@@ -794,8 +794,8 @@ Window {
                     Accessible.name: DisplayName.text(row.modelData.name)
                     Accessible.selected: row.selected
 
-                    // Selection (macOS Preview, as the page thumbnails): the picture and its name on a rounded plate, the accent
-                    // for the current file (compact: the row filled the same way, as a macOS list); a light plate under the
+                    // Selection (as the page thumbnails): the picture and its name on a rounded plate, the accent
+                    // for the current file (compact: the row filled the same way, as a list); a light plate under the
                     // hovered one. The list never takes the keyboard, so no focus ring.
                     Rectangle {
                         anchors {
