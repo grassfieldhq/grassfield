@@ -1,8 +1,9 @@
 import QtQuick
 import Grassfield.Ui
 
-// The (i) button at the end of a list row (macOS 27 Bluetooth's devices): a ringed "i" in the secondary colour; Space, Return
-// or a click asks for the row's details (clicked).
+// The (i) button at the end of a list row (Bluetooth's devices, Wi-Fi's networks): a ringed "i" in the secondary colour at the
+// row buttons' one glyph size, in a hit target of density.minHit (R-5.4.3; UI audit of 2026-12-09, 5.10: it was 20); Space,
+// Return or a click asks for the row's details (clicked).
 Item {
     id: root
 
@@ -13,8 +14,8 @@ Item {
 
     signal clicked
 
-    implicitWidth: Tokens.settingsInfoSize
-    implicitHeight: Tokens.settingsInfoSize
+    implicitWidth: Tokens.densityMinHit
+    implicitHeight: Tokens.densityMinHit
     activeFocusOnTab: true
     onActiveFocusChanged: if (!root.activeFocus)
         root.clickFocused = false

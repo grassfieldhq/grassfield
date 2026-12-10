@@ -93,6 +93,19 @@ TestCase {
         keyClick(Qt.Key_Escape);
     }
 
+    // The row buttons are hit targets of density.minHit at least (R-5.4.3; UI audit of 2026-12-09, 5.10: 17 to 22), their glyphs
+    // one size, centred.
+    function test_theRowButtonsAreMinimumHitTargets_data() {
+        return [{tag: "(i)", button: info}, {tag: "(…)", button: more}];
+    }
+
+    function test_theRowButtonsAreMinimumHitTargets(data) {
+        verify(data.button.width >= Tokens.densityMinHit && data.button.height >= Tokens.densityMinHit, data.button.width + " x " + data.button.height);
+        const glyph = find(data.button, it => it.name !== undefined && it.size !== undefined);
+        compare(glyph.size, Tokens.settingsInfoSize);
+        compare(glyph.x + glyph.width / 2, data.button.width / 2);
+    }
+
     function test_anEmptyListSaysSoCentredAndSecondary() {
         const label = find(empty, it => String(it).indexOf("QQuickText") === 0 && it.text === "No printers");
         verify(label !== null);
