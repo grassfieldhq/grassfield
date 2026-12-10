@@ -1437,29 +1437,29 @@ QtObject {
     // a hairline border, px, shared by the Files, Settings and Grassfield.Ui components (the Apps panel itself uses the launcher.* tokens) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/apps.md § Functional requirements]
     readonly property int appsBorderWidth: 1
 
-    // macOS 27 System Settings window 740 pt wide (three release captures) (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
+    // Settings' default window width, px: the sidebar and a pane of settings.contentMaxWidth groups with their margins, inside 1366 x 768 (docs/design-system.md section 3); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsWindowWidth: 740
-    // every macOS 27 System Settings capture is 740 x 690 pt [ref: docs/audits/settings-parity-2026-10-26.md § Window and sidebar]
+    // Settings' default window height, px, inside 1366 x 768 with the menu bar and the Dock; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsWindowHeight: 690
-    // estimate: Settings app (docs/specs/settings.md) [ref: docs/testing/f1-reference-gaps.md § Settings]
+    // Settings' smallest window width, px: the sidebar and a pane whose rows still fit their French labels (+30 %); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsWindowMinWidth: 560
-    // estimate: Settings app (docs/specs/settings.md) [ref: docs/testing/f1-reference-gaps.md § Settings]
+    // Settings' smallest window height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsWindowMinHeight: 420
-    // the sidebar's slot, the floating panel plus the window.sidebarPanelInset gutter on its left: macOS 26 System Settings gutter 8 + panel 215 = 223 (ss-004-005 at 2 px/pt, measured 2026-11-03) [ref: ADR-0024 amendment 2026-11-03]
+    // Settings' sidebar with its gutter (window.sidebarPanelInset), px: one column of symbols and pane names edge to edge in sidebarFill (docs/design-system.md section 12.9); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/settings.md § Group 1: General]
     readonly property int settingsSidebarWidth: 223
     // a sidebar row and its selection plate: a line of Body text with room above and below for the plate, over density.minHit (R-5.4.3; docs/design-system.md section 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarItemHeight: 32
     // the column a sidebar section's symbol is centred in, so every name starts at one x (docs/design-system.md section 12.9; the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarIconSize: 20
-    // macOS 27 System Settings groups 468 wide with 20 margins in a 508 detail pane (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
+    // the widest a pane's groups grow, px, so a row's label and its control stay within one glance; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsContentMaxWidth: 468
-    // macOS 27 System Settings plain rows 38 pt apart (Desktop & Dock pane) (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
+    // a plain row of a Settings group, px: a 24 px control (docs/design-system.md section 12.7) with room above and below; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 1: General]
     readonly property int settingsRowHeight: 38
-    // macOS 26/27 System Settings: 20 pt between the detail pane's edges and its groups (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
+    // the room between a pane's edges and its groups, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsContentMargin: 20
-    // macOS 27 System Settings: the first group 12 pt below the 52-pt toolbar (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
+    // the first group's distance below the 52 px toolbar, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsContentTop: 12
-    // macOS 26/27 System Settings: labels, controls and separators 10 pt inside a group (visual-tahoe-2026-10-25.md Settings; macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
+    // labels, controls and separators sit this far inside a group, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsRowInset: 10
     // the selection plate and the search field this far from both sidebar edges, so the row plate (radius.highlight) sits inside the Mist with the same margin as the field (docs/design-system.md sections 6.1 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarInset: 10
@@ -1469,77 +1469,77 @@ QtObject {
     readonly property string settingsSidebarTileGlyph: "#FFFFFF"
     // a sidebar section's symbol at the symbol grid's smallest optical size (docs/design-system.md section 10), monochrome on the Mist in the window's secondary ink, the selection's text colour on the accent (the UI audit of 2026-12-09, 5.10: no coloured tile) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarGlyphSize: 16
-    // macOS 26/27 System Settings groups about 10 apart (visual-tahoe-2026-10-25.md Settings) (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
+    // the gap between two groups of a pane, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsGroupGap: 10
-    // estimate: Settings app (docs/specs/settings.md) [ref: docs/testing/f1-reference-gaps.md § Settings]
+    // the label column of a form group, px; longer French labels wrap; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsGroupLabelWidth: 150
-    // estimate: Settings app (docs/specs/settings.md) [ref: docs/testing/f1-reference-gaps.md § Settings]
+    // a pop-up button's width in a row, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 1: General]
     readonly property int settingsPickerWidth: 150
-    // estimate: Settings system sections re-read the tools' state while a pane is open [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the system panes (Wi-Fi, Network, VPN, Bluetooth, Battery) poll every this many ms only when the service's change signals cannot be followed (no system bus, a test's backend), ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Functional requirements]
     readonly property int settingsSystemRefreshMs: 4000
-    // estimate: Displays pane, height of the arrangement preview [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // Displays pane: the height of the arrangement preview, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayPreviewHeight: 150
-    // estimate: Displays pane, smallest edge of an output rectangle in the preview [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // Displays pane: the smallest edge of a display's rectangle in the arrangement preview, px, so a small display can still be grabbed (density.minHit) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayMinSide: 24
     // the drawing role (docs/design-system.md section 6.1): a display drawn in the Displays band and the Arrange sheet [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsDisplayRadius: 4
-    // estimate: Settings device and network rows, leading glyph [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the leading symbol of a device or network row, px: monochrome, of the shared set (docs/design-system.md section 10); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsListIconSize: 18
-    // estimate: Sound pane, minimum gap between two volume writes while a slider is dragged [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // Sound pane: the least gap between two volume writes while a slider is dragged, ms, so the audio server is not flooded [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsVolumeApplyMs: 120
-    // estimate: shell, minimum gap between two compositor cursor reloads while the pointer size slider is dragged [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the least gap between two compositor cursor reloads while the size slider is dragged, ms (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerApplyMs: 100
-    // estimate: shell, how long a compositor request socket may stay silent before the pointer request counts as lost [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): how long a compositor request socket may stay silent before the pointer request counts as lost, ms (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerAnswerMs: 1000
-    // estimate: shell, first wait before a lost pointer request is sent again (doubles each attempt) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the first wait before a lost pointer request is sent again, ms (shell); it doubles with each attempt [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerRetryMs: 250
-    // estimate: shell, attempts for one pointer size before waiting for the next change or compositor event [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): attempts for one pointer size before waiting for the next change or compositor event (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerRetryMax: 5
-    // estimate: shell, quiet time after the last pointer colour change before the cursor theme is regenerated (a colour well dragged for a second makes one build, for the colour it stops on) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the quiet time after the last pointer colour change before the cursor theme is regenerated, ms (shell): a colour well dragged for a second makes one build, for the colour it stops on [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerColorDebounceMs: 350
-    // estimate: shell, a cursor theme build that runs longer than this is killed (a normal one takes about 2 s) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): a cursor theme build that runs longer than this is killed, ms (shell; a normal one takes about 2 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerBuildTimeoutMs: 60000
-    // estimate: shell, wait for a cancelled build to stop on SIGTERM before it is killed [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the wait for a cancelled build to stop on SIGTERM before it is killed, ms (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerBuildKillMs: 3000
-    // macOS 27: between two wallpaper thumbnails (117.5 apart) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the gap between two wallpaper thumbnails, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperTileGap: 10
     // the picture role (docs/design-system.md section 6.1): a wallpaper tile (107.5 x 71) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperTileRadius: radiusArtwork
-    // macOS 27: the current wallpaper's preview, top left of the pane [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the current wallpaper's preview at the top left, px (a Picture, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperPreviewHeight: 100
     // ADR-0016: width in pixels of the cached thumbnails the helper writes (about 2.6 times the tile width, sharp on a 2x display)
     readonly property int settingsWallpaperThumbWidth: 320
-    // macOS 27: the current wallpaper's preview [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the current wallpaper's preview, px, about the screen's 16:10; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperPreviewWidth: 160
     // the picture role (docs/design-system.md section 6.1): the wallpaper preview (160 x 100) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperPreviewRadius: radiusArtwork
-    // macOS 27: a wallpaper thumbnail [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: a wallpaper thumbnail, px (a Picture, docs/design-system.md section 6.1); kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperTileWidth: 107.5
-    // macOS 27: a wallpaper thumbnail [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: a wallpaper thumbnail's height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperTileHeight: 71
-    // macOS 27: the top block's distance from the pane's edges [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the top block's distance from the pane's edges, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperHeaderInset: 16
-    // macOS 27: the preview and its group below the content's top (68) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the preview and its group below the content's top, px: on the spacing scale (4, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperHeaderTop: 4
-    // macOS 27: the top group's left edge from the preview's [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the top group's left edge from the preview's, px: the preview's width and a gap; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperGroupX: 170
-    // macOS 27: the push buttons (Screen Saver…) 10 under the top group [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the push buttons (Screen Saver..., Clock Appearance...) under the top group, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperButtonsGap: 10
-    // macOS 27: Screen Saver… and Clock Appearance… 8 apart [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the gap between two push buttons, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperButtonSpacing: 8
-    // macOS 27: the pane-wide separator under the buttons [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the pane-wide separator under the buttons, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperSeparatorGap: 16
-    // macOS 27: the pane-wide separator under the preview [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the pane-wide separator under the preview, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperSeparatorPreviewGap: 25
-    // macOS 27: the first section title's baseline under the separator [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the first section title's baseline under the separator, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperTitleBaseline: 33.5
-    // macOS 27: a section's thumbnails below its title's baseline [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: a section's thumbnails below its title's baseline, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperTilesTop: 13
-    // macOS 27: a thumbnail's name, its baseline below the picture [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: a thumbnail's name, its baseline below the picture, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperLabelBaseline: 13.5
-    // macOS 27: the next title's baseline below the names' baseline [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the next section title's baseline below the names' baseline, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperSectionGap: 47.5
-    // macOS 27: the next title's baseline below a row without names (Add Photo…) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the next section title's baseline below a row without names (Add Photo...), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperAddSectionGap: 43
     // the chosen wallpaper's selection ring is the selection ring of every chosen picture in Settings, in colors.accentLine like the horizon line (3:1 or more on the window paper in every accent and appearance, gate A2); it was a 2 px ring of the text colour at 15 %, about 1.3:1 (UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperRingWidth: settingsChoiceRingWidth
@@ -1551,105 +1551,105 @@ QtObject {
     readonly property int settingsWallpaperHoverPad: spacingXs
     // the card role (docs/design-system.md section 6.1): the hover plate behind a wallpaper tile and its name [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsWallpaperHoverRadius: radiusGroup
-    // macOS 27: the Add Photo… symbol inks 30 x 23.5; the 24-grid add glyphs ink 22.5 x 18 units, so drawn at 32 [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the Add Photo... symbol, px: a symbol of the shared 24-unit set drawn large enough to fill its tile's middle (docs/design-system.md section 10); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperAddIconSize: 32
-    // macOS 27: the symbol's ink 13 under the tile's top; the glyph box starts 5.5 above its ink (4 of 24 units at 32) [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: the Add Photo... symbol's box below the tile's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperAddIconTop: 7.5
-    // macOS 27: the tile's name, its baseline below the tile's top [ref: docs/audits/settings-parity-2026-10-26.md § Wallpaper]
+    // Wallpaper pane: an add tile's name, its baseline below the tile's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperAddLabelBaseline: 58.5
-    // macOS 27: the group of the Size and Magnification sliders [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
+    // Desktop and Dock pane: the group of the Dock's Size slider, px (no magnification slider: R-4.2.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsDockSlidersHeight: 69
-    // macOS 27: a slider's title, its baseline under the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
+    // Desktop and Dock pane: a slider's title, its baseline under the group's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsDockSliderTitleBaseline: 22.5
-    // macOS 27: the sliders' tracks centred this far under the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
+    // Desktop and Dock pane: the slider's track centred this far under the group's top, px; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsDockSliderCenter: 36
     // Least gap between two end labels when a longer language pushes one against the other; small enough that English keeps the measured places at the real 220 wide [ref: ADR-0024 spacing scale, spacingXs]
     readonly property int settingsDockSliderLabelGap: 4
-    // macOS 27: the end labels (Small, Large, Off), their baseline under the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
+    // Desktop and Dock pane: the end labels (Small, Large), their baseline under the group's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsDockSliderLabelBaseline: 56.5
-    // macOS 27: the Size slider (262-462) [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
+    // Desktop and Dock pane: the Size slider's width, px: the Dock's sizes from dock.sizeMin to dock.sizeMax (docs/design-system.md section 3: 32 to 96); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsDockSizeSliderWidth: 200
-    // estimate, no capture of macOS's Hot Corners sheet (Grassfield: Screen Corners): the screen's picture, 16:10 [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
+    // Desktop and Dock pane: the Screen Corners sheet's picture of the screen, px, 16:10; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsScreenCornersPictureWidth: 200
-    // estimate, no capture of macOS's Hot Corners sheet (Grassfield: Screen Corners): the screen's picture, 16:10 [ref: docs/audits/settings-parity-2026-10-26.md § Desktop & Dock]
+    // Desktop and Dock pane: the Screen Corners sheet's picture of the screen, px, 16:10; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsScreenCornersPictureHeight: 125
     // the picture role (docs/design-system.md section 6.1): the screen picture of Screen Corners (200 x 125) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsScreenCornersPictureRadius: radiusArtwork
-    // macOS 27: the rows of the Menu Bar controls, 43 apart [ref: docs/audits/settings-parity-2026-10-26.md § Menu Bar]
+    // Menu Bar pane: the rows of the menu bar's controls (a check box, the control's tile, its name), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsMenuBarControlRowHeight: 43
-    // macOS 27: a control row's check box from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Menu Bar]
+    // Menu Bar pane: a control row's check box from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsMenuBarCheckX: 13.5
-    // macOS 27: a control row's tile from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Menu Bar]
+    // Menu Bar pane: a control row's tile from the group's edge, px; on the 4 px grid; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsMenuBarTileX: 36
-    // macOS 27: a control row's tile [ref: docs/audits/settings-parity-2026-10-26.md § Menu Bar]
+    // Menu Bar pane: a control row's tile, px: an icon tile (the Tile role, docs/design-system.md section 6.1: Settings' row tiles); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsMenuBarTileSize: 23
-    // macOS 27: a control row's name from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Menu Bar]
+    // Menu Bar pane: a control row's name from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsMenuBarTitleX: 63.5
-    // macOS 27 Notifications: the header card's tile [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): its tile, px: an icon tile (the Tile role, docs/design-system.md section 6.1: Settings' header tiles); the pane's Fraunces heading carries the title; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
     readonly property int settingsBannerTileSize: 28
-    // macOS 27 Notifications: the header card's tile from the card's edge [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): its tile from the card's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
     readonly property int settingsBannerTileX: 10
-    // macOS 27 Notifications: the header card's tile under the card's top [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): its tile under the card's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
     readonly property real settingsBannerTileTop: 11.5
-    // macOS 27 Notifications: the header card's name and text from the card's edge [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): its name and text from the card's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
     readonly property int settingsBannerTextX: 49
-    // macOS 27 Notifications: the header card's name, its baseline under the card's top [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): its name, the baseline under the card's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
     readonly property real settingsBannerTitleBaseline: 22.5
-    // macOS 27 Notifications: the header card's text, its first baseline under the card's top [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): its text, the first baseline under the card's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
     readonly property real settingsBannerTextBaseline: 38.5
-    // macOS 27 Notifications: the header card's text lines 14 apart (follows Text size with its text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): its text's line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Pane heading]
     readonly property int settingsBannerTextLineHeight: Math.round(14 * Appearance.textScale)
-    // macOS 27 Notifications: the card ends 13 under the text's last baseline [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a pane's header card (PaneBanner): the card ends this far under the text's last baseline, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Pane heading]
     readonly property int settingsBannerBottom: 13
-    // macOS 27 Notifications and Focus: a row with a 28-pt picture, 52 tall (+1 separator) [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a large row (Notifications, Calm): a row with a 28 px picture, px (and its 1 px separator); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsLargeRowHeight: 52
-    // macOS 27 Notifications and Focus: a row's app icon or tile [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a large row (Notifications, Calm): a row's app icon or tile, px (the Tile role, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsLargeRowPictureSize: 28
-    // macOS 27 Notifications: an app row's icon from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // Notifications pane: an app row's icon from the group's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppRowIconX: 10
-    // macOS 27 Notifications: an app row's name from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // Notifications pane: an app row's name from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppRowTitleX: 48.5
-    // macOS 27 Notifications: an app row's name, its baseline under the row's top (with a line under it) [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // Notifications pane: an app row's name, its baseline under the row's top, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppRowTitleBaseline: 23
-    // macOS 27 Notifications: an app row's second line, its baseline under the row's top [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // Notifications pane: an app row's second line, its baseline under the row's top, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppRowSubtitleBaseline: 39
-    // macOS 27 Focus: a focus's tile from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Focus]
+    // Calm pane (docs/design-system.md section 13: Calm): a mode's tile from the group's edge, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsFocusRowTileX: 12
-    // macOS 27 Focus: a focus's name from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Focus]
+    // Calm pane (docs/design-system.md section 13: Calm): a mode's name from the group's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsFocusRowTitleX: 53
-    // macOS 27 Lock Screen: a switch and its Set… push button 10 apart (609-645, 655-710) [ref: docs/audits/settings-parity-2026-10-26.md § Lock Screen]
+    // Lock Screen pane: the gap between a switch and its Set... push button, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccessoryGap: 10
-    // macOS 27 Spotlight: the Results from Apps header, title and explanation, above its separator [ref: docs/audits/settings-parity-2026-10-26.md § Search]
+    // Search pane: the Search Results header (its title and explanation) above its separator, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsResultsHeaderHeight: 51.5
-    // macOS 27 Spotlight: the result rows 42 apart (41 + the separator) [ref: docs/audits/settings-parity-2026-10-26.md § Search]
+    // Search pane: a result kind's row, px (with its separator); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsResultRowHeight: 42
-    // macOS 27 Spotlight: a result row's icon from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Search]
+    // Search pane: a result row's icon from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsResultIconX: 8.5
-    // macOS 27 Spotlight: a result row's icon [ref: docs/audits/settings-parity-2026-10-26.md § Search]
+    // Search pane: a result row's icon tile, px (the Tile role, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsResultIconSize: 23
-    // macOS 27 Spotlight: a result row's name (and its separator) from the group's edge [ref: docs/audits/settings-parity-2026-10-26.md § Search]
+    // Search pane: a result row's name (and its separator) from the group's edge, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsResultTitleX: 38
-    // estimate: shell, at startup the stored pointer colours are trusted after this long even when grassfield.json never loaded (no file yet); until then a custom cursor theme is not deleted [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer (shell): at startup the stored pointer colours are trusted after this long even when grassfield.json never loaded (no file yet), ms; until then a custom cursor theme is not deleted [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerSettingsWaitMs: 3000
-    // estimate: Settings colour well, minimum gap between two writes of the colour while it is dragged [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the least gap between two writes of the colour while the well is dragged, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Functional requirements]
     readonly property int settingsColorWriteMs: 120
-    // estimate: Settings colour well, side of the round well in a row [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the side of the round well in a row, px: inside the 24 px control height (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Functional requirements]
     readonly property int settingsColorWellSize: 22
-    // estimate: Settings colour well, width of the saturation and brightness square [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the width of the saturation and brightness square, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Functional requirements]
     readonly property int settingsColorSquareWidth: 200
-    // estimate: Settings colour well, height of the saturation and brightness square [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the height of the saturation and brightness square, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Functional requirements]
     readonly property int settingsColorSquareHeight: 140
-    // estimate: Settings colour well, width of the typed #rrggbb field [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the width of the typed #rrggbb field, px: seven characters of body text in a field; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/settings.md § Functional requirements]
     readonly property int settingsColorHexWidth: 84
-    // estimate: Settings pointer preview, side of the arrow tile (the arrow is drawn on the 32 unit grid of the cursor sources) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the pointer's preview: the side of the arrow's tile, px (the arrow is drawn on the 32-unit grid of the cursor sources, docs/design-system.md section 10: Cursors); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerPreviewSize: 28
-    // the pure ends of the saturation/brightness square of the colour well are colour maths, not a theme colour [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the white end of the saturation and brightness square: colour maths, not a theme colour [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Functional requirements]
     readonly property string settingsColorSquareWhite: "#ffffff"
-    // same: transparent white end of the square [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the transparent white end of the square: colour maths [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Functional requirements]
     readonly property string settingsColorSquareWhiteClear: "#00ffffff"
-    // same: black end of the square [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the black end of the square: colour maths [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Functional requirements]
     readonly property string settingsColorSquareBlack: "#000000"
-    // same: transparent black end of the square [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the colour well (Appearance, Pointer): the transparent black end of the square: colour maths [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Functional requirements]
     readonly property string settingsColorSquareBlackClear: "#00000000"
     // gap between the sidebar's groups: the row pitch is 45 across a group boundary instead of 32 [ref: docs/audits/settings-parity-2026-10-26.md § Window and sidebar]
     readonly property int settingsSidebarGroupGap: 13
@@ -1689,15 +1689,15 @@ QtObject {
     readonly property int settingsNavChevronSize: 14
     // the row chevron's ink right edge 11 from the group edge; the glyph's own margin (4.1 at 14: its ink ends at 17 of 24) taken off [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavChevronInset: 7
-    // macOS 27 Accessibility: a hub row of a list pane is 42 tall; with its 1-pt separator the pitch is 43 [ref: docs/audits/settings-parity-2026-10-26.md § Accessibility]
+    // Accessibility hub: a compact hub row of a list pane, px (with its 1 px separator); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavCompactRowHeight: 42
-    // macOS 27 Accessibility: the hub row's tile is 23 x 23 [ref: docs/audits/settings-parity-2026-10-26.md § Accessibility]
+    // Accessibility hub: a compact hub row's tile, px (the Tile role, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavCompactTileSize: 23
-    // macOS 27 Accessibility: the hub row's tile 8.5 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Accessibility]
+    // Accessibility hub: a compact hub row's tile from the group's edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsNavCompactTileInset: 8.5
-    // macOS 27 Accessibility: the hub row's name, its ink from 40-41 [ref: docs/audits/settings-parity-2026-10-26.md § Accessibility]
+    // Accessibility hub: a compact hub row's name from the group's edge, px; on the 4 px grid; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavCompactLabelInset: 40
-    // macOS 27 Privacy & Security: Location Services' value ends 10.5 before the chevron's ink; the chevron glyph's own margin (about 5.5 at 14) taken off [ref: docs/audits/settings-parity-2026-10-26.md § Privacy & Security]
+    // a navigation row's value ends this far before its chevron, px (Privacy and Security's Location Services); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavValueGap: 5
     // the row chevron #B7B7B7 on #F7F7F7: the text colour (#262626) at 0.3 [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property real settingsNavChevronOpacity: 0.3
@@ -1713,7 +1713,7 @@ QtObject {
     readonly property real settingsPopupInset: 3.5
     // the header tile's glyph nearly fills it (the gear's ink about 36 on 48: our gear is 18.4 of its 24 units) [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsHeroGlyphSize: 46
-    // estimate: About This Computer, a window of fixed size (ADR-0040 ID-19): macOS 26's About This Mac is about 280 wide (from memory, no capture); processor and graphics names on Linux run longer, so the width of the shell's former About sheet (panel.aboutWidth) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
+    // About Grassfield (docs/design-system.md section 13), a window of fixed size (ADR-0040 ID-19), px: room for Linux's long processor and graphics names, the width of the shell's former About panel (panel.aboutWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General; ADR-0040]
     readonly property int settingsAboutWindowWidth: 340
     // About Grassfield: the artwork band spacing.md under the title bar, as the content of a fixed window starts (R-5.3.2; the window's composition in the UI audit of 2026-12-09) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAboutWindowPictureTop: 12
@@ -1753,13 +1753,13 @@ QtObject {
     readonly property int settingsPreviewLineGap: 16
     // a section title's explanation under it: 12-pt text in the secondary colour (caps 8.5 tall) (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsCaptionDetailSize: Math.round(12 * Appearance.textScale)
-    // macOS 27: a section title's explanation, its lines 14 apart (Notification Center) (follows Text size with its text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Notifications]
+    // a section title's explanation, its line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsCaptionDetailLineHeight: Math.round(14 * Appearance.textScale)
     // the explanation's baseline 16.5 below the section title's [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property real settingsCaptionDetailGap: 16.5
     // a list's + / − footer: 23.5 tall with its top line [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsFooterHeight: 24
-    // the footer's fill: 226 on the 233 list in macOS 15, the text colour at 0.034 over the group fill [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
+    // Login Items: the table's footer (+ and -) fill, the text colour at this opacity over the group fill, a step quieter than the rows; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property real settingsFooterFillOpacity: 0.034
     // the footer's + and − buttons: 24 wide each, a 1-pt divider after each [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsFooterButtonWidth: 24
@@ -1781,9 +1781,9 @@ QtObject {
     readonly property int settingsStorageBarRadius: radiusSmall
     // the bar: 1 between two segments, in the separator colour [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
     readonly property int settingsStorageSegmentGap: 1
-    // the bar: a category of a few bytes still shows 1 wide (macOS: the 1-wide orange Applications) [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
+    // Storage: a category of a few bytes still shows 1 px wide in the bar, so the legend never names a category the bar hides [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 1: General]
     readonly property int settingsStorageSegmentMin: 1
-    // the bar's free space: 202 on the 233 group in macOS 15, the same step on our group fill as the text colour at 0.14 [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
+    // Storage: the bar's free space, the text colour at this opacity over the group fill; the used categories are told apart by the legend's words too (R-8.4); kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 1: General]
     readonly property real settingsStorageFreeOpacity: 0.14
     // the legend: its baseline 78 below the card's top [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
     readonly property int settingsStorageLegendBaseline: 78
@@ -1817,7 +1817,7 @@ QtObject {
     readonly property int settingsHeaderRowSwitchTop: 9
     // the header row's text stops 12 before the switch [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
     readonly property int settingsHeaderRowTextGap: 12
-    // the current network's row without Apple's Privacy Warning line (macOS 26) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
+    // Wi-Fi: the current network's row, px: its name, its state and Details...; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsWifiCurrentRowHeight: 54
     // the current network's name: baseline 23.5 below the row top [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
     readonly property real settingsWifiCurrentNameBaseline: 23.5
@@ -1857,7 +1857,7 @@ QtObject {
     readonly property real settingsSpinnerInset: 12.5
     // how long a requested scan shows the spinner (NetworkManager answers RequestScan at once and scans for a few seconds) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
     readonly property int settingsWifiScanMs: 8000
-    // the pane asks for a new scan this often while it is open, as macOS keeps scanning [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
+    // Wi-Fi: the pane asks for a new scan this often while it is open, ms, so the list stays current [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsWifiRescanMs: 30000
     // a Network service (Wi-Fi, Ethernet, Firewall): its own group, 52 tall, the groups 10 apart [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
     readonly property int settingsServiceRowHeight: 52
@@ -1893,7 +1893,7 @@ QtObject {
     readonly property real settingsDeviceStatusBaseline: 44.5
     // the device's name and status at 48.5 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
     readonly property real settingsDeviceTextInset: 48.5
-    // the device's picture: Apple's is a product image (ink 19 x 30 centred at 24); Grassfield draws a 28-pt glyph centred there [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
+    // Bluetooth: a device's glyph, px, a symbol of the shared set drawn in place of a product picture (docs/design-system.md section 10); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDeviceGlyphSize: 28
     // the device glyph's box at 10 from the group edge (centred at 24) [ref: docs/audits/settings-parity-2026-10-26.md § Bluetooth]
     readonly property int settingsDeviceGlyphInset: 10
@@ -1941,7 +1941,7 @@ QtObject {
     readonly property int settingsChartDateGap: 22
     // the charts' group: 20 under the date's baseline [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property int settingsChartBottom: 20
-    // a pane title with a status under it (macOS 27 Battery): the title's baseline 26 below the toolbar top, the status's 40 [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
+    // a pane title with a status under it (Battery): the title's baseline below the toolbar's top, px (docs/design-system.md section 12.9: a subtitle under the title in Callout); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/settings.md § Toolbar navigation and secondary text]
     readonly property int settingsToolbarSubtitleTitleBaseline: 26
     // the pane title's status (13 pt, secondary colour): baseline 40 below the toolbar top [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property int settingsToolbarSubtitleBaseline: 40
@@ -1975,7 +1975,7 @@ QtObject {
     readonly property int settingsSliderRowSliderWidth: 205
     // the speakers at both ends of a volume slider: ink 11 and 12 tall [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
     readonly property int settingsSliderRowGlyphSize: 18
-    // estimate: Input volume's low-end microphone, smaller than the high-end one as a slider's two speakers are (no macOS 27 capture of the row) [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
+    // Sound: the input volume's low-end microphone, px, smaller than the high-end one, so the slider's two ends read by size, not by colour (R-8.4); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsSliderRowSmallGlyphSize: 13
     // the low-end speaker's box at 211, its ink (from 2.25 of 18) at 213.5 [ref: docs/audits/settings-parity-2026-10-26.md § Sound]
     readonly property int settingsSliderRowLowGlyphX: 211
@@ -1997,9 +1997,9 @@ QtObject {
     readonly property int settingsDisplayPictureHeight: 75
     // the display's name (13 pt bold): baseline 137 below the pane's top (189 below the window's) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplayNameBaseline: 137
-    // estimate: with several displays, "Main display" (11 pt, secondary) under the main display's name, baseline 151 below the pane's top, above the separator (no macOS 27 capture with two displays) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
+    // Displays pane: with several displays, "Main display" (Caption, secondary) under the main display's name, its baseline below the pane's top, above the separator, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayRoleBaseline: 151
-    // estimate: between the pictures of two displays in the band (no macOS 27 capture with two displays) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
+    // Displays pane: the gap between the pictures of two displays in the band, px: on the spacing scale (32, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayPictureGap: 32
     // the band darkens to the text colour at this opacity at its bottom (244 on 255), from nothing at its top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property real settingsDisplayBandOpacity: 0.045
@@ -2013,61 +2013,61 @@ QtObject {
     readonly property int settingsBrightnessHighGlyphSize: 20
     // the push buttons under a pane's groups (Displays: Advanced…, Night Shift…) 20 under the last group [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsPushRowGap: 20
-    // macOS's 15 seconds before the previous display settings come back (ADR-0031) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
+    // Displays pane: the previous display settings come back after this many seconds unless the new ones are kept, so a display that shows nothing recovers by itself (ADR-0031) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayTrialSeconds: 15
     // estimate: how long the shell may take to say that it applied a trial before the page calls it not applied (ADR-0031) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplayAppliedMs: 4000
     // estimate: ms the shell waits for Hyprland's answer to the reload that applies a display trial (reading the Lua configuration may take longer than a blur push's second; past it the trial stays applying and its deadline takes it back; ADR-0031) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplayTrialAnswerMs: 3000
-    // macOS 27: the Appearance row (thumbnails and their names) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the Appearance row (the light, dark and auto thumbnails and their names), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceRowHeight: 86
-    // macOS 27: an appearance thumbnail's width [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: an appearance thumbnail's width, px (a small picture: the control corner, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbWidth: 67
-    // macOS 27: an appearance thumbnail's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: an appearance thumbnail's height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbHeight: 44
     // the picture role (docs/design-system.md section 6.1): an appearance thumbnail (67 x 44) is under 64 px tall [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAppearanceThumbRadius: radiusControl
-    // macOS 27: the thumbnails' top below the row's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the thumbnails' top below the row's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbTop: 13.5
-    // macOS 27: from one thumbnail's left edge to the next one's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: from one thumbnail's left edge to the next one's, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceThumbPitch: 82
-    // macOS 27: the last thumbnail's right edge from the group's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the last thumbnail's right edge from the group's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbInset: 13.5
-    // macOS 27: between a chosen thumbnail and its accent ring [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: between a chosen thumbnail and its accent ring, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbRingGap: 0.5
-    // macOS 27: a thumbnail's name, its baseline below the picture [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: a thumbnail's name, its baseline below the picture, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAppearanceCaptionBaseline: 16
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu bar strip's height, a fraction of the picture's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu bar strip's height, a fraction of the picture's; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbBarHeight: 0.1
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's left edge, a fraction of the picture's width [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's left edge, a fraction of the picture's width; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbMenuX: 0.02
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's top, a fraction of the picture's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's top, a fraction of the picture's height; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbMenuY: 0.17
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's width, a fraction of the picture's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's width, a fraction of the picture's; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbMenuWidth: 0.57
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's height, a fraction of the picture's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's height, a fraction of the picture's; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbMenuHeight: 0.3
     // the drawing role (docs/design-system.md section 6.1): the tiny menu drawn in an appearance thumbnail, a share of its height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real settingsAppearanceThumbMenuRadius: 0.06
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu bar and the menu: the appearance's material tint at this opacity [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu bar and the menu: the appearance's Mist tint at this opacity; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbMenuOpacity: 0.72
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's selection bar in from the menu's edges, a fraction of the picture's width [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's selection bar in from the menu's edges, a fraction of the picture's width; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbSelectionInset: 0.035
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the menu's selection bar's height, a fraction of the picture's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the menu's selection bar's height, a fraction of the picture's; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbSelectionHeight: 0.11
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the window's left edge, a fraction of the picture's width (it runs off the right edge) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the window's left edge, a fraction of the picture's width (it runs off the right edge); kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbWindowX: 0.26
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the window's top, a fraction of the picture's height (it runs off the bottom edge) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the window's top, a fraction of the picture's height (it runs off the bottom edge); kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbWindowY: 0.56
     // the drawing role (docs/design-system.md section 6.1): the tiny window drawn in an appearance thumbnail, a share of its height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real settingsAppearanceThumbWindowRadius: 0.12
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the window buttons' centres, a fraction of the picture's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the window capsule's middle (R-4.1.3: one monochrome group), a fraction of the picture's height; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbLightY: 0.8
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): a window button's size, a fraction of the picture's width [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the height of the window capsule's parts, a fraction of the picture's width; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbLightSize: 0.09
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): the three window buttons' centres, fractions of the picture's width [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): the centres of the window capsule's three buttons, fractions of the picture's width; the capsule spans the first to the last (R-4.1.3); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property var settingsAppearanceThumbLightX: [0.42, 0.56, 0.7]
-    // Grassfield's own drawing of an appearance thumbnail (a small desktop, as macOS 27 draws one): Auto: the dark desktop from this fraction of the picture's width to its right edge [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Grassfield's own drawing of an appearance thumbnail, a small desktop (the Drawing role, docs/design-system.md section 6.1: appearance thumbnails' tiny menus): Auto: the dark desktop from this fraction of the picture's width to its right edge; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAppearanceThumbAutoSplit: 0.49
     // ADR-0032: a screen saver's thumbnail, Grassfield's own drawing of what the shell shows (shell/saver/SaverView.qml): the clock's size, a fraction of the picture's height
     readonly property real settingsSaverThumbClockSize: 0.3
@@ -2083,77 +2083,77 @@ QtObject {
     readonly property real settingsSaverThumbPhotoBorder: 0.04
     // Least gap between two choice names when a longer language is wider than the pitch [ref: ADR-0024 spacing scale, spacingXs]
     readonly property int settingsChoiceCaptionGap: 4
-    // macOS 27: the accent ring of a chosen thumbnail, icon style or colour swatch [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the accent ring of a chosen thumbnail, icon style or colour swatch, px: as wide as the focus ring and the Overview's selection ring (3, docs/design-system.md section 11), a shape that says which one is chosen (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsChoiceRingWidth: 3
-    // macOS 27: the glass row (preview and slider), below its separator [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the row (preview and slider) below its separator, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassRowHeight: 232
-    // macOS 27: the glass preview's width [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the preview's width, px (a Picture, docs/design-system.md section 6.1); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassPreviewWidth: 268
-    // macOS 27: the glass preview's height [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the preview's height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassPreviewHeight: 180
-    // macOS 27: the glass preview's top below the row's separator [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the preview's top below the row's separator, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassPreviewTop: 10
     // the picture role (docs/design-system.md section 6.1): the Transparency preview of the artwork [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsGlassPreviewRadius: radiusArtwork
-    // macOS 27: the glass controls on the preview (a pill, a round button, a search capsule) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the Mist controls on the preview (a two-button pill, a round button, a search capsule), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassControlHeight: 35
-    // macOS 27: the glass controls' distance from the preview's top and sides [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the Mist controls' distance from the preview's top and sides, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassControlInset: 8.5
-    // macOS 27: between the glass controls [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the gap between the Mist controls, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassControlGap: 8
-    // macOS 27: the two-button glass pill [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the two-button pill, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassControlPillWidth: 72.5
-    // macOS 27: the glass search capsule [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the search capsule, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassControlSearchWidth: 126.5
-    // macOS 27: the caption band along the preview's bottom [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption band along the preview's bottom, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassCaptionHeight: 34.5
-    // macOS 27: the caption's start from the preview's left edge [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's start from the preview's left edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassCaptionX: 16.5
-    // macOS 27: the caption's baseline below the band's top [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's baseline below the band's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassCaptionBaseline: 31.5
-    // macOS 27: the caption's size (bold) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's size (bold), px: a size of its own above Title (15, docs/design-system.md section 5), read over the artwork; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassCaptionSize: 17
     // estimate: the caption band's fill over the picture (the window colour, almost opaque) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsGlassCaptionOpacity: 0.9
-    // macOS 27: the glass slider's centre below the row's separator [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the transparency slider's centre below the row's separator, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassSliderCenter: 214.5
-    // macOS 27: the glass slider's track [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the transparency slider's track, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassSliderWidth: 221.5
-    // macOS 27: the clear and tinted symbols at the slider's ends [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the clear and tinted symbols at the slider's ends, px: the symbol grid's smallest optical size (16, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsGlassSymbolWidth: 16
-    // macOS 27: between a symbol and the slider [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the gap between a symbol and the slider, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassSymbolGap: 5.5
-    // macOS 27: the Color row (swatches and the chosen one's name) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the Color row (the eight swatches, R-5.5.4, and the chosen one's name), px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsAccentRowHeight: 61.5
-    // macOS 27: a colour swatch [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: a colour swatch, px: the symbol grid's largest optical size (24, docs/design-system.md section 10), a hit target of density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentSwatchSize: 24
-    // macOS 27: between two colour swatches [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the gap between two colour swatches, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentSwatchGap: 12
-    // macOS 27: the swatches' top below the row's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the swatches' top below the row's, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentSwatchTop: 10
-    // macOS 27: between a chosen swatch or icon style and its accent ring [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the gap between a chosen swatch or icon style and its accent ring, px: the selection ring's 1 (overview.ringGap, docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentRingGap: 1
-    // macOS 27: the chosen colour's name, its baseline below the swatch [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the chosen colour's name, its baseline below the swatch, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsAccentCaptionBaseline: 15
-    // macOS 27: the colour dot before a pop-up's value (Text highlight color, Folder color) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the colour dot before a pop-up's value (Text highlight colour, Folder colour), px: the symbol grid's smallest optical size (16, docs/design-system.md section 10); the value's name says the colour too (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsColorDotSize: 16
-    // macOS 27: between the colour dot and the pop-up's value: 7 to its text box, 8 to its ink [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the gap between the colour dot and the pop-up's value, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsColorDotGap: 7
-    // macOS 27: the Icon & widget style row [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the Icon and widget style row (the sample icons and their names), px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsIconStyleRowHeight: 88
-    // macOS 27: an icon style's sample icon [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: an icon style's sample icon, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsIconStyleSize: 30
-    // macOS 27: the sample icons' top below the row's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the sample icons' top below the row's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsIconStyleTop: 13.5
-    // macOS 27: from one sample icon's centre to the next one's [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: from one sample icon's centre to the next one's, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsIconStylePitch: 51.5
-    // macOS 27: the last sample icon's centre from the group's right edge [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the last sample icon's centre from the group's right edge, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsIconStyleInset: 27.5
     // The icon styles on their own line under the title (when they do not fit beside it): their top below the row's, the title's baseline (23) plus spacingMd [ref: ADR-0024 spacing scale]
     readonly property int settingsIconStyleStackedTop: 35
-    // macOS 27: an icon style's name, its baseline below the icon [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: an icon style's name, its baseline below the icon, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsIconStyleCaptionBaseline: 15
-    // macOS 27: the Folder color row, below its separator [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
+    // Appearance pane: the Folder colour row below its separator, px; on the 4 px grid; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsFolderRowHeight: 40
     // estimate: the keep sheet's countdown is read again this often, so the seconds it shows are never late by more than a quarter (ADR-0031) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplayTickMs: 250
@@ -2161,7 +2161,7 @@ QtObject {
     readonly property real settingsDisplayNudge: 0.1
     // Arrange…: the menu bar drawn along the top of each display's tile [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsDisplayMenuBarHeight: 3
-    // estimate: Arrange…, the strip along the main display's tile top that takes the menu bar's drag (macOS 27: drag the menu bar to another display) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
+    // Displays pane: Arrange...: the strip along the main display's tile top that takes the menu bar's drag (drag the menu bar to another display to make it the main one), px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayMenuBarGrab: 12
     // estimate: the shell reads the session configuration again this long after the last write of a Mouse, Trackpad or Keyboard choice (a slider writes on every step; ADR-0031 amendment) [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
     readonly property int settingsInputReloadMs: 500
@@ -2239,7 +2239,7 @@ QtObject {
     readonly property int settingsGestureDotSize: 9
     // a finger of the gesture in the accent at about 0.68 (80, 160, 255 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property real settingsGestureDotOpacity: 0.68
-    // estimate: the fingers' travel, one stroke of the gesture (macOS plays a video) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
+    // Trackpad pane: the fingers' travel in a gesture's picture, one stroke, ms: an illustration's own pace, not an interface motion of docs/design-system.md section 8's scale; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsGestureTravelMs: 900
     // estimate: the pause between two strokes of the gesture [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGesturePauseMs: 700
@@ -2279,7 +2279,7 @@ QtObject {
     readonly property int settingsQrRadius: radiusControl
     // estimate: how long omarchy-network-qr may take (three nmcli reads and qrencode) before the sheet says it timed out (ADR-0045 OC-10)
     readonly property int settingsQrQueryMs: 15000
-    // estimate: the fingerprint enrolment sheet's ring around the fingerprint glyph, as large as the sheet's picture of macOS 27's enrolment (ADR-0045 OC-0.7)
+    // Fingerprint and Key: the enrolment sheet's ring round the fingerprint glyph, px, that fills with each accepted touch (ADR-0045 OC-0.7); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Functional requirements; ADR-0045]
     readonly property int settingsEnrollRingSize: 112
     // estimate: the fingerprint glyph inside the enrolment ring (ADR-0045 OC-0.7)
     readonly property int settingsEnrollGlyphSize: 64
