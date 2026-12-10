@@ -555,6 +555,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-38 | 10 déc. | Son des notifications | **Un son discret de la famille Grassfield**, coupé par Silence et Calme, avec son interrupteur dans Réglages › Son. |
 | Q-39 | 10 déc. | Configuration Hyprland personnelle | **Un avis au premier lancement** et un fichier `~/.config/grassfield/hypr/user.lua` inclus pour les ajouts personnels. |
 | Q-40 | 10 déc. | Mises à jour et installations d'outils | **Une interface Grassfield** pilote les étapes (progression, erreurs) à la place du terminal d'Omarchy (revue R12). |
+| Q-41 | 10 déc. | Fenêtres annexes d'Activité | **Regroupées** en vues de la fenêtre principale (Processus, Performances, Historique des apps) ; tout leur contenu est gardé (Q-24 : rien ne sort de la 1.0, la forme change). |
 
 Toutes les questions de direction sont tranchées.
 

@@ -1034,8 +1034,18 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `weatherTempSize`, `weatherTempWeight`, `widget.sizeButtonWidth`; changed: `weatherHours` 6 → 5, `weatherSymbolSize`
   18 → 24, `weatherHourSymbolSize` 20 → 16, `widget.radius` ref `radius.panel`. Tests updated: tst_weather (`test_sky` →
   `test_nightByHour`), tst_widgets (`test_widgetForms`), tst_dockdesktopfinish, contrast roles (Weather and Calendar sites,
-  `weather-sky` removed). Activity's annex windows stay windows (Q-24 keeps them); their recomposition as views waits for
-  the owner.
+  `weather-sky` removed).
+- Activity (audit T7, 5.13; Q-41): the five annex windows (CPU Usage, CPU History, GPU History, Performance, App History)
+  are three views of the main window, Processes, Performance and App History, chosen by a `ToolbarGroup` of radio buttons
+  (12.9), the View menu or Ctrl+1 to Ctrl+6; their content is kept (Q-24); a view not shown is not built; the summary is
+  a band under the toolbar, graph first. New symbol `chart-line`. Tokens retired: `activity.performanceWidth`,
+  `performanceHeight`, `performanceMinWidth`, `performanceMinHeight`, `appHistoryWidth`, `appHistoryHeight`,
+  `appHistoryMinWidth`, `appHistoryMinHeight`, `cpuUsageBarHeight`, `cpuUsageSegments`, `cpuUsageMinWidth`,
+  `cpuHistoryWidth`, `cpuHistoryHeight`, `gpuHistoryWidth`, `gpuHistoryHeight`; changed: `activity.graphWidth` 200 → 240,
+  `activity.windowMinWidth` 640 → 720 (an estimate, not measured). Tests: tst_activitymain (`test_threeViews`,
+  `test_appHistoryView`, `test_performanceView`), FakeActivityBackend `setAuxShown`. Open: the main window still samples
+  the process table while Performance or App History shows (cost not measured); `activity.json` still stores the old
+  windows' sizes, unread.
 - Updates (Q-40; audit 10.5, 10.6; R12 review pending): the pane is rebuilt, a status row `UpdateStatus` (one sentence,
   the current step in plain words, the ring and the line at one value, one primary action, Show Details after a failure), a
   terminal note `UpdateNote` (StateMessage voice) offered only when a step needs Omarchy's terminal, switch rows for the
@@ -1152,7 +1162,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
-| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: Memos' paper colours from the palette, Activity's own layout, the shared symbol set |
+| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending) |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
