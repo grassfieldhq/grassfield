@@ -1073,6 +1073,12 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `files.previewWidth`, `files.previewIconSize`. Gaps written into the sources: the Store sidebar pill and Files' current
   place are neutral where section 12.9 asks the accent; `dock.tintAlpha*` are read only by the icon-shader tests;
   `dock.indicatorSize` is carried but never drawn; `tiling.hoverDelay` is the menu's close delay.
+- Comments with Grassfield reasons (lot F, CLAUDE.md section 2): 1,201 comment, docstring, schema description and test
+  message lines that justified a choice by macOS now give the habit kept, the cahier rule, the spec or the behaviour; Apple
+  terms in those lines take Grassfield's words (section 13). Left: 19 lines in `shell/security` and 6 in R12 packaging
+  files (for the security review), the D1a sources that state the distance from the reference colours, test inputs and
+  the checks that police the word. `shaders/SOURCES.sha256` follows one shader comment (the built `.qsb` is identical);
+  `gen-settings.py`'s template follows `SettingsContract.js`; `show_desktop_wiring.sh`'s anchor follows `Compositor.qml`.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
