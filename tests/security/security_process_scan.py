@@ -611,7 +611,7 @@ def main(argv):
             ("createComponent of /tmp in the UI", "shell/shell.qml", lambda s: s.replace("    Saver {\n", "    property var made: Qt.createComponent(\"/tmp/x.qml\")\n    Saver {\n", 1)),
             ("a Loader of Qt.resolvedUrl of a path out of the tree in the UI", "shell/shell.qml", lambda s: s.replace("    Saver {\n", "    Loader {\n        source: Qt.resolvedUrl(\"../../../../tmp/x.qml\")\n    }\n    Saver {\n", 1)),
             ("a remote import in the UI", "shell/shell.qml", lambda s: s.replace("import qs.services\n", "import qs.services\nimport \"https://example.invalid/mod\"\n", 1)),
-            ("a remote .import in a UI script", "shell/dock/Geometry.js", lambda s: s.replace(".import \"Magnify.js\" as Magnify\n", ".import \"Magnify.js\" as Magnify\n.import \"https://example.invalid/x.js\" as X\n", 1)),
+            ("a remote .import in a UI script", "shell/dock/Geometry.js", lambda s: s.replace(".import \"DockModel.js\" as DockModel\n", ".import \"DockModel.js\" as DockModel\n.import \"https://example.invalid/x.js\" as X\n", 1)),
             ("an import of /tmp in the lock view", "shell/security/lock/LockView.qml", lambda s: s.replace("import qs.services\n", "import qs.services\nimport \"/tmp/mod\"\n", 1)),
             ("a Loader of file:///tmp in the lock view", "shell/security/lock/LockView.qml", lambda s: s.rstrip("\n").rstrip("}") + "    Loader {\n        source: \"file:///tmp/x.qml\"\n    }\n}\n"),
             ("a security path in \\x escapes in a UI string", "shell/shell.qml", lambda s: s.replace("    Saver {\n", "    property string m: \"secu\\x72ity/polkit/AuthAgent.qml\"\n    Saver {\n", 1)),

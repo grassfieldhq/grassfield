@@ -500,18 +500,8 @@ QtObject {
     readonly property int dockBottomMargin: 6
     // running dot about 4 across [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
     readonly property int dockIndicatorSize: 4
-    // R-4.2.1: no magnification, not even as an option; retired with lot 3 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real dockMagnificationMax: 1.0
-    // dock.magnification is clamped to 2.5 (SettingsStore, Settings contract): a tile icon is decoded at the largest size it is ever drawn, so magnification never upscales it [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property real dockIconOversample: 2.5
-    // task spec: falloff (quintic smootherstep) over about 3 icons each side [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockMagnificationRadius: 3
     // estimate: pointer hot strip in px when autohidden [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockRevealZone: 2
-    // clean-room study of a GPL dock: exponential smoothing of the displayed scales toward the pointer target, time constant in ms (frame rate independent) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockMagnificationTau: 26
-    // same study: a frame step is capped at 1/30 s, so a stalled frame never makes a jump (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
-    readonly property int dockMagnificationMaxDt: 33
     // estimate: an icon keeps its hovered state this long after the pointer leaves it, no flicker between icons (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockHoverHold: 80
     // estimate (macOS shows the label after a short dwell): the Dock label appears after this long on an icon (ms) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
@@ -530,7 +520,7 @@ QtObject {
     readonly property int dockSeparatorWidth: 1
     // F1 gap 4: shelf height minus 18 for a 48 tile with 9.5 padding [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockSeparatorHeight: 49
-    // the label's tail tip 8 +-1 above the shelf (or above a magnified icon) [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
+    // the label's tail tip 8 +-1 above the shelf [ref: docs/audits/visual-tahoe-2026-10-25.md § Dock — partly close, 6.5/10]
     readonly property int dockTooltipGap: 8
     // Height reserved above the shelf for the label: the tail tip now sits tooltipGap above the shelf edge, so the label (24 + 7 tail) and the gap need 39+; audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Dock) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockTooltipArea: 44
@@ -618,8 +608,6 @@ QtObject {
     readonly property int dockMenuTailHeight: 13
     // reference gs-014-019: tail tip 16 above the shelf top [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockMenuTailGap: 16
-    // estimate: shrink to fit: px kept free beyond the computed worst case of the magnified shelf (rounding of the search for the maximum of the magnification curve)
-    readonly property real dockFitSlack: 0.25
     // running dot in the bottom padding, its centre 6 above the shelf's edge (padding 10 - 6 - half the dot); macOS 26 read about 5 [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock]
     readonly property int dockIndicatorGap: 2
     // Room the tile reserves for the running dot: none, the dot sits in the padding (shelf 76 -> 68); audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Dock) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]

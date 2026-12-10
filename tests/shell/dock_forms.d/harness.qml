@@ -10,7 +10,7 @@ import qs.services
 // (cahier des charges R-4.2.1 to R-4.2.6; docs/design-system.md section 12.4):
 //   - the horizon line by default: the shelf is not drawn (Material.surfaceVisible false) and blurs nothing; the line runs along the
 //     whole Dock, its middle dock.indicatorGap + half the thick line below the icons;
-//   - nothing magnified: the test pointer on a tile leaves every scale at 1 and the tiles where they were (R-4.2.1);
+//   - nothing magnified: the Dock has no scale at all, and the test pointer on a tile leaves every tile its size and place (R-4.2.1);
 //   - a launch shows a pale line a quarter of the icon wide that pulses (R-4.2.2, R-4.2.4);
 //   - a hovered icon raises the Mist veil behind it (the Dock then blurs under the veil only);
 //   - the Mist shelf (Settings dock.form "shelf", live): the shelf is drawn as Highland Mist, the long line goes, a hovered icon
@@ -104,7 +104,7 @@ ShellRoot {
             const middle = line.y + line.height / 2;
             root.check("its middle below the icons (" + middle + ")", Math.abs(middle - (Tokens.dockPadding + w.iconSize + Tokens.dockIndicatorGap + Tokens.dockIndicatorThickness / 2)) < 0.01);
         }
-        root.check("no magnification: the scale is 1", w.maxScale === 1);
+        root.check("no magnification: the Dock has no scale", w.maxScale === undefined && w.scaleList === undefined);
         root.restXs = root.tiles().map(c => c.x + "/" + c.width).join(",");
         dock.testPointerX = w.baseCenters[1];
         pointerSettle.start();
@@ -115,7 +115,7 @@ ShellRoot {
         interval: 400
         onTriggered: {
             const w = root.win;
-            root.check("the pointer magnifies nothing", w.scaleList.every(s => s === 1));
+            root.check("the pointer grows no tile", root.tiles().every(c => c.width === w.iconSize || c.width === w.separatorWidth));
             root.check("and moves no tile", root.tiles().map(c => c.x + "/" + c.width).join(",") === root.restXs);
             dock.testPointerX = -1;
             root.launch();
@@ -226,7 +226,7 @@ ShellRoot {
     property point restTile
     property point restIcon
     function iconBoxOf(t: Item): Item {
-        return root.find(t, c => c.pivot !== undefined, [])[0];
+        return root.find(t, c => c.objectName === "dockIconBox", [])[0];
     }
     Timer {
         id: shelfSettle

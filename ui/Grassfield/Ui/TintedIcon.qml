@@ -43,9 +43,8 @@ Item {
     property alias asynchronous: image.asynchronous
     property alias paintedWidth: image.paintedWidth
     property alias paintedHeight: image.paintedHeight
-    // Nominal edge: the image is decoded once at size x oversample, so a surface that scales the item (Dock
-    // magnification) does not reload it. Decoded pixels per nominal pixel: hi-dpi and magnified tiles.
-    // Decoded pixels per nominal pixel; 2 unless a call site decodes more for a larger magnification.
+    // Nominal edge: the image is decoded once at size x oversample, so a surface that scales the item (a size change, a
+    // panel's scale-in) does not reload it. Decoded pixels per nominal pixel: 2 (hi-dpi outputs) unless a call site needs more.
     readonly property real defaultOversample: 2
     property real oversample: root.defaultOversample
     // The compiled icon shader; if it fails to load the icon is drawn as it is (the default look), see effectFailed.
@@ -87,8 +86,8 @@ Item {
     Accessible.ignored: true
 
     // Default mode: the image fills the item. Effect modes: the image keeps a fixed size (the decoded size) and only
-    // provides the texture, so the effect's texture never changes size while a surface scales the item (Dock
-    // magnification); the effect quad is scaled by the GPU.
+    // provides the texture, so the effect's texture never changes size while a surface scales the item; the effect quad is
+    // scaled by the GPU.
     Image {
         id: image
         width: root.textureOnly ? root.size * root.oversample : root.width

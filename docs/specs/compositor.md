@@ -235,7 +235,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   Hyprland rendered (render.preChecks to RENDER_POST, the plugin's draws included, the GPU's time not; 1024 per output),
   and the Overview marks its phases (`overview-opening`, `overview-open`, `overview-closing`, `overview-closed`; the last
   64, names cut at 32 bytes). `tests/visual/presented-frames.sh` measures real shell animations with it (Overview
-  open/close, Launchpad open, Dock magnification) through `tests/visual/frame-stats.py`, each over its animation's own
+  open/close, Launchpad open, the Dock hover sweep) through `tests/visual/frame-stats.py`, each over its animation's own
   window (ADR-0006 amendment 2026-10-24, D-5, macOS model: a static screen owes no frames): from the first frame after the
   request to it + the animation's token duration + one refresh period, or to the Overview's end mark when later
   (`tests/visual/animation-windows.py`); the tail after it is reported, never judged. `tests/visual/frame-attribution.py`

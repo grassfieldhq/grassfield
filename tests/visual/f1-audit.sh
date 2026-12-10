@@ -43,7 +43,7 @@ extra() {
     vs_reset
     case $1 in
       dock-tooltip)
-        # A real pointer on tile 1 (Apps): the IPC hover drives magnification only, and parking the pointer would hide
+        # A real pointer on tile 1 (Apps): the IPC hover does not show a label, and parking the pointer would hide
         # the tooltip again.
         read -r x y < <(vs_ipc dock centre 1 GF-REF)
         vs_pointer abs "${x%.*}" "${y%.*}"

@@ -25,7 +25,8 @@ TestCase {
         compare(Tokens.dockIndicatorOne, 0.25);
         compare(Tokens.dockIndicatorTwo, 0.5);
         compare(Tokens.dockIndicatorMany, 0.7);
-        compare(Tokens.dockMagnificationMax, 1, "no magnification (R-4.2.1)");
+        for (const gone of ["dockMagnificationMax", "dockMagnificationRadius", "dockMagnificationTau", "dockMagnificationMaxDt", "dockIconOversample", "dockFitSlack"])
+            compare(Tokens[gone], undefined, gone + ": no magnification (R-4.2.1)");
         verify(Tokens.dockLaunchingPulseLow > 0 && Tokens.dockLaunchingPulseLow < Tokens.dockLaunchingOpacity, "the pulse stays visible and pale");
     }
 
@@ -225,9 +226,8 @@ TestCase {
         const src = dockSource();
         for (const gone of ["dockDotHalo", "Tokens.dockIndicatorGap, Tokens.dockIndicatorSize", "Geometry.dotOrigin", "poof", "Poof", "Easing.OutBounce",
                             "dockBounce", "dockAttentionHeightScale", "setDockMagnification", "cfg.magnification", "StackPile",
-                            "StackWatch"])
+                            "StackWatch", "Magnify", "maxScale", "scaleList", "tileScale", "xScale"])
             verify(src.indexOf(gone) < 0, "the Dock no longer has: " + gone);
-        verify(src.indexOf("readonly property real maxScale: Tokens.dockMagnificationMax") >= 0, "the scale is the token, 1");
         verify(src.indexOf("surfaceVisible: win.form === \"shelf\"") >= 0, "no shelf is drawn with the horizon line");
         verify(src.indexOf("mistClass: \"dock\"") >= 0, "the shelf and the veil are Highland Mist");
     }

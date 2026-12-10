@@ -390,7 +390,7 @@ Two forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.for
 - **States**: launching = pale line (40 %) pulsing; minimized-only = pale line (45 %); attention = veil pulsing three times
   then a static plate; badges (counter) top right; progress bar under the icon.
 - **Folders**: open in a Mist panel, grid or list. No fan, no pile.
-- **Never**: magnification (not even as an option; `dock.magnificationMax` 1.0 until removed), bounce, poof, dot.
+- **Never**: magnification (not even as an option; no scale, no module, no token), bounce, poof, dot.
 - Position bottom (default), left or right; autohide; one Dock that follows the active display; desktop-aware filtering.
 
 ### 12.5 Menu bar
@@ -643,9 +643,9 @@ Lot 3 (2026-12-02):
   `dock.stackPile*` (5), `color.dark.indicator` and `color.light.indicator` (the running dot's), and
   `settings.dockMagnificationX`, `dockMagnificationSmallAt`, `dockMagnificationSmall`. `dock.magnification` and
   `dock.magnificationEnabled` are retired settings (schema `x-grassfield.retired`: a file written before still loads).
-  `dock.magnificationMax` (1) stays until `Magnify.js`'s plain layout helpers move to `Geometry.js` with the magnification
-  tokens they still read (`dock.magnificationRadius`, `Tau`, `MaxDt`); `dock.tintAlpha*` stay the icon tone's model of a
-  near-clear surface until lot 4 retires the glass.
+  `dock.magnificationMax`, `dock.magnificationRadius`, `Tau`, `MaxDt`, `dock.iconOversample` and `dock.fitSlack` went with
+  `Magnify.js` (2026-12-10: its plain layout helpers `centersFor` and `totalWidth` moved to `Geometry.js`; see §14);
+  `dock.tintAlpha*` stay the icon tone's model of a near-clear surface until lot 4 retires the glass.
 - Tests that pinned what went, updated in this lot: `tst_dockattention` (`test_pulsesAreBounded` replaces the hops' test),
   `tst_dockdesktopfinish` (no `poofAnim`), `tst_dockgeometry` (the line replaces `Geometry.dotOrigin`), `tst_dockmodel`
   (`launchingKeys`), `tst_bartone` (the dot's contrast and pure tones go with it; the indicators' gate is in
@@ -908,6 +908,17 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   focus ring and each cell is named; the chosen wallpaper wears `colors.accentLine` at 3 px (`settings.wallpaperRingOpacity`
   retired), a failed thumbnail says so. Tests updated: `tst_settingswallpaper` `test_chosenTileRing`, `tst_emoji`
   (Emoji & Characters), `tests/shell/search_clipboard`; `search.clipButtonGlyph` 15 → 16; contrast roles for "No Preview".
+- The Dock's magnification module (lot 4 row of the retirement table, audit T7): `shell/dock/Magnify.js` and its scales, smoothing,
+  frame clock and growth are gone; `centersFor` and `totalWidth` moved to `Geometry.js`; shrink to fit is the closed-form
+  `Geometry.fitSize` (`fitSizeMagnified`, `magnifiedShelf`, `widestShelf`, `fitCache` retired); the tile's hit box is the tile
+  (`hitBox`, `grownHitBox`, `grownIconOrigin`, `scaleOrigin` retired; `iconOrigin(edge, indicatorArea)`, `tooltipOrigin` and
+  `depth` lose their magnified arguments). Tokens retired: `dock.magnificationMax`, `magnificationRadius`, `magnificationTau`,
+  `magnificationMaxDt`, `dock.iconOversample` (the Dock decodes like every TintedIcon) and `dock.fitSlack`. Tests updated:
+  `tst_dockgeometry` (`test_theIconStaysInsideItsTile`, `test_centersAndTotalWidth` replace the magnified hit box, the column
+  curve and the magnified fit), `tst_shelluifluidity` (`test_shrinkToFitIsCheap` on `fitSize`), `tst_dockfeel` and
+  `dockfeel_mutants.sh` (auto-hide only), `tst_dockindicators` and `tst_iconmodes` (the retired tokens stay undefined),
+  `tests/shell/dock_forms.sh` (no scale at all), the security scan's remote-import mutant (anchored on `DockModel.js`);
+  `tst_magnify` went with the module (inventory updated).
 
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
@@ -923,7 +934,7 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | `window.light*`, the traffic-light glyph tokens, `WindowLight.qml` | 2 (done) |
 | Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
 | `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
-| `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
+| `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt`, `dock.iconOversample`, `dock.fitSlack` and `Magnify.js` (its plain layout helpers moved to `Geometry.js`) | 4 (done, 2026-12-10) |
 | `glass.*` (`glass.menu`, `glass.contrastFrost`), specular rims, `material.highlightOpacity*`, `material.edgeOpacityDark`; `Material.glassClass` and the class-less glass, `Appearance.glassAlpha()` and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` | 4 and 6 (done): a Material that names no class is the panel class |
 | `notification.stack*`, `notification.title*` (but `titleCloseSize`), the slider-module and detail `quicksettings.*` tokens | 6 (done) |
 | `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
@@ -981,7 +992,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
 | Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
-| Dock | Horizon line ink fixed (2026-12-09) | 5.2; `Magnify.js` still wired (T7); remove dissolve |
+| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10) | 5.2; remove dissolve |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |

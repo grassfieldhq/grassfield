@@ -637,10 +637,6 @@
   "attentionPulses": {
    "value": 3,
    "source": "R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
-  },
-  "magnificationMax": {
-   "value": 1.0,
-   "source": "R-4.2.1: no magnification, not even as an option; retired with lot 3 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
   }
  },
  "typography": {
