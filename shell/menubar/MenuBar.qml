@@ -33,7 +33,8 @@ Scope {
     property bool captureActive: false
     signal captureRequested(string screen)
 
-    // Test and keyboard hook: qs ipc call menubar open <system|app|volume|network|battery|controlcenter> <output|"">.
+    // Test and keyboard hook: qs ipc call menubar open <system|app|volume|network|battery|controlcenter|status|focus> <output|"">
+    // ("focus": the bar's keyboard focus ring on the Grassfield mark, no menu open).
     IpcHandler {
         target: "menubar"
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
@@ -567,11 +568,11 @@ Scope {
                 if (!win.titlebarRevealed)
                     win.hideMachine = AutoHide.leaveNow(win.hideMachine, win.hideInhibitors, win.autoHides);
             }
-            // A menu of this bar open (or Notification Center from the clock) keeps it in view; the pointer on the bar or its edge
-            // strip too; a revealed full-screen titlebar below it too.
+            // A menu of this bar open, or its keyboard focus ring (or Notification Center from the clock) keeps it in view; the
+            // pointer on the bar or its edge strip too; a revealed full-screen titlebar below it too.
             readonly property var hideInhibitors: ({
                     pointer: winHover.hovered,
-                    popup: tracking || (Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")),
+                    popup: tracking || navButton !== null || (Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")),
                     forced: titlebarRevealed
                 })
             readonly property var hideTiming: ({
@@ -676,16 +677,19 @@ Scope {
                 return Logic.cycleTitles(titles).map(t => ({kind: t.kind, button: kids[t.at], menu: t.bridge >= 0 ? win.bridgeMenus[t.bridge] : null}));
             }
 
-            // Every item the keyboard cycle reaches, in bar order: the left titles, then the status items that open a menu
-            // (third-party tray items first). Search, the clock and Do Not Disturb are not menus: they have their own keys.
+            // Every item the keyboard cycle reaches, in bar order (R-8.3, the UI audit of 2026-12-09, T6): the left titles, then
+            // every status item in view, the named desktop, third-party tray items, Search, Quiet and the clock included. An item
+            // that opens no menu is kind "button": the cycle puts the focus ring on it and Return acts (focusEntry, activateFocused).
             function navEntries(): var {
                 const out = win.menuTitles();
                 const kids = rightRow.children;
                 for (let i = 0; i < kids.length; i++) {
                     const k = kids[i] as BarButton;
-                    if (!k || !k.visible || !k.opensMenu)
+                    if (!k || !k.visible)
                         continue;
-                    if (k.objectName === "menubar-tray")
+                    if (!k.opensMenu)
+                        out.push({kind: "button", button: k, menu: null});
+                    else if (k.objectName === "menubar-tray")
                         out.push({kind: "tray", button: k, menu: null});
                     else if (k.objectName === "menubar-ongoing")
                         out.push({kind: "ongoing", button: k, menu: null});
@@ -693,6 +697,42 @@ Scope {
                         out.push({kind: k.menuKind, button: k, menu: null});
                 }
                 return out;
+            }
+
+            // The bar item the keyboard's focus ring is on while no menu is open (popup kind "barnav", drawn by the overlay as a
+            // key holder: shell/overlay/BarNav.qml), null otherwise.
+            readonly property Item navButton: Popups.kind === "barnav" && Popups.screenName === win.barScreenName && Popups.data.button ? Popups.data.button : null
+
+            // Puts the focus ring on an item of the cycle, with no menu open: the overlay holds the keyboard for the bar.
+            function focusEntry(t: var): void {
+                const x = t.button.mapToItem(null, 0, 0).x;
+                Popups.open("barnav", win.barScreenName, x, Tokens.menubarHeight, "left", {button: t.button});
+            }
+
+            // Down, Return or Space on the item the ring is on: its menu opens; an item that opens none acts (the named desktop
+            // opens the Overview, Search toggles Search, the clock opens the Feed) and the bar lets the keyboard go.
+            function activateFocused(): void {
+                const b = win.navButton;
+                if (!b) {
+                    Popups.close();
+                    return;
+                }
+                const all = win.navEntries();
+                for (let i = 0; i < all.length; i++) {
+                    if (all[i].button === b && all[i].kind !== "button") {
+                        win.openEntry(all[i]);
+                        return;
+                    }
+                }
+                Popups.close();
+                (b as BarButton).activated();
+            }
+
+            // Ctrl+F2's bar mode without a menu (IPC `menubar open focus`): the ring on the first item, the Grassfield mark.
+            function focusFirst(): void {
+                const all = win.navEntries();
+                if (all.length > 0)
+                    win.focusEntry(all[0]);
             }
 
             readonly property var popupKindOf: ({system: "system", app: "app", bridge: "appbridge", overflow: "appbridge", file: "appfile", window: "appwindow"})
@@ -725,17 +765,23 @@ Scope {
                     win.popup(t.kind === "file" ? "appfile" : t.kind === "window" ? "appwindow" : t.kind);
             }
 
-            // Left/Right in an open menu: the previous or next item's menu, wrapping around.
+            // Left/Right: the previous or next item of the bar, wrapping around (StatusLogic.cycleStep). From an open menu, the next
+            // item's menu opens, or the ring goes to an item that opens none; with the ring shown, the ring moves.
             function stepMenu(direction: int): void {
-                const titles = win.navEntries();
+                const all = win.navEntries();
+                const ring = win.navButton;
                 let at = -1;
-                for (let i = 0; i < titles.length; i++) {
-                    if (win.isEntryOpen(titles[i]))
+                for (let i = 0; i < all.length; i++) {
+                    if (ring ? all[i].button === ring : win.isEntryOpen(all[i]))
                         at = i;
                 }
-                if (at < 0 || titles.length < 2)
+                const step = Logic.cycleStep(all.map(t => t.kind !== "button"), at, direction, ring === null);
+                if (!step)
                     return;
-                win.openEntry(titles[(at + direction + titles.length) % titles.length]);
+                if (step.action === "open")
+                    win.openEntry(all[step.at]);
+                else
+                    win.focusEntry(all[step.at]);
             }
 
             // Ctrl+F8 ("move focus to the status menus"): the first status item's menu; no status menu: nothing.
@@ -933,6 +979,9 @@ Scope {
                 switch (kind) {
                 case "status":
                     win.openFirstStatus();
+                    break;
+                case "focus":
+                    win.focusFirst();
                     break;
                 case "system":
                     openFor("system", systemButton, "left", {});
@@ -1201,15 +1250,16 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitch("app")
 
-                            Text {
+                            ElidedText {
                                 id: appTitle
+                                // The bar's own tooltip shows the whole name (a popup of the bar's surface: barTipWanted).
+                                tipEnabled: false
                                 textFormat: Text.PlainText
                                 text: win.appName
                                 color: win.barText
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
                                 font.weight: Tokens.typographyMenuBoldWeight
-                                elide: Text.ElideRight
                                 // A name too long for the room the always-present status items leave is elided.
                                 width: Math.min(implicitWidth, win.appTitleMax)
                             }
@@ -1352,11 +1402,12 @@ Scope {
                                 name: "desktop"
                             }
 
-                            Text {
+                            ElidedText {
                                 id: desktopText
+                                // The bar's own tooltip shows the whole name (barTipWanted).
+                                tipEnabled: false
                                 textFormat: Text.PlainText
                                 text: win.desktopLabel
-                                elide: Text.ElideRight
                                 width: Math.min(implicitWidth, Tokens.menubarDesktopMaxWidth)
                                 color: win.barText
                                 font.family: Appearance.fontFamily
@@ -1759,24 +1810,33 @@ Scope {
                     }
             }
 
-            // The desktop's full name under its item while the pointer rests on it and the name is elided (R-8.5): a popup of the
-            // bar's surface (the bar is one row high), without a grab, after the tooltip's delay; gone with the pointer.
-            readonly property bool desktopTipWanted: desktopButton.visible && desktopButton.hovered && desktopText.truncated && !Popups.active && win.entered
-            onDesktopTipWantedChanged: {
-                if (desktopTipWanted) {
-                    desktopTipDelay.restart();
-                } else {
+            // The full text of a cut bar item, the named desktop or the app's name, under it while the pointer rests on it or the
+            // keyboard's ring is on it (R-8.5): a popup of the bar's surface (the bar is one row high), without a grab, after the
+            // tooltip's delay (at once for the keyboard); gone with the pointer or the ring. Not over an open menu.
+            readonly property Item tipButton: desktopButton.visible && desktopText.truncated && (desktopButton.hovered || desktopButton.navFocused) ? desktopButton : appButton.visible && appTitle.truncated && (appButton.hovered || appButton.navFocused) ? appButton : null
+            readonly property string tipText: win.tipButton === appButton ? win.appName : win.desktopLabel
+            readonly property bool barTipWanted: win.tipButton !== null && (!Popups.active || win.navButton !== null) && win.entered
+            onBarTipWantedChanged: win.placeBarTip()
+            onTipButtonChanged: win.placeBarTip()
+            function placeBarTip(): void {
+                desktopTip.visible = false;
+                if (!win.barTipWanted) {
                     desktopTipDelay.stop();
-                    desktopTip.visible = false;
+                    return;
                 }
+                desktopTipDelay.interval = win.navButton !== null ? 0 : Tokens.controlTooltipDelay;
+                desktopTipDelay.restart();
             }
             Timer {
                 id: desktopTipDelay
                 interval: Tokens.controlTooltipDelay
                 onTriggered: {
-                    const at = desktopButton.mapToItem(null, 0, 0);
-                    desktopTip.anchorRect = Qt.rect(at.x, at.y, desktopButton.width, desktopButton.height);
-                    desktopTip.visible = win.desktopTipWanted;
+                    const b = win.tipButton;
+                    if (!b)
+                        return;
+                    const at = b.mapToItem(null, 0, 0);
+                    desktopTip.anchorRect = Qt.rect(at.x, at.y, b.width, b.height);
+                    desktopTip.visible = win.barTipWanted;
                 }
             }
             // qmllint disable uncreatable-type
@@ -1799,7 +1859,7 @@ Scope {
                 Tooltip {
                     id: desktopTipLabel
                     objectName: "menubar-desktop-tip"
-                    text: win.desktopLabel
+                    text: win.tipText
                     shown: desktopTip.visible
                     delay: 0
                 }

@@ -104,7 +104,7 @@ ShellRoot {
                 root.check("first of the status items, optional (" + (items.length > 0 ? items[0].key : "none") + ")", items.length > 0 && items[0].key === "desktop" && items[0].optional === true);
                 const rects = root.win.statusRects();
                 root.check("leftmost of the status area", rects.length > 0 && rects[0].name === item.accessibleName);
-                root.check("no tooltip while the pointer is away", root.win.desktopTipWanted === false);
+                root.check("no tooltip while the pointer is away", root.win.barTipWanted === false);
                 TestDesk.label = "Projets de l’été, recherches et lectures du soir";
                 root.step = 2;
                 root.at = Date.now();

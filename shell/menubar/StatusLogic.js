@@ -120,3 +120,17 @@ function cycleTitles(titles) {
     }
     return out;
 }
+
+// One step of the bar's keyboard cycle (R-8.3; docs/specs/menubar.md 2a): every item of the bar in bar order, the titles
+// (the overflow title in the hidden titles' place), the status items and the clock. `opensMenu` holds, per item, whether it
+// opens a menu; `at` is the item the keyboard is on (its menu open, or its focus ring shown); `direction` is +1 (Right) or
+// -1 (Left), wrapping; `menuOpen` is true while a menu of the bar is open. With a menu open, a step onto an item that opens a
+// menu opens it; onto any other item, and every step while no menu is open, it moves the focus ring there. Returns
+// {at, action: "open" | "focus"}, or null when there is nowhere to go.
+function cycleStep(opensMenu, at, direction, menuOpen) {
+    var list = Array.isArray(opensMenu) ? opensMenu : [];
+    if (list.length < 2 || at < 0 || at >= list.length || (direction !== 1 && direction !== -1))
+        return null;
+    var next = (at + direction + list.length) % list.length;
+    return {at: next, action: menuOpen && list[next] === true ? "open" : "focus"};
+}

@@ -6,7 +6,7 @@ import qs.services
 
 // Menu bar item: it acts on the press (a menu opens on mouse down), its plate shows only while it is pressed or its popup is
 // open (no hover highlight in the bar), `entered` lets the bar switch menus on hover while one
-// is open. Keyboard focusable.
+// is open. Keyboard focusable, and reached by the bar's keyboard cycle (its focus ring: navFocused).
 Item {
     id: root
 
@@ -27,6 +27,9 @@ Item {
     property color shadowColor: Appearance.darkColors.shadow
     default property alias content: row.data
     readonly property bool hovered: hover.hovered
+    // The bar's keyboard focus ring is on this item (the cycle of MenuBar.navEntries with no menu open: popup kind "barnav").
+    // The bar never holds the keyboard itself: the overlay does, and names the item.
+    readonly property bool navFocused: Popups.kind === "barnav" && Popups.data.button === root
 
     signal activated
     signal entered
@@ -87,7 +90,7 @@ Item {
 
         FocusRing {
             shapeRadius: plate.radius
-            visible: barFocus.active
+            visible: barFocus.active || root.navFocused
         }
     }
 
