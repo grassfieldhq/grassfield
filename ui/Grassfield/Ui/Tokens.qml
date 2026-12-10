@@ -1343,89 +1343,89 @@ QtObject {
     // the one spring delay of every drop target (Files' tabs, folders and places today; the Dock and the Overview take it when they open under a resting drag): long enough that a drag passing over a target does not open it, short enough to feel like a held gesture; one value so the habit is the same everywhere (UI audit 2026-12-10, 10.6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dropSpringDelay: 500
 
-    // spec O2: max window scale 0.8 [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the largest a window is drawn in the Overview, as a share of its size (requirement O2), so a lone window still reads as one window among the desktop's [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property real overviewMaxScale: 0.8
-    // spec O2: min gap 24 px [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the smallest gap between two windows in the Overview, px (requirement O2); on the spacing scale (24, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewMinGap: 24
-    // estimate: margin around the window area [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the margin round the Overview's window area, px; on the spacing scale (32, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewAreaMargin: 32
-    // the wallpaper behind the windows is not dimmed (luminance ratio 0.96-1.00 against the desktop) [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission Control]
+    // the wallpaper behind the Overview's windows is not dimmed: the desktops stay the same place, the Mist overlay class carries the Overview's surfaces (docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Desktop miniatures and backdrop]
     readonly property int overviewBackdropOpacity: 0
-    // estimate: dim when blur is off (Reduce Transparency) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the dim behind the Overview when blur is off (Reduce Transparency, the Opaque level, docs/design-system.md section 4.2): the overlay stays legible with no Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/overview.md § Desktop miniatures and backdrop]
     readonly property real overviewBackdropOpacityOpaque: 0.92
-    // F1 gap 15: Space thumbnail 138x90 +-1 [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // a named desktop's miniature in the row at the top, px: the layout kept by owner decision Q-13 (cahier section 6.4), a row of named desktops (docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewTileWidth: 138
-    // F1 gap 15: Space thumbnail 138x90 +-1 [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // a named desktop's miniature, px, close to the screen's proportion at overview.tileWidth (the layout kept by owner decision Q-13 (cahier section 6.4)) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewTileHeight: 90
-    // F1 gap 15: thumbnail gap 32 [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the gap between two desktop miniatures, px: on the spacing scale (32, docs/design-system.md section 3); the layout kept by owner decision Q-13 (cahier section 6.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewTileGap: 32
-    // thumbnail top 45.3 pt from the screen top with its selection ring outside it (the ring at 42), minus the 24 menu bar [ref: docs/audits/visual-tahoe-2026-10-25.md § Overview — partly close, 5/10]
+    // the desktops row's distance below the menu bar, px, room for the selection ring outside a miniature; the layout kept by owner decision Q-13 (cahier section 6.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewBarTopMargin: 21
-    // F1 gap 15 (gs-066-145): full-width band 164 pt tall from the screen top (+-1), minus the 24 menu bar the surface starts below [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the desktops row's band under the menu bar, px: the miniatures, their names and the ring; the layout kept by owner decision Q-13 (cahier section 6.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewBarHeight: 140
-    // F1 gap 15 (gs-066-145): 13 pt Desktop name under the thumbnail [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // a desktop's name under its miniature, px: one line of Inter 13 (docs/design-system.md section 5), renamed in place (docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewTileLabelHeight: 18
-    // thumbnail bottom to name 9.1 ink to ink (was 11 at 8) [ref: docs/audits/visual-tahoe-2026-10-25.md § Overview — partly close, 5/10]
+    // a desktop's miniature to its name, px; the layout kept by owner decision Q-13 (cahier section 6.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewTileLabelGap: 6
-    // F1 gap 15 (meas-B): add-space button 18 pt from the right screen edge [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the add-desktop button's distance from the right screen edge, px (docs/design-system.md section 12.13: + to add); the layout kept by owner decision Q-13 (cahier section 6.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewAddEdgeInset: 18
-    // estimate: window name pill [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the pill that names a window's app under it, px (docs/design-system.md section 12.13: windows with their app label) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewLabelHeight: 34
-    // macOS Mission Control shows minimized windows smaller than the open ones, in a row below a divider: width of one minimized tile, px (it shrinks when the row would not fit) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // a minimized window's thumbnail in the strip under the divider, px (docs/design-system.md section 12.13: O7, 144 x 90 thumbnails); it shrinks when the row would not fit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Minimized windows]
     readonly property int overviewMinimizedWidth: 144
-    // estimate (16:10 of minimizedWidth): height of one minimized tile, px [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // a minimized window's thumbnail height, px (docs/design-system.md section 12.13: O7, 144 x 90) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Minimized windows]
     readonly property int overviewMinimizedHeight: 90
-    // estimate: space between minimized tiles, px [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the gap between two minimized thumbnails, px (docs/design-system.md section 12.13: O7, gap 16) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Minimized windows]
     readonly property int overviewMinimizedGap: 16
-    // estimate: space above and below the minimized row (the divider sits in the upper one), px [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the room above and below the minimized strip (the divider sits in the upper one), px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Minimized windows]
     readonly property int overviewMinimizedPad: 12
-    // estimate: window title under a minimized tile, px [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // a minimized window's title under its thumbnail, px: one line of Callout (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Minimized windows]
     readonly property int overviewMinimizedLabelHeight: 18
-    // estimate: window name pill icon [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the app icon in a window's name pill, px: the symbol grid's middle optical size (20, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewLabelIconSize: 20
-    // estimate: window name pill [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the widest a window's name pill grows, px; a longer name ends with an ellipsis (French, +30 %) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewLabelMaxWidth: 280
-    // estimate: selection outline [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the Overview's selection ring, px: the horizon-line selection ring of docs/design-system.md section 12.13, in accentLine, the ring the drop targets share (drop.ringWidth, docs/design-system.md section 12.19) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewSelectionWidth: 3
-    // the selection ring sits 1 clear of the thumbnail, outside it [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission Control]
+    // the selection ring sits this far outside the miniature or the window, px, so the ring never covers the picture (docs/design-system.md section 12.13; drop.ringGap refers to it) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewRingGap: 1
     // the picture role (docs/design-system.md section 6.1): a window's thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int overviewThumbRadius: radiusArtwork
-    // estimate: px before a press becomes a drag [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // px a pressed window or miniature must move before the press becomes a drag, so a click stays a click; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property int overviewDragThreshold: 8
-    // estimate: dragged thumbnail [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // a dragged window or miniature is drawn at this opacity, so the target under it shows through [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property real overviewDragOpacity: 0.8
-    // estimate: balanced profile refreshes thumbnails at 4 fps (the capture API has no rate control) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the Balanced profile refreshes the Overview's thumbnails every this many ms (4 per second; the capture API has no rate control), inside gate P1's idle budget [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Measuring P3 and S4]
     readonly property int overviewBalancedIntervalMs: 250
     // grassfield-compositor kTitlebarHeight (docs/specs/overview.md Shell contract 3): band the plugin draws above a transformed window, kept free above each layout rect and part of its hit area
     readonly property int overviewWindowTitlebarHeight: 32
-    // v2: how long the shell waits for the chrome surface to hold the keyboard before falling back to thumbnails (the plugin refuses on:true without it) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // v2: how long the shell waits for the chrome surface to hold the keyboard before falling back to thumbnails (the plugin refuses on:true without it), ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § v2 shell side]
     readonly property int overviewChromeWaitMs: 600
-    // v2: pause before the single retry of an on:true the plugin refused with no-chrome (the second output's Exclusive commit may lag) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // v2: the pause before the single retry of an on:true the plugin refused with no-chrome (the second output's Exclusive commit may lag), ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § v2 shell side]
     readonly property int overviewChromeRetryMs: 120
-    // v2: pause (0: the next event-loop turn; measured 0 keys lost from 30 ms, none in the wrong window) after the last change of which chrome holds the keyboard before the close completes: every output's chrome commits keyboard None on its own, and Hyprland refuses to refocus while any of them is still Exclusive [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // v2: the pause (0: the next event-loop turn; measured 0 keys lost from 30 ms, none in the wrong window) after the last change of which chrome holds the keyboard before the close completes: every output's chrome commits keyboard None on its own, and Hyprland refuses to refocus while any of them is still Exclusive [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Close focus]
     readonly property int overviewReleaseSettleMs: 0
-    // estimate: without the plugin capability overview-focus, delay before the first check that the focus the shell asked for holds after the chromes are gone; it doubles with each retry (a focus dispatch settles within a few frames) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // without the plugin capability overview-focus: the delay before the first check that the focus the shell asked for holds after the chromes are gone, ms; it doubles with each retry (a focus dispatch settles within a few frames) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Close focus]
     readonly property int overviewFocusRetryMs: 60
-    // without overview-focus: the shell stops checking and retrying this long after the first attempt (Hyprland's own choice then stands); the plugin's own bound is 1 s [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // without overview-focus: the shell stops checking and retrying this long after the first attempt (Hyprland's own choice then stands), ms; the plugin's own bound is 1 s [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Close focus]
     readonly property int overviewFocusBoundMs: 1000
-    // v2: upper bound of the keyboard release; the close completes then even if a chrome still reports the keyboard (a lost chrome event must not leave the overview open) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // v2: the upper bound of the keyboard release, ms; the close completes then even if a chrome still reports the keyboard (a lost chrome event must not leave the Overview open) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Close focus]
     readonly property int overviewReleaseBoundMs: 500
-    // F1 gap 15: add-space button is a 32 circle [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the add-desktop button's circle, px (docs/design-system.md section 12.13: + to add); on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewAddSize: 32
     // estimate: the strip shows at most this many minimized windows (the newest; the rest stay in the Dock): ten tiles fit a 1920 px output at full size and bound the live captures
     readonly property int overviewMinimizedMax: 10
-    // the add button is a bare plus about 20 x 20 (the 24-grid glyph's ink is 16 of 24), no circle at rest [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission Control]
+    // the plus symbol of the add-desktop button, px: a bare plus with no circle at rest, its ink about 20 (the 24-unit grid's plus inks 16 of 24) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewAddGlyphSize: 30
-    // estimate: the add button's circle shows only under the pointer, white at this opacity in light [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission Control]
+    // the add-desktop button's circle shows only under the pointer: white at this opacity in the light appearance (the hover fill, docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property real overviewAddFillOpacity: 0.5
-    // estimate: the add button's circle under the pointer, white at this opacity in dark [ref: docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission Control]
+    // the add-desktop button's circle under the pointer: white at this opacity in the dark appearance [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property real overviewAddFillOpacityDark: 0.18
-    // Windows drawn in a desktop miniature (the topmost ones); audit 2026-10-25 priority 12 (Overview; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // windows drawn in a desktop miniature, the topmost ones, so a crowded desktop stays a picture, not noise [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Desktop miniatures and backdrop]
     readonly property int overviewMiniMaxWindows: 6
     // the drawing role (docs/design-system.md section 6.1): a window in a desktop miniature, a few pixels tall [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int overviewMiniWindowRadius: 2
-    // App icon of a miniature window that has no captured frame yet, as a share of its smaller side; audit 2026-10-25 priority 12 (Overview; docs/audits/visual-tahoe-2026-10-25.md) [ref: docs/testing/f1-reference-gaps.md § Overview; docs/specs/overview.md]
+    // the app icon of a miniature window that has no captured frame yet, as a share of its smaller side [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Desktop miniatures and backdrop]
     readonly property real overviewMiniIconScale: 0.5
     // cahier des charges section 6.4 (desktops nameable and renamable in place) and R-8.5; docs/design-system.md section 12.13: the longest name a desktop takes, in characters (the rename field stops there, a longer stored name is cut on read); a label too long for its place elides with the full name in its tooltip; ADR-0070 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int overviewDesktopNameMax: 40
@@ -2852,101 +2852,101 @@ QtObject {
     // estimate: ms a request for a surface still being built after the shell started (Search, Apps, Overview) stays pending; an older one is dropped, a person having moved on (ADR-0056 amendment)
     readonly property int deferredRequestMaxAgeMs: 5000
 
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Viewer's default window width, px: a page or a picture with its thumbnails beside it at 1366 x 768 (docs/design-system.md section 3); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewWindowWidth: 860
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Viewer's default window height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewWindowHeight: 640
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Viewer's smallest window width, px: the toolbar's groups still fit (French, +30 %) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewWindowMinWidth: 480
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Viewer's smallest window height, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewWindowMinHeight: 320
-    // gs-092-232: floating thumbnail panel about 216 px wide at 1.0585 px/pt (about 204 pt) +-4 [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Viewer's thumbnail sidebar, px: one column of page thumbnails edge to edge in sidebarFill (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewSidebarWidth: 204
-    // gs-092-232: glass capsule groups about 38 tall floating in a band of about 52 (capsule height plus 2 x spacing md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Viewer's unified toolbar, px: the windows' 52 px toolbar row (docs/design-system.md sections 3 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewToolbarHeight: 52
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // a tool button of Viewer outside a toolbar group, px: a hit target above density.minHit (as control.toolButtonSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewToolbarButtonSize: 28
-    // gs-092-232 at 1.0585 px/pt: the page 161 px wide on its plate, about 152 pt, in the 196-pt panel (plate 163 pt, 16 pt from the panel edges) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md; docs/audits/refinement-2026-11-02.md § 15-preview-window]
+    // a page thumbnail in Viewer's sidebar, px: the page inside its plate, the plate inside the sidebar with room on each side; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewThumbnailWidth: 152
-    // gs-092-232: the accent plate shows 6 px around the page on the left, right and top, about 6 pt (5.5 to 6.5) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md; docs/audits/refinement-2026-11-02.md § 15-preview-window]
+    // the selection plate shows this far round the selected page thumbnail, on the left, right and top, px (the Row role's highlight, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/preview.md § Behavior]
     readonly property int previewPlatePad: 6
-    // gs-092-232: the page number sits in a 19-pt strip under the page, inside the plate (20 px at 1.0585 px/pt from the page's bottom to the plate's) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md; docs/audits/refinement-2026-11-02.md § 15-preview-window]
+    // the strip under a page thumbnail, inside its plate, that holds the page number, px: one line of Caption (docs/design-system.md section 5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/preview.md § Behavior]
     readonly property int previewPlateCaption: 19
     // the row role (docs/design-system.md section 6.1): the selected page's plate in the sidebar [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int previewPlateRadius: radiusHighlight
-    // estimate: Preview app (docs/specs/preview.md); a PDF's file-name row, which grows with Text size so the selection ring keeps clear of its descenders (ADR-0039 step 4) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // a PDF's file-name row in Viewer's sidebar, px: it grows with the text size so the selection ring keeps clear of its descenders (ADR-0039 step 4); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewSidebarItemHeight: Math.round(28 * Appearance.textScale)
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Viewer's search field when open, px: the shared SearchField (docs/design-system.md section 12.8) at a width that holds a few words; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/preview.md § Behavior]
     readonly property int previewSearchWidth: 200
     // UI audit 2026-11-05 (LOW, Preview hides its thumbnails when search opens): the least width of the open search field, the one the sidebar's room and the window's minimum count, so that opening it keeps the thumbnails in a 490 to 653-pt window; as files.searchMinWidth [ref: docs/audits/ui-audit-2026-11-05.md; docs/specs/preview.md]
     readonly property int previewSearchMinWidth: 120
-    // page background of PDF thumbnails (documents are white in both themes) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // the page ground of PDF thumbnails: documents are white in both appearances, as printed paper is [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property string previewPaper: "#FFFFFF"
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): the smallest Glance window, px, so its header and its open-with capsule fit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceMinWidth: 360
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): the smallest Glance window height, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceMinHeight: 240
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): a Glance takes at most this share of the screen, so the window it was called from stays in view [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property real previewGlanceScreenFraction: 0.7
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): a text file's Glance, px: a readable line length in Inter 13; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceTextWidth: 720
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): a text file's Glance height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceTextHeight: 520
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): a PDF's Glance, px: a portrait page; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlancePdfWidth: 620
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): a PDF's Glance height, px: a portrait page; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlancePdfHeight: 780
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): an audio file's Glance, px: its cover and its controls; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceMediaWidth: 480
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): a video's Glance before its size is known, px: a 5:3 frame; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceVideoWidth: 800
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): a video's Glance height before its size is known, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceVideoHeight: 480
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // Glance (docs/design-system.md section 13): an audio file's Glance height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceMediaHeight: 220
-    // F1 reference (meas-B, gs-015-029): Quick Look header strip 38 +-1 [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Glance (docs/design-system.md section 13): the header strip with the file's name and the buttons, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceHeaderHeight: 38
-    // estimate: time after its creation during which a Glance follows the output it is mapped on (the compositor reports it within a frame or two); later output changes are user moves [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Glance (docs/design-system.md section 13): the time after its creation during which a Glance follows the output it is mapped on (the compositor reports it within a frame or two); later output changes are the person's own moves, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlancePlacementMs: 1000
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // one zoom in or out multiplies the scale by this, so a few steps go from a page to its detail [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property real previewZoomStep: 1.25
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // the smallest zoom, a share of the actual size [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property real previewZoomMin: 0.05
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // the largest zoom, a multiple of the actual size, enough to read a picture's pixels [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewZoomMax: 16
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // code and plain text in Viewer and a Glance, px: Callout's size (12, docs/design-system.md section 5) in the monospace family [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/preview.md § Behavior]
     readonly property int previewCodeFontSize: 12
     // estimate: the body text of a rendered Markdown document (Quick Look shows it formatted in the reading size of a text document, larger than the code size 12); content size, does not follow Text size (ADR-0039 step 3) [ref: docs/specs/preview.md P5]
     readonly property int previewMarkdownFontSize: 14
     // estimate: the margin around a rendered Markdown document, a page margin wider than the plain text's spacing.md [ref: docs/specs/preview.md P5]
     readonly property int previewMarkdownPadding: 24
-    // estimate: Preview app (docs/specs/preview.md) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview]
+    // the playback controls of a video or audio file, px: a capsule row of controls with room for its focus ring; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewControlsHeight: 40
-    // refinement batch 6: as control.toolIconSize (was 16); estimate: glyph size inside a 28-pt toolbar button (same as files.toolbarIconSize) [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // a glyph inside one of Viewer's toolbar buttons, px: the same as control.toolIconSize and files.toolbarIconSize, one glyph size for every app's toolbar [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/preview.md § Behavior]
     readonly property int previewToolbarIconSize: 18
-    // F1 reference (meas-B, gs-019-035): inspector panel about 248 +-3 wide [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Viewer's inspector panel (Show Card, docs/design-system.md section 13), px: a label and a value per row; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewInfoWidth: 248
-    // F1 reference (meas-B, gs-019-035): inspector info rows 23 [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // a row of Viewer's inspector, px: one line of body text with its leading; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewInfoRowHeight: 23
-    // F1 reference (meas-B, gs-015-029): Quick Look close glyph circle 13 +-1 [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Glance (docs/design-system.md section 13): a header glyph's disc (close, full screen), px: the close symbol (CloseGlyph, docs/design-system.md section 12.7) on a small disc; the click target is at least density.minHit round it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceGlyphSize: 13
-    // F1 reference (meas-B, gs-015-029): glyph circle pitch 20 [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Glance (docs/design-system.md section 13): the distance between two header glyph discs, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceGlyphPitch: 20
-    // F1 reference (meas-B, gs-015-029): the open-with capsule about 135 x 24 +-2 [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Glance (docs/design-system.md section 13): the open-with capsule in the header, px: a push button's 24 (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceOpenButtonHeight: 24
-    // F1 reference (meas-B, gs-015-029): content inset about 5 +-1.5 [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // Glance (docs/design-system.md section 13): the content's inset inside the Glance window, px, so a picture never touches the window's rounded edge; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceContentInset: 5
     // estimate: font size of the text lines in a text file's sidebar thumbnail (tiny, like the page it stands for)
     readonly property int previewThumbnailTextSize: 6
     // estimate: ink of the text lines in the sidebar thumbnail of a text file (drawn on the white paper, in both themes); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #4A4A4A at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
     readonly property string previewPaperInk: "#4C4A46"
-    // estimate: time one image stays in a slideshow [ref: docs/testing/f1-reference-gaps.md § Glance and Preview; docs/specs/preview.md]
+    // the time one picture stays in a slideshow, ms: long enough to look at it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewSlideshowInterval: 3000
-    // estimate (no capture): Select Text in Images, the text highlight colour over the words of a picture, translucent as macOS Live Text's selection so that the text stays readable under it [ref: docs/specs/preview.md]
+    // Select Text in Images: the text highlight colour over the words of a picture at this opacity, translucent so the text stays readable under it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property real previewTextSelectionOpacity: 0.4
     // the small role (docs/design-system.md section 6.1): a selected line of text in a picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int previewTextSelectionRadius: radiusSmall
-    // estimate (no capture): Select Text in Images, the highlight reaches this far past the ink boxes tesseract gives, so that it covers the letters as macOS Live Text's does [ref: docs/specs/preview.md]
+    // Select Text in Images: the highlight reaches this far past the ink boxes tesseract gives, px, so it covers the letters whole (the Small role's corner, docs/design-system.md section 6.1: a selected line of text in a picture) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/preview.md § Behavior]
     readonly property int previewTextSelectionOutset: 2
     // estimate (no capture): Select Text in Images, the widest host name a QR code chip shows before eliding it in the middle [ref: docs/specs/preview.md]
     readonly property int previewCodeChipLabelWidth: 220
@@ -3701,9 +3701,9 @@ QtObject {
     // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
     readonly property int titlebarRuleWidth: 1
 
-    // window 1180 pt wide (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the default window width, px: the sidebar and two cards per row (store.contentReferenceWidth) at 1440 x 900; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
     readonly property int storeWindowWidth: 1180
-    // window 724 pt tall (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the default window height, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
     readonly property int storeWindowHeight: 724
     // estimate: the sidebar and one column of cards [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeWindowMinWidth: 760
@@ -3713,59 +3713,59 @@ QtObject {
     readonly property int storeWindowMinHeight: 520
     // estimate: a notice that goes by itself (an app that could not be opened) stays this long, ms [ref: docs/decisions/ADR-0039-design-polish.md step 2]
     readonly property int storeNoticeLifetime: 6000
-    // sidebar 220 pt, flush with the window (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the sidebar, px, edge to edge in sidebarFill (docs/design-system.md section 12.9); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarWidth: 220
-    // the selection pill and the search field 10 pt from both sidebar edges (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the selection pill and the search field sit this far from both sidebar edges, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarInset: 10
-    // the search field's top (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the sidebar's search field top, px, under the toolbar's 52 px row; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property real storeSidebarSearchTop: 59.5
-    // the search field 29 pt tall (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the sidebar's search field height, px; kept from the Store's first layout (the shared SearchField is 26, toolbar.searchHeight, docs/design-system.md section 12.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarSearchHeight: 29
-    // the first row's top (Discover) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the first sidebar row's top, px, under the search field; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarListTop: 106
-    // UI audit 2026-11-05 U38: 40, the multiple of 4 next to the 38 measured, so that every row lands on a whole device pixel at 1.25 (38 drew 47.5 px; 40 draws 50); measured: rows 38 pt apart, the selected one a 38-pt pill (macOS 27 Discover, the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed)) [ref: docs/audits/ui-audit-2026-11-05.md; docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture]
+    // the Store: a sidebar row, px: a multiple of 4, so every row lands on a whole device pixel at 1.25 (UI audit 2026-11-05 U38: 40 draws 50 px) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarRowHeight: 40
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeSidebarRowRadius: radiusHighlight
-    // the pill #D7D7D6 on the sidebar's #EDEDEC: the text colour at 10 % (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a selected sidebar row while the window is key: the text colour at this opacity, a neutral pill (ADR-0039 step 24), not key the inactive selection; docs/design-system.md section 12.9 asks the accent for an active selection, a gap kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property real storeSidebarSelectionOpacity: 0.1
     // estimate: the reference's glyph ink is 17 to 20 pt (Discover's 17.5); ours fills about 4/5 of its box (the sparkle's ink 17.4 at 22) [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeSidebarIconSize: 22
-    // the glyphs' centre from the window's left edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the sidebar symbols' centre from the window's left edge, px: monochrome symbols on no tile (docs/design-system.md section 12.9); kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property real storeSidebarIconCentre: 29.5
-    // the labels' ink from the window's left edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the sidebar labels' start from the window's left edge, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarLabelX: 49
-    // label cap height 10 (Inter's cap 0.727) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the sidebar labels, px: a size of its own between Body (13) and Title (15) of docs/design-system.md section 5; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarLabelSize: Math.round(14 * Appearance.textScale)
-    // the page's content 40 pt from the sidebar edge and from the window's right edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the page's content sits this far from the sidebar's edge and from the window's right edge, px: on the spacing scale's 4 px grid (8 x 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/store.md § Functional requirements]
     readonly property int storeContentMargin: 40
-    // the content's width at the reference window: two cards per row from there (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the content's width at the default window: two cards per row from there [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
     readonly property int storeContentReferenceWidth: 880
     // the page heading's top: under the toolbar band (window.unifiedHeight, 52) by Settings' content top (settings.contentTop, 12), so the Store and Settings put their page headings at one height (R-5.3.2; Heading, page role) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storePageHeadingTop: 64
-    // the hero's top: the first block under a page's title (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero's top, the first block under a page's heading, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTop: 108
-    // the hero card 340 pt tall (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero card's height, px: a card of the Card role (radius.group, docs/design-system.md section 6.1: Store cards, hero); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroHeight: 340
     // the card role (docs/design-system.md section 6.1): the hero card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeHeroRadius: radiusGroup
-    // 20 pt between hero cards: the next one peeks 20 pt in the right margin (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the gap between two hero cards, px: the next one shows this much in the right margin, so the row reads as one to scroll; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroGap: 20
-    // the hero's texts 27.5 pt in from its left edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero's texts sit this far in from its left edge, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTextInset: 28
-    // the hero's text column, where its lines wrap and elide (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero's text column, where its lines wrap and end with an ellipsis (French, +30 %), px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTextWidth: 300
-    // the eyebrow's cap height 9.5 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero's eyebrow, px: Headline, Inter 13 (docs/design-system.md section 5: group headers, list headers) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroEyebrowSize: Math.round(13 * Appearance.textScale)
-    // the eyebrow's cap top 50 pt under the hero's top (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the eyebrow's baseline under the hero's top, px; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property real storeHeroEyebrowBaseline: 59.5
-    // the title's first cap top 80 pt under the hero's top (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero title's first baseline under the hero's top, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTitleBaseline: 98
-    // the title's lines 30 pt apart (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero title's line pitch, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTitleLineHeight: Math.round(30 * Appearance.textScale)
-    // the text's baseline 35 pt under the title's last (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero text's baseline under the title's last, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTextGap: Math.round(35 * Appearance.textScale)
-    // the text's cap height 10 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the hero's text, px: a size of its own between Body (13) and Title (15) of docs/design-system.md section 5; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroBodySize: Math.round(14 * Appearance.textScale)
     // white text on the hero's tint, which StoreView::heroTint darkens until it holds 6:1 (A2 for the secondary lines too) [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property string storeHeroText: "#FFFFFF"
@@ -3783,37 +3783,37 @@ QtObject {
     readonly property int storeHeroIconSize: 200
     // estimate: the eyebrows' semibold capitals [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeEyebrowWeight: 600
-    // 36 pt between the hero and the cards (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the gap between the hero and the cards, px: on the 4 px grid (9 x 4); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/store.md § Functional requirements]
     readonly property int storeBlockGap: 36
-    // cards 430 x 230 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a Discover card's height, px: a card of the Card role (radius.group, docs/design-system.md section 6.1: Store cards); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardHeight: 230
-    // cards 20 pt apart (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: the gap between two cards, px, the same as between two hero cards; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardGap: 20
     // the card role (docs/design-system.md section 6.1): a story card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeCardRadius: radiusGroup
-    // the card's texts 33 pt in from its left edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's texts sit this far in from its left edge, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTextInset: 33
-    // the text column ends 15 pt before the artwork (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's text column ends this far before its artwork, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTextGap: 15
-    // the eyebrow's cap height 8 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's eyebrow, px: Caption, Inter 11 (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardEyebrowSize: Math.round(11 * Appearance.textScale)
-    // the eyebrow's cap top 28 pt under the card's top (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card eyebrow's baseline under the card's top, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardEyebrowBaseline: 36
-    // the title's cap height 18 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's title, px: Inter, a size of its own under Heading small (26, docs/design-system.md section 5, which is Fraunces); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTitleSize: Math.round(25 * Appearance.textScale)
-    // the title's first cap top 45.5 pt under the card's top (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card title's first baseline under the card's top, px; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property real storeCardTitleBaseline: 63.5
-    // the title's lines 28 pt apart (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card title's line pitch, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTitleLineHeight: Math.round(28 * Appearance.textScale)
-    // the card title in the regular weight (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's title in the regular weight, so the artwork leads the card (Fraunces is kept for page headings, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTitleWeight: 400
-    // the grey line's baseline 29 pt under the title's last (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's secondary line's baseline under the title's last, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTextGapBelowTitle: Math.round(29 * Appearance.textScale)
-    // the grey line's cap height 9.5 (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's secondary line, px: Body, Inter 13 (docs/design-system.md section 5), in the secondary colour [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardBodySize: Math.round(13 * Appearance.textScale)
-    // the round artwork 170 pt across, its right edge 15 pt from the card's (505 to 675) (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's round artwork, px: a picture drawn round (the Full role of a disc, docs/design-system.md section 6.1), its right edge store.cardArtworkInset from the card's; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardArtwork: 170
-    // the artwork 15 pt from the card's right edge (macOS 27 Discover, measured on the capture at 2 px/pt (27-Golden-Gate-App-Store.png, not committed) [ref: docs/audits/store-2026-10-27/parity.md § Discover in the macOS 27 capture])
+    // the Store: a card's artwork sits this far from the card's right edge, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardArtworkInset: 15
     // estimate: the artwork's disc: the app's tint at this opacity over the window colour [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property real storeCardArtworkWash: 0.22
@@ -3939,7 +3939,7 @@ QtObject {
     readonly property int storeInfoLabelSize: Math.round(12 * Appearance.textScale)
     // estimate: an Information value [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeInfoValueSize: Math.round(13 * Appearance.textScale)
-    // estimate: a column of the product page's permission cards, three at the reference width as the macOS 27 App Store's privacy cards [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
+    // the Store: a column of the product page's permission cards (ADR-0049), px: three per row at the default width; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storePermissionCardMinWidth: 260
     // estimate: between permission cards, as between category tiles [ref: ADR-0049; docs/audits/store-2026-10-27/parity.md]
     readonly property int storePermissionCardGap: 16
