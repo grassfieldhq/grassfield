@@ -1,4 +1,4 @@
 Sur Omarchy 4.6, Chromium et Google Chrome retrouvent leurs boutons fermer, réduire et agrandir.
 Dans la session Grassfield, les apps GTK affichent toujours leurs boutons de fenêtre, à gauche.
-Mettre à jour maintenant, dans Réglages, ne tourne plus sans fin : quand quelque chose bloque, Réglages le dit et propose Mettre à jour dans le terminal….
+Mettre à jour maintenant, dans Réglages, ne tourne plus sans fin : quand quelque chose bloque, Réglages dit ce qui s’est passé et propose Mettre à jour dans le terminal… quand c’est possible.
 Un téléchargement qui n’avance plus est interrompu sans rien installer ; l’installation elle-même n’est jamais interrompue.
