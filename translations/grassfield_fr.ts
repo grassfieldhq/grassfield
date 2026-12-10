@@ -15753,13 +15753,6 @@
     </message>
 </context>
 <context>
-    <name>SizePicker</name>
-    <message>
-        <source>Widget size</source>
-        <translation>Taille du widget</translation>
-    </message>
-</context>
-<context>
     <name>SleepInhibitor</name>
     <message>
         <source>The screen may not lock before sleep</source>
