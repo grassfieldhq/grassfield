@@ -123,8 +123,9 @@ Item {
         radius: Tokens.plateausRingRadius + Tokens.plateausRingWidth + Tokens.plateausRingGap
         color: "transparent"
         border.width: Tokens.plateausRingWidth
-        border.color: root.dropTarget ? Appearance.colors.accent : Appearance.focusRingColor
-        opacity: (root.dropTarget || (root.hovered && !root.dragActive)) && !(root.activeFocus && root.keyboard) ? 1 : 0
+        border.color: Appearance.focusRingColor
+        // A drop target wears the one drop ring (DropRing, below); this ring is the hover's.
+        opacity: root.hovered && !root.dragActive && !root.dropTarget && !(root.activeFocus && root.keyboard) ? 1 : 0
 
         Behavior on opacity {
             NumberAnimation {
@@ -133,6 +134,11 @@ Item {
                 easing.bezierCurve: Appearance.curve
             }
         }
+    }
+
+    DropRing {
+        active: root.dropTarget
+        shapeRadius: Tokens.plateausRingRadius
     }
 
     FocusRing {

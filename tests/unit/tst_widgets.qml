@@ -444,4 +444,32 @@ TestCase {
         verify(!Placements.coveredBy(tile, [{x: 0, y: 0, w: 200, h: 1080}, {x: 190, y: 0, w: 1000, h: 1080}]), "two windows do not add up");
         verify(!Placements.coveredBy(tile, []));
     }
+
+    // Audit 10.1: a desktop widget follows its display, not its connector; one whose display is gone shows on the main display
+    // and goes back when its display returns.
+    function test_widgetsFollowTheirDisplay() {
+        const st = {version: 1, center: [], desktop: [
+            {uid: "clock-1", id: "clock", size: "small", screen: "DP-1", display: "s:Mon|A1", col: 0, row: 0},
+            {uid: "clock-2", id: "clock", size: "small", screen: "DP-2", display: "", col: 1, row: 0}
+        ]};
+        // The monitor A1 is now on HDMI-A-1; DP-2 has no identity yet (a file from before): it keeps its connector and takes
+        // the identity of the display on it.
+        let r = Placements.relink(st, [{name: "HDMI-A-1", key: "s:Mon|A1"}, {name: "DP-2", key: "s:Other|B2"}], "DP-2");
+        compare(r.desktop[0].screen, "HDMI-A-1");
+        compare(r.desktop[0].display, "s:Mon|A1");
+        compare(r.desktop[1].screen, "DP-2");
+        compare(r.desktop[1].display, "s:Other|B2");
+        // A1 unplugged: its widget shows on the main display and keeps its identity.
+        r = Placements.relink(r, [{name: "DP-2", key: "s:Other|B2"}], "DP-2");
+        compare(r.desktop[0].screen, "DP-2");
+        compare(r.desktop[0].display, "s:Mon|A1");
+        // A1 back on DP-1: the widget goes home.
+        r = Placements.relink(r, [{name: "DP-1", key: "s:Mon|A1"}, {name: "DP-2", key: "s:Other|B2"}], "DP-2");
+        compare(r.desktop[0].screen, "DP-1");
+        // Nothing to move: the same object.
+        compare(Placements.relink(r, [{name: "DP-1", key: "s:Mon|A1"}, {name: "DP-2", key: "s:Other|B2"}], "DP-2"), r);
+        // The identity survives a write and a read.
+        const back = Placements.parse(Placements.serialize(r), 40, 65536);
+        compare(back.state.desktop[0].display, "s:Mon|A1");
+    }
 }

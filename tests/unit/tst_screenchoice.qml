@@ -9,6 +9,15 @@ TestCase {
 
     readonly property var names: ["WAYLAND-1", "GF-REF"]
 
+    // Q-22: the active display is the active window's output, else the focused (pointer's) output.
+    function test_theActiveWindowsOutputWins() {
+        compare(ScreenChoice.active("DP-2", "DP-1", ["DP-1", "DP-2"]), "DP-2", "the window's display wins over the pointer's");
+        compare(ScreenChoice.active("", "DP-1", ["DP-1", "DP-2"]), "DP-1", "no active window: the pointer's display");
+        compare(ScreenChoice.active("HDMI-A-1", "DP-1", ["DP-1", "DP-2"]), "DP-1", "a window on a display that is gone does not count");
+        compare(ScreenChoice.active("", "", ["DP-1"]), "", "neither: nothing, pick() then takes the first");
+        compare(ScreenChoice.pick("", ScreenChoice.active("", "", ["DP-1"]), ["DP-1"]), "DP-1");
+    }
+
     function test_focusedOutputWinsOverTheFirst() {
         compare(ScreenChoice.pick("", "GF-REF", names), "GF-REF");
     }

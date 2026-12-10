@@ -159,3 +159,11 @@ Tests: `tests/unit/tst_displayrole.qml` test_successorOfTheMainDisplay, `tests/u
 test_page_useAsOnEveryDisplay (fails on rc6: the main display offered one choice and the row came after the resolution) and
 test_arrangeMovesTheMenuBar. NOT VERIFIED on the owner's displays: Settings > Displays with two or more monitors, the pop-up on
 the main display, the band's caption, dragging the menu bar in Arrange…, the Dock and the desktop icons moving.
+
+## Amendment 2026-12-10: banners on the active display (owner decision Q-22)
+
+The cahier des charges (R-4.2.7, amended with owner decisions Q-21 and Q-22) names the active display (the active window's
+display, else the pointer's) as the place where the OSD, the banners, the Feed and Search open. Banners therefore no longer
+follow the main display: `shell/notifications/Banners.qml` targets `Compositor.activeScreenName` (`ScreenChoice.active`,
+`tests/unit/tst_screenchoice.qml`). The main display keeps everything else this ADR gives it (the menu bar's apps, the Dock
+when a single Dock is chosen, the desktop icons).

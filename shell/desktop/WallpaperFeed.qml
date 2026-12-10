@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import qs.platform
 import qs.services
 
 // What one output's wallpaper shows, decided from the settings (ADR-0016). Not a surface: Wallpaper.qml draws `display`.
@@ -27,7 +28,11 @@ Scope {
 
     // An output that is removed leaves its feed alive for a moment with a null screen: every use is guarded.
     readonly property string outputName: screenInfo ? screenInfo.name : ""
-    readonly property real scale: screenInfo && screenInfo.devicePixelRatio > 0 ? screenInfo.devicePixelRatio : 1
+    // The output's real scale (Compositor.outputScale: Hyprland's monitor scale, 1.5 on a 1.5 display), the one source the shell
+    // uses for an output's pixels; the layer surface's whole-number ratio (2 at 1.5) only when Hyprland does not know the output.
+    // A 1.5 display no longer gets its picture prepared at 2x (about 1.8 times the pixels: P2; audit 10.1).
+    readonly property real scale: Compositor.monitorByName(outputName) ? Compositor.outputScale(outputName)
+        : (screenInfo && screenInfo.devicePixelRatio > 0 ? screenInfo.devicePixelRatio : 1)
     readonly property int pixelWidth: Math.max(1, Math.round((screenInfo ? screenInfo.width : 0) * scale))
     readonly property int pixelHeight: Math.max(1, Math.round((screenInfo ? screenInfo.height : 0) * scale))
     // The same identity Settings and the Dock overrides use (DisplayScope.identity: serialNumber when the monitor reports one).

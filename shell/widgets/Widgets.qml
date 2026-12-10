@@ -57,6 +57,29 @@ Singleton {
         };
     }
 
+    // Desktop widgets follow their display, not the port (audit 10.1): `display` keeps its identity (Placements.relink).
+    function screenKeys(): var {
+        return Screens.list.map(s => ({
+                    name: s.name,
+                    key: WallpaperConfig.displayKey(DisplayScope.identity(s))
+                }));
+    }
+
+    function relink(): void {
+        if (!loaded)
+            return;
+        const next = Placements.relink(placements, screenKeys(), MainDisplay.screenName);
+        if (next !== placements)
+            apply(next);
+    }
+
+    Connections {
+        target: Screens
+        function onListChanged(): void {
+            root.relink();
+        }
+    }
+
     function screenByName(name: string): var {
         for (const s of Screens.list) {
             if (s.name === name)
@@ -86,7 +109,7 @@ Singleton {
         const next = Placements.addDesktop(placements, id, size, screenName, grid.cols, grid.rows);
         if (next.desktop.length === placements.desktop.length)
             return false;
-        apply(next);
+        apply(Placements.relink(next, screenKeys(), MainDisplay.screenName));
         return true;
     }
 
@@ -157,6 +180,7 @@ Singleton {
         }
         placements = r.ok && text.trim() === "" ? Placements.firstRun() : r.state;
         loaded = true;
+        relink();
         for (const screen of Screens.list)
             fitScreen(screen.name);
     }
