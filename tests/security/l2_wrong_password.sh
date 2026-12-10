@@ -9,7 +9,7 @@
 #   - locks, then for each of 3 attempts types a RANDOM wrong password (letters only, "gfwrong" + 16 random letters: never
 #     the owner's password) and presses Return ONCE. Return is pressed at most 3 times per run (hard counter); a run is
 #     refused when the previous one is less than 15 minutes old (faillock: deny=10 within 15 min, shared with sudo);
-#   - after each attempt: "Incorrect password" shown, state back to `locked`, the field empty, failed attempts +1,
+#   - after each attempt: "Incorrect password. Try again." shown, state back to `locked`, the field empty, failed attempts +1,
 #     Hyprland reports LOCK, and nothing typed reached the probe window;
 #   - finally restarts the nested shell WITHOUT the opt-in (PAM suppressed again; the session stays locked: finish with
 #     scripts/dev/nested-down.sh) and audits the PAM attempts of the run (exactly 3).
@@ -119,7 +119,7 @@ for i in 1 2 3; do
   done
   [[ -n $ok ]] || { fail "attempt $i: no failed attempt recorded within 30 s ($(view))"; continue; }
   v=$(view)
-  [[ $(jq -r '.message' <<<"$v") == "Incorrect password" ]] && pass "attempt $i: \"Incorrect password\"" || fail "attempt $i: message '$(jq -r '.message' <<<"$v")'"
+  [[ $(jq -r '.message' <<<"$v") == "Incorrect password. Try again." ]] && pass "attempt $i: \"Incorrect password. Try again.\"" || fail "attempt $i: message '$(jq -r '.message' <<<"$v")'"
   [[ $(jq -r '.field' <<<"$v") == empty ]] && pass "attempt $i: the field is empty again" || fail "attempt $i: the field still holds text"
   [[ $(ipc lock status) == locked ]] && compositor_locked && pass "attempt $i: still locked (Hyprland LOCK)" || fail "attempt $i: not locked"
   [[ $(stat -c %s "$typed") == "$before" ]] && pass "attempt $i: nothing reached the probe window" || fail "attempt $i: keys reached the probe window"

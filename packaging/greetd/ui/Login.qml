@@ -29,7 +29,7 @@ QtObject {
     signal failed
 
     // The words, translated (the strings the Connections below show).
-    readonly property string wrongPassword: qsTr("Wrong password")
+    readonly property string wrongPassword: qsTr("Incorrect password. Try again.")
     readonly property string signingIn: qsTr("Signing in…")
     readonly property string unavailable: qsTr("The login service is not available.")
     readonly property string needsMore: qsTr("This account asks for more than a password. This screen cannot answer that.")

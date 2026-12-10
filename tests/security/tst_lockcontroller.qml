@@ -173,7 +173,7 @@ TestCase {
         compare(unlockSpy.count, 0);
         compare(failedSpy.count, 1);
         compare(ctl.failedAttempts, 1);
-        compare(ctl.message, "Incorrect password");
+        compare(ctl.message, "Incorrect password. Try again.");
         verify(!ctl.holdsSecret);
         verify(clearSpy.count > clears);
     }
@@ -204,7 +204,7 @@ TestCase {
         ctl.submit("wrong");
         prompt();
         ctl.pamCompleted("failed");
-        compare(ctl.message, "Incorrect password");
+        compare(ctl.message, "Incorrect password. Try again.");
         ctl.clearMessage();
         compare(ctl.message, "");
         compare(ctl.lockState, "locked");
@@ -363,10 +363,10 @@ TestCase {
         verify(ctl.submit("pw"));
         prompt();
         ctl.pamCompleted("failed");
-        compare(ctl.message, "Incorrect password");
+        compare(ctl.message, "Incorrect password. Try again.");
         ctl.sleepPending = true;
         ctl.sleepPending = false;
-        compare(ctl.message, "Incorrect password");
+        compare(ctl.message, "Incorrect password. Try again.");
     }
 
     function test_fingerprintSuccess() {
