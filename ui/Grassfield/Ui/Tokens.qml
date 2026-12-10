@@ -791,8 +791,6 @@ QtObject {
     readonly property int controlCheckBoxSize: 16
     // a check box's name starts this far after its box, px; kept from the first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlCheckBoxGap: 5.5
-    // the end of one check box's name to the next box in a row, px; kept from the first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real controlCheckBoxSpacing: 16.5
     // a text field's height (TextField, GF-085), px: inside the 24 px row of a form, its radius the control's 6 (docs/design-system.md section 12.8); the shared search field is 26 (toolbar.searchHeight); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlFieldHeight: 22
     // a spin box's stepper column, px (GF-085); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -2454,8 +2452,6 @@ QtObject {
     readonly property real filesSidebarSelectionOpacity: 0.09
     // Files' toolbar: the unified toolbar, px: the windows' 52 px row (docs/design-system.md sections 3 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesToolbarHeight: 52
-    // Files' toolbar: a tool button outside a toolbar group, px: a hit target above density.minHit (as control.toolButtonSize); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
-    readonly property int filesToolbarButtonSize: 28
     // the sidebar eject glyph keeps its pre-batch-6 size, 16, smaller than the 18-pt row icon (no Finder eject capture to measure) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int filesSidebarEjectSize: 16
     // Files' toolbar: a glyph inside a toolbar button, px: the same as control.toolIconSize, one glyph size for every app's toolbar [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar, sidebar and chrome]
@@ -2520,10 +2516,6 @@ QtObject {
     readonly property real filesStripeOpacity: 0.04
     // Files: a column of the column view, px: a name and its chevron; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesColumnWidth: 245
-    // Files: the column view's preview column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
-    readonly property int filesPreviewWidth: 260
-    // Files: the icon in the column view's preview when no thumbnail exists, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
-    readonly property int filesPreviewIconSize: 128
     // Files' Show Card window (docs/design-system.md section 13: Show Card): its width, px: the icon, the name and a label column (files.infoLabelWidth) with its values; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoWindowWidth: 264
     // Files' Show Card window (docs/design-system.md section 13: Show Card): its default height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Functional requirements]
@@ -2943,8 +2935,6 @@ QtObject {
     readonly property int previewInfoRowHeight: 23
     // Glance (docs/design-system.md section 13): a header glyph's disc (close, full screen), px: the close symbol (CloseGlyph, docs/design-system.md section 12.7) on a small disc; the click target is at least density.minHit round it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceGlyphSize: 13
-    // Glance (docs/design-system.md section 13): the distance between two header glyph discs, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
-    readonly property int previewGlanceGlyphPitch: 20
     // Glance (docs/design-system.md section 13): the open-with capsule in the header, px: a push button's 24 (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceOpenButtonHeight: 24
     // Glance (docs/design-system.md section 13): the content's inset inside the Glance window, px, so a picture never touches the window's rounded edge; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
@@ -3234,14 +3224,8 @@ QtObject {
     readonly property real iconModeWallpaperLikeTransparency: 0.8
     // the sample icon in Settings' icon mode picker, px: an icon tile shown large enough to tell the modes apart; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewSize: 56
-    // a tile of Settings' icon mode picker, px: the sample icon with room for its name and its selection ring; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes]
-    readonly property int iconModePreviewTileWidth: 96
-    // a tile of Settings' icon mode picker, px (square); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes]
-    readonly property int iconModePreviewTileHeight: 96
     // the picture role (docs/design-system.md section 6.1): the icon mode picker's sample pictures [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int iconModePreviewRadius: radiusArtwork
-    // the gap between two tiles of Settings' icon mode picker, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/ui.md § Icon appearance modes]
-    readonly property int iconModePreviewGap: 12
     // the gap between a picker tile and its keyboard focus ring, px: the focus ring's 2 px gap (control.focusGap, docs/design-system.md section 11); the selection ring is the tile's border, so the two stay distinct [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewFocusGap: 2
     // gate D1a: was #4DA3FF, 3.7 from the macOS colour #45A7FF; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

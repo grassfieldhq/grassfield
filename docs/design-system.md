@@ -1052,6 +1052,15 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   throbber the horizon arc; the installer's French has accents and vous. Tests: tst_accountpicker (new), tst_greeterlogic,
   tst_lockmachine, tst_lockcontroller, tst_clocktext, tst_settingslock, greeter_ui.py and login_themes.py mutants,
   public_install.sh, greetd_start.sh, login_session.sh, lock_palette.py.
+- Token sources by role (lot B, CLAUDE.md section 3): 859 sources rewritten to say what the value does and which rule fixes
+  it, ending with a followable pointer; the reference is cited by 72 (was 931; 71 of them in the widget, activity and lock
+  groups, left while those areas were being changed, and `menubar.insetRight`, the needle `tests/ci/token_sources.py`
+  needs); `REFERENCE_CITING_MAX` 72. 374 sources say "kept from the first layout": values with no Grassfield reason yet,
+  written as such rather than given an invented one. Retired, read by nothing: `control.checkBoxSpacing`,
+  `iconMode.previewTileWidth`, `previewTileHeight`, `previewGap`, `preview.glanceGlyphPitch`, `files.toolbarButtonSize`,
+  `files.previewWidth`, `files.previewIconSize`. Gaps written into the sources: the Store sidebar pill and Files' current
+  place are neutral where section 12.9 asks the accent; `dock.tintAlpha*` are read only by the icon-shader tests;
+  `dock.indicatorSize` is carried but never drawn; `tiling.hoverDelay` is the menu's close delay.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
