@@ -1158,8 +1158,13 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   Calm holds it. Dock: the removal dissolves into Mist with its sound (DockDissolve, dock_forms); a folder tile takes
   dropped files and opens under a resting drag (tst_dockstacks). The Mist grain stays still while a sheet slides
   (tst_sheetbuttons). What's New is in the alert form (tst_whatsnew, tst_glassclasses). Apps: heading, field and chips on
-  the grid column, chips at body size; `launcher.chipTextSize` retired (tst_appsheader). Still open in lot D: a 220 ms
-  shell-side exit for every panel (they leave by the compositor's 120 ms fade) and the Overview's stagger in the plugin.
+  the grid column, chips at body size; `launcher.chipTextSize` retired (tst_appsheader). Lot D closed (2026-12-10): every
+  panel leaves by its own exit, `motion.normal` on the exit curve: Quick Settings and the Feed go back to their edge; Search
+  (Clipboard included), Apps, the Now Playing and ongoing popovers and Emoji & Characters fade; Reduce Motion fades within
+  `reducedMax`. Input stops on close, the surface stays mapped until the exit ends, and a reopen reverses
+  (`shell/platform/PanelMotion.qml`, tst_panelmotion, panel_exit_wiring, quick_feed). The compositor's fade is off for those
+  layers (`gf-panels-no-anim`); the overlay keeps it for menus. With the plugin, the Overview's windows glide one after
+  another (`delayMs` per window, OverviewTest). Not verified on a Hyprland session.
 - Cut text (lot E, R-8.5): `ElidedText` is the one cut label; 153 sites converted (the R12 surfaces, the Apps cell and
   the Settings rows follow); `tst_elidedtext`; `qml_scan.py` and `check-textformat.py` read it as text. Menu bar keyboard
   (lot E, T6): one cycle over every item (titles, More menus, desktop, status items, Search, Calm, clock); popup kind
