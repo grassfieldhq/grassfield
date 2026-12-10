@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Nested pass (L1) for deleting an app (ADR-0046 D1): the launcher's delete badge and Files' Move to Trash only HAND the app to
+# Nested pass (L1) for deleting an app (ADR-0046 D1): the launcher's Remove button and Files' Move to Trash only HAND the app to
 # the Store, whose own alert is the one confirmation. Real launcher, real Files, real Store (.dev/build/grassfield-store), on a
 # made-up computer: a fake pacman that knows Kdenlive (its plan takes four more packages) and GParted, and a fake pkexec that only
 # writes its arguments to a log and exits 126 (cancelled): nothing is ever installed or removed, and the log must stay empty.
 #
-# Proof, in this order: long press -> the real `grassfield-store --removable` answers (badges) -> the badge hands Kdenlive over ->
+# Proof, in this order: long press -> the real `grassfield-store --removable` answers (Remove buttons) -> the button hands Kdenlive over ->
 # the Store's alert is in front, with the Store's name, the icon and the plan's packages -> Cancel removes nothing; the same from
 # Files (Move to Trash). Captures in .dev/shots/uninstall-store-*.png.
 #
@@ -80,7 +80,7 @@ for _ in $(seq 1 60); do dev_nested_target "$dev" 2>/dev/null && ipc apps status
 dev_nested_target "$dev" || { echo "FAIL: no nested session"; exit 1; }
 sleep 8
 
-# ---- the launcher: long press, the real answer, the badge
+# ---- the launcher: long press, the real answer, the Remove button
 "$pointer" output GF-REF abs 960 540 sleep 200 click >/dev/null; sleep 0.5
 ipc apps open >/dev/null; sleep 2
 [[ $(st .open) == true ]]; check "the Apps panel is open" $?
@@ -90,11 +90,11 @@ printf '%s\n' "${ids[@]}" | grep -qx org.kde.kdenlive; check "Kdenlive is listed
 # A press held on the first icon (the panel's first cell, 62 pt icon at 1.25: logical 423, 350).
 "$pointer" output GF-REF abs 423 350 sleep 200 down sleep 1200 up >/dev/null
 for _ in $(seq 1 40); do [[ $(st .editing) == true && $(st .removable) -gt 0 ]] && break; sleep 1; done
-[[ $(st .editing) == true ]]; check "a held press makes the icons jiggle" $?
+[[ $(st .editing) == true ]]; check "a held press starts the delete mode" $?
 n=$(st .removable)
 ((n >= 1)); check "the real Store answered: $n app(s) removable" $?
 shot 1-launcher-badges
-[[ $(ipc apps ask org.kde.kdenlive) == "handed over" ]]; check "the badge hands Kdenlive over" $?
+[[ $(ipc apps ask org.kde.kdenlive) == "handed over" ]]; check "the Remove button hands Kdenlive over" $?
 # The Store starts, plans, and shows ITS alert; wait for it.
 sleep 12
 shot 2-store-alert-from-launcher

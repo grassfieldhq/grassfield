@@ -3139,13 +3139,9 @@ QtObject {
     readonly property int launcherScrollbarWidth: 4
     // estimate: overlay scroll indicator, fill colour at this opacity [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property real launcherScrollbarOpacity: 0.5
-    // estimate: the icons' rocking while apps can be deleted, degrees each side (macOS Launchpad, ADR-0046)
-    readonly property real launcherJiggleAngle: 2.2
-    // estimate: one rocking cycle in ms (macOS Launchpad, ADR-0046)
-    readonly property int launcherJigglePeriod: 190
-    // estimate: the delete badge (x) on a jiggling icon, about 22 pt (macOS Launchpad, ADR-0046)
-    readonly property int launcherDeleteBadgeSize: 22
-    // estimate: how long a press holds before the icons jiggle, ms (macOS: a long press, ADR-0046)
+    // the card role (docs/design-system.md section 6.1): the plate of Mist under an app the Store may remove, in the Apps panel's static delete mode (UI audit of 2026-12-09, 5.7: the rocking icons and the red badge were a copy; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
+    readonly property int launcherRemovePlateRadius: radiusGroup
+    // estimate: how long a press holds on an icon before the delete mode starts, ms (ADR-0046 D6): well past a click, short of a deliberate wait [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
     readonly property int launcherHoldDelay: 650
     // estimate: time the scroll indicator stays after the last scroll [ref: docs/testing/f1-reference-gaps.md § Apps launcher; docs/specs/search.md]
     readonly property int launcherScrollbarIdleMs: 800

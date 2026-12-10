@@ -260,13 +260,15 @@ Scope {
         Apps.launch(rec.entry);
     }
 
-    // ---- deleting apps (ADR-0046: the rocking icons, the delete badge and the Store's alert) ---------
-    // The Store decides what may be removed: `grassfield-store --removable` answers once (read when the icons first jiggle);
+    // ---- deleting apps (ADR-0046: the delete mode, its Remove buttons and the Store's alert) ---------
+    // The delete mode is static (UI audit of 2026-12-09, 5.7; owner decision Q-35): the removable apps stand on plates of Mist with
+    // their Remove buttons, nothing rocks. The Store decides what may be removed: `grassfield-store --removable` answers once
+    // (read when the mode first starts);
     // `grassfield-store --page=uninstall:<entry>` asks it to open its alert. Nothing is confirmed or removed here.
 
-    // True while the icons jiggle (a press held on an icon, or Option): removable apps show the delete badge.
+    // True in the delete mode (a press held on an icon, the right button, or Alt): removable apps show their Remove button.
     property bool editing: false
-    // {entry: {app, name, block}} from the Store's answer; {} until it came (no badge: fail closed).
+    // {entry: {app, name, block}} from the Store's answer; {} until it came (no Remove button: fail closed).
     property var removableMap: ({})
     // A dev session runs the tree's own build (apps/store/build-direct.sh), a real one the installed Store.
     readonly property string storeProgram: Mode.dev ? (Mode.devValue("STORE_CMD") || Quickshell.shellPath("../.dev/build/grassfield-store")) : "grassfield-store"
@@ -287,7 +289,7 @@ Scope {
         editing = false;
     }
 
-    // The badge's click: the Store is asked, and only asked (`--page=uninstall:<entry>`). Its own alert, in its own window, is the
+    // A Remove button's click (or Return on the selected removable app in the delete mode): the Store is asked, and only asked (`--page=uninstall:<entry>`). Its own alert, in its own window, is the
     // one confirmation; nothing is removed until Delete is pressed there (ADR-0046 D1). Returns whether it was handed over.
     function requestDelete(item: var): bool {
         const args = item ? UninstallLogic.storeArguments(item.id) : null;
@@ -319,16 +321,22 @@ Scope {
     }
 
     function activate(item: var): void {
-        // While the icons jiggle nothing launches (ADR-0046: a click there means the delete badge, never a launch).
+        // In the delete mode nothing launches (ADR-0046: a click there is for a Remove button, never a launch).
         if (item && !editing)
             launch(item.rec);
     }
 
     // Return launches the item whose selection ring is visible, nothing otherwise (an invisible selection never
-    // launches). In the field with a query that is the first result (setZone selects it).
+    // launches). In the field with a query that is the first result (setZone selects it). In the delete mode Return is the
+    // selected app's Remove button: a removable app is handed to the Store, any other does nothing (the keyboard's way to
+    // the Remove button, R-8.3).
     function activateSelected(): void {
         const at = Model.launchIndex(zone, keyNav, searching, selected, items.length);
-        if (at >= 0)
+        if (at < 0)
+            return;
+        if (editing)
+            requestDelete(items[at]);
+        else
             activate(items[at]);
     }
 
@@ -381,7 +389,7 @@ Scope {
             root.hide();
         }
 
-        // Test hooks (dev session only): the icons jiggle as after a long press, and the Store's answer is given instead of
+        // Test hooks (dev session only): the delete mode starts as after a long press, and the Store's answer is given instead of
         // asked (`removable '<json>'`, UninstallLogic.parse's format), so a nested capture needs no pacman.
         function edit(): string {
             if (!VisualFixtures.dev)
@@ -397,7 +405,7 @@ Scope {
             return String(Object.keys(root.removableMap).length);
         }
 
-        // What the delete badge's click does: hands that app over to the Store when it is removable (dev session only).
+        // What a Remove button's click does: hands that app over to the Store when it is removable (dev session only).
         function ask(id: string): string {
             if (!VisualFixtures.dev)
                 return "refused";

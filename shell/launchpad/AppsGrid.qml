@@ -18,7 +18,8 @@ GridView {
     // True once the cell pool has been filled by warmPool().
     property bool warmed: false
 
-    // Deleting apps (ADR-0046): the icons jiggle while `editing`; `removable` is the controller's check of one item.
+    // Deleting apps (ADR-0046), a static mode: while `editing` the removable apps stand on their plates with their Remove
+    // buttons; `removable` is the controller's check of one item.
     property bool editing: false
     property var removable: item => false
 
@@ -92,7 +93,6 @@ GridView {
         selected: root.selectedIndex === index && root.ringVisible
         editing: root.editing
         removable: root.editing && root.removable(modelData)
-        position: index
         onActivated: root.activated(modelData)
         onDeleteRequested: root.deleteRequested(modelData)
         onHoldStarted: root.holdStarted()

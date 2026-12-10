@@ -5,7 +5,8 @@ import Grassfield.Ui
 import qs.services
 
 // One cell of the Apps grid: the application icon, its name under it (one or two lines, elided), a hover
-// highlight and, on the selected cell, a plate with the shared focus ring outside it (R-8.3). A click activates.
+// highlight and, on the selected cell, a plate with the shared focus ring outside it (R-8.3). A click activates. In the delete
+// mode (ADR-0046) nothing moves: an app the Store may remove stands on a plate of Mist with its Remove button.
 Item {
     id: root
 
@@ -16,26 +17,16 @@ Item {
     // True while the keyboard (or a search) owns the selection ring on this cell.
     property bool selected: false
 
-    // Deleting apps (ADR-0046): while `editing` the icon jiggles (an icon of `position`, each with its own phase); `removable`
-    // shows the delete badge, whose click asks for the alert; a press held on the icon asks the owner to start editing.
+    // Deleting apps (ADR-0046), a static mode (UI audit of 2026-12-09, 5.7: the rocking icons and the red badge were a copy;
+    // owner decision Q-35): while `editing` nothing moves; `removable` sets the app on a plate of Mist (the panel class over the
+    // Apps panel's overlay Mist) with its Remove button, whose click asks for the Store's alert; a press held on the icon asks the
+    // owner to start editing.
     property bool editing: false
     property bool removable: false
-    property int position: 0
 
     signal activated
     signal deleteRequested
     signal holdStarted
-
-    // The jiggle's clock, 0..1 over one period; it runs only while the icon jiggles and motion is not reduced.
-    property real jiggleClock: 0
-    readonly property bool jiggling: editing && !Appearance.reduceMotion
-    NumberAnimation on jiggleClock {
-        running: root.jiggling
-        from: 0
-        to: 1
-        duration: Tokens.launcherJigglePeriod
-        loops: Animation.Infinite
-    }
 
     readonly property real labelHeight: Tokens.launcherLabelSize * Tokens.launcherLabelLineHeight * Tokens.launcherLabelLines
     readonly property real iconTop: (cellH - Tokens.launcherIconSize - Tokens.launcherLabelGap - labelHeight) / 2
@@ -50,6 +41,21 @@ Item {
     Accessible.name: info.name
     Accessible.focused: selected
     Accessible.onPressAction: root.activated()
+
+    // The plate of Mist under an app the Store may remove, in the delete mode: the card role's corner round the icon and its name,
+    // the panel class over the Apps panel's overlay (no shadow: it lies in the panel). The mode is told by these plates and their
+    // buttons, never by motion.
+    Material {
+        objectName: "appsRemovePlate"
+        visible: root.editing && root.removable
+        mistClass: "panel"
+        shadowEnabled: false
+        x: Tokens.spacingXs
+        y: root.iconTop - Tokens.spacingXs
+        width: root.cellW - 2 * Tokens.spacingXs
+        height: Math.min(root.cellH - y, Tokens.launcherIconSize + Tokens.launcherLabelGap + root.labelHeight + 2 * Tokens.spacingXs)
+        radius: Tokens.launcherRemovePlateRadius
+    }
 
     Rectangle {
         // Hover highlight.
@@ -86,45 +92,6 @@ Item {
         fallback: "app"
         fallbackLabel: root.info.name
         asynchronous: true
-        rotation: root.jiggling ? UninstallLogic.jiggleAngle(root.jiggleClock * Tokens.launcherJigglePeriod, root.position, Tokens.launcherJiggleAngle, Tokens.launcherJigglePeriod) : 0
-    }
-
-    // The delete badge of an app the Store may remove: top-left of the icon, above the hover highlight.
-    Rectangle {
-        id: badge
-
-        visible: root.editing && root.removable
-        x: (root.cellW - Tokens.launcherIconSize) / 2 - width / 2
-        y: root.iconTop - height / 2
-        width: Tokens.launcherDeleteBadgeSize
-        height: width
-        radius: width / 2
-        color: Appearance.colors.destructive
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Delete “%1”").arg(root.info.name)
-        Accessible.onPressAction: root.deleteRequested()
-
-        // Pressed: the shared pressed fill over the badge (LOW, UI audit 2026-11-05).
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-            visible: badgeArea.pressed
-        }
-
-        CloseGlyph {
-            anchors.centerIn: parent
-            ink: Appearance.colors.destructiveText
-        }
-
-        MouseArea {
-            id: badgeArea
-            anchors.centerIn: parent
-            // The click target reaches density.minHit around the symbol (R-5.4.3).
-            width: Math.max(parent.width, Tokens.densityMinHit)
-            height: Math.max(parent.height, Tokens.densityMinHit)
-            onClicked: root.deleteRequested()
-        }
     }
 
     Text {
@@ -147,12 +114,30 @@ Item {
         font.weight: Tokens.typographyMenuWeight
     }
 
+    // The Remove button of an app the Store may remove, in the delete mode: the shared push button, its middle on the icon's foot,
+    // above the cell's own pointer area. Its name says the app ("Remove “Files”"), so a screen reader hears which.
+    Button {
+        id: removeButton
+        objectName: "appsRemove"
+
+        visible: root.editing && root.removable
+        z: 2
+        x: Math.round((root.cellW - width) / 2)
+        y: Math.round(root.iconTop + Tokens.launcherIconSize - height / 2)
+        width: Math.min(implicitWidth, root.cellW - 2 * Tokens.spacingXs)
+        push: true
+        focusPolicy: Qt.NoFocus
+        text: qsTr("Remove")
+        Accessible.name: qsTr("Remove “%1”").arg(root.info.name)
+        onClicked: root.deleteRequested()
+    }
+
     MouseArea {
         id: area
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        // While the icons jiggle a click launches nothing (ADR-0046); a press held on an icon, or the right button, starts it.
+        // In the delete mode a click launches nothing (ADR-0046); a press held on an icon, or the right button, starts it.
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)
                 root.holdStarted();

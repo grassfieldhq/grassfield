@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deleting apps from the Apps panel in the NESTED session (ADR-0046 D6): the icons jiggle, removable apps show the delete badge,
-# one that is not removable hands nothing over. The badge's click for a removable app hands the app to the Store (its alert is
+# Deleting apps from the Apps panel in the NESTED session (ADR-0046 D6): the static delete mode starts, removable apps stand on a
+# plate of Mist with their Remove button, one that is not removable hands nothing over. A Remove button's click for a removable app hands the app to the Store (its alert is
 # the only confirmation: tests/apps/uninstall_store_shots.sh), which would start a Store here, so it is not clicked. Run it bare with a
 # nested session up (scripts/dev/nested-up.sh, --ref-scale 1.25 for the captures); skipped without one. The Store's answer is given
 # through the dev-only IPC hook instead of asked, so no pacman, no Store and no package is involved. Captures in .dev/shots/.
@@ -36,16 +36,16 @@ json=$(jq -cn --arg a "${ids[0]}" --arg b "${ids[1]}" --arg c "${ids[2]}" --arg 
 [[ $(ipc apps removable "$json") == 4 ]]; check "the answer is read (4 entries)" $?
 [[ $(st .editing) == false ]]; check "the icons are still before the hold" $?
 ipc apps edit >/dev/null; sleep 1
-[[ $(st .editing) == true ]]; check "the icons jiggle after the hold" $?
-"$root/scripts/dev/shot.sh" uninstall-jiggle >/dev/null && echo "shot .dev/shots/uninstall-jiggle.png"
+[[ $(st .editing) == true ]]; check "the delete mode starts after the hold" $?
+"$root/scripts/dev/shot.sh" uninstall-mode >/dev/null && echo "shot .dev/shots/uninstall-mode.png"
 
-# The badge's click, for a removable app and for one that is not.
+# A Remove button's click, for a removable app and for one that is not.
 [[ $(ipc apps ask "${ids[2]}") == "not removable" ]]; check "an Omarchy app asks nothing" $?
 [[ $(ipc apps ask "${ids[3]}") == "not removable" ]]; check "a Grassfield app asks nothing" $?
-# Esc ends the jiggle and the panel stays.
+# Esc ends the delete mode and the panel stays.
 key -k Escape; sleep 0.5
-[[ $(st .editing) == false ]]; check "Esc ends the jiggle" $?
+[[ $(st .editing) == false ]]; check "Esc ends the delete mode" $?
 [[ $(st .open) == true ]]; check "the panel stays" $?
 ipc apps close >/dev/null; sleep 0.5
-[[ $(st .editing) == false ]]; check "closing the panel ends the jiggle" $?
+[[ $(st .editing) == false ]]; check "closing the panel ends the delete mode" $?
 exit $fails
