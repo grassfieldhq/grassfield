@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Displays' resolution choices (macOS 27 "Larger Text … More Space", docs/audits/settings-parity-2026-10-26.md § Displays): one
-// cell per choice across the group, each a window picture whose text is drawn larger or smaller, the choice in use ringed in
-// the accent with its label bold. Labels under the first ("Larger Text"), the default ("Default") and the last ("More Space"); a
-// choice without one has a hairline. A click, or Space or Return on a focused cell, chooses (`chosen(index)`).
+// Displays' resolution (UI audit of 2026-12-09, 5.10, which retired the five window thumbnails of another system's chooser): one
+// row of the group, "Resolution" with what the choice looks like on the right ("Looks like 1440 × 900", "(default)" on
+// Hyprland's default), a stepped slider across the group with one stop per choice, "Larger text" under its start and "More
+// room" under its end. The choices and their order do not change (Displays.scaleChoices, largest text first). A drag shows the
+// choice under the pointer and chooses at the release; an arrow key, Home or End chooses at once (`chosen(index)`, the trial
+// and its sheet follow), never the choice already in use.
 Item {
     id: root
 
@@ -19,167 +21,118 @@ Item {
     signal chosen(int index)
 
     readonly property int shown: root.pending >= 0 ? root.pending : root.current
-    readonly property real cell: (width - 2 * Tokens.settingsDisplayChoicesInset) / Math.max(1, root.choices.length)
-    readonly property real defaultScale: {
-        const d = root.choices.find(c => c.isDefault);
-        return d ? d.scale : 1;
+    // The choice the slider stands on: the pointer's while it drags, else the one shown.
+    readonly property int pointed: root.choices.length > 0 ? Math.max(0, Math.min(root.choices.length - 1, Math.round(slider.shown))) : -1
+    readonly property string valueText: {
+        const c = root.pointed >= 0 ? root.choices[root.pointed] : null;
+        if (!c)
+            return "";
+        return c.isDefault ? qsTr("Looks like %1 × %2 (default)").arg(c.width).arg(c.height) : qsTr("Looks like %1 × %2").arg(c.width).arg(c.height);
     }
 
-    function labelOf(i: int): string {
-        const c = root.choices[i];
-        if (c.isDefault)
-            return qsTr("Default");
-        if (i === 0)
-            return qsTr("Larger Text");
-        if (i === root.choices.length - 1)
-            return qsTr("More Space");
-        return "";
+    // The slider stands on `index`: it shows the host's choice again, and the host hears of a new one.
+    function choose(index: int): void {
+        slider.reset();
+        if (root.settable && index >= 0 && index !== root.shown)
+            root.chosen(index);
     }
 
     width: parent ? parent.width : implicitWidth
-    implicitHeight: Tokens.settingsDisplayChoicesHeight
+    implicitHeight: column.implicitHeight
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Resolution")
 
-    Repeater {
-        model: root.choices
+    Column {
+        id: column
+        x: Tokens.settingsRowInset
+        width: root.width - 2 * Tokens.settingsRowInset
+        bottomPadding: Tokens.spacingMd
 
-        delegate: Item {
-            id: cellItem
-
-            required property var modelData
-            required property int index
-
-            readonly property bool inUse: cellItem.index === root.shown
-            readonly property string label: root.labelOf(cellItem.index)
-            // The picture's text grows with the scale, around the default's.
-            readonly property real textScale: cellItem.modelData.scale / root.defaultScale
-            readonly property string accessibleName: (cellItem.label !== "" ? cellItem.label + ", " : "") + qsTr("looks like %1 × %2").arg(cellItem.modelData.width).arg(cellItem.modelData.height)
-
-            function click(): void {
-                if (root.settable)
-                    root.chosen(cellItem.index);
-            }
-
-            x: Tokens.settingsDisplayChoicesInset + cellItem.index * root.cell
-            width: root.cell
-            height: root.height
-            activeFocusOnTab: root.settable
-            Accessible.role: Accessible.RadioButton
-            Accessible.name: cellItem.accessibleName
-            Accessible.checkable: true
-            Accessible.checked: cellItem.inUse
-            Accessible.focusable: root.settable
-            Accessible.onPressAction: cellItem.click()
-
-            Keys.onPressed: event => {
-                if (root.settable && ActivationKeys.activation(event.key)) {
-                    cellItem.click();
-                    event.accepted = true;
-                }
-            }
-
-            // The keyboard focus: outside the in-use ring, set off from it, in the focus colour (as ChoicePicker draws it), so
-            // the choice in use shows both rings when it has the focus.
-            Rectangle {
-                id: focusRing
-                readonly property real out: 1 + Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline
-                visible: cellItem.activeFocus
-                x: picture.x - focusRing.out
-                y: picture.y - focusRing.out
-                width: picture.width + 2 * focusRing.out
-                height: width
-                radius: Tokens.settingsDisplayChoiceRadius + focusRing.out
-                color: "transparent"
-                border.width: Tokens.controlFocusOutline
-                border.color: Appearance.focusRingColor
-            }
-
-            // The choice in use: ringed in the accent, 1 outside the picture, the rest over its edge.
-            Rectangle {
-                id: inUseRing
-                visible: cellItem.inUse
-                x: picture.x - 1
-                y: picture.y - 1
-                width: picture.width + 2 * (picture.x - x)
-                height: width
-                radius: Tokens.settingsDisplayChoiceRadius + 1
-                color: "transparent"
-                border.width: Tokens.settingsDisplayChoiceRing
-                border.color: Appearance.colors.accent
-            }
-
-            // A window: its controls and lines of text, larger for larger text.
-            Rectangle {
-                id: picture
-                x: Math.round((cellItem.width - width) / 2)
-                y: Tokens.settingsDisplayChoiceTop
-                width: Tokens.settingsDisplayChoiceSize
-                height: width
-                radius: Tokens.settingsDisplayChoiceRadius
-                color: Appearance.colors.windowBackground
-                border.width: Tokens.appsBorderWidth
-                border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-                clip: true
-
-                // The window's capsule, in miniature (cahier des charges R-4.1.3).
-                Rectangle {
-                    objectName: "choiceCapsule"
-                    x: Math.round(Tokens.settingsDisplayChoiceMargin * cellItem.textScale)
-                    y: Math.round(Tokens.settingsDisplayChoiceMargin * cellItem.textScale)
-                    width: 4 * Tokens.settingsDisplayChoiceDot * cellItem.textScale
-                    height: Tokens.settingsDisplayChoiceDot * cellItem.textScale
-                    radius: height / 2
-                    color: Appearance.withAlpha(Appearance.colors.text, Appearance.dark ? Tokens.windowCapsuleFillOpacityDark : Tokens.windowCapsuleFillOpacityLight)
-                    border.width: 1
-                    border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.windowCapsuleOutlineOpacity)
-                }
-
-                Column {
-                    x: Math.round(Tokens.settingsDisplayChoiceMargin * cellItem.textScale)
-                    y: Math.round(Tokens.settingsDisplayChoiceTextTop * cellItem.textScale)
-                    spacing: Tokens.settingsDisplayChoiceTextGap * cellItem.textScale
-
-                    // As many lines as the picture holds at the default size; the last of every three is shorter (a paragraph's end).
-                    Repeater {
-                        model: Math.ceil(Tokens.settingsDisplayChoiceSize / (Tokens.settingsDisplayChoiceText + Tokens.settingsDisplayChoiceTextGap))
-
-                        delegate: Rectangle {
-                            required property int index
-                            width: picture.width - (index % 3 === 2 ? picture.width / 2 : 2 * Tokens.settingsDisplayChoiceMargin * cellItem.textScale)
-                            height: Tokens.settingsDisplayChoiceText * cellItem.textScale
-                            radius: height / 2
-                            color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)
-                        }
-                    }
-                }
-            }
+        Item {
+            width: parent.width
+            height: Tokens.settingsRowHeight
 
             Text {
-                visible: cellItem.label !== ""
+                id: titleText
                 textFormat: Text.PlainText
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: Tokens.settingsDisplayChoiceLabelBaseline - baselineOffset
-                text: cellItem.label
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width / 2)
+                elide: Text.ElideRight
+                text: qsTr("Resolution")
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: cellItem.inUse ? Tokens.typographyMenuBoldWeight : Font.Normal
+                Accessible.ignored: true
             }
 
-            Rectangle {
-                visible: cellItem.label === ""
-                x: Tokens.settingsDisplayChoiceLineInset
-                y: Tokens.settingsDisplayChoiceLineY
-                width: cellItem.width - 2 * Tokens.settingsDisplayChoiceLineInset
-                height: Tokens.appsBorderWidth
-                color: Appearance.withAlpha(Appearance.colors.separator, Tokens.settingsDisplayChoiceLineOpacity)
+            Text {
+                objectName: "resolutionValue"
+                textFormat: Text.PlainText
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - titleText.width - Tokens.spacingLg)
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideLeft
+                text: root.valueText
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                Accessible.ignored: true
+            }
+        }
+
+        Slider {
+            id: slider
+            objectName: "resolutionSlider"
+            width: parent.width
+            from: 0
+            to: Math.max(1, root.choices.length - 1)
+            stops: root.choices.length
+            value: Math.max(0, root.shown)
+            enabled: root.settable && root.choices.length > 1
+            accessibleName: qsTr("Resolution")
+            Accessible.description: root.valueText
+            onMoved: v => {
+                if (!slider.pressed)
+                    root.choose(Math.round(v));
+            }
+            onReleased: root.choose(root.pointed)
+        }
+
+        Item {
+            width: parent.width
+            height: Tokens.spacingXs
+        }
+
+        // The two ends in words, under the slider's ends (the caption size; the French words fit at +30 %).
+        Item {
+            width: parent.width
+            height: Math.max(largerText.implicitHeight, moreRoom.implicitHeight)
+
+            Text {
+                id: largerText
+                objectName: "resolutionLargerText"
+                textFormat: Text.PlainText
+                width: Math.min(implicitWidth, (parent.width - Tokens.spacingLg) / 2)
+                elide: Text.ElideRight
+                text: qsTr("Larger text")
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
             }
 
-            MouseArea {
-                anchors.fill: parent
-                enabled: root.settable
-                onClicked: cellItem.click()
+            Text {
+                id: moreRoom
+                objectName: "resolutionMoreRoom"
+                textFormat: Text.PlainText
+                anchors.right: parent.right
+                width: Math.min(implicitWidth, (parent.width - Tokens.spacingLg) / 2)
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideRight
+                text: qsTr("More room")
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
             }
         }
     }

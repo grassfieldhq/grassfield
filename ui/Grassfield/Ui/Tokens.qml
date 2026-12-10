@@ -2014,36 +2014,6 @@ QtObject {
     readonly property int settingsDisplayPictureGap: 32
     // the band darkens to the text colour at this opacity at its bottom (244 on 255), from nothing at its top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property real settingsDisplayBandOpacity: 0.045
-    // the resolution choices' group 108 tall [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoicesHeight: 108
-    // the choices' cells share the group's width less 6 on each side [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoicesInset: 6
-    // a choice's window picture 47 x 47 [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceSize: 47
-    // a choice's picture 21.5 below the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property real settingsDisplayChoiceTop: 21.5
-    // the picture role (docs/design-system.md section 6.1): a resolution choice's 47 px window picture is under 64 px [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int settingsDisplayChoiceRadius: radiusControl
-    // the choice in use ringed in the accent, 2.5 wide, 1 outside the picture [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property real settingsDisplayChoiceRing: 2.5
-    // a choice's label (13 pt): baseline 86.5 below the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property real settingsDisplayChoiceLabelBaseline: 86.5
-    // a choice without a label: a hairline 80 below the group's top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceLineY: 80
-    // a choice's hairline 8 in from its cell's sides [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceLineInset: 8
-    // a choice's hairline: the separator colour at 0.13 (214 on 247) [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property real settingsDisplayChoiceLineOpacity: 0.13
-    // Grassfield's own window picture of a choice (lines for text): its controls and lines 4 from its sides at the default size, scaled with the choice's text [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceMargin: 4
-    // the window picture's controls, 4 wide at the default size [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceDot: 4
-    // the window picture's first line of text 12 below its top at the default size [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceTextTop: 12
-    // the window picture's lines of text 2.5 thick at the default size [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property real settingsDisplayChoiceText: 2.5
-    // the window picture's lines of text 3 apart at the default size [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
-    readonly property int settingsDisplayChoiceTextGap: 3
     // Brightness's slider from 235 to 433 [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsBrightnessSliderX: 235
     // Brightness's slider from 235 to 433 [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
