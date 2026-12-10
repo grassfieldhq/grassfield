@@ -109,6 +109,29 @@ TestCase {
         Appearance.reduceMotion = false;
     }
 
+    // A banner leaves as an element leaving (docs/design-system.md section 8, lot D): its slide and its fade over motion.normal
+    // on the exit curve, a dismissal and a demotion alike; the slot closing under it is a move (the move curve); under Reduce
+    // Motion the fade is within motion.reducedMax.
+    function test_aBannerLeavesOnTheExitCurve() {
+        const stack = code("shell/notifications/BannerStack.qml");
+        verify(stack.indexOf("readonly property int fadeDuration: Appearance.duration(Tokens.motionNormal)") > 0, "220 ms, capped under Reduce Motion");
+        verify(stack.indexOf("readonly property int moveDuration: still ? 0 : Appearance.duration(Tokens.motionNormal)") > 0);
+        for (const id of ["id: exit", "id: demote"]) {
+            const anim = block(stack, "SequentialAnimation {\n                    " + id);
+            for (const prop of ["slide", "opacity"]) {
+                const at = anim.indexOf("property: \"" + prop + "\"");
+                verify(at > 0, id + ": " + prop);
+                const one = anim.slice(at, anim.indexOf("}", at));
+                verify(one.indexOf("easing.bezierCurve: Appearance.curveExit") > 0, id + ": the " + prop + " leaves on the exit curve");
+            }
+            const collapse = anim.slice(anim.indexOf("property: \"collapse\""));
+            verify(/easing\.bezierCurve: Appearance\.curve\n/.test(collapse.slice(0, collapse.indexOf("}") + 1)), id + ": the slot closes on the move curve");
+        }
+        Appearance.reduceMotion = true;
+        verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax);
+        Appearance.reduceMotion = false;
+    }
+
     function test_theWordsAreTheLexicons() {
         const visible = /qsTr\(\s*"([^"]*)"/g;
         for (const f of ["Feed.qml", "FeedHead.qml", "NotificationList.qml", "NotificationContent.qml", "Banner.qml", "BannerStack.qml", "Banners.qml", "Notifications.qml"]) {

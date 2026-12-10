@@ -275,8 +275,9 @@ Item {
                 readonly property real restHeight: !queued && !gone && banner.item ? (banner.item as Item).height + Tokens.notificationBannerGap : 0
                 onRestHeightChanged: stack.setRest(slot.uid, slot.restHeight)
                 // The exit (UI audit 2026-11-05 U1): the card slides out to the right (the card itself moves, so its blur
-                // region follows it as on the way in) while the slot fades and its height closes up, so the banners below
-                // rise with it; the row goes at the end, at a height of 0. Under Reduce Motion it fades where it stands,
+                // region follows it as on the way in) while the slot fades, both over motion.normal on the exit curve (an
+                // element leaving, docs/design-system.md section 8), and its height closes up on the move curve, so the
+                // banners below rise with it; the row goes at the end, at a height of 0. Under Reduce Motion it fades where it stands,
                 // then the gap closes at once. `grow` opens the slot of a new banner the same way.
                 property real slide: 0
                 property real collapse: 0
@@ -357,7 +358,7 @@ Item {
                             to: stack.still ? 0 : Tokens.notificationBannerWidth + win.pad
                             duration: stack.moveDuration
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.curve
+                            easing.bezierCurve: Appearance.curveExit
                         }
 
                         NumberAnimation {
@@ -366,7 +367,7 @@ Item {
                             to: 0
                             duration: stack.fadeDuration
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.curve
+                            easing.bezierCurve: Appearance.curveExit
                         }
 
                         SequentialAnimation {
@@ -402,7 +403,7 @@ Item {
                             to: stack.still ? 0 : Tokens.notificationBannerWidth + win.pad
                             duration: stack.moveDuration
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.curve
+                            easing.bezierCurve: Appearance.curveExit
                         }
 
                         NumberAnimation {
@@ -411,7 +412,7 @@ Item {
                             to: 0
                             duration: stack.fadeDuration
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.curve
+                            easing.bezierCurve: Appearance.curveExit
                         }
 
                         SequentialAnimation {
