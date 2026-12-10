@@ -221,36 +221,22 @@ TestCase {
         compare(Weather.tempText(NaN), "--");
     }
 
-    // The sky behind the widget (design review H2): day for clear and partly cloudy by day, night after sunset whatever falls,
-    // grey by day under anything else, and the neutral grey when the report is unavailable.
-    function test_sky() {
-        compare(Weather.sky("clear", false, false), "day");
-        compare(Weather.sky("partlyCloudy", false, false), "day");
-        compare(Weather.sky("clear", true, false), "night");
-        compare(Weather.sky("rain", true, false), "night");
-        for (const key of ["cloudy", "fog", "drizzle", "rain", "heavyRain", "snow", "sleet", "blizzard", "thunderstorms", "unknown"])
-            compare(Weather.sky(key, false, false), "cloudy", key);
-        compare(Weather.sky("clear", false, true), "cloudy", "unavailable: the neutral sky");
-        compare(Weather.sky("clear", true, true), "cloudy");
+    // Night by the hour, when the place's sunrise and sunset are not known (the polar day and night, an answer without them).
+    // The widget has no sky of its own any more (UI audit 2026-12-09, 5.3: a Mist tile like every widget).
+    function test_nightByHour() {
         verify(Weather.nightByHour(0));
         verify(Weather.nightByHour(5 * 60 + 59));
         verify(!Weather.nightByHour(6 * 60));
         verify(!Weather.nightByHour(17 * 60 + 59));
         verify(Weather.nightByHour(18 * 60));
         verify(!Weather.nightByHour(null), "unknown time: day");
-        const r = Weather.parseReport(fixture(), maxBytes, 5);
-        compare(Weather.sky(Weather.condition(r.current.code, r.current.night).key, r.current.night, false), "day", "the fixture's 4:15 PM, partly cloudy");
     }
 
-    function test_placeAndClock() {
+    function test_place() {
         const r = Weather.parseReport(fixture(), maxBytes, 1);
         compare(Weather.placeName({name: "Lyon", latitude: null, longitude: null}, r), "Lyon", "the saved name");
         compare(Weather.placeName({name: "", latitude: null, longitude: null}, r), "Paris", "the answer's area");
         compare(Weather.placeName({name: "", latitude: null, longitude: null}, null), "");
-        verify(Weather.usesTwelveHours("h:mm AP"));
-        verify(Weather.usesTwelveHours("h:mm ap"));
-        verify(!Weather.usesTwelveHours("HH:mm"));
-        verify(!Weather.usesTwelveHours("HH 'h' mm"), "quoted text is not a marker");
     }
 
     // ---- the schedule ---------------------------------------------------------------------------

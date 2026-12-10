@@ -30,11 +30,16 @@ TestCase {
         const icon = source("shell/desktop/DesktopIcon.qml");
         verify(/darkLabel \? Appearance\.lightColors\.barText : Appearance\.darkColors\.text/.test(icon), "the bar's dark foreground");
         // One halo (audit A-12): the outline and ONE shadow layer, off for a dark label only; the selection never switches the layer
-        // (a rubber band crossing the icons created and destroyed three layers per icon), the accent highlight turns its shadow off.
+        // (a rubber band crossing the icons created and destroyed three layers per icon). Since the UI audit of 2026-12-09 (5.3,
+        // docs/design-system.md section 12.18) a selection is a plate of the accent at 20 % under the label: the label keeps its
+        // ink, its halo and its outline.
         compare(icon.split("!root.darkLabel").length - 1, 1, "the one halo goes for a dark label");
         compare((icon.match(/layer\.enabled:/g) || []).length, 1, "one offscreen layer per label");
-        verify(icon.indexOf("shadowOpacity: root.emphasized ? 0 : Tokens.desktopIconLabelShadowOpacity") > 0, "the highlight turns the shadow off, the layer stays");
-        verify(icon.indexOf("style: root.emphasized || root.darkLabel ? Text.Normal : Text.Outline") > 0, "and the outline");
+        verify(icon.indexOf("shadowOpacity: Tokens.desktopIconLabelShadowOpacity") > 0, "the selection keeps the shadow, the layer stays");
+        verify(icon.indexOf("style: root.darkLabel ? Text.Normal : Text.Outline") > 0, "and the outline");
+        verify(icon.indexOf("Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionPlateOpacity)") > 0, "the accent plate at 20 %");
+        compare(icon.indexOf("Appearance.colors.selectionText"), -1, "no opaque accent label");
+        compare(Tokens.desktopIconSelectionPlateOpacity, 0.2);
         verify(icon.indexOf("Backdrop.grids[root.screenName]") > 0 && icon.indexOf("Backdrop.wallpapers[root.screenName]") > 0,
                "read from the wallpaper's grid, whatever the windows (not the bare-desktop backdrops)");
     }

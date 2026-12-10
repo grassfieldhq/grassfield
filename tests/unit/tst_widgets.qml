@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../shell/widgets/Registry.js" as Registry
 import "../../shell/widgets/Placements.js" as Placements
 import "../../shell/widgets/Calendar.js" as Calendar
@@ -10,6 +11,14 @@ import "../../shell/widgets/SystemStats.js" as Stats
 TestCase {
     id: testCase
     name: "Widgets"
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText;
+    }
 
     function readJson(url) {
         const xhr = new XMLHttpRequest();
@@ -471,5 +480,40 @@ TestCase {
         // The identity survives a write and a read.
         const back = Placements.parse(Placements.serialize(r), 40, 65536);
         compare(back.state.desktop[0].display, "s:Mon|A1");
+    }
+
+    // The UI audit of 2026-12-09 (5.3; owner decision Q-35): the widgets' own forms. The widgets load Quickshell, which is not
+    // here: their sources are read.
+    function test_widgetForms() {
+        const weather = source("shell/widgets/builtin/weather/Weather.qml");
+        compare(weather.indexOf("Gradient"), -1, "no sky of its own: the host's Mist tile");
+        compare(weather.indexOf("H:%1 L:%2"), -1, "no shorthand high and low");
+        verify(weather.indexOf('qsTranslate("Weather", "High %1, low %2")') > 0, "the high and low in words");
+        verify(weather.indexOf("StateMessage {") > 0, "the shared state form for a failure with nothing known");
+        verify(/Spinner \{[^}]*color: Appearance\.colors\.textSecondary/.test(weather), "the shared Spinner while loading, with its colour");
+        verify(weather.indexOf('"tnum": 1') > 0, "the temperature's digits are tabular");
+        compare(weather.indexOf("ClockText"), -1, "Fraunces is for the clock, not for the temperature (R-5.3.2)");
+        compare(weather.indexOf("Partly Cloudy"), -1, "conditions in sentence case");
+        verify(weather.indexOf("Tokens.widgetWeatherHours") > 0, "the medium list's rows");
+        compare(Tokens.widgetWeatherHours, 5);
+        compare(Tokens.widgetWeatherSymbolSize, 24, "the symbols' largest optical size");
+        compare(Tokens.widgetWeatherHourSymbolSize, 16, "the symbols' smallest optical size");
+        compare(typeof Tokens.widgetWeatherSkyDayTop, "undefined", "the skies are retired");
+        compare(typeof Tokens.widgetWeatherTempWeight, "undefined", "and the light temperature");
+
+        const calendar = source("shell/widgets/builtin/calendar/Calendar.qml");
+        verify(calendar.indexOf("height: Tokens.windowActiveLineHeight") > 0 && calendar.indexOf("color: Appearance.colors.accentLine") > 0,
+               "today under the horizon line");
+        compare(calendar.indexOf("radius: width / 2"), -1, "no disc behind today");
+        verify(calendar.indexOf('objectName: "weekStrip"') > 0, "the small size's week strip");
+        verify(calendar.indexOf('objectName: "todayWeekPlate"') > 0 && calendar.indexOf("radius: Tokens.radiusHighlight") > 0, "today's week on a row plate");
+
+        const gallery = source("shell/widgets/WidgetGallery.qml");
+        verify(gallery.indexOf("SegmentedControl {") > 0, "the size is the shared segmented control");
+        compare(gallery.indexOf("SizePicker"), -1, "no hand-made picker");
+        compare(source("shell/widgets/qmldir").indexOf("SizePicker"), -1);
+
+        compare(Tokens.widgetRadius, Tokens.radiusPanel, "the panel's corner (26 was a measurement)");
+        verify(source("ui/tokens/tokens.json").indexOf('"radius": {"value": 18, "ref": "radius.panel"') > 0, "by reference");
     }
 }

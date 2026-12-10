@@ -5,7 +5,7 @@
   "text alpha (numbers or token paths such as lock.focusRingOpacity). backdrop: material (every Highland Mist class with text at both levels,",
   "raised to its legibility floor over the backdrop unknown and known, shell/security's sheets and safe mode alert included since lot 6 (no glass is drawn any more); over a",
   "flat wallpaper colour, with and without a fill overlay), mist (the Mist classes alone), window (an opaque app window: windowBackground and sidebarFill, bare and under a rimmed capsule's fill and the search field's; window-pane: the same without the field), accent (solid accent), selection (solid selection: the light accent in both appearances), rename-field",
-  "(colors.fieldFill at desktopIcon.renameFillOpacity over the wallpaper), weather-sky (the Weather widget's opaque day, night and grey gradients, widget.weatherSky*, both ends of each), bar-light-tone and bar-dark-tone (the adaptive menu bar: the wallpaper itself, for the wallpaper colours the tone can be chosen for, see test_contrast_tokens.py), desktop-label (shadow colour at desktopIcon.labelShadowOpacity over the wallpaper: conservative core of",
+  "(colors.fieldFill at desktopIcon.renameFillOpacity over the wallpaper), bar-light-tone and bar-dark-tone (the adaptive menu bar: the wallpaper itself, for the wallpaper colours the tone can be chosen for, see test_contrast_tokens.py), desktop-label (shadow colour at desktopIcon.labelShadowOpacity over the wallpaper: conservative core of",
   "the drop shadow), lock (lock screen, ADR-0068 lot 6: the near plane of its Highland Mist, the dark Mist tint at lock.mistBandAlpha over the lock class's density at both levels,",
   "mist.levelOpaque at transparency 0, over the sharp wallpaper, the same in both appearances), scrim (the shadow-colour scrim at lock.dimOpacity that the screen saver and the login greeter keep), lock-field (lock + the dark password field fill at lock.fieldFillOpacity), lock-avatar (lock + the light avatar disc at",
   "lock.avatarFillOpacity), lock-submit (lock-field + the return arrow disc: text colour at lock.submitFillOpacity, x2 when hovered),",
@@ -60,7 +60,8 @@
    {"file": "shell/widgets/LocationEditor.qml", "class": "secondary", "count": 1},
    {"file": "shell/widgets/builtin/battery/Battery.qml", "class": "secondary", "count": 3},
    {"file": "shell/widgets/builtin/clock/Clock.qml", "class": "secondary", "count": 2},
-   {"file": "shell/widgets/builtin/calendar/Calendar.qml", "class": "secondary", "count": 2},
+   {"file": "shell/widgets/builtin/calendar/Calendar.qml", "class": "secondary", "count": 3},
+   {"file": "shell/widgets/builtin/weather/Weather.qml", "class": "secondary", "count": 8},
    {"file": "shell/widgets/builtin/system/System.qml", "class": "secondary", "count": 2},
    {"file": "shell/widgets/builtin/nowplaying/NowPlaying.qml", "class": "secondary", "count": 3},
    {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 1},
@@ -95,7 +96,6 @@
    {"file": "shell/desktop/DesktopIcon.qml", "class": "danger", "count": 2}
   ]},
   {"id": "rename field text", "fg": "colors.fieldText", "backdrop": "rename-field", "kind": "text", "sites": []},
-  {"id": "Weather widget text and glyphs on its sky (ADR-0045 OC-14: the day, night and grey gradients of widget.weatherSky*, the grey one also the neutral sky of an unavailable report; the dark palette's text in both appearances, Weather.qml `ink`)", "fg": "darkColors.text", "backdrop": "weather-sky", "kind": "text", "sites": []},
   {"id": "apps label, chip and field text", "fg": "colors.text", "backdrop": "material", "kind": "text", "sites": []},
   {"id": "apps selected chip text", "fg": "colors.selectionText", "backdrop": "selection", "kind": "text", "sites": []},
   {"id": "selection text on selection", "fg": "colors.selectionText", "backdrop": "selection", "kind": "text", "sites": []},
@@ -166,8 +166,6 @@
   {"id": "disabled text", "fg": "colors.textSecondary", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",
    "exempt": "disabled or inactive component: exempt from WCAG 1.4.3",
    "sites": [
-    {"file": "shell/widgets/builtin/calendar/Calendar.qml", "class": "secondary", "count": 1},
-    {"file": "shell/widgets/builtin/calendar/Calendar.qml", "class": "alpha", "count": 1},
     {"file": "ui/Grassfield/Ui/PasswordField.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/Button.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/CheckBox.qml", "class": "opacity-dynamic", "count": 1},
@@ -212,6 +210,7 @@
                {"file": "apps/store/qml/Sidebar.qml", "count": 1}, {"file": "apps/store/qml/StoreButton.qml", "count": 1}]},
   {"id": "text and glyphs in the accent colour on material", "fg": "colors.accentGlass", "backdrop": "mist", "kind": "text", "sites": [],
    "readers": [{"file": "shell/overlay/Dialog.qml", "count": 1}, {"file": "shell/overlay/controlcenter/ListRow.qml", "count": 1},
-               {"file": "shell/widgets/builtin/calendar/Calendar.qml", "count": 1}, {"file": "shell/widgets/builtin/clock/Clock.qml", "count": 1}]}
+               {"file": "shell/widgets/builtin/calendar/Calendar.qml", "count": 1}, {"file": "shell/widgets/builtin/clock/Clock.qml", "count": 1},
+               {"file": "shell/widgets/builtin/weather/Weather.qml", "count": 1}]}
  ]
 }

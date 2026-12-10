@@ -43,7 +43,7 @@ Item {
     property var sched: WeatherLogic.emptyState()
     readonly property string status: WeatherLogic.status(sched, report)
     readonly property string query: WeatherLogic.locationQuery(location)
-    // No saved place: wttr.in finds one from the IP address (the widget shows the location arrow, as macOS for My Location).
+    // No saved place: wttr.in finds one from the IP address (the widget shows the location glyph before the place).
     readonly property bool byIp: query === ""
     readonly property string place: WeatherLogic.placeName(location, report)
     // Omarchy's omarchy-weather-location is there (Edit Location… is offered).
@@ -188,7 +188,7 @@ Item {
         root.gotExit = false;
         joinTimer.stop();
         fetchTimeout.stop();
-        const parsed = root.fetchExit === 0 ? WeatherLogic.parseReport(root.fetchOut, Tokens.widgetWeatherMaxBytes, Tokens.widgetWeatherHours - 1) : null;
+        const parsed = root.fetchExit === 0 ? WeatherLogic.parseReport(root.fetchOut, Tokens.widgetWeatherMaxBytes, Tokens.widgetWeatherHours) : null;
         root.fetchOut = "";
         if (parsed !== null && !root.refetch)
             root.report = parsed;

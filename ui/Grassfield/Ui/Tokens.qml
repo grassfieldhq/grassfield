@@ -2295,8 +2295,8 @@ QtObject {
     readonly property int widgetCell: 164
     // estimate: widgets v1, px between widgets [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetGap: 16
-    // the floating role (docs/design-system.md section 6.1): widgets share the Feed's column with the banners, and float on the desktop [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int widgetRadius: radiusBanner
+    // the floating role (docs/design-system.md section 6.1): widgets are Highland Mist of the panel class (cahier des charges section 6.12, docs/design-system.md section 12.18) and take the panel's corner; they share the Feed's column with the banners, which have the same 18, and float on the desktop (UI audit 2026-12-09, 5.3: 26 was a measurement) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int widgetRadius: radiusPanel
     // F1 gap 16: 16 +-1 from the left, top aligned with the notification column [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetDesktopMargin: 16
     // estimate: widgets v1, saturation shift while a window has focus [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
@@ -2315,8 +2315,6 @@ QtObject {
     readonly property int widgetGalleryMaxHeight: 720
     // estimate: widgets v1, gallery preview row [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetGalleryRowHeight: 120
-    // estimate: widgets v1, size picker segment [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
-    readonly property int widgetSizeButtonWidth: 64
     // estimate: widgets v1, analog clock hand width [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetAnalogHandWidth: 3
     // the analog clock's hour ticks at 12, 3, 6 and 9 (the others a hairline); unchanged value, was a literal in Clock.qml (ADR-0039 step 3, the literals guard)
@@ -2339,30 +2337,14 @@ QtObject {
     readonly property int widgetSurfacePad: 40
     // estimate: widgets v1, cap of placements per list in widgets.json [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetMaxEntries: 64
-    // estimate: the Weather widget's current temperature, the large light figure under the place (macOS 27 Weather widget, small and medium; no reference capture) [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
-    readonly property int widgetWeatherTempSize: 42
-    // estimate: the weight of the Weather widget's large temperature, lighter than the text under it as macOS 27 draws it (Inter Display Light) [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
-    readonly property int widgetWeatherTempWeight: 300
-    // estimate (design review of ADR-0045 OC-14): the top of the Weather widget's day sky, clear and partly cloudy (macOS 27 draws the weather's sky behind the widget); color.dark.text holds 5.5:1 on it (A2, tests/visual/test_contrast_tokens.py, backdrop weather-sky) [ref: docs/specs/widgets.md]
-    readonly property string widgetWeatherSkyDayTop: "#2A64AD"
-    // estimate (design review of ADR-0045 OC-14): the bottom of the day sky; the review's #3A78C2 left color.dark.text at 4.16:1, darkened to 4.92:1 (A2, backdrop weather-sky) [ref: docs/specs/widgets.md]
-    readonly property string widgetWeatherSkyDayBottom: "#326CB2"
-    // estimate (design review of ADR-0045 OC-14): the top of the Weather widget's night sky (after sunset and before sunrise at the place); 15.8:1 for color.dark.text [ref: docs/specs/widgets.md]
-    readonly property string widgetWeatherSkyNightTop: "#0F1B33"
-    // estimate (design review of ADR-0045 OC-14): the bottom of the night sky; 10.5:1 for color.dark.text [ref: docs/specs/widgets.md]
-    readonly property string widgetWeatherSkyNightBottom: "#233A5E"
-    // estimate (design review of ADR-0045 OC-14): the top of the Weather widget's grey sky, by day under clouds, fog, rain, snow or storms, and the neutral sky of an unavailable report; 6.4:1 for color.dark.text [ref: docs/specs/widgets.md]
-    readonly property string widgetWeatherSkyCloudyTop: "#4F5B66"
-    // estimate (design review of ADR-0045 OC-14): the bottom of the grey sky; the review's #66717C left color.dark.text at 4.58:1, darkened to 5.15:1 for a margin (A2, backdrop weather-sky) [ref: docs/specs/widgets.md]
-    readonly property string widgetWeatherSkyCloudyBottom: "#5E6974"
-    // estimate: the Weather widget's condition symbol above the condition text (macOS 27 Weather widget; no reference capture) [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
-    readonly property int widgetWeatherSymbolSize: 18
-    // estimate: a symbol of the medium Weather widget's row of hours, between the hour and the temperature (macOS 27 Weather widget; no reference capture) [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
-    readonly property int widgetWeatherHourSymbolSize: 20
-    // estimate: the location arrow after the place when the location is found from the IP address (macOS: after My Location's place) [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
+    // the Weather widget's condition glyph at the top of the tile, beside the condition in a word: the shared symbols' largest optical size (docs/design-system.md section 10: 16 / 20 / 24), the size of the state form's glyph (stateMessage.glyphSize) (UI audit 2026-12-09, 5.3: a Mist tile, a glyph and a word) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int widgetWeatherSymbolSize: 24
+    // a glyph of the medium Weather widget's list of forecast slots, between the time and the temperature: the shared symbols' smallest optical size (docs/design-system.md section 10), beside body text (UI audit 2026-12-09, 5.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int widgetWeatherHourSymbolSize: 16
+    // the location glyph before the place at the foot of the Weather widget when wttr.in found the place from the IP address: as tall as the caption line it stands in (typography.captionSize 11) (UI audit 2026-12-09, 5.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetWeatherArrowSize: 11
-    // macOS 27 Weather widget (medium): Now and the next five forecast columns [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
-    readonly property int widgetWeatherHours: 6
+    // the medium Weather widget's list of forecast slots right of the current weather: five rows of wttr.in's three-hour slots fill the tile's inner height (164 less two 16 paddings) at about the body line and a half each (UI audit 2026-12-09, 5.3); the sampler keeps as many [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
+    readonly property int widgetWeatherHours: 5
     // ADR-0045 OC-14: the weather is fetched again every 30 minutes while a Weather widget is placed and shown [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
     readonly property int widgetWeatherRefreshMs: 1800000
     // estimate: the first retry after a failed fetch (2 min), doubled after each further failure up to weatherRefreshMs [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
@@ -2373,7 +2355,7 @@ QtObject {
     readonly property int widgetWeatherMaxBytes: 1048576
     // estimate: the longest place name Edit Location… takes [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
     readonly property int widgetWeatherLocationMaxChars: 100
-    // estimate: Edit Location…'s popover, a field and two buttons (macOS 27 widget editing popover; no reference capture) [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
+    // Edit Location…'s popover: one field and two buttons on a row, the popover role of docs/design-system.md section 12.10 [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherEditorWidth: 280
     // estimate: widgets v1, widgets.json larger than this is rejected [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetMaxFileBytes: 262144
@@ -2394,6 +2376,8 @@ QtObject {
     readonly property int desktopIconSelectionRadius: radiusControl
     // estimate: desktop icons v1, icon selection tint alpha [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
     readonly property real desktopIconSelectionOpacity: 0.35
+    // docs/design-system.md section 12.18: a selected desktop icon sits on one plate of the accent at 20 %, behind the icon and its label, on the key desktop (the unemphasized form, a desktop that does not hold the keyboard, is the inactive selection's colour at the same opacity); the label keeps its ink over the wallpaper, white with its halo or dark (cahier des charges section 6.12; UI audit 2026-12-09, 5.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
+    readonly property real desktopIconSelectionPlateOpacity: 0.2
     // A2: alpha of the label drop shadow (three stacked passes); white label text over the shadow core is tested over white and black wallpapers, and measured on the nested screenshots (4.8:1 on white) [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
     readonly property real desktopIconLabelShadowOpacity: 1.0
     // A2: MultiEffect shadowBlur (0..1) of each label shadow pass; 0.06 to 0.35 measured on the white wallpaper, 0.22 is the best [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
