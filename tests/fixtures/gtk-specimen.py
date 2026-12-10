@@ -5,7 +5,9 @@ progress bar, a level bar, a field with selected text and the focus, a list with
 selected text, a notebook, and a link. It prints READY once drawn and quits after argv[2] seconds.
 
     gtk-specimen.py 3|4 SECONDS
+    GF_SPECIMEN_THEME=Grassfield-blue-dark GF_SPECIMEN_SCHEME=dark [GF_SPECIMEN_CONTRAST=more] gtk-specimen.py 4 SECONDS
 """
+import os
 import sys
 
 import gi
@@ -80,9 +82,26 @@ def ready(entry, label):
     return False
 
 
+def variant_settings():
+    """GTK 4 only, without GTK_THEME: GF_SPECIMEN_THEME names the theme in GtkSettings after GF_SPECIMEN_SCHEME (dark, light) and
+    GF_SPECIMEN_CONTRAST (more) set the interface's colour scheme and contrast, as the Settings portal does: GTK then picks the
+    theme's variant file (gtk-dark.css, gtk-hc.css, gtk-hc-dark.css)."""
+    theme = os.environ.get("GF_SPECIMEN_THEME")
+    if not theme:
+        return
+    settings = Gtk.Settings.get_default()
+    scheme = os.environ.get("GF_SPECIMEN_SCHEME", "light")
+    settings.set_property("gtk-interface-color-scheme",
+                          Gtk.InterfaceColorScheme.DARK if scheme == "dark" else Gtk.InterfaceColorScheme.LIGHT)
+    settings.set_property("gtk-interface-contrast", Gtk.InterfaceContrast.MORE if os.environ.get("GF_SPECIMEN_CONTRAST") == "more"
+                          else Gtk.InterfaceContrast.NO_PREFERENCE)
+    settings.set_property("gtk-theme-name", theme)
+
+
 def main():
     if VERSION == "4":
         Gtk.init()
+        variant_settings()
         window = Gtk.Window(title=TITLE)
         window.set_default_size(420, 720)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
