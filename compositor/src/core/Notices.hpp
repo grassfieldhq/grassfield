@@ -1,7 +1,7 @@
 #pragma once
 
 // The plugin's own notices (Hyprland notifications, shown when the shell cannot speak for it: the plugin refuses itself
-// before any gfc/1 channel exists, or failed to start). macOS shows system notices in the user's language (GF-067): the
+// before any gfc/1 channel exists, or failed to start). System notices are in the user's language (GF-067): the
 // text comes from this compiled table, its language chosen by gettext's rule: LANGUAGE's first entry unless the locale is
 // C or POSIX, then LC_ALL, LC_MESSAGES, LANG (the first set and not empty). French and English; anything else gets
 // English. The shell can differ: it takes Qt's system locale (ui/i18n/translationloader.h), which still follows LANGUAGE

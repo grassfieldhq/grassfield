@@ -3,7 +3,7 @@
 // Retargetable box animations shared by Stages and the Overview (docs/specs/stages.md, docs/specs/overview.md
 // "Retargeting"): one track per window, with its own clock. A track runs the shell's timing curve (Tokens.motionCurve*,
 // sent with each request) from where a window is drawn to its target; a new target taken mid-flight continues from the
-// box on screen WITH the velocity it has there (macOS: an interrupted animation never stops dead and starts again), and a
+// box on screen WITH the velocity it has there (an interrupted animation never stops dead and starts again), and a
 // target that did not change leaves the track alone (its clock and curve go on). Plain C++, header only, no Hyprland
 // includes: unit-tested in compositor/tests/OverviewTest.cpp (Motion*).
 //

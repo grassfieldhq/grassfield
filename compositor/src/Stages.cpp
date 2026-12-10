@@ -628,7 +628,7 @@ namespace {
 
     // The deferred focus, once Hyprland accepts window focus again (after Hyprland's own restore: an Exclusive layer that
     // unmapped or dropped its keyboard interactivity, the unlock): the front window of the remembered Desktop's active stage
-    // (the remembered window, or the window now in front if it went away: macOS gives the keyboard back to the frontmost
+    // (the remembered window, or the window now in front if it went away: the keyboard goes back to the frontmost
     // app's key window) takes the focus and the keyboard (ST23) when that Desktop is shown and not covered by a special
     // workspace, no Exclusive layer is mapped, the session is not locked and the layer surface that held the keyboard does
     // not keep it. It replaces what Hyprland's refocus after the layer picked (a window or a surface under the cursor, or
@@ -1151,7 +1151,7 @@ namespace {
     }
 
     // Hyprland focused a window. A strip window chosen by the user (a key binding, a focus dispatch, the Dock or another
-    // activation request, a click) brings its stage forward (macOS: activating an app shows its stage). A strip window
+    // activation request, a click) brings its stage forward (activating an app shows its stage). A strip window
     // Hyprland picked itself is not a choice: after a close (UNMAP_*), when it restores a window it focused before (FFM:
     // an Exclusive layer released the keyboard, which also happens after a swap made while that layer held the keyboard:
     // the swap is kept, never undone; WORKSPACE_CHANGE back to a Desktop's last window; a special workspace closed), or for
@@ -1212,7 +1212,7 @@ namespace {
 
     // WM-16: a Desktop shown for the first time since Stages turned on has strip windows Stages never drew (a Desktop that is
     // not shown is not tracked). They are drawn in their tiles at once, before the first frame of the switch (no animation:
-    // macOS shows a Space's strip already staged), instead of sliding in at their real places and flying to the strip once
+    // a Desktop's strip shows already staged), instead of sliding in at their real places and flying to the strip once
     // the deferred sync runs. Inside Hyprland's workspace change: no focus change here (the sync that follows applies the
     // keyboard rule), the pointer focus is refreshed from the event loop.
     void stageArriving(const PHLWORKSPACE& ws) {

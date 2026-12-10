@@ -75,7 +75,7 @@ namespace gf {
 
         // Settings pushed by the shell (hl.plugin.grassfield.config).
         gfc::DoubleClickAction doubleClickAction = gfc::DoubleClickAction::Zoom;
-        // Window tiling (core/Tiling.hpp, Settings windows.tilingEdges / tilingMenuBar / tilingOptionDrag / tilingMargins): macOS
+        // Window tiling (core/Tiling.hpp, Settings windows.tilingEdges / tilingMenuBar / tilingOptionDrag / tilingMargins): the
         // defaults, all on.
         tiling::DragOptions tilingDrag;
         bool                tilingMargins = true;

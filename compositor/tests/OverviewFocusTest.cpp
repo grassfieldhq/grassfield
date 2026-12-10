@@ -125,7 +125,7 @@ TEST(OverviewFocusTarget, PlanPerTarget) {
 }
 
 TEST(OverviewFocusTarget, FallbackDesktop) {
-    EXPECT_EQ(fallbackSpace(Target::Remembered, true), FallbackSpace::Remembered) << "macOS: back to the Desktop you were on";
+    EXPECT_EQ(fallbackSpace(Target::Remembered, true), FallbackSpace::Remembered) << "back to the Desktop you were on";
     EXPECT_EQ(fallbackSpace(Target::Remembered, false), FallbackSpace::FocusedMonitor);
     for (const auto target : {Target::Window, Target::Workspace, Target::None, Target::Press})
         EXPECT_EQ(fallbackSpace(target, true), FallbackSpace::FocusedMonitor);

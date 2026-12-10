@@ -124,7 +124,7 @@ TEST(WindowRim, OnlyTheDarkAppearanceHasARim) {
 TEST(WindowRim, AFullScreenWindowOrOneWithoutEdgesHasNone) {
     using gf::rim::WindowState;
     using gf::theme::Appearance;
-    EXPECT_FALSE(gf::rim::opacityPerPt(WindowState{.appearance = Appearance::Dark, .appearanceKnown = true, .active = true, .fullscreen = true})) << "macOS: no edge in full screen";
+    EXPECT_FALSE(gf::rim::opacityPerPt(WindowState{.appearance = Appearance::Dark, .appearanceKnown = true, .active = true, .fullscreen = true})) << "no edge in full screen";
     EXPECT_FALSE(gf::rim::opacityPerPt(WindowState{.appearance = Appearance::Dark, .appearanceKnown = true, .active = true, .edged = false}))
         << "an X11 window without borders, decorate = false";
 }
@@ -193,7 +193,7 @@ TEST(WindowRim, ItIsOnePointInWholeDevicePixelsAsHyprlandsBorder) {
     EXPECT_EQ(gf::rim::widthPx(1, 1.F), 1);
     EXPECT_EQ(gf::rim::widthPx(1, 1.25F), 1) << "the owner's eDP-1: one device pixel, 0.8 pt";
     EXPECT_EQ(gf::rim::widthPx(1, 1.5F), 2) << "roundf(1.5)";
-    EXPECT_EQ(gf::rim::widthPx(1, 2.F), 2) << "macOS's two device pixels at 2 px per pt";
+    EXPECT_EQ(gf::rim::widthPx(1, 2.F), 2) << "two device pixels at 2 px per pt";
     EXPECT_EQ(gf::rim::widthPx(1, 1.75F), 2);
     EXPECT_EQ(gf::rim::widthPx(0, 1.25F), 0);
     EXPECT_EQ(gf::rim::widthPx(1, 0.F), 0);
@@ -356,7 +356,7 @@ TEST(WindowRim, ItNeverLeavesTheWindowsRoundedShape) {
 }
 
 TEST(WindowRim, ItIsContinuousRoundTheCornerArcsAtTheWindowsRounding) {
-    // macOS 27 keeps the rim continuous round the window's corners; Hyprland's inner glow faded there (34 or less against 62 on
+    // The rim stays continuous round the window's corners; Hyprland's inner glow faded there (34 or less against 62 on
     // the straight edges, ADR-0024 note 2026-11-03). The ring's light per unit of arc length, in 10-degree sectors of the
     // top-left corner (the corner's centre at the radius from both sides), against the straight sides' (the width): within
     // 25 % in every sector, at every scale.

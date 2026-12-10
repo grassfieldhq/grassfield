@@ -83,7 +83,7 @@ namespace gf::tiler {
 
     // The end of the plugin's titlebar drag that took a Free window to another output than the one under the middle of
     // `pressBox` (its box at the press): when it is larger than that output's work area, it is made to fit it, its titlebar
-    // below the menu bar (core fitIntoArea; owner report on 1.0.0-rc6, macOS). After followOutput, never for a tiled window.
+    // below the menu bar (core fitIntoArea; owner report on 1.0.0-rc6). After followOutput, never for a tiled window.
     void fitAfterDrop(const PHLWINDOW& w, const CBox& pressBox);
 
     // The plugin may set `w`'s box (core movable: mapped, on a Desktop, its target in a layout space). A window that
@@ -179,13 +179,13 @@ namespace gf::tiler {
     // The titlebar that drove that drag is destroyed mid-drag (its window keeps its place): the exemption ends, nothing moves.
     void memberDragForget();
 
-    // That drag ends (every end calls it, a click included): released at `at` over the other half the two members swap halves
-    // (macOS); anywhere else, without a move or without a release (`at` nullopt: a cancelled drag) it goes back in its half.
+    // That drag ends (every end calls it, a click included): released at `at` over the other half the two members swap
+    // halves; anywhere else, without a move or without a release (`at` nullopt: a cancelled drag) it goes back in its half.
     // Nothing swaps while the session is locked.
     void memberDrop(const PHLWINDOW& w, std::optional<Vector2D> at);
 
-    // The zoom light of a member (with or without Alt): it leaves its Split View Desktop as unsplit does (macOS: the green
-    // button of a window in Split View exits full screen; D49). False when `w` is no member or the session is locked (the
+    // The zoom light of a member (with or without Alt): it leaves its Split View Desktop as unsplit does (the zoom
+    // light of a window in Split View exits full screen; D49). False when `w` is no member or the session is locked (the
     // light then zooms as usual).
     bool leaveSplit(const PHLWINDOW& w);
 

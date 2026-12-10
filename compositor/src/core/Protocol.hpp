@@ -218,7 +218,7 @@ namespace gf::gfc {
         Zoom,     // the zoom button's toggle (default)
         Minimize, // the minimize button's path (minimize-request)
         None,     // nothing: the second press is handled like a single press
-        Fill,     // the window fills the work area as a tile (macOS 26/27 "Fill", Window > Fill; feature tiling-arrange)
+        Fill,     // the window fills the work area as a tile (Window > Fill; feature tiling-arrange)
     };
 
     // nullopt unless key is kConfigTitlebarDoubleClick and value is exactly "zoom", "minimize", "none" or "fill".

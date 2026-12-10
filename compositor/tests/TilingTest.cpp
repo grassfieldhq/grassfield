@@ -1068,7 +1068,7 @@ TEST(TilingFitIntoArea, AWindowLargerThanTheDisplaysWorkAreaIsMadeToFitIt) {
 TEST(TilingFitIntoArea, AWindowThatFitsKeepsItsFrame) {
     const Rect area{1440, 24, 1536, 840};
     EXPECT_FALSE(fitIntoArea(Rect{1600, 200, 800, 500}, area, Constraints{}).has_value());
-    EXPECT_FALSE(fitIntoArea(Rect{2600, 700, 800, 500}, area, Constraints{}).has_value()) << "hanging off the side or the bottom is the user's choice (macOS)";
+    EXPECT_FALSE(fitIntoArea(Rect{2600, 700, 800, 500}, area, Constraints{}).has_value()) << "hanging off the side or the bottom is the user's choice";
     EXPECT_FALSE(fitIntoArea(Rect{1440, 24, 1536, 840}, area, Constraints{}).has_value()) << "exactly the area";
     EXPECT_FALSE(fitIntoArea(Rect{1440, 24, 1536.4, 840.4}, area, Constraints{}).has_value()) << "within rounding";
     EXPECT_FALSE(fitIntoArea(Rect{1440, 24, 4000, 4000}, Rect{}, Constraints{}).has_value()) << "no area: nothing to fit";
@@ -1637,7 +1637,7 @@ TEST(TilingFixed, TheFullScreenAndZoomKeysLeaveAWindowOfFixedSizeAlone) {
 
 // ADR-0036 D78 (owner report on rc1-16: a maximized foot window glued under the menu bar and against the left edge, in
 // Hyprland's maximized mode): Grassfield's Zoom fills the window as a tile, with the margins, and a second Zoom brings back
-// its box from before, as macOS 15+ fills from the title bar.
+// its box from before.
 TEST(TilingZoom, ZoomFillsAndBringsBackThePreviousBox) {
     const ZoomFacts plain{.tiling = true};
     EXPECT_EQ(zoomStep(plain), ZoomStep::Fill) << "a plain window fills (its margins: the work area's, TL2)";

@@ -1,6 +1,6 @@
 #pragma once
 
-// The dark appearance's light inner rim (ADR-0024 note 2026-11-03, "The dark inner rim, drawn by the plugin"): macOS 27
+// The dark appearance's light inner rim (ADR-0024 note 2026-11-03, "The dark inner rim, drawn by the plugin"): the plugin
 // draws 1 pt of white at 0.10 (0.08 on a window that is not key) just inside every window's edge, over its content and
 // continuous round the corner arcs. Hyprland 0.56.2 cannot (its inner glow has no window rule and is not drawn along the
 // rounded corners), so the plugin draws it: after the window's surface (a decoration of Hyprland's OVER layer, under the
@@ -37,7 +37,7 @@ namespace gf::rim {
     // size ((int) roundf(pt * scale), read from the binary): 1 at 1 and 1.25, 2 at 1.5 and 2. 0 for pt <= 0.
     int widthPx(int pt, float scale);
 
-    // The white per device pixel that keeps `perPt` per point over the snapped width (macOS 27's light per point, whatever
+    // The white per device pixel that keeps `perPt` per point over the snapped width (the same light per point, whatever
     // the rounding of the width): perPt * pt * scale / widthPx, within [0, 1]. 0.125 for 0.10 at 1.25, where one device pixel
     // is 0.8 pt; 0.10 at 1 and 2; 0.075 at 1.5 (two device pixels, 1.33 pt). 0 when there is no width.
     double pixelOpacity(double perPt, int pt, float scale);
@@ -62,11 +62,11 @@ namespace gf::rim {
     // the scale, as Hyprland rounds the surface's corners), `pt` points wide at `scale`.
     Ring ring(const Box& frame, int roundingPx, int pt, float scale);
 
-    // Whether a window gets the rim. The dark appearance only (macOS 27's light appearance has none: at most white 0.07 in
-    // one device pixel, not drawn); never in full screen, where a window has no edge (macOS; Hyprland draws no decoration
+    // Whether a window gets the rim. The dark appearance only (the light appearance has none: at most white 0.07 in
+    // one device pixel, not drawn); never in full screen, where a window has no edge (Hyprland draws no decoration
     // there); only on a window whose edges Hyprland draws (not an X11 window that wants no border, not decorate = false).
-    // Hyprland's maximized mode and the plugin's Fill keep it: they are ordinary windows with an edge (macOS's zoomed
-    // window), and the rim never leaves the frame, so a filled window's margins stay the wallpaper.
+    // Hyprland's maximized mode and the plugin's Fill keep it: they are ordinary windows with an edge
+    // too, and the rim never leaves the frame, so a filled window's margins stay the wallpaper.
     // The appearance counts only once the shell has said it since this load (config "appearance", theme::PushedAppearance,
     // which the unload resets: Hyprland keeps an unloaded plugin's library mapped). So a plugin loaded or reloaded in a
     // light session draws no dark rim before the shell's push (gate C2), and a plugin without the shell draws none.

@@ -119,7 +119,7 @@ TEST(Protocol, ConfigAllowlist) {
     EXPECT_EQ(parseDoubleClickAction("titlebarDoubleClick", "zoom"), DoubleClickAction::Zoom);
     EXPECT_EQ(parseDoubleClickAction("titlebarDoubleClick", "minimize"), DoubleClickAction::Minimize);
     EXPECT_EQ(parseDoubleClickAction("titlebarDoubleClick", "none"), DoubleClickAction::None);
-    EXPECT_EQ(parseDoubleClickAction("titlebarDoubleClick", "fill"), DoubleClickAction::Fill) << "macOS 26/27 Fill (ADR-0036 step 1)";
+    EXPECT_EQ(parseDoubleClickAction("titlebarDoubleClick", "fill"), DoubleClickAction::Fill) << "Fill (ADR-0036 step 1)";
     EXPECT_FALSE(parseDoubleClickAction("titlebarDoubleClick", "Fill"));
     EXPECT_FALSE(parseDoubleClickAction("titlebarDoubleClick", "Zoom"));
     EXPECT_FALSE(parseDoubleClickAction("titlebarDoubleClick", "zoom "));

@@ -1,6 +1,6 @@
 #pragma once
 
-// A window's titlebar never goes under the menu bar (macOS): Hyprland 0.56.2 glue; the rule is in core/TopClamp.*.
+// A window's titlebar never goes under the menu bar (it stays grabbable): Hyprland 0.56.2 glue; the rule is in core/TopClamp.*.
 // Floating windows only (not full screen or zoomed), every output (its own menu bar strip: the output's top reserved
 // area), with the plugin's titlebar or with the app's own (client chrome, ADR-0015).
 //

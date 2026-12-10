@@ -74,7 +74,7 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
 
     // Global pointer motion listener (Event::bus()->m_events.input.mouse.move): moves a dragged window,
     // or cancels the gesture when no button is held any more or the pressing device may be gone; tracks which
-    // titlebar's lights the pointer is over (their glyphs show, macOS).
+    // titlebar's lights the pointer is over (their glyphs show).
     static void onGlobalMouseMove();
 
     // The session lock (g_pSessionLockManager's lock and unlock events; tiling.md TL22, D24): either ends the zoom light's hover
@@ -97,7 +97,7 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
     static void cancelPointerGrab();
 
     // Window focus listener (Event::bus()->m_events.window.active): the lights of the window that lost the focus turn grey,
-    // those of the newly active one take their colours (macOS).
+    // those of the newly active one take their colours.
     static void onActiveWindowChanged(const PHLWINDOW& window);
 
     // The appearance changed (config "appearance", audit UX-06): every titlebar is drawn again in its palette.
@@ -107,7 +107,7 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
     // again, so that their zoom glyph follows Alt (the full-screen arrows while it is held, ADR-0015 P6).
     static void onKey();
 
-    // P6, the titlebar of a full-screen window (macOS; core gf::chrome::nextRevealed): away in full screen, revealed by the
+    // P6, the titlebar of a full-screen window (core gf::chrome::nextRevealed): away in full screen, revealed by the
     // pointer at the top edge of the window's monitor, below the shell's menu bar, over the window's content. Hyprland draws
     // no decoration on a full-screen window and its decoration input sits above the window, outside the monitor: the
     // revealed bar is drawn from the render stage and takes its presses from the bus.

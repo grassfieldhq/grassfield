@@ -139,7 +139,7 @@ namespace gf::titlebar {
 
     // ---- Content corners under the bar ----
     // Hyprland 0.56.2 rounds all four corners of a window's surface with one radius, so a rounded window shows a curve
-    // where its content meets the bar; macOS joins them square. The two squares below the bar's ends, `rounding` wide,
+    // where its content meets the bar; they join square. The two squares below the bar's ends, `rounding` wide,
     // are redrawn from the surface's own texture, unrounded. All rectangles share one coordinate space.
     struct CornerPatch {
         bool valid = false;
@@ -179,7 +179,7 @@ namespace gf::titlebar {
     // threshold) to move the window; until then it is a click.
     bool exceedsDragThreshold(double dx, double dy, double threshold = theme::kDragThreshold);
 
-    // Dragging a maximized window un-zooms it under the pointer (macOS): the window gets back its floating
+    // Dragging a maximized window un-zooms it under the pointer: the window gets back its floating
     // size (restoredW x restoredH) and is placed so that the pointer keeps its horizontal fraction of the
     // window and its vertical offset from the surface's top edge (negative on the titlebar, which sits above
     // the surface). `zoomed` is the maximized surface box (layout coordinates), (pressX, pressY) the press
