@@ -42,7 +42,7 @@ TestCase {
     function spinnerIn(item: var): var {
         for (let i = 0; i < item.children.length; i++) {
             const c = item.children[i];
-            if (c.running !== undefined && c.step !== undefined)
+            if (c.running !== undefined && c.angle !== undefined)
                 return c;
             const hit = spinnerIn(c);
             if (hit)

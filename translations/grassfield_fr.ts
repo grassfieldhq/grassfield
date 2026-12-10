@@ -1017,6 +1017,17 @@
     </message>
 </context>
 <context>
+    <name>AlertDetails</name>
+    <message>
+        <source>Details</source>
+        <translation>Détails</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+</context>
+<context>
     <name>AnnotationLayer</name>
     <message>
         <source>Crop rectangle, %1 by %2 pixels</source>
@@ -1895,14 +1906,6 @@
         <translation>Suivez l’instruction ci-dessous ou attendez le champ du mot de passe.</translation>
     </message>
     <message>
-        <source>Action: %1</source>
-        <translation>Action&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Program: %1</source>
-        <translation>Programme&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>User: %1</source>
         <translation>Utilisateur&#xa0;: %1</translation>
     </message>
@@ -1913,6 +1916,14 @@
     <message>
         <source>Password</source>
         <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Action</translation>
+    </message>
+    <message>
+        <source>Program</source>
+        <translation>Programme</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -1926,24 +1937,32 @@
 <context>
     <name>AuthDialogModel</name>
     <message>
-        <source>This request arrived at %1, while the screen was locked. Click the sheet to answer it.</source>
-        <translation>Cette demande est arrivée à %1, pendant que l’écran était verrouillé. Cliquez sur la fenêtre pour y répondre.</translation>
+        <source>Grassfield Store installs them with administrator rights.</source>
+        <translation>Grassfield Store les installe avec les droits d’administrateur.</translation>
     </message>
     <message>
-        <source>This request arrived at %1 and waited while the screen saver was on. Click the sheet to answer it.</source>
-        <translation>Cette demande est arrivée à %1 et a attendu pendant que l’économiseur d’écran était affiché. Cliquez sur la fenêtre pour y répondre.</translation>
+        <source>Grassfield Store removes them with administrator rights.</source>
+        <translation>Grassfield Store les supprime avec les droits d’administrateur.</translation>
     </message>
     <message>
-        <source>This request arrived at %1, while Grassfield was starting. Click the sheet to answer it.</source>
-        <translation>Cette demande est arrivée à %1, pendant le démarrage de Grassfield. Cliquez sur la fenêtre pour y répondre.</translation>
+        <source>This request arrived at %1, while the screen was locked. Click the alert to answer it.</source>
+        <translation>Cette demande est arrivée à %1, pendant que l’écran était verrouillé. Cliquez sur l’alerte pour y répondre.</translation>
     </message>
     <message>
-        <source>This request arrived at %1, right after another one. Click the sheet to answer it.</source>
-        <translation>Cette demande est arrivée à %1, juste après une autre. Cliquez sur la fenêtre pour y répondre.</translation>
+        <source>This request arrived at %1 and waited while the screen saver was on. Click the alert to answer it.</source>
+        <translation>Cette demande est arrivée à %1 et a attendu pendant que l’économiseur d’écran était affiché. Cliquez sur l’alerte pour y répondre.</translation>
     </message>
     <message>
-        <source>This request arrived at %1, just as the screen was unlocked. Click the sheet to answer it.</source>
-        <translation>Cette demande est arrivée à %1, au moment où l’écran a été déverrouillé. Cliquez sur la fenêtre pour y répondre.</translation>
+        <source>This request arrived at %1, while Grassfield was starting. Click the alert to answer it.</source>
+        <translation>Cette demande est arrivée à %1, pendant le démarrage de Grassfield. Cliquez sur l’alerte pour y répondre.</translation>
+    </message>
+    <message>
+        <source>This request arrived at %1, right after another one. Click the alert to answer it.</source>
+        <translation>Cette demande est arrivée à %1, juste après une autre. Cliquez sur l’alerte pour y répondre.</translation>
+    </message>
+    <message>
+        <source>This request arrived at %1, just as the screen was unlocked. Click the alert to answer it.</source>
+        <translation>Cette demande est arrivée à %1, au moment où l’écran a été déverrouillé. Cliquez sur l’alerte pour y répondre.</translation>
     </message>
     <message>
         <source>Install %1</source>
@@ -9840,8 +9859,8 @@
         <translation>L’ordinateur va se mettre en veille. Réessayez après son réveil.</translation>
     </message>
     <message>
-        <source>Incorrect password</source>
-        <translation>Mot de passe incorrect</translation>
+        <source>Incorrect password. Try again.</source>
+        <translation>Mot de passe incorrect. Réessayez.</translation>
     </message>
     <message>
         <source>Too many attempts. Try again later.</source>
@@ -10016,8 +10035,8 @@
 <context>
     <name>Login</name>
     <message>
-        <source>Wrong password</source>
-        <translation>Mot de passe incorrect</translation>
+        <source>Incorrect password. Try again.</source>
+        <translation>Mot de passe incorrect. Réessayez.</translation>
     </message>
     <message>
         <source>Signing in…</source>
@@ -14968,24 +14987,8 @@
 <context>
     <name>SecretSheetModel</name>
     <message>
-        <source>Requested by NetworkManager</source>
-        <translation>Demandé par NetworkManager</translation>
-    </message>
-    <message>
-        <source>Requested by gnome-keyring</source>
-        <translation>Demandé par gnome-keyring</translation>
-    </message>
-    <message>
-        <source>Bluetooth device %1</source>
-        <translation>Appareil Bluetooth %1</translation>
-    </message>
-    <message>
         <source>Digits typed on the device: %1 of %2</source>
         <translation>Chiffres tapés sur l’appareil&#xa0;: %1 sur %2</translation>
-    </message>
-    <message>
-        <source>Connection Request from “%1”</source>
-        <translation>Demande de connexion de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>The server describes this login as follows. It is not verified:</source>
@@ -15046,6 +15049,26 @@
     <message>
         <source>Your vault has no password: a password remembered here is stored unencrypted on this computer.</source>
         <translation>Votre coffre n’a pas de mot de passe&#xa0;: un mot de passe mémorisé ici est enregistré sans chiffrement sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Asked by this computer’s network service.</source>
+        <translation>Demandé par le service réseau de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Device address: %1</source>
+        <translation>Adresse de l’appareil&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Asked by your Vault, the password store of this session.</source>
+        <translation>Demandé par votre Coffre, qui garde les mots de passe de cette session.</translation>
+    </message>
+    <message>
+        <source>Program</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>The Bluetooth device “%1” asks to connect</source>
+        <translation>L’appareil Bluetooth «&#xa0;%1&#xa0;» demande à se connecter</translation>
     </message>
     <message>
         <source>Vault</source>
@@ -15160,16 +15183,16 @@
         <translation>Saisissez votre nom et votre mot de passe pour le serveur «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
-        <source>Requested by KIO for an app</source>
-        <translation>Demandé par KIO pour une app</translation>
+        <source>Asked by the file service for an app.</source>
+        <translation>Demandé par le service de fichiers pour une app.</translation>
     </message>
     <message>
-        <source>Requested by an unidentified program</source>
-        <translation>Demandé par un programme non identifié</translation>
+        <source>Asked by an unidentified program.</source>
+        <translation>Demandé par un programme non identifié.</translation>
     </message>
     <message>
-        <source>Requested by %1</source>
-        <translation>Demandé par %1</translation>
+        <source>Asked by %1.</source>
+        <translation>Demandé par %1.</translation>
     </message>
     <message>
         <source>The Wi-Fi network “%1” requires a WPA3 password.</source>
@@ -15255,20 +15278,28 @@
 <context>
     <name>SecretsHandover</name>
     <message>
-        <source>Saved passwords moved</source>
-        <translation>Mots de passe enregistrés déplacés</translation>
+        <source>Saved passwords moved to your Vault</source>
+        <translation>Mots de passe enregistrés déplacés dans votre Coffre</translation>
     </message>
     <message>
-        <source>Passwords that apps had saved elsewhere on this computer are now kept with your other saved passwords.</source>
-        <translation>Les mots de passe que des apps avaient enregistrés ailleurs sur cet ordinateur sont désormais rangés avec vos autres mots de passe enregistrés.</translation>
+        <source>Passwords that apps had saved elsewhere on this computer are now in your Vault, with your other saved passwords.</source>
+        <translation>Les mots de passe que des apps avaient enregistrés ailleurs sur cet ordinateur sont maintenant dans votre Coffre, avec vos autres mots de passe enregistrés.</translation>
     </message>
     <message>
-        <source>Saved passwords not moved</source>
-        <translation>Mots de passe enregistrés non déplacés</translation>
+        <source>Saved passwords not all moved</source>
+        <translation>Mots de passe enregistrés pas tous déplacés</translation>
     </message>
     <message>
-        <source>Passwords that apps had saved elsewhere on this computer stay where they were. Apps that used them may ask you to sign in again.</source>
-        <translation>Les mots de passe que des apps avaient enregistrés ailleurs sur cet ordinateur restent où ils étaient. Les apps qui les utilisaient peuvent vous demander de vous reconnecter.</translation>
+        <source>The move to your Vault stopped part way. Passwords already moved stay in your Vault; the others stay where they were. Apps that used them may ask you to sign in again.</source>
+        <translation>Le déplacement vers votre Coffre s’est arrêté en cours de route. Les mots de passe déjà déplacés restent dans votre Coffre&#xa0;; les autres restent où ils étaient. Les apps qui les utilisaient peuvent vous demander de vous reconnecter.</translation>
+    </message>
+    <message>
+        <source>Saved passwords not moved to your Vault</source>
+        <translation>Mots de passe enregistrés non déplacés dans votre Coffre</translation>
+    </message>
+    <message>
+        <source>Passwords that apps had saved elsewhere on this computer stay where they were, outside your Vault. Apps that used them may ask you to sign in again.</source>
+        <translation>Les mots de passe que des apps avaient enregistrés ailleurs sur cet ordinateur restent où ils étaient, hors de votre Coffre. Les apps qui les utilisaient peuvent vous demander de vous reconnecter.</translation>
     </message>
 </context>
 <context>
