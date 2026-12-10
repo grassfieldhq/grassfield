@@ -1021,6 +1021,15 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `tst_settingsabout` (`test_generalAboutLeadsWithTheBrand`, `test_detailsInSettingsAsksForGeneralAbout`),
   `tst_settingsdisplays`, `tst_radiusroles`; `REFERENCE_CITING_MAX` 1023 → 986. The panes' own row tiles still carry the
   coloured assignment (the SettingsRow lot); the security host does not follow `material.level` yet (hash-pinned, R12).
+- Desktop forms (audit 5.3; Q-35): Weather on the host's Mist with a glyph and a word, high and low in words, the next five
+  slots as a list (Inter Display 44 tabular for the temperature: Fraunces stays the clock's, R-5.3.2); the Calendar marks
+  today with the horizon line; the gallery's size is a `SegmentedControl`; the desktop selection is one plate at 20 % of the
+  accent on the key desktop (`desktopIcon.selectionPlateOpacity`, section 12.18). Tokens retired: `widget.weatherSky*` (6),
+  `weatherTempSize`, `weatherTempWeight`, `widget.sizeButtonWidth`; changed: `weatherHours` 6 → 5, `weatherSymbolSize`
+  18 → 24, `weatherHourSymbolSize` 20 → 16, `widget.radius` ref `radius.panel`. Tests updated: tst_weather (`test_sky` →
+  `test_nightByHour`), tst_widgets (`test_widgetForms`), tst_dockdesktopfinish, contrast roles (Weather and Calendar sites,
+  `weather-sky` removed). Activity's annex windows stay windows (Q-24 keeps them); their recomposition as views waits for
+  the owner.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1100,7 +1109,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
 | Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
 | Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10) | 5.2; remove dissolve |
-| Desktop and widgets | Clock widget in Fraunces (2026-12-09) | 5.3 |
+| Desktop and widgets | Clock widget in Fraunces (2026-12-09); Weather, Calendar, selection plate, panel corner, segmented size (2026-12-10) | Captures on Hyprland; the desktop icon plate unverified |
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
