@@ -6,7 +6,7 @@
 #
 # It does two things so that the browser draws Grassfield's traffic lights (R7-FUN-04, owner decision 2026-11-08):
 #
-# 1. A profile that has no Preferences file yet (a new profile: macOS model, the system default applies until the user
+# 1. A profile that has no Preferences file yet (a new profile: the system default applies until the user
 #    chooses) is created with the GTK appearance (pref extensions.theme.system_theme 1) and profile.created_by_version set
 #    to the installed browser's version (so Chromium does not treat it as an old profile). Chromium itself picks GTK only on
 #    desktops it knows as GNOME-like, which this session's XDG_CURRENT_DESKTOP is not. An existing profile is never read or
