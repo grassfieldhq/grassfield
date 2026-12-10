@@ -250,6 +250,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `effectiveTransparency` is 0 at Opaque, as under Reduce Transparency. `DevicePicture`'s implicit size is the Displays
   picture's. Tests: `tst_settingsdisplays`, `tst_settingsappearance`.
 
+- 2026-12-10 `SoftwareUpdateLogic`: `logTail(text, max)` and `sizeParts(bytes)` added; `runView` gains `op`, `reason`, `need`,
+  `step`, `cancellable`; `view` gains `downloadSize`, `grassfieldSize`, `omarchySize` (Q-40). Tests:
+  `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

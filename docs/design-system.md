@@ -1030,6 +1030,13 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   `test_nightByHour`), tst_widgets (`test_widgetForms`), tst_dockdesktopfinish, contrast roles (Weather and Calendar sites,
   `weather-sky` removed). Activity's annex windows stay windows (Q-24 keeps them); their recomposition as views waits for
   the owner.
+- Updates (Q-40; audit 10.5, 10.6; R12 review pending): the pane is rebuilt, a status row `UpdateStatus` (one sentence,
+  the current step in plain words, the ring and the line at one value, one primary action, Show Details after a failure), a
+  terminal note `UpdateNote` (StateMessage voice) offered only when a step needs Omarchy's terminal, switch rows for the
+  options; no InfoButton or link; Update Now never opens a terminal; ten failure kinds in written sentences; Cancel while the
+  helper prepares; sizes from a read-only query. New tokens `softwareUpdate.detailsMaxChars`, `progressStepGap`. Tests:
+  tst_softwareupdate, tst_settingssoftwareupdate (rewritten), tst_settingsfinish, tst_settingsmain, update_check.sh (sizes),
+  helpers_fuzz; tests/integration/update_helper.sh gains cases (not run: it needs a Docker host and Arch mirrors).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1126,3 +1133,4 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Third-party apps | GTK 3, GTK 4, libadwaita and Qt (non-KDE) verified on Xvfb in light, dark and HC (2026-12-10) | Not yet on Hyprland or at 1.25; KDE apps keep Breeze (a Grassfield KDE colour scheme is not done) |
 | Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |
 | Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
+| Software Update | Recomposed, the run told in the pane, no terminal by itself (2026-12-10) | R12 review of the helper's Cancel and reason tokens; the tool setups still use the terminal sheet |
