@@ -1,17 +1,21 @@
 .pragma library
 
-// Grassfield's sound effects (ADR-0047 part B): which file an event plays, how loud, through which output, and the argument
-// vector of `pw-play` that plays it. Shared by the shell (shell/services/Sounds.qml) and Settings > Sound (its previews,
-// held to the same form by apps/settings/src/systemguard.cpp). Pure functions; nothing here starts a process.
+// Grassfield's sound effects (ADR-0047 part B and its amendment A-1): which file an event plays, how loud, through which output,
+// and the argument vector of `pw-play` that plays it. Shared by the shell (shell/services/Sounds.qml) and Settings > Sound (its
+// previews, held to the same form by apps/settings/src/systemguard.cpp). Pure functions; nothing here starts a process.
 //
 // Events and what gates them:
 //   alert            the alert sound (an application's error bell): sound.alert at sound.alertVolume (0 silences it), through
-//                    sound.effectsOutput
+//                    sound.effectsOutput; held while Quiet or Calm is on (cahier des charges section 13, Q-28)
+//   notification     a banner posted (Q-38): only with sound.notificationSound, at sound.alertVolume, through
+//                    sound.effectsOutput; held while Quiet or Calm is on
 //   screen-capture, trash-empty, dock-remove, power-plug
-//                    interface sounds: only with sound.uiEffects, at sound.alertVolume, through sound.effectsOutput
-//   volume-change    volume feedback: only with sound.volumeFeedback, at full stream volume through the default output (the
-//                    output whose volume changed)
-// Volumes are cubic, as wpctl and the volume keys: the stream volume is the level cubed.
+//                    interface sounds, the answer to the person's own action: only with sound.uiEffects, at sound.alertVolume,
+//                    through sound.effectsOutput; Quiet and Calm keep them (Q-28)
+//   volume-change    volume feedback: only with sound.volumeFeedback, at sound.alertVolume (the alerts' level, the file at their
+//                    loudness) through the default output (the output whose volume changed); Quiet and Calm keep it
+// Volumes are cubic, as wpctl and the volume keys: the stream volume is the level cubed. Every file is set to its class's
+// loudness by branding/sounds/generate.py (docs/design-system.md section 9).
 
 var ALERTS = ["meadow", "dewdrop", "reed", "lantern", "ember", "thistle"];
 var DEFAULT_ALERT = "meadow";
@@ -20,16 +24,33 @@ var THEME_DIR = "/usr/share/sounds/grassfield/stereo";
 // Volume feedback plays once the volume keys have rested this long (one sound for a whole change, never a tick per step:
 // Grassfield's keys repeat after 250 ms, config/hypr/grassfield/omarchy.lua, so a held key plays once at its end).
 var FEEDBACK_QUIET_MS = 350;
-// The same sound is not started again within this (a burst of bells from a terminal).
+// The least time before the same event starts again; a sound is never started again while it is still playing (gapFor).
 var REPEAT_GAP_MS = 120;
 
 var EVENTS = {
     "alert": {kind: "alert", file: ""},
+    "notification": {kind: "notice", file: "grassfield-notification.wav"},
     "screen-capture": {kind: "ui", file: "screen-capture.wav"},
     "trash-empty": {kind: "ui", file: "trash-empty.wav"},
     "dock-remove": {kind: "ui", file: "grassfield-dock-remove.wav"},
     "power-plug": {kind: "ui", file: "power-plug.wav"},
     "volume-change": {kind: "feedback", file: "audio-volume-change.wav"}
+};
+
+// How long each file plays, in ms (rounded up; tests/unit/tst_soundpalette.qml holds it to the files).
+var DURATION_MS = {
+    "grassfield-alert-meadow.wav": 526,
+    "grassfield-alert-dewdrop.wav": 270,
+    "grassfield-alert-reed.wav": 380,
+    "grassfield-alert-lantern.wav": 900,
+    "grassfield-alert-ember.wav": 490,
+    "grassfield-alert-thistle.wav": 440,
+    "grassfield-notification.wav": 400,
+    "screen-capture.wav": 320,
+    "trash-empty.wav": 540,
+    "grassfield-dock-remove.wav": 360,
+    "power-plug.wav": 660,
+    "audio-volume-change.wav": 240
 };
 
 // The schema's rule of sound.effectsOutput (config/schema/grassfield.schema.json, rule nodeName).
@@ -49,6 +70,13 @@ function fileFor(event, alert) {
     if (!e)
         return "";
     return e.kind === "alert" ? alertFile(alert) : e.file;
+}
+
+// The least time between two starts of a file: as long as it plays, and never under REPEAT_GAP_MS. A burst of bells from a
+// terminal plays one alert at a time, never copies stacked over each other.
+function gapFor(file) {
+    const d = DURATION_MS[file];
+    return typeof d === "number" ? Math.max(REPEAT_GAP_MS, d) : REPEAT_GAP_MS;
 }
 
 function clamp01(v) {
@@ -78,24 +106,33 @@ function playArgv(themeDir, file, level, node) {
     return argv;
 }
 
-// What the shell plays for `event`, or null when nothing plays (unknown event, switched off, an alert volume of 0).
-// settings: {alert, alertVolume, effectsOutput, uiEffects, volumeFeedback}; sinks: the node names of the outputs now.
+// Quiet (Silence) or Calm holds the calls from outside (an application's alert, a banner's sound), never the answer to the
+// person's own action (Q-28). Only an exact true holds them.
+function held(kind, settings) {
+    return (kind === "alert" || kind === "notice") && settings.quiet === true;
+}
+
+// What the shell plays for `event`, or null when nothing plays (unknown event, switched off, an alert volume of 0, held by
+// Quiet or Calm). settings: {alert, alertVolume, effectsOutput, uiEffects, volumeFeedback, notificationSound, quiet}; sinks: the
+// node names of the outputs now.
 function argvFor(event, settings, sinks, themeDir) {
     const e = EVENTS[event];
-    if (!e || !settings)
+    if (!e || !settings || clamp01(settings.alertVolume) <= 0 || held(e.kind, settings))
         return null;
     const dir = themeDir || THEME_DIR;
     switch (e.kind) {
     case "alert":
-        if (clamp01(settings.alertVolume) <= 0)
-            return null;
         return playArgv(dir, alertFile(settings.alert), settings.alertVolume, target(settings.effectsOutput, sinks));
+    case "notice":
+        if (settings.notificationSound !== true)
+            return null;
+        return playArgv(dir, e.file, settings.alertVolume, target(settings.effectsOutput, sinks));
     case "ui":
-        if (settings.uiEffects !== true || clamp01(settings.alertVolume) <= 0)
+        if (settings.uiEffects !== true)
             return null;
         return playArgv(dir, e.file, settings.alertVolume, target(settings.effectsOutput, sinks));
     case "feedback":
-        return settings.volumeFeedback === true ? playArgv(dir, e.file, 1, "") : null;
+        return settings.volumeFeedback === true ? playArgv(dir, e.file, settings.alertVolume, "") : null;
     }
     return null;
 }
@@ -106,14 +143,15 @@ function previewArgv(alert, level, output) {
     return playArgv(THEME_DIR, alertFile(alert), level, typeof output === "string" ? output : "");
 }
 
-// ---- GNOME's keys (applications that play theme sounds: libcanberra, GSound) ------------------------------------------------
+// ---- Applications that play theme sounds themselves (libcanberra, GSound) ----------------------------------------------------
 
 // org.gnome.desktop.sound event-sounds: such applications play theme sounds (their error bell included) only while it is on,
-// so it is on only while Grassfield plays its own: interface sounds on and an alert volume above 0. GNOME has one switch for
-// both; the stricter reading wins. input-feedback-sounds (clicks on buttons and keys) stays off: Grassfield's palette has no
-// such sound (cahier des charges R-4.7.1).
+// so it is on only while Grassfield plays its own: interface sounds on, an alert volume above 0, and neither Quiet nor Calm on
+// (their bell is an alert, Q-28). GNOME has one switch for every sound of those applications; the stricter reading wins.
+// input-feedback-sounds (clicks on buttons and keys) stays off: Grassfield's palette has no such sound (cahier des charges
+// R-4.7.1).
 function gnomeEventSounds(settings) {
-    return !!settings && settings.uiEffects === true && clamp01(settings.alertVolume) > 0;
+    return !!settings && settings.uiEffects === true && clamp01(settings.alertVolume) > 0 && settings.quiet !== true;
 }
 
 // What the shell runs to keep them in step (Sounds.qml; never in a dev session).
@@ -124,12 +162,42 @@ function gnomeArgvs(settings) {
     ];
 }
 
+// Their error bell (the Sound Naming Specification's `bell`) is the alert the person chose: the theme's own bell.wav is the
+// default alert (packaging/arch/PKGBUILD), and the person's data directory holds a link named bell.wav to the chosen one,
+// which a libcanberra lookup finds first (it reads the theme's directories in $XDG_DATA_HOME before $XDG_DATA_DIRS). The data
+// directory: $XDG_DATA_HOME when it is an absolute path, else ~/.local/share; "" when neither is known.
+function dataHome(xdgDataHome, home) {
+    if (typeof xdgDataHome === "string" && xdgDataHome.charAt(0) === "/")
+        return xdgDataHome.replace(/\/+$/, "");
+    if (typeof home === "string" && home.charAt(0) === "/")
+        return home.replace(/\/+$/, "") + "/.local/share";
+    return "";
+}
+
+// {dir, link, target} of the bell link for the chosen alert, or null without a data directory.
+function bellLink(alert, home) {
+    if (typeof home !== "string" || home === "")
+        return null;
+    const dir = home + "/sounds/grassfield/stereo";
+    return {dir: dir, link: dir + "/bell.wav", target: THEME_DIR + "/" + alertFile(alert)};
+}
+
+// The argument vectors that make the link (an argument vector each, never a shell): the directory, then the link, replaced
+// in place.
+function bellLinkArgvs(alert, home) {
+    const b = bellLink(alert, home);
+    if (b === null)
+        return [];
+    return [["mkdir", "-p", "--", b.dir], ["ln", "-sfnT", "--", b.target, b.link]];
+}
+
 // ---- Rate and debounce (state objects owned by the caller) ------------------------------------------------------------------
 
-// Whether `event` may start now: not the same sound within REPEAT_GAP_MS. Records the start when it may.
-function allowed(last, event, now) {
+// Whether `event` may start now: not while its last start is still playing (gapFor(file); REPEAT_GAP_MS for no file). Records
+// the start when it may.
+function allowed(last, event, now, file) {
     const t = last[event];
-    if (t !== undefined && now - t < REPEAT_GAP_MS && now >= t)
+    if (t !== undefined && now - t < gapFor(file) && now >= t)
         return false;
     last[event] = now;
     return true;

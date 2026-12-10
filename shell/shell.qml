@@ -633,6 +633,12 @@ ShellRoot {
         }
         OsdWindow {}
     }
+    // The visual alert's flash (Settings > Accessibility > Hearing, Q-27; docs/specs/osd.md): built while the setting is on, so an
+    // alert never waits for it, and mapped only while a flash shows.
+    LazyLoader {
+        activeAsync: Settings.visualAlert && !root.deferredHeld
+        EdgeFlashWindow {}
+    }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
     // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
     // within a tick of the first frame, long before a person can end the session.

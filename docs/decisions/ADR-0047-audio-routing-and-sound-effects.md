@@ -182,3 +182,60 @@ inherited theme that is missing only means no fallback for names Grassfield does
 - That `pw-dump <id>` answers within 2 s on the owner's machine; the node properties of the owner's devices.
 - Every sound played (`pw-play`, volumes, `--target`), Hyprland's `bell` from a GTK 4 app, the capture shutter.
 - Settings › Sound's new group: visual NOT verified.
+
+## Amendment A-1 (2026-12-10): one tonal family, a loudness per class, Quiet and Calm, the notification sound, the visual alert
+
+Status: accepted (owner decisions Q-27, Q-28 and Q-38 of 10 December, cahier des charges section 13; UI audit 2026-12-09
+§ 10.3). It replaces B-6 and the parts of B-1, B-2 and B-5 named below; the rest stands.
+
+- **A-1.1 One family (B-1).** Every sound is a tonal voice of `generate.py`: the mallet, the felt mallet, the bell, a tone whose
+  pitch moves, the pluck. The noise voice is gone: `screen-capture` is one light strike of a small bell (not two clicks, not a
+  shutter: the word is gone from the code), `trash-empty` three felt notes falling by fourths, `grassfield-dock-remove` one soft
+  felt tone sinking a fourth (not the retired "poof"), `audio-volume-change` a short felt tap. Noise only excites the pluck and
+  breathes faintly under the reed. Fixed seeds, standard library only, at most 0.9 s, peaks at most -3 dBFS.
+- **A-1.2 A loudness per class.** Each file is set to its class's target, measured as the loudest 400 ms of the K-weighted signal
+  (ITU-R BS.1770 momentary loudness): alerts -19 LUFS, the volume feedback -19, the events (capture, Trash, Dock, power) -21, the
+  notification -23 (docs/design-system.md section 9). The generator refuses a sound that cannot reach its target under the peak
+  and mean ceilings. Measured on the committed files: every one within 0.01 dB of its target (`generate.py --loudness`).
+- **A-1.3 Volume feedback (B-5)** plays at the alert volume, no longer at full stream volume, through the default output: the
+  alerts' level, as the audit asked.
+- **A-1.4 Repeat gap (B-5).** The same event never starts again while it plays: the gap is the file's length
+  (`SoundEffects.DURATION_MS`, `gapFor`), never under 120 ms. A burst of bells plays one alert at a time (it stacked up to 7).
+- **A-1.5 Quiet and Calm (replaces B-6, Q-28).** They hold the calls from outside: the alert (an application's bell), its edge
+  flash, the notification sound, and the bell of libcanberra and GSound applications (`event-sounds` off: GNOME has one switch,
+  so those applications' other sounds go with it). The answer to the person's own action stays: the capture, Empty Trash, a
+  removal from the Dock, power connected, the volume. `Sounds.quiet` is the banners' own rule (`CaptureFile.silenced`: Quiet as
+  set, or the Quiet a recording asks for).
+- **A-1.6 The notification sound (Q-38).** `grassfield-notification.wav`, event `notification` (kind `notice`), key
+  `sound.notifications` (default true, Settings > Sound > "Play a sound for notifications"). Played when a notification's banner
+  is posted: a new notification of normal or critical urgency without the hint `suppress-sound` (`History.bannerSound`); never a
+  replacement, a low-urgency one, the shell's own notices (no sound at start), under Quiet or Calm, or at an alert volume of 0.
+  The capture helper's notice carries `suppress-sound`.
+- **A-1.7 The visual alert (Q-27).** Key `accessibility.visualAlert` (default false), Settings > Accessibility > Hearing > Alerts.
+  Every alert bell flashes the active display's edge in Highland Mist (`VisualAlert`, `EdgeFlashWindow`; docs/specs/osd.md
+  § Visual alert), at any alert volume, held with the alert by Quiet and Calm, at most three flashes a second (WCAG 2.3.1).
+- **A-1.8 Empty Trash from Files.** Files empties the Trash through KIO; once the job succeeded it asks the shell for the same
+  event (`qs ipc -p <shell> call sounds trashEmptied`, `FileLogic::trashEmptiedCall`). That IPC plays `trash-empty` and nothing
+  else, through `Sounds.play` (its switch, its gap, the dev guard).
+- **A-1.9 libcanberra and GSound (B-2).** The theme inherits no other theme (`Inherits=freedesktop` removed). Their error bell is
+  the chosen alert: the packaged `bell.wav` stays the default alert, and the shell links `$XDG_DATA_HOME/sounds/grassfield/stereo/
+  bell.wav` (or `~/.local/share/...`) to the chosen alert's file (`SoundEffects.bellLink`; `mkdir -p`, then `ln -sfnT`, argument
+  vectors), at start and after each choice, never in a dev session. libcanberra looks a theme's directories up in the data home
+  before the data directories (as read from its sound-theme lookup; not verified on a session). Limit: libcanberra itself falls
+  back to the `freedesktop` theme for a name a theme lacks, whatever `Inherits` says (same source, not verified), so an installed
+  sound-theme-freedesktop can still answer names Grassfield does not ship.
+- **A-1.10 Provenance in every check.** `just check-sounds` (`generate.py --check`) runs in `just check-quick` and `just check`.
+- **A-1.11 Dev sessions (B-7).** The capture helper plays nothing in a dev session either (`dev_session()`, ADR-0019's rule),
+  whatever binding started it.
+
+Persisted files (amends ADR-0020's table): the bell link `$XDG_DATA_HOME/sounds/grassfield/stereo/bell.wav`, a symbolic link the
+shell writes in the person's data directory (no version: it is remade from `sound.alert` at each start).
+
+Tests: `tests/unit/tst_soundpalette.qml` (the family as source, the lengths, the loudness re-measured per class, the wiring of
+Files, the notification and `check-sounds`), `tst_soundslogic.qml` (the gap, Quiet and Calm, the notification sound, the bell
+link), `tst_notifhistory.qml` (`test_bannerSound`), `tst_visualalert.qml`, `tst_settingsaccessibility.qml`, `tst_settingssystem.qml`,
+`tests/unit/files/tst_filelogic.cpp` (`TrashSound`), `tests/shell/capture.sh` (no sound in dev, the notice's hint),
+`tests/shell/audio_dev_guard.sh` (no bell link in dev; the link made in the control, in the test's own data directory).
+
+Not verified: listening to the redrawn sounds (the D1b panel's "à écouter"), any sound on PipeWire, the notification sound in a
+session, libcanberra's lookup of the bell link, the edge flash on a compositor.

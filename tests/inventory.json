@@ -61,6 +61,7 @@
  {"path": "tests/unit/tst_audioroutinglogic.qml", "layer": "headless"},
  {"path": "tests/unit/tst_soundslogic.qml", "layer": "headless"},
  {"path": "tests/unit/tst_soundpalette.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_visualalert.qml", "layer": "headless"},
  {"path": "tests/unit/tst_autoappearance.qml", "layer": "headless"},
  {"path": "tests/unit/tst_barhide.qml", "layer": "headless"},
  {"path": "tests/unit/tst_barbandwiring.qml", "layer": "headless"},

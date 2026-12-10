@@ -253,6 +253,18 @@ SettingsPage {
                 onToggled: c => root.store.set("sound.volumeFeedback", c)
             }
         }
+
+        // The notification sound (cahier des charges section 13, Q-38): a banner posted plays it, never a low-urgency or silent
+        // notification, never under Quiet or Calm.
+        SettingsRow {
+            title: qsTr("Play a sound for notifications")
+
+            Toggle {
+                accessibleName: qsTr("Play a sound for notifications")
+                checked: root.store.value("sound.notifications") === true
+                onToggled: c => root.store.set("sound.notifications", c)
+            }
+        }
     }
 
     Timer {
@@ -263,7 +275,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.answered && !root.available
-        footnote: qsTr("Sound is not available: PipeWire did not answer or no audio device was found.")
+        footnote: qsTr("Sound is not available: no audio device answered.")
     }
 
     SettingsGroup {

@@ -520,8 +520,10 @@ package_grassfield-desktop() {
   install -m644 "$root"/branding/cursors/src/*.svg.in "$pkgdir/usr/share/grassfield/cursors/src/"
   chmod 755 "$pkgdir/usr/share/grassfield/cursors/build.sh"
 
-  # The grassfield sound theme (ADR-0047 B-2): Grassfield's own sounds (branding/sounds, generated and committed) under the
-  # freedesktop Sound Theme Specification; bell.wav is the default alert for libcanberra users (the shell plays the chosen one).
+  # The grassfield sound theme (ADR-0047 B-2, A-1): Grassfield's own sounds (branding/sounds, generated and committed) under the
+  # freedesktop Sound Theme Specification, inheriting no other theme (no foreign sound joins the family). bell.wav is the default
+  # alert, the error bell of libcanberra and GSound applications; the shell links bell.wav in the person's data directory to the
+  # alert they chose (SoundEffects.bellLink), which those applications find first.
   install -Dm644 "$root/branding/sounds/grassfield/index.theme" "$pkgdir/usr/share/sounds/grassfield/index.theme"
   install -d "$pkgdir/usr/share/sounds/grassfield/stereo"
   install -m644 "$root"/branding/sounds/grassfield/stereo/*.wav "$pkgdir/usr/share/sounds/grassfield/stereo/"

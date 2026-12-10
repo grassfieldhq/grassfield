@@ -5,6 +5,7 @@
 #include <QLocale>
 #include <QHash>
 #include <QSet>
+#include <QStringList>
 #include <QString>
 #include <QUrl>
 #include <QVariant>
@@ -151,6 +152,11 @@ private:
 // The original path of a trashed item from its .trashinfo (the `Path=` line of the [Trash Info] group, percent-decoded), or ""
 // (no such line, or a relative path: a trash outside the home volume, left to the system).
 QString trashInfoOriginalPath(const QByteArray &trashinfo);
+// The call into the running shell that plays the Trash's "emptied" sound once Files' Empty Trash has succeeded, the sound the
+// Dock and Search play (ADR-0047 A-1; shell/services/Sounds.qml): `qs ipc -p <shell> call sounds trashEmptied`, from
+// `shellIpc` (grassfield::apps::runmode::shellIpcArgs(): ipc -p <dir> call). Empty when the job failed or was refused, or there
+// is no shell to call (a dev session without GRASSFIELD_SHELL_DIR): then nothing plays.
+QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);

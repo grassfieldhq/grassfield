@@ -62,8 +62,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),
-banners, history (ADR-0004), the Feed, Quiet (DND). Non-goals: notification sounds beyond one
-Grassfield sound (later), cross-device sync.
+banners, history (ADR-0004), the Feed, Quiet (DND), the notification sound (§ Sound, Q-38). Non-goals: a sound per app or
+per notification (the sender's sound-file and sound-name hints are not played), cross-device sync.
 
 ## Functional requirements
 1. N1 Server registers `org.freedesktop.Notifications`; capabilities: body, body-markup (sanitized subset),
@@ -74,9 +74,14 @@ Grassfield sound (later), cross-device sync.
 5. N5 Actions render as buttons (max 3 visible, rest in a "More" menu); each invokes the real action.
 6. N6 History persisted per ADR-0004 (0600, ≤ 200 entries, ≤ 7 days, transient not stored).
 7. N7 Le Fil / The Feed: opens from the clock or `SUPER+N`; grouped by app; per-card x, per-group "Clear All" (hover/focus) and the head's Clear All.
-8. N8 Quiet (`notifications.dnd`): the switch in the Feed's head and the Quick Settings tile; suppresses banners except critical; menu bar moon indicator.
+8. N8 Quiet (`notifications.dnd`): the switch in the Feed's head and the Quick Settings tile; suppresses banners except critical; menu bar moon indicator. It
+   also holds the alert sounds (an application's bell) and the notification sound, never the sounds that answer the person's own
+   action (Q-28, § Sound).
 9. N9 Markup is sanitized (allow b, i, u, a href shown as text); images limited to 256 px.
 10. N10 Never shown on the lock screen by default (L4).
+11. N11 The notification sound (Q-38, § Sound): a new banner of normal or critical urgency plays Grassfield's discreet
+   notification sound, with its own switch in Settings > Sound; never a low-urgency or silent notification, never under Quiet or
+   Calm.
 
 ## Acceptance criteria
 | ID | Test | Level |
@@ -274,7 +279,21 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   (`test_safeIconNameIsTheHiddenPreviewRule`), `notif_image_files` (traversal names to a FIFO and to a regular file, the
   mutant without the rule stalls the loader and fails; previews hidden for one sender drop its copy).
 - Quiet: `notifications.dnd` in grassfield.json; the Feed's head switch and the Quick Settings "Quiet" tile; moon icon in the menu bar (click turns it off).
-  Critical notifications still show; history is kept. `notifications.previews = never` hides the title and the body: the app name and a generic "Notification" line show instead (banners and Center).
+  Critical notifications still show; history is kept. Quiet and Calm also hold the alert sounds and the notification sound (§ Sound).
+- Sound (cahier des charges section 13, Q-28 and Q-38; ADR-0047 A-1). `Notifications.accept` asks for the notification sound
+  (`Sounds.play("notification")`, `grassfield-notification.wav`, the most discreet of the palette: docs/design-system.md section 9)
+  when a banner is posted for a notification that is new (never a replacement: a progress bar updating would ring at every
+  step), of normal or critical urgency, and whose sender did not ask for silence (the hint `suppress-sound`, true or a non-zero
+  number: `History.bannerSound`; the server lists it in `extraHints`, so Quickshell passes it in `Notification.hints`). No
+  banner, no sound: the sender's alert style None and Quiet hold both. `SoundEffects.argvFor` then applies the switch
+  (`sound.notifications`, Settings > Sound > "Play a sound for notifications", on by default), the alert volume (0: nothing) and
+  Quiet or Calm (`Sounds.quiet`, the banners' own rule: a critical banner shows through Quiet, silently). The shell's own
+  notices (`postInternal`) play no sound: Grassfield makes none at start. The capture helper's notice carries `suppress-sound`
+  (the capture sound already answered). Quiet and Calm hold the calls from outside, the alert (an application's bell, its edge
+  flash and the bell of libcanberra applications) and the notification sound; the answer to the person's own action stays: the
+  capture, Empty Trash, a removal from the Dock, power connected, the volume (Q-28). Tests: `tst_notifhistory` (`test_bannerSound`),
+  `tst_soundslogic` (`test_quietAndCalmHoldTheAlertsAndKeepTheFeedback`, `test_notificationSound`), `tst_soundpalette`, `tst_settingssystem`
+  (the switch). Not verified: the sound heard on a session (no PipeWire in the container). `notifications.previews = never` hides the title and the body: the app name and a generic "Notification" line show instead (banners and Center).
 - History (ADR-0004): `$GRASSFIELD_STATE_HOME/notifications.json` (dev) else `$XDG_STATE_HOME/grassfield/notifications.json`
   (default `~/.local/state/grassfield`). FileView cannot set a mode, so a one-shot `sh -c` Process creates the directory (`mkdir -m 700`)
   and the file (`install -m 600 /dev/null`, then `chmod 600`) before the first read/write; FileView's atomic write (temp + rename) keeps

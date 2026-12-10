@@ -1083,13 +1083,20 @@ TestCase {
         const ui = controlNamed(page, "Play user interface sound effects");
         const feedback = controlNamed(page, "Play feedback when volume is changed");
         verify(ui.checked);
-        verify(!feedback.checked, "off by default, as macOS");
+        verify(!feedback.checked, "off by default");
         ui.toggled(false);
         feedback.toggled(true);
         compare(t.store.value("sound.uiEffects"), false);
         compare(t.store.value("sound.volumeFeedback"), true);
         verify(!ui.checked);
         verify(feedback.checked);
+        // The notification sound (Q-38): its own switch, on by default.
+        const notifications = controlNamed(page, "Play a sound for notifications");
+        verify(notifications, "the notification sound's switch");
+        verify(notifications.checked, "on by default");
+        notifications.toggled(false);
+        compare(t.store.value("sound.notifications"), false);
+        verify(!notifications.checked);
     }
 
     function test_soundEffectsPreviewSuppressedInDev() {
