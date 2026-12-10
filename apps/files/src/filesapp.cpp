@@ -2124,6 +2124,31 @@ void FilesApp::deletePermanently(const QList<QUrl> &urls)
     track(job, countText(tr("Deleting 1 item…"), tr("Deleting %1 items…"), urls.size()));
 }
 
+namespace {
+
+// The shell plays the "emptied" sound (FileLogic::trashEmptiedCall), not waited for: Quickshell's client, without the QS_*
+// variables that would point it at another shell and without this app's activation token (as the Store's askShellToReopen).
+void askShell(const QStringList &command)
+{
+    if (command.isEmpty())
+        return;
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    for (const QString &key : env.keys()) {
+        if (key.startsWith(QLatin1String("QS_")))
+            env.remove(key);
+    }
+    env.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
+    QProcess process;
+    process.setProcessEnvironment(env);
+    process.setProgram(command.first());
+    process.setArguments(command.mid(1));
+    process.setStandardOutputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    process.startDetached();
+}
+
+} // namespace
+
 void FilesApp::emptyTrash()
 {
     // Dev sessions never touch the real trash (trash:/ is the owner's), even when reached by typing the URL.
@@ -2135,6 +2160,10 @@ void FilesApp::emptyTrash()
     // The listings of the Trash show its end state the moment the job ends, whatever kio_trash tells KIO's listers (only when
     // every trash folder is empty) and whatever the watch of the home trash has seen yet.
     connect(job, &KJob::result, m_places, &PlacesModel::trashChanged);
+    // Emptied: the same sound as the Dock's and Search's Empty Trash (ADR-0047 A-1), played by the shell, only on success.
+    connect(job, &KJob::result, this, [job] {
+        askShell(FileLogic::trashEmptiedCall(grassfield::apps::runmode::shellIpcArgs(), job->error() == 0));
+    });
 }
 
 void FilesApp::newFolder(const QUrl &directory, QObject *folder)

@@ -298,6 +298,21 @@
     </message>
 </context>
 <context>
+    <name>AccessibilityAlertsPage</name>
+    <message>
+        <source>Alerts</source>
+        <translation>Alertes</translation>
+    </message>
+    <message>
+        <source>Flash the screen edge on an alert sound</source>
+        <translation>Faire clignoter le bord de l’écran lors d’une alerte</translation>
+    </message>
+    <message>
+        <source>The edge of the active display lights up briefly with each alert sound, even when the alert volume is off.</source>
+        <translation>Le bord de l’écran actif s’éclaire brièvement à chaque son d’alerte, même lorsque le volume des alertes est coupé.</translation>
+    </message>
+</context>
+<context>
     <name>AccessibilityDisplayPage</name>
     <message>
         <source>White</source>
@@ -493,10 +508,6 @@
         <translation>Accessibilité</translation>
     </message>
     <message>
-        <source>Adapt this computer to the way you see and the way you move: zoom, the display, motion and the keyboard.</source>
-        <translation>Adaptez cet ordinateur à votre vue et à vos mouvements : zoom, affichage, mouvement et clavier.</translation>
-    </message>
-    <message>
         <source>Vision</source>
         <translation>Vue</translation>
     </message>
@@ -513,8 +524,20 @@
         <translation>Affichage</translation>
     </message>
     <message>
+        <source>Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.</source>
+        <translation>Adaptez cet ordinateur à votre vue, à votre audition et à vos mouvements&#xa0;: zoom, affichage, mouvement, alertes et clavier.</translation>
+    </message>
+    <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>Hearing</source>
+        <translation>Audition</translation>
+    </message>
+    <message>
+        <source>Alerts</source>
+        <translation>Alertes</translation>
     </message>
     <message>
         <source>Keyboard</source>
@@ -9871,6 +9894,10 @@
         <translation>informations mises à jour mise à jour logiciels stockage date heure langue région ouverture éléments démarrage</translation>
     </message>
     <message>
+        <source>vision hearing physical motor zoom display motion alert flash keyboard</source>
+        <translation>vue audition physique motricité zoom affichage mouvement alerte clignotement clavier</translation>
+    </message>
+    <message>
         <source>Desktop &amp; Dock</source>
         <translation>Bureau et Dock</translation>
     </message>
@@ -9941,10 +9968,6 @@
     <message>
         <source>Energy</source>
         <translation>Énergie</translation>
-    </message>
-    <message>
-        <source>vision physical motor zoom display motion keyboard</source>
-        <translation>vue physique motricité zoom affichage mouvement clavier</translation>
     </message>
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
@@ -10057,6 +10080,14 @@
     <message>
         <source>accessibility reduce motion animations</source>
         <translation>accessibilité réduire les animations mouvement</translation>
+    </message>
+    <message>
+        <source>Alerts</source>
+        <translation>Alertes</translation>
+    </message>
+    <message>
+        <source>accessibility hearing deaf alert sound flash screen edge visual alert</source>
+        <translation>accessibilité audition sourd malentendant alerte son clignotement bord écran alerte visuelle</translation>
     </message>
     <message>
         <source>accessibility sticky keys slow keys</source>
@@ -16155,10 +16186,6 @@
         <translation>Émettre un son lors du changement de volume</translation>
     </message>
     <message>
-        <source>Sound is not available: PipeWire did not answer or no audio device was found.</source>
-        <translation>Le son n’est pas disponible&#xa0;: PipeWire n’a pas répondu ou aucun périphérique audio n’a été trouvé.</translation>
-    </message>
-    <message>
         <source>Output &amp; Input</source>
         <translation>Sortie et entrée</translation>
     </message>
@@ -16201,6 +16228,14 @@
     <message>
         <source>Input</source>
         <translation>Entrée</translation>
+    </message>
+    <message>
+        <source>Play a sound for notifications</source>
+        <translation>Émettre un son pour les notifications</translation>
+    </message>
+    <message>
+        <source>Sound is not available: no audio device answered.</source>
+        <translation>Le son n’est pas disponible&#xa0;: aucun périphérique audio ne répond.</translation>
     </message>
     <message>
         <source>Input volume</source>

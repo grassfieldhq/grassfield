@@ -1225,8 +1225,12 @@ Singleton {
             addEntry(entry);
         else
             replaceEntry(key, entry, timeout);
-        if (timeout !== null)
+        if (timeout !== null) {
             showBanner(entry, timeout);
+            // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Quiet or Calm).
+            if (History.bannerSound(isNew, entry.urgency, n.hints))
+                Sounds.play("notification");
+        }
     }
 
     // The banner of an entry: null for none (Do Not Disturb, unless critical; the sender's alert style None), else its
@@ -1523,6 +1527,8 @@ Singleton {
             imageSupported: true
             persistenceSupported: true
             inlineReplySupported: false
+            // The one extra hint read (Notification.hints): a sender asking for no sound (History.bannerSound).
+            extraHints: ["suppress-sound"]
             onNotification: n => root.accept(n)
             Component.onCompleted: ownerCheck.start()
         }

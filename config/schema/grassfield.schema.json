@@ -92,6 +92,11 @@
           "maximum": 5,
           "description": "Magnification factor while zoom is on.",
           "default": 2
+        },
+        "visualAlert": {
+          "type": "boolean",
+          "description": "Flash the screen edge on an alert sound: every alert bell also lights the active display's edge in Highland Mist (cahier des charges section 13, Q-27).",
+          "default": false
         }
       }
     },
@@ -1489,12 +1494,17 @@
         "uiEffects": {
           "type": "boolean",
           "default": true,
-          "description": "Play user interface sound effects: Empty Trash, an item removed from the Dock, power connected, the screenshot shutter."
+          "description": "Play user interface sound effects: Empty Trash, an item removed from the Dock, power connected, a screenshot taken."
         },
         "volumeFeedback": {
           "type": "boolean",
           "default": false,
           "description": "Play feedback when the volume is changed with the volume keys (once the keys rest)."
+        },
+        "notifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play a sound when a notification banner is posted (cahier des charges section 13, Q-38): never for a low-urgency or silent notification, nor while Quiet or Calm is on."
         }
       }
     },

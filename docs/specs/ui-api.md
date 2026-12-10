@@ -215,6 +215,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-10 `SearchField.focusRing`: false only for a host that shows the focus another way; no shipped field sets it any more
   (Emoji & Characters shows the ring since the UI audit of 2026-12-09, 10.4).
 
+- 2026-12-10 `SoundEffects.js`: `DURATION_MS`, `gapFor(name)`, `held`, `dataHome`, `bellLink`, `bellLinkArgvs`, the
+  `notification` event and an optional `file` argument to `allowed` (audit 10.3; Q-27, Q-28, Q-38). Test:
+  `tests/unit/tst_soundslogic.qml`, `tst_soundpalette.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
