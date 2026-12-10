@@ -214,9 +214,10 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
 
 ## 2. Open With and permission alerts (AppChooser, Access; P4–P7; ADR-0035 D-5)
 
-### macOS reference behavior
-- Choose Application: an Open panel rooted at Applications with "Enable: Recommended Applications / All Applications" and
-  "Always Open With"; Return opens with the selected app.
+### Reference behavior
+- Choose Application, in Grassfield's form (UI audit 2026-12-09, 10.4; owner decision Q-35): one list of the applications under
+  a search field, the recommended ones first under a section header, every other one added by a "Show all apps" switch row;
+  Return opens with the selected app. No "Always Open With" (5b-3).
 - Privacy alert (TCC): the alert shape (app icon at the top left, bold title "“App” would like to access the camera.", the app's
   purpose as the message), "Don't Allow" and "Allow" of equal width; for camera, microphone and screen recording neither is
   the default (Return does nothing until a button has focus); asked once per app and category, the answer is changeable in
@@ -271,14 +272,18 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
 
 Built in step 5b (`grassfield-portal`'s AppChooser, Choose Application in `apps/files/qml/FilePanel.qml`; the decisions are
 ADR-0035 5b-1 to 5b-7):
-- OW1 as the macOS panel: the Open panel in the Applications location, titled "Choose Application", the document named over the
-  browser ("Choose an application to open the document “notes.txt”."); the Enable pop-up's "Recommended Applications" (the
-  frontend's candidates and its last choice) and "All Applications" (every one), the others dimmed; the last choice selected
-  once listed; the candidates and the last choice are listed under both even when the Apps grid hides them (NoDisplay=true,
+- OW1 (recomposed with the UI audit of 2026-12-09, 10.4, owner decision Q-35; step 5b built it as an Open panel with an
+  "Enable:" pop-up, now gone): the panel titled "Choose Application", the document named over the list ("Choose an
+  application to open the document “notes.txt”."); one list of the Applications location in the list view whatever Files'
+  view, under the search field, with no sidebar, no Back, Forward or location pop-up, no view controls and none of their keys
+  (Go to Folder, the place keys, Back, Forward, Up, Ctrl+1 to Ctrl+4); the frontend's candidates and its last choice under
+  the section header "Recommended"; the "Show all apps" switch row under the list adds every other application under "Other
+  apps" (FolderModel's chooser `recommendedFirst` and `groupTitles`: the location lists only what the panel takes until
+  then); the last choice selected once listed; the candidates and the last choice are listed under both even when the Apps grid hides them (NoDisplay=true,
   OnlyShowIn elsewhere: Omarchy's image viewer imv is NoDisplay and the type's default, which the Open With submenu offers;
   FolderModel.chooser `listed`, 2026-10-30); Open, Return or a double-click answers the application's desktop id, Cancel or Esc answers 1; UpdateChoices
-  changes the candidates of the open panel; the search field and the views are the Open panel's. No "Always Open With" box
-  (5b-3).
+  changes the candidates of the open panel (the list follows); the search field filters the list by name. No "Always Open
+  With" box (5b-3).
 - A-OW1: `tests/unit/portal/tst_appchooser.cpp` (every option in, the answer and its token out, a desktop id that is not one
   never listed or answered), and `tests/integration/portal_filechooser.sh` scenario 8 through the real frontend's OpenFile: the
   panel answers the type's default application, the frontend starts it with the document and counts the choice; Cancel starts
