@@ -239,7 +239,9 @@ Grassfield's character popover, named "Emoji & Characters" « Émojis et caract�
 "Emoji & Symbols"; never another system's name). It lives in this spec because it inserts the way the history pastes: into the window
 that was active when it opened, once the keyboard is back there, through the clipboard. Code: `shell/services/Emoji.qml` (data,
 recents, placement, insertion, IPC `emoji`), `shell/services/EmojiLogic.js` (pure: categories, search, recents, grid keys,
-placement, insertion step and command), `shell/overlay/EmojiPanel.qml` (the popover, popup kind `emoji` of the Overlay),
+placement, insertion step and command), `shell/overlay/EmojiPanel.qml` (the popover, popup kind `emoji` of the Overlay; it appears at once at the pointer and, closed,
+fades out where it stands over `motion.normal` on `motion.curveExit`, within `motion.reducedMax` under Reduce Motion, held drawn by
+the Overlay with no input: `PanelMotion`, lot D),
 `shell/services/emoji-insert.sh` (the insertion's command chain). Tests: `tests/unit/tst_emoji.qml` (fixture
 `tests/fixtures/emojis.json`: 28 entries of our own, each group's first emoji where Omarchy's list has it; never Omarchy's
 file), `tests/shell/emoji_insert.sh` (the command chain on stubs), `tests/unit/tst_overlayblur.qml` (the popover's blur corner),

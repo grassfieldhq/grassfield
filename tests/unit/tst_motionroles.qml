@@ -52,8 +52,11 @@ TestCase {
 
     function test_theSurfacesTakeTheRoles_data() {
         return [
-            {tag: "Le Fil slides in as a panel", path: "shell/notifications/Feed.qml", has: ["Tokens.motionPanel", "Appearance.curvePanel"]},
-            {tag: "Quick Settings slides in as a panel", path: "shell/overlay/QuickSettings.qml", has: ["Tokens.motionPanel", "Appearance.curvePanel"]},
+            {tag: "a panel comes in on the panel motion and leaves in motion.normal on the exit curve", path: "shell/platform/PanelMotion.qml", has: ["Tokens.motionPanel", "Tokens.motionCurvePanel", "Tokens.motionNormal", "Appearance.curveExit"]},
+            {tag: "Le Fil slides in and out as a panel", path: "shell/notifications/Feed.qml", has: ["PanelMotion {", "enter: \"panel\""]},
+            {tag: "Quick Settings slides in and out as a panel", path: "shell/overlay/QuickSettings.qml", has: ["PanelMotion {", "enter: \"panel\""]},
+            {tag: "Search fades out as a centred panel", path: "shell/search/SearchPanel.qml", has: ["PanelMotion {", "fades: true"]},
+            {tag: "the Apps panel leaves on the exit curve", path: "shell/apps/AppsWindow.qml", has: ["Tokens.motionNormal", "Tokens.motionCurveExit"]},
             {tag: "a banner slides in as a panel", path: "shell/notifications/Banner.qml", has: ["Tokens.motionPanel", "Appearance.curvePanel"]},
             {tag: "the switcher arrives", path: "shell/switcher/SwitcherWindow.qml", has: ["Appearance.curveEnter"]},
             {tag: "the Overview's tiles move", path: "shell/overview/OverviewWindow.qml", has: ["Appearance.curve"]},

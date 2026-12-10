@@ -237,6 +237,8 @@ TestCase {
 
     // ---- the entrance (R-7.7, R-7.3) ----
 
+    // The way in and out is PanelMotion's (shell/platform/PanelMotion.qml, tests/unit/tst_panelmotion.qml): in over motion.panel
+    // on the panel curve, out over motion.normal on the exit curve, back to the right edge (lot D).
     function test_theEntranceIsThePanelMotion() {
         compare(Tokens.motionPanel, 650, "a panel comes in in 650 ms (R-7.7)");
         // The panel curve overshoots its mark, slightly (a few hundredths of the travel at most).
@@ -248,20 +250,22 @@ TestCase {
         verify(peak > 1, "it overshoots: " + peak);
         verify(peak < 1.05, "slightly: " + peak);
         const qs = code("shell/overlay/QuickSettings.qml");
-        const slide = qs.slice(qs.indexOf("Behavior on slide {"), qs.indexOf("Behavior on entrance {"));
-        verify(slide.indexOf("enabled: !Appearance.reduceMotion") > 0, "no slide under Reduce Motion");
-        verify(slide.indexOf("duration: Appearance.duration(Tokens.motionPanel)") > 0, "over motion.panel");
-        verify(slide.indexOf("easing.bezierCurve: Appearance.curvePanel") > 0, "on the panel curve");
-        // From the screen's right edge: the panel starts its width and its inset to the right of its place.
+        const motion = code("shell/platform/PanelMotion.qml");
+        verify(/PanelMotion \{\s*enter: "panel"\s*\}/.test(qs), "a panel that comes in from its edge and goes back to it");
+        verify(motion.indexOf("readonly property bool slides: !fades && !Appearance.reduceMotion") > 0, "no slide under Reduce Motion");
+        verify(motion.indexOf('enter === "panel" ? Tokens.motionPanel') > 0, "over motion.panel");
+        verify(motion.indexOf('root.enter === "panel" && !Appearance.reduceMotion ? Tokens.motionCurvePanel') > 0, "on the panel curve");
+        verify(motion.indexOf("readonly property int exitDuration: Tokens.motionNormal") > 0, "out over motion.normal");
+        verify(motion.indexOf("easing.bezierCurve: Appearance.curveExit") > 0, "on the exit curve");
+        // From the screen's right edge: the panel starts its width and its inset to the right of its place, and goes back there.
         verify(qs.indexOf("readonly property real entranceTravel: panel.width + Tokens.quicksettingsEdgeMargin") > 0);
-        verify(/Material \{[^}]*?x: root\.slide/.test(qs), "the panel itself moves (its blur region follows it)");
-        // Under Reduce Motion: a fade in place within motion.reducedMax.
+        verify(/Material \{[^}]*?x: root\.panelMotion\.away \* root\.entranceTravel/.test(qs), "the panel itself moves (its blur region follows it)");
+        // Under Reduce Motion: a fade in place within motion.reducedMax, in and out.
         Appearance.reduceMotion = true;
         verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax);
         verify(Appearance.duration(Tokens.motionPanel) <= Tokens.motionReducedMax);
-        const fade = qs.slice(qs.indexOf("Behavior on entrance {"));
-        verify(fade.indexOf("enabled: Appearance.reduceMotion") > 0 && fade.indexOf("duration: Appearance.duration(") > 0);
-        verify(/Material \{[^}]*?opacity: root\.entrance/.test(qs));
+        verify(motion.indexOf("Appearance.duration(root.enterDuration)") > 0 && motion.indexOf("Appearance.duration(root.exitDuration)") > 0);
+        verify(/Material \{[^}]*?opacity: root\.panelMotion\.opacity/.test(qs));
     }
 
     // ---- words (R-4.8.5, R-4.8.3) ----

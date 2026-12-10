@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 import qs.notifications
+import qs.platform
 import qs.services
 import qs.overlay.controlcenter
 import "controlcenter/Model.js" as Model
@@ -19,8 +20,10 @@ import "../menubar/StatusLogic.js" as StatusLogic
 //  * the battery's line and the dev guard's note, as text on the panel.
 // Opening Wi-Fi, Bluetooth, Sound or Appearance shows its detail in place, in the same panel (back button in its header); Esc
 // goes back, then closes. Values come live from the services.
-// Entrance (R-7.7, section 8): the panel comes in from the screen's right edge over motion.panel on the panel curve, its slight
-// overshoot included; under Reduce Motion it fades in where it stands, within motion.reducedMax (R-7.3). It leaves at once.
+// Motion (R-7.3, R-7.7, section 8; PanelMotion): the panel comes in from the screen's right edge over motion.panel on the panel
+// curve, its slight overshoot included, and leaves back towards that edge over motion.normal on the exit curve; the Overlay keeps
+// it loaded and drawn through the exit, with no input (Overlay.qml, leaving). Under Reduce Motion it fades in and out where it
+// stands, within motion.reducedMax.
 FocusScope {
     id: root
 
@@ -38,11 +41,12 @@ FocusScope {
     readonly property real pad: Tokens.quicksettingsPadding
     readonly property real gridWidth: Tokens.panelControlCenterWidth
 
-    // The entrance: how far right of its place the panel starts (off the screen's right edge: its own width and the inset that
-    // separates it from that edge), and the fade that stands in for it under Reduce Motion.
+    // The way in and out: how far right of its place the panel is at its edge (off the screen's right edge: its own width and
+    // the inset that separates it from that edge). The Overlay sets `panelMotion.shown` (false plays the exit).
     readonly property real entranceTravel: panel.width + Tokens.quicksettingsEdgeMargin
-    property real slide: Appearance.reduceMotion ? 0 : entranceTravel
-    property real entrance: Appearance.reduceMotion ? 0 : 1
+    readonly property PanelMotion panelMotion: PanelMotion {
+        enter: "panel"
+    }
     // The panel at rest, in its window: its Mist is judged over that area while it slides (Material.backdropRect).
     property rect restRect: Qt.rect(0, 0, 0, 0)
 
@@ -112,8 +116,6 @@ FocusScope {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
         Qt.callLater(root.measureRest);
-        root.slide = 0;
-        root.entrance = 1;
     }
     onWidthChanged: Qt.callLater(root.measureRest)
     onHeightChanged: Qt.callLater(root.measureRest)
@@ -181,26 +183,6 @@ FocusScope {
     // Scanning only while the list is on screen.
     readonly property bool scanWanted: expanded === "wifi" && Connectivity.wifiEnabled
     onScanWantedChanged: Connectivity.setScanning(scanWanted)
-
-    // The panel slides in on the panel motion (motion.panel, the panel curve); under Reduce Motion it does not move.
-    Behavior on slide {
-        enabled: !Appearance.reduceMotion
-        NumberAnimation {
-            duration: Appearance.duration(Tokens.motionPanel)
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Appearance.curvePanel
-        }
-    }
-
-    // Reduce Motion: a fade in place instead, within motion.reducedMax (Appearance.duration caps it).
-    Behavior on entrance {
-        enabled: Appearance.reduceMotion
-        NumberAnimation {
-            duration: Appearance.duration(Tokens.motionNormal)
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Appearance.curve
-        }
-    }
 
     Timer {
         id: noteTimer
@@ -284,11 +266,11 @@ FocusScope {
         objectName: "quickSettingsPanel"
         mistClass: "panel"
         elevation: "menu"
-        x: root.slide
+        x: root.panelMotion.away * root.entranceTravel
         width: root.gridWidth + 2 * Tokens.quicksettingsPanelPadding
         height: body.implicitHeight + 2 * Tokens.quicksettingsPanelPadding
         radius: Tokens.radiusPanel
-        opacity: root.entrance
+        opacity: root.panelMotion.opacity
         // While it slides, its Mist is judged over its place at rest (the backdrop under it does not change under it).
         backdropRect: root.restRect
 

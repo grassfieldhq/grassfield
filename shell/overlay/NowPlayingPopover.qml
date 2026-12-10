@@ -1,5 +1,6 @@
 import QtQuick
 import Grassfield.Ui
+import qs.platform
 import qs.services
 import qs.overlay.controlcenter
 
@@ -12,9 +13,17 @@ FocusScope {
 
     // The player went away (or its track ended and it has no session left) while the popover was open.
     readonly property bool alive: Media.available
+    // It appears at once, as the menu bar's menus do, and leaves by a fade where it stands over motion.normal on the exit curve
+    // (PanelMotion; docs/design-system.md section 8): the Overlay keeps it drawn through the fade, with no input, and sets
+    // `panelMotion.shown`. Under Reduce Motion the fade is within motion.reducedMax.
+    readonly property PanelMotion panelMotion: PanelMotion {
+        enter: "none"
+        fades: true
+    }
 
     width: tile.width
     height: tile.height
+    opacity: root.panelMotion.opacity
     Accessible.role: Accessible.Window
     Accessible.name: qsTr("Now Playing")
 

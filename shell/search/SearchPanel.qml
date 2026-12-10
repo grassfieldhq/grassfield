@@ -21,6 +21,10 @@ import "KeyedRows.js" as KeyedRows
 // list, R-5.3.2), each row in the type scale (body and callout). The Clipboard view (ADR-0034) uses the same field and panel:
 // the clipboard symbol and "Clipboard" in the field, the More button at the field row's end, the history's rows (a thumbnail with the source app's badge, the title, the kind and time, the pin
 // and copy buttons), the first-use prompt, the row menu and the More menu inside this window, and a preview panel beside it.
+// Motion (docs/design-system.md section 8; PanelMotion): the panel and its preview fade in over motion.fast and leave by a fade
+// where they stand over motion.normal on the exit curve (a centred panel has no edge to go back to); the window stays mapped
+// through it with no input and no keys, and the compositor adds no fade of its own (windows.lua, gf-panels-no-anim). Opened
+// again during the fade, it comes back from where it is. Under Reduce Motion both fades are within motion.reducedMax.
 Variants {
     id: root
 
@@ -40,6 +44,14 @@ Variants {
         // The room the results may take: the panel at most searchMaxHeightFraction of the output, less the field's row.
         readonly property real maxResults: height * Tokens.searchMaxHeightFraction - (Tokens.searchFieldInset + Tokens.toolbarSearchHeight + Tokens.spacingSm)
         readonly property bool clipView: root.controller.clipboardView
+        // The panel's way in and out: a fade in, a fade out where it stands.
+        readonly property PanelMotion panelMotion: PanelMotion {
+            enter: "fade"
+            fades: true
+            shown: win.shown
+        }
+        // Mapped while it holds the keyboard, through the keyboard release, and through the panel's exit.
+        readonly property bool mapped: release.mapped || panelMotion.leaving
 
         // The open menu: "" none, "row" (a clipboard row's menu), "more" (the More button's); the row it is for; where it opens.
         property string menuKind: ""
@@ -53,9 +65,9 @@ Variants {
         readonly property var noResult: ({kind: "", key: "", title: "", subtitle: ""})
 
         screen: modelData
-        // Mapped a moment longer than it holds the keyboard (the fade-out): a layer destroyed while Exclusive leaves the
-        // compositor with no keyboard focus.
-        visible: release.mapped
+        // Mapped a moment longer than it holds the keyboard (and through the fade-out): a layer destroyed while Exclusive leaves
+        // the compositor with no keyboard focus.
+        visible: win.mapped
         anchors {
             top: true
             bottom: true
@@ -119,13 +131,9 @@ Variants {
         }
 
         // Unmapped after its fade-out: the view it showed resets now, never during the fade (U9).
-        Connections {
-            target: release
-
-            function onMappedChanged(): void {
-                if (!release.mapped)
-                    root.controller.released();
-            }
+        onMappedChanged: {
+            if (!win.mapped)
+                root.controller.released();
         }
 
         // Closed but still mapped (the hold): a press the compositor delivered before the empty mask landed (late whenever
@@ -513,17 +521,10 @@ Variants {
             // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
             readonly property real restHeight: fieldBlock + chipBlock + (hasResults ? Math.min(list.contentHeight + Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height : 0) + (used ? 0 : Tokens.searchFieldInset - Tokens.spacingSm)
             height: restHeight
-            opacity: win.shown ? 1 : 0
+            opacity: win.panelMotion.opacity
             Accessible.role: Accessible.Pane
             Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
 
             // Under Reduce Motion the results take their height at once (ADR-0039 step 5).
             Behavior on height {
@@ -1279,7 +1280,7 @@ Variants {
 
             // It fades out with the panel; the controller drops it once the panel is released (U9).
             visible: item !== null && panel.visible
-            opacity: win.shown ? 1 : 0
+            opacity: win.panelMotion.opacity
             x: place.x
             y: place.y
             width: place.w
@@ -1287,13 +1288,6 @@ Variants {
             Accessible.role: Accessible.Pane
             Accessible.name: qsTr("Preview")
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
 
             MouseArea {
                 anchors.fill: parent

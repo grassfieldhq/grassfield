@@ -12,6 +12,9 @@ import qs.overlay
 //  - Quick Settings is one Mist panel (its only surface, the panel class) that comes in from the right edge: it starts its own
 //    width and its inset to the right of its place and settles there within motion.panel; under Reduce Motion it does not move
 //    and fades in within motion.reducedMax;
+//  - it leaves back to that edge within motion.normal (lot D, PanelMotion), taking no input from the moment it closes and
+//    present until it is there; opened again on the way it comes back from where it is; under Reduce Motion it fades out where
+//    it stands within motion.reducedMax;
 //  - its Calm tile is calm.on (the lexicon's word, Q-42), the tile wears the accent while it is on;
 //  - the Feed's head: "The Feed" in Fraunces, Calm's switch that asks the host, Clear All only with something to clear.
 // Prints "quick-feed: PASS" or the failures.
@@ -24,6 +27,7 @@ ShellRoot {
     property var quick: null
     property real startX: -1
     property real midX: -1
+    property real leftX: -1
     property var asked: []
     property int cleared: 0
 
@@ -113,8 +117,36 @@ ShellRoot {
             if (calm)
                 calm.row.activated();
             root.check("and off again", Notifications.calm === false);
+            // 3. The exit (lot D): back to the right edge within motion.normal, no input from the start.
+            root.quick.panelMotion.shown = false;
+            root.check("closed, it takes no input at once", root.quick.panelMotion.interactive === false);
+            root.check("and is still present (mapped, drawn)", root.quick.panelMotion.present === true);
+            root.check("the exit has only started", root.quick.surfaces[0].x < root.quick.entranceTravel / 2);
+        }, Tokens.motionNormal / 2);
+        step(() => {
+            root.check("it is leaving towards its edge", root.quick.surfaces[0].x > 0 && root.quick.surfaces[0].opacity === 1);
+        }, Tokens.motionNormal + Tokens.motionFast);
+        step(() => {
+            const panel = root.quick.surfaces[0];
+            root.check("it has reached its edge within motion.normal", Math.abs(panel.x - root.quick.entranceTravel) < 1);
+            root.check("and is no longer present", root.quick.panelMotion.present === false);
+            // Opened again: it comes back in from the edge.
+            root.quick.panelMotion.shown = true;
+        }, Tokens.motionPanel + Tokens.motionFast);
+        step(() => {
+            root.check("opened again, it is back at its place", Math.abs(root.quick.surfaces[0].x) < 0.5);
+            root.quick.panelMotion.shown = false;
+        }, Tokens.motionNormal / 2);
+        step(() => {
+            root.leftX = root.quick.surfaces[0].x;
+            root.quick.panelMotion.shown = true;
+            root.check("opened during its exit, it comes back from where it is (no jump)", Math.abs(root.quick.surfaces[0].x - root.leftX) < 2);
+            root.check("and takes input again", root.quick.panelMotion.interactive === true);
+        }, Tokens.motionPanel + Tokens.motionFast);
+        step(() => {
+            root.check("and settles at its place", Math.abs(root.quick.surfaces[0].x) < 0.5);
             root.quick.destroy();
-            // 3. Reduce Motion: no slide, a fade within motion.reducedMax.
+            // 4. Reduce Motion: no slide, a fade within motion.reducedMax.
             Appearance.reduceMotion = true;
             root.quick = quickComponent.createObject(host);
             root.check("under Reduce Motion it does not move", root.quick.surfaces[0].x === 0);
@@ -122,9 +154,14 @@ ShellRoot {
         }, Tokens.motionReducedMax + Tokens.motionFast);
         step(() => {
             root.check("the fade is done within motion.reducedMax", root.quick.surfaces[0].opacity === 1 && root.quick.surfaces[0].x === 0);
+            root.quick.panelMotion.shown = false;
+            root.check("under Reduce Motion it does not move out either", root.quick.surfaces[0].x === 0);
+        }, Tokens.motionReducedMax + Tokens.motionFast);
+        step(() => {
+            root.check("it has faded out where it stands within motion.reducedMax", root.quick.surfaces[0].opacity === 0 && root.quick.surfaces[0].x === 0 && !root.quick.panelMotion.present);
             Appearance.reduceMotion = false;
             root.quick.destroy();
-            // 4. The Feed's head.
+            // 5. The Feed's head.
             const title = root.childNamed(head, "headTitle");
             root.check("the head's name is The Feed", title !== null && title.text === "The Feed");
             root.check("in Fraunces, the small heading", title !== null && title.role === "small" && title.font.family === HeadingFont.family);

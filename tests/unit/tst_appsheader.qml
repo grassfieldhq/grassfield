@@ -249,8 +249,8 @@ TestCase {
         verify(!/\bscale:/.test(text), "no scale on the panel");
         verify(text.indexOf("y: Appearance.reduceMotion ? 0 : Tokens.launcherOpenRise * (1 - win.progress)") > 0, "the rise, none under Reduce Motion");
         verify(text.indexOf("opacity: win.progress") > 0, "the fade");
-        verify(/Behavior on progress \{[^}]*duration: root\.controller\.gesture\.active \? 0 : Appearance\.duration\(Tokens\.motionNormal\)[^}]*Appearance\.curveEnter/.test(text),
-            "the open eases in on the enter curve, capped by Appearance.duration");
+        verify(/Behavior on progress \{[^}]*duration: root\.controller\.gesture\.active \? 0 : Appearance\.duration\(Tokens\.motionNormal\)[^}]*progressMotion\.targetValue > 0 \? Tokens\.motionCurveEnter : Tokens\.motionCurveExit/.test(text),
+            "the open eases in on the enter curve, the close leaves on the exit curve (lot D), capped by Appearance.duration");
         // Reduce Motion: the fade lasts at most motion.reducedMax.
         Appearance.reduceMotion = true;
         verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax);

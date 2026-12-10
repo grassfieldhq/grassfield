@@ -123,7 +123,8 @@ TestCase {
         const region = overlay.indexOf("id: blurRegion");
         verify(region >= 0);
         const line = overlay.slice(region, overlay.indexOf("\n", overlay.indexOf("radius:", region)));
-        verify(line.indexOf("radius: PopupKinds.blurCorner(Popups.kind, (holder.item as Dialog)?.cornerRadius, Tokens)") >= 0, line);
+        // The kind drawn: the open popup's, or the panel still playing its exit (lot D, Overlay.drawnKind).
+        verify(line.indexOf("radius: PopupKinds.blurCorner(win.drawnKind, (holder.item as Dialog)?.cornerRadius, Tokens)") >= 0, line);
     }
 
     // Each dialog kind's shape: Force Quit and an app's About are sheets, the others alerts.

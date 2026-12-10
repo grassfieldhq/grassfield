@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import qs.platform
 import qs.services
 import "../services/EmojiLogic.js" as Logic
 
@@ -20,6 +21,13 @@ FocusScope {
     property int current: -1
     readonly property bool searching: root.query.trim() !== ""
     readonly property int columns: Tokens.emojiColumns
+    // It appears at once where the pointer is and leaves by a fade where it stands over motion.normal on the exit curve
+    // (PanelMotion; docs/design-system.md section 8): the Overlay keeps it drawn through the fade, with no input, and sets
+    // `panelMotion.shown`. Under Reduce Motion the fade is within motion.reducedMax.
+    readonly property PanelMotion panelMotion: PanelMotion {
+        enter: "none"
+        fades: true
+    }
     // The sections of an empty search (the category bar's too), and the ones the grid shows now.
     readonly property var baseSections: Logic.sections(Emoji.list, Emoji.groups, Emoji.recents, Emoji.titles)
     readonly property var shownSections: root.searching ? [
@@ -44,6 +52,7 @@ FocusScope {
 
     width: 2 * Tokens.emojiPadding + root.columns * Tokens.emojiCellSize
     height: Tokens.emojiHeight
+    opacity: root.panelMotion.opacity
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Emoji & Characters")
 

@@ -23,13 +23,16 @@ import "CenterLogic.js" as CenterLogic
 //    clear. A card that arrives while the column is open slides in and fades in;
 //  * the widgets placed there, then a footer of an Edit Widgets pill (gallery overlay, docs/specs/widgets.md) and a close
 //    circle, centred one spacing.lg below the last card.
-// The column comes in from the screen's right edge over motion.panel on the panel curve (R-7.7); under Reduce Motion nothing
-// slides: it fades in where it stands and the cards only fade (Appearance.duration caps the fades at motion.reducedMax). Every
+// The column comes in from the screen's right edge over motion.panel on the panel curve (R-7.7) and leaves back towards it over
+// motion.normal on the exit curve (PanelMotion; docs/design-system.md section 8): closed, it takes no input and no keys at once,
+// and stays loaded and mapped until its exit ends; opened again meanwhile, it comes back from where it is. Under Reduce Motion
+// nothing slides: it fades in and out where it stands and the cards only fade (Appearance.duration caps the fades at
+// motion.reducedMax). The compositor adds no fade of its own (windows.lua, gf-panels-no-anim). Every
 // card and plate is its own surface with its own blur region (registered by the card, see addSurface). Esc or a click outside
 // the cards closes.
 //
-// The window exists per screen but its content (a Loader) only while the Feed is open on that screen, so a closed Feed costs
-// nothing. Rows come from the keyed Notifications.centerModel (displayed rows only, ordered by group; the first row of a group
+// The window exists per screen but its content (a Loader) only while the Feed is open on that screen or leaving it, so a closed
+// Feed costs nothing. Rows come from the keyed Notifications.centerModel (displayed rows only, ordered by group; the first row of a group
 // draws its header), so new notifications never rebuild the list.
 // Keyboard: Tab moves in visual order (tabStep): Calm, Clear All, the cards and their controls, the widgets, Edit Widgets, the
 // close circle. Return opens the row's default action, Delete or Backspace clears the row and moves focus to the next card (the
@@ -48,11 +51,15 @@ Variants {
         required property ShellScreen modelData
 
         readonly property bool open: Notifications.centerOpen && Notifications.centerScreen === (modelData ? modelData.name : "")
+        // The column's way in and out (CenterContent.panelMotion), while it is loaded.
+        readonly property PanelMotion panelMotion: (content.item as CenterContent)?.panelMotion ?? null
+        // Closed here, the column still playing its exit. Read from its presence, so it already holds in the turn it closes.
+        readonly property bool leaving: !open && panelMotion !== null && panelMotion.presence > 0
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
-        // keyboard focus.
-        visible: release.mapped
+        // keyboard focus. Mapped too while the column plays its exit.
+        visible: release.mapped || leaving
         anchors {
             top: true
             bottom: true
@@ -69,7 +76,8 @@ Variants {
         // window under it.
         // qmllint disable missing-type
         mask: win.open ? openMask : passThrough
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.open && content.item ? blur : null
+        // The blur follows the column out to its edge; under Reduce Motion (a fade) it goes as the fade starts (PanelMotion.blurred).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.leaving && win.panelMotion.blurred)) && content.item ? blur : null
         // qmllint enable missing-type
 
         Region {
@@ -108,14 +116,21 @@ Variants {
             }
         }
 
-        // Every input handler of the center is in CenterContent, unloaded as soon as it closes: a press that reaches the
-        // surface during its keyboard release finds nothing to act on, so no swallowing area is needed here (unlike Search,
-        // Apps, the Overlay, the switcher and the Overview, whose content stays loaded while they close).
+        // Every input handler of the center is in CenterContent, which stays loaded through the column's exit: a press the
+        // compositor delivered before the empty mask landed (late whenever the GUI thread was busy) is swallowed here, never
+        // handled by a card that is leaving.
         Loader {
             id: content
             anchors.fill: parent
-            active: win.open
+            active: win.open || win.leaving
             sourceComponent: CenterContent {}
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            z: 1000
+            visible: !win.open
+            acceptedButtons: Qt.AllButtons
         }
 
         // Mist pill of the footer.
@@ -206,8 +221,11 @@ Variants {
             }
             // One blur region per Mist surface (the head, cards, widgets, footer).
             readonly property var regionList: regions.instances
-            // Slides in from the right edge after creation.
-            property bool shown: false
+            // The column's way in and out: in from the right edge as it is made, out back towards it when the Feed closes here.
+            readonly property PanelMotion panelMotion: PanelMotion {
+                enter: "panel"
+                shown: win.open
+            }
             // Registered Mist surfaces: {id, item, clip (inside the list viewport), radius, fader (the card whose
             // opacity the blur follows, or null)}. Destroyed items read as null and are dropped a little after a row
             // left, and when a surface registers. Every record carries a unique id: Variants ignores (and warns
@@ -302,7 +320,6 @@ Variants {
             }
 
             Component.onCompleted: {
-                shown = true;
                 panelItem.forceActiveFocus();
                 glideStart.restart();
                 hostItem.takeGalleryRequest();
@@ -416,11 +433,12 @@ Variants {
                         Widgets.stepCenter(entry.uid, 1);
                 }
 
-                // Only the slide animates: the column comes in from the screen's right edge (cahier des charges R-7.7). The
-                // column's place follows the window at once: the window can still be 0 wide when the column is created, and
-                // animating x then swept the column across the whole screen from the left (owner, real session 2026-10-22).
-                // Under Reduce Motion the column fades in at its place instead (R-7.3; ADR-0039 step 5).
-                property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : width + Tokens.notificationCenterInset
+                // Only the slide animates: the column comes in from the screen's right edge and leaves towards it (cahier des
+                // charges R-7.7; hostItem.panelMotion). The column's place follows the window at once: the window can still be
+                // 0 wide when the column is created, and animating x then swept the column across the whole screen from the
+                // left (owner, real session 2026-10-22). Under Reduce Motion the column fades in and out at its place instead
+                // (R-7.3; ADR-0039 step 5).
+                readonly property real slideOffset: hostItem.panelMotion.away * (width + Tokens.notificationCenterInset)
                 property bool glide: false
                 // The column at rest on the output (the window covers it): every card's Mist is judged over this area, wherever
                 // the list scrolls it (G-3 per surface).
@@ -448,27 +466,7 @@ Variants {
                     onActivated: list.tabStep(false)
                 }
 
-                opacity: hostItem.shown || !Appearance.reduceMotion ? 1 : 0
-
-                Behavior on opacity {
-                    enabled: Appearance.reduceMotion
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionNormal)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curve
-                    }
-                }
-
-                // The Feed comes in from its edge on the panel motion: motion.panel on the panel curve, whose slight overshoot is
-                // the cahier's (R-7.7; docs/design-system.md section 8).
-                Behavior on slideOffset {
-                    enabled: !Appearance.reduceMotion
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionPanel)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curvePanel
-                    }
-                }
+                opacity: hostItem.panelMotion.opacity
 
                 // The head (docs/design-system.md 12.11, FeedHead.qml): one Mist plate across the column, always there while the
                 // Feed is open: the name, Calm's switch and Clear All.

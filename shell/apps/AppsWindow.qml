@@ -82,13 +82,17 @@ Scope {
             acceptedButtons: Qt.AllButtons
         }
 
+        // The way in and out (docs/design-system.md section 8, lot D): motion.normal, on the curve of an element arriving on the
+        // way in and of one leaving on the way out (the target is 0 only when Apps closes); the window stays mapped and takes no
+        // input through the exit, and opened again meanwhile the panel comes back from where it is. Each step of a pinch is drawn
+        // as it comes; the rest of the way animates from there. The compositor adds no fade (windows.lua, gf-panels-no-anim).
         Behavior on progress {
+            id: progressMotion
+
             NumberAnimation {
-                // Each step of a pinch is drawn as it comes; the rest of the way animates from there, on the curve of an element
-                // arriving (docs/design-system.md section 8).
                 duration: root.controller.gesture.active ? 0 : Appearance.duration(Tokens.motionNormal)
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curveEnter
+                easing.bezierCurve: progressMotion.targetValue > 0 ? Tokens.motionCurveEnter : Tokens.motionCurveExit
             }
         }
 

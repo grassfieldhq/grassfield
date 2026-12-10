@@ -16,6 +16,12 @@ import "../services/PopupKinds.js" as PopupKinds
 // exclusive keyboard focus, closes on a click outside and hands the menu bar strip to that output's
 // bar so the user can switch menus by hover or click (the global menu bar's habit, cahier des charges § 6.1). Content is
 // declared in Popups (kind, anchor, payload).
+// A panel (Quick Settings, the Now Playing and ongoing popovers, Emoji & Characters) runs its own exit (PanelMotion,
+// docs/design-system.md section 8): once it closes, the surface stays mapped and the panel loaded and drawn, in its place,
+// until the exit ends, while the keyboard and the input already go (`engaged` follows `open`; a press is swallowed). Opened again
+// on this output during the exit, the same panel comes back from where it is. Menus and dialogs go at once and keep the
+// compositor's fade of motion.fast (looknfeel.lua layersOut): this layer is animated by the compositor, and a panel has left
+// (nothing is drawn) before the layer unmaps, so the two never fade the same pixels.
 Variants {
     id: root
 
@@ -44,6 +50,29 @@ Variants {
         // walk stopped after one step (R7-FUN-08 / GF-002). A kind the Overlay draws keeps the keyboard and the input
         // through the swap; a Loader in error does not (an empty overlay never holds the keys).
         readonly property bool engaged: PopupKinds.holdsKeyboard(open, Popups.kind, holder.status === Loader.Error)
+
+        // The last kind open here, kept after it closed (the panel playing its exit is that kind).
+        property string lastKind: ""
+        Binding on lastKind {
+            when: win.open
+            value: Popups.kind
+            restoreMode: Binding.RestoreNone
+        }
+        // The loaded panel's way in and out (a kind that has one), else null.
+        readonly property PanelMotion panelMotion: (holder.item as QuickSettings)?.panelMotion ?? (holder.item as NowPlayingPopover)?.panelMotion ?? (holder.item as OngoingPopover)?.panelMotion ?? (holder.item as EmojiPanel)?.panelMotion ?? null
+        // Closed here, its panel still leaving. Read from the panel's presence, so it already holds in the turn the popup closes.
+        readonly property bool leaving: !open && panelMotion !== null && panelMotion.presence > 0
+        // The kind drawn here: the open popup's, or the leaving panel's.
+        readonly property string drawnKind: open ? Popups.kind : leaving ? lastKind : ""
+
+        // The panel leaves when its popup closes here, and comes back if it opens again during the exit.
+        Binding {
+            target: win.panelMotion
+            property: "shown"
+            value: win.open
+            when: win.panelMotion !== null
+            restoreMode: Binding.RestoreNone
+        }
 
         // A left press on the tiling popover's green light is the light's (ADR-0036 D64): released over it, the light's action
         // runs; released elsewhere, the popover closes. The click-outside area and the menu bar strip share it (in a Split View
@@ -75,8 +104,8 @@ Variants {
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
-        // keyboard focus.
-        visible: release.mapped
+        // keyboard focus. Mapped too while a panel plays its exit.
+        visible: release.mapped || win.leaving
         anchors {
             top: true
             bottom: true
@@ -95,8 +124,8 @@ Variants {
         mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough
         // Quick Settings lists its Mist surfaces (one panel, cahier des charges § 6.7): a region each, on the surface itself, so the
         // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
-        // Mist panel, R-4.2.3).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.open ? (Popups.kind === "controlcenter" ? modulesRegion : blurRegion) : null
+        // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge, not through a fade (PanelMotion.blurred).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.leaving && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out
@@ -193,7 +222,7 @@ Variants {
             id: moduleRegions
             model: {
                 const cc = holder.item as QuickSettings;
-                return Popups.kind === "controlcenter" && cc ? cc.surfaces : [];
+                return win.drawnKind === "controlcenter" && cc ? cc.surfaces : [];
             }
 
             Region {
@@ -208,7 +237,7 @@ Variants {
             item: holder
             // A dialog states the corner it draws (an alert's radius.alert, a sheet's radius.sheet: Force Quit, an app's About):
             // the blur takes it, so its corners are the glass's own (ADR-0039 step 4, G2; PopupKinds.blurCorner).
-            radius: PopupKinds.blurCorner(Popups.kind, (holder.item as Dialog)?.cornerRadius, Tokens)
+            radius: PopupKinds.blurCorner(win.drawnKind, (holder.item as Dialog)?.cornerRadius, Tokens)
 
             // A menu's open submenu (Move & Resize, an app's own submenus, the tiling popover's Full Screen ›) is blurred too, and
             // its own open submenu.
@@ -314,7 +343,7 @@ Variants {
             id: holder
 
             readonly property real margin: Tokens.panelPopupMargin
-            readonly property bool ccPlaced: Popups.kind === "controlcenter"
+            readonly property bool ccPlaced: win.drawnKind === "controlcenter"
             readonly property real wantedX: {
                 // Quick Settings hangs under the menu bar at a fixed inset from the screen's right edge, the edge it comes in from
                 // (cahier des charges R-7.7; quicksettings.edgeMargin, quicksettings.topGap).
@@ -362,9 +391,18 @@ Variants {
             // pixels at 1.25, their text and rims soft).
             readonly property real dpr: Math.max(1, Screen.devicePixelRatio)
 
-            active: win.open
-            x: Math.round(Math.max(margin, Math.min(win.width - width - margin, wantedX)) * dpr) / dpr
-            y: Math.round(Math.max(0, Math.min(win.height - height - margin, wantedY)) * dpr) / dpr
+            // Where it is while open; a leaving panel stays where it was (another popup opening elsewhere moves the anchor).
+            readonly property point placed: Qt.point(Math.round(Math.max(margin, Math.min(win.width - width - margin, wantedX)) * dpr) / dpr, Math.round(Math.max(0, Math.min(win.height - height - margin, wantedY)) * dpr) / dpr)
+            property point heldPlace: Qt.point(0, 0)
+            Binding on heldPlace {
+                when: win.open
+                value: holder.placed
+                restoreMode: Binding.RestoreNone
+            }
+
+            active: win.open || win.leaving
+            x: win.open ? placed.x : heldPlace.x
+            y: win.open ? placed.y : heldPlace.y
             opacity: item ? 1 : 0
             // A centred dialog (About, Force Quit, a confirmation) is an alert: it grows from motion.alertFrom (96 %) while it fades
             // in, in motion.normal on the enter curve (docs/design-system.md section 8, Alert; the UI audit of 2026-12-09, T5: it
@@ -395,7 +433,7 @@ Variants {
             }
 
             sourceComponent: {
-                switch (Popups.kind) {
+                switch (win.drawnKind) {
                 case "system":
                     return systemMenu;
                 case "app":

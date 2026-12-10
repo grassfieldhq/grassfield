@@ -14,18 +14,32 @@ import "../platform/Ongoing.js" as Ongoing
 FocusScope {
     id: root
 
-    readonly property string activityId: Popups.data.id !== undefined ? String(Popups.data.id) : ""
+    // The activity it shows: read while it is open, and kept through its exit (Popups.close() empties Popups.data).
+    property string activityId: ""
+    Binding on activityId {
+        when: Popups.kind === "ongoing"
+        value: Popups.data.id !== undefined ? String(Popups.data.id) : ""
+        restoreMode: Binding.RestoreNone
+    }
     readonly property var item: Ongoing.view(Ongoing.find(MenuBridge.ongoing, root.activityId), SessionState.locked)
     readonly property bool alive: root.item !== null
     readonly property bool redacted: root.alive && root.item.redacted
     readonly property var entry: root.alive && root.item.app !== "" ? Apps.lookup(root.item.app) : null
     readonly property string appName: root.alive && root.item.app !== "" ? Apps.nameFor(root.item.app) : ""
     readonly property real pad: Tokens.quicksettingsPadding
+    // It appears at once, as the menu bar's menus do, and leaves by a fade where it stands over motion.normal on the exit curve
+    // (PanelMotion; docs/design-system.md section 8): the Overlay keeps it drawn through the fade, with no input, and sets
+    // `panelMotion.shown`. Under Reduce Motion the fade is within motion.reducedMax.
+    readonly property PanelMotion panelMotion: PanelMotion {
+        enter: "none"
+        fades: true
+    }
     // A timer's time is the menu bar's own (one clock, MenuBridge.ongoingNow).
     readonly property var shown: root.alive ? Ongoing.compact(root.item, MenuBridge.ongoingNow) : ({kind: "none"})
 
     width: Tokens.ongoingPopoverWidth
     height: column.implicitHeight + 2 * root.pad
+    opacity: root.panelMotion.opacity
     Accessible.role: Accessible.Window
     Accessible.name: root.redacted || !root.alive ? qsTr("In Progress") : root.item.title
 
@@ -34,7 +48,7 @@ FocusScope {
     Keys.onLeftPressed: Popups.stepMenu(-1)
     Keys.onRightPressed: Popups.stepMenu(1)
     onAliveChanged: {
-        if (!root.alive)
+        if (!root.alive && root.panelMotion.shown)
             Qt.callLater(Popups.close);
     }
 

@@ -70,10 +70,19 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   `motion.panel` (650 ms) on `motion.curvePanel`, whose control point 1.04 is the section's "slight overshoot". The panel
   itself moves (its `x`), so its blur region and its grain follow it; its Mist is judged over its place at rest
   (`Material.backdropRect` = `QuickSettings.restRect`). Under Reduce Motion (R-7.3) it does not move: it fades in where it
-  stands within `motion.reducedMax` (`Appearance.duration`). It leaves at once, as every popup (menus are instant, R-7.7).
+  stands within `motion.reducedMax` (`Appearance.duration`).
+- **Exit** (lot D, design-system section 8): closed, it goes back to that edge over `motion.normal` (220 ms) on
+  `motion.curveExit`; under Reduce Motion it fades out where it stands within `motion.reducedMax`. One mechanism owns the way in
+  and out, `shell/platform/PanelMotion.qml` (`QuickSettings.panelMotion`, `enter: "panel"`). The Overlay keeps it loaded, drawn
+  in its place and mapped until the exit ends (`Overlay.leaving`, `drawnKind`), while the keyboard and the input go at once
+  (`engaged` follows `open`: keyboard None, empty input mask, a late press swallowed); its blur follows it to the edge (not
+  through the Reduce Motion fade). Opened again on that output during the exit, it comes back from where it is. The overlay
+  layer keeps the compositor's 120 ms fade for the menus; the panel has left before that layer unmaps.
   Tests: `tests/shell/quick_feed` (the real panel: off its place by its travel at the start, on its way at a third, at its place
-  within motion.panel; under Reduce Motion in place, faded in within motion.reducedMax), `tests/shell/reduce_motion_wiring.sh`,
-  `tests/unit/tst_motionroles.qml`, `tst_quicksettings.qml`.
+  within motion.panel; closed, no input at once, at its edge within motion.normal, back from where it was when opened during
+  the exit; under Reduce Motion in place, faded in and out within motion.reducedMax), `tests/unit/tst_panelmotion.qml`,
+  `tests/shell/panel_exit_wiring.sh`, `tests/shell/reduce_motion_wiring.sh`, `tests/unit/tst_motionroles.qml`,
+  `tst_quicksettings.qml`.
 - **Keyboard** (CC9): Tab follows the rows (the toggles are declared in row order). Up/Down move focus to the tile above or
   below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the panel with Down never
   changes a value. A focused level changes with Left/Right (Home/End: ends) only; its Up/Down move focus

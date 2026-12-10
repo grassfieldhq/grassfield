@@ -118,6 +118,9 @@
     {"file": "ui/Grassfield/Ui/Tooltip.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/notifications/Feed.qml", "class": "opacity-dynamic", "count": 3},
     {"file": "shell/overlay/QuickSettings.qml", "class": "opacity-dynamic", "count": 7},
+    {"file": "shell/overlay/EmojiPanel.qml", "class": "opacity-dynamic", "count": 5},
+    {"file": "shell/overlay/NowPlayingPopover.qml", "class": "opacity-dynamic", "count": 1},
+    {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 6},
     {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}

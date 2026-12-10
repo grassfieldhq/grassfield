@@ -6,6 +6,7 @@ singleton Pointer 1.0 Pointer.qml
 PointerTheme 1.0 PointerTheme.qml
 singleton FocusReturn 1.0 FocusReturn.qml
 KeyboardRelease 1.0 KeyboardRelease.qml
+PanelMotion 1.0 PanelMotion.qml
 UpdateNotice 1.0 UpdateNotice.qml
 ConfigErrors 1.0 ConfigErrors.qml
 singleton StagesLink 1.0 StagesLink.qml

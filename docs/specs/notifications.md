@@ -27,7 +27,13 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 - **Le Fil / The Feed** opens from the clock in the menu bar (click), `SUPER+N` or IPC: a column `notification.centerWidth`
   wide at the right edge under the bar, every surface in it Mist of the notification class. It comes in from the screen's right
   edge over `motion.panel` on `motion.curvePanel` (its control point 1.04 is the "slight overshoot" of R-7.7); under Reduce
-  Motion it fades in where it stands within `motion.reducedMax` and its cards only fade (R-7.3). It leaves at once.
+  Motion it fades in where it stands within `motion.reducedMax` and its cards only fade (R-7.3). Closed, it leaves back towards
+  that edge over `motion.normal` on `motion.curveExit` (lot D; under Reduce Motion a fade where it stands within
+  `motion.reducedMax`): its content stays loaded and its layer mapped until the exit ends, while its input mask and keyboard
+  follow `open` (a late press is swallowed), and its blur regions follow the cards out. Opened again during the exit, it comes
+  back from where it is. One mechanism owns the way in and out (`shell/platform/PanelMotion.qml`, `CenterContent.panelMotion`);
+  the compositor adds no fade (`windows.lua`, `gf-panels-no-anim`). Tests: `tests/unit/tst_panelmotion.qml`,
+  `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_feedform.qml`.
 - **The head** (§ 6.7: the title line is redrawn; `FeedHead.qml`): one Mist plate across the column (`radius.banner`,
   `notification.headHeight` 48, growing with Text Size), there whenever the Feed is open. On it: "The Feed" (fr « Le Fil ») in
   Fraunces, the small heading (26/500, R-5.3.2: the Feed's own title; it ends in an ellipsis with its whole text as its

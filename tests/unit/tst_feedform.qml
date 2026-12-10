@@ -94,15 +94,16 @@ TestCase {
     }
 
     function test_theFeedComesInFromItsEdge() {
+        // In over motion.panel on the panel curve, out over motion.normal on the exit curve, by PanelMotion (lot D;
+        // tests/unit/tst_panelmotion.qml holds its timing).
         const feed = code("shell/notifications/Feed.qml");
-        const slide = block(feed, "Behavior on slideOffset {");
-        verify(slide.indexOf("enabled: !Appearance.reduceMotion") > 0);
-        verify(slide.indexOf("duration: Appearance.duration(Tokens.motionPanel)") > 0);
-        verify(slide.indexOf("easing.bezierCurve: Appearance.curvePanel") > 0);
-        verify(feed.indexOf("property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : width + Tokens.notificationCenterInset") > 0,
-               "from the screen's right edge");
-        const fade = block(feed, "Behavior on opacity {\n                    enabled: Appearance.reduceMotion");
-        verify(fade.indexOf("duration: Appearance.duration(Tokens.motionNormal)") > 0);
+        const motion = block(feed, "readonly property PanelMotion panelMotion: PanelMotion {");
+        verify(motion.indexOf('enter: "panel"') > 0 && motion.indexOf("fades: true") < 0, "a panel: it slides");
+        verify(motion.indexOf("shown: win.open") > 0, "it leaves when the Feed closes here");
+        verify(feed.indexOf("readonly property real slideOffset: hostItem.panelMotion.away * (width + Tokens.notificationCenterInset)") > 0,
+               "from the screen's right edge, and back to it");
+        verify(feed.indexOf("opacity: hostItem.panelMotion.opacity") > 0, "under Reduce Motion it fades in place");
+        verify(feed.indexOf("Behavior on slideOffset") < 0, "one owner of the motion");
         Appearance.reduceMotion = true;
         verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax, "a fade within motion.reducedMax");
         Appearance.reduceMotion = false;

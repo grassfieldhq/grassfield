@@ -7,8 +7,8 @@
 #    moves or resizes (any property but opacity, colour and the fades below) is off under Reduce Motion
 #    (`enabled: ... !Appearance.reduceMotion`); the Overview's `progress` is exempt (under Reduce Motion it is the crossfade:
 #    zoom 1, tiles at their opacity);
-#  * a banner, Le Fil (the Feed) and Quick Settings fade in where they stand under Reduce Motion instead of sliding in (cahier des
-#    charges R-7.3, R-7.7);
+#  * a banner, Le Fil (the Feed) and Quick Settings fade in where they stand under Reduce Motion instead of sliding in, and the
+#    Feed and Quick Settings fade out where they stand instead of sliding out (PanelMotion; cahier des charges R-7.3, R-7.7);
 #  * the stack panel opens in place with no motion of its own (the fan that sprang out of the tile is retired, R-4.2.3);
 #  * a banner dropped short of dismissing is back in place at once;
 #  * the saver's slide crossfade stays a whole dissolve (not motion).
@@ -20,7 +20,7 @@ check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi;
 
 surfaces=(shell/notifications/Banner.qml shell/notifications/Banners.qml shell/notifications/BannerStack.qml shell/notifications/Feed.qml
   shell/notifications/NotificationList.qml shell/overlay/QuickSettings.qml
-  shell/overview/OverviewWindow.qml shell/search/SearchPanel.qml shell/overlay/StackPopup.qml shell/osd/OsdWindow.qml
+  shell/overview/OverviewWindow.qml shell/search/SearchPanel.qml shell/overlay/StackPopup.qml shell/osd/OsdWindow.qml shell/platform/PanelMotion.qml
   shell/saver/SaverView.qml shell/plateaus/Plateaus.qml shell/plateaus/Tier.qml shell/whatsnew/WhatsNewPanel.qml)
 
 # Prints "file:line property" for each moving Behavior whose first lines carry no Reduce Motion gate.
@@ -45,17 +45,24 @@ check bash -c 'grep -q "property real slide: Appearance.reduceMotion ? 0 : Token
   && grep -q "opacity: root.entrance \* (1 - " "$0" \
   && awk "/Behavior on entrance \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion"' shell/notifications/Banner.qml
 
-desc="Le Fil: under Reduce Motion the column fades in at its place instead of sliding"
-check bash -c 'grep -q "property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : " "$0" \
-  && grep -q "opacity: hostItem.shown || !Appearance.reduceMotion ? 1 : 0" "$0" \
-  && awk "/Behavior on opacity \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion"' shell/notifications/Feed.qml
+desc="PanelMotion: under Reduce Motion nothing slides (away 0), in and out are fades of presence capped by Appearance.duration"
+check bash -c 'grep -q "readonly property bool slides: !fades && !Appearance.reduceMotion" "$0" \
+  && grep -q "readonly property real away: slides ? 1 - presence : 0" "$0" \
+  && grep -q "readonly property real opacity: slides ? 1 : Math.max(0, Math.min(1, presence))" "$0" \
+  && grep -q "const ms = Appearance.duration(root.enterDuration);" "$0" \
+  && grep -q "exitMotion.duration = Appearance.duration(root.exitDuration);" "$0"' shell/platform/PanelMotion.qml
 
-desc="Quick Settings: under Reduce Motion the panel fades in at its place (entrance) instead of sliding in from the edge"
-check bash -c 'grep -q "property real slide: Appearance.reduceMotion ? 0 : entranceTravel" "$0" \
-  && grep -q "property real entrance: Appearance.reduceMotion ? 0 : 1" "$0" \
-  && grep -q "opacity: root.entrance$" "$0" \
-  && awk "/Behavior on entrance \\{/{getline; print}" "$0" | grep -q "enabled: Appearance.reduceMotion" \
-  && awk "/Behavior on slide \\{/{getline; print}" "$0" | grep -q "enabled: !Appearance.reduceMotion"' shell/overlay/QuickSettings.qml
+desc="Le Fil: the column slides and fades by its PanelMotion (under Reduce Motion it fades in and out at its place)"
+check bash -c 'grep -q "readonly property PanelMotion panelMotion: PanelMotion {" "$0" \
+  && grep -q "readonly property real slideOffset: hostItem.panelMotion.away \* (width + Tokens.notificationCenterInset)" "$0" \
+  && grep -q "opacity: hostItem.panelMotion.opacity" "$0" \
+  && ! grep -q "Behavior on slideOffset" "$0"' shell/notifications/Feed.qml
+
+desc="Quick Settings: the panel slides and fades by its PanelMotion (under Reduce Motion it fades in and out where it stands)"
+check bash -c 'grep -q "readonly property PanelMotion panelMotion: PanelMotion {" "$0" \
+  && grep -q "x: root.panelMotion.away \* root.entranceTravel" "$0" \
+  && grep -q "opacity: root.panelMotion.opacity" "$0" \
+  && ! grep -qE "Behavior on (slide|entrance)" "$0"' shell/overlay/QuickSettings.qml
 
 desc="Stack panel: it opens in place with no motion of its own, nothing springs out of the tile (no animation, no Behavior)"
 check bash -c '! grep -qE "Animation \{|Behavior on |easing\.|Appearance\.curve" "$0" \

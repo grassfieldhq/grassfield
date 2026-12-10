@@ -118,6 +118,13 @@ command); in French the Settings page reads "Écran verrouillé" and the command
   Results", the first-use prompt or the footer; with nothing to show, the panel is the field's row, the field as far from the
   panel's foot as from its top. The keys, the accessible names ("Search", "Clipboard" and their descriptions) and every
   behaviour of the field are kept.
+- Motion (`docs/design-system.md` section 8, lot D): the panel and the Clipboard view's preview fade in over `motion.fast` and,
+  closed, fade out where they stand over `motion.normal` on `motion.curveExit` (a centred panel has no edge to go back to; under
+  Reduce Motion both fades are within `motion.reducedMax`). `shell/platform/PanelMotion.qml` owns it (`SearchPanel.panelMotion`,
+  `enter: "fade"`, `fades: true`). The window stays mapped through the fade (`SearchPanel.mapped`), its input mask and keyboard
+  follow `shown` (a late press is swallowed), its blur goes as the fade starts, and the view resets once it is unmapped
+  (`Search.released`, U9). The compositor adds no fade (`windows.lua`, `gf-panels-no-anim`). Tests: `tests/unit/tst_panelmotion.qml`,
+  `tests/shell/panel_exit_wiring.sh`.
 - Latency is logged by the shell: `search open->visible N ms` (IPC call to first frame) and `search keystroke->results N ms`.
 
 - Filter chips (F2c): with a query that has results in two or more of Applications, Commands and Documents (files and recents), a chip row sits under the field (`Filters.js`; the capsule is the Apps category chip). A click narrows the results to that kind (the Best Result joins its kind; inline answers are hidden) and a second click clears it; a new query clears it. IPC `search filter <apps|commands|documents|"">` is the test hook. The field keeps the text focus; the chips are reachable by keyboard: Shift+Tab (from the field or the results; palette P3c, it was Tab past the last result group) moves the focus ring to the last chip (reverse order), Left/Right/Home/End move along them, Space or Return selects or clears, Esc or Tab past the last chip returns to the field, and any other key (typing, Up, Down) leaves the chips and acts on the field. The ring is the shared outside accent ring (`control.focusOutline`). Test: `tests/shell/search_chips`. The `filter` hook answers only in a visual fixture session (`VisualFixtures.active`).
