@@ -261,6 +261,11 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `AccountPicture.loginName` (string) and read-only `shownName` (the full name, else the login name; initials from it).
   Tests: `tst_clocktext`, `tst_accountpicker`, `tst_lockmachine`.
 
+- 2026-12-10 `Material.grainHeld` (bool), read-only `grainColor`, `grainStrength` (the grain stays still while a sheet
+  slides); `NotificationPrefs.problemNames`, `normalizeNames`, `allowedIn`, `withAllowed` (Calm's allowed apps);
+  `SettingsContract.MOVED`, `rawAt`, `storedVia` (a key moved by a decision loads from its old name). Tests:
+  `tst_sheetbuttons`, `tst_calmmode`, `tst_settingscontract`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

@@ -210,8 +210,7 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 | Forcer à quitter (menu, bouton) | Arrêter une app…, Arrêter | Stop an App…, Stop |
 | À propos de cet ordinateur | À propos de Grassfield | About Grassfield |
 | Centre de notifications | Le Fil | The Feed |
-| Ne pas déranger | Silence | Quiet |
-| Concentration | Calme | Calm |
+| Ne pas déranger, Concentration | Calme (un seul mode, Q-42) | Calm |
 | Trousseau | Coffre | Vault |
 | Moniteur d'activité | Activité | Activity |
 | Aperçu (l'app) | Visionneuse | Viewer |
@@ -358,7 +357,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 *Change* :
 - disposition des modules et animations propres ;
 - l'historique s'appelle **Le Fil** ;
-- Ne pas déranger devient **Silence**, les modes de Concentration deviennent **Calme** ;
+- Ne pas déranger et les modes de Concentration deviennent un seul mode, **Calme** (Q-42) ;
 - la ligne de titre et les piles de notifications calquées sur macOS 27 sont redessinées.
 
 ### 6.8 Écran de verrouillage et connexion
@@ -591,7 +590,7 @@ Toutes les questions de direction sont tranchées.
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
-- **Le Fil** : l'historique des notifications. **Silence** : ne pas déranger. **Calme** : les modes de concentration.
+- **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
 - **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
 - **D1** : test de différence avec macOS (§ 11).
 - **A2, P1 à P5, C1, Q1, Q3, R12** : tests et règles du dépôt (`docs/testing/gates.md`).

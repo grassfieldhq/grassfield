@@ -1153,6 +1153,13 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   agree); `tests/integration/qt_platform_theme.sh` K1 to K6. The Qt palette's AlternateBase moved to
   `files.stripeOpacity`. Icons: `window-*-symbolic` from the capsule's geometry (`tests/ci/gtk_themes.py`,
   `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
+- Shell rest (2026-12-10). Q-42: Calm is one mode with its schedule and allowed apps; the keys moved to `calm.*` with a
+  MOVED migration in the settings contract (vectors); `CalmMode.js`, tst_calmmode; DoNotDisturbPage removed, Settings ›
+  Calm holds it. Dock: the removal dissolves into Mist with its sound (DockDissolve, dock_forms); a folder tile takes
+  dropped files and opens under a resting drag (tst_dockstacks). The Mist grain stays still while a sheet slides
+  (tst_sheetbuttons). What's New is in the alert form (tst_whatsnew, tst_glassclasses). Apps: heading, field and chips on
+  the grid column, chips at body size; `launcher.chipTextSize` retired (tst_appsheader). Still open in lot D: a 220 ms
+  shell-side exit for every panel (they leave by the compositor's 120 ms fade) and the Overview's stagger in the plugin.
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1231,7 +1238,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
 | Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
-| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10) | 5.2; remove dissolve |
+| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10) | 5.2 |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09); Weather, Calendar, selection plate, panel corner, segmented size (2026-12-10) | Captures on Hyprland; the desktop icon plate unverified |
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |
