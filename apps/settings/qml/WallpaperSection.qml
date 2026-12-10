@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // A section of Settings > Wallpaper (docs/audits/settings-parity-2026-10-26.md § Wallpaper): on the
-// window's background, no group: its title (bold) and, when the tiles run past one row, Show All (n) at the right (Show Fewer
+// window's background, no group: its title (the section header, SectionHeader) and, when the tiles run past one row, Show All (n) at the right (Show Fewer
 // once shown), then its WallpaperGrid. `lead`: the title's baseline below the section's top. The section ends where the next
 // title is wallpaperAddSectionGap away: on the tiles' bottom, or wallpaperSectionGap minus that under their names. Anything
 // declared inside goes under the tiles (a note, the online opt-in).
@@ -25,18 +25,14 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: root.title
 
-    ElidedText {
-        id: titleText
+    // The section's title: Grassfield.Ui's one section header (docs/design-system.md section 12.21, Inter 13/600), its first
+    // baseline `lead` below the section's top, beside Show All.
+    SectionHeader {
+        id: header
+        objectName: "wallpaperSectionHeader"
         y: root.lead - baselineOffset
         width: parent.width - (more.visible ? more.width + Tokens.spacingLg : 0)
-        textFormat: Text.PlainText
         text: root.title
-        color: Appearance.colors.text
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        font.weight: Tokens.typographyMenuBoldWeight
-        Accessible.role: Accessible.Heading
-        Accessible.name: text
     }
 
     // Show All (n) / Show Fewer: plain text in the secondary colour, a button for the keys and assistive technology.
@@ -81,7 +77,8 @@ Item {
 
     WallpaperGrid {
         id: gridItem
-        y: root.lead + Tokens.settingsWallpaperTilesTop
+        // Under a title that wraps (French, Text Size) too.
+        y: Math.max(root.lead + Tokens.settingsWallpaperTilesTop, header.y + header.height)
         width: parent.width
         accessibleName: root.title
         onActivated: index => root.activated(index)

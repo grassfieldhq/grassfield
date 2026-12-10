@@ -312,23 +312,37 @@ Window {
 
                     width: content.width
                     visible: line.isHeader || (line.modelData.value !== undefined && line.modelData.value !== "")
-                    height: visible ? Math.max(labelText.implicitHeight, valueText.implicitHeight) + (line.isHeader ? Tokens.spacingMd : 0) : 0
-                    Accessible.role: line.isHeader ? Accessible.Heading : Accessible.StaticText
-                    Accessible.name: line.isHeader ? line.modelData.header : line.modelData.label + " " + line.modelData.value
+                    // A header: spacing.md above it, then its title line; its own gap to the rows is the column's spacing.
+                    height: !visible ? 0 : line.isHeader ? Tokens.spacingMd + sectionHeader.height - Tokens.spacingSm
+                                                         : Math.max(labelText.implicitHeight, valueText.implicitHeight)
+                    // A header is its section header's heading; a row is read as its label and value.
+                    Accessible.ignored: line.isHeader
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: line.isHeader ? "" : line.modelData.label + " " + line.modelData.value
 
+                    // Grassfield.Ui's one section header (docs/design-system.md section 12.21) from the content's leading edge.
+                    SectionHeader {
+                        id: sectionHeader
+                        objectName: "infoSectionHeader"
+                        visible: line.isHeader
+                        y: Tokens.spacingMd
+                        width: parent.width
+                        text: line.isHeader ? line.modelData.header : ""
+                    }
+
+                    // Labels align with the first value line.
                     Text {
                         id: labelText
                         textFormat: Text.PlainText
-                        // Headers sit at the bottom of their taller row; labels align with the first value line.
-                        y: line.isHeader ? line.height - implicitHeight : 0
-                        width: line.isHeader ? parent.width : root.labelColumn
-                        horizontalAlignment: line.isHeader ? Text.AlignLeft : Text.AlignRight
-                        elide: line.isHeader ? Text.ElideNone : Text.ElideRight
-                        text: line.isHeader ? line.modelData.header : line.modelData.label
-                        color: line.isHeader ? Appearance.colors.text : Appearance.windowSecondary
+                        visible: !line.isHeader
+                        width: root.labelColumn
+                        horizontalAlignment: Text.AlignRight
+                        elide: Text.ElideRight
+                        text: line.isHeader ? "" : line.modelData.label
+                        color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
-                        font.weight: line.isHeader ? Tokens.typographyMenuBoldWeight : Tokens.typographySmallWeight
+                        font.weight: Tokens.typographySmallWeight
                     }
 
                     Text {
@@ -351,15 +365,12 @@ Window {
                 width: content.width
                 spacing: Tokens.spacingXs
 
-                Text {
-                    textFormat: Text.PlainText
-                    text: qsTr("Open with:")
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                    font.weight: Tokens.typographyMenuBoldWeight
-                    Accessible.role: Accessible.Heading
-                    Accessible.name: text
+                // The section's caption: Grassfield.Ui's one section header (docs/design-system.md section 12.21), sentence
+                // case without a colon. Its own gap stands above the pop-up.
+                SectionHeader {
+                    objectName: "openWithHeader"
+                    width: content.width
+                    text: qsTr("Open with")
                 }
 
                 ComboBox {

@@ -616,8 +616,9 @@ Settings explains (`docs/specs/ui.md`, States). A failed action in the shell is 
 `SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
 the title in the Headline role, Inter 13/600 in the text colour, in sentence case, with an optional description under it in
 Callout (12) in the surface's secondary colour, wrapping on the callout line height; both start at the labels' inset of the
-group below (`inset`). Never Fraunces, never bold 700, never capitals, never a header card that repeats the page's title. It
-is a heading for assistive technologies. The sidebar's own section headers (12.9) are the sidebar's, not this caption.
+group below (`inset`). A long title wraps like its description (French, Text Size); the header ends with its gap to the group
+(`spacing.sm`), and its baseline is the title's first. Never Fraunces, never bold 700, never capitals, never a header card that
+repeats the page's title. It is a heading for assistive technologies. The sidebar's own section headers (12.9) are the sidebar's, not this caption.
 
 ## 13. Words
 

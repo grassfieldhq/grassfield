@@ -61,7 +61,8 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   and on, over the panel's Mist at its floor on a black and a white wallpaper, in every accent and both appearances.
 - **Detail in place** (12.12): opening Wi-Fi, Bluetooth, Sound (output and input lists) or Appearance (Appearance + Material)
   shows the detail in the same panel instead of the tiles: back button, title (Inter 15/600, the title role), power switch
-  (Wi-Fi, Bluetooth), then the list. Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
+  (Wi-Fi, Bluetooth), then the list; Sound's two lists each under Grassfield.Ui's section header ("Output", "Input":
+  `SectionHeader`, Inter 13/600 at the rows' label inset, docs/design-system.md section 12.21). Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
   sound chevron) that opened it. Each section's list is made when it is opened and let go when it closes (a Loader per
   section), and the whole panel is made once in the background four seconds after start and let go (`Overlay.qml`
   `prewarm`): the first click only makes the instance, compiled types ready.

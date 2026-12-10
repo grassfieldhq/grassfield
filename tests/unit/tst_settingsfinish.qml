@@ -184,10 +184,10 @@ TestCase {
         const was = Appearance.textScale;
         Appearance.textScale = 1;
         const base = [Tokens.settingsCaptionDetailSize, Tokens.settingsStorageLegendSize, Tokens.settingsChartLabelSize,
-                      Tokens.settingsCaptionDetailLineHeight, Tokens.typographyCalloutSize];
+                      Tokens.typographyCalloutLineHeight, Tokens.typographyCalloutSize];
         Appearance.textScale = 1.3;
         const big = [Tokens.settingsCaptionDetailSize, Tokens.settingsStorageLegendSize, Tokens.settingsChartLabelSize,
-                     Tokens.settingsCaptionDetailLineHeight, Tokens.typographyCalloutSize];
+                     Tokens.typographyCalloutLineHeight, Tokens.typographyCalloutSize];
         for (let i = 0; i < base.length; i++)
             compare(big[i], Math.round(base[i] * 1.3), "token " + i);
         const pane = createTemporaryObject(paneComponent, tc);

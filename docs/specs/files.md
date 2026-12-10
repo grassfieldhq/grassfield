@@ -481,7 +481,7 @@ installed (not built here).
   through `kdeglobals` `[General] TerminalApplication` (default konsole, not installed on Omarchy). Observed in a
   nested run as the banner "Terminal konsole not found…". Workaround: set `TerminalApplication` (owner config).
 - Open With lists the registered applications, then Other… (the Choose Application panel, Recommended or All Applications);
-  Get Info's Open with: ends with Other… for every document, and Change All… then makes the chosen application the default
+  Get Info's Open with (its section header, SectionHeader, as Sharing & Permissions') ends with Other… for every document, and Change All… then makes the chosen application the default
   even when its desktop file does not list the type (gio, xdg-mime and KService honour a `[Default Applications]` entry
   either way). Change All… confirms in a sheet that never exceeds the Get Info window (it narrows, its text wraps).
 - Mount, eject and removable media are implemented with Solid but not exercised (only ignored internal volumes here).
@@ -880,9 +880,10 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
 PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Gallery (macOS 27, 2 px per pt).
 - **Measured** (pt): the pane 250 wide on the right, its own fill (235/255, the sidebar fill), no dividing line; content 11 from
   both edges and 16.5 under the toolbar; in the gallery a 42-wide preview beside the name (the name 65 from the edge, about
-  15 bold, two lines), the kind and size under it (secondary); 24 to "Information" (13 bold) with Show More at the right in
+  15 bold, two lines), the kind and size under it (secondary); 24 to "Information" (the section header, SectionHeader 13/600,
+  docs/design-system.md section 12.21) with Show More at the right in
   the accent colour; rows every 22.75 (label secondary at the left, value at the right), a hairline between rows; 31 to
-  "Tags"; at the bottom a 70-high bar on the window background with the quick actions in three equal columns, glyphs 14
+  "Tags" (the same section header); at the bottom a 70-high bar on the window background with the quick actions in three equal columns, glyphs 14
   tall at 16.5, labels 10.5 under them. Tokens `files.preview*`.
 - **Where it shows** (View > Show Preview, Shift+Cmd+P; each view keeps its own setting as in the Finder): beside the icon
   and list views with a large preview at the top (`view/preview`, off by default), in the gallery with the small preview

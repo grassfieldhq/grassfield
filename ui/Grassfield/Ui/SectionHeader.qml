@@ -4,7 +4,9 @@ import QtQuick
 // the UI audit of 2026-12-09, 8.4: one section anatomy): the title in Inter 13/600 in the surface's text colour, an optional
 // description under it in Callout (12) in the secondary colour, both from the leading edge of the group's labels. Never
 // Fraunces, never bold 700, never capitals, never a title repeated in a card. A heading for assistive technologies.
-// Put it above the group; `inset` lines it up with the labels inside the group (the group's row inset).
+// Put it above the group; `inset` lines it up with the labels inside the group (the group's row inset). Its height ends with
+// the gap to the group (spacing.sm): the group starts at its bottom. Its baseline is the title's first one (anchors.baseline,
+// or a host that sets a section's first baseline). A title too long for its width (French, Text Size) wraps (R-8.5).
 Item {
     id: root
 
@@ -23,6 +25,7 @@ Item {
 
     implicitWidth: root.inset + Math.ceil(Math.max(title.implicitWidth, description.visible ? description.implicitWidth : 0))
     implicitHeight: Math.ceil(column.implicitHeight) + Tokens.spacingSm
+    baselineOffset: column.y + title.y + title.baselineOffset
     Accessible.role: Accessible.Heading
     Accessible.name: root.text
     Accessible.description: root.detail
@@ -39,7 +42,7 @@ Item {
             width: parent.width
             textFormat: Text.PlainText
             text: root.text
-            elide: Text.ElideRight
+            wrapMode: Text.Wrap
             color: root.color
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyHeadlineSize

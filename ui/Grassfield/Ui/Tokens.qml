@@ -1697,8 +1697,6 @@ QtObject {
     readonly property int settingsCaptionFirstBaseline: 13
     // a section title after a group: its baseline 43 below that group's end (Lock Screen, Keyboard, Sound) [ref: docs/audits/settings-parity-2026-10-26.md § Controls]
     readonly property int settingsCaptionGap: 43
-    // a section title's baseline 13 above its group [ref: docs/audits/settings-parity-2026-10-26.md § Controls]
-    readonly property int settingsCaptionToGroup: 13
     // behaviour: Date & Time > Closest city lists at most 8 matching cities under the field [ref: docs/audits/settings-parity-2026-10-26.md § Date & Time]
     readonly property int settingsCityMatches: 8
     // Language & Region's preview of the formats: a 49.5-tall first row, on the 1-pt grid [ref: docs/audits/settings-parity-2026-10-26.md § Language & Region]
@@ -1709,10 +1707,6 @@ QtObject {
     readonly property int settingsPreviewLineGap: 16
     // a section title's explanation under it: 12-pt text in the secondary colour (caps 8.5 tall) (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsCaptionDetailSize: typographyCalloutSize
-    // a section title's explanation, its line pitch, px (follows the text size with its text: ADR-0039 Q7, step 18); on the line-height scale's 14 (typography.captionLineHeight, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsCaptionDetailLineHeight: typographyCaptionLineHeight
-    // the explanation's baseline 16.5 below the section title's [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
-    readonly property real settingsCaptionDetailGap: 16.5
     // a list's + / − footer: 23.5 tall with its top line [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsFooterHeight: 24
     // Login Items: the table's footer (+ and -) fill, the text colour at this opacity over the group fill, a step quieter than the rows; on the opacity scale's 0.05 (opacity.o05, docs/design-system.md section 3.1), moved from 0.034: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]

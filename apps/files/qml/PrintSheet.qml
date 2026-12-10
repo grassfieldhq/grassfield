@@ -81,10 +81,10 @@ Window {
     // ADR-0015: the sheet draws its own frame, as the panels do (gf-client-chrome-panel).
     property string gfChromeRole: "file-panel"
 
-    // A group of the sheet's rows, the form of Settings' groups (apps/settings/qml/SettingsGroup.qml): its caption in the
-    // headline style on the Mist (none for the first group, whose one row names it), then its rows on the group fill
-    // (radius.group), Increase Contrast outlining it. The host hides a group none of whose rows is shown (`visible`), and each
-    // row (`visible`); a row's height never reads its visibility.
+    // A group of the sheet's rows, the form of Settings' groups (apps/settings/qml/SettingsGroup.qml): its caption, the one
+    // section header (SectionHeader), on the Mist (none for the first group, whose one row names it), then its rows on the
+    // group fill (radius.group), Increase Contrast outlining it. The host hides a group none of whose rows is shown
+    // (`visible`), and each row (`visible`); a row's height never reads its visibility.
     component PrintGroup: Column {
         id: group
 
@@ -92,20 +92,17 @@ Window {
         default property alias rows: rowList.data
 
         width: parent ? parent.width : 0
-        spacing: Tokens.spacingSm
         Accessible.role: Accessible.Grouping
         Accessible.name: group.caption
 
-        Text {
-            x: Tokens.filesPrintRowInset
+        // Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' inset, on the Mist itself:
+        // the material's text colour (its default). Its own gap to the group stands in for the column's spacing.
+        SectionHeader {
+            objectName: "printGroupHeader"
+            width: group.width
             visible: group.caption !== ""
-            textFormat: Text.PlainText
+            inset: Tokens.filesPrintRowInset
             text: group.caption
-            // On the Mist itself, not on the group fill: the material's text colour.
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyHeadlineSize
-            font.weight: Tokens.typographyTitleWeight
         }
 
         Item {

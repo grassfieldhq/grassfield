@@ -134,6 +134,38 @@ TestCase {
 
     // One scale: a row of one line is settings.rowHeight, a row with a line under its title or a picture settings.rowHeightTall,
     // plus the separator above every row but the first.
+    // A group's caption is Grassfield.Ui's one section header (docs/design-system.md section 12.21; UI audit 8.4): Inter 13/600,
+    // never 700, its description in Callout, at the rows' inset, its first baseline on the pane's caption line, the rows at its
+    // foot; a long caption wraps (French) and pushes the rows down, never under them.
+    function test_theCaptionIsTheSectionHeader() {
+        const group = createTemporaryObject(groupComponent, testCase, {caption: "Search Results", captionDetail: "Allows these results to appear in Search."});
+        rowsIn(group, [plainRow]);
+        const header = group.header;
+        verify(header.visible);
+        compare(header.text, "Search Results");
+        compare(header.detail, "Allows these results to appear in Search.");
+        compare(header.inset, Tokens.settingsRowInset);
+        compare(header.Accessible.role, Accessible.Heading);
+        const title = findByName(header, "sectionTitle");
+        compare(title.font.pixelSize, Tokens.typographyHeadlineSize);
+        compare(title.font.weight, Tokens.typographyTitleWeight, "600, not the bold 700 of before");
+        compare(title.mapToItem(group, 0, 0).x, Tokens.settingsRowInset, "at the rows' inset");
+        compare(header.y + header.baselineOffset, Tokens.settingsCaptionFirstBaseline, "the first group's caption line");
+        verify(findByName(header, "sectionDetail").visible);
+        const column = columnOf(group);
+        compare(column.y, Math.round(header.y + header.height), "the rows at the header's foot");
+        const before = column.y;
+        group.caption = "Réglages du Dock pour l’écran choisi, et une phrase de plus pour que le titre passe à la ligne en français";
+        verify(title.lineCount > 1, "a long caption wraps");
+        tryVerify(() => column.y > before, 1000, "and the rows go under it");
+    }
+
+    function test_noCaptionNoHeader() {
+        const group = createTemporaryObject(groupComponent, testCase);
+        verify(!group.header.visible);
+        compare(columnOf(group).y, 0);
+    }
+
     function test_oneHeightScale() {
         const group = createTemporaryObject(groupComponent, testCase);
         const rows = rowsIn(group, [plainRow, navRow, lineRow]);

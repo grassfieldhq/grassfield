@@ -216,7 +216,7 @@ Window {
             }
 
             SettingsGroup {
-                title: qsTr("What the Store Fetches")
+                title: qsTr("What the Store fetches")
 
                 SettingsLine {
                     text: qsTr("The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.")
@@ -262,20 +262,18 @@ Window {
         backend: root.backend
     }
 
+    // A group of the Store's settings under its caption: Grassfield.Ui's one section header (docs/design-system.md section
+    // 12.21), from the content's leading edge.
     component SettingsGroup: Column {
+        id: settingsGroup
         property string title: ""
         width: parent ? parent.width : 0
         spacing: Tokens.storeSettingsLineGap
 
-        Text {
-            textFormat: Text.PlainText
-            text: parent.title
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyMenuBoldWeight
-            Accessible.role: Accessible.Heading
-            Accessible.name: text
+        SectionHeader {
+            objectName: "storeSettingsHeader"
+            width: settingsGroup.width
+            text: settingsGroup.title
         }
     }
 

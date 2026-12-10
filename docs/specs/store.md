@@ -323,7 +323,8 @@ Catalog and network (step 1)
   and icons in its cache (64 MiB at most), replaced when pacman's database names another version. Used for
   display only: a package it names must exist in pacman's database.
 
-Settings window (Ctrl+, ; step 2 reads, step 3 writes)
+Settings window (Ctrl+, ; step 2 reads, step 3 writes). Each group under its caption, Grassfield.Ui's one section header
+(`SectionHeader`, Inter 13/600 in sentence case, docs/design-system.md section 12.21).
 - SR28. "Sources": switches for the optional sources, both off until turned on, each with one line saying what it means: AUR;
   Flathub, shown only when the `flatpak` package is installed. Without it, the line "Flathub needs Flatpak, which installs
   its apps in your own folder." and "Install Flatpak…" (ADR-0037 SD24): its sheet, over the settings window, says what Flatpak
@@ -336,12 +337,12 @@ Settings window (Ctrl+, ; step 2 reads, step 3 writes)
   (`flatpak remote-add --user --if-not-exists`) and fetches its AppStream; while it could not be added (offline, Flathub
   unreachable) the line "Flathub couldn't be reached. The Store adds it once you're online; Refresh tries again."
   (« Flathub n’a pas pu être joint. Le Store l’ajoute dès que vous êtes en ligne ; Actualiser réessaie. »). "What the
-  Store Fetches" says what flatpak fetches from Flathub while it is on.
+  Store fetches" says what flatpak fetches from Flathub while it is on.
   "Screenshots": the ST6 switch. "Catalog": the channel and the date of the catalog in use, "Refresh". Stored in
   `grassfield.json` (`store.sources.aur`, `store.sources.flathub`, `store.screenshots`), written by the Store with the
   settings contract's rules as Settings writes its own keys, until the shell is the single writer (ADR-0020 item 4,
   ADR-0037 SD20); a change made elsewhere is followed while the Store runs. Turning the AUR off hides its results, pages
-  and group at once. "What the Store Fetches" names what the AUR is sent whether it is on or off (read before turning it
+  and group at once. "What the Store fetches" names what the AUR is sent whether it is on or off (read before turning it
   on); while it is on, its closing line says that Return sends the search to the AUR and that a metered connection
   still lets through what the user asks for (Refresh, Return, an AUR page); nothing is asked by itself there (the
   foreign packages' names wait for an unmetered connection).

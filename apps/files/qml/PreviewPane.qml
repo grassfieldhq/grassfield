@@ -307,16 +307,13 @@ Item {
                 height: Tokens.filesPreviewRowHeight
                 visible: root.info !== null
 
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.verticalCenter: parent.verticalCenter
+                // Grassfield.Ui's one section header (docs/design-system.md section 12.21), its title line centred in the row
+                // (its height ends with its gap to a group, spacing.sm).
+                SectionHeader {
+                    objectName: "previewInfoHeader"
+                    width: parent.width - more.width - Tokens.spacingSm
+                    y: (parent.height - (height - Tokens.spacingSm)) / 2
                     text: qsTr("Information")
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                    font.weight: Tokens.typographyMenuBoldWeight
-                    Accessible.role: Accessible.Heading
-                    Accessible.name: text
                 }
 
                 Text {
@@ -416,16 +413,12 @@ Item {
                     width: parent.width
                     height: Tokens.filesPreviewRowHeight
 
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.verticalCenter: parent.verticalCenter
+                    // The same section header as Information's.
+                    SectionHeader {
+                        objectName: "previewTagsHeader"
+                        width: parent.width
+                        y: (parent.height - (height - Tokens.spacingSm)) / 2
                         text: qsTr("Tags")
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        font.weight: Tokens.typographyMenuBoldWeight
-                        Accessible.role: Accessible.Heading
-                        Accessible.name: text
                     }
                 }
 
