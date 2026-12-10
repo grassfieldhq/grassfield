@@ -163,21 +163,21 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingEdge = 4;
     // logical px at the top and bottom of a free side edge where a drag tiles a quarter (kCorner before ADR-0036 step 1; compared with the owner's captures in nested, F1) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingCornerBand = 96;
-    // logical px around and between tiled windows while Tiled windows have margins is on (macOS 8 ± 1) [ref: docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/tiling.md § Functional requirements]
+    // logical px round and between tiled windows while Tiled windows have margins is on: on the spacing scale (spacing.sm, docs/design-system.md section 3), so tiled windows keep their shadows and their horizon line apart (R-4.1.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingMargin = 8;
     // Center keeps the window's size, at most this fraction of the work area (kCenterMaxFraction before ADR-0036 step 1) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr double kTilingCenterMaxFraction = 0.9;
-    // estimate until measured in nested against the owner's captures: a drag's tiling preview shows after the pointer rests this long on a place (ms); Alt shows it at once (parity row M08: macOS shows a short delay, U) [ref: docs/specs/tiling.md § Drags; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // a drag's tiling preview shows after the pointer rests this long on a place, ms, so crossing a zone on the way elsewhere shows nothing; Alt shows it at once (a dwell, not a motion) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Drags]
     inline constexpr int kTilingPreviewDelay = 250;
-    // estimate until measured in nested against the owner's captures: the pointer rests this long on the zoom light before the tiling popover opens (ms; about a second on macOS, parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // a tiling menu opened by hovering the capsule's zoom button closes once the pointer has stayed away from both the button and the menu this long, ms (shell/overlay/TilingPopover.qml); the hover that opens it is window.capsuleMenuDelayMs (docs/design-system.md section 12.3: hover 450 ms) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
     inline constexpr int kTilingHoverDelay = 1000;
     // the tiling popover's width (pt; owner's captures gs-068-161 and gs-069-175, parity row M19: 230 x 251) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingPopoverWidth = 230;
-    // estimate until measured in nested against the owner's captures: the zoom light's centre from the popover's left edge (pt; about 25 of 230 in public macOS 27 captures, never committed) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the capsule's zoom button's centre from the tiling menu's left edge, pt: the menu opens under the button that called it (R-4.1.4, docs/design-system.md section 12.3: the zoom button opens the tiling menu); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
     inline constexpr int kTilingPopoverLightInset = 25;
     // a tiling glyph of the popover, the miniature screen's width (pt; parity row M19: 26-pt glyphs) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphWidth = 26;
-    // estimate until measured in nested against the owner's captures: the miniature screen's height (pt; about 26 x 20 in public macOS 27 captures, never committed) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the miniature screen's height in a layout glyph of the tiling menu, pt: a drawing of its own (docs/design-system.md section 6.1, Drawing: the tiling miniature), its width tiling.glyphWidth; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/tiling.md § Popover and Window menu]
     inline constexpr int kTilingGlyphHeight = 20;
     // between the centres of two glyphs of a popover row (pt; parity row M19: 52 pitch) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphPitch = 52;
@@ -209,23 +209,23 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingHandleLength = 120;
     // own value: the shared-edge handle is at least this wide across the edge (pt; the margin between tiled windows is 8; without margins the band takes half from each window, as Hyprland's border grab does, TL30) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingHandleBand = 8;
-    // Left & Right (macOS Arrange; also the halves of the Layouts section): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutLeftRight[][4] = {{0, 0, 6, 12}, {6, 0, 6, 12}};
-    // Right & Left (macOS Arrange): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutRightLeft[][4] = {{6, 0, 6, 12}, {0, 0, 6, 12}};
-    // Top & Bottom (macOS Arrange; the stacked halves of portrait outputs): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Top & Bottom (the stacked halves of portrait outputs), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutTopBottom[][4] = {{0, 0, 12, 6}, {0, 6, 12, 6}};
-    // Bottom & Top (macOS Arrange): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Bottom & Top, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutBottomTop[][4] = {{0, 6, 12, 6}, {0, 0, 12, 6}};
-    // Quarters (macOS Arrange and the Layouts section): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Quarters (also in the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutQuarters[][4] = {{0, 0, 6, 6}, {6, 0, 6, 6}, {0, 6, 6, 6}, {6, 6, 6, 6}};
-    // Left & Quarters (macOS Fill & Arrange, Arrange with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Left & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutLeftQuarters[][4] = {{0, 0, 6, 12}, {6, 0, 6, 6}, {6, 6, 6, 6}};
-    // Right & Quarters (macOS, with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Right & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutRightQuarters[][4] = {{6, 0, 6, 12}, {0, 0, 6, 6}, {0, 6, 6, 6}};
-    // Top & Quarters (macOS Arrange with Option; the 2 + 1 of portrait outputs): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Top & Quarters (with Alt; the 2 + 1 of portrait outputs), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutTopQuarters[][4] = {{0, 0, 12, 6}, {0, 6, 6, 6}, {6, 6, 6, 6}};
-    // Bottom & Quarters (macOS Arrange with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Bottom & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutBottomQuarters[][4] = {{0, 6, 12, 6}, {0, 0, 6, 6}, {6, 0, 6, 6}};
     // two thirds and one third (Layouts section, owner decision T1f): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutWideLeft[][4] = {{0, 0, 8, 12}, {8, 0, 4, 12}};

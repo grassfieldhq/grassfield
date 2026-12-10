@@ -439,7 +439,7 @@ QtObject {
     readonly property int menubarHighlightPad: 8
     // the screen edge to the Grassfield mark, px: with menubar.itemPadding the mark is centred at 27 and the app name starts at 55 (tests/unit/tst_visualaudit.qml); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarInsetLeft: 19
-    // the clock's end to the screen edge, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
+    // F1 gap 3: clock end to the screen edge (18-19) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
     readonly property real menubarInsetRight: 18.5
     // the longest wait of a minute clock between two checks (WallClock), ms: a Timer stops counting while the machine sleeps, so this bounds how long the time can be stale after a wake, at 6 wakeups a minute per clock [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property int menubarClockMaxWaitMs: 10000
@@ -649,9 +649,9 @@ QtObject {
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockAttentionPulses: 3
 
-    // task spec: pointer dwell before a hot corner fires [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the pointer rests this long in a screen corner before its action fires (Settings > Desktop and Dock > Screen Corners), ms, so a pointer passing through a corner does nothing [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/desktop.md § Functional requirements]
     readonly property int hotCornerDwellMs: 150
-    // estimate: px side of the corner trigger window [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the side of a screen corner's trigger, px: the corner pixels only, so it never takes a click meant for the menu bar or the Dock [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/desktop.md § Functional requirements]
     readonly property int hotCornerSize: 2
 
     // a menu row, px: one of the base metrics the direction change kept (docs/design-system.md sections 3 and 12.6: menu rows 24 px); the density scales it (R-5.4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -1006,9 +1006,9 @@ QtObject {
     // a level's track in the dark appearance: the fill colour (white) at this opacity, a lighter groove, 2.0:1 or more against the module, the white fill 4.5:1 against it (tests/visual/test_contrast_tokens.py WindowSurfacePairs) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion; tests/visual/test_contrast_tokens.py]
     readonly property real quicksettingsSliderTrackOpacityDark: 0.25
 
-    // macOS Auto appearance turns dark at sunset; Grassfield has no location service, so a fixed local schedule: dark from 19:00 [ref: docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
+    // the Auto appearance turns dark at this local hour: Grassfield has no location service, so a fixed schedule stands for the evening [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
     readonly property int autoAppearanceDarkFromHour: 19
-    // macOS Auto appearance turns light at sunrise; fixed local schedule: light from 07:00 [ref: docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
+    // the Auto appearance turns light at this local hour: the fixed schedule's morning (no location service) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
     readonly property int autoAppearanceDarkToHour: 7
     // ms between two evaluations of the schedule while Auto is selected (minute resolution) [ref: docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
     readonly property int autoAppearanceRecheckInterval: 60000
@@ -1294,9 +1294,9 @@ QtObject {
     // docs/design-system.md section 12.16 (Lock and login) and ADR-0071 (the login screen's Restart and Shut Down ask twice): a first press arms the button, which then says what a second press does ("Restart now?"); a second press within this window confirms, after it the button disarms by itself; long enough to read the new label and press again, short enough that a stray Return later does nothing [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0071]
     readonly property int lockPowerConfirmMs: 4000
 
-    // estimate: idle dim before the lock [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the idle dim before the lock (requirement SEC7: dim, lock, displays off): black at this opacity over the screen, enough to say the session will lock, light enough to read what is on it [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/security.md § Functional requirements]
     readonly property real idleDimOpacity: 0.55
-    // estimate: idle dim fade-in in ms [ref: docs/testing/f1-reference-gaps.md § Lock / login, OSD, polkit; docs/specs/security.md]
+    // the idle dim fades in over this long, ms: an ambient motion, it happens while nobody acts (docs/design-system.md section 8: the idle dim) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/security.md § Functional requirements]
     readonly property int idleDimFade: 1000
 
     // ADR-0032: the screen saver comes in as an ambient fade over 1 s, nobody acting (docs/design-system.md section 8, ambient motion); it leaves at once on input; under Reduce Motion the fade stays within motion.reducedMax [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032]
@@ -1434,7 +1434,7 @@ QtObject {
     // cahier des charges R-7.7 (no motion longer than 650 ms; the Overview opens in about motion.overviewOpen, the windows one after another motion.overviewStagger apart); docs/design-system.md section 8: the staggered open ends within this, the windows past the one that would end later start with it (ms) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int overviewOpenCeiling: 650
 
-    // estimate: hairline border; shared by the Files, Settings and Ui components (the Apps launcher itself uses the launcher.* tokens) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/apps.md]
+    // a hairline border, px, shared by the Files, Settings and Grassfield.Ui components (the Apps panel itself uses the launcher.* tokens) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/apps.md § Functional requirements]
     readonly property int appsBorderWidth: 1
 
     // macOS 27 System Settings window 740 pt wide (three release captures) (macOS 27 release captures at 2 px/pt; docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target; ADR-0024)
@@ -2378,39 +2378,39 @@ QtObject {
     // estimate: widgets v1, widgets.json larger than this is rejected [ref: docs/testing/f1-reference-gaps.md § Notifications and widgets; docs/specs/widgets.md]
     readonly property int widgetMaxFileBytes: 262144
 
-    // F1 gap 17: desktop grid 112x112 +-1 [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // a slot of the desktop's icon grid, px: the icon and a two-line label (docs/design-system.md section 12.18); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconCellWidth: 112
-    // estimate: desktop icons v1, px height of a grid slot [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // a slot of the desktop's icon grid, px (square); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconCellHeight: 112
-    // Desktop icon column from the screen edge: 10 (macOS centre 66 from the edge; was 16); audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, Menu bar and Desktop) [ref: docs/testing/f1-reference-gaps.md § Menu bar; docs/specs/menubar.md]
+    // the desktop icon column's distance from the screen edge, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconMargin: 10
-    // estimate: desktop icons v1, icon edge [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // a desktop icon's edge, px: the squircle tile (R-4.9.1), larger than the Dock's default; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconSize: 64
-    // estimate: desktop icons v1, label font size [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // a desktop icon's label, px: Callout, 12 (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconLabelSize: 12
-    // task spec: labels wrap to at most 2 lines [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // a desktop icon's label wraps to at most this many lines, then ends with an ellipsis [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconLabelMaxLines: 2
     // the control role (docs/design-system.md section 6.1): a desktop icon's selection plate and label highlight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int desktopIconSelectionRadius: radiusControl
-    // estimate: desktop icons v1, icon selection tint alpha [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the accent at this opacity: the rubber band's edge on the desktop and the chosen cell of Customize Folder's suggestions (docs/design-system.md section 12.18: selection in accent) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconSelectionOpacity: 0.35
-    // A2: alpha of the label drop shadow (three stacked passes); white label text over the shadow core is tested over white and black wallpapers, and measured on the nested screenshots (4.8:1 on white) [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // A2 on any wallpaper (cahier section 6.12: labels readable on every ground): the alpha of the label's drop shadow (three stacked passes); white label text over the shadow's core is tested over white and black wallpapers, and measured on the nested screenshots (4.8:1 on white) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconLabelShadowOpacity: 1.0
-    // A2: MultiEffect shadowBlur (0..1) of each label shadow pass; 0.06 to 0.35 measured on the white wallpaper, 0.22 is the best [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // A2 on any wallpaper: the MultiEffect shadowBlur (0..1) of each label shadow pass; 0.06 to 0.35 measured on the white wallpaper, 0.22 is the best [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconLabelShadowBlur: 0.22
-    // A2: px the label shadow is pushed down; 0 measured better than 1 on the white wallpaper [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // A2 on any wallpaper: px the label's shadow is pushed down; 0 measured better than 1 on the white wallpaper [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconLabelShadowOffsetY: 0
-    // estimate: backing of the inline rename field (was materialBodyOpacity) [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the backing of the inline rename field (color.*.fieldFill at this opacity), so a name being edited reads over any wallpaper (was materialBodyOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconRenameFillOpacity: 0.85
-    // estimate: desktop icons v1, rubber band fill alpha [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the rubber band's fill: the accent at this opacity, the icons under it still visible (docs/design-system.md section 12.18: selection in accent) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconRubberBandOpacity: 0.18
-    // estimate: desktop icons v1, sourceSize cap of image thumbnails [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the largest side image thumbnails on the desktop are decoded at (sourceSize), px: twice the icon's edge, sharp at 2x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconThumbnailMax: 128
-    // estimate: desktop icons v1, px before a press becomes a drag [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // px a pressed icon must move before the press becomes a drag, so a click with a shaky hand stays a click [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconDragThreshold: 6
-    // estimate: an icon stays invisible until its image and its launcher file are in (macOS shows each icon whole); after this long it shows as it is, ms [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // an icon stays invisible until its image and its launcher file are in, so each icon appears whole; after this long it shows as it is, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconLoadTimeout: 600
-    // estimate: desktop icons v1, debounce of the positions file [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the positions file is written this long after the last move, ms, so a drag of many icons makes one write [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconSaveMs: 300
     // ADR-0012 spike: ms the 1x1 kicker surface is mapped (and unmapped) so Hyprland re-evaluates the keyboard focus without pointer motion; 60 measured, 30 untested
     readonly property int desktopIconFocusKickMs: 60
@@ -2971,7 +2971,7 @@ QtObject {
     readonly property int screenshotZoomMax: 16
     // estimate: the default stroke of a new shape, in points: a device-pixel width is this times the display scale, so that a capture at 1.25 draws 1.25 times as wide (the file keeps device pixels) [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotStrokeWidth: 3
-    // estimate: the side of a selection handle, in points, a ringed square as macOS 27 draws its annotation handles [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
+    // the side of a selection handle in Capture's annotation editor, pt: a ringed square, apart from the capture frame's discs (capture.handleSize); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotHandleSize: 10
     // estimate: how far from a shape the pointer still picks it, and from a handle still grabs it, in points [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotHitTolerance: 6
@@ -3077,13 +3077,13 @@ QtObject {
     // R-7.1, R-7.3, R-7.7: the Apps panel rises this far into place as it clears, over motion.normal on the enter curve (docs/design-system.md section 8); Reduce Motion: a fade in place of at most motion.reducedMax, no rise [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherOpenRise: 16
 
-    // ADR-0014 (integrator decision 2026-10-22, the macOS model: small icons stay legible): icon edge in logical pixels below which the icon appearance modes do not apply and the Default artwork is drawn in every mode (list rows, menus, the sidebar: a plate and a recolour made json, cpp, txt, sh and csv the same tile at 16 px)
+    // the icon edge, logical px, below which the icon appearance modes do not apply and the Default artwork is drawn in every mode (list rows, menus, the sidebar: a plate and a recolour made json, cpp, txt, sh and csv the same tile at 16 px), so small icons stay legible (ADR-0014, integrator decision 2026-10-22) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes; ADR-0014]
     readonly property int iconModeMinSize: 24
-    // ADR-0014 Dark/Clear/Tinted: the system plate every icon sits on is inset by this fraction of the icon box on each side (macOS 26 plates leave a small margin)
+    // Dark, Clear and Tinted (ADR-0014): the system plate every icon sits on is inset by this share of the icon box on each side, a small margin round the squircle tile (R-4.9.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes; ADR-0014]
     readonly property real iconModeSysPlateInset: 0.04
     // the tile role (docs/design-system.md section 6.1): the system plate under an icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real iconModeSysPlateRadius: radiusTileRatio
-    // ADR-0014 Dark/Clear/Tinted: scale of the artwork of every icon sitting on the system plate (macOS 26 shrinks artwork into the plate)
+    // Dark, Clear and Tinted (ADR-0014): the artwork of an icon on the system plate is scaled by this, so it sits inside the plate's tile with a margin (R-4.9.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes; ADR-0014]
     readonly property real iconModeSysGlyphScale: 0.72
     // the initial on the tile of an app without an icon (TintedIcon fallback): its size over the tile's edge, so the letter's cap height is about a third of the tile, the share of the system plate a glyph fills (iconMode.sysGlyphScale 0.72 of the box, less its padding) (R-4.9.1: no blank slot; UI audit 2026-12-09 priority 12) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real iconModeFallbackInitialScale: 0.44
@@ -3111,15 +3111,15 @@ QtObject {
     readonly property real iconModeOwnTileScaleMin: 0.85
     // ADR-0014 own-tile rule: highest artwork scale of a tile icon
     readonly property real iconModeOwnTileScaleMax: 1.35
-    // estimate: icon files read at once for the shape test [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // icon files read at once for the shape test (does an icon bring its own tile?), so the test never floods the disk [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader]
     readonly property int iconModeOwnTileConcurrency: 8
-    // estimate: ms after which a shape read that did not finish is given up (the icon then sits on the system plate like a glyph) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // a shape read that did not finish after this long is given up, ms; the icon then sits on the system plate like a glyph [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader]
     readonly property int iconModeOwnTileTimeout: 3000
     // ADR-0014 own-tile rule, Dark: lightness the darkest part of the artwork of a tile icon is mapped to (no lift: the tile covers the plate, so nothing has to separate from it, and a lift flattens the glyph-vs-tile contrast of the icon; A2 rule I)
     readonly property real iconModeTileDarkArtLift: 0.0
     // ADR-0014 Clear over the bare wallpaper: lightness of the smoked plate (almost black, so a black folder on a black wallpaper still shows its plate while white ink and the plate hold on a white one; a lighter plate costs A2 rule E on mid-green wallpapers, modelled)
     readonly property real iconModeClearPlateWallpaperLuma: 0.05
-    // PERF-01 / UX-13: ms between two shape reads of the prewarm (IconShapePrewarm), one icon file at a time in the idle moments after the list of apps is known, so the Apps panel does not read about a hundred files while it opens [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // ms between two shape reads of the prewarm (IconShapePrewarm), one icon file at a time in the idle moments after the list of apps is known, so the Apps panel does not read about a hundred files while it opens (PERF-01, UX-13; gate P5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader]
     readonly property int iconModePrewarmGapMs: 40
     // ADR-0014 own-tile rule, Tinted in the light appearance: the plate under a tile icon (seen only in the antialiased fringe of the tile's edge) is the tint at this fraction of its brightness, dark, so that the edge keeps its contrast against a light material (A2 rule E, 32 px)
     readonly property real iconModeTileTintedPlateScaleLight: 0.3
@@ -3131,7 +3131,7 @@ QtObject {
     readonly property real iconModeClearPlateLightLuma: 0.3
     // ADR-0014 Clear over the bare wallpaper (desktop icons): opacity of the smoked glass plate, strong so that white ink and the plate edge hold on a white and on a black wallpaper
     readonly property real iconModeClearPlateAlphaWallpaper: 0.7
-    // ADR-0014 Dark: lightness (sRGB 0..1) of the graphite system plate; macOS 26 Dark plates are near black.
+    // the Dark mode's graphite system plate, lightness (sRGB 0..1): a near-black plate on which every icon reads as one family (ADR-0014) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes; ADR-0014]
     readonly property real iconModeDarkPlateLuma: 0.13
     // ADR-0014 Dark: the artwork keeps this share of its colour (1 = unchanged, 0 = grey): a modest desaturation, colour identity kept
     readonly property real iconModeDarkArtSaturation: 0.85
@@ -3157,7 +3157,7 @@ QtObject {
     readonly property real iconModeClearInkFloor: 0.15
     // ADR-0014 Clear over the accent fill of a selected row (Search, Force Quit): opacity of the plate, dark on a bright accent and light on a dark one, so that the plate and the ink keep 4.5:1 against the accent (A2 accent row)
     readonly property real iconModeClearPlateAlphaAccent: 1.0
-    // ADR-0014 Tinted, dark appearance: the plate is the tint colour at this fraction of its brightness (a dark tinted plate, macOS 26)
+    // the Tinted mode in the dark appearance: the plate is the tint colour at this share of its brightness, a dark tinted plate under a light glyph (ADR-0014) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes; ADR-0014]
     readonly property real iconModeTintedPlateScale: 0.3
     // ADR-0014 Tinted, light appearance: the plate is the tint colour mixed this far to white (a light tinted plate)
     readonly property real iconModeTintedPlateMixLight: 0.88
@@ -3175,7 +3175,7 @@ QtObject {
     readonly property real iconModeTileLightLiftExponent: 2.0
     // ADR-0014 own-tile rule, tile tone, dark appearance over a solid window material (R7-REQ-13, A2 rule E): relative luminance (linear light) above which the pixels of a tile icon are lifted and below which nothing moves: the luminance of the brightest material of the dark appearance (the material tint at material.tintAlphaMin over a white wallpaper, transparency 1.0: 0.38), so a lifted pixel never moves towards the material
     readonly property real iconModeTileLiftPivot: 0.38
-    // ADR-0014 / R7-REQ-13: relative luminance of the surface under an icon (a nearly clear glass such as the Dock: its tint over the wallpaper under it) below which the icon is drawn for a dark surface and above which for a light one, whatever the system appearance (the macOS model: an icon follows the glass it sits on). Between the two configurations measured on the GPU (2026-11-10): the dark look passes over black (luminance 0), the light look over a mid-grey (0.21) and white, and each fails the other way; 0.10 keeps 0.1 from both, so a wallpaper has to be well on one side for the look to change
+    // the relative luminance of the surface under an icon (a nearly clear surface such as the Dock's horizon line: the wallpaper under it) below which the icon is drawn for a dark surface and above which for a light one, whatever the system appearance: an icon follows the surface it sits on (ADR-0014, R7-REQ-13). Between the two configurations measured on the GPU (2026-11-10): the dark look passes over black (luminance 0), the light look over a mid-grey (0.21) and white, and each fails the other way; 0.10 keeps 0.1 from both, so a wallpaper has to be well on one side for the look to change [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader; ADR-0014]
     readonly property real iconModeSurfaceToneThreshold: 0.1
     // ADR-0014 / R7-REQ-13: half-width of the band around surfaceToneThreshold in which the previous look stays, so that a wallpaper whose luminance drifts around the threshold does not flip the icons back and forth
     readonly property real iconModeSurfaceToneHysteresis: 0.03
@@ -3219,17 +3219,17 @@ QtObject {
     readonly property real iconModeDarkPlateLumaOnDarkAccent: 0.0
     // ADR-0014 Clear: from this material transparency (Control Center slider, 0..1) the wallpaper shows through the window material so much that Clear icons are drawn as over the bare wallpaper (smoked plate, opaque rim); A2 at 1.0 holds a floor of 2.0 in every mode, tint and size (docs/specs/ui.md)
     readonly property real iconModeWallpaperLikeTransparency: 0.8
-    // estimate: Settings icon mode picker, sample icon edge (macOS 26 style tiles) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the sample icon in Settings' icon mode picker, px: an icon tile shown large enough to tell the modes apart; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewSize: 56
-    // estimate: Settings icon mode picker, tile width [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // a tile of Settings' icon mode picker, px: the sample icon with room for its name and its selection ring; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewTileWidth: 96
-    // estimate: Settings icon mode picker, tile height [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // a tile of Settings' icon mode picker, px (square); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewTileHeight: 96
     // the picture role (docs/design-system.md section 6.1): the icon mode picker's sample pictures [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int iconModePreviewRadius: radiusArtwork
-    // estimate: Settings icon mode picker, gap between tiles [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the gap between two tiles of Settings' icon mode picker, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewGap: 12
-    // estimate: Settings icon mode picker, gap between a tile and its keyboard focus ring (the selection ring is the tile border, so the two stay distinct) [ref: docs/testing/f1-reference-gaps.md § Settings; docs/specs/settings.md]
+    // the gap between a picker tile and its keyboard focus ring, px: the focus ring's 2 px gap (control.focusGap, docs/design-system.md section 11); the selection ring is the tile's border, so the two stay distinct [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewFocusGap: 2
     // gate D1a: was #4DA3FF, 3.7 from the macOS colour #45A7FF; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string iconModeSampleTop: "#5A9CFE"
@@ -3238,45 +3238,45 @@ QtObject {
     // own picks: the swatches of the Tinted icon colour, the folder colours and the plain wallpapers (blue, purple, pink, red, orange, yellow, green, graphite); the accent is the first swatch. Gate D1a (ADR-0068 lot 1, cahier R-5.5.3): blue, red, orange and yellow moved by the nudge method of the design system, its section 2.4 (was #3E7BFA, #E5484D, #F5883B, #E6B422 at dE 4.7, 6.5, 8.9 and 7.9 from the reference list; now 9.5 or more, luminance within 6 %, hue kept; scripts/dev/d1a-scan) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/settings.md]
     readonly property var iconModeTintColors: ["#5077EC", "#8E5BEA", "#E25AA1", "#DE484F", "#F3873B", "#E1B21E", "#3FAE5A", "#8A8F98"]
 
-    // folder colours: MultiEffect saturation (0: the colorization alone sets the hue; MultiEffect desaturates after colorizing) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // folder colours: MultiEffect saturation (0: the colorization alone sets the hue; MultiEffect desaturates after colorizing), so a folder takes exactly the chosen tag colour [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconSaturation: 0.0
     // folder colours: lifts the shading so the recoloured body keeps the lightness of the theme's folder (tuned on the former base theme's folders, re-checked on the Breeze folder in the nested session 2026-10-21: symbols 96/96 and 288/288 cells at 3:1, docs/specs/files.md)
     readonly property real folderIconBrightness: 0.15
-    // folder colours: keeps the flap and the body distinct after the colour mapping (tuned on the former base theme's folders, re-checked on the Breeze folder: flap and body stay distinct) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // folder colours: keeps the flap and the body distinct after the colour mapping (checked on the Breeze folder, the second step of the icon chain: flap and body stay distinct) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconContrast: 0.25
-    // folder colours: strength of the colour (0..1): the luminance of the folder is mapped onto the colour, shape and shading kept [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // folder colours: the strength of the colour (0..1): the luminance of the folder is mapped onto the colour, its shape and shading kept [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconColorization: 1.0
-    // estimate (macOS 26 Customize Folder): symbol or emoji edge over the folder icon edge [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Customize Folder: the symbol's or emoji's edge over the folder icon's edge, so it sits in the folder's body with a margin; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconGlyphScale: 0.34
-    // estimate: vertical centre of the symbol over the icon height (the body of the folder, below the flap) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Customize Folder: the vertical centre of the symbol over the icon's height, in the body of the folder below the flap [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconGlyphCenterY: 0.62
-    // A2 (icons >= 3:1): a plain symbol is an engraved shade of the folder's own colour (macOS 26), darkened in the colour's hue until it reaches this contrast against the plate [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // A2 for glyphs (3:1, docs/design-system.md section 11): a plain symbol is an engraved shade of the folder's own colour, darkened in the colour's hue until it reaches this contrast against the plate [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconGlyphMinContrast: 3.0
-    // measured safety over the minimum (the plate is estimated from the colour, the real one differs by a few percent) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // a safety margin over folderIcon.glyphMinContrast: the plate is estimated from the colour, the real one differs by a few percent [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconGlyphContrastMargin: 0.3
-    // estimate, only used when the plate cannot be measured (FolderPlate): plate over the folder colour (measured on the fallback theme, tests/visual/folder_glyph_contrast.py), icon mode default and clear [ref: docs/testing/f1-reference-gaps.md § Files]
+    // used only when the plate cannot be measured (FolderPlate): the plate over the folder colour (measured on the fallback theme, tests/visual/folder_glyph_contrast.py), icon modes Default and Clear [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconPlateDefault: 0.96
     // R-5.5.3: a measurement of a third-party icon theme, not a Grassfield colour (exempt from gate D1a, scripts/dev/d1a-scan): the plate of the base icon theme's folder (Breeze, flat #3daee9 under the symbol) in default mode, used only when the plate cannot be measured (FolderPlate); the symbol shade otherwise follows the measured plate, any theme [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/files.md]
     readonly property string folderIconThemePlate: "#3daee9"
-    // A2 design rule: in the Tinted icon mode the symbol is engraved lighter when the mode's own folder plate (the theme's folder through the mode) has a relative luminance below this (a lighter shade reaches 3.3:1 on plates up to about 0.268), darker otherwise; Default, Dark and Clear darker (a Dark folder keeps its colour on the dark system plate) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // A2 for glyphs: in the Tinted icon mode the symbol is engraved lighter when the mode's own folder plate (the theme's folder through the mode) has a relative luminance below this (a lighter shade reaches 3.3:1 on plates up to about 0.268), darker otherwise; Default, Dark and Clear darker (a Dark folder keeps its colour on the dark system plate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconGlyphLighterBelow: 0.25
-    // estimate: samples per axis of the grid read under the symbol from the raw icon (the plate of every colour, mode and appearance is computed from them) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // samples per axis of the grid read under the symbol from the raw icon (the plate of every colour, mode and appearance is computed from them) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int folderIconPlateSamples: 12
-    // estimate: icon size buckets of the plate measure (one measure per icon file and bucket); a larger icon uses the last [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // icon size buckets of the plate measure (one measure per icon file and bucket); a larger icon uses the last [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property var folderIconPlateBuckets: [32, 64, 128, 256]
-    // estimate: the view behind a translucent (Clear mode) icon in dark appearance, composited under the plate when its shade is chosen; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1E1F24 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // the view behind a translucent (Clear mode) icon in the dark appearance, composited under the plate when its shade is chosen: the dark window's ground; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1E1F24 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property string folderIconPlateBackdropDark: "#211F1B"
-    // estimate: the view behind a translucent (Clear mode) icon in light appearance; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F4F5F7 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // the view behind a translucent (Clear mode) icon in the light appearance: the light window's ground; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #F4F5F7 at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property string folderIconPlateBackdropLight: "#F7F5F0"
-    // estimate: 1 px light edge under an engraved symbol (the engraved look) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // the 1 px light edge under an engraved symbol, white at 25 %: the engraved look that keeps a symbol of the folder's own colour readable without a second colour [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property string folderIconGlyphHighlight: "#40ffffff"
-    // estimate: offset of that edge over the icon edge (at least 1 px) [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // the offset of that light edge over the icon's edge (at least 1 px) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property real folderIconGlyphHighlightOffset: 0.016
-    // estimate: Customize Folder, symbol suggestions per row [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Customize Folder: symbol suggestions per row; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int folderIconPickerGlyphColumns: 8
-    // estimate: Customize Folder, side of one symbol suggestion [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Customize Folder: the side of one symbol suggestion, px, a hit target above density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int folderIconPickerCell: 30
-    // estimate: Customize Folder, preview icon edge [ref: docs/testing/f1-reference-gaps.md § Files; docs/specs/files.md]
+    // Customize Folder: the preview icon's edge, px, large enough to see the symbol on the folder; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int folderIconPickerPreviewSize: 96
 
     // the app's icon on its tile: the largest size of the Dock's range (docs/design-system.md section 3, Dock icon 32 to 96), so an app is known at a glance across the panel (UI audit of 2026-12-09, 5.8: the Switcher recomposed, owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
@@ -3310,7 +3310,7 @@ QtObject {
     // the panel grows from this share of its size as it fades in, as an alert enters (docs/design-system.md section 8); Reduce Motion: the fade alone [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property real switcherFadeScale: motionAlertFrom
 
-    // ADR-0016: the fixed crossfade between two wallpapers of any kind (artwork, colour, picture; macOS: ASSUMPTION, check against design/reference); Reduce Motion makes it a plain switch
+    // the fixed crossfade between two wallpapers of any kind (artwork, colour, picture; ADR-0016), ms: an ambient motion that keeps its own pace (docs/design-system.md section 8: a wallpaper or phase crossfade); Reduce Motion makes it a plain switch [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/desktop.md § Wallpaper]
     readonly property int wallpaperCrossfadeMs: 1000
     // ADR-0016: a grassfield-wallpaper prepare that runs longer than this is killed (a 24 MP JPEG takes under a second)
     readonly property int wallpaperToolTimeoutMs: 30000
@@ -3338,7 +3338,7 @@ QtObject {
     readonly property int wallpaperLockStillMaxBytes: 67108864
     // ADR-0016 section 5: a video wallpaper settles (rate eases to 0.25, then pauses) after this many idle seconds
     readonly property int wallpaperVideoIdleSeconds: 60
-    // ADR-0016 section 5: the playback rate eases from 1 to the settle rate over this long when the user goes idle (macOS: the video slows down and comes to rest)
+    // the playback rate eases from 1 to the settle rate over this long when the user goes idle (ADR-0016 section 5), ms: an ambient motion (docs/design-system.md section 8: a video settling) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/desktop.md § Wallpaper]
     readonly property int wallpaperVideoSettleMs: 2000
     // ADR-0016 section 5: the playback rate a video eases down to before it pauses
     readonly property real wallpaperVideoSettleRate: 0.25
@@ -3350,7 +3350,7 @@ QtObject {
     readonly property int wallpaperVideoMaxBytes: 536870912
     // ADR-0016 section 2: a grassfield-wallpaper transcode that runs longer than this is killed (the helper's own ffmpeg limit is 30 minutes)
     readonly property int wallpaperVideoToolTimeoutMs: 2400000
-    // estimate: width of the About This Wallpaper card of the desktop menu (macOS shows a small panel of about this width) [ref: docs/testing/f1-reference-gaps.md § Desktop; docs/specs/desktop.md]
+    // the width of the About This Wallpaper card of the desktop menu, px: the wallpaper's name, author and licence in one column (a floating card, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Wallpaper]
     readonly property int wallpaperAboutWidth: 360
     // ADR-0040 IQ-W3 A (step 9): the moving Grassfield artwork advances on a timer of this period while it plays (the lock screen and the screen saver; the desktop draws it still, the integrator's review of e067f26f), never every frame (a cloud crossing a 1920 px sky in wallpaper.movingCloudMs moves under 1 px per step)
     readonly property int wallpaperMovingFrameMs: 100
@@ -3484,7 +3484,7 @@ QtObject {
     readonly property int sessionRevealTimeoutMs: 1500
     // the entrance's one fade of the desktop, the scale's slow step (UI audit 2026-12-09, T5: 250 off the scale; ADR-0040 ID-20) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int sessionRevealMs: motionSlow
-    // ADR-0040 ID-21 (section 5): Log Out, Restart and Shut Down proceed by themselves when their confirmation is left alone this many seconds, as macOS's (“… automatically in 60 seconds”, ASSUMPTION from memory)
+    // Log Out, Restart and Shut Down proceed by themselves when their confirmation is left alone this many seconds (ADR-0040 ID-21, section 5), long enough to read and cancel (the Grassfield menu's confirmation, shell/overlay/ConfirmDialog.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md § Functional requirements; ADR-0040]
     readonly property int sessionExitCountdownSeconds: 60
     // the exit cover's one fade of the whole screen, the scale's slow step (UI audit 2026-12-09, T5: 400 off the scale; ADR-0040 ID-10) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int sessionExitFadeMs: motionSlow
@@ -3984,7 +3984,7 @@ QtObject {
 
     // the light dimming slurp lays over the screen while the crosshair shows, and the fill of the boxes a click can pick (the same, so the veil is even; the box under the pointer takes the selection's fill and border), read by packaging/bin/grassfield-capture (ADR-0035 D-10, step 8); an estimate of the system's capture crosshair, which barely dims the screen; no measured value yet
     readonly property string captureVeil: "#0000002E"
-    // the dimming of the display around the toolbar's selection frame (Capture Selected Portion, Record Selected Portion): black at 45 percent, as macOS 27 darkens the outside of the area visibly; clear on a dark wallpaper (the frame's hairline and the picture inside stay bright) and on a light one; the helper's crosshair keeps capture.veil [ref: docs/specs/system-dialogs.md § Capture toolbar]; estimate, no measured value yet
+    // the dimming of the display round the capture toolbar's selection frame (Capture Selected Portion, Record Selected Portion): black at 45 percent, so the area to capture reads at once; clear on a dark wallpaper (the frame's hairline and the picture inside stay bright) and on a light one; the helper's crosshair keeps capture.veil; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property string captureFrameVeil: "#00000073"
     // the fill of the area being dragged, a light veil as the system's selection rectangle (ADR-0035 D-10, step 8); estimate
     readonly property string captureSelection: "#FFFFFF24"
@@ -4008,7 +4008,7 @@ QtObject {
     readonly property int captureToolbarChevronGap: spacingXs
     // the toolbar floats this far above the Dock's band (or the bottom edge of a display without the Dock), centred, one step of the spacing scale clear of it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureToolbarBottomGap: spacingXl
-    // estimate: the timer's countdown, a round plate of the controls' glass (the OSD's class) centred on what is captured (the display, the window or the area), as macOS shows the seconds left [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // the timer's countdown, px: a round plate of Mist in the OSD's class centred on what is captured (the display, the window or the area), the seconds left in it (the Full role, docs/design-system.md section 6.1: the countdown disc) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureCountdownSize: 112
     // the full role (docs/design-system.md section 6.1): the countdown disc [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int captureCountdownRadius: (captureCountdownSize) * 0.5
@@ -4016,9 +4016,9 @@ QtObject {
     readonly property int captureCountdownTextSize: 64
     // estimate: the smallest frame of the Selected Portion modes, each way (logical px): a drag or a handle never makes it thinner, so it stays a frame with handles [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureFrameMinSize: 8
-    // estimate: a handle of the selection frame, a small disc at each corner and in the middle of each edge, in the frame's colour with a veil-coloured rim, as macOS 27 draws its eight handles [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // a handle of the selection frame, px: a small disc at each corner and in the middle of each edge, in the frame's colour with a veil-coloured rim; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureHandleSize: 8
-    // estimate: the square a press takes a handle in, wider than the drawn disc so that it is easy to catch, as macOS's handles are [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // the square a press takes a handle in, px: wider than the drawn disc so it is easy to catch, close to density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureHandleHitSize: 22
     // estimate: the size readout (W x H in pixels) next to the pointer while the frame is drawn, moved or resized, the caption size [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutTextSize: 11
@@ -4030,13 +4030,13 @@ QtObject {
     readonly property int captureReadoutRadius: radiusControl
     // estimate: the readout sits this far right of and below the pointer, clear of the crosshair's arms [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutOffset: 14
-    // estimate: Capture Selected Window lays the accent colour at this opacity over the window under the pointer, as macOS 27 tints the window it will capture [ref: docs/specs/system-dialogs.md § Capture toolbar]
+    // Capture Selected Window lays the accent colour at this opacity over the window under the pointer, so the window to capture is the one that changes, with the frame round it (not colour alone, R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightOpacity: 0.3
     // the window and sheet's role (docs/design-system.md section 6.1): the highlight follows the window's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int captureWindowHighlightRadius: radiusSheet
     // the window highlight's corner is the window's own superellipse: Hyprland draws a corner of rounding x power / 2 points at decoration.rounding_power 2.6 (config/hypr/grassfield/looknfeel.lua), so a circular radius leaves notches at the title bar [ref: docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightPower: 2.6
-    // estimate: the floating thumbnail's width (the picture itself, no plate), about the width of macOS 27's screenshot thumbnail [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
+    // the capture's floating thumbnail width (the picture itself, no plate), px: a floating surface of the Picture and Floating roles (docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailWidth: 216
     // estimate: the tallest the card gets (a 3:2 picture at the full card width), so a tall capture does not fill the corner; the picture is fitted inside the card width and this height [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailPictureHeight: 144
@@ -4044,7 +4044,7 @@ QtObject {
     readonly property int captureThumbnailRadius: radiusBanner
     // estimate: the room between the card's edge and its hover buttons, and around the text of a Capture Text card [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailInset: 6
-    // estimate: the most lines of the recognised text a Capture Text card shows, the card is as tall as they are (a compact card, as macOS's)
+    // the most lines of recognised text a Capture Text card shows; the card is as tall as they are, a compact card beside the floating thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailTextLines: 3
     // estimate: between two stacked cards [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailGap: 10
@@ -4091,21 +4091,21 @@ QtObject {
     readonly property int tilingEdge: 4
     // logical px at the top and bottom of a free side edge where a drag tiles a quarter (kCorner before ADR-0036 step 1; compared with the owner's captures in nested, F1) [ref: docs/specs/tiling.md § Functional requirements]
     readonly property int tilingCornerBand: 96
-    // logical px around and between tiled windows while Tiled windows have margins is on (macOS 8 ± 1) [ref: docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/tiling.md § Functional requirements]
+    // logical px round and between tiled windows while Tiled windows have margins is on: on the spacing scale (spacing.sm, docs/design-system.md section 3), so tiled windows keep their shadows and their horizon line apart (R-4.1.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/tiling.md § Functional requirements]
     readonly property int tilingMargin: 8
     // Center keeps the window's size, at most this fraction of the work area (kCenterMaxFraction before ADR-0036 step 1) [ref: docs/specs/tiling.md § Functional requirements]
     readonly property real tilingCenterMaxFraction: 0.9
-    // estimate until measured in nested against the owner's captures: a drag's tiling preview shows after the pointer rests this long on a place (ms); Alt shows it at once (parity row M08: macOS shows a short delay, U) [ref: docs/specs/tiling.md § Drags; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // a drag's tiling preview shows after the pointer rests this long on a place, ms, so crossing a zone on the way elsewhere shows nothing; Alt shows it at once (a dwell, not a motion) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Drags]
     readonly property int tilingPreviewDelay: 250
-    // estimate until measured in nested against the owner's captures: the pointer rests this long on the zoom light before the tiling popover opens (ms; about a second on macOS, parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // a tiling menu opened by hovering the capsule's zoom button closes once the pointer has stayed away from both the button and the menu this long, ms (shell/overlay/TilingPopover.qml); the hover that opens it is window.capsuleMenuDelayMs (docs/design-system.md section 12.3: hover 450 ms) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
     readonly property int tilingHoverDelay: 1000
     // the tiling popover's width (pt; owner's captures gs-068-161 and gs-069-175, parity row M19: 230 x 251) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property int tilingPopoverWidth: 230
-    // estimate until measured in nested against the owner's captures: the zoom light's centre from the popover's left edge (pt; about 25 of 230 in public macOS 27 captures, never committed) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the capsule's zoom button's centre from the tiling menu's left edge, pt: the menu opens under the button that called it (R-4.1.4, docs/design-system.md section 12.3: the zoom button opens the tiling menu); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
     readonly property int tilingPopoverLightInset: 25
     // a tiling glyph of the popover, the miniature screen's width (pt; parity row M19: 26-pt glyphs) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property int tilingGlyphWidth: 26
-    // estimate until measured in nested against the owner's captures: the miniature screen's height (pt; about 26 x 20 in public macOS 27 captures, never committed) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the miniature screen's height in a layout glyph of the tiling menu, pt: a drawing of its own (docs/design-system.md section 6.1, Drawing: the tiling miniature), its width tiling.glyphWidth; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/tiling.md § Popover and Window menu]
     readonly property int tilingGlyphHeight: 20
     // between the centres of two glyphs of a popover row (pt; parity row M19: 52 pitch) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     readonly property int tilingGlyphPitch: 52
@@ -4137,23 +4137,23 @@ QtObject {
     readonly property int tilingHandleLength: 120
     // own value: the shared-edge handle is at least this wide across the edge (pt; the margin between tiled windows is 8; without margins the band takes half from each window, as Hyprland's border grab does, TL30) [ref: docs/specs/tiling.md § Functional requirements]
     readonly property int tilingHandleBand: 8
-    // Left & Right (macOS Arrange; also the halves of the Layouts section): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutLeftRight: [[0, 0, 6, 12], [6, 0, 6, 12]]
-    // Right & Left (macOS Arrange): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutRightLeft: [[6, 0, 6, 12], [0, 0, 6, 12]]
-    // Top & Bottom (macOS Arrange; the stacked halves of portrait outputs): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Top & Bottom (the stacked halves of portrait outputs), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutTopBottom: [[0, 0, 12, 6], [0, 6, 12, 6]]
-    // Bottom & Top (macOS Arrange): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Bottom & Top, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutBottomTop: [[0, 6, 12, 6], [0, 0, 12, 6]]
-    // Quarters (macOS Arrange and the Layouts section): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Quarters (also in the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutQuarters: [[0, 0, 6, 6], [6, 0, 6, 6], [0, 6, 6, 6], [6, 6, 6, 6]]
-    // Left & Quarters (macOS Fill & Arrange, Arrange with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Left & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutLeftQuarters: [[0, 0, 6, 12], [6, 0, 6, 6], [6, 6, 6, 6]]
-    // Right & Quarters (macOS, with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Right & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutRightQuarters: [[6, 0, 6, 12], [0, 0, 6, 6], [0, 6, 6, 6]]
-    // Top & Quarters (macOS Arrange with Option; the 2 + 1 of portrait outputs): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Top & Quarters (with Alt; the 2 + 1 of portrait outputs), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutTopQuarters: [[0, 0, 12, 6], [0, 6, 6, 6], [6, 6, 6, 6]]
-    // Bottom & Quarters (macOS Arrange with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Bottom & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutBottomQuarters: [[0, 6, 12, 6], [0, 0, 6, 6], [6, 0, 6, 6]]
     // two thirds and one third (Layouts section, owner decision T1f): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutWideLeft: [[0, 0, 8, 12], [8, 0, 4, 12]]
@@ -4320,9 +4320,9 @@ QtObject {
     // estimate: GPU History, two GPUs' graphs [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityGpuHistoryHeight: 220
 
-    // estimate: a new memo's width, the desktop notes app's default proportion (no macOS 27 capture measured) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    // a new memo's width, px: a small square-ish note that sits on the desktop beside others (ADR-0051) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/memos.md § Requirements; ADR-0051]
     readonly property int memosWindowWidth: 240
-    // estimate: a new memo's height, the desktop notes app's default proportion (no macOS 27 capture measured) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
+    // a new memo's height, px (ADR-0051) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/memos.md § Requirements; ADR-0051]
     readonly property int memosWindowHeight: 200
     // estimate: the narrowest memo, room for both boxes and a few words of the collapsed first line [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosWindowMinWidth: 120
