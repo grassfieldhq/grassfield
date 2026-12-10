@@ -921,7 +921,8 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
 - Menus are instant and leave in 120 ms (section 8): Hyprland no longer fades the shell's layers in (`layersIn`, `fadeLayersIn`
   off: each surface runs its own entrance, and the menus faded in while panels had two entrances) and fades them out in
   `motion.fast` on the exit curve, at most `reducedMax` under Reduce Motion (`Minimized.js` motionLeaves, `tst_minimized`).
-  Not verified on a Hyprland session.
+  Not verified on a Hyprland session. (Superseded for the overlay by the lot D follow-up below: the shell fades its menus and the
+  compositor no longer fades `grassfield-overlay`.)
 - Headings in Fraunces where R-5.3.2 puts them (section 5). Settings' panes show their title as a `Heading` (page role) and the
   toolbar shows it only once the heading has scrolled away; the header cards no longer repeat it (`SettingsPage.groupsTop`;
   `tst_settingsmain`, `tst_settingsnotifications`, `tst_settingswallpaper`, `tst_settingssystem` updated). The Store's page
@@ -1165,6 +1166,13 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   (`shell/platform/PanelMotion.qml`, tst_panelmotion, panel_exit_wiring, quick_feed). The compositor's fade is off for those
   layers (`gf-panels-no-anim`); the overlay keeps it for menus. With the plugin, the Overview's windows glide one after
   another (`delayMs` per window, OverviewTest). Not verified on a Hyprland session.
+  Lot D follow-up (2026-12-10): menus, status menus and dialogs fade out in the shell over `motion.fast` on the standard
+  curve. Popups keeps the closed kind and payload (`leavingKind`, `shownKind`) while the keyboard and input go at once; any
+  open ends the fade and opens with no wait; the lock ends it at once. The compositor no longer fades the overlay
+  (`gf-overlay-no-anim`); its old fade ran after the menu was already gone. A fading confirmation does not count down.
+  Banners leave on `curveExit` (slide and fade; the slot closes on the move curve). Tests: tst_popupkinds,
+  panel_exit_wiring, tst_feedform. Still compositor-faded: the desktop icons' and widgets' menus (their own layers); at once:
+  menus inside another window (Search's row menus, the Feed's widget menu). Not verified on a Hyprland session.
 - Cut text (lot E, R-8.5): `ElidedText` is the one cut label; 153 sites converted (the R12 surfaces, the Apps cell and
   the Settings rows follow); `tst_elidedtext`; `qml_scan.py` and `check-textformat.py` read it as text. Menu bar keyboard
   (lot E, T6): one cycle over every item (titles, More menus, desktop, status items, Search, Calm, clock); popup kind
