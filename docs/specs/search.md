@@ -99,7 +99,9 @@ command); in French the Settings page reads "Écran verrouillé" and the command
   36 icon tile `search.rowIconInset` 24 and the text `search.rowTextInset` 72 from the panel's edge (each `spacing.md` past the
   one before); the selected row `search.rowInset` = `spacing.md` from the panel sides, its corner nested in the panel's
   (`search.rowRadius` = `search.panelRadius` − `search.rowInset`, 6), a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary text colours, inside the A2
-  material fill overlay). Tests: `tests/unit/tst_searchrows.qml`, `tests/unit/tst_searchlexicon.qml`.
+  material fill overlay) with the one selection ring inside its edge (`search.selectionRingWidth`, ref `overview.selectionWidth`, in
+  the horizon line's colour or the text colour where that falls under 3.5:1 on the Mist; UI audit 5.7: the fill alone was about
+  1.14:1). Tests: `tests/unit/tst_selectionroles.qml`, `tests/unit/tst_searchrows.qml`, `tests/unit/tst_searchlexicon.qml`.
 - Field, integrated (UI audit of 2026-12-09, 5.7: the field stood 85 tall above the panel with its query at 22, the
   dimensions of another system's search; owner decision Q-35; cahier des charges § 6.6 and § 6.9): ONE panel, 520 wide
   (`search.width`, § 12.8), its top at `search.topFraction` (ref `launcher.topFraction`, 0.157 of the screen: where Apps opens),

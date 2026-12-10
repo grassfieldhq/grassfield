@@ -1143,8 +1143,10 @@ QtObject {
     readonly property int searchTitleSize: typographyBodySize
     // a result's second line in the callout role, Inter 12 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchSubtitleSize: typographyCalloutSize
-    // selected row: a neutral fill, not the accent; macOS 27 lifts the dark panel by 8-10 luminance (white at about 0.06); the light appearance darkens by the same alpha (no light reference). At most material.fillOpacity, so the A2 material roles cover the text on it (tests/visual/test_contrast_tokens.py) [ref: docs/audits/ui-finesse-2026-10-25.md § 7.1 macOS 27 changed the target]
+    // the selected row's neutral fill under the selection ring: at most material.fillOpacity, so the A2 material roles cover the text on it (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real searchSelectionFillOpacity: 0.06
+    // the selected row wears the one selection ring, the horizon line's colour at the Overview's width, inside the row so it never covers its neighbours: the fill alone was about 1.14:1 (UI audit 5.7, A2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int searchSelectionRingWidth: overviewSelectionWidth
     // the chip row to the first result, the smallest step of the spacing scale (the rows carry their own margins) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchChipBottom: spacingXs
     // estimate: no usable reference (f1-reference-gaps.md, no capture of the empty state at a verified scale): notice area under the field

@@ -1002,6 +1002,10 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
 - Toolbar buttons in the Tab chain (lot E, audit T6; section 16 "every control reachable by keyboard, toolbars included"):
   `ToolButton` takes `Qt.TabFocus` (Tab reaches it, a click still leaves the focus on the view it acts on); the ring shows on
   keyboard focus only.
+- Search's selected row (audit 5.7, A2): the neutral fill alone was about 1.14:1; it now wears the one selection ring,
+  `search.selectionRingWidth` (ref `overview.selectionWidth`) of the horizon line's colour, or the text colour where that
+  falls under 3.5:1 on the Mist (`Accent.focusRing`), inside the row so neighbours are never covered. The fill's source no
+  longer cites another system. `tst_selectionroles` `test_theSearchSelectionWearsTheRing` (new case).
 - Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
   focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
   accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
@@ -1085,7 +1089,7 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
-| Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10) | 5.7: Search's selection ring, the shell/launchpad rename, the grid column |
+| Search and Apps | Field in the panel, type scale, still delete mode, the selection ring (2026-12-10) | 5.7: the shell/launchpad rename, the grid column |
 | Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield fixed (2026-12-09) | 5.10, 8.4; About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |

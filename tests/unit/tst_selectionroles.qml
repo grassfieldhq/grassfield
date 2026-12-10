@@ -91,6 +91,16 @@ TestCase {
         verify(!/macOS/.test(text), "no macOS justification");
     }
 
+    // Search's selected row wears the one selection ring (UI audit 5.7: the neutral fill alone was about 1.14:1), inside the row.
+    function test_theSearchSelectionWearsTheRing() {
+        compare(Tokens.searchSelectionRingWidth, Tokens.overviewSelectionWidth, "the Overview's ring");
+        const text = source("shell/search/SearchPanel.qml");
+        verify(/objectName: "searchSelection"[\s\S]{0,400}border\.width: Tokens\.searchSelectionRingWidth[\s\S]{0,80}border\.color: Accent\.focusRing\(Appearance\.colors\.accentLine, Appearance\.colors\.materialTint, Appearance\.colors\.text, Tokens\.controlFocusRingMinContrast\)/.test(text),
+               "the ring, in the horizon line's colour or the text colour where it falls short");
+        // Inside the row: two neighbouring rows' rings never overlap (the ring is the row's own border).
+        verify(Tokens.searchSelectionRingWidth * 2 < Tokens.searchRowHeight);
+    }
+
     function test_theStacksBackRowIsAControl() {
         const text = source("shell/overlay/StackPopup.qml");
         const start = text.indexOf("id: backRow");

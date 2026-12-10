@@ -891,7 +891,8 @@ Variants {
                 // One row per result; the first row of a group draws the group's header above itself (Inter 13/600 in the secondary
                 // colour, docs/design-system.md sections 5 and 12.8), its title in the body role and its line under it in the
                 // callout role (the type scale, UI audit 5.7). The selected row is a neutral fill under the ordinary text colours
-                // (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py), concentric with the panel.
+                // (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py) with the selection ring, concentric
+                // with the panel.
                 delegate: Item {
                     id: row
 
@@ -947,11 +948,17 @@ Variants {
                         width: row.width
                         height: Tokens.searchRowHeight
 
+                        // The selected row: the neutral fill and the one selection ring (UI audit 5.7: the fill alone was about
+                        // 1.14:1), inside the row so it never covers its neighbours, in the horizon line's colour where it holds
+                        // 3.5:1 on the panel's Mist, else the text colour (Accent.focusRing, as the Overview's and the switcher's).
                         Rectangle {
+                            objectName: "searchSelection"
                             visible: row.selected
                             anchors.fill: parent
                             radius: Tokens.searchRowRadius
                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
+                            border.width: Tokens.searchSelectionRingWidth
+                            border.color: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
                         }
 
                         Item {
