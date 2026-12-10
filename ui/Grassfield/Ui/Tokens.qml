@@ -536,6 +536,8 @@ QtObject {
     readonly property int dockTooltipArea: 44
     // estimate: width reserved beside the shelf of a Dock on the left or right edge for the label of a tile (the label sits beside the tile, so it needs its width) [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property int dockTooltipSideArea: 240
+    // the Dock label's widest capsule, tail included: the room a side Dock keeps beside its shelf, so a long name (French, +30 %) never runs past it; longer text ends in an ellipsis and the label's accessible name keeps it whole (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/dock.md]
+    readonly property int dockTooltipMaxWidth: dockTooltipSideArea
     // estimate: app badge on a minimized-window tile [ref: docs/testing/f1-reference-gaps.md § Dock; docs/specs/dock.md]
     readonly property real dockMinimizedBadgeScale: 0.4
     // estimate, no measured value yet, F1 sign-off pending (docs/testing/f1-reference-gaps.md § Dock)

@@ -136,12 +136,29 @@ function hoverLift(formName, hovered, reduceMotion, lift) {
     return formName === "shelf" && hovered && !reduceMotion ? lift : 0;
 }
 
-// The label of an app tile: its name, then how many windows it has (R-4.2.1), from the caller's translated words
-// (`one`: "1 window", `many`: "%1 windows").
-function label(name, windows, one, many) {
+// A translated pattern with %1 and %2 filled in one pass (a name holding "%2" stays as it is).
+function fill(pattern, first, second) {
+    return String(pattern).replace(/%([12])/g, (m, d) => (d === "1" ? String(first) : String(second)));
+}
+
+// The label of an app tile: its name, then how many windows it has (R-4.2.1), as one translated sentence (R-0.6, UI audit
+// 2026-12-09 § 10.2): `pattern` "%1 · %2" (the name, then the count), `count` the count already worded by the caller ("1 window",
+// or the %n plural "3 windows"). No window: the name alone.
+function label(name, windows, pattern, count) {
     if (!(windows > 0))
         return name;
-    return name + " · " + (windows === 1 ? one : many.replace("%1", String(windows)));
+    return fill(pattern, name, count);
+}
+
+// A Dock item's accessible name: `base` (the name with its state, one translated sentence) and then each detail ("3 updates",
+// "needs attention"), joined by the translated `joiner` "%1, %2" so a translation orders and punctuates them.
+function spoken(base, details, joiner) {
+    let out = String(base);
+    for (const d of details || []) {
+        if (d)
+            out = fill(joiner, out, d);
+    }
+    return out;
 }
 
 // What an app's line and window count tell (R-4.2.4, R-4.2.5): {windows, minimized} of `infos` ([{minimized, here}], one per

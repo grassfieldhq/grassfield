@@ -2055,7 +2055,21 @@ Scope {
                                 }
                                 activeFocusOnTab: !isSeparator
                                 Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button
-                                Accessible.name: isAppsTile ? qsTr("Apps") : isFolder ? qsTr("%1, folder").arg(label) : isTrash ? (Trash.empty ? qsTr("Trash, empty") : qsTr("Trash, contains items")) : (isMinimized ? qsTr("%1, minimized").arg(label) : ((lineState === "minimized" ? qsTr("%1, minimized windows only").arg(label) : running ? qsTr("%1, running").arg(label) : lineState === "launching" ? qsTr("%1, opening").arg(label) : label) + (badge > 0 ? (updatesBadge ? (badge === 1 ? qsTr(", 1 update") : qsTr(", %1 updates").arg(badge)) : (badge === 1 ? qsTr(", 1 notification") : qsTr(", %1 notifications").arg(badge))) : "") + (attentive ? qsTr(", needs attention") : "")))
+                                // Whole sentences (R-0.6, UI audit 2026-12-09 § 10.2): the name with its state, then each detail (the
+                                // counter, the attention), joined by a translated "%1, %2" (Indicators.spoken); counts are %n plurals.
+                                Accessible.name: {
+                                    if (isAppsTile)
+                                        return qsTr("Apps");
+                                    if (isFolder)
+                                        return qsTr("%1, folder").arg(label);
+                                    if (isTrash)
+                                        return Trash.empty ? qsTr("Trash, empty") : qsTr("Trash, contains items");
+                                    if (isMinimized)
+                                        return qsTr("%1, minimized").arg(label);
+                                    const base = lineState === "minimized" ? qsTr("%1, minimized windows only").arg(label) : running ? qsTr("%1, running").arg(label) : lineState === "launching" ? qsTr("%1, opening").arg(label) : label;
+                                    const counter = badge <= 0 ? "" : updatesBadge ? (badge === 1 ? qsTr("1 update") : qsTr("%n updates", "", badge)) : (badge === 1 ? qsTr("1 notification") : qsTr("%n notifications", "", badge));
+                                    return Indicators.spoken(base, [counter, attentive ? qsTr("needs attention") : ""], qsTr("%1, %2", "a Dock item's name and state, then one more thing it says"));
+                                }
                                 Accessible.focusable: !isSeparator
                                 Accessible.ignored: isSeparator
                                 Accessible.onPressAction: root.activateItem(modelData)
@@ -2591,8 +2605,10 @@ Scope {
                                     z: 10
                                     tail: true
                                     tailSide: Geometry.tooltipTailSide(win.edge)
-                                    // The name and, for an app, how many windows it has (R-4.2.1).
-                                    text: tile.dragging ? qsTr("Remove") : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("1 window"), qsTr("%1 windows")) : tile.label
+                                    // The name and, for an app, how many windows it has (R-4.2.1), as one sentence (R-0.6). Never wider than
+                                    // dock.tooltipMaxWidth: a longer label ends in an ellipsis, its accessible name keeps it whole (R-8.5).
+                                    text: tile.dragging ? qsTr("Remove") : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
+                                    maxWidth: Tokens.dockTooltipMaxWidth
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
                                     // One turn of the event loop later: `delay` reads tipsWarm and visibleNow reads delay, so setting it from this
                                     // handler is a binding loop (Qt warned each time a label showed).

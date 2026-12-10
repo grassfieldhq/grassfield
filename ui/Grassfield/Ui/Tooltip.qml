@@ -6,6 +6,7 @@ import QtQuick.Shapes
 // With `tail` a small pointer hangs below the capsule (the Dock label); the item's height then includes it. `tailSide`
 // "left" or "right" puts the pointer on that side of the capsule instead (a label beside the tile of a Dock on the left
 // or right edge); the item's width then includes it.
+// `maxWidth` (0: none) bounds the capsule: a longer text ends in an ellipsis, and the accessible name keeps it whole (R-8.5).
 Item {
     id: root
 
@@ -14,6 +15,7 @@ Item {
     property int delay: Tokens.controlTooltipDelay
     property bool tail: false
     property string tailSide: "bottom"
+    property real maxWidth: 0
     readonly property bool sideTail: root.tail && (root.tailSide === "left" || root.tailSide === "right")
 
     readonly property bool visibleNow: root.shown && (delay <= 0 || delayTimer.fired)
@@ -58,7 +60,7 @@ Item {
     Item {
         id: capsule
         x: root.sideTail && root.tailSide === "left" ? root.tailExtent : 0
-        width: Math.ceil((label.implicitWidth + 2 * Tokens.controlTooltipPaddingX) * root.pixelRatio) / root.pixelRatio
+        width: Math.ceil((label.width + 2 * Tokens.controlTooltipPaddingX) * root.pixelRatio) / root.pixelRatio
         height: Math.ceil((label.implicitHeight + 2 * Tokens.controlTooltipPaddingY) * root.pixelRatio) / root.pixelRatio
 
         // A small text plate: the menu class (docs/design-system.md section 4.3), with no rim and no shadow.
@@ -77,6 +79,8 @@ Item {
             textFormat: Text.PlainText
             id: label
             anchors.centerIn: parent
+            width: root.maxWidth > 0 ? Math.min(label.implicitWidth, Math.max(0, root.maxWidth - root.tailExtent - 2 * Tokens.controlTooltipPaddingX)) : label.implicitWidth
+            elide: Text.ElideRight
             text: root.text
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
