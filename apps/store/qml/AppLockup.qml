@@ -77,11 +77,10 @@ FocusScope {
         }
         spacing: Tokens.storeLockupLineGap
 
-        Text {
+        ElidedText {
             width: parent.width
             textFormat: Text.PlainText
             text: root.app.name
-            elide: Text.ElideRight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupNameSize
@@ -89,12 +88,11 @@ FocusScope {
             font.letterSpacing: Appearance.tracking(Tokens.storeLockupNameSize)
         }
 
-        Text {
+        ElidedText {
             width: parent.width
             visible: text !== ""
             textFormat: Text.PlainText
             text: root.app.summary || ""
-            elide: Text.ElideRight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupSummarySize

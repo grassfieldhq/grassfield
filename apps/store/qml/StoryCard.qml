@@ -25,7 +25,7 @@ FocusScope {
         color: Appearance.colors.groupFill
     }
 
-    Text {
+    ElidedText {
         id: eyebrow
         objectName: "eyebrow"
         x: Tokens.storeCardTextInset
@@ -33,7 +33,6 @@ FocusScope {
         width: art.x - x - Tokens.storeCardTextGap
         textFormat: Text.PlainText
         text: root.item.eyebrow
-        elide: Text.ElideRight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeCardEyebrowSize
@@ -41,7 +40,7 @@ FocusScope {
         font.letterSpacing: Appearance.tracking(Tokens.storeCardEyebrowSize)
     }
 
-    Text {
+    ElidedText {
         id: title
         x: Tokens.storeCardTextInset
         // Under the eyebrow; with a larger text size (Appearance.textScale) the gap grows with the fonts.
@@ -51,7 +50,6 @@ FocusScope {
         text: root.item.title
         wrapMode: Text.Wrap
         maximumLineCount: 3
-        elide: Text.ElideRight
         lineHeightMode: Text.FixedHeight
         lineHeight: Tokens.storeCardTitleLineHeight
         color: Appearance.colors.text
@@ -61,13 +59,12 @@ FocusScope {
         font.letterSpacing: Appearance.trackingFor(Tokens.storeCardTitleSize)
     }
 
-    Text {
+    ElidedText {
         x: Tokens.storeCardTextInset
         y: title.y + title.baselineOffset + (title.lineCount - 1) * Tokens.storeCardTitleLineHeight + Tokens.storeCardTextGapBelowTitle - baselineOffset
         width: art.x - x - Tokens.storeCardTextGap
         textFormat: Text.PlainText
         text: root.item.text
-        elide: Text.ElideRight
         maximumLineCount: 1
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily

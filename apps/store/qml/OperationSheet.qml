@@ -297,11 +297,10 @@ Sheet {
                     font.pixelSize: Tokens.typographyBodySize
                 }
 
-                Text {
+                ElidedText {
                     width: infoRow.width - Math.round(infoRow.width / 3) - infoRow.spacing
                     textFormat: Text.PlainText
                     text: infoRow.modelData[1]
-                    elide: Text.ElideRight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -333,13 +332,12 @@ Sheet {
             Accessible.role: Accessible.ListItem
             Accessible.name: [row.modelData.name, row.modelData.version, row.modelData.size].filter(t => t).join(", ")
 
-            Text {
+            ElidedText {
                 anchors.left: parent.left
                 anchors.right: size.left
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
                 text: row.modelData.name + "  " + row.modelData.version
-                elide: Text.ElideRight
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -360,7 +358,7 @@ Sheet {
 
     // pacman's own words, when it gave some (an unresolved plan, the last update's packages); never for a system older than
     // its mirror, said in plain words with Update Now… (its detail goes to the log).
-    Text {
+    ElidedText {
         width: parent.width
         visible: text !== ""
         textFormat: Text.PlainText
@@ -368,7 +366,6 @@ Sheet {
               ? (root.refusal === "unfinished" ? (root.plan.unfinished || []).slice(0, 6).join("\n") : (root.plan.detail || "")) : ""
         wrapMode: Text.WrapAnywhere
         maximumLineCount: 6
-        elide: Text.ElideRight
         color: Appearance.colors.textSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCaptionSize

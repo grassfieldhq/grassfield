@@ -87,7 +87,7 @@ ScrollPage {
                     color: Appearance.colors.accentInk
                 }
 
-                Text {
+                ElidedText {
                     anchors.left: glyph.right
                     anchors.leftMargin: Tokens.storeCategoryInset
                     anchors.right: parent.right
@@ -95,7 +95,6 @@ ScrollPage {
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.PlainText
                     text: tile.modelData.title
-                    elide: Text.ElideRight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.storeCategoryTextSize
