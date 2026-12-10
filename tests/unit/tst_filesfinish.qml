@@ -202,7 +202,8 @@ TestCase {
         const customize = source("apps/files/qml/CustomizeFolderWindow.qml");
         compare(customize.indexOf("Tokens.materialFillOpacity"), -1, "Customize Folder's wells are no longer the dark fill");
         compare(customize.split("Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)").length - 1, 2, "both wells on the appearance's fill");
-        compare(customize.split("FocusRing {").length - 1, 2, "both wells ring outside");
+        compare(customize.split("FocusRing {").length - 1, 3, "both wells and the symbol grid's keyboard cell ring outside");
+        compare(customize.indexOf("? Tokens.controlFocusOutline : 0"), -1, "no focus border drawn inside a cell");
         const pane = source("apps/files/qml/PreviewPane.qml");
         compare(pane.indexOf("shapeRadius: 0"), -1, "the tags ring is rounded");
         verify(/delegate: Item \{\s*id: action[\s\S]*?activeFocusOnTab: true[\s\S]*?ActivationKeys\.activation[\s\S]*?KeyFocus/.test(pane), "the preview pane's actions take the keyboard");

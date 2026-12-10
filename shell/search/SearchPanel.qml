@@ -950,15 +950,18 @@ Variants {
 
                         // The selected row: the neutral fill and the one selection ring (UI audit 5.7: the fill alone was about
                         // 1.14:1), inside the row so it never covers its neighbours, in the horizon line's colour where it holds
-                        // 3.5:1 on the panel's Mist, else the text colour (Accent.focusRing, as the Overview's and the switcher's).
+                        // 3.5:1 on the panel's Mist, else the text colour (SelectionRing, the Overview's and the switcher's).
                         Rectangle {
                             objectName: "searchSelection"
                             visible: row.selected
                             anchors.fill: parent
                             radius: Tokens.searchRowRadius
                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
-                            border.width: Tokens.searchSelectionRingWidth
-                            border.color: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
+
+                            SelectionRing {
+                                inside: true
+                                shapeRadius: Tokens.searchRowRadius
+                            }
                         }
 
                         Item {

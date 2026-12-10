@@ -1,0 +1,91 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+
+// The one caption of a group of rows (docs/design-system.md section 12.21; section 5, Headline; UI audit of 2026-12-09, 8.4):
+// Inter 13/600 in the text colour, an optional Callout description in the secondary colour, at the labels' inset; never
+// Fraunces, never 700, never capitals; a heading for assistive technologies.
+TestCase {
+    id: tc
+    name: "SectionHeader"
+    width: 400
+    height: 300
+    visible: true
+    when: windowShown
+
+    SectionHeader {
+        id: plain
+        width: 320
+        text: "Battery"
+        inset: Tokens.spacingMd
+    }
+
+    SectionHeader {
+        id: described
+        y: 80
+        width: 200
+        text: "Displays connected"
+        detail: "Arrange the displays by dragging them; the white bar marks the display with the menu bar."
+    }
+
+    function find(root, name) {
+        for (let i = 0; i < root.children.length; i++) {
+            const c = root.children[i];
+            if (c.objectName === name)
+                return c;
+            const r = find(c, name);
+            if (r)
+                return r;
+        }
+        return null;
+    }
+
+    function test_theHeadlineRole() {
+        const title = find(plain, "sectionTitle");
+        compare(title.text, "Battery");
+        compare(title.font.pixelSize, Tokens.typographyHeadlineSize, "Headline, 13");
+        compare(title.font.weight, Tokens.typographyTitleWeight, "600, not 700");
+        compare(Tokens.typographyTitleWeight, 600);
+        compare(title.font.family, Appearance.fontFamily, "Inter, never Fraunces");
+        verify(title.font.family !== Tokens.typographyHeadingFamily);
+        compare(title.font.capitalization, Font.MixedCase, "sentence case, never capitals");
+        verify(Qt.colorEqual(title.color, Appearance.colors.text));
+    }
+
+    function test_atTheLabelsInset() {
+        const title = find(plain, "sectionTitle");
+        compare(title.mapToItem(plain, 0, 0).x, Tokens.spacingMd);
+        compare(title.width, plain.width - Tokens.spacingMd);
+    }
+
+    function test_noDescriptionByDefault() {
+        verify(!find(plain, "sectionDetail").visible);
+        compare(plain.implicitHeight, Math.ceil(find(plain, "sectionTitle").implicitHeight) + Tokens.spacingSm);
+    }
+
+    function test_theDescription() {
+        const detail = find(described, "sectionDetail");
+        verify(detail.visible);
+        compare(detail.font.pixelSize, Tokens.typographyCalloutSize, "Callout, 12");
+        compare(detail.font.weight, Tokens.typographySmallWeight);
+        verify(Qt.colorEqual(detail.color, Appearance.windowSecondary), "the secondary colour of its surface");
+        compare(detail.wrapMode, Text.Wrap, "a long description wraps, in French too");
+        compare(detail.lineHeight, Tokens.typographyCalloutLineHeight, "on the line-height scale");
+        verify(detail.lineCount > 1, "it wraps in a narrow column");
+        verify(described.implicitHeight > plain.implicitHeight);
+    }
+
+    function test_aHeadingForAssistiveTechnologies() {
+        compare(described.Accessible.role, Accessible.Heading);
+        compare(described.Accessible.name, "Displays connected");
+        compare(described.Accessible.description, described.detail);
+    }
+
+    function test_followsTextSize() {
+        const title = find(plain, "sectionTitle");
+        Appearance.textScale = 1.3;
+        compare(title.font.pixelSize, Math.round(13 * 1.3));
+        Appearance.textScale = 1;
+        compare(title.font.pixelSize, Tokens.typographyHeadlineSize);
+    }
+}

@@ -21,7 +21,9 @@ reason for any value.
   in `typography.titleWeight`, a cue besides the line), the add button at the right edge. The **current desktop wears the
   horizon line**: `window.activeLineHeight` (2) of `colors.accentLine` along the miniature's top edge, clipped by its corners,
   never animated (R-4.1.8's line). The **selection ring** (the keyboard's place, a drop target, the chosen window, a focused
-  minimized tile, the name field's border) is `overview.selectionWidth` 3, `ringGap` 1 outside the shape, in the horizon
+  minimized tile, the name field's border) is Grassfield.Ui's `SelectionRing` (docs/design-system.md section 12.13; the drop
+  target's `DropRing`): `overview.selectionWidth` 3, `ringGap` 1 (ref `selection.ringWidth`, `selection.ringGap`) outside the
+  shape, a minimized tile's on its own edge (`inside`), in the horizon
   line's colour where it holds 3.5:1 (`control.focusRingMinContrast`) on the Mist tint, else the text colour
   (`DesktopRow.ringColor`); the drag ghost keeps the accent. No ring on the current desktop unless the keyboard is there.
   A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).

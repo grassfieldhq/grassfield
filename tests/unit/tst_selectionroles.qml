@@ -83,7 +83,8 @@ TestCase {
         verify(ring < Tokens.switcherPitch, ring + " in " + Tokens.switcherPitch);
         verify(Tokens.switcherIconSize < Tokens.switcherSelectionSize, "the card holds the icon");
         const text = source("shell/switcher/SwitcherWindow.qml");
-        verify(/objectName: "switcherRing"[\s\S]{0,900}border\.width: Tokens\.switcherRingWidth[\s\S]{0,80}border\.color: win\.ringColor/.test(text), "the ring");
+        verify(/SelectionRing \{\s*objectName: "switcherRing"[\s\S]{0,200}shapeRadius: Tokens\.switcherSelectionRadius[\s\S]{0,120}ringColor: win\.ringColor/.test(text), "the one selection ring, round the card");
+        verify(!/border\.width: Tokens\.switcherRingWidth/.test(text), "not redrawn by hand");
         verify(text.indexOf("Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)") >= 0, "the horizon line's colour, the text colour where it falls short");
         verify(/font\.pixelSize: Tokens\.switcherNameSize[\s\S]{0,120}font\.weight: Tokens\.typographyTitleWeight/.test(text), "Inter 13/600");
         verify(!/\bFocusRing \{/.test(text), "no second ring for Increase Contrast alone");
@@ -95,8 +96,9 @@ TestCase {
     function test_theSearchSelectionWearsTheRing() {
         compare(Tokens.searchSelectionRingWidth, Tokens.overviewSelectionWidth, "the Overview's ring");
         const text = source("shell/search/SearchPanel.qml");
-        verify(/objectName: "searchSelection"[\s\S]{0,400}border\.width: Tokens\.searchSelectionRingWidth[\s\S]{0,80}border\.color: Accent\.focusRing\(Appearance\.colors\.accentLine, Appearance\.colors\.materialTint, Appearance\.colors\.text, Tokens\.controlFocusRingMinContrast\)/.test(text),
-               "the ring, in the horizon line's colour or the text colour where it falls short");
+        verify(/objectName: "searchSelection"[\s\S]{0,400}SelectionRing \{\s*inside: true\s*shapeRadius: Tokens\.searchRowRadius\s*\}/.test(text),
+               "the one selection ring, inside the row, in the horizon line's colour or the text colour where it falls short on the Mist");
+        verify(!/border\.width: Tokens\.searchSelectionRingWidth/.test(text), "not redrawn by hand");
         // Inside the row: two neighbouring rows' rings never overlap (the ring is the row's own border).
         verify(Tokens.searchSelectionRingWidth * 2 < Tokens.searchRowHeight);
     }

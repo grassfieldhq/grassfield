@@ -4,8 +4,9 @@ import qs.services
 import qs.overlay.controlcenter
 
 // The Now Playing status item's popover (popup kind "nowplaying"): the Quick Settings tile (artwork, title, artist, previous /
-// play-pause / next of the active player, Media service) on a Mist of its own, the panel class with the tile's corner
-// (docs/design-system.md sections 4.3 and 12.12; the Overlay's blur region takes that corner, PopupKinds.blurCorner).
+// play-pause / next of the active player, Media service) on the one popover form (Popover: the panel class, the floating
+// corner; docs/design-system.md sections 4.3, 12.10 and 12.12; the Overlay's blur region takes that corner,
+// PopupKinds.blurCorner). No tail: it hangs under the bar like the other status popups, the bar's own item marks what opened it.
 FocusScope {
     id: root
 
@@ -26,11 +27,8 @@ FocusScope {
             Qt.callLater(Popups.close);
     }
 
-    Material {
-        mistClass: "panel"
-        elevation: "menu"
+    Popover {
         anchors.fill: parent
-        radius: Tokens.quicksettingsRadiusTile
     }
 
     NowPlaying {
