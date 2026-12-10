@@ -101,6 +101,20 @@ TEST(ClientChromeTag, TheTagIsTheShellsAndTheSessionRules) {
     EXPECT_EQ(kTag, "grassfield-client-chrome");
 }
 
+// P9c: the mark of gf-csd-chrome is a tag of its own. It never counts as client chrome (it would withhold the capsule from a
+// Chromium on its system title bar), and client chrome never counts as the mark.
+TEST(ClientChromeTag, TheCsdMarkIsNotTheClientChromeTag) {
+    using gf::chrome::hasTag;
+    using gf::chrome::kCsdTag;
+    EXPECT_EQ(kCsdTag, "grassfield-csd-chrome") << "config/hypr/grassfield/windows.lua gf-csd-chrome";
+    EXPECT_TRUE(hasTag({"grassfield-csd-chrome*"}, kCsdTag)) << "the session rule's tag, dynamic";
+    EXPECT_TRUE(hasTag({"grassfield-csd-chrome"}, kCsdTag));
+    EXPECT_FALSE(hasClientChromeTag({"grassfield-csd-chrome*"})) << "the mark alone is not client chrome";
+    EXPECT_FALSE(hasTag({"grassfield-client-chrome*"}, kCsdTag));
+    EXPECT_FALSE(hasTag({"grassfield-csd-chrome-x*", "grassfield-csd-chrom"}, kCsdTag)) << "exact names";
+    EXPECT_FALSE(hasTag({}, kCsdTag));
+}
+
 // ---- P9: the decoration the client negotiated (owner report on 1.0.0-rc6: two title bars on Telegram and ArtCraft) ----
 
 TEST(ClientChromeDecoration, TheValuesAreTheProtocolsEnums) {
@@ -138,7 +152,7 @@ TEST(ClientChromeDecoration, AFramelessWindowThatDrawsNothingKeepsThePluginsTitl
     EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 2, .managerBound = true, .clientHasObject = true, .framed = true}))
         << "a frame does not outweigh a server_side request";
     EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 1, .managerBound = true, .clientHasObject = true, .framed = true}))
-        << "nor an xdg client_side request (Chromium's --app windows stay the plugin's; Chromium is in S1b)";
+        << "nor an xdg client_side request (Chromium's --app windows stay the plugin's; Chromium is P9c's, by its mark)";
 }
 
 TEST(ClientChromeDecoration, AFrameIsAWindowGeometryInsideItsSurface) {
@@ -326,7 +340,7 @@ TEST(ClientChromeDecoration, ARequestThatProvesNoBarKeepsThePluginsTitlebar) {
     using gf::chrome::drawsOwnTitlebar;
     EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{})) << "nothing negotiated, no manager bound: imv draws nothing";
     EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 1, .managerBound = true, .clientHasObject = true}))
-        << "xdg client_side alone: foot -o csd.preferred=client draws nothing under Hyprland (Chromium is in S1b)";
+        << "xdg client_side alone: foot -o csd.preferred=client draws nothing under Hyprland (Chromium is P9c's, by its mark)";
     EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 2, .managerBound = true, .clientHasObject = true}))
         << "xdg server_side (foot, Qt, SDL, mpv)";
     EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 0, .managerBound = true, .clientHasObject = true}))
@@ -354,6 +368,57 @@ TEST(ClientChromeDecoration, AKdeClientRequestIsAHeaderBarWhateverTheXdgSide) {
         DecorationRequest{.xdgObject = true, .xdgRequested = 1, .kdeObject = true, .kdeRequested = 2, .managerBound = true, .clientHasObject = true}));
     EXPECT_TRUE(drawsOwnTitlebar(
         DecorationRequest{.xdgObject = true, .xdgRequested = 2, .kdeObject = true, .kdeRequested = 1, .managerBound = true, .clientHasObject = true}));
+}
+
+// P9c (Omarchy 4.6: every Chromium profile on "Use system title bar and borders", and no controls at all while the class rule
+// withheld the plugin's capsule). Measured nested with Chromium 159: its own frame asks client_side, the system title bar
+// asks server_side. On a marked window the request alone decides, so it has one set of controls in either mode.
+TEST(ClientChromeDecoration, AMarkedBrowserDrawsItsOwnBarExactlyWhileItAsksClientSide) {
+    using gf::chrome::DecorationRequest;
+    using gf::chrome::drawsOwnTitlebar;
+    // What Chromium 159 negotiated: the xdg manager and the KDE manager bound, one xdg object, no KDE object.
+    EXPECT_TRUE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 1, .managerBound = true, .clientHasObject = true, .framed = true,
+                                                   .csdChrome = true}))
+        << "custom_chrome_frame true: its own frame, its own controls in the tab strip";
+    EXPECT_TRUE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 1, .managerBound = true, .clientHasObject = true, .csdChrome = true}))
+        << "its own frame zoomed or tiled, where it drops its shadow inset: still its own controls";
+    EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 2, .managerBound = true, .clientHasObject = true, .csdChrome = true}))
+        << "custom_chrome_frame false (Omarchy 4.6): the system title bar, the plugin's capsule";
+    EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 2, .managerBound = true, .clientHasObject = true, .framed = true,
+                                                    .csdChrome = true}))
+        << "server_side outweighs a frame read (a commit caught between its two modes)";
+    EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 0, .managerBound = true, .clientHasObject = true, .csdChrome = true}))
+        << "a mode left to the compositor proves no frame: the capsule";
+    EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 3, .managerBound = true, .clientHasObject = true, .csdChrome = true}))
+        << "an unknown mode proves nothing: the capsule";
+}
+
+// Chromium's Picture in picture: no app id, a localized title (measured: "Picture in picture", "Mode PIP
+// (Picture-in-Picture)", "Bild im Bild", "Imagen en imagen"), client_side in both modes, its own buttons. It shares the
+// browser's Wayland connection, whose windows carry the mark.
+TEST(ClientChromeDecoration, AWindowWithoutAppIdOfAMarkedBrowsersClientIsMarkedToo) {
+    using gf::chrome::csdChrome;
+    EXPECT_TRUE(csdChrome(true, false, false)) << "the session rule's mark";
+    EXPECT_TRUE(csdChrome(true, true, false)) << "the mark on a window without an app id";
+    EXPECT_TRUE(csdChrome(false, true, true)) << "Picture in picture: no app id, its browser's window is marked, whatever its title";
+    EXPECT_FALSE(csdChrome(false, false, true)) << "an app id of its own (a --app web app of the same browser): not marked";
+    EXPECT_FALSE(csdChrome(false, true, false)) << "no app id, no marked window in its client (another program): not marked";
+    EXPECT_FALSE(csdChrome(false, false, false));
+}
+
+// Negative controls: the mark changes nothing else, and nothing but the mark turns client_side into a bar of its own.
+TEST(ClientChromeDecoration, TheCsdMarkDecidesOnlyForAMarkedWindowWithAnXdgObject) {
+    using gf::chrome::DecorationRequest;
+    using gf::chrome::drawsOwnTitlebar;
+    EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.xdgObject = true, .xdgRequested = 1, .managerBound = true, .clientHasObject = true, .framed = true}))
+        << "unmarked: client_side still proves nothing (foot -o csd.preferred=client, a Chromium --app window)";
+    EXPECT_FALSE(drawsOwnTitlebar(DecorationRequest{.managerBound = true, .csdChrome = true}))
+        << "marked without an xdg object: the general rules, a frameless window that draws nothing keeps the plugin's titlebar";
+    EXPECT_TRUE(drawsOwnTitlebar(DecorationRequest{.managerBound = true, .framed = true, .csdChrome = true}))
+        << "marked without an xdg object: the general rules, a framed one without any object draws its own";
+    EXPECT_TRUE(drawsOwnTitlebar(
+        DecorationRequest{.xdgObject = true, .xdgRequested = 2, .kdeObject = true, .kdeRequested = 1, .managerBound = true, .clientHasObject = true, .csdChrome = true}))
+        << "a KDE client request is a header bar first, marked or not";
 }
 
 TEST(ClientChromeDecoration, TheDecorationInterfacesAreTheProtocolsNames) {

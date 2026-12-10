@@ -386,6 +386,26 @@ namespace gf::chrome {
             r.managerBound    = e.managerBound;
             r.clientHasObject = e.clientHasObject;
             r.framed          = e.frame.framed();
+            // P9c: the session rule gf-csd-chrome (Chromium, Google Chrome) says the xdg request alone tells which frame it draws;
+            // so does a window without an app id of the same client as a marked window (Chromium's Picture in picture, core
+            // csdChrome). The other windows are compared by their surface's client only, nothing is dereferenced past it.
+            const bool marked  = w->m_ruleApplicator && hasTag(w->m_ruleApplicator->m_tagKeeper.getTags(), kCsdTag);
+            const bool noAppId = gf::compat::appClass(w).empty();
+            bool       sibling = false;
+            if (!marked && noAppId && Desktop::windowState()) {
+                const auto surface = w->resource();
+                wl_client* client  = surface ? surface->client() : nullptr;
+                for (const auto& other : Desktop::windowState()->windows()) {
+                    if (!client || !other || other == w || !gf::compat::mapped(other) || !other->m_ruleApplicator)
+                        continue;
+                    const auto otherSurface = other->resource();
+                    if (otherSurface && otherSurface->client() == client && hasTag(other->m_ruleApplicator->m_tagKeeper.getTags(), kCsdTag)) {
+                        sibling = true;
+                        break;
+                    }
+                }
+            }
+            r.csdChrome = csdChrome(marked, noAppId, sibling);
             if (PROTO::xdgDecoration && e.toplevelResource) {
                 const auto& all = (*PROTO::xdgDecoration).*memberOf(SXdgDecorations{});
                 if (const auto it = all.find(e.toplevelResource); it != all.end() && it->second) {
@@ -409,9 +429,11 @@ namespace gf::chrome {
         // P9: a window whose client provably draws its own title bar (core drawsOwnTitlebar: a KDE client request, or a decoration
         // manager bound and no decoration object in the client) carries the client-chrome tag, so that the plugin's titlebar steps aside
         // (P1) and the shell's Overview and Stages leave no band above it, whatever its app id; an app whose request proves nothing
-        // (Chromium's xdg client_side) is the per-app session rule's (S1b). The tag the plugin adds is static (a rule evaluation
-        // keeps it) and is the only one it ever removes: when the client's request no longer proves a bar, when the window closes
-        // and at the unload. X11 windows are left to their own hints (titlebarAllowed reads _MOTIF_WM_HINTS through Hyprland).
+        // (an Electron app's xdg client_side) is the per-app session rule's (S1b). P9c: a window the session rule gf-csd-chrome
+        // marks (Chromium, Google Chrome) is tagged exactly while its xdg request is client_side: its own frame, or the plugin's
+        // capsule over its system title bar. The tag the plugin adds is static (a rule evaluation keeps it) and is the only one it
+        // ever removes: when the client's request no longer proves a bar, when the window closes and at the unload. X11 windows
+        // are left to their own hints (titlebarAllowed reads _MOTIF_WM_HINTS through Hyprland).
         // `bridged`: the minimize bridge runs (true from watch(), which start() calls before it is ready).
         void syncDecoration(SWatch& e, bool bridged) {
             const auto w   = e.window.lock();
@@ -427,10 +449,11 @@ namespace gf::chrome {
             const bool changed  = !e.drawsOwn || *e.drawsOwn != drawsOwn;
             e.drawsOwn          = drawsOwn;
             if (changed)
-                logRequest(Log::DEBUG, "client chrome: {:x} negotiated xdg {} {} kde {} {}, manager {}, client {}, frame {}: {}", addressOf(w),
+                logRequest(Log::DEBUG, "client chrome: {:x} negotiated xdg {} {} kde {} {}, manager {}, client {}, frame {}{}: {}", addressOf(w),
                            request.xdgObject ? "object" : "none", request.xdgRequested, request.kdeObject ? "object" : "none", request.kdeRequested,
                            request.managerBound ? "bound" : "not bound", request.clientHasObject ? "has objects" : "has no object",
-                           request.framed ? "its own" : "none", drawsOwn ? "draws its own title bar" : "the plugin's titlebar");
+                           request.framed ? "its own" : "none", request.csdChrome ? ", csd rule" : "",
+                           drawsOwn ? "draws its own title bar" : "the plugin's titlebar");
             if (change == TagChange::None)
                 return;
             if (change == TagChange::Add) {
