@@ -169,7 +169,8 @@ TestCase {
     function test_eachSoundStartsWhereItsEventHappens() {
         const calls = path => {
             const out = [];
-            const re = /Sounds\.play\("([a-z-]+)"\)/g;
+            // A banner's sound goes through playNotice (Q-42: an allowed app's banner brings its sound through Calm).
+            const re = /Sounds\.play(?:Notice)?\("([a-z-]+)"/g;
             const text = read(path);
             for (let m = re.exec(text); m !== null; m = re.exec(text))
                 out.push(m[1]);
