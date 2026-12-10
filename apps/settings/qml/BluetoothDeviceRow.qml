@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// One device of the Bluetooth pane (macOS 27): its glyph, its name and, for a paired device, a status line ("Connected · 80 %"
+// One device of the Bluetooth pane: its glyph, its name and, for a paired device, a status line ("Connected · 80 %"
 // with the battery) and an (i) button; a nearby device has a Connect button instead. A paired row itself connects or
 // disconnects (a click, Space or Return: activated). Placed as measured (docs/audits/settings-parity-2026-10-26.md § Bluetooth);
 // a 1-pt separator above every row but the first.
@@ -114,7 +114,7 @@ Item {
             font.pixelSize: Tokens.typographyBodySize
         }
 
-        // "Connected – [battery] 80 %", as macOS writes it.
+        // "Connected – [battery] 80 %".
         Text {
             textFormat: Text.PlainText
             visible: root.battery >= 0

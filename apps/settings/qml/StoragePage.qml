@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "General.js" as General
 
-// General > Storage (the structure of the macOS 15 capture, docs/audits/settings-parity-2026-10-26.md § Storage): the start-up
+// General > Storage (docs/audits/settings-parity-2026-10-26.md § Storage): the start-up
 // volume ("X of Y used", a bar of what uses it, a legend, All Volumes…), then one row per category with its size. Read-only:
 // the volume from QStorageInfo, the installed packages from `pacman -Qi`, the user's folders from `du` (both read-only queries
 // of systemguard.cpp, in the background for up to settings.storageCountMs); "Other" is the rest of what is used.
@@ -27,7 +27,7 @@ SettingsPage {
     readonly property var categories: root.backend ? General.categories(root.volume, root.folderBytes, root.packageBytes, root.backend.homeDir)
         .filter(c => c.bytes > 0) : []
 
-    // Decimal units, as macOS shows disks ("210.39 GB").
+    // Decimal units, as disks are labelled ("210.39 GB").
     function sizeText(bytes: real): string {
         return Qt.locale().formattedDataSize(bytes, 2, Locale.DataSizeSIFormat);
     }
@@ -107,7 +107,7 @@ SettingsPage {
             height: Math.max(Tokens.settingsStorageCardHeight, Math.ceil(legend.y + legend.height + Tokens.settingsStorageCardHeight
                 - Tokens.settingsStorageLegendBaseline - legendMetrics.descent))
             readonly property real used: root.volume ? Math.max(0, root.volume.total - root.volume.available) : 0
-            // While the counts run, one segment for what is used (macOS: "Calculating…").
+            // While the counts run, one segment for what is used ("Calculating…").
             readonly property var parts: root.counting > 0 ? [{id: "used", bytes: card.used}] : root.categories
             readonly property var widths: General.barWidths(card.parts.map(p => p.bytes).concat([root.volume ? root.volume.available : 0]),
                 bar.width, Tokens.settingsStorageSegmentGap, Tokens.settingsStorageSegmentMin)

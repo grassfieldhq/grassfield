@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// macOS 27 Menu Bar > Battery Options…: a sheet over the Settings window with the battery item's options. Every control
+// Menu Bar > Battery Options…: a sheet over the Settings window with the battery item's options. Every control
 // writes at once; Done closes the sheet.
 Sheet {
     id: root

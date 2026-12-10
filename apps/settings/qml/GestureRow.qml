@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A row of Mouse and Trackpad as macOS 27 draws it (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): the title
+// A row of Mouse and Trackpad (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): the title
 // at the top left with its explanation under it, the control beside the title (a row without an explanation centres it). The
 // row under the pointer, or holding the keyboard focus, is highlighted across the group with its separators, and asks the pane
 // to show its gesture on the device card (`showing`).

@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility > Zoom (macOS): the compositor magnifies the screen around the pointer (Hyprland cursor:zoom_factor);
+// Accessibility > Zoom: the compositor magnifies the screen around the pointer (Hyprland cursor:zoom_factor);
 // accessibility.zoom and accessibility.zoomLevel, which the keys change too.
 SettingsPage {
     id: root

@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility > Keyboard (macOS): Sticky Keys and Slow Keys are not offered: the Wayland compositor has no filter for
+// Accessibility > Keyboard: Sticky Keys and Slow Keys are not offered: the Wayland compositor has no filter for
 // them (no Hyprland option, no xkb equivalent outside X11), and a toggle that does nothing would mislead. The rows say so.
 SettingsPage {
     id: root

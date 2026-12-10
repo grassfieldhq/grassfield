@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Bluetooth > Forget This Device…: the confirmation (macOS asks before it removes a paired device).
+// Bluetooth > Forget This Device…: the confirmation (asked before a paired device is removed).
 Sheet {
     id: root
 

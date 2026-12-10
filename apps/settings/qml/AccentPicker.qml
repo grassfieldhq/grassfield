@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The accent colours of Settings > Appearance > Theme (macOS 27, docs/audits/settings-parity-2026-10-26.md § Appearance):
+// The accent colours of Settings > Appearance > Theme (docs/audits/settings-parity-2026-10-26.md § Appearance):
 // one round swatch per accent, in its colour in the current appearance (the first, "Grassfield", the brand green: ADR-0040
-// step 1c, in place of macOS's Multicolour wheel), the chosen one in an accent ring with its name under it. One focus stop:
+// step 1c), the chosen one in an accent ring with its name under it. One focus stop:
 // Left/Right (and Up/Down) move the choice; the keyboard focus is a ring in the focus colour outside the selection ring. The
 // box is the swatches with room for the ring; the name may reach past it.
 FocusScope {

@@ -31,7 +31,7 @@ function parseState(text) {
 // The state's words and the duration are Grassfield.Ui's BatteryLogic, shared with the menu bar, Quick Settings and the
 // Battery widget (UI audit 2026-12-09 § 10.6: one wording, one duration).
 
-// Battery Health as macOS words it: "normal" from 80 % of the design capacity, else "service"; "" when UPower does not know.
+// Battery Health: "normal" from 80 % of the design capacity, else "service"; "" when UPower does not know.
 function health(capacity) {
     return capacity > 0 ? (capacity >= 80 ? "normal" : "service") : "";
 }
@@ -66,13 +66,13 @@ function commands(profiles, onBattery) {
     return onBattery ? [ac, battery] : [battery, ac];
 }
 
-// ---- Energy (a computer without a battery: macOS 27 shows Energy in place of Battery) ----
+// ---- Energy (a computer without a battery: Energy in place of Battery) ----
 
-// macOS 27's Energy Mode over power-profiles-daemon's profiles, in macOS's order: Automatic is balanced, Low Power is
+// Energy Mode over power-profiles-daemon's profiles, in menu order: Automatic is balanced, Low Power is
 // power-saver, High Power is performance.
 var ENERGY_MODES = [{id: "automatic", profile: "balanced"}, {id: "low", profile: "power-saver"}, {id: "high", profile: "performance"}];
 
-// The modes this computer offers (`available`: the profiles power-profiles-daemon lists), in macOS's order; none without the
+// The modes this computer offers (`available`: the profiles power-profiles-daemon lists), in menu order; none without the
 // daemon.
 function energyModes(available) {
     const list = Array.isArray(available) ? available : [];
@@ -111,7 +111,7 @@ function energyCommand(mode, available) {
     return null;
 }
 
-// The pane Settings shows for a section id (Main.qml), as macOS does: Battery on a computer with a battery, Energy without
+// The pane Settings shows for a section id (Main.qml): Battery on a computer with a battery, Energy without
 // one; asked for the other, this one. Any other id as it is.
 function paneFor(id, hasBattery) {
     if (id === "battery" && hasBattery !== true)

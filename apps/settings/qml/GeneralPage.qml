@@ -1,7 +1,7 @@
 import QtQuick
 
-// General (macOS 27): a hub. The header card, then rows that open the sub-panes; the toolbar's back button returns here.
-// Sharing holds Remote Login only (ADR-0045 OC-7). Not built (docs/specs/settings.md § macOS 27 parity inventory): the
+// General: a hub. The header card, then rows that open the sub-panes; the toolbar's back button returns here.
+// Sharing holds Remote Login only (ADR-0045 OC-7). Not built (docs/specs/settings.md, the parity inventory): the
 // Apple-only rows.
 SettingsPage {
     id: root

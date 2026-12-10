@@ -4,10 +4,10 @@ import QtQuick.Effects
 import Grassfield.Ui
 import "MouseTrackpad.js" as MT
 
-// The top of Mouse and Trackpad (macOS 27, docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): two cards from the
+// The top of Mouse and Trackpad (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): two cards from the
 // pane's top, then the tabs. The device card is Grassfield's own drawing (a touchpad, or a two-button mouse with its wheel) with
 // the gesture's fingers as dots moving the way it goes, one stroke after another (still with Reduce Motion); the other card is
-// the desktop, still: the Grassfield artwork with a window and the Dock (macOS plays a video of the gesture). The first item of
+// the desktop, still: the Grassfield artwork with a window and the Dock (a drawing, not a video). The first item of
 // the page's column: the cards are drawn out to the pane's top.
 Item {
     id: root

@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// The header card of a hub pane (macOS 27 General): the pane's tile, its name in bold and what it holds, centred on a card
+// The header card of a hub pane: the pane's tile, its name in bold and what it holds, centred on a card
 // with the group fill. Placed by baselines, as measured (docs/audits/settings-parity-2026-10-26.md § General).
 Rectangle {
     id: root

@@ -145,7 +145,7 @@ SettingsPage {
         title: qsTr("Menu Bar settings for")
         appliesToOne: qsTr("Automatically hide and show, and the background, apply to the menu bar of %1 only.")
         appliesToAll: qsTr("Automatically hide and show, and the background, apply to the menu bar of every display that has no setting of its own.")
-        // Shown while the wallpaper forces the band, whatever the switch says (macOS turns the background on by itself the same way).
+        // Shown while the wallpaper forces the band, whatever the switch says (ADR-0016 section 7: the band turns on by itself).
         footnote: root.bandForced && !barScope.scoped("showBackground") ? qsTr("The wallpaper is too busy under the menu bar for its text to be read, so a background is shown.") : ""
 
         SettingsRow {
@@ -175,7 +175,7 @@ SettingsPage {
             ComboBox {
                 inline: true
                 accessibleName: qsTr("Recent documents and applications")
-                // macOS offers None, 5, 10, 15, 20, 30, 50; a stored value outside them (hand-edited file) is shown as it is.
+                // The choices are None, 5, 10, 15, 20, 30, 50; a stored value outside them (hand-edited file) is shown as it is.
                 model: {
                     const steps = [0, 5, 10, 15, 20, 30, 50];
                     const now = Number(root.store.value("menubar.recentItems"));
@@ -253,7 +253,7 @@ SettingsPage {
             tileColor: "red"
         }
 
-        // macOS 26/27 adds its Screen Capture control to the menu bar from here (owner 2026-11-07): off by default; a click on
+        // The Screen Capture control is added to the menu bar from here (owner 2026-11-07): off by default; a click on
         // the item opens the capture toolbar, as Shift-Super-5.
         ControlRow {
             key: "menubar.showScreenCapture"

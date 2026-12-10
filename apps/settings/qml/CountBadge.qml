@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// The red count of available updates (docs/specs/updates.md U19, macOS: System Settings' sidebar and General's Software Update
+// The red count of available updates (docs/specs/updates.md U19: the sidebar and General's Updates
 // row): a capsule with the number in white, hidden at 0. `spoken` is what assistive technology reads after the row's name.
 Rectangle {
     id: root

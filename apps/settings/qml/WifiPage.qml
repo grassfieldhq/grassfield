@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Wi-Fi as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Wi-Fi): a header group (the switch, then the
+// Wi-Fi (docs/audits/settings-parity-2026-10-26.md § Wi-Fi): a header group (the switch, then the
 // current network with Details…), Known Network (the saved networks in range, the current one checked) and Other Networks
 // (with a spinner while it scans). NetworkManager over D-Bus: read as one JSON state (`wifi.state`; `net.state` once, when
 // Details… is asked for), acted on only through SystemService, so never in a dev session. A click joins a network: a known one with its
@@ -252,7 +252,7 @@ SettingsPage {
         }
     }
 
-    // macOS keeps scanning while the pane is open.
+    // Scanning goes on while the pane is open, so the list stays current.
     Timer {
         interval: Tokens.settingsWifiRescanMs
         running: root.listsShown

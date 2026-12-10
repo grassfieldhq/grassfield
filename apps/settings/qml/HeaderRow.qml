@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// The header row of a pane's first group (macOS 27 Wi-Fi, Bluetooth): the pane's tile, its name, a line or two on what it is
+// The header row of a pane's first group (Wi-Fi, Bluetooth): the pane's tile, its name, a line or two on what it is
 // for, and the large switch that turns the device on or off. Placed by baselines, as measured
 // (docs/audits/settings-parity-2026-10-26.md § Wi-Fi). The host owns the value: `checked` in, toggled(bool) out.
 Item {

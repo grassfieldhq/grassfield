@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// The pop-up of a settings row that names a colour (macOS 27 Appearance: Text highlight color, Folder color): a dot in the
+// The pop-up of a settings row that names a colour (Appearance: Text highlight color, Folder color): a dot in the
 // chosen colour just before the pop-up's value, then the inline pop-up. model: [{id, text, color}]; value: the chosen id.
 Item {
     id: root

@@ -6,8 +6,8 @@ import "Setups.js" as Setups
 // Hibernation (ADR-0045 OC-9), shared by Battery and Energy (a desktop hibernates too): shown where the kernel can hibernate
 // (/sys/power/image_size) and Omarchy's setup is there; on when Omarchy's omarchy-hibernation-available says so. Set Up… and
 // Remove… run Omarchy's commands in its terminal behind a sheet that says why (a swap file, the start-up settings, the
-// start-up files rebuilt; the page's setupRequested, Main.qml's TerminalSetupSheet). macOS has no Hibernate item in its
-// menu, nor does Grassfield: the session hibernates when Omarchy's power settings say so. The state is read when the pane
+// start-up files rebuilt; the page's setupRequested, Main.qml's TerminalSetupSheet). There is no Hibernate item in the
+// menu: the session hibernates when Omarchy's power settings say so. The state is read when the pane
 // starts and again when Settings is active again (the terminal closed).
 SettingsGroup {
     id: root

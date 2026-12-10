@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// One network of a pane's list (macOS 27 Wi-Fi > Known Network, Other Networks): a check mark for the current one, the name,
+// One network of a pane's list (Wi-Fi > Known Network, Other Networks): a check mark for the current one, the name,
 // then a lock when it is secured, its signal and a (…) button with the row's actions. The row itself is the main action
 // (a click, Space or Return: join it). `rowHeight` is the list's (40 Known Network, 44 Other Networks); a 1-pt separator
 // above every row but the first (docs/audits/settings-parity-2026-10-26.md § Wi-Fi).

@@ -2,25 +2,25 @@ import QtQuick
 import Grassfield.Ui
 
 // Rounded inset list: rows (SettingsRow, or any Item) are stacked with a separator between them, on a light group fill
-// without a border (macOS 27). An optional caption (a bold section header) sits above the list, a footnote below it.
+// without a border. An optional caption (a bold section header) sits above the list, a footnote below it.
 Item {
     id: root
 
     property string caption: ""
-    // A line under the caption that says what the section is for (macOS 15 Login Items: "These items will open
+    // A line under the caption that says what the section is for (Login Items: "These items will open
     // automatically when you log in.").
     property string captionDetail: ""
     property string footnote: ""
-    // Something of the section is under way (macOS 27 Wi-Fi > Other Networks while it scans): a spinner at the caption's right.
+    // Something of the section is under way (Wi-Fi > Other Networks while it scans): a spinner at the caption's right.
     property bool busy: false
-    // No group fill: the rows are groups of their own (macOS 27 Network > Other Services).
+    // No group fill: the rows are groups of their own (Network > Other Services).
     property bool plain: false
     default property alias rows: column.data
 
     width: parent ? parent.width : implicitWidth
     // A hidden Text keeps its implicit height, so only visible captions and footnotes count.
     implicitHeight: column.y + column.height + (footnoteText.visible ? footnoteText.height : 0)
-    // The caption's baseline (macOS 27): 13 below the pane's content top for the first group, 43 below the previous group's end
+    // The caption's baseline: 13 below the pane's content top for the first group, 43 below the previous group's end
     // otherwise (the page's column already puts settingsGroupGap between them); its group starts 13 below it.
     readonly property real captionBaseline: root.Positioner.index > 0 ? Tokens.settingsCaptionGap - Tokens.settingsGroupGap : Tokens.settingsCaptionFirstBaseline
     implicitWidth: Tokens.settingsContentMaxWidth
@@ -77,7 +77,7 @@ Item {
         anchors.fill: column
         radius: Tokens.radiusGroup
         color: Appearance.colors.groupFill
-        // Increase Contrast outlines the group; otherwise the fill alone separates it (macOS 27).
+        // Increase Contrast outlines the group; otherwise the fill alone separates it.
         border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }

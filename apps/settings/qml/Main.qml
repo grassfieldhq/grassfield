@@ -25,7 +25,7 @@ Window {
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b).
     property bool canMinimize: true
     // The title of the shown section (the toolbar's title; the page itself repeats nothing). A hub shows its own header card
-    // instead, so the toolbar has no title there (macOS 27 General).
+    // instead, so the toolbar has no title there (General).
     readonly property string sectionTitle: {
         if (root.selectedId === "general")
             return "";
@@ -790,7 +790,7 @@ Window {
                 }
             }
 
-            // A pane with a state to show under its title (macOS 27 Battery: "Fully Charged" with the battery glyph): the title
+            // A pane with a state to show under its title (Battery: "Fully Charged" with the battery glyph): the title
             // moves up and the state goes under it.
             showTitle: root.pageSubtitle === "" && !root.headingInView
 
@@ -958,7 +958,7 @@ Window {
         }
     }
 
-    // A computer without a battery (macOS 27 Energy): Energy Mode and Prevent automatic sleeping when the display is off.
+    // A computer without a battery (the Energy pane): Energy Mode and Prevent automatic sleeping when the display is off.
     Component {
         id: energyPage
         EnergyPage {
@@ -1246,7 +1246,7 @@ Window {
         onEnded: (root.pageItem as FingerprintPage)?.refresh()
     }
 
-    // Delete…: asked first, as macOS asks before it deletes a fingerprint.
+    // Delete…: asked first: a deleted fingerprint must be enrolled again.
     Sheet {
         id: deleteFingerprint
         property string finger: ""
@@ -1407,7 +1407,7 @@ Window {
     }
 
     // Update Now's end (U29, owner decision SU-M1): when the run this window watched asks for a restart or a log out, it asks
-    // once, as macOS does; Later keeps the pane's row. Nothing restarts by itself.
+    // once; Later keeps the pane's row. Nothing restarts by itself.
     Sheet {
         id: finishSheet
         property string action: "restart"
@@ -1507,7 +1507,7 @@ Window {
         store: cfg
     }
 
-    // Search > Delete Search History…: asked first, as macOS does; Search forgets the results picked before now.
+    // Search > Delete Search History…: asked first; Search forgets the results picked before now.
     Sheet {
         id: deleteSearchHistory
         title: qsTr("Delete your search history?")
@@ -1517,7 +1517,7 @@ Window {
         onAccepted: cfg.set("search.historyResetAt", Date.now())
     }
 
-    // Search > Clear Clipboard History…: asked first (macOS 27: Clear Clipboard History, then Clear). The shell's clipboard
+    // Search > Clear Clipboard History…: asked first (Clear Clipboard History, then Clear). The shell's clipboard
     // history deletes the items not pinned; with "Also delete pinned items" the pinned ones too, from memory and the disk
     // (ADR-0034 §6). SearchPage.clearClipboard writes both keys at once.
     Sheet {

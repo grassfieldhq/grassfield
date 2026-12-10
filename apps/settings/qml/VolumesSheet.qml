@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Storage > All Volumes… (macOS: a sheet listing every volume with its size and what is free). Read-only, from QStorageInfo
+// Storage > All Volumes… (a sheet listing every volume with its size and what is free). Read-only, from QStorageInfo
 // (Backend.volumes: the mounted volumes with a real file system, the start-up volume first). Done closes it.
 Sheet {
     id: root
@@ -20,7 +20,7 @@ Sheet {
             root.volumes = root.backend.volumes();
     }
 
-    // Decimal units, as macOS shows disks.
+    // Decimal units, as disks are labelled.
     function sizeText(bytes: real): string {
         return Qt.locale().formattedDataSize(bytes, 2, Locale.DataSizeSIFormat);
     }

@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "MouseTrackpad.js" as MT
 
-// Mouse and Trackpad > Tracking speed (macOS 27, docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): a slider of 10
+// Mouse and Trackpad > Tracking speed (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): a slider of 10
 // stops (MouseTrackpad.TRACKING, Hyprland's input:sensitivity) with Slow and Fast under its ends. `picked` hands back the
 // sensitivity of the stop moved to.
 GestureRow {

@@ -87,7 +87,7 @@ SettingsPage {
         visible: root.saved
         footnote: root.footnote
 
-        // The list is one focus stop: Up and Down move the selection, Delete forgets it (macOS table).
+        // The list is one focus stop: Up and Down move the selection, Delete forgets it.
         FocusScope {
             id: list
             width: parent.width

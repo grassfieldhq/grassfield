@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Lock Screen > Show message when locked > Set… (macOS: a sheet with a field for the message): one line of plain text, at
+// Lock Screen > Show message when locked > Set… (a sheet with a field for the message): one line of plain text, at
 // most 200 characters (the settings contract refuses anything else, rule plainText). Done writes lock.message; Cancel and
 // Esc change nothing.
 Sheet {

@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Power.js" as Power
 import "General.js" as General
 
-// Battery as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Battery): Low Power Mode, Battery Health and
+// Battery (docs/audits/settings-parity-2026-10-26.md § Battery): Low Power Mode, Battery Health and
 // Charging with their (i) sheets, and the level of the last 24 hours or 10 days. UPower over D-Bus (`power.state`, read-only;
 // the charge limit through UPower's own polkit action, ADR-0030). Low Power Mode keeps Omarchy's model: a power profile
 // remembered for the power adapter and one for the battery (read from Omarchy's state files, set with
@@ -20,7 +20,7 @@ SettingsPage {
     // in its terminal (TerminalSetupSheet, ADR-0045 OC-9).
     signal infoRequested(string topic, var power)
     signal setupRequested(string id)
-    // Options… (macOS 27): Main.qml opens PowerOptionsSheet (Prevent automatic sleeping when the display is off; battery and power adapter).
+    // Options…: Main.qml opens PowerOptionsSheet (Prevent automatic sleeping when the display is off; battery and power adapter).
     signal optionsRequested
 
     title: qsTr("Battery")
@@ -29,7 +29,7 @@ SettingsPage {
     readonly property string hibernation: hibernationGroup.status
 
 
-    // The state of the battery for the toolbar, under the pane's title (macOS 27).
+    // The state of the battery for the toolbar, under the pane's title.
     readonly property string subtitle: root.statusText
     headingDetail: root.subtitle
 
@@ -269,7 +269,7 @@ SettingsPage {
         onSetupRequested: id => root.setupRequested(id)
     }
 
-    // The push button under the groups, right-aligned (macOS 27: Options… and ?).
+    // The push button under the groups, right-aligned (Options… and ?).
     Item {
         visible: root.power !== null && root.power.present
         width: parent ? parent.width : implicitWidth

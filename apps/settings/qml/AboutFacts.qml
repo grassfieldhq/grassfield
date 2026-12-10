@@ -29,7 +29,7 @@ QtObject {
             return qsTr("%1 (1 thread)").arg(root.processorShort);
         return root.cpu.threads > 1 ? qsTr("%1 (%n threads)", "", root.cpu.threads).arg(root.processorShort) : root.processorShort;
     }
-    // The installed memory as macOS shows it ("32 GB"): MemTotal leaves out what the firmware keeps (SysInfo.installedGiB).
+    // The installed memory, as sold ("32 GB"): MemTotal leaves out what the firmware keeps (SysInfo.installedGiB).
     readonly property string memory: {
         const gib = SysInfo.installedGiB(root.memoryBytes);
         return gib > 0 ? qsTr("%1 GB").arg(gib) : "";

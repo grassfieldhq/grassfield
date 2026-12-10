@@ -4,7 +4,7 @@ import "Setups.js" as Setups
 
 // The sheet before a setup that only Omarchy's terminal can do (ADR-0045 OC-0.4, OC-0.7: installing a package, editing the
 // system's sign-in rules, the FIDO2 key's registration, the hibernation swap file and start-up files): what Omarchy's command
-// will do, and why a Terminal window opens, as macOS says what an installer will do before it asks for the password. Open
+// will do, and why a Terminal window opens, so the person knows what happens before giving the password. Open
 // Terminal starts the exact command (Setups.launchArgv, systemguard.cpp isLaunch) through SystemService, so never in a dev
 // session; the pane reads its state again when Settings is active again (the terminal closed).
 Sheet {

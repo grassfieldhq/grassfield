@@ -20,7 +20,7 @@ const DEFAULTS = {
 // The boolean keys (the trackpad's and the mouse's switches, then More Gestures').
 const BOOLEANS = ["natural_scroll", "mouse_natural_scroll", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps"];
 const SECONDARY = ["two_finger", "corner"];
-// Tracking speed's 10 stops (macOS 27), Hyprland's input:sensitivity: the session's 0 is the fourth, as macOS's default.
+// Tracking speed's 10 stops, Hyprland's input:sensitivity: the session's 0 is the fourth, the default.
 var TRACKING = [-1, -0.67, -0.33, 0, 0.17, 0.33, 0.5, 0.67, 0.83, 1];
 
 // The stop nearest to a sensitivity (a file written by hand or by an older Settings may hold any value of -1..1).
@@ -137,7 +137,7 @@ function bit(words, n) {
     return digit !== undefined && ((parseInt(digit, 16) >> (n % 4)) & 1) === 1;
 }
 
-// {mouse, touchpad}: whether a mouse is connected and whether the computer has a touchpad (macOS shows Mouse only while a
+// {mouse, touchpad}: whether a mouse is connected and whether the computer has a touchpad (Mouse is shown only while a
 // mouse is connected, Trackpad where there is one). From /proc/bus/input/devices, the pointers (a mouseN handler): a touchpad
 // has a finger tool and no relative axes, and is neither a pen tablet nor a touch screen; a mouse has relative X and Y and a left
 // button, is on USB or Bluetooth (the built-in ones are part of the computer) and is not a pointing stick, nor the mouse node
@@ -176,7 +176,7 @@ function paneFor(id, found) {
 
 // ---- Gestures --------------------------------------------------------------------------------------------------------
 
-// What the device card draws for a row (Grassfield's own drawing; macOS plays a video): the fingers as points of the drawing
+// What the device card draws for a row (Grassfield's own drawing, not a video): the fingers as points of the drawing
 // (fractions of its width and height), where one stroke moves them (`move`, a fraction of the drawing, or `pinch`, a fraction
 // of the way to their centre) and whether they press (a click or a tap: the dots shrink and come back).
 var GESTURES = {

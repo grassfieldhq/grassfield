@@ -1928,7 +1928,7 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
             const BusReply r = bus.call(kBluez, adapter, kAdapter, QStringLiteral("RemoveDevice"), {QVariant::fromValue(QDBusObjectPath(path))}, kActMs);
             return r.ok ? QString() : fail(r.error);
         }
-        // Connect or disconnect a paired device (macOS pairs first).
+        // Connect or disconnect a paired device (pairing comes first).
         if (op.value(QStringLiteral("connect")).toBool() && !d.value(QStringLiteral("Paired")).toBool())
             return QCoreApplication::translate("SystemBus", "that device is not paired yet");
         const BusReply r = bus.call(kBluez, path, kDevice1, op.value(QStringLiteral("connect")).toBool() ? QStringLiteral("Connect") : QStringLiteral("Disconnect"), {}, kActMs); // i18n-ignore: D-Bus method names

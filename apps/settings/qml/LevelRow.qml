@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// A level row laid out as macOS 27's slider rows (docs/audits/settings-parity-2026-10-26.md § Sound, § Displays): the title,
+// A level row laid out as the slider rows (docs/audits/settings-parity-2026-10-26.md § Sound, § Displays): the title,
 // then a small glyph, the slider and a large glyph. Sound's volumes and Displays' brightness. Writes are coalesced (one command
 // per throttle interval while dragging) and go through SystemService, so a dev session suppresses them and the slider snaps back.
 SettingsRow {

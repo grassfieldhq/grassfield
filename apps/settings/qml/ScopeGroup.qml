@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A group of the settings that can differ per display, over a DisplayScopeState (macOS-style grouping: the rows that follow the
+// A group of the settings that can differ per display, over a DisplayScopeState (grouping: the rows that follow the
 // display chosen sit in this group, under its caption, and the pop-up that chooses the display is the group's first row; the
 // settings that are the same everywhere stay in groups of their own). The rows of the page go in as children, after the pop-up.
 // The pop-up row (All Displays, one entry per display, and "Use All Displays" while the chosen display has settings of its own)

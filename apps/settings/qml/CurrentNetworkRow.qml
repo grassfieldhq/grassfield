@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// The current network under a pane's header row (macOS 27 Wi-Fi): its name, a status line with a coloured dot
+// The current network under a pane's header row: its name, a status line with a coloured dot
 // ("Connected"), then on the right a lock when it is secured, its signal and "Details…". Placed as measured
 // (docs/audits/settings-parity-2026-10-26.md § Wi-Fi); a 1-pt separator above it.
 Item {

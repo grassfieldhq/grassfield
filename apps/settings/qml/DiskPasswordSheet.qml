@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Keyboard.js" as Keyboard
 import "Setups.js" as Setups
 
-// Privacy & Security > Disk Encryption > Change Password… (ADR-0045 OC-8, OC-0.7), as macOS asks for a password change: the
+// Privacy & Security > Disk Encryption > Change Password… (ADR-0045 OC-8, OC-0.7): the
 // current password, the new one, and the new one again; Change Password acts once they are typed and the two new ones match
 // (Setups.passwordsReady). UDisks2 changes it on the start-up disk's LUKS device, which it finds itself (systembus.h
 // disk.passphrase: the page names no device); it asks polkit first, so Grassfield's polkit sheet may come up over this one.

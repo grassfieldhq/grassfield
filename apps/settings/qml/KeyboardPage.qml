@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Bindings.js" as Bindings
 import "Keyboard.js" as Keyboard
 
-// Keyboard as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
+// Keyboard (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
 // repeat side by side; how menus show shortcuts (keyboard.shortcutStyle) and Keyboard Shortcuts… (the Grassfield shortcuts,
 // read-only, in a sheet); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
 // keyboard.lua next to grassfield.json (Keyboard.js), which holds only what was chosen here: the session's values (Omarchy's
@@ -197,9 +197,9 @@ SettingsPage {
         }
     }
 
-    // Dictation (ADR-0045 OC-5), as macOS 27 places it under Text Input: the switch, the shortcut (Ctrl-Super-X, Omarchy's,
+    // Dictation (ADR-0045 OC-5), under Text Input: the switch, the shortcut (Ctrl-Super-X, Omarchy's,
     // which bindings.lua binds where voxtype is installed), the speech model and the removal. Recognition is local (Omarchy's
-    // voxtype, a Whisper model), as on-device dictation on macOS. Without voxtype, Set Up… opens Omarchy's installer in its
+    // voxtype, a Whisper model): nothing leaves the computer. Without voxtype, Set Up… opens Omarchy's installer in its
     // terminal behind a sheet that says why (Main.qml: TerminalSetupSheet); voxtype is looked for again when Settings is active.
     SettingsGroup {
         caption: qsTr("Dictation")

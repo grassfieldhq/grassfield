@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 
 // One login item in Settings > General > Login Items: the app's icon, its name, where it comes from, a switch. A click selects
-// the row (the list's − then acts on it); the selected row has the selection colours, as a table row (macOS). Privacy &
+// the row (the list's − then acts on it); the selected row has the selection colours, as a table row. Privacy &
 // Security's lists use it too, its saved selections without the switch (`showToggle`).
 Item {
     id: root

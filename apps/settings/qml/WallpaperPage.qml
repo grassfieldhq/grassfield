@@ -5,7 +5,7 @@ import QtQuick.Effects
 import Grassfield.Ui
 import "Displays.js" as Displays
 
-// Settings > Wallpaper (ADR-0016) as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Wallpaper): a preview
+// Settings > Wallpaper (ADR-0016) (docs/audits/settings-parity-2026-10-26.md § Wallpaper): a preview
 // of the current wallpaper beside a group with its name, its status and the options that apply to it, then sections of
 // thumbnails (the Grassfield artwork, folders and pictures added and the tiles that add them, videos, online, the pictures
 // folder, colours). Changes apply at once: the page writes the `wallpaper` keys of grassfield.json
@@ -63,7 +63,7 @@ SettingsPage {
     readonly property var artworkCfg: WallpaperConfig.normalize({artwork: root.store.value("wallpaper.artwork"), artworkVariant: root.store.value("wallpaper.artworkVariant")})
     readonly property string artwork: root.artworkCfg.artwork
     readonly property string artworkVariant: root.artworkCfg.artworkVariant
-    // The four artworks, each tile drawn in the current appearance (macOS's dynamic wallpapers show the appearance's look).
+    // The four artworks, each tile drawn in the current appearance (so each shows the look it will have).
     readonly property var artworkModel: [{id: "grassfield", text: qsTr("Grassfield")}, {id: "meadow", text: qsTr("Meadow")}, {id: "rows", text: qsTr("Field Rows")}, {id: "ridgeline", text: qsTr("Ridgeline")}]
     // The choice of variant: Time of Day for the Grassfield artwork only.
     readonly property var variantModel: (root.artwork === "grassfield" ? [{id: "timeOfDay", text: qsTr("Time of Day")}] : []).concat([{id: "automatic", text: qsTr("Automatic")}, {id: "light", text: qsTr("Light")}, {id: "dark", text: qsTr("Dark")}])
@@ -352,7 +352,7 @@ SettingsPage {
     }
 
     // What each scope ("all" or a display key) showed before a video was chosen there: {key: {source, path, overridden}}. Cancel on
-    // the progress row puts it back in that scope (macOS: Cancel leaves things as they were), see WallpaperConfig.cancelPlan.
+    // the progress row puts it back in that scope (Cancel leaves things as they were), see WallpaperConfig.cancelPlan.
     property var previousBy: ({})
 
     function useVideo(p: string): void {
@@ -688,7 +688,7 @@ SettingsPage {
         root.backend.query([root.backend.wallpaperTool, "formats"], "wp.formats", 5000);
     }
 
-    // macOS 27 lays the pane out in one column of its own (docs/audits/settings-parity-2026-10-26.md § Wallpaper): the current
+    // The pane is one column of its own (docs/audits/settings-parity-2026-10-26.md § Wallpaper): the current
     // wallpaper (its preview, a group of its options, push buttons, a line across the pane), then sections of tiles on the window's
     // background, each title placed from the previous row (WallpaperSection), not with the page's group gap.
     Column {
@@ -959,7 +959,7 @@ SettingsPage {
                 }
             }
 
-            // Push buttons under the group, right-aligned (macOS 27: Screen Saver…, last on the right); a long pair wraps.
+            // Push buttons under the group, right-aligned; a long pair wraps.
             Flow {
                 id: buttons
                 x: options.x
@@ -1023,7 +1023,7 @@ SettingsPage {
         }
 
         // Pictures and folders added here, after the tiles that add them: a picture shows its thumbnail, a folder reads
-        // "Shuffle <name>" (macOS wording).
+        // "Shuffle <name>".
         WallpaperSection {
             id: addedSection
             title: qsTr("Folders and Pictures")
@@ -1210,7 +1210,7 @@ SettingsPage {
             }
         }
 
-        // The pictures of the Pictures folder (macOS: Pictures, the last but one section).
+        // The pictures of the Pictures folder (Pictures, the last but one section).
         WallpaperSection {
             id: picturesSection
             title: qsTr("Pictures")

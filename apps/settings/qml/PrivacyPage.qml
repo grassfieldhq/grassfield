@@ -4,13 +4,13 @@ import Grassfield.Ui
 import "Privacy.js" as Privacy
 import "Setups.js" as Setups
 
-// Privacy & Security as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Privacy & Security): a header card,
+// Privacy & Security (docs/audits/settings-parity-2026-10-26.md § Privacy & Security): a header card,
 // Location Services with the number of applications allowed, then the categories, each with how many applications hold it.
 // A row opens the category's sub-pane (open, Main.qml: PrivacyCategoryPage). Grassfield's categories are those the
 // xdg-desktop-portal permission store keeps (ADR-0030): location, running in the background, the camera, and the screens chosen
 // once for remote desktop and screen sharing. The store answers only the requests made to the portals: the footnote says whom
-// it does not limit (apps that are not sandboxed, sandboxed apps given direct access to devices). Then Disk Encryption, in the
-// place of macOS's FileVault (ADR-0045 OC-8, below). Not built: macOS's Apple app categories, Full Disk Access and the rest of
+// it does not limit (apps that are not sandboxed, sandboxed apps given direct access to devices). Then Disk Encryption
+// (ADR-0045 OC-8, below). Not built: app categories, Full Disk Access and the rest of
 // the security section.
 SettingsPage {
     id: root
@@ -48,7 +48,7 @@ SettingsPage {
         }
     }
 
-    // "None", "1 app", "3 apps" (macOS's subtitles); nothing until the store has answered.
+    // "None", "1 app", "3 apps"; nothing until the store has answered.
     function countText(key: string): string {
         if (!grants.loaded || grants.error !== "")
             return "";
@@ -105,7 +105,7 @@ SettingsPage {
         }
     }
 
-    // Disk Encryption (ADR-0045 OC-8), in the place of macOS 27's FileVault row in the Security section: whether the root file
+    // Disk Encryption (ADR-0045 OC-8), in the Security section: whether the root file
     // system lies on a LUKS device (lsblk, read-only), and Change Password…: UDisks2's own password change in a sheet
     // (DiskPasswordSheet.qml) when UDisks2 found that device, else Omarchy's omarchy-drive-password in its terminal behind a
     // sheet that says why. Encryption cannot be turned on in place: the line says so, with no button.

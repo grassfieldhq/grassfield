@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Settings > Search as macOS 27 lays out its Spotlight pane (docs/audits/settings-parity-2026-10-26.md § Search): the header
+// Settings > Search (docs/audits/settings-parity-2026-10-26.md § Search): the header
 // card, Search History with Delete Search History… (historyDeleteRequested: Main asks first, then writes
 // search.historyResetAt), Search Results: the kinds of results Search shows, each with its switch (search.show*), and the
 // clipboard history (ADR-0034 step 3, docs/specs/clipboard.md CB-13): Results from Clipboard, how long the history is
@@ -42,8 +42,8 @@ SettingsPage {
         property string glyph: ""
         property string tileColor: "graphite"
 
-        // The separator above (the header's for the first row) takes the row's first point; macOS centres the row's
-        // content in the 42 points under it, so the next row's separator overlaps this row's last point.
+        // The separator above (the header's for the first row) takes the row's first point; the row's
+        // content is centred in the 42 points under it, so the next row's separator overlaps this row's last point.
         readonly property real middle: 1 + height / 2
 
         width: parent ? parent.width : 0
@@ -51,7 +51,7 @@ SettingsPage {
         Accessible.role: Accessible.Grouping
         Accessible.name: result.title
 
-        // The separator above the row starts at the name, as macOS draws it.
+        // The separator above the row starts at the name.
         Rectangle {
             visible: result.Positioner.index > 1
             x: Tokens.settingsResultTitleX
@@ -207,7 +207,7 @@ SettingsPage {
             tileColor: "red"
         }
     }
-    // macOS 26.0 shows its clipboard group last (W-39); macOS 27 names the switch "Results from Clipboard" and offers 30 minutes,
+    // The clipboard group comes last (W-39): the switch "Results from Clipboard" and a history of 30 minutes,
     // 8 hours or 7 days (M-9). The pinned items stay while the history is off, so Clear stays available.
     SettingsGroup {
         SettingsRow {

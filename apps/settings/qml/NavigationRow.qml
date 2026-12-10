@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Templates as T
 import Grassfield.Ui
 
-// One row of a hub pane that opens a sub-pane (macOS 27 General): a coloured tile, the sub-pane's name and a chevron; an
+// One row of a hub pane that opens a sub-pane: a coloured tile, the sub-pane's name and a chevron; an
 // optional value, or a red count (`badge`: Software Update's available updates, U19), sits before the chevron. A click, Space or Return opens it (clicked). Inside a SettingsGroup, with the
-// group's separators (docs/audits/settings-parity-2026-10-26.md § General). `compact` is the list hub's smaller row (macOS 27
-// Accessibility: 42 tall, a 23-pt tile; § Accessibility).
+// group's separators (docs/audits/settings-parity-2026-10-26.md § General). `compact` is the list hub's smaller row (the
+// Accessibility pane's: 42 tall, a 23-pt tile; § Accessibility).
 T.AbstractButton {
     id: root
 
@@ -17,7 +17,7 @@ T.AbstractButton {
 
     width: parent ? parent.width : implicitWidth
     implicitWidth: Tokens.settingsContentMaxWidth
-    // The separator above every row but the first adds its point: rows are 48 tall, 49 apart (macOS 27); compact, 42 and 43.
+    // The separator above every row but the first adds its point: rows are 48 tall, 49 apart; compact, 42 and 43.
     readonly property int separator: root.Positioner.index > 0 ? 1 : 0
     readonly property int rowHeight: root.compact ? Tokens.settingsNavCompactRowHeight : Tokens.settingsNavRowHeight
     readonly property int tileSize: root.compact ? Tokens.settingsNavCompactTileSize : Tokens.settingsNavTileSize
@@ -46,7 +46,7 @@ T.AbstractButton {
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 
-        // Held down: the row darkens, as macOS does while the pointer holds it.
+        // Held down: the row darkens while the pointer holds it.
         Rectangle {
             anchors.fill: parent
             anchors.topMargin: root.separator + Tokens.spacingXs / 2

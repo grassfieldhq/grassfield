@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "General.js" as General
 
-// General > Login Items (the structure of the macOS 15 capture, docs/audits/settings-parity-2026-10-26.md § Login Items).
+// General > Login Items (docs/audits/settings-parity-2026-10-26.md § Login Items).
 // Open at Login: the XDG autostart entries that start in this session (the user's folder over the system's, General.loginItems),
 // each with a switch; + adds an application (a copy of its desktop entry in the user's folder), − removes an item the user
 // added. A system item is switched off by a user override (Hidden=true) and back on by removing it again. Allow in the
@@ -123,7 +123,7 @@ SettingsPage {
         captionDetail: qsTr("These items open automatically when you log in.")
         footnote: root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError) : ""
 
-        // The list is one focus stop: Up and Down move the selection, Delete removes it (macOS table).
+        // The list is one focus stop: Up and Down move the selection, Delete removes it.
         FocusScope {
             id: list
             width: parent.width

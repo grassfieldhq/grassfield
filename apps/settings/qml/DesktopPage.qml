@@ -161,7 +161,7 @@ SettingsPage {
 
     SettingsGroup {
         // With several displays: one Dock on each display (default) or one Dock that moves to the display where the pointer last
-        // reached its edge (macOS). Every other Dock setting above applies to each Dock that is shown.
+        // reached its edge. Every other Dock setting above applies to each Dock that is shown.
         SettingsRow {
             visible: root.displayCount > 1
             title: qsTr("Show the Dock on all displays")
@@ -212,7 +212,7 @@ SettingsPage {
             }
         }
 
-        // Whether apps stay in the Dock after they quit (the owner's question, 2026-11-07): the macOS switch, which says so under
+        // Whether apps stay in the Dock after they quit (the owner's question, 2026-11-07): a switch, which says so under
         // its title. Off, an app that is not kept in the Dock leaves it when it quits; the Dock follows the switch at once.
         SettingsRow {
             title: qsTr("Show recent apps in Dock")
@@ -323,7 +323,7 @@ SettingsPage {
     }
 
     // TL32: the tiling switches in this order; each reaches the plugin once it offers the feature (Compositor.pushPluginConfig).
-    // Default web browser (macOS 27, ADR-0055 D-6): the installed browsers, never Omarchy's routing entry nor a launcher that
+    // Default web browser (ADR-0055 D-6): the installed browsers, never Omarchy's routing entry nor a launcher that
     // resolves the default again. The choice is written to the session's own list and recorded as the user's (DefaultBrowser.js).
     property var browserChoices: []
     property string browserCurrent: ""
@@ -630,7 +630,7 @@ SettingsPage {
             }
         }
 
-        // The key as the menus name it (keyboard.shortcutStyle, owner decision 2026-10-26): its symbol in the macOS style,
+        // The key as the menus name it (keyboard.shortcutStyle, owner decision 2026-10-26): its symbol in the "mac" style,
         // the PC key's name otherwise (parity matrix M38).
         SettingsRow {
             id: optionDragRow
@@ -691,7 +691,7 @@ SettingsPage {
         }
     }
 
-    // macOS 27: the push buttons under the last group, right-aligned (Screen Corners…, macOS's Hot Corners…, opens its sheet).
+    // The push buttons under the last group, right-aligned (Screen Corners… opens its sheet).
     Item {
         width: parent.width
         height: screenCornersButton.height

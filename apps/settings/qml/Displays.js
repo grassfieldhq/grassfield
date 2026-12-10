@@ -6,9 +6,9 @@
 
 // The scales the resolution choices are made of: Hyprland takes a scale whose logical size is a whole number of pixels.
 var SCALES = [1, 1.25, 1.333333, 1.5, 1.6, 1.666667, 1.75, 2, 2.4, 2.5, 3];
-// At most this many resolution choices, as macOS ("Larger Text", two between, "Default", "More Space").
+// At most this many resolution choices ("Larger Text", two between, "Default", "More Space").
 var MAX_CHOICES = 5;
-// The span of the choices around the default, as macOS's: the most space about 1.25 times the default's room, the largest text
+// The span of the choices around the default: the most space about 1.25 times the default's room, the largest text
 // about 1.3 times the default's size.
 var MORE_SPACE_RATIO = 1.25;
 var LARGER_TEXT_RATIO = 1.3;
@@ -45,7 +45,7 @@ function parseState(text) {
     return {monitors: monitors, backlight: light, trial: trial};
 }
 
-// A laptop's own panel (eDP, LVDS, DSI): macOS calls it "Built-in Display".
+// A laptop's own panel (eDP, LVDS, DSI), named "Built-in Display".
 function isBuiltIn(m) {
     return /^(eDP|LVDS|DSI)-/.test(String(m.name));
 }
@@ -75,9 +75,9 @@ function whole(v) {
     return Math.abs(v - Math.round(v)) < 0.01;
 }
 
-// Below this density a display is not "Retina" and always offers its native resolution (scale 1) as More Space. macOS's model:
-// its Retina displays start well above it (MacBooks about 220 ppi and more, the 27" Studio Display 218), a third-party 4K 27"
-// (163 ppi) runs scaled with More Space at about 3008 x 1692 (not its native 3840 x 2160, which needs "Show all resolutions"),
+// Below this density a display is not high-density and always offers its native resolution (scale 1) as More Space. The
+// high-density panels start well above it (about 220 ppi), a 4K 27" (163 ppi) runs scaled with More Space at about 3008 x 1692
+// (not its native 3840 x 2160, which needs "Show all resolutions"),
 // and a display below about 150 ppi (a 1440p 27" at 109, a 15.6" 1080p laptop panel at 141 to 144) runs at its native
 // resolution. Hyprland's own 1.5 default starts at 140 ppi, so the panels between 140 and 150 (the owner's laptop) are the ones
 // that lost 100 % to the span alone (review of e0a6e922: deciding by default scale gave native to everything up to 200 ppi).
@@ -85,8 +85,8 @@ var NATIVE_MAX_PPI = 150;
 
 // The resolution choices of a monitor, largest text first: [{scale, width, height (logical), isDefault}]. The scales whose
 // logical size is whole and at least MIN_LOGICAL_WIDTH wide, within the span around the default; the default and the monitor's own
-// scale always in, and the native resolution (scale 1) too on a display below NATIVE_MAX_PPI (macOS's More Space on a display
-// that is not Retina is its native resolution; the span alone stopped at the default / MORE_SPACE_RATIO, 1.2 on a 15.6" 1080p
+// scale always in, and the native resolution (scale 1) too on a display below NATIVE_MAX_PPI (More Space on a display
+// that is not high-density is its native resolution; the span alone stopped at the default / MORE_SPACE_RATIO, 1.2 on a 15.6" 1080p
 // panel, so 100 % could not be chosen there: the owner's rc6 report); at most MAX_CHOICES, the ends, the default and the scale
 // in use kept, then the scales closest to the default.
 function scaleChoices(m) {

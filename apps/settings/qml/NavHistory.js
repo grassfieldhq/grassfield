@@ -1,6 +1,6 @@
 .pragma library
 
-// Back / forward through the panes of Settings (macOS: the back and forward capsule of the toolbar). Pure: a state is
+// Back / forward through the panes of Settings (the back and forward capsule of the toolbar). Pure: a state is
 // {back: [ids], forward: [ids], current: id}; every function returns a new state.
 
 function start(current) {

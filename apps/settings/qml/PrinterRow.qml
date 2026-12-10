@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Grassfield.Ui
 
-// One printer of the Printers group (macOS 27): its picture, its name, a status line (a coloured dot, the state in the secondary
+// One printer of the Printers group: its picture, its name, a status line (a coloured dot, the state in the secondary
 // colour) and a chevron; a click, Space or Return opens its sheet. Placed as measured (docs/audits/settings-parity-2026-10-26.md
 // § Printers); a 1-pt separator above every row but the first.
 T.AbstractButton {
@@ -41,7 +41,7 @@ T.AbstractButton {
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 
-        // Held down: the row darkens, as macOS does while the pointer holds it.
+        // Held down: the row darkens while the pointer holds it.
         Rectangle {
             y: root.contentTop
             width: parent.width
