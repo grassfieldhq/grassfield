@@ -10,7 +10,7 @@
   `SearchField` of Apps and Settings (the field is in the panel, as in Apps, not a separate field above it; the former field
   above the panel, 85 tall with its query at 22, is retired); each group of results opens under its header in Inter 13/600
   (never Fraunces: Search is a list, R-5.3.2), each result in the type scale (title body 13, line callout 12); the words are the
-  lexicon's (Best Result, Recents, Quiet, Calm, Updates). The selected result is a neutral fill under the ordinary text colours
+  lexicon's (Best Result, Recents, Calm, Updates). The selected result is a neutral fill under the ordinary text colours
   (it stays inside the A2 fill overlay).
 
 ## Purpose and non-goals

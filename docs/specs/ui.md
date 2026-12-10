@@ -37,7 +37,7 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `menubar.autoHide` | enum `always` \| `desktop` \| `fullscreen` \| `never` | fullscreen | Automatically hide and show the menu bar (macOS: Always, On Desktop Only, In Full Screen Only, Never) |
 | `menubar.showNowPlaying` | bool | true | Now Playing item in the menu bar while a player has a session |
 | `menubar.showSearch` | bool | true | Search item in the menu bar |
-| `menubar.showWifi` / `showSound` / `showBattery` / `showBatteryPercentage` / `showFocus` | bool | true | Menu bar items (Settings > Menu Bar); Calm (the key keeps `showFocus`, R-4.8.3) only while Quiet is on |
+| `menubar.showWifi` / `showSound` / `showBattery` / `showBatteryPercentage` / `showCalm` | bool | true | Menu bar items (Settings > Menu Bar); Calm (`showCalm`, `showFocus` before Q-42, read from it when absent) only while Calm is on |
 | `menubar.showScreenCapture` | bool | false | The Screen Capture item in the menu bar (Settings > Menu Bar): opens the capture toolbar on its display, as Shift-Super-5 |
 | `menubar.clockDate` | enum `auto` \| `always` \| `never` | auto | Menu bar clock date (auto = when space allows) |
 | `menubar.clockShowDayOfWeek` / `clockShowAmPm` / `clockFlashSeparators` | bool | true / true / false | Menu bar clock: day of the week, AM/PM, flashing colons |
@@ -75,7 +75,9 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `dock.minimizeEffect` | `"fold"` \| `"shrink"` (the retired `"funnel"` reads as the default) | `"fold"` | Settings ("Minimized window animation": "Fold" \| "Shrink"); the shell pushes it to the compositor plugin (`config minimizeEffect`, `"fade"` under Reduce Motion): the fold of cahier des charges R-4.3.1 (docs/specs/compositor.md FR44, FR45) |
 | `windows.controlsSide` | `"left"` \| `"right"` | `"left"` | The side of every window's capsule (cahier des charges R-4.1.5): Appearance.controlsSide in every process, the plugin's titlebars (`config controlsSide`), Settings > Desktop & Dock > Window controls |
 | `dock.endTask` | bool | false | Dock (End Task in an app's menu, ADR-0038 AM63), Settings ("Show End Task in Dock menus") |
-| `notifications.dnd` | bool | false | Notifications (banners suppressed except critical), menu bar moon |
+| `calm.on` | bool | false | Calm (Q-42; `notifications.dnd` before, read from it when absent): banners suppressed except critical and allowed apps, alert and notification sounds held, menu bar moon |
+| `calm.scheduled` / `calm.from` / `calm.until` / `calm.days` | bool / int 0-1439 / int 0-1439 / everyDay, weekdays, weekends | false / 1320 / 420 / everyDay | Calm's schedule (Settings > Calm) |
+| `calm.allowedApps` | array of names | [] | Calm's exceptions: senders whose banners and sound come through |
 | `notifications.previews` | `"always"` \| `"unlocked"` \| `"never"` | `"unlocked"` | Notifications (`never` hides bodies; `unlocked` hides them while locked) |
 | `notifications.appPreviews` | list of `{app, previews}` | `[]` | Per-app override of `notifications.previews` (docs/specs/notifications.md) |
 | `notifications.appStyles` | list of `{app, style}` | `[]` | Per-app alert style: banners (default), alerts (stay until dismissed), none (no banner; still listed in the panel) |

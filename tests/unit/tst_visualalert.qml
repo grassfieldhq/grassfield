@@ -78,13 +78,13 @@ TestCase {
         verify(/readonly property bool enabled: Settings\.visualAlert/.test(service));
     }
 
-    // Every alert bell feeds it, as it feeds the alert sound; Quiet and Calm hold both (Q-28); the window is built while the
+    // Every alert bell feeds it, as it feeds the alert sound; Calm holds both (Q-28, Q-42); the window is built while the
     // setting is on.
     function test_everyAlertBellFlashes() {
         const sounds = read("shell/services/Sounds.qml");
         verify(/function onBell\(address: string\): void \{\s*root\.bell\(\);/.test(sounds), "the compositor's bell");
-        verify(/function bell\(\): void \{\s*root\.play\("alert"\);\s*if \(!root\.quiet\)\s*VisualAlert\.alert\(\);/.test(sounds),
-               "the sound and the flash; Quiet holds the flash too");
+        verify(/function bell\(\): void \{\s*root\.play\("alert"\);\s*if \(!root\.calm\)\s*VisualAlert\.alert\(\);/.test(sounds),
+               "the sound and the flash; Calm holds the flash too");
         verify(/singleton VisualAlert 1\.0 VisualAlert\.qml/.test(read("shell/services/qmldir")));
         verify(/LazyLoader \{\s*activeAsync: Settings\.visualAlert && !root\.deferredHeld\s*EdgeFlashWindow \{\}/.test(read("shell/shell.qml")));
     }

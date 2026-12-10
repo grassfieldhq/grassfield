@@ -411,7 +411,7 @@ function clip(r, bounds) {
 }
 
 // The toggles of the Options menu: their key in capture.* and the value when the setting is not a boolean (the schema's default).
-var TOGGLES = {showPointer: false, showThumbnail: true, rememberSelection: true, hideDesktopIcons: false, recordDnd: false};
+var TOGGLES = {showPointer: false, showThumbnail: true, rememberSelection: true, hideDesktopIcons: false, recordCalm: false};
 
 function toggled(options, key) {
     const v = (options || {})[key];
@@ -420,10 +420,10 @@ function toggled(options, key) {
 
 // The Options menu (PopupMenu rows), each a section with its header and a check on the current choice: Save to and Timer (not for
 // Capture Text, whose text goes to the clipboard), Microphone for a recording, then Options: Show Floating Thumbnail, Remember Last
-// Selection (the frame modes), Show Mouse Pointer (not for Capture Text), Hide Desktop Icons, Do Not Disturb (a recording), and
+// Selection (the frame modes), Show Mouse Pointer (not for Capture Text), Hide Desktop Icons, Calm While Recording (a recording), and
 // the Capture Previous Area action (Capture Selected Portion; unavailable while the last frame is not remembered). `labels` holds
 // the translated texts (the QML's qsTr), by key: saveTo screenshots videos desktop documents clipboard preview timer none three
-// five ten microphone micNone micDefault options showThumbnail rememberSelection showPointer hideDesktopIcons doNotDisturb
+// five ten microphone micNone micDefault options showThumbnail rememberSelection showPointer hideDesktopIcons recordCalm
 // previousArea (`screenshots` names a screenshot's default folder, `videos` a recording's: one choice, `location:screenshots`).
 function menuModel(mode, options, labels) {
     const o = options || {};
@@ -457,7 +457,7 @@ function menuModel(mode, options, labels) {
         toggle("showPointer", l.showPointer);
     toggle("hideDesktopIcons", l.hideDesktopIcons);
     if (record)
-        toggle("recordDnd", l.doNotDisturb);
+        toggle("recordCalm", l.recordCalm);
     if (mode === "selection")
         rows.push({separator: true}, {id: "previous:run", text: l.previousArea, enabled: toggled(o, "rememberSelection")});
     return rows;

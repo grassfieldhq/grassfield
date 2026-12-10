@@ -341,7 +341,7 @@ if want run; then
   vs_ipc controlcenter appearance dark >/dev/null
   vs_sleep 1
   # Do Not Disturb for 1 hour + indicator
-  vs_ipc notifications dnd false >/dev/null
+  vs_ipc notifications calm false >/dev/null
   open_search "do not disturb for"; ((fr)) && open_search "ne pas déranger"
   titles | sed 's/^/    [dnd] /'
   select_title 'hour|heure' || echo "NOTE: no 'for 1 hour' row selected"
@@ -354,7 +354,7 @@ if want run; then
   titles | sed 's/^/    [dnd-after] /'
   shot run-dnd-rows >/dev/null
   vs_ipc search close >/dev/null
-  vs_ipc notifications dnd false >/dev/null
+  vs_ipc notifications calm false >/dev/null
   # Screen saver: start, then dismiss with input
   open_search "screen saver"; ((fr)) && open_search "économiseur"
   titles | sed 's/^/    [saver] /'

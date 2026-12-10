@@ -74,7 +74,7 @@ ShellRoot {
             root.check("dock size", reader.document().dock.size === 72 && reader.dockSize === 72);
             root.check("dock position", reader.document().dock.position === "right" && reader.dockPosition === "right");
             root.check("pinned", reader.document().dock.pinned.join(",") === "foot,kitty");
-            root.check("dnd", reader.document().notifications.dnd === true);
+            root.check("calm", reader.document().calm.on === true && reader.calmOn === true);
             root.check("previews", reader.document().notifications.previews === "never");
             root.check("app previews", reader.notificationsAppPreviews.length === 1 && reader.notificationsAppPreviews[0].app === "Signal" && reader.notificationsAppPreviews[0].previews === "always");
             root.check("version", reader.document().version === 1);
@@ -113,7 +113,7 @@ ShellRoot {
             root.check("keep loads beside the retired magnification", !keep.writeBlocked && keep.validRead && keep.dockPinned.join(",") === "a,b" && keep.dockAutohide === false && keep.dockForm === "horizon");
             // The adapter's QVariantList is not an Array: the outputs must survive it (review finding).
             root.check("keep wallpaper outputs through the adapter", keep.wallpaper.outputs.length === 1 && keep.wallpaper.outputs[0].fit === "tile" && keep.wallpaper.source === "folder");
-            keep.setNotificationsDnd(true);
+            keep.setCalmOn(true);
             keep.flush();
         }
         onSaved: readKeep.running = true
@@ -130,7 +130,9 @@ ShellRoot {
                 } catch (e) {
                     root.check("keep parse", false);
                 }
-                root.check("keep dnd written", !!o.notifications && o.notifications.dnd === true);
+                root.check("keep calm written", !!o.calm && o.calm.on === true);
+                // Q-42: the former Quiet key stays in the file as it was (unknown keys survive); Calm, written since, wins.
+                root.check("keep former quiet kept", !!o.notifications && o.notifications.dnd === false);
                 root.check("keep profile", !!o.material && o.material.profile === "full");
                 root.check("keep transparency", !!o.material && o.material.transparency === 0.5);
                 root.check("keep titlebar", !!o.windows && o.windows.titlebarDoubleClick === "minimize");
@@ -236,7 +238,7 @@ ShellRoot {
         onRunningChanged: {
             if (!running) {
                 // Immediately after the external write, before any reload could be relied on.
-                merge.setNotificationsDnd(true);
+                merge.setCalmOn(true);
                 merge.flush();
             }
         }
@@ -253,7 +255,7 @@ ShellRoot {
                 } catch (e) {
                     root.check("merge parse", false);
                 }
-                root.check("merge shell change", !!o.notifications && o.notifications.dnd === true);
+                root.check("merge shell change", !!o.calm && o.calm.on === true);
                 root.check("merge external appearance", o.appearance === "light");
                 root.check("merge external idle", !!o.lock && o.lock.idleMinutes === 42);
                 root.check("merge unknown key", !!o.futureKey && o.futureKey.a.join(",") === "1,2");
@@ -357,7 +359,7 @@ ShellRoot {
         writer.setDockPosition("top");
         check("dock position normalized", writer.document().dock.position === "bottom");
 
-        check("default dnd", writer.document().notifications.dnd === false);
+        check("default calm", writer.document().calm.on === false);
         writer.setNotificationsPreviews("bogus");
         check("previews normalized", writer.document().notifications.previews === "unlocked");
 
@@ -371,7 +373,7 @@ ShellRoot {
         writer.setDockSize(72);
         writer.setDockPosition("right");
         writer.setDockPinned(["foot", "kitty"]);
-        writer.setNotificationsDnd(true);
+        writer.setCalmOn(true);
         writer.setNotificationsPreviews("never");
         // Per-app previews: written as a list, an override follows the app, "default" removes it.
         check("default app previews", writer.notificationsAppPreviews.length === 0);

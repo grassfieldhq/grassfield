@@ -313,4 +313,50 @@ TestCase {
         compare(Stacks.folderSlot(250, centers, 3, 0), 0, "no folder yet");
         compare(Stacks.folderSlot(250, centers, -1, 2), -1, "no divider");
     }
+
+    // Files dropped on a folder tile (UI audit 2026-12-09 10.6): the home a drop writes under is the isolated one in a
+    // development session, never the owner's.
+    function test_dropHome() {
+        compare(Stacks.dropHome(false, "/x/.dev/apps-home", "/home/u"), "/home/u");
+        compare(Stacks.dropHome(true, "/x/.dev/apps-home", "/home/u"), "/x/.dev/apps-home/home");
+        compare(Stacks.dropHome(true, "/x/.dev/apps-home/", "/home/u"), "/x/.dev/apps-home/home");
+    }
+
+    function test_dropFolder() {
+        const stored = ["~/Downloads", "/srv/share", "~"];
+        compare(Stacks.dropFolder("/home/u/Downloads", stored, "/home/u", "/home/u"), "/home/u/Downloads", "a session: the folder itself");
+        compare(Stacks.dropFolder("/srv/share", stored, "/home/u", "/home/u"), "/srv/share", "an absolute folder stays");
+        // A development session: ~ goes through the isolated home, and nothing outside it is written.
+        const dev = "/x/.dev/apps-home/home";
+        compare(Stacks.dropFolder("/home/u/Downloads", stored, "/home/u", dev), dev + "/Downloads");
+        compare(Stacks.dropFolder("/home/u", stored, "/home/u", dev), dev, "the home itself");
+        compare(Stacks.dropFolder("/srv/share", stored, "/home/u", dev), "", "never the owner's folders");
+        compare(Stacks.dropFolder("/home/u/Music", stored, "/home/u", dev), "", "a folder no longer kept: nothing");
+        compare(Stacks.dropFolder("/", ["/"], "/home/u", "/home/u"), "", "never the root");
+    }
+
+    // The copies: cp -a --no-clobber, one argument vector a file, as the desktop's import (DesktopFiles.importInto).
+    function test_copyArgvs() {
+        compare(Stacks.copyArgvs("/home/u/Downloads", ["/tmp/a.txt", "/tmp/b dir/"]), [
+            ["cp", "-a", "--no-clobber", "--no-target-directory", "--", "/tmp/a.txt", "/home/u/Downloads/a.txt"],
+            ["cp", "-a", "--no-clobber", "--no-target-directory", "--", "/tmp/b dir", "/home/u/Downloads/b dir"]]);
+        compare(Stacks.copyArgvs("/home/u/Downloads", ["relative.txt", "/tmp/../etc/passwd", "/tmp/./x", 5, null]), [], "only clean absolute paths");
+        compare(Stacks.copyArgvs("/home/u/Downloads", ["/home/u/Downloads"]), [], "not the folder itself");
+        compare(Stacks.copyArgvs("/home/u/Downloads", ["/home/u"]), [], "not a folder that holds it");
+        compare(Stacks.copyArgvs("/home/u/Downloads", ["/home/u/Downloads/a.txt"]), [], "not a file already in it");
+        compare(Stacks.copyArgvs("/home/u/Downloads", ["-rf"]), [], "an option is never a path");
+    }
+
+    // The folder tile's drop area copies, shows the drop ring or the refusal mark, and opens the stack after drop.springDelay.
+    function test_theFolderTileTakesDroppedFiles() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/dock/Dock.qml"), false);
+        xhr.send();
+        const src = xhr.responseText;
+        verify(src.indexOf("tile.isFolder ? folderDropComponent") >= 0, "the folder tile has a drop area");
+        verify(src.indexOf("Stacks.copyArgvs(target, Icons.parseUriList(drop.getDataAsString(\"text/uri-list\")))") >= 0, "the drop copies");
+        verify(src.indexOf("Stacks.dropHome(Apps.devSession, Apps.appsHome") >= 0, "with the isolated home in a development session");
+        verify(src.indexOf("interval: Tokens.dropSpringDelay") >= 0, "the spring delay");
+        verify(src.indexOf("win.openStack(tile.index)") >= 0, "the stack opens under a resting drag");
+    }
 }

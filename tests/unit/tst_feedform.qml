@@ -5,7 +5,7 @@ import Grassfield.Ui
 // Le Fil / The Feed in Grassfield's form (lot 6 of ADR-0068; cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4;
 // docs/design-system.md sections 4.3, 8 and 12.11): the title line and the groups modelled on another system are redrawn.
 //  - the head: one Mist plate of the notification class with the Feed's name (Fraunces, the small heading), Calm's switch
-//    (Quiet, notifications.dnd) and Clear All; no title drawn on the wallpaper in an ink chosen from it;
+//    (Calm, calm.on) and Clear All; no title drawn on the wallpaper in an ink chosen from it;
 //  - a group that is not opened: its newest card and, on it, the line "N more" that opens it; no cards drawn behind it;
 //  - an opened group's header: the app's name, its Counter, Show Less and a worded Clear All (no x that grows into a pill);
 //  - the entrance from the right edge on motion.panel and the panel curve, a fade under Reduce Motion;
@@ -42,9 +42,9 @@ TestCase {
         verify(/Material \{[^}]*?mistClass: "notification"/.test(head), "the head is Mist of the notification class");
         verify(/Material \{[^}]*?radius: Tokens\.radiusBanner/.test(head), "with the cards' corner");
         verify(/Heading \{[^}]*?role: "small"[^}]*?text: qsTr\("The Feed"\)/.test(head), "named The Feed, in Fraunces' small heading");
-        verify(/Toggle \{[^}]*?checked: root\.quiet[^}]*?accessibleName: qsTr\("Quiet"\)[^}]*?onToggled: value => root\.quietToggled\(value\)/.test(head),
-               "Calm's switch: Quiet, asking the host");
-        verify(head.indexOf("text: qsTr(\"Quiet\")") > 0, "the switch's name is written beside it");
+        verify(/Toggle \{[^}]*?checked: root\.calm[^}]*?accessibleName: qsTr\("Calm"\)[^}]*?onToggled: value => root\.calmToggled\(value\)/.test(head),
+               "Calm's switch, asking the host");
+        verify(head.indexOf("text: qsTr(\"Calm\")") > 0, "the switch's name is written beside it");
         verify(/id: clearAll\n[\s\S]*?visible: root\.clearShown/.test(head), "Clear All while there is something to clear");
         verify(head.indexOf("implicitHeight: Math.max(Tokens.notificationHeadHeight, headTitle.implicitHeight + 2 * Tokens.spacingSm)") > 0,
                "it grows with Text Size");
@@ -55,10 +55,10 @@ TestCase {
     function test_theFeedWiresItsHead() {
         const feed = code("shell/notifications/Feed.qml");
         const head = block(feed, "FeedHead {");
-        verify(head.indexOf("quiet: Notifications.dnd") > 0 && head.indexOf("onQuietToggled: on => Notifications.setDnd(on)") > 0, "Quiet is notifications.dnd");
+        verify(head.indexOf("calm: Notifications.calm") > 0 && head.indexOf("onCalmToggled: on => Notifications.setCalm(on)") > 0, "Calm is calm.on");
         verify(head.indexOf("clearShown: list.count > 0") > 0 && head.indexOf("onClearAllRequested: Notifications.clearAll()") > 0);
         verify(head.indexOf("hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)") > 0, "its plate is blurred");
-        verify(feed.indexOf("headTarget: head.quietSwitch") > 0 && feed.indexOf("clearTarget: head.clearAllButton") > 0, "the head's Tab stops");
+        verify(feed.indexOf("headTarget: head.calmSwitch") > 0 && feed.indexOf("clearTarget: head.clearAllButton") > 0, "the head's Tab stops");
         verify(feed.indexOf("Accessible.name: qsTr(\"The Feed\")") > 0, "the window's accessible name");
         // No more title on the wallpaper in an ink read from it, nor a plate that comes and goes.
         for (const gone of ["titleRow", "GlassTint.inkOn", "notificationTitleSize", "notificationTitlePlatePadding", "qsTr(\"Notifications\")"])

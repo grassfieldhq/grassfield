@@ -269,7 +269,7 @@ Scope {
                 transparency: Math.round(Settings.transparency * 100) / 100,
                 reduceTransparency: Settings.reduceTransparency,
                 reduceMotion: Settings.reduceMotion,
-                dnd: Notifications.dnd,
+                calm: Notifications.calm,
                 nightShift: NightShift.available ? (NightShift.on ? "on" : "off") : "hidden"
             });
         }
@@ -462,7 +462,7 @@ Scope {
                     list.push({key: "recording", width: recordingButton.implicitWidth, optional: false});
                 if (showScreenShare)
                     list.push({key: "screenshare", width: statusIconWidth, optional: false});
-                list.push({key: "system", width: (showFocus ? dndButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
+                list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
                 list.push({key: "core", width: ccButton.implicitWidth + clockPadding + clockWidth, optional: false});
@@ -512,7 +512,7 @@ Scope {
             readonly property bool hasBattery: !VisualFixtures.active && battery !== null && battery.isPresent && battery.isLaptopBattery
             // Settings > Menu Bar: which system items the bar shows (Focus only while it is on, as before).
             readonly property bool showBattery: hasBattery && Settings.menubarShowBattery
-            readonly property bool showFocus: Notifications.dnd && Settings.menubarShowFocus
+            readonly property bool showCalm: Notifications.calm && Settings.menubarShowCalm
 
             // SingleMainWindow of the app's desktop entry decides whether File has New Window.
             onShownAppIdChanged: {
@@ -613,7 +613,7 @@ Scope {
             }
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
-            // its menu without a click. The clock (Notification Center) and the Do Not Disturb indicator are not menus.
+            // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
             readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "input"]
             readonly property bool tracking: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
 
@@ -677,7 +677,7 @@ Scope {
             }
 
             // Every item the keyboard cycle reaches, in bar order: the left titles, then the status items that open a menu
-            // (third-party tray items first). Search, the clock and Do Not Disturb are not menus: they have their own keys.
+            // (third-party tray items first). Search, the clock and Calm are not menus: they have their own keys.
             function navEntries(): var {
                 const out = win.menuTitles();
                 const kids = rightRow.children;
@@ -777,7 +777,7 @@ Scope {
 
             // The overlay's share of the bar strip while a popup is open (Popups.bars): moving onto a menu item switches to
             // its menu; a press acts like a click on that item (the open one closes, another opens), and a press on the
-            // clock, the Do Not Disturb item or empty bar closes the open menu first.
+            // clock, Calm's item or empty bar closes the open menu first.
             function trackAt(x: real): void {
                 const b = win.buttonAt(x);
                 if (b && b.opensMenu)
@@ -1542,16 +1542,16 @@ Scope {
                             }
                         }
 
-                        // The Quiet indicator (notifications.dnd; cahier R-4.8.5); click turns it off.
+                        // Calm's indicator (calm.on; cahier R-4.8.5 and Q-42); a click turns it off.
                         BarButton {
-                            id: dndButton
+                            id: calmButton
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
-                            visible: win.showFocus
-                            accessibleName: qsTr("Quiet is on")
-                            onActivated: Notifications.setDnd(false)
+                            visible: win.showCalm
+                            accessibleName: qsTr("Calm is on")
+                            onActivated: Notifications.setCalm(false)
 
                             Icon {
                                 size: Tokens.menubarIconSize

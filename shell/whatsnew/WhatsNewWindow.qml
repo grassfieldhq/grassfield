@@ -28,7 +28,7 @@ PanelWindow {
 
     // The panel has faded out and the keyboard is given back: the loader may go.
     readonly property bool gone: !win.shown && !release.mapped && panel.opacity === 0
-    // The panel has sprouted in and settled (its Mist measured).
+    // The alert has entered and settled (its Mist measured).
     readonly property bool settled: panel.settled
 
     visible: release.mapped || panel.opacity > 0
@@ -79,7 +79,7 @@ PanelWindow {
         if (win.shown) {
             FocusReturn.opened("whatsnew");
             panel.forceActiveFocus();
-            // The next frame: the panel is created at its start (motion.sproutFrom, transparent) and sprouts from there.
+            // The next frame: the alert is created transparent and enters from there (AlertFrame: from motion.alertFrom).
             Qt.callLater(() => panel.shown = Qt.binding(() => win.shown));
         }
     }
@@ -104,7 +104,7 @@ PanelWindow {
         version: win.lastView ? win.lastView.version : ""
         items: win.lastView ? win.lastView.items : []
         onContinued: win.controller.continued()
-        // The area under the panel (the legibility floor, Material.measureRect) is measured again once the sprout has settled.
+        // The area under the panel (the legibility floor, Material.measureRect) is measured again once the entrance has settled.
         onSettledChanged: {
             if (panel.settled)
                 panel.surface.measureRect();

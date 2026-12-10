@@ -187,7 +187,7 @@ function bannerTimeout(urgency, expireMs, defaultMs) {
 // notification (never a replacement: a progress bar updating would ring at every step), of normal or critical urgency (urgency
 // 0, low, plays nothing), whose sender did not ask for silence (the hint suppress-sound, true or a non-zero number; Quickshell
 // passes it in Notification.hints because the server lists it in extraHints). The caller asks only when the banner shows; the
-// switch, the volume and Quiet or Calm are SoundEffects.argvFor's.
+// switch, the volume and Calm are SoundEffects.argvFor's.
 function bannerSound(fresh, urgency, hints) {
     if (fresh !== true || (urgency !== 1 && urgency !== 2))
         return false;

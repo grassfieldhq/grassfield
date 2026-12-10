@@ -57,11 +57,18 @@
     "rebuildExtension": false
   },
   "notifications": {
-    "dnd": false,
     "previews": "unlocked",
     "history": "week",
     "appStyles": [],
     "appPreviews": []
+  },
+  "calm": {
+    "on": false,
+    "scheduled": false,
+    "from": 1320,
+    "until": 420,
+    "days": "everyDay",
+    "allowedApps": []
   },
   "lock": {
     "idleMinutes": 5,
@@ -101,7 +108,7 @@
     "showSound": true,
     "showBattery": true,
     "showBatteryPercentage": true,
-    "showFocus": true,
+    "showCalm": true,
     "showScreenCapture": false,
     "clockDate": "auto",
     "clockShowDayOfWeek": true,
@@ -159,7 +166,7 @@
     "freeze": false,
     "hideDesktopIcons": false,
     "systemAudio": false,
-    "recordDnd": false,
+    "recordCalm": false,
     "historyRetention": "week",
     "format": "png",
     "standardResolution": false,

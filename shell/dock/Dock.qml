@@ -1058,6 +1058,9 @@ Scope {
                 const from = dragFrom;
                 const all = root.items;
                 const item = all[from];
+                // Where the icon is drawn now (the drag's offset and the gap's shift included): a removal dissolves it there.
+                const iconAt = Geometry.iconOrigin(win.edge, win.indicatorArea);
+                const letGo = tileItem.mapToItem(dissolveLayer, iconAt.x, iconAt.y);
                 const out = releasedOutside && !dragInterrupted && dragOut && dragRemovable;
                 const dragOutNotReleased = !out && dragOut && dragRemovable;
                 const interrupted = dragInterrupted;
@@ -1083,8 +1086,9 @@ Scope {
                     holdTimer.restart();
                     const removed = root.removeItem(item);
                     if (removed && item.windows.length === 0) {
-                        // Gone: its neighbours close the gap (no puff, R-4.2.3).
-                        Sounds.play("dock-remove");
+                        // Gone: the icon dissolves into Mist where it was let go, with the removal sound (DockDissolve.qml,
+                        // docs/design-system.md section 8; no puff, R-4.2.3), and its neighbours close the gap.
+                        win.dissolve(item, tileItem.label, letGo);
                     } else {
                         // A running app: the icon slides back into the Dock, now not kept. The rebuild already glides it along the
                         // Dock; only the cross-axis offset of the drop is added.
@@ -1106,6 +1110,30 @@ Scope {
                 } else {
                     tileItem.glideFrom(dx, dy);
                 }
+            }
+
+            // Remove from Dock: the icon dissolves at `at` (dissolveLayer's coordinates), its sound with it.
+            function dissolve(item: var, label: string, at: point): Item {
+                const ghost = dissolveComponent.createObject(dissolveLayer, {
+                    x: at.x,
+                    y: at.y,
+                    size: win.iconSize,
+                    source: ThemeIcons.appIcon(item.icon, "application-x-executable"),
+                    fallbackLabel: label,
+                    darkAppearance: win.iconDark,
+                    surfaceLuma: win.heldSurface
+                });
+                if (ghost === null) {
+                    Sounds.play("dock-remove");
+                    return null;
+                }
+                ghost.start();
+                return ghost;
+            }
+
+            Component {
+                id: dissolveComponent
+                DockDissolve {}
             }
 
             Timer {
@@ -1829,6 +1857,14 @@ Scope {
                         color: win.horizonInk
                     }
 
+                    // Over the tiles: the icon of a tile removed from the Dock dissolves here (win.dissolve).
+                    Item {
+                        id: dissolveLayer
+                        objectName: "dockDissolveLayer"
+                        anchors.fill: parent
+                        z: 1
+                    }
+
                     // A row of tiles, or a column (first tile on top) on a side edge.
                     Grid {
                         id: tiles
@@ -2058,8 +2094,8 @@ Scope {
                                     Loader {
                                         id: dropLoader
                                         anchors.fill: parent
-                                        active: tile.isTrash || (tile.isApp && !!tile.modelData.entry)
-                                        sourceComponent: tile.isTrash ? trashDropComponent : appDropComponent
+                                        active: tile.isTrash || tile.isFolder || (tile.isApp && !!tile.modelData.entry)
+                                        sourceComponent: tile.isTrash ? trashDropComponent : tile.isFolder ? folderDropComponent : appDropComponent
                                     }
                                 }
                                 // The drop area of the tile (null for the kinds that take none); its `highlight` lights the icon.
@@ -2592,7 +2628,74 @@ Scope {
                                             // KIO's trash in a session (ADR-0022, as the desktop's Move to Trash: KIO keeps its
                                             // record and tells the open Trash windows); gio trash on the isolated homes in dev.
                                             if (paths.length > 0)
-                                                Apps.runHelper((root.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
+                                                Apps.runHelper((Apps.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
+                                        }
+                                    }
+                                }
+
+                                Component {
+                                    id: folderDropComponent
+
+                                    // Files dropped on a folder tile are copied into the folder (docs/specs/dock.md requirement 27; UI
+                                    // audit 2026-12-09 10.6), as the desktop's import copies them (cp -a --no-clobber, Stacks.copyArgvs):
+                                    // the drop ring while it takes them, the refusal mark when none can go there (the folder itself, or
+                                    // in a development session a folder outside the isolated home: Stacks.dropFolder). A drag that rests
+                                    // on the tile for drop.springDelay opens its stack, as a folder opens under a resting drag in Files.
+                                    DropArea {
+                                        id: tileFolderDrop
+                                        keys: ["text/uri-list"]
+                                        property var paths: []
+                                        readonly property string target: Stacks.dropFolder(tile.modelData.path, Settings.dockFolders, Quickshell.env("HOME"), Stacks.dropHome(Apps.devSession, Apps.appsHome, Quickshell.env("HOME")))
+                                        // Unknown until the source hands its list over: taken (a source may give it only at the drop).
+                                        readonly property bool takes: target !== "" && (paths.length === 0 || Stacks.copyArgvs(target, paths).length > 0)
+                                        readonly property bool highlight: containsDrag && takes
+                                        readonly property bool refused: containsDrag && !takes
+                                        function read(drag: var): void {
+                                            if (paths.length === 0)
+                                                paths = Icons.parseUriList(drag.getDataAsString("text/uri-list"));
+                                        }
+                                        function answer(drag: var): void {
+                                            if (takes)
+                                                drag.accept(Qt.CopyAction);
+                                            else
+                                                drag.accept(Qt.IgnoreAction);
+                                        }
+                                        onEntered: drag => {
+                                            paths = [];
+                                            read(drag);
+                                            answer(drag);
+                                            springTimer.restart();
+                                        }
+                                        onPositionChanged: drag => {
+                                            read(drag);
+                                            answer(drag);
+                                            springTimer.restart();
+                                        }
+                                        onExited: {
+                                            paths = [];
+                                            springTimer.stop();
+                                        }
+                                        onDropped: drop => {
+                                            springTimer.stop();
+                                            const argvs = target === "" ? [] : Stacks.copyArgvs(target, Icons.parseUriList(drop.getDataAsString("text/uri-list")));
+                                            paths = [];
+                                            if (argvs.length === 0) {
+                                                drop.accepted = false;
+                                                return;
+                                            }
+                                            drop.accept(Qt.CopyAction);
+                                            for (const argv of argvs)
+                                                Quickshell.execDetached(argv);
+                                        }
+
+                                        // The resting drag's spring (drop.springDelay, design-system 12.19): the stack opens, once.
+                                        Timer {
+                                            id: springTimer
+                                            interval: Tokens.dropSpringDelay
+                                            onTriggered: {
+                                                if (tileFolderDrop.containsDrag && !(Popups.kind === "dockstack" && Popups.data && Popups.data.path === tile.modelData.path))
+                                                    win.openStack(tile.index);
+                                            }
                                         }
                                     }
                                 }

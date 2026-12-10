@@ -14,9 +14,10 @@ import "CaptureFile.js" as CaptureFile
 // grassfield-capture's) and the volume feedback once the volume keys rest. The gestures (the sprout, the fold, the Overview)
 // are silent: nothing here plays for them (tests/unit/tst_soundpalette.qml). What plays, how loud and where is SoundEffects.js
 // (Grassfield.Ui), from the sound.* settings; this service only runs `pw-play` with that argument vector (never a shell).
-// Quiet (Silence) and Calm hold the calls from outside, an application's alert and a banner's sound (Q-28): `quiet` is the
-// banners' own rule (CaptureFile.silenced: Quiet as the person set it, or the Quiet a recording asks for); the answer to the
-// person's own action (the capture, the Trash, the Dock, the volume) stays. Each bell also flashes the active display's edge
+// Calm (Calme, the one mode of Q-42) holds the calls from outside, an application's alert and a banner's sound (Q-28): `calm`
+// is the banners' own rule (CaptureFile.silenced: Calm as the person set it, or the Calm a recording asks for); the banner of
+// one of Calm's allowed apps keeps its sound (playNotice; a critical banner shows through, silently); the answer to the person's own action
+// (the capture, the Trash, the Dock, the volume) stays. Each bell also flashes the active display's edge
 // when Settings > Accessibility > Hearing asks for it (VisualAlert, Q-27), even at an alert volume of 0.
 // GRASSFIELD_DEV: a nested session runs on the owner's machine, so nothing plays: play() logs, signals devSuppressed and
 // returns false (tests/shell/audio_dev_guard.sh counts it); lastArgv still shows what would have run. Nor does it write the
@@ -27,8 +28,8 @@ Singleton {
     readonly property bool devSession: Mode.dev
     // The installed theme in a real session; the repository's own files in a dev session (never played there).
     readonly property string themeDir: devSession ? Quickshell.shellDir + "/../branding/sounds/grassfield/stereo" : SoundEffects.THEME_DIR
-    // Quiet or Calm holds the alerts and the notification sound (Q-28), as it holds the banners.
-    readonly property bool quiet: CaptureFile.silenced(Settings.notificationsDnd, CaptureState.phase, CaptureState.kind, Settings.captureRecordDnd)
+    // Calm holds the alerts and the notification sound (Q-28), as it holds the banners.
+    readonly property bool calm: CaptureFile.silenced(Settings.calmOn, CaptureState.phase, CaptureState.kind, Settings.captureRecordCalm)
     readonly property var settings: ({
             alert: Settings.soundAlert,
             alertVolume: Settings.soundAlertVolume,
@@ -36,7 +37,7 @@ Singleton {
             uiEffects: Settings.soundUiEffects,
             volumeFeedback: Settings.soundVolumeFeedback,
             notificationSound: Settings.soundNotifications,
-            quiet: root.quiet
+            calm: root.calm
         })
     // Test hooks: the last argument vector built (also when the dev guard refused it) and the sounds really started.
     property var lastArgv: null
@@ -50,8 +51,18 @@ Singleton {
     // Plays an event of SoundEffects.EVENTS when its settings allow it, never while its last start still plays (a burst of bells
     // plays one alert at a time). Returns true when a sound was started.
     function play(event: string): bool {
-        const argv = SoundEffects.argvFor(event, root.settings, Audio.sinks.map(n => n.name), root.themeDir);
-        if (argv === null || !SoundEffects.allowed(root.last, event, Date.now(), SoundEffects.fileFor(event, root.settings.alert)))
+        return root.playWith(event, root.settings);
+    }
+
+    // A banner's sound: `through` when Calm let the banner of one of its allowed apps through (never during a recording that
+    // asks for Calm), so its sound comes with it.
+    function playNotice(event: string, through: bool): bool {
+        return root.playWith(event, through ? Object.assign({}, root.settings, {calm: false}) : root.settings);
+    }
+
+    function playWith(event: string, settings: var): bool {
+        const argv = SoundEffects.argvFor(event, settings, Audio.sinks.map(n => n.name), root.themeDir);
+        if (argv === null || !SoundEffects.allowed(root.last, event, Date.now(), SoundEffects.fileFor(event, settings.alert)))
             return false;
         root.lastArgv = argv;
         if (root.devSession) {
@@ -83,11 +94,11 @@ Singleton {
         }
     }
 
-    // An application's alert: its sound, and the edge flash when it is asked for. Quiet and Calm hold both: the flash is the
+    // An application's alert: its sound, and the edge flash when it is asked for. Calm holds both: the flash is the
     // alert's visual form.
     function bell(): void {
         root.play("alert");
-        if (!root.quiet)
+        if (!root.calm)
             VisualAlert.alert();
     }
 
@@ -111,7 +122,7 @@ Singleton {
     }
 
     // GNOME's sound keys in step with these settings (SoundEffects.gnomeArgvs: libcanberra and GSound applications, their
-    // error bell included, play only while event-sounds is on, so never under Quiet or Calm), written at start and after each
+    // error bell included, play only while event-sounds is on, so never under Calm), written at start and after each
     // change once the settings have rested (the store reads its file after the shell starts). A dev session writes nothing: the
     // owner's dconf is not ours. gnomeWrites counts the gsettings commands really started (a test hook).
     readonly property var gnomeArgvs: SoundEffects.gnomeArgvs(root.settings)

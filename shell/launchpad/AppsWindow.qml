@@ -349,6 +349,9 @@ Scope {
                     // The heading's row: "Apps" at the start, the search field at the end (Model.headerLayout).
                     readonly property var header: Model.headerLayout(width, ({
                             padding: Tokens.launcherPadding,
+                            // The heading, the field and the chips stand on the grid's column: the first icon's edge under the
+                            // heading's start, the last icon's under the field's end (UI audit 2026-12-09, 5.7).
+                            inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize),
                             headingWidth: heading.implicitWidth,
                             headingHeight: heading.implicitHeight,
                             fieldWidth: Tokens.launcherFieldWidth,
@@ -425,9 +428,9 @@ Scope {
 
                         readonly property real ringRoom: Tokens.controlFocusOutline
 
-                        x: Tokens.launcherPadding - ringRoom
+                        x: panel.header.columnX - ringRoom
                         y: panel.header.chipsY - ringRoom
-                        width: panel.width - 2 * Tokens.launcherPadding + 2 * ringRoom
+                        width: panel.header.columnWidth + 2 * ringRoom
                         height: Tokens.launcherChipHeight + 2 * ringRoom
                         contentWidth: chipRow.width + 2 * ringRoom
                         contentHeight: height

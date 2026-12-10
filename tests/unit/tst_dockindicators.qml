@@ -221,6 +221,31 @@ TestCase {
         verify(src.indexOf("Compositor.windowInfo(w)") >= 0, "a window's desktop from the platform (windowInfo.here)");
     }
 
+    // Remove from Dock (docs/design-system.md section 8): the icon dissolves into Mist in motion.normal; under Reduce Motion a fade
+    // within motion.reducedMax and no veil.
+    function test_dissolvePlan() {
+        compare(Indicators.dissolvePlan(false, Tokens.motionNormal, Tokens.motionReducedMax), {duration: Tokens.motionNormal, veil: true});
+        compare(Indicators.dissolvePlan(true, Tokens.motionNormal, Tokens.motionReducedMax), {duration: Tokens.motionReducedMax, veil: false});
+        compare(Indicators.dissolvePlan(true, 80, 100).duration, 80, "never longer than the motion it replaces");
+    }
+
+    // The dissolve fades in place on the exit curve, with the removal sound: no scale, no move, no bounce; the Dock plays the
+    // sound only through it.
+    function test_theDissolveFadesInPlaceWithItsSound() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/dock/DockDissolve.qml"), false);
+        xhr.send();
+        const src = xhr.responseText.replace(/\/\/.*$/gm, "");
+        verify(src.indexOf("Sounds.play(\"dock-remove\")") >= 0, "its sound starts with it");
+        verify(src.indexOf("easing.bezierCurve: Appearance.curveExit") >= 0, "the exit curve");
+        verify(src.indexOf("mistClass: \"dock\"") >= 0, "into the Dock's Mist");
+        for (const gone of ["scale", "property: \"x\"", "property: \"y\"", "Easing.Out", "Easing.In", "rotation"])
+            verify(src.indexOf(gone) < 0, "the dissolve has no " + gone);
+        const dock = dockSource();
+        verify(dock.indexOf("win.dissolve(item, tileItem.label, letGo)") >= 0, "a removal dissolves the icon where it was let go");
+        compare(dock.split("Sounds.play(\"dock-remove\")").length - 1, 1, "the Dock plays the removal sound only when no dissolve could be made");
+    }
+
     // What the direction change retired from the Dock must not come back (R-4.2.1 to R-4.2.4; CLAUDE.md "Never").
     function test_noDotNoPuffNoBounce() {
         const src = dockSource();

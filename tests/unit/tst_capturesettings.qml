@@ -17,7 +17,7 @@ TestCase {
             "freeze": ["boolean", false, null],
             "hideDesktopIcons": ["boolean", false, null],
             "systemAudio": ["boolean", false, null],
-            "recordDnd": ["boolean", false, null],
+            "recordCalm": ["boolean", false, null],
             "historyRetention": ["string", "week", ["day", "week", "month"]],
             "format": ["string", "png", ["png", "jpeg", "webp"]],
             "standardResolution": ["boolean", false, null],
@@ -72,7 +72,7 @@ TestCase {
     // The privacy-relevant defaults ADR-0066 states: nothing records the system audio or holds the desktop unless asked.
     function test_privateDefaults() {
         compare(SettingsContract.DEFAULTS["capture.systemAudio"], false);
-        compare(SettingsContract.DEFAULTS["capture.recordDnd"], false);
+        compare(SettingsContract.DEFAULTS["capture.recordCalm"], false);
         compare(SettingsContract.DEFAULTS["capture.freeze"], false);
         compare(SettingsContract.DEFAULTS["capture.historyRetention"], "week");
     }

@@ -1046,12 +1046,12 @@ QtObject {
 
     // docs/specs/notifications.md: about 344 pt
     readonly property int notificationBannerWidth: 344
-    // Quiet's "for 1 hour" choice lasts this long, ms (Silence / Quiet, R-4.8.5 and docs/design-system.md section 13; Q-28) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
-    readonly property int notificationDndForMs: 3600000
-    // the local hour at which Quiet's "until tomorrow" choice ends: the next morning, when a working day starts (Silence / Quiet, R-4.8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
-    readonly property int notificationDndTomorrowHour: 8
-    // ms between two checks of a Do Not Disturb deadline (a timer does not count the time asleep, so a resume ends it at most this late) [ref: docs/specs/notifications.md § Functional requirements]
-    readonly property int notificationDndCheckMs: 60000
+    // Calm's "for 1 hour" choice lasts this long, ms (Calme / Calm, the one mode of Q-42; docs/design-system.md section 13) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
+    readonly property int notificationCalmForMs: 3600000
+    // the local hour at which Calm's "until tomorrow" choice ends: the next morning, when a working day starts (Calme / Calm, Q-42) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
+    readonly property int notificationCalmTomorrowHour: 8
+    // ms between two checks of Calm's deadline and schedule (a timer does not count the time asleep, so a resume ends or starts it at most this late) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
+    readonly property int notificationCalmCheckMs: 60000
     // ms to wait after the set of sender apps changes before notification-apps.json is rewritten, so a burst of new senders makes one write [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationAppsWriteMs: 500
     // the gap between two stacked banners or two cards of the Feed, px: tight enough that a stack reads as one column (docs/design-system.md section 12.11); off the spacing scale (docs/design-system.md section 3), kept at 6: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
@@ -3098,8 +3098,6 @@ QtObject {
     readonly property int launcherChipGap: 8
     // the room inside a chip on each side of its label, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/apps.md § Functional requirements]
     readonly property int launcherChipPadding: 12
-    // the category chips' labels, px: on the type scale's 15 (the title size, docs/design-system.md section 5); on the type scale's 15 (typography.titleSize, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/apps.md § Functional requirements]
-    readonly property int launcherChipTextSize: typographyTitleSize
     // the tile role (docs/design-system.md section 6.1): the hover and focus plate round an app icon keeps the icon tile's proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real launcherHighlightRadiusScale: radiusTileRatio
     // the Apps grid's overlay scroll indicator, px: a thin bar that shows only while scrolling, on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]

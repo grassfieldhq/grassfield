@@ -5,7 +5,10 @@ The schema is the one source of the settings contract (ADR-0020). Every leaf (a 
 `properties`) must carry a `default`. Keys of array items and of additionalProperties objects are not leaves.
 A retired key (`x-grassfield: {retired: true}`, e.g. dock.magnification, cahier des charges R-4.2.1) is not a leaf: it has no
 type and no default, so a file written before it was retired still validates, and it is in no generated file (no default, no
-rule: a reader ignores it, a write of it is refused as an unknown setting). A retired field of a per-display list is
+rule: a reader ignores it, a write of it is refused as an unknown setting). A retired key renamed by a later decision carries
+`movedTo` (`x-grassfield: {retired: true, movedTo: "calm.on"}`, notifications.dnd, Q-42): the contract's MOVED table maps the
+new key to it, and a reader of the new key that finds it absent reads the retired one in its place (a file written before
+the rename loads into the new key; the first write of the new key wins from then on). A retired field of a per-display list is
 `{"type": "retired"}` in its scope (DisplayScope.js reads an entry without it and refuses a write that has it).
 Written files:
   config/defaults/grassfield.json        the defaults, nested, in schema order
@@ -14,7 +17,7 @@ Written files:
 A leaf is settable unless its `x-grassfield` annotation says `settable: false` (keys owned by the Dock, `version`).
 Its rule comes from the schema (enum, boolean, number and integer bounds) or from the annotation's `rule`: tint,
 folderColor, pointerColor, localeName, plainText and nodeName are the schema `pattern`; wallpaperPath, wallpaperOutputs, mainDisplays, notificationApps,
-notificationStyles and pathList have hand-written checks in the engine below. Any other leaf without a rule fails.
+notificationStyles, appNames and pathList have hand-written checks in the engine below. Any other leaf without a rule fails.
 
 Usage: gen-settings.py            write the generated files
        gen-settings.py --check    exit 1 when a generated file is stale (no write)
@@ -37,7 +40,7 @@ DISPLAY_SCOPES = {
     "menubarOutputs": ("MENUBAR_SCHEMA", "menubar", ["autoHide", "showBackground"], []),
     "hotCornersOutputs": ("HOTCORNERS_SCHEMA", "hotCorners", ["topLeft", "topRight", "bottomLeft", "bottomRight"], []),
 }
-CUSTOM_RULES = ("wallpaperPath", "wallpaperOutputs", "dockOutputs", "menubarOutputs", "hotCornersOutputs", "mainDisplays", "notificationApps", "notificationStyles", "pathList")
+CUSTOM_RULES = ("wallpaperPath", "wallpaperOutputs", "dockOutputs", "menubarOutputs", "hotCornersOutputs", "mainDisplays", "notificationApps", "notificationStyles", "appNames", "pathList")
 
 
 def is_group(node):
@@ -51,6 +54,22 @@ def is_retired(node, where, errors):
     if "default" in node or "type" in node:
         errors.append(f"{where}: a retired key has no type and no default")
     return True
+
+
+def moved(node, path, errors, out=None):
+    """{new dotted path: retired dotted path} of the retired keys that carry `movedTo`."""
+    out = {} if out is None else out
+    for key, child in node["properties"].items():
+        where = f"{path}.{key}" if path else key
+        meta = child.get("x-grassfield", {})
+        if meta.get("retired") is True and "movedTo" in meta:
+            target = meta["movedTo"]
+            if target in out:
+                errors.append(f"{where}: {target} is already the new name of {out[target]}")
+            out[target] = where
+        elif is_group(child):
+            moved(child, where, errors, out)
+    return out
 
 
 def leaves(node, path, errors):
@@ -167,6 +186,10 @@ function validate(path, value) {
         const why = NotificationPrefs.problemStyles(value);
         return why === "" ? "" : path + ": " + why;
     }
+    case "appNames": {
+        const why = NotificationPrefs.problemNames(value);
+        return why === "" ? "" : path + ": " + why;
+    }
     case "pathList": {
         // Folders kept in the Dock as stacks: absolute paths or ~/ ones, as the Dock reads them (shell/dock/Stacks.js folderList).
         const ok = Array.isArray(value) && value.length <= 12 && value.every(v => typeof v === "string" && v !== "" && v.length <= 4096
@@ -211,6 +234,8 @@ function normalize(path, value) {
         return NotificationPrefs.normalize(value);
     if (rule.type === "notificationStyles")
         return NotificationPrefs.normalizeStyles(value);
+    if (rule.type === "appNames")
+        return NotificationPrefs.normalizeNames(value);
     if ((rule.type === "number" || rule.type === "integer") && typeof value === "number" && isFinite(value)) {
         if (rule.zeroIsExact && (value < 0 || (value !== 0 && Math.round(value) === 0)))
             return DEFAULTS[path];
@@ -226,15 +251,30 @@ function normalize(path, value) {
     return (rule.type === "tint" || rule.type === "folderColor" || rule.type === "pointerColor") ? value.toLowerCase() : value;
 }
 
-// The normalised value of a dotted path in parsed data; the default when absent or invalid.
-function read(data, path) {
+// The stored (raw) value of a dotted path in parsed data, undefined when absent.
+function rawAt(data, path) {
     let node = data;
     for (const part of path.split(".")) {
         if (!isObject(node))
-            return DEFAULTS[path];
+            return undefined;
         node = node[part];
     }
-    return normalize(path, node);
+    return node;
+}
+
+// The stored value a reader takes for `path`: its own, else (absent) that of the retired key it was renamed from (MOVED),
+// else undefined. `rawOf(path)` gives a stored value (the shell's store passes its own, so that its readers depend on both).
+function storedVia(rawOf, path) {
+    const own = rawOf(path);
+    if (own !== undefined || MOVED[path] === undefined)
+        return own;
+    return rawOf(MOVED[path]);
+}
+
+// The normalised value of a dotted path in parsed data; the default when absent or invalid. A key renamed by a decision
+// reads its retired name when the file has only that one (MOVED).
+function read(data, path) {
+    return normalize(path, storedVia(p => rawAt(data, p), path));
 }
 '''
 
@@ -263,6 +303,9 @@ def render_contract(schema, errors):
             "// default when the file has none).",
             "const ALL_DEFAULTS = {"]
     out.append(",\n".join(f"    {json.dumps(p)}: {json.dumps(leaf['default'], ensure_ascii=False)}" for p, leaf in entries if p != "version"))
+    out += ["};", "", "// Keys renamed by a decision: {new key: the retired key a file written before the rename holds} (x-grassfield movedTo).",
+            "const MOVED = {"]
+    out += [",\n".join(f"    {json.dumps(new)}: {json.dumps(old)}" for new, old in moved(schema, "", errors).items())] if moved(schema, "", []) else []
     out += ["};", "", "// Rule of every settable key.", "const RULES = {"]
     out.append(",\n".join(f"    {json.dumps(p)}: {json.dumps(rule_of(p, leaf, errors), ensure_ascii=False)}" for p, leaf in settable))
     out += ["};", "", "// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound);",
@@ -317,6 +360,12 @@ def selftest():
     errors = []
     if any('"group.old"' in text or '"old"' in text for _, text in outputs(retired, errors)) or errors:
         failures.append("a retired key reached a generated file")
+    renamed = json.loads(json.dumps(retired))
+    renamed["properties"]["group"]["properties"]["old"]["x-grassfield"]["movedTo"] = "group.n"
+    errors = []
+    contract = outputs(renamed, errors)[1][1]
+    if errors or '"group.n": "group.old"' not in contract.split("const MOVED = {")[1].split("};")[0]:
+        failures.append("a retired key with movedTo did not reach MOVED")
     still = json.loads(json.dumps(retired))
     still["properties"]["group"]["properties"]["old"]["default"] = 1
     if not stale(still):

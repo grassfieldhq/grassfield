@@ -23,7 +23,7 @@ ListView {
     // The first and the last Tab stop after the list (Edit Widgets, the close circle).
     required property Item editTarget
     required property Item closeTarget
-    // The head's Tab stops before the list (ADR-0039 step 7; CenterLogic.headStep): Calm's switch (Quiet) and, while it shows,
+    // The head's Tab stops before the list (ADR-0039 step 7; CenterLogic.headStep): Calm's switch and, while it shows,
     // Clear All. Tab from the close circle reaches the first, Shift+Tab from the first card the last that can act. Null: the
     // order is the list's and the footer's alone.
     property Item headTarget: null
@@ -595,8 +595,8 @@ ListView {
             return;
         const reason = forward ? Qt.TabFocusReason : Qt.BacktabFocusReason;
         let dest = null;
-        // The head's stops (Quiet, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
-        const stepTo = to => to === "quiet" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
+        // The head's stops (Calm, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
+        const stepTo = to => to === "calm" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
                                                                                      : to === "edit" ? list.editTarget : to === "firstCard" ? list.regionEntry(0, true) : null;
         const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady);
         const r = list.regionOf(f);
@@ -615,7 +615,7 @@ ListView {
         } else if (f === list.closeTarget && forward) {
             dest = stepTo(head("close"));
         } else if (f === list.headTarget || f === list.clearTarget) {
-            dest = stepTo(head(f === list.headTarget ? "quiet" : "clear"));
+            dest = stepTo(head(f === list.headTarget ? "calm" : "clear"));
             if (!dest)
                 dest = list.editTarget;
         } else if (f === list.editTarget && !forward) {

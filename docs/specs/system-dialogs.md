@@ -1742,18 +1742,18 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   (Screenshots, Desktop, Documents, Clipboard, Viewer; a video lists Videos, Desktop, Documents and Viewer: Screenshots and
   Videos are one choice, the default place, named after its folder), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
   Microphone for a video (None, and the default input by its name), then Options: Show a Thumbnail Afterwards, Keep the Last
-  Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Quiet While Recording (a video) and, for a picture of
+  Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Calm While Recording (a video) and, for a picture of
   an area, the action Capture the Last Area Again (ADR-0066 A8; unavailable while Keep the Last Area is off). French: Destination,
   Délai, Microphone, Options; « Afficher une vignette ensuite », « Garder la dernière zone », « Inclure le pointeur »,
-  « Masquer les icônes du bureau », « Silence pendant l’enregistrement », « Capturer à nouveau la dernière zone ». Capture Text has Options only (its text goes to the clipboard: no Destination, Delay or pointer). A choice is saved at once
+  « Masquer les icônes du bureau », « Calme pendant l’enregistrement », « Capturer à nouveau la dernière zone ». Capture Text has Options only (its text goes to the clipboard: no Destination, Delay or pointer). A choice is saved at once
   (`capture.location`, `capture.timer`, `capture.microphone`, `capture.showPointer`, `capture.showThumbnail`,
-  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordDnd`). Hide Icons on the Desktop hides the desktop icons while
-  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Quiet While Recording
+  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordCalm`). Hide Icons on the Desktop hides the desktop icons while
+  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Calm While Recording
   silences notification banners while it runs, while the screen is being filmed: a runtime fact only (the notification
-  service's silence is the user's own Do Not Disturb, as saved, or a recording with `capture.recordDnd` on). Nothing is saved and
-  `notifications.dnd` is never written, so a crash, a restart or a log out cannot leave anything on, and the user's own choice is never
-  overwritten. The notifications are held as under Do Not Disturb (kept in the Notification Center, critical ones still shown); the
-  menu bar's and the Control Center's Do Not Disturb indicators follow the user's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
+  service's silence is the person's own Calm, as saved, or a recording with `capture.recordCalm` on, `CaptureFile.recordingCalm`; no allowed app breaks it). Nothing is saved and
+  `calm.on` is never written, so a crash, a restart or a log out cannot leave anything on, and the user's own choice is never
+  overwritten. The notifications are held as under Calm (kept in the Feed, critical ones still shown); the
+  menu bar's and Quick Settings' Calm indicators follow the person's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
 - SC10 The action hides the toolbar first, then (once its surface has given the keyboard back and gone,

@@ -240,7 +240,7 @@ Variants {
             rememberSelection: qsTr("Keep the Last Area"),
             showPointer: qsTr("Include the Pointer"),
             hideDesktopIcons: qsTr("Hide Icons on the Desktop"),
-            doNotDisturb: qsTr("Quiet While Recording"),
+            recordCalm: qsTr("Calm While Recording"),
             previousArea: qsTr("Capture the Last Area Again")
         }) : []
         // The areas by their names: each area button's name for a screen reader and its tooltip.

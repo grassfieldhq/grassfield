@@ -2,7 +2,8 @@ import QtQuick
 import Grassfield.Ui
 
 // A category chip of the Apps panel: a capsule, accent-filled when it is the selected category, with a
-// focus ring while it holds the keyboard focus.
+// focus ring while it holds the keyboard focus. Its label is running text's size, body (UI audit 2026-12-09, 5.7: the chips
+// were larger than the text around them).
 Item {
     id: root
 
@@ -49,7 +50,7 @@ Item {
         textFormat: Text.PlainText
         color: root.active ? Appearance.colors.selectionText : Appearance.colors.text
         font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.launcherChipTextSize
+        font.pixelSize: Tokens.typographyBodySize
         font.weight: Tokens.typographyMenuWeight
     }
 

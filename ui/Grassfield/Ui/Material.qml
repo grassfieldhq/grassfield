@@ -59,6 +59,11 @@ Item {
         : elevation === "notification" ? Tokens.shadowNotificationOpacity : Tokens.shadowOpacity * (0.35 + 0.65 * root.tintAlpha)
     // The grain shows at the Mist and Light Mist levels; Opaque (Reduce Transparency) and Increase Contrast take it away.
     readonly property bool grainShown: transparency > 0 && !Appearance.increaseContrast
+    // The host draws the grain itself for a while (a sheet that slides as an image: Sheet.qml draws it beside the image, so it stays
+    // fixed to the screen, docs/design-system.md section 8 "the Mist grain never moves"; UI audit 2026-12-09 T5.7).
+    property bool grainHeld: false
+    readonly property color grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
+    readonly property real grainStrength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
     // Where the surface's top-left corner lies in its window, measured with the backdrop area (measureRect), for hosts that place
     // things against the window. The grain does not need it: its shader lays it by the fragment's own window position.
     property point windowOrigin: Qt.point(0, 0)
@@ -162,10 +167,10 @@ Item {
     MistGrain {
         id: grainEffect
         objectName: "mistGrain"
-        visible: root.surfaceVisible && root.grainShown && root.width > 0 && root.height > 0
+        visible: root.surfaceVisible && root.grainShown && !root.grainHeld && root.width > 0 && root.height > 0
         anchors.fill: parent
-        grainColor: Appearance.dark ? Tokens.mistGrainDark : Tokens.mistGrainLight
-        strength: Appearance.dark ? Tokens.mistGrainStrengthDark : Tokens.mistGrainStrengthLight
+        grainColor: root.grainColor
+        strength: root.grainStrength
         radius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
     }
 

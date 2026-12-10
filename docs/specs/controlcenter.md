@@ -1,8 +1,8 @@
 # Quick Settings spec · shell-engineer · M2; Grassfield's form in lot 6 (ADR-0068)
 
 UI naming: the user sees "Quick Settings" (fr « Réglages rapides »). The words are the lexicon's (cahier des charges R-4.8.5,
-docs/design-system.md section 13): the do-not-disturb toggle is **Quiet** (fr « Silence »), the mode of the Calm family (fr
-« Calme ») Grassfield has; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long tile name wraps to a second line inside its
+docs/design-system.md section 13): the do-not-disturb toggle is **Calm** (fr « Calme »), the one mode of cahier des charges
+section 13, Q-42; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long tile name wraps to a second line inside its
 tile (two lines at most) at its own size; a name never shrinks (a single word wider than the tile ends in an ellipsis, none of
 today's names does in English or French, GF-097); the state line wraps to two lines too and only a device or network name
 longer than that ends in an ellipsis (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
@@ -13,8 +13,8 @@ Identifiers (R-4.8.3). Lot 6 reworked the module, so its own components lost the
 names other modules share: the popup kind `controlcenter` (`Popups.open`, the menu bar's item, `PopupKinds`), the IPC target
 `controlcenter` (`volume`, `brightness`, `state`...), the directory and QML module `shell/overlay/controlcenter`
 (`qs.overlay.controlcenter`, named like that kind), the tokens `quicksettings.*`, `panel.cc*` and `panel.controlCenterWidth`,
-the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appearance`), the services' own names
-(`Notifications.dnd`, `setDnd`, `Settings.windowsStages`).
+the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appearance`), the services' own names
+(`Notifications.calm`, `setCalm`, `Settings.windowsStages`).
 
 ## Layout and motion (lot 6: cahier des charges § 6.7, R-7.3, R-7.7, R-8.4; docs/design-system.md sections 4.3, 8 and 12.12)
 `shell/overlay/QuickSettings.qml` + `shell/overlay/controlcenter/*` (pure logic in `Model.js`, tests `tests/unit/tst_ccmodel.qml`).
@@ -26,7 +26,7 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
   the Feed's and the banners' inset (`notification.centerInset`; UI audit 2026-12-09, 5.4).
 - **The grid** (12.12): 4 columns of `quicksettings.cell` 63, `quicksettings.gap` 13 (`panel.controlCenterWidth` 291). From the
   top:
-  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Quiet (the moon) and Appearance (its
+  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Calm (the moon) and Appearance (its
      own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too)
      as 2x1 tiles, then
      Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles. A toggle with nothing behind it (no Wi-Fi device or
@@ -89,7 +89,7 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
 - Battery (§5.2 duty; hidden without a laptop battery): the battery's line on the panel (lot 6; it was a 4x2 module) with the percentage, the power source (Power Adapter or Battery) and the time remaining or until full, and a 1x1 toggle tile, Low Power Mode (the power-saver profile of power-profiles-daemon through `PowerProfiles`; off returns to Balanced). `shell/services/Battery.qml`, logic in Grassfield.Ui's `BatteryLogic.js` (shared with the menu bar, the Battery widget and Settings › Battery: one wording of the states, one duration, the low and critical levels; UI audit 2026-12-09 § 10.6), test `tests/unit/tst_battery.qml`. The line reads "Power Adapter · 1:12 until full" (the source, then `BatteryLogic.stateText`) and shows the menu bar's level glyph. The dev guard refuses the profile change. When the power source changes, the service runs `omarchy-powerprofiles-set autodetect`, so the profile Omarchy remembers for that source applies (Settings > Battery > Low Power Mode sets the two; Omarchy's own shell did the same); never in a dev session.
 - Night Light: a 1x1 toggle tile (lot 6; it was a switch on the Display module's title line), driving `packaging/bin/grassfield-nightshift on|off|status` (interface unchanged: `status` prints `on` or `off`; hyprsunset behind it). Hidden when the helper or hyprsunset is missing. The state is read each time Quick Settings opens and after each change (no event source). The dev guard refuses the change (hyprsunset is the owner's). A change the helper reports as failed is said by the shell's failure notice (`Failures`). `shell/services/NightShift.qml`.
 - Slider IPC (acceptance CC5/6): `qs ipc call controlcenter volume <0..1>` and `brightness <0..1>` make the same calls as the sliders (the dev guard answers `refused: dev guard`); `volumeLevel` and `brightnessLevel` read what the sliders show. Volume scale: PipeWire stores a linear channel volume; `wpctl`, pavucontrol and the volume keys use the cubic one (`wpctl get-volume` 0.50 is linear 0.125), and Quickshell's `PwNodeAudio.volume` already speaks the cubic one (measured nested: raw 0.007994, `wpctl` 0.20, `PwNodeAudio.volume` 0.20). The shell reads and writes it as is everywhere (sliders, menu bar label, OSD, `volumeLevel`; `Audio.qml`), so the slider is perceptual and equals `wpctl`; `volumeLevel` reads the real sink even under visual fixtures (`Audio.deviceVolume`), not the fixed 0.50. Test hooks: refused (`refused`) outside a dev session (docs/specs/security.md "IPC surface", SEC-04). Test: `tests/shell/cc_sliders_ipc.sh` (nested). The write half of the acceptance is the owner's L2 check with the sliders themselves (drag, then `wpctl get-volume @DEFAULT_AUDIO_SINK@` / `brightnessctl -m get`).
-- State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, dnd, nightShift}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
+- State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, calm, nightShift}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
 - Sound: output and input device lists (PipeWire), default checked; an empty list says "No output devices" or "No input devices" (StateMessage); the last row, "Sound Settings…", opens that pane.
 - Dev guard (`GRASSFIELD_DEV=1`): Wi-Fi/Bluetooth/airplane toggles, connects, device switches and mute are not executed (logged as `dev guard: ... suppressed`, a "dev: not applied" line appears at the panel's foot); nothing ever changes the owner's audio (volume, mute, default output or input, volume keys), brightness, keyboard backlight or the Now Playing transport: every audio write goes through `Audio.backendWrite()`, which refuses before touching the backend (no exception path; `tests/shell/audio_dev_guard.sh`). A slider whose change is refused snaps back to the real value.
 - Known gaps: Bluetooth device lists are not exercised in the dev session guard keyboard backlight and Bluetooth device rows unverified on this hardware (no kbd LED, no paired devices).
@@ -107,7 +107,7 @@ Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brigh
    network → password field (NetworkManager agent via Quickshell if available, else open `nm-connection-editor`).
 2. CC2 Bluetooth tile: power on/off, expand → paired devices connect/disconnect.
 3. CC3 Airplane mode: rfkill soft block (no root); NetworkManager/BlueZ switches only as the stated fallback.
-4. CC4 Quiet tile (fr « Silence », the lexicon's Do Not Disturb) ↔ `notifications.dnd`, the same switch as Le Fil's head (docs/specs/notifications.md).
+4. CC4 Calm tile (fr « Calme », the lexicon's one mode for Do Not Disturb and Focus, Q-42) ↔ `calm.on`, the same switch as Le Fil's head (docs/specs/notifications.md).
 5. CC5 Display brightness slider, keyboard brightness if present. The Display slider drives the built-in display's backlight; on a
    computer without one, the main display (ADR-0044, `MainDisplay.screenName`) when it answers DDC/CI, through Omarchy's
    `omarchy-brightness-display-ddc <output> N%` under `timeout -k 2 12` (ADR-0045 OC-4; one command at a time, the last value of a
