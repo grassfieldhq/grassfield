@@ -20,14 +20,16 @@ Singleton {
     property var devices: []
     readonly property bool known: usable && Logic.airplane(devices).known
 
+    // Why the soft block is not used, for the journal only (English, a developer's words: UI audit 2026-12-09, section 10.6).
+    // The panel says it in plain words (Connectivity.airplaneNote).
     readonly property string reasonText: {
         switch (reason) {
         case "missing":
-            return qsTr("rfkill is not available on this computer");
+            return "no /dev/rfkill on this computer";
         case "no-tool":
-            return qsTr("the rfkill tool is not installed");
+            return "the rfkill tool is not installed";
         case "not-writable":
-            return qsTr("rfkill is not writable by this session");
+            return "/dev/rfkill is not writable by this session";
         }
         return "";
     }

@@ -500,15 +500,17 @@ Scope {
                         onHeightChanged: host.updateView()
                     }
 
-                    Text {
-                        anchors.horizontalCenter: grid.horizontalCenter
+                    // A search that matches no app, in the shared state form (StateMessage: body size, the secondary colour of
+                    // the panel's Mist), a third of the way down the grid.
+                    StateMessage {
+                        objectName: "appsNoResults"
+                        x: grid.x
                         y: grid.y + grid.height * Tokens.launcherEmptyOffsetFraction
+                        width: grid.width
+                        height: implicitHeight
                         visible: root.controller.items.length === 0
+                        glyph: "search"
                         text: qsTr("No results")
-                        textFormat: Text.PlainText
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyTitleSize
                     }
 
                     // Overlay scroll indicator: shown while scrolling, fades after Tokens.launcherScrollbarIdleMs.

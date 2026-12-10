@@ -307,6 +307,46 @@ Hyprland holds one blur size and one pass count for every surface (the `ext-back
 
 **Window edge per appearance (ADR-0039 step 6, C-4; ADR-0024 note 2026-11-03).** Hyprland draws one border colour pair for every window (`general.col.active_border`, `inactive_border`, `border_size` 1: one device pixel at 1.25). macOS 27's contact edge is a dark device pixel in both appearances, so the shell sends the pair of the appearance it shows, the same way as the blur and on the same socket: `Minimized.edgeCall(colour, active, inactive)` (Lua `hl.config({general={col={active_border, inactive_border}}})`, `rgba(rrggbbaa)`) from tokens `window.edge{Dark,Light}` and `window.edge{Active,Inactive}Opacity{Dark,Light}` (dark: black 0.58 / 0.52, the config's own; light: black 0.125 / 0.11; the same darkness per point as macOS 27's half-point line); at start, on a change of appearance (debounced) and after a config reload, which restores the config's dark pair; an error answer stops these pushes until the next change. The dark appearance's light inner rim is not drawn: Hyprland 0.56.2's inner glow has no window rule, skips the rounded corners and lit the client's top row under a third-party titlebar, so the rim is left to the plugin (with its bar; ADR-0024 note 2026-11-03). Verification: `tst_minimized` (the call per appearance, the config's pair is the dark one and it sets no glow, the wiring read from `Compositor.qml`); nested: `tests/compositor/window_edge.sh` (the edge, no rim and the shadow measured on GF-REF captures at 1.25, with and without the plugin).
 
+## States: empty, loading, failed, missing service, offline (UI audit 2026-12-09, section 10.6)
+Every surface says its edge states with one component and one set of words (cahier des charges R-4.8.5, R-8.4, R-8.5;
+`docs/design-system.md` sections 12 and 16.1, Words and Layout).
+
+- **`StateMessage`** (`ui/Grassfield/Ui/StateMessage.qml`, tokens `stateMessage.*`): an optional symbol of the shared set
+  (`glyph`, `stateMessage.glyphSize` 24, the grid's largest optical size), or the shared `Spinner` in its place while `busy`;
+  one sentence (`text`) at body size in the secondary colour of its surface (`Appearance.windowSecondary`: the window's in an
+  app, the material's in the shell; `color` for a surface of its own, such as the weather's sky); an optional `detail` line at
+  callout size; an optional action button (`actionText`, `actionTriggered`); after a failure, Show Details (`details`), which
+  reveals the tool's or the service's own text, selectable, read-only, plain text. Centred in a column of at most
+  `stateMessage.maxWidth` (320, grows with Text Size) with `stateMessage.padding` round it; `leading` sets it at the start of
+  its column with no padding (a note under a list, a state line in a menu or a Quick Settings section). `alert` makes a failure
+  an assistive-technology alert; `busy` a progress bar. Users: the Feed, Quick Settings' Wi-Fi, Bluetooth and Sound lists, the
+  Volume menu, the Apps panel, Settings' `EmptyListRow`, `ErrorNote` and missing-service lines, Files' `FolderState`, the
+  Viewer's `Message`, Activity's empty views. Test: `tests/unit/tst_statemessage.qml`.
+- **One wording per state.** Empty: "No …" (No notifications, No results, No paired devices, No networks found). Loading: the
+  Spinner, with a gerund and an ellipsis where a word helps (Searching for networks…, Loading…). Offline: "This computer is
+  offline." everywhere (Settings › Updates, the Store, the Weather widget). Missing service: "<Feature> is not available", and
+  in Settings the plain reason ("…: the network service does not answer."). A failure: what did not happen, then what to do.
+  Casing (`docs/design-system.md` section 13): sentence case; a noun phrase and a state line among controls (a list's or a
+  menu's row, a tile) take no full stop; prose (a view's message, a note, a notice, a detail line, a footnote) is made of full
+  sentences, each with its full stop; "…" (U+2026) for something under way; typographic apostrophes and quotes
+  (`tests/ci/typographic_apostrophes.py`).
+- **Developer messages never reach the screen.** A tool's stderr, a D-Bus error's text, KIO's `errorString()`, a decoder's or
+  the media framework's message and every daemon, library or protocol name (NetworkManager, PipeWire, BlueZ, rfkill,
+  ext-data-control…) go to the journal (`console.warn`, `qWarning`) and, where they help a report, behind Show Details. The
+  screen gets a written, translated sentence for the kind of failure: Settings' Backend reasons (`failed` carries a written
+  clause, `failureDetail` the raw text; `systembus.h` `rawReason`/`writtenReason`), Files' `KioPromptLogic::folderError`,
+  the Viewer's media and decoder failures, the capture editor's failure banner.
+- **A missing service: the shell hides the control; Settings explains.** When the service behind a control is absent (no
+  network service or no Wi-Fi adapter, no Bluetooth adapter, no sound output, no Night Light helper), the shell hides the
+  control rather than showing it dead: the Quick Settings tile is hidden, the Network menu drops Turn Wi-Fi On, the Volume menu
+  drops its mute button and slider. Where the menu or section stays reachable it says so in one state line ("Sound is not
+  available") and ends with the pane's row ("Sound Settings…", "Wi-Fi Settings…"); the Settings pane says why in plain words.
+- **A failed operation of the shell is said, never silent.** `shell/services/Failures.qml` `report(kind, subject, detail)`:
+  the detail to the journal, one notice in the Feed (`Notifications.postInternal`, `postInternalAction` when a Settings pane
+  explains), its words in `shell/services/FailureNotice.js` (title: what did not happen; body: what to do). Kinds: Empty Trash,
+  Night Light, a Bluetooth connection or disconnection that fell back or did not arrive within
+  `quicksettings.bluetoothConnectTimeoutMs`. Test: `tests/unit/tst_failurenotice.qml`.
+
 ## Interfaces / contracts (versions)
 Module `Grassfield.Ui` 1.0 (semver). Tokens JSON `version: 1`.
 

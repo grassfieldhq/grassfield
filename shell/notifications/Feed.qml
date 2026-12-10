@@ -18,7 +18,7 @@ import "CenterLogic.js" as CenterLogic
 //  * the cards, grouped by app, newest first. A group of two or more that is not opened shows its newest card only, and on that
 //    card a line "N more" (the group's Show All); opened, its first card carries the group's header (app name, Counter, Show
 //    Less, Clear All) and every card follows. A card shows a round x at its top-left corner on hover or focus. A clear takes
-//    effect in the model at once (history, "No Notifications", persistence); the column only animates it: the removed cards
+//    effect in the model at once (history, "No notifications", persistence); the column only animates it: the removed cards
 //    slide out to the right while they fade and the cards below glide up, so closing the column mid-animation never loses a
 //    clear. A card that arrives while the column is open slides in and fades in;
 //  * the widgets placed there, then a footer of an Edit Widgets pill (gallery overlay, docs/specs/widgets.md) and a close

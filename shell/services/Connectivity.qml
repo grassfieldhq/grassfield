@@ -223,8 +223,9 @@ Singleton {
             }
         }
     }
-    // Why the soft block is not used, "" while it is (or while the probe has not finished).
-    readonly property string airplaneNote: Rfkill.probed && !Rfkill.usable ? qsTr("Airplane Mode: %1; using the Wi-Fi and Bluetooth switches").arg(Rfkill.reasonText) : ""
+    // What the panel says while the soft block is not used, "" while it is (or while the probe has not finished): plain words;
+    // the reason itself (rfkill's) goes to the journal (UI audit 2026-12-09, section 10.6).
+    readonly property string airplaneNote: Rfkill.probed && !Rfkill.usable ? qsTr("Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.") : ""
     signal airplaneFallback(string why)
 
     function setAirplane(on: bool): void {
@@ -241,7 +242,7 @@ Singleton {
             return;
         }
         if (airplaneNote !== "") {
-            console.info("airplane mode: " + airplaneNote);
+            console.info("airplane mode: rfkill soft block not used (" + Rfkill.reasonText + "); using the Wi-Fi and Bluetooth power switches");
             airplaneFallback(airplaneNote);
         }
         if (on) {

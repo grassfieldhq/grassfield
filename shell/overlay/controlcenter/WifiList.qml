@@ -39,28 +39,35 @@ Column {
         root.pendingName = "";
         root.watchName = "";
         root.failure = "";
+        root.failedName = "";
     }
 
+    // One written sentence per kind of failure (the detail line under "Could not join …"; never NetworkManager's own code).
     function failureText(reason: int): string {
         switch (Model.failReasonKey(reason)) {
         case "noSecrets":
-            return qsTr("a password is required");
+            return qsTr("The network needs a password.");
         case "disconnected":
-            return qsTr("the connection was dropped");
+            return qsTr("The connection was dropped.");
         case "failed":
-            return qsTr("wrong password or the network refused the connection");
+            return qsTr("The password is wrong, or the network refused the connection.");
         case "timeout":
-            return qsTr("the network did not answer in time");
+            return qsTr("The network did not answer in time.");
         case "lost":
-            return qsTr("the network is out of range");
+            return qsTr("The network is out of range.");
         default:
-            return qsTr("unknown error");
+            return qsTr("The network could not be joined.");
         }
     }
+
+    // The network of the failed join, named in the failure's sentence.
+    property string failedName: ""
 
     Connections {
         target: root.watchNet
         function onConnectionFailed(reason) {
+            console.warn("quick settings: joining a Wi-Fi network failed (NetworkManager reason " + reason + ")");
+            root.failedName = root.watchName !== "" ? root.watchName : root.pendingName;
             root.failure = root.failureText(reason);
         }
     }
@@ -104,11 +111,37 @@ Column {
         root.pendingName = "";
     }
 
-    Caption {
+    // The scan found nothing in quicksettings.wifiScanTimeoutMs: the list says so instead of searching for ever (UI audit
+    // 2026-12-09, section 10.6). A network that appears, or Wi-Fi turned off and on, starts the wait again.
+    property bool scanTimedOut: false
+    readonly property bool scanning: Connectivity.wifiDevice !== null && Connectivity.wifiEnabled && Connectivity.networks.length === 0 && !root.scanTimedOut
+
+    Timer {
+        interval: Tokens.quicksettingsWifiScanTimeoutMs
+        running: root.visible && root.scanning
+        onTriggered: root.scanTimedOut = true
+    }
+
+    Connections {
+        target: Connectivity
+        function onWifiEnabledChanged() {
+            root.scanTimedOut = false;
+        }
+        function onNetworksChanged() {
+            if (Connectivity.networks.length > 0)
+                root.scanTimedOut = false;
+        }
+    }
+
+    // The list's state in the shared form (StateMessage): the Spinner while it searches, then "No networks found".
+    StateMessage {
+        objectName: "wifiState"
         width: parent.width
+        leading: true
         visible: !Connectivity.wifiEnabled || Connectivity.wifiDevice === null || Connectivity.networks.length === 0
-        text: Connectivity.wifiDevice === null ? qsTr("No Wi-Fi adapter")
-            : !Connectivity.wifiEnabled ? qsTr("Wi-Fi is off") : qsTr("Searching for networks…")
+        busy: root.scanning
+        text: Connectivity.wifiDevice === null ? qsTr("Wi-Fi is not available")
+            : !Connectivity.wifiEnabled ? qsTr("Wi-Fi is off") : root.scanning ? qsTr("Searching for networks…") : qsTr("No networks found")
     }
 
     ListView {
@@ -217,9 +250,19 @@ Column {
         }
     }
 
-    Caption {
+    // A failed join, said in the shared form: whole sentences that wrap (never a cut fragment).
+    StateMessage {
+        objectName: "wifiFailure"
         width: parent.width
+        leading: true
+        alert: true
         visible: root.failure !== ""
-        text: qsTr("Could not connect: %1").arg(root.failure)
+        text: root.failedName !== "" ? qsTr("Could not join “%1”.").arg(root.failedName) : qsTr("Could not join the network.")
+        detail: root.failure
+    }
+
+    SettingsRow {
+        section: "wifi"
+        text: qsTr("Wi-Fi Settings…")
     }
 }

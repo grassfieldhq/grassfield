@@ -727,6 +727,7 @@
  {"path": "tests/ci/wallpaper_photos.py", "layer": "logic"},
  {"path": "tests/ci/qml_literals.py", "layer": "logic"},
  {"path": "tests/ci/motion_curves.py", "layer": "logic"},
+ {"path": "tests/ci/typographic_apostrophes.py", "layer": "logic"},
  {"path": "tests/ci/token_sources.py", "layer": "logic"},
  {"path": "tests/ci/socket_errors.py", "layer": "logic"},
  {"path": "tests/ci/no_privileged_containers.py", "layer": "logic"},
@@ -970,6 +971,8 @@
  {"path": "tests/shell/ci_workflow.sh", "layer": "logic"},
  {"path": "tests/security/lock_beat_realtime.sh", "layer": "headless"},
  {"path": "tests/shell/shell_health.sh", "layer": "headless"},
- {"path": "tests/unit/tst_processhealth.qml", "layer": "headless"}
+ {"path": "tests/unit/tst_processhealth.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_statemessage.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_failurenotice.qml", "layer": "headless"}
 ]
 }
