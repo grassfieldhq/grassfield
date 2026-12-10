@@ -1053,9 +1053,11 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   tst_lockmachine, tst_lockcontroller, tst_clocktext, tst_settingslock, greeter_ui.py and login_themes.py mutants,
   public_install.sh, greetd_start.sh, login_session.sh, lock_palette.py.
 - Token sources by role (lot B, CLAUDE.md section 3): 859 sources rewritten to say what the value does and which rule fixes
-  it, ending with a followable pointer; the reference is cited by 72 (was 931; 71 of them in the widget, activity and lock
-  groups, left while those areas were being changed, and `menubar.insetRight`, the needle `tests/ci/token_sources.py`
-  needs); `REFERENCE_CITING_MAX` 72. 374 sources say "kept from the first layout": values with no Grassfield reason yet,
+  it, ending with a followable pointer, then the widget, Activity and lock groups (sources only: the lock and login faces
+  show the same values); no source cites the reference any more (was 931), `REFERENCE_CITING_MAX` 0;
+  `tests/ci/token_sources.py`'s real-file mutation now renames a design-system pointer (`§ 12.4 Dock` → `§ 12.4 DockX`).
+  The sources now say that `lock.clockSize` is only the screen saver's clock, that `lock.clockWeight` has no reader, and
+  that `lock.focusRingOpacity` is the login foot's white ring. 374 sources say "kept from the first layout": values with no Grassfield reason yet,
   written as such rather than given an invented one. Retired, read by nothing: `control.checkBoxSpacing`,
   `iconMode.previewTileWidth`, `previewTileHeight`, `previewGap`, `preview.glanceGlyphPitch`, `files.toolbarButtonSize`,
   `files.previewWidth`, `files.previewIconSize`. Gaps written into the sources: the Store sidebar pill and Files' current
