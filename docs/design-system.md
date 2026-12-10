@@ -228,7 +228,7 @@ values: 2, 3, 4, 5, 8, 9, 14, 16, 20, 30, 33, 60…):
 | Card | 12 | `radius.group` | a box inside a window or a panel: Settings groups, Quick Settings tiles and levels, Store cards, hero, categories, notices and hover plates, the Switcher's selection, Plateaus' ring |
 | Picture | 10, or 6 under 64 px | `radius.artwork`, `radius.control` | thumbnails, previews, wallpapers, screenshots, cover art; a small picture (appearance thumbnails, a notification's thumbnail, Files' small previews) takes the control corner |
 | Floating | 18 | `radius.panel`, `radius.banner` | a surface that floats over the desktop: panels, popovers, banners, widgets (they share the Feed's column with the banners), the capture's floating thumbnail, the Switcher |
-| Tile | 0.225 of its edge | `radius.tileRatio` | an icon tile: app icons and their plate, Settings' sidebar, row and header tiles, a notification's icon, the Store's generic icon |
+| Tile | 0.225 of its edge | `radius.tileRatio` | an icon tile: app icons and their plate, Settings' row and header tiles (its sidebar has none), a notification's icon, the Store's generic icon |
 | Full | half the height | `ref` + `times` 0.5 | capsules, pills, discs, bars: the window capsule, the countdown disc, sliders |
 | Small | 3 | `radius.small` (control ÷ 2) | a check box, a selected line of text in a picture, a storage bar's segments |
 | Drawing | its own | none | the shapes inside a glyph or an illustration: view glyphs, the tiling miniature, mini windows, the trackpad and display drawings, appearance thumbnails' tiny menus |
@@ -425,7 +425,9 @@ overlay class, group headers in Inter 13/600 (Fraunces is not used in Search; it
 
 ### 12.9 Sidebars and toolbars
 Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em;
-selection in `accent` (active) or `inactiveSelection`. Toolbars: unified with the titlebar, 52 px, capsule groups.
+selection in `accent` (active) or `inactiveSelection`. A sidebar row's symbol is monochrome on the Mist, on no tile, in the window's
+secondary ink (the selection's text colour on the accent), one symbol per meaning (UI audit 2026-12-09, 5.10). Toolbars: unified
+with the titlebar, 52 px, capsule groups.
 
 **The toolbar's one grammar** (UI audit 2026-12-09, 8.2). Every app's toolbar is built from the same three pieces, so the
 window capsule's form carries across the whole bar:

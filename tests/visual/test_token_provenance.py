@@ -30,7 +30,8 @@ D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from the macOS c
 # A source of the direction change.
 DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system\.md")
 
-# The count on 2026-12-03 after the glass was retired (glass.menu, glass.contrastFrost, material.highlightOpacity,
+# The count on 2026-12-10 after Settings' sidebar lost its tiles (its tile tokens retired, the tile family's sources by role;
+# UI audit 2026-12-09, 5.10; 1013 before it, 1023 on 2026-12-03 after the glass was retired (glass.menu, glass.contrastFrost, material.highlightOpacity,
 # material.highlightOpacityLight, material.edgeOpacityDark: no surface drew the glass since lot 6; 1135 after lot 6, which
 # retired the measured Quick Settings and notification title and stack tokens; 1164 after
 # lot 5, which retired the Stages strip's and the Apps panel's measured tokens; 1173 after lot 4,
@@ -38,8 +39,8 @@ DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system
 # and the floating sidebar panel's corner, rim and shadow; 1180 after lot 3, which retired
 # the Dock's bounce, puff, dot, fan and pile tokens; 1205 after lot 2, which retired the traffic lights' tokens; 1219 after
 # lot 1, which merged the direction's tokens and moved the spacing scale, the push button height and the D1a swatches to
-# Grassfield sources; 1261 on main ffab149 before it). Lower it when it drops.
-REFERENCE_CITING_MAX = 1023
+# Grassfield sources; 1261 on main ffab149 before it)). Lower it when it drops.
+REFERENCE_CITING_MAX = 993
 
 
 def leaves(node, path=()):

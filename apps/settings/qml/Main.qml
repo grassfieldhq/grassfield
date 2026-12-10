@@ -5,8 +5,8 @@ import "MouseTrackpad.js" as MouseTrackpad
 import "NavHistory.js" as NavHistory
 import "Power.js" as Power
 
-// Grassfield Settings: sidebar with search and sections on the left, detail pane on the right (macOS 27 layout, ADR-0024).
-// App windows are opaque (master-prompt 5.5): the sidebar is a flat, slightly darker surface edge to edge, not the shell material.
+// Grassfield Settings: sidebar with search and sections on the left, detail pane on the right (cahier des charges § 6.3,
+// ADR-0024). App windows are opaque (master-prompt 5.5): the sidebar is the Mist of the sidebar class over the window's paper.
 Window {
     id: root
 
@@ -24,17 +24,6 @@ Window {
     property string gfChromeRole: "settings"
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b).
     property bool canMinimize: true
-    // Colour of each section's icon tile: a vivid color.tile family name (a soft vertical gradient, TileGradient), white glyph on it.
-    readonly property var tileColors: ({
-            wifi: "blue", bluetooth: "blue", network: "blue", vpn: "blue", battery: "green", energy: "green", sound: "pink", displays: "blue", appearance: "black", wallpaper: "cyan",
-            accessibility: "blue", desktop: "black", menubar: "graphite", search: "blue", notifications: "red", focus: "purple", lock: "black",
-            mouse: "graphite", trackpad: "graphite", printers: "graphite", keyboard: "graphite", general: "graphite", about: "graphite", storage: "graphite",
-            "software-update": "graphite",
-            datetime: "blue", language: "blue", login: "graphite", privacy: "blue", fingerprint: "red", sharing: "graphite",
-            "accessibility-zoom": "graphite", "accessibility-display": "blue", "accessibility-motion": "green", "accessibility-alerts": "pink", "accessibility-keyboard": "graphite",
-            "privacy-location": "blue", "privacy-background": "graphite", "privacy-camera": "graphite", "privacy-remote-desktop": "blue",
-            "privacy-screen-sharing": "purple"
-        })
     // The title of the shown section (the toolbar's title; the page itself repeats nothing). A hub shows its own header card
     // instead, so the toolbar has no title there (macOS 27 General).
     readonly property string sectionTitle: {
@@ -49,16 +38,17 @@ Window {
         return qsTr("Appearance");
     }
 
-    // The sidebar in the macOS 27 order and groups (`group`: a gap before each new one), without the panes Grassfield has no
-    // counterpart for (docs/specs/settings.md § macOS 27 parity inventory). Sub-panes name their hub (`parent`): they are not in
-    // the sidebar, the hub's rows open them, and the search finds them.
+    // The sidebar's sections in their groups (`group`: a gap before each new one; docs/specs/settings.md). Sub-panes name their
+    // hub (`parent`): they are not in the sidebar, the hub's rows open them, and the search finds them and names their hub.
+    // One symbol, one meaning (UI audit of 2026-12-09, 5.10): two sections share a symbol only when they are one subject (Calm
+    // and Quiet, its one mode, both take the moon the menu bar and the Feed show for Quiet).
     readonly property var sections: [
         {id: "wifi", group: 1, title: qsTr("Wi-Fi"), icon: "wifi-3", keywords: qsTr("wireless network internet networkmanager")},
         {id: "bluetooth", group: 1, title: qsTr("Bluetooth"), icon: "bluetooth", keywords: qsTr("devices headphones pair connect")},
-        {id: "network", group: 1, title: qsTr("Network"), icon: "globe", keywords: qsTr("ethernet wired ip address router dns firewall")},
+        {id: "network", group: 1, title: qsTr("Network"), icon: "network-wired", keywords: qsTr("ethernet wired ip address router dns firewall")},
         {id: "vpn", group: 1, title: qsTr("VPN"), icon: "vpn", keywords: qsTr("vpn wireguard openvpn tunnel")},
         {id: "battery", group: 1, title: qsTr("Battery"), icon: "battery", keywords: qsTr("battery power low power mode energy health charging charge limit hibernation hibernate swap")},
-        // A computer without a battery shows Energy in its place (macOS 27): Energy Mode and Prevent automatic sleeping.
+        // A computer without a battery shows Energy in its place: Energy Mode and Prevent automatic sleeping.
         {id: "energy", group: 1, title: qsTr("Energy"), icon: "bolt", keywords: qsTr("energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap")},
         {id: "general", group: 2, title: qsTr("General"), icon: "gear", keywords: qsTr("about updates software update storage date time language region login items startup")},
         {id: "accessibility", group: 2, title: qsTr("Accessibility"), icon: "person", keywords: qsTr("vision hearing physical motor zoom display motion alert flash keyboard")},
@@ -73,25 +63,25 @@ Window {
         {id: "focus", group: 3, title: qsTr("Calm"), icon: "moon", keywords: qsTr("calm quiet focus do not disturb silence banners")},
         {id: "lock", group: 4, title: qsTr("Lock Screen"), icon: "lock", keywords: qsTr("idle inactivity password")},
         {id: "privacy", group: 4, title: qsTr("Privacy & Security"), icon: "hand", keywords: qsTr("privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks")},
-        // ADR-0045 OC-6: in the place of macOS 27's Touch ID & Password.
+        // ADR-0045 OC-6: the fingerprint reader and security keys.
         {id: "fingerprint", group: 4, title: qsTr("Fingerprint & Key"), icon: "fingerprint", keywords: qsTr("fingerprint reader enrol finger security key fido2 sudo administrator unlock password")},
         {id: "keyboard", group: 5, title: qsTr("Keyboard"), icon: "keyboard", keywords: qsTr("shortcuts keys bindings dictation voice typing speech model voxtype")},
         {id: "mouse", group: 5, title: qsTr("Mouse"), icon: "mouse", keywords: qsTr("pointer tracking speed scrolling natural wheel bluetooth")},
         {id: "trackpad", group: 5, title: qsTr("Trackpad"), icon: "trackpad", keywords: qsTr("touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch")},
         {id: "printers", group: 5, title: qsTr("Printers"), icon: "printer", keywords: qsTr("printer printing print queue cups paper size default printer add remove airprint ipp everywhere")},
-        {id: "about", parent: "general", title: qsTr("About"), icon: "laptop", keywords: qsTr("version system hardware processor memory computer name graphics serial")},
-        {id: "software-update", parent: "general", title: qsTr("Updates"), icon: "gear", keywords: qsTr("software update upgrade new version release notes beta omarchy packages automatic")},
+        {id: "about", parent: "general", title: qsTr("About"), icon: "info", keywords: qsTr("version system hardware processor memory computer name graphics serial")},
+        {id: "software-update", parent: "general", title: qsTr("Updates"), icon: "arrow-down-circle", keywords: qsTr("software update upgrade new version release notes beta omarchy packages automatic")},
         {id: "storage", parent: "general", title: qsTr("Storage"), icon: "drive", keywords: qsTr("disk space volume free used documents downloads pictures music videos trash")},
         {id: "datetime", parent: "general", title: qsTr("Date & Time"), icon: "clock", keywords: qsTr("clock time zone city automatic network time ntp 24-hour")},
         {id: "login", parent: "general", title: qsTr("Login Items"), icon: "list", keywords: qsTr("login items startup autostart open at login background services")},
         {id: "language", parent: "general", title: qsTr("Language & Region"), icon: "globe", keywords: qsTr("language region formats locale date number first day of week calendar text in images text recognition qr code")},
-        {id: "sharing", parent: "general", title: qsTr("Sharing"), icon: "remote-desktop", keywords: qsTr("sharing remote login ssh server")},
+        {id: "sharing", parent: "general", title: qsTr("Sharing"), icon: "transfer", keywords: qsTr("sharing remote login ssh server")},
         {id: "dnd", parent: "focus", title: qsTr("Quiet"), icon: "moon", keywords: qsTr("quiet do not disturb calm focus silence banners notifications")},
         {id: "accessibility-zoom", parent: "accessibility", title: qsTr("Zoom"), icon: "zoom-in", keywords: qsTr("accessibility magnify magnifier zoom level larger screen")},
-        {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "display", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
+        {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "eye", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
         {id: "accessibility-motion", parent: "accessibility", title: qsTr("Motion"), icon: "motion", keywords: qsTr("accessibility reduce motion animations")},
-        {id: "accessibility-alerts", parent: "accessibility", title: qsTr("Alerts"), icon: "bell", keywords: qsTr("accessibility hearing deaf alert sound flash screen edge visual alert")},
-        {id: "accessibility-keyboard", parent: "accessibility", title: qsTr("Keyboard"), icon: "keyboard", keywords: qsTr("accessibility sticky keys slow keys")},
+        {id: "accessibility-alerts", parent: "accessibility", title: qsTr("Alerts"), icon: "flag", keywords: qsTr("accessibility hearing deaf alert sound flash screen edge visual alert")},
+        {id: "accessibility-keyboard", parent: "accessibility", title: qsTr("Keyboard"), icon: "key", keywords: qsTr("accessibility sticky keys slow keys")},
         {id: "privacy-location", parent: "privacy", title: qsTr("Location Services"), icon: "location", keywords: qsTr("privacy location where apps allow")},
         {id: "privacy-background", parent: "privacy", title: qsTr("Background Apps"), icon: "background", keywords: qsTr("privacy background apps running allow")},
         {id: "privacy-camera", parent: "privacy", title: qsTr("Camera"), icon: "camera", keywords: qsTr("privacy camera webcam video apps allow")},
@@ -110,7 +100,7 @@ Window {
     readonly property SettingsPage settingsPage: root.pageItem as SettingsPage
     readonly property bool headingInView: root.settingsPage !== null && root.settingsPage.showHeading
         && root.settingsPage.contentY < root.settingsPage.headingBottom
-    // Battery is there only on a computer with a laptop battery (macOS shows it on a laptop only); Energy on the others (UPower
+    // Battery is there only on a computer with a laptop battery; Energy on the others (UPower
     // reports no battery, or does not answer).
     property bool hasBattery: false
     // The pane shown follows the battery (Power.paneFor): the sidebar's selection moves to Battery or Energy without a new
@@ -122,7 +112,7 @@ Window {
         root.navState = Object.assign({}, root.navState, {current: shown});
         root.selectedId = shown;
     }
-    // Mouse while a mouse is connected and Trackpad where there is one (macOS): MouseTrackpad.pointers of the kernel's input
+    // Mouse while a mouse is connected and Trackpad where there is one: MouseTrackpad.pointers of the kernel's input
     // devices, read again with the system state while the window is active.
     property bool hasMouse: false
     property bool hasTouchpad: false
@@ -142,6 +132,15 @@ Window {
         for (const e of root.sections) {
             if (e.id === id)
                 return e.parent !== undefined ? e.parent : "";
+        }
+        return "";
+    }
+
+    // A section's title ("" for an unknown id): a search result names the hub of a sub-pane with it.
+    function titleOf(id: string): string {
+        for (const e of root.sections) {
+            if (e.id === id)
+                return e.title;
         }
         return "";
     }
@@ -495,8 +494,8 @@ Window {
             doubleClickAction: cfg.value("windows.titlebarDoubleClick")
         }
 
-        // The search field, as wide as the selection: the shared SearchField (macOS 27's rimmed capsule, with a clear button;
-        // ADR-0039 step 14). Tab, Shift+Tab, Down and Return hand the focus to the list by the keyboard.
+        // The search field, as wide as the selection: the shared SearchField (with a clear button; ADR-0039 step 14). Tab,
+        // Shift+Tab, Down and Return hand the focus to the list by the keyboard.
         SearchField {
             id: search
             x: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset
@@ -542,7 +541,7 @@ Window {
             topMargin: Tokens.controlFocusOutline
             bottomMargin: Tokens.controlFocusOutline
             clip: true
-            // The wheel and two-finger scrolling move the list (macOS), stopping at the ends; the mouse never drags it, so a
+            // The wheel and two-finger scrolling move the list, stopping at the ends; the mouse never drags it, so a
             // click on a row always selects it. The shared overlay scroll bar sits on the right edge (faint when idle).
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
@@ -574,7 +573,7 @@ Window {
                 }
             }
 
-            // Search results (macOS) start at the top; clearing the search brings the selected section back into view.
+            // Search results start at the top; clearing the search brings the selected section back into view.
             function showResults(): void {
                 if (root.query.trim() === "") {
                     list.showSelected();
@@ -596,7 +595,7 @@ Window {
 
             Component.onCompleted: Qt.callLater(list.showSelected)
 
-            // The focus ring is for the keyboard (macOS): it appears with the first key that moves the focus or the selection
+            // The focus ring is for the keyboard (docs/design-system.md section 11): it appears with the first key that moves the focus or the selection
             // (Tab, Down, Return in the search field; the arrows here) and goes with the focus, so a click on a row or the focus
             // coming back when the window is activated again shows none.
             property bool keyboardRing: false
@@ -626,14 +625,18 @@ Window {
                 required property var modelData
                 required property int index
                 readonly property bool selected: entry.modelData.id === root.selectedId || entry.modelData.id === root.parentOf(root.selectedId)
-                // The first row of a new sidebar group: a gap above it (macOS 27). Search results are one list, without gaps.
-                readonly property real gap: root.query.trim() === "" && entry.index > 0 && root.filtered[entry.index - 1].group !== entry.modelData.group
+                // The first row of a new sidebar group: a gap above it. Search results are one list, without gaps.
+                readonly property bool searching: root.query.trim() !== ""
+                readonly property real gap: !entry.searching && entry.index > 0 && root.filtered[entry.index - 1].group !== entry.modelData.group
                     ? Tokens.settingsSidebarGroupGap : 0
+                // Among search results, a sub-pane names its hub (UI audit of 2026-12-09, 5.10: two "Keyboard" rows were one).
+                readonly property string hubTitle: entry.searching && entry.modelData.parent !== undefined ? root.titleOf(entry.modelData.parent) : ""
+                readonly property string spokenTitle: entry.hubTitle !== "" ? qsTr("%1, in %2").arg(entry.modelData.title).arg(entry.hubTitle) : entry.modelData.title
 
                 width: ListView.view.width
                 height: Tokens.settingsSidebarItemHeight + entry.gap
                 Accessible.role: Accessible.ListItem
-                Accessible.name: countBadge.count > 0 ? entry.modelData.title + ", " + countBadge.spoken : entry.modelData.title
+                Accessible.name: countBadge.count > 0 ? entry.spokenTitle + ", " + countBadge.spoken : entry.spokenTitle
                 Accessible.selectable: true
                 Accessible.selected: entry.selected
                 Accessible.onPressAction: root.select(entry.modelData.id)
@@ -644,30 +647,29 @@ Window {
                     width: parent.width
                     height: Tokens.settingsSidebarItemHeight
 
+                    // The selection (R-4.1.8; docs/design-system.md sections 2.2 and 12.9): the accent while the window is key, the
+                    // inactive selection role while it is not; the hover ink under the pointer.
                     Rectangle {
+                        objectName: "sidebarSelection"
                         anchors.fill: parent
                         radius: Tokens.settingsSidebarItemRadius
-                        // The accent while the window is key; neutral, the hover ink, while it is not (macOS 27; ADR-0039 step 17).
-                        color: entry.selected ? (root.keyLook ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity)) : (hover.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
+                        color: entry.selected ? (root.keyLook ? Appearance.colors.selection : Appearance.colors.inactiveSelection) : (hover.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
                     }
 
-                    // Keyboard focus ring: outside the selected row, accent and translucent (as macOS).
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -Tokens.controlFocusOutline
-                        radius: Tokens.settingsSidebarItemRadius + Tokens.controlFocusOutline
+                    // The keyboard's ring, outside the selected row (docs/design-system.md section 11).
+                    FocusRing {
+                        shapeRadius: Tokens.settingsSidebarItemRadius
                         visible: entry.selected && list.activeFocus && list.keyboardRing
-                        color: "transparent"
-                        border.width: Tokens.controlFocusOutline
-                        border.color: Appearance.focusRingColor
                     }
 
-                    // The section's coloured tile with a white glyph (macOS 27); it keeps its colour when the row is selected.
-                    Rectangle {
+                    // The section's symbol, monochrome on the Mist, on no tile (docs/design-system.md section 10; UI audit of
+                    // 2026-12-09, 5.10): the window's secondary ink, the selection's text colour on the accent. Its box sits on whole
+                    // device pixels in WINDOW coordinates (the row itself does not: the panel, the list and the row heights are
+                    // fractional at 1.25), so the symbol's strokes stay crisp. `origin` is the row's place in the window; it is read
+                    // again when the row moves (scrolling, a group gap).
+                    Item {
                         id: glyph
-                        // The tile sits on whole device pixels in WINDOW coordinates (the row itself does not: the panel, the list and
-                        // the row heights are fractional at 1.25), so its 1-pixel rim and its edge are crisp. `origin` is the row's
-                        // place in the window; it is read again when the row moves (scrolling, a group gap).
+                        objectName: "sidebarGlyph"
                         readonly property real pixelRatio: Math.max(1, glyph.Window.window ? glyph.Window.window.devicePixelRatio : Screen.devicePixelRatio)
                         readonly property point origin: {
                             void entry.y;
@@ -678,55 +680,50 @@ Window {
                             void search.height;
                             return glyph.parent.mapToItem(null, 0, 0);
                         }
+                        readonly property color ink: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.windowSecondary
                         x: Math.round((glyph.origin.x + Tokens.spacingSm) * glyph.pixelRatio) / glyph.pixelRatio - glyph.origin.x
                         y: Math.round((glyph.origin.y + (glyph.parent.height - height) / 2) * glyph.pixelRatio) / glyph.pixelRatio - glyph.origin.y
                         width: Tokens.settingsSidebarIconSize
                         height: Tokens.settingsSidebarIconSize
-                        radius: Tokens.settingsSidebarTileRadius
-                        // A mid grey while the window is not key, as macOS greys its sidebar tiles; the white glyph keeps 3:1.
-                        // Key: the vivid gradient (no flat fill); not key: the flat grey.
-                        readonly property bool lit: root.keyLook
-                        color: glyph.lit ? "transparent" : (Appearance.dark ? Tokens.settingsSidebarTileInactiveDark : Tokens.settingsSidebarTileInactiveLight)
-                        gradient: glyph.lit ? tileGradient : null
-
-                        TileGradient {
-                            id: tileGradient
-                            name: root.tileColors[entry.modelData.id] || "graphite"
-                        }
-
-                        // A lit tile in the dark appearance has a 1-device-pixel inner rim, so it reads off the dark panel.
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: parent.radius
-                            color: "transparent"
-                            border.width: 1 / glyph.pixelRatio
-                            border.color: Appearance.withAlpha(Tokens.settingsSidebarTileGlyph, Tokens.settingsSidebarTileRimOpacityDark)
-                            visible: glyph.lit && Appearance.dark
-                        }
 
                         Icon {
                             anchors.centerIn: parent
                             name: entry.modelData.icon
                             size: Tokens.settingsSidebarGlyphSize
-                            color: Tokens.settingsSidebarTileGlyph
+                            color: glyph.ink
                         }
                     }
 
+                    // The name, and among search results the hub of a sub-pane after it in the secondary ink (two "Keyboard" rows
+                    // read "Keyboard" and "Keyboard  Accessibility"); the hub's name gives way first when the row is short.
                     Text {
+                        id: titleText
+                        objectName: "sidebarTitle"
+                        readonly property real room: (countBadge.visible ? countBadge.x : parent.width) - Tokens.spacingSm - x
                         textFormat: Text.PlainText
-                        anchors {
-                            left: glyph.right
-                            leftMargin: Tokens.spacingSm
-                            right: countBadge.visible ? countBadge.left : parent.right
-                            rightMargin: Tokens.spacingSm
-                            verticalCenter: parent.verticalCenter
-                        }
+                        x: glyph.x + glyph.width + Tokens.spacingSm
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, titleText.room)
                         text: entry.modelData.title
                         elide: Text.ElideRight
                         color: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                         font.weight: Tokens.typographyMenuWeight
+                    }
+
+                    Text {
+                        objectName: "sidebarHub"
+                        visible: entry.hubTitle !== "" && width > 0
+                        textFormat: Text.PlainText
+                        x: titleText.x + titleText.width + Tokens.spacingXs
+                        anchors.baseline: titleText.baseline
+                        width: Math.max(0, titleText.room - titleText.width - Tokens.spacingXs)
+                        text: entry.hubTitle
+                        elide: Text.ElideRight
+                        color: glyph.ink
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyCalloutSize
                     }
 
                     // Available updates (U19): a red count on General, and on Software Update among search results.
