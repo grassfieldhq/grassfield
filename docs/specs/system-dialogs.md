@@ -1243,14 +1243,43 @@ an instant before Grassfield's (decision 2b-13); GTK and libadwaita apps keep GT
 accent). Code quality: `just check-tidy` covers the compositor only; a one-off clang-tidy run with its checks over the
 backend left only Qt's idiom.
 
-## 7. Print sheet (Print portal; P11; ADR-0035 D-7, owner decision Q6)
+## 7. Print sheet (Print portal; P11; ADR-0035 D-7, owner decisions Q6, Q-32 and Q-35)
 
-### macOS reference behavior
-The print sheet attaches to the document's window: a preview of the pages on the left (page arrows under it), on the right
-Printer, Presets, Copies, Pages (All, From–to, Selection), then Paper Size, Orientation, Scale, Two-Sided and the printer's
-options in collapsible sections; at the bottom "PDF" (a menu: Save as PDF…, Open in Preview) and Cancel / Print (default).
-The last printer used is shown first; Last Used Settings, a preset of the Presets menu shared by every application, brings the
-last print's settings back (ADR-0035 6-18).
+### Grassfield's print sheet (recomposed after the UI audit of 2026-12-09, section 10.4)
+The habit kept: Print… opens a sheet on the document's window, with the document's pages on the left when the application sent
+them, the settings beside them, Return to print and Esc to cancel. The form is Grassfield's own (cahier des charges § 2,
+owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
+- **Surface.** Highland Mist of the panel class (`Material { mistClass: "panel" }`) at the sheet's radius (`radius.sheet`, the
+  window's own corner); the window is clear under it so that the compositor's blur shows through. The compositor draws the
+  shadow.
+- **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style (Inter
+  15/600, `window.titleSize`); Fraunces is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
+- **Grouped rows**, the form of Settings' groups (a caption in the headline style over rows on the group fill, `radius.group`,
+  a hairline between rows, the title at the row's leading edge and its control at its trailing edge; `files.printRowHeight`
+  and `files.printRowInset` refer to Settings' rows). No right-aligned label form, no label ending in a colon:
+  - the printer's group (no caption: its one row names it): **Printer** (CUPS's printers, the default first, then
+    **Add a printer…**, which opens Settings > Printers), the shared `Spinner` in the row while the printers are looked for
+    and while the chosen one's options are read; **Same settings as last time**, a switch row shown once something was
+    printed (grassfield-portal's Last Used Settings: the last print's two sides, colour, collation and printer options; on
+    when the sheet opens on them, off for the printer's own defaults). There is no presets menu;
+  - **Copies and pages**: Copies; Pages (All pages, Current page and Selection when the application has them, Some pages);
+    for Some pages, a **Page numbers** row under it with the field ("1-3, 5"), Print dimmed until the numbers read;
+  - **Layout**: Orientation (Portrait, Landscape) and Scale (not for a document sent first: it is laid out already), **Both
+    sides** (Off, Flip on the long edge, Flip on the short edge) and **Colour** (Colour, Black and white) when the printer has
+    them;
+  - **Paper**: Paper size, then the printer's own **Paper source**, **Paper type** and **Quality** when it reports them;
+  - **Output**: the printer's own **Output tray** and **Finishing**, when it reports them (the group is hidden otherwise).
+  No disclosure sections: a printer's options are rows like the others.
+- **Footer** (a hairline over `panel.sheetFooterHeight`): **Open in Viewer** at the leading edge; **Save as PDF…**, Cancel and
+  Print (the default) at the trailing edge. All plain buttons; there is no "PDF" pull-down. The settings column grows when
+  the footer's buttons need it (French, R-8.5).
+- **Preview** (a document sent first only): the page on the left in `files.printPreviewWidth`, the shared `StateMessage` with
+  its `Spinner` ("Preparing preview…") until a page is drawn, "No preview" when it cannot be; under it the page arrows, the
+  toolbar's back and forward chevrons in one `ToolbarGroup`, and "n of N". Page Up and Page Down turn the pages too.
+- **Short screens.** The sheet never grows past its screen less `files.printScreenRoom` (1366 × 768 included): the title and
+  the groups scroll above the footer, and the control that takes the keyboard is scrolled into view.
+- **Words** (`docs/design-system.md` section 13, sentence case): "No printers available", "Printers aren’t responding",
+  "Looking for printers…", "Preparing preview…", "No preview".
 
 ### Functional requirements
 - PR1 `PreparePrint`: the sheet without preview (the document is not sent yet), every option the destination reports through
@@ -1263,13 +1292,17 @@ last print's settings back (ADR-0035 6-18).
 - PR4 no printer: the sheet says "No printers available" with "Add Printer…" (opens Settings > Printers).
 - PR5 never blocks: CUPS calls run off the UI thread with deadlines (a dead network printer never freezes the sheet); the UI
   falls back to forwarding the call to x-d-p-gtk as D-4.
+- PR6 Grassfield's own apps print (owner decision Q-32): File > Print… (Super+P) in the Viewer and in Memos makes the
+  document a PDF and sends it to the session's Print portal without a token, so the sheet above opens with its preview
+  (`apps/printdocument.h`; `docs/specs/preview.md`, `docs/specs/memos.md`).
 
 ### Acceptance criteria
 - A-PR1 (L0) a fake CUPS (a scratch `cupsd` with a file-backed queue, or a mocked libcups seam) gets the job with the chosen
   options; option mapping tested in both directions with GTK's key names.
 - A-PR2 (L1) evince with `GTK_USE_PORTAL=1` in a nested session prints a test page to a file-backed queue through the
   Grassfield sheet (screenshot).
-- A-PR3 F1 against the reference print sheet captures (both appearances).
+- A-PR3 captures of the recomposed sheet in light and dark, at 1x and 1.25, with French and at 1366 × 768 (Q-35: captures at
+  every change).
 
 ### Built in step 6a (ADR-0035 6-1 to 6-9)
 - PR1 done without Presets and the printer's own options (6b): Printer (the application's last printer, else the default; Add
@@ -1282,13 +1315,13 @@ last print's settings back (ADR-0035 6-18).
 - PR2 with a token done: the job, named after the application, carries the copies, collation, paper, two sides and colour,
   never the pages, scale or orientation GTK already applied (6-4); only a PDF, sent as one, at most 2 GiB; a job the printer
   refuses is response 2. Without a token: x-d-p-gtk's dialog (6b).
-- PR3 done: Save as PDF… (a button, 6-3) opens D-4's Save panel through FileChooser with the application's name for the file;
+- PR3 done: Save as PDF… (a plain button beside Cancel and Print since the recomposition; 6-3) opens D-4's Save panel through FileChooser with the application's name for the file;
   Cancel there brings the sheet back, under the application's id. Only a PDF, at most 2 GiB, is written, only in the folder the
   Save panel's answer named (resolved then), never through a link: the folder opened with `O_NOFOLLOW` all the way from "/", a
   temporary file made there with `O_EXCL | O_NOFOLLOW`, synced and renamed over the name (a link at the name is replaced; a file
   that may not be written stays) (6-3). The application never gets the path (its `output-uri` is `file:///dev/null`).
-- PR4 done: "No Printers Available" (or "Printers Not Responding"), Add Printer… opens Settings > Printers, Print dimmed, Save
-  as PDF kept.
+- PR4 done: "No printers available" (or "Printers aren’t responding"), Add a printer… opens Settings > Printers, Print dimmed,
+  Save as PDF… and Open in Viewer kept.
 - PR5 done: CUPS's calls run on threads of their own with deadlines (listing 3 s and its own 2, a printer's options 8 s and 2,
   a job's connection 10 s and 30 s without progress, from its first request) and libcups' cancel flag; a sheet that cannot show sends the call to
   x-d-p-gtk (RequestHost).
@@ -1299,11 +1332,12 @@ last print's settings back (ADR-0035 6-18).
   `tests/integration/print_cups.sh` (libcups against a scratch cupsd: printers, options, a job with its options kept on it, a
   printer language refused before any job). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9 (the real frontend, the sheet's test answer, the
   job in the scratch scheduler with its copies); evince in a nested session is the integrator's. A-PR3: the integrator's.
-- `tests/unit/tst_printsheet.qml`: the sheet's states, keys, Save as PDF and the late-keyboard hold.
+- `tests/unit/tst_printsheet.qml`: the sheet's form (the Mist panel class, the title style, the groups, no right-aligned
+  label, no colon), its states, keys, Save as PDF… and the late-keyboard hold.
 
 ### Built in step 6b (ADR-0035 6-10 to 6-30)
 - PR2 without a token done: Print with no sheet before it (libportal's callers) opens the sheet with the document's preview on
-  the left, one page at a time with "‹ 1 of N ›" and Page Up / Page Down (6-14); Orientation and Scale are not offered (the
+  the left, one page at a time with the page arrows and "1 of N", and Page Up / Page Down (6-14); Orientation and Scale are not offered (the
   document is laid out), Pages is All Pages or a range, which the printer applies (`page-ranges`), and the paper of the
   document's first page is chosen where the printer has it (6-13). The document is kept in an unlinked private file on disk
   (the user's cache folder), within one 2 GiB budget for every document waiting (6-11, 6-21), and its pages are drawn by a
@@ -1315,42 +1349,44 @@ last print's settings back (ADR-0035 6-18).
   them (6-13, 6-28). Print sends the job at once from that file and the sheet goes (6-15); a document that is not a PDF goes to
   x-d-p-gtk as it came, or fails when it came on a pipe, as does one whose sheet does not show in time once part of a pipe was
   read (6-12, 6-24); one the full budget refuses goes to x-d-p-gtk as it came when it is a file (6-28).
-- PR3 done with macOS's "PDF" pull-down (6-16): Save as PDF… (6-3's Save panel and writer) and Open in Preview: a private copy
-  in `$XDG_CACHE_HOME/grassfield/preview` (a name within 255 bytes; the copies older than a day, or beyond 16, removed), written
-  as Save as PDF writes, opened in Preview started as the Dock starts an application (`systemd-run --expand-environment=no`)
-  (6-17, 6-22). In both flows.
-- PR1 done with the Presets (6-18): Default Settings and Last Used Settings (one for every printer, kept in grassfield-portal's
-  state when Print sends a job: two sides, colour, collation and the printer's own options, never the copies, pages, paper,
-  orientation or scale), the sheet opening on Last Used Settings when there are some; and with a printer's own options (6-19):
-  Feed From, Media Type and Quality in "Media & Quality", Output Bin and Finishing in "Printer Options", disclosure sections
-  closed at first, only what the printer reports with two values or more, its defaults first (the user's lpoptions, else the
-  queue's), each value sent as CUPS takes it, only one the printer listed and only when the queue would not apply it by itself
-  (the user's lpoptions value goes; 6-23); the standard finishings named in the UI language.
-- A-PR1 extended: `tst_printlogic.cpp` (options, page ranges, Open in Preview, presets and their JSON, file names within 255
+- PR3 done (6-16; the "PDF" pull-down of step 6b became two plain buttons with the recomposition): Save as PDF… (6-3's Save
+  panel and writer) and Open in Viewer: a private copy in `$XDG_CACHE_HOME/grassfield/preview` (a name within 255 bytes; the
+  copies older than a day, or beyond 16, removed), written as Save as PDF writes, opened in the Viewer started as the Dock
+  starts an application (`systemd-run --expand-environment=no`) (6-17, 6-22). In both flows.
+- PR1 done with Last Used Settings (6-18; shown since the recomposition as the switch row "Same settings as last time"
+  instead of a Presets menu): one for every printer, kept in grassfield-portal's state when Print sends a job (two sides,
+  colour, collation and the printer's own options, never the copies, pages, paper, orientation or scale), the sheet opening on
+  them when there are some; and with a printer's own options (6-19): Paper source, Paper type and Quality as rows of the Paper
+  group, Output tray and Finishing as rows of the Output group (step 6b's "Media & Quality" and "Printer Options" disclosure
+  sections are gone), only what the printer reports with two values or more, its defaults first (the user's lpoptions, else
+  the queue's), each value sent as CUPS takes it, only one the printer listed and only when the queue would not apply it by
+  itself (the user's lpoptions value goes; 6-23); the standard finishings named in the UI language.
+- A-PR1 extended: `tst_printlogic.cpp` (options, page ranges, Open in Viewer, presets and their JSON, file names within 255
   bytes), `tst_print.cpp` (the confinement against the security review's probes, the child's environment and session, the
   private file and its budget, the pages drawn by the child, a document sent first through the D-Bus interface, one that is not
-  a PDF, one on a pipe never sent on truncated, Open in Preview and its copies' bounds, Last Used Settings, a printer's
+  a PDF, one on a pipe never sent on truncated, Open in Viewer and its copies' bounds, Last Used Settings, a printer's
   options), `print_cups.sh` (the scratch scheduler reports the queue's
-  own options with their names and defaults, and keeps them on the job), `tst_printsheet.qml` (the Presets, the sections, the
-  PDF pull-down, the preview and its pages). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9b (Print with
+  own options with their names and defaults, and keeps them on the job), `tst_printsheet.qml` (Same settings as last time, the
+  printer's options in the Paper and Output groups, Save as PDF… and Open in Viewer, the preview and its pages). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9b (Print with
   no token through the real frontend: the sheet, the backend's child counting the pages, the job in the scratch scheduler with
   the document as sent). Evince or a libportal application in a nested session, and A-PR3, are the integrator's.
 
 ### Known limitations
 Only portal clients get it (Chromium's and Firefox's own previews, LibreOffice, Electron and Qt apps keep their dialogs); no
 preview when the app asks for settings before it renders (the portal sends the document later); printer setup stays in
-Settings. Step 6b: no named presets (Save Current Settings as Preset…), no Layout (pages per sheet) or Paper Handling (page
-order, odd or even pages) sections, and a PPD's vendor options with no IPP name are not shown (the printer's defaults apply);
+Settings. Step 6b: no named presets, no pages per sheet, page order or odd and even pages, and a PPD's vendor options with no IPP name are not shown (the printer's defaults apply);
 a document sent first that is not a PDF gets x-d-p-gtk's dialog; the preview needs Landlock (a kernel from 5.13 with Landlock
-enabled, as Arch's is) and x86_64 or aarch64 (the allow-list is measured on x86_64 only), else it says "No Preview" and the
+enabled, as Arch's is) and x86_64 or aarch64 (the allow-list is measured on x86_64 only), else it says "No preview" and the
 document still prints; the child can still learn a path's metadata (whether a file exists, its size, times and mode; never its
-contents: Landlock does not cover stat); Open in Preview's copies stay in the user's cache folder for up to a day (16 at most), where an
+contents: Landlock does not cover stat); Open in Viewer's copies stay in the user's cache folder for up to a day (16 at most), where an
 application allowed to read that folder can read them; a finishing that is neither standard nor named by CUPS is shown as its
 keyword in English words. When the sheet cannot show and PreparePrint goes to x-d-p-gtk,
 a GTK 3 application asking for n copies gets n × n (GTK renders the n copies its answer names and x-d-p-gtk's job asks for n
 again): upstream's behaviour, relayed unchanged (ADR-0035 6-4). Save as PDF goes to the folder the Save panel's answer named as
 it resolves a moment later: an application that can write in the folder above can swap the chosen folder for a link in that
-moment (6-3). A raw print queue passes a document's bytes to the device as they are (6-4).
+moment (6-3). A raw print queue passes a document's bytes to the device as they are (6-4). The recomposed sheet's Mist and
+its blur behind the window are not verified in a nested session yet (the compositor blurs a translucent client window by its
+global `decoration.blur`; a session that turns it off shows the Mist's tint without blur).
 
 ## 8. Bluetooth pairing (BlueZ Agent1; inventory O7; ADR-0035 D-11, owner decision Q9; built in step 10, decisions 10-1 to 10-16)
 A security module (the secret sheets fed by grassfield-prompter, "BlueZ pairing" in the amended rule, owner decision Q12): R12

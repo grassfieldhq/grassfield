@@ -2674,16 +2674,20 @@ QtObject {
     readonly property int filesPanelLabelMaxWidth: 160
     // estimate: the Save As field and the Where pop-up of the Save panel [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelFieldWidth: 300
-    // estimate: the print sheet without its preview (step 6a), the width of macOS's print panel's settings column and its margins [ref: docs/specs/system-dialogs.md § 7. Print sheet]
+    // Grassfield's print sheet without a preview: the column of its title and grouped rows (Printer, Copies and pages, Layout, Paper, Output) with the sheet's padding on both sides, wide enough for a row's title beside a field of files.printFieldWidth; the column grows when the footer's buttons need more (French, R-8.5) (Q-35, UI audit 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintSheetWidth: 480
-    // estimate: the print sheet's pop-ups (Printer, Pages, Paper Size, Two-Sided, Colour), as in macOS's print panel [ref: docs/specs/system-dialogs.md § 7. Print sheet]
+    // the pop-ups and the page-numbers field at the end of the print sheet's rows (Printer, Pages, Page numbers, Both sides, Paper size, the printer's own options): one width so that they line up down the groups, leaving the row's title the rest of files.printSheetWidth (Q-35, UI audit 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintFieldWidth: 240
-    // estimate: the print sheet's preview column for a document sent first (step 6b), left of the settings as in macOS's print panel: the page area and its margins [ref: docs/specs/system-dialogs.md § 7. Print sheet]
+    // the print sheet's preview column for a document sent first (Grassfield's Viewer and Memos send theirs, Q-32): the page area and the sheet's padding on both sides, at the leading edge of the groups (UI audit 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintPreviewWidth: 300
-    // estimate: the page area of the print sheet's preview (a portrait A4 or US Letter page fills its height) [ref: docs/specs/system-dialogs.md § 7. Print sheet]
+    // the page area of the print sheet's preview: a portrait A4 or US Letter page fills its height inside files.printPreviewWidth less the sheet's padding (Q-32) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintPreviewHeight: 360
-    // estimate: the compact "PDF" pull-down at the bottom left of the print sheet, its label and chevron, as in macOS's print panel [ref: docs/specs/system-dialogs.md § 7. Print sheet]
-    readonly property int filesPrintPdfMenuWidth: 76
+    // a row of the print sheet's groups is a Settings row: the sheet's settings read as Settings' groups do, a 24 control with its margin (Q-35, UI audit 10.4: grouped rows instead of a right-aligned label form) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int filesPrintRowHeight: settingsRowHeight
+    // a print sheet row's title, control and hairline inside its group, the inset of a Settings row (Q-35, UI audit 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int filesPrintRowInset: settingsRowInset
+    // the height the print sheet leaves on its screen: the menu bar (24) and 36 above and below it, so that on the smallest supported screen (1366 x 768, docs/design-system.md section 3) the whole sheet shows and its groups scroll under its title instead (Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int filesPrintScreenRoom: 96
     // estimate: a panel that first gets the keyboard this long after it opened (it waited behind the lock) takes keys only after a click, the hold rule of the system dialogs [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelLateFocusMs: 1500
     // macOS 27 Finder: the name lines every 21.5 (two-line name in Finder-Gallery); the pane scales it by Text size with the name (ADR-0039 step 23; a textScale token would round 21.5 to 22) [ref: docs/specs/files.md § Preview pane]
