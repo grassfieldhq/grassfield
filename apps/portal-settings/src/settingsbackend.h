@@ -64,6 +64,9 @@ public:
         std::function<FileRead(const QString &)> reader = readSettingsFile;
         int readCutMs = 5000;              // ADR-0020 §2: a read that takes longer is not waited for (logged once)
         int startWaitMs = 3000;            // how long the start waits for the first read (the unit allows 5 s)
+        // Called with the values once the first read is done, then at each change (main.cpp points the libadwaita sheet at
+        // the accent: libadwaitasheet.h).
+        std::function<void(const Values &)> applied;
     };
     // Reads the file once, waiting at most startWaitMs for it (the schema's defaults until it answers).
     explicit SettingsBackend(Options options, QObject *parent = nullptr);

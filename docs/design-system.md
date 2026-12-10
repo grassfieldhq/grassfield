@@ -333,7 +333,8 @@ Apple sound.
 
 ## 11. Accessibility
 
-- **Focus ring**: 3 px of `accentLine` outside the shape, with a 2 px gap in the surface colour (`control.focusOutline` 3).
+- **Focus ring**: 3 px of `accentLine` outside the shape, with a 2 px gap in the surface colour (`control.focusOutline` 3,
+  `control.focusGap` 2).
   Keyboard focus only, never after a click. Every surface is keyboard-navigable: Ctrl+F2 menu bar, Ctrl+F3 Dock (Tab moves,
   Return opens, Esc leaves), Overview with arrows.
 - **Contrast**: A2 everywhere (4.5:1 text, 3:1 glyphs and rings), on every Mist level.
@@ -367,7 +368,8 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
   (`window.capsuleZoomSpan`, `window.capsuleZoomRadius`), all centred, one stroke of 1.4 (`window.capsuleGlyphStroke`, the chrome
   weight of section 10). A stroke along a row or a column of pixels (the bar, the square's sides) sits on the device grid: a
   pixel's centre for an odd width in device pixels, a pixel edge for an even one. The same drawing in the apps (`WindowGlyph`)
-  and in the plugin's titlebar (`glyphMask`); GTK draws its own symbolic icons at the box size.
+  and in the plugin's titlebar (`glyphMask`); the generated GTK themes and the libadwaita sheet draw the same symbols as SVG
+  images made from these tokens (`ui/tools/gen-gtk-themes.py` `symbol_svg`), GTK's own icons hidden.
 - **Rest**: fill `text` at 6 % (dark 10 %), outline 10 %, glyphs visible.
 - **Hover**: the capsule takes the accent tint (14 %, outline 35 %); close fills Terre `#9B4A35` with a white glyph
   (6.1:1); minimize and zoom take the accent.

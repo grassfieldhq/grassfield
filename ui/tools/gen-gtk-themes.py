@@ -1,41 +1,67 @@
 #!/usr/bin/env python3
-"""Generate the Grassfield GTK themes from ui/tokens/tokens.json (stdlib only; ADR-0035 D-8, owner decision Q7).
+"""Generate the Grassfield GTK themes and the libadwaita sheet from ui/tokens/tokens.json (stdlib only; ADR-0035 D-8, owner
+decisions Q7 and Q-26).
 
 36 themes: Grassfield-<accent>[-hc][-dark], one per accent of ui/Grassfield/Ui/Accent.js, appearance (-dark) and Increase
 Contrast (-hc). Each is CSS only: GTK's own built-in stylesheet (GTK 3's Adwaita, or HighContrast with -hc; GTK 4's Default,
 or Default-hc; imported from the GTK library's resources, never copied) followed by Grassfield's rules for the places where
 that stylesheet draws its accent: selected rows and text, checked boxes, radios and switches, suggested buttons, progress
-bars, sliders and level bars, focused fields, selected tabs, menu items under the pointer, and links; then the warm grounds
-(ADR-0040, not in -hc) and the title buttons of client-side header bars, drawn as the capsule of the compositor plugin and the apps
-(cahier des charges R-4.1; GTK 3 header bars and GTK 4 window controls, not libadwaita apps, which read no theme). The
-Settings portal
-backend names the theme of the current appearance, accent and contrast in org.gnome.desktop.interface gtk-theme
-(apps/portal-settings/src/portalvalues.h); GTK 3 apps read it with GTK_USE_PORTAL=1, GTK 4 apps with GDK_DEBUG=portals.
-Increase Contrast keeps the colours below (the shell's contrastBoost does not change the accent either): GTK's high-contrast
-stylesheet draws the stronger borders and separators.
+bars, sliders and level bars, focused fields, selected tabs, menu items under the pointer, and links; then the vegetal grounds
+and the widgets drawn from the tokens (fields, buttons, tabs, menus and popovers, header bars; not in -hc), the keyboard focus
+ring (R-8.3) and the title buttons of client-side header bars, drawn as the capsule of the compositor plugin and the apps
+(cahier des charges R-4.1; GTK 3 header bars and GTK 4 window controls).
+
+Variants. GTK 4 picks a file of the theme by the interface's colour scheme and contrast (GTK 4.24: gtk.css, gtk-dark.css,
+gtk-hc.css, gtk-hc-dark.css) and falls back to its own Default stylesheet when the file is missing; GTK 3 loads gtk-dark.css
+for an app that prefers the dark variant. Every theme ships each of them: gtk.css is the theme's own (its name says the
+appearance and contrast), and each variant file imports the gtk.css of the theme of the same accent whose name says what the
+variant asks (GTK 3 keeps the theme's contrast).
+
+The libadwaita sheet (owner decision Q-26). libadwaita apps read no GTK theme; GTK 4 lays the user's
+$XDG_CONFIG_HOME/gtk-4.0/gtk.css over them (and over every other GTK 4 app). Grassfield-<accent>/gtk-4.0/libadwaita.css, one
+per accent, holds libadwaita's named colours (accent, window, view, header bar, cards, popovers, dialogs, sidebars) for both
+appearances (`@media (prefers-color-scheme: dark)`), the radii by role, the focus ring and the capsule. The session links the
+user's file to it (packaging/bin/grassfield-portal-config, apps/portal-settings); never through GTK_THEME.
+
+The Settings portal backend names the theme of the current appearance, accent and contrast in org.gnome.desktop.interface
+gtk-theme (apps/portal-settings/src/portalvalues.h); GTK 3 apps read it with GTK_USE_PORTAL=1, GTK 4 apps with
+GDK_DEBUG=portals. Increase Contrast keeps the colours below (the shell's contrastBoost does not change the accent either):
+GTK's high-contrast stylesheet draws the stronger borders and separators.
 
 Colours (the same rules as the shell, Accent.js):
   accent      thin marks without text (sliders, progress, tab underline): the appearance's accent
-  selection   fills that carry text or a mark (selected rows, checked boxes, switches, suggested buttons, menu items): the
-              light accent and its text colour in the light appearance; color.selectionDark in the dark one (selectionPair)
-  highlight   selected text in fields, labels and editors: the appearance's accent and its text colour (highlight,
-              "automatic"; the `accent.highlight` setting is not followed: a theme per highlight would make 162 themes)
+  selection   fills that carry text or a mark (selected rows, checked boxes, switches, suggested buttons): the light accent and
+              its text colour in the light appearance; color.selectionDark in the dark one (selectionPair); a window that is
+              not active selects in color.<appearance>.inactiveSelection with the text colour (R-4.1.8)
+  highlight   selected text in fields, labels and editors, and the menu row under the pointer (docs/design-system.md section
+              12.6): the appearance's accent and its text colour (highlight, "automatic"; the `accent.highlight` setting is not
+              followed: a theme per highlight would make 162 themes)
   focus       the accent where it holds control.focusRingMinContrast against the window, else the text colour (focusRing),
-              drawn at control.focusOutlineOpacity (opaque, as the shell's ring)
-  link        blue in every accent, as macOS draws links (accentLight.blue / accentDark.blue)
-  grounds     the warm neutrals of the owner's choice of 2026-10-30 (ADR-0040), not in the -hc themes (GTK's high-contrast
-              grounds stay): the window ground is the appearance's groupFill, views, lists, menus and popovers its
-              windowBackground, header bars the plugin's own title bar colour (titlebar.background*), text its text colour
+              control.focusOutline wide, control.focusGap off the shape, opaque (control.focusOutlineOpacity)
+  link        one blue in every accent (accentLight.blue / accentDark.blue), so that a link never reads as a selection
+  grounds     the vegetal grounds (cahier des charges R-5.5.2), not in the -hc themes (GTK's high-contrast grounds stay): the
+              window ground is the appearance's groupFill, views, lists, menus and popovers its windowBackground, header bars
+              the plugin's own title bar colour (titlebar.background*), text its text colour
+  widgets     fields fieldFill (light; the text colour at the control fill opacity in dark, as the shared TextField), buttons
+              the control fill (Button.qml), radii radius.control, menus radius.menu with rows at radius.highlight, popovers
+              radius.popover (docs/design-system.md sections 6.1, 12.6 to 12.8)
 Borders, pressed and hovered fills are the shell's overlays made opaque here (material.borderOpacity, material.hoverOpacity,
 control.pressedOpacity over the appearance's materialBorder and hover colours), so the CSS needs no colour function of either GTK
 version. The selected tab's indicator keeps GTK's own width (gtk.tabIndicatorWidth); visited links stay blue.
 
-Usage: gen-gtk-themes.py OUTDIR     write OUTDIR/Grassfield-*/{index.theme,gtk-3.0/gtk.css,gtk-4.0/gtk.css}
+The capsule's symbols are drawn from the shared symbol geometry (window.capsuleGlyph*, the same drawing as the apps' WindowGlyph
+and the plugin's glyphMask), as SVG images in the colour of each state: files under gtk-3.0/assets (GTK 3 reads no data: URL),
+data: URLs in GTK 4 and in the libadwaita sheet; a 1x and a 2x drawing (-gtk-scaled), each on its own device grid. GTK's own
+symbolic icons in the buttons are hidden.
+
+Usage: gen-gtk-themes.py OUTDIR     write OUTDIR/Grassfield-*/{index.theme,gtk-3.0/...,gtk-4.0/...}
        gen-gtk-themes.py --list     print the theme names
 """
 import json
+import math
 import pathlib
 import sys
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOKENS = ROOT / "ui" / "tokens" / "tokens.json"
@@ -49,6 +75,13 @@ GTK4_IMPORT = {(False, False): "resource:///org/gtk/libgtk/theme/Default/Default
                (True, False): "resource:///org/gtk/libgtk/theme/Default/Default-dark.css",
                (False, True): "resource:///org/gtk/libgtk/theme/Default/Default-hc.css",
                (True, True): "resource:///org/gtk/libgtk/theme/Default/Default-hc-dark.css"}
+# The variant files GTK looks for, and the (dark, increase contrast) each one asks for (None: the theme's own).
+GTK4_VARIANTS = {"gtk-dark.css": (True, False), "gtk-hc.css": (False, True), "gtk-hc-dark.css": (True, True)}
+GTK3_VARIANTS = {"gtk-dark.css": (True, None)}
+
+SYMBOLS = ("close", "minimize", "maximize")  # GTK's title button classes; maximize draws the zoom square (R-4.1.3)
+TEXT_CONTRAST = 4.5  # gate A2 (CLAUDE.md section 6): text 4.5:1
+STATES = ("rest", "backdrop", "hover")
 
 
 def load():
@@ -91,26 +124,65 @@ def with_alpha(hex_colour, alpha):
     return f"rgba({r}, {g}, {b}, {alpha})"
 
 
+def num(x):
+    """A number as CSS and SVG write it: at most four decimals, no trailing zeros."""
+    text = f"{x:.4f}".rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
 def capsule(tokens, dark, ink, accent, accent_text):
     """The capsule of the compositor plugin's title bar and of the apps (cahier des charges R-4.1; window.* tokens,
     compositor/src/core/TitlebarLayout.cpp capsuleLook), for the title buttons of GTK client-side header bars: monochrome at rest
     (the ink at window.capsuleFillOpacity* inside, at window.capsuleOutlineOpacity round it), the outline only and dimmed
     symbols while the window is not active (backdrop), the accent under the pointer, the button under the pointer filled
-    (Terre with a white symbol for close, the accent with its text colour for the others), and the sizes in whole pixels."""
+    (Terre with a white symbol for close, the accent with its text colour for the others), the pressed disc darkened by
+    window.capsulePressedShade, and the sizes in whole pixels."""
     w = tokens["window"]
+    close = value(w["closeColor"])
+    shade = value(w["capsulePressedShade"])
     out = {"capsuleFill": with_alpha(ink, value(w["capsuleFillOpacityDark" if dark else "capsuleFillOpacityLight"])),
            "capsuleEdge": with_alpha(ink, value(w["capsuleOutlineOpacity"])),
            "capsuleHoverFill": with_alpha(accent, value(w["capsuleHoverTintOpacity"])),
            "capsuleHoverEdge": with_alpha(accent, value(w["capsuleHoverOutlineOpacity"])),
            "capsulePressedFill": with_alpha(accent, value(w["capsulePressedOpacity"])),
            "capsuleInk": ink, "capsuleInkInactive": with_alpha(ink, value(w["capsuleInactiveGlyphOpacity"])),
-           "capsuleClose": value(w["closeColor"]), "capsuleCloseInk": value(w["capsuleCloseGlyph"]),
-           "capsuleAccent": accent, "capsuleAccentInk": accent_text}
+           "capsuleInactiveOpacity": value(w["capsuleInactiveGlyphOpacity"]),
+           "capsuleClose": close, "capsuleCloseInk": value(w["capsuleCloseGlyph"]),
+           "capsuleClosePressed": mix(close, "#000000", shade),
+           "capsuleAccent": accent, "capsuleAccentInk": accent_text, "capsuleAccentPressed": mix(accent, "#000000", shade)}
     out.update({"capsuleHeight": value(w["capsuleHeight"]), "capsuleButton": value(w["capsuleButtonSize"]),
                 "capsulePadding": value(w["capsulePadding"]), "capsuleGap": value(w["capsuleGap"]),
                 "capsuleRadius": value(w["capsuleRadius"]), "capsuleGlyph": value(w["capsuleGlyphSize"]),
                 "capsuleInset": value(w["capsuleInsetTitlebar"])})
     return out
+
+
+def widgets(tokens, dark, ground, view):
+    """The widgets drawn from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8; the shared TextField, Button and
+    MenuItem of Grassfield.Ui), as opaque colours over the window ground."""
+    color, material, control, radius = tokens["color"], tokens["material"], tokens["control"], tokens["radius"]
+    appearance = color["dark" if dark else "light"]
+    text, fill = value(appearance["text"]), value(appearance["fill"])
+    border, overlay = value(appearance["materialBorder"]), value(appearance["hover"])
+    fill_opacity = value(material["fillOpacity" if dark else "fillOpacityLight"])
+    button = mix(ground, fill, fill_opacity)
+    field = mix(ground, fill, fill_opacity) if dark else value(appearance["fieldFill"])
+    return {"fieldBg": field, "fieldText": text if dark else value(appearance["fieldText"]),
+            "fieldBorder": mix(field, border, value(material["borderOpacity"])),
+            "placeholder": value(appearance["fieldPlaceholder"]),
+            "buttonBg": button, "buttonBorder": mix(button, border, value(material["borderOpacity"])),
+            "buttonHover": mix(button, overlay, value(material["hoverOpacity"])),
+            "buttonActive": mix(button, overlay, value(control["pressedOpacity"])),
+            "viewHover": mix(view, overlay, value(material["hoverOpacity"])),
+            "separator": mix(ground, value(appearance["separator"]),
+                             value(material["separatorOpacity" if dark else "separatorOpacityLight"])),
+            "textSecondary": value(appearance["windowTextSecondary"]),
+            "inactiveSelection": value(appearance["inactiveSelection"]),
+            "radiusControl": value(radius["control"]), "radiusMenu": value(radius["menu"]),
+            "radiusHighlight": value(radius["highlight"]), "radiusPopover": value(radius["popover"]),
+            "radiusGroup": value(radius["group"]), "radiusWindow": value(radius["sheet"]), "radiusAlert": value(radius["alert"]),
+            "menuPadding": value(tokens["menu"]["padding"]), "menuRow": value(tokens["menu"]["itemHeight"]),
+            "controlHeight": value(control["buttonHeight"])}
 
 
 def palette(tokens, name, dark):
@@ -132,14 +204,22 @@ def palette(tokens, name, dark):
     text = value(appearance["text"])
     minimum = value(tokens["control"]["focusRingMinContrast"])
     focus = accent if contrast(accent, window) >= minimum else text
+    # The accent as text (libadwaita's accent_color: links of its own, .accent labels): the accent where it holds A2's 4.5:1 on
+    # the window and view grounds, else the text colour.
+    ground_window = value(appearance["groupFill"])
+    accent_ink = accent if min(contrast(accent, window), contrast(accent, ground_window)) >= TEXT_CONTRAST else text
     link = value(color["accentDark" if dark else "accentLight"]["blue"])
     # The shell's overlays: hover and pressed lay the appearance's hover colour on a fill, a border its material border colour.
     overlay, border = value(appearance["hover"]), value(appearance["materialBorder"])
     grounds = {"groundWindow": value(appearance["groupFill"]), "groundView": window, "ink": text,
-               "groundTitlebar": value(tokens["titlebar"]["backgroundDark" if dark else "backgroundLight"])}
-    return {**grounds, **capsule(tokens, dark, text, accent, accent_text), "accent": accent, "selection": selection, "selectionText": selection_text, "highlight": accent,
-            "highlightText": accent_text, "focus": focus,
+               "groundTitlebar": value(tokens["titlebar"]["backgroundDark" if dark else "backgroundLight"]),
+               "groundSidebar": value(appearance["sidebarFill"])}
+    return {**grounds, **capsule(tokens, dark, text, accent, accent_text), **widgets(tokens, dark, grounds["groundWindow"], window),
+            "dark": dark, "accent": accent, "accentText": accent_text, "accentInk": accent_ink,
+            "selection": selection, "selectionText": selection_text,
+            "highlight": accent, "highlightText": accent_text, "focus": focus,
             "focusRing": with_alpha(focus, value(tokens["control"]["focusOutlineOpacity"])), "link": link,
+            "focusWidth": value(tokens["control"]["focusOutline"]), "focusGap": value(tokens["control"]["focusGap"]),
             "selectionBorder": mix(selection, border, value(tokens["material"]["borderOpacity"])),
             "selectionHover": mix(selection, overlay, value(tokens["material"]["hoverOpacity"])),
             "selectionActive": mix(selection, overlay, value(tokens["control"]["pressedOpacity"])),
@@ -156,28 +236,110 @@ def header(name, dark, hc, gtk):
             f"   selection colours where that stylesheet draws its own accent. */\n")
 
 
-BUTTONS = ("close", "minimize", "maximize")
-# GTK's own metrics under the capsule (GTK 3.24.52 Adwaita, GTK 4.24.1 Default): the header bar's side padding (6 px; 4 px in a
-# default decoration, the frame GTK 3 draws for a window without a header bar); the capsule is laid on top of it.
+# --- the capsule's symbols ------------------------------------------------------------------------------------------------------
+
+def symbol_svg(tokens, kind, colour, alpha=1.0, scale=1):
+    """One capsule symbol (cahier des charges R-4.1.3, R-4.1.7; docs/design-system.md section 12.3) as SVG, the drawing of
+    WindowGlyph.qml: in a window.capsuleGlyphSize box the cross spans window.capsuleCloseSpan, the bar window.capsuleMinimizeSpan,
+    the square's centre line window.capsuleZoomSpan with a window.capsuleZoomRadius corner, all centred, one
+    window.capsuleGlyphStroke with round caps. A stroke along a row or a column of pixels (the bar, the square's sides) sits on
+    the device grid of `scale`: a pixel's centre for an odd width in device pixels, a pixel edge for an even one."""
+    w = tokens["window"]
+    box, stroke = value(w["capsuleGlyphSize"]), value(w["capsuleGlyphStroke"])
+    mid = box / 2
+    device = max(1, round(stroke * scale))
+
+    def on_grid(v):
+        d = v * scale
+        return ((math.floor(d) + 0.5) if device % 2 == 1 else round(d)) / scale
+
+    if kind == "close":
+        h = value(w["capsuleCloseSpan"]) / 2
+        a, b = num(mid - h), num(mid + h)
+        shape = f"<path d='M{a} {a}L{b} {b}M{a} {b}L{b} {a}' stroke-linecap='round'/>"
+    elif kind == "minimize":
+        h = value(w["capsuleMinimizeSpan"]) / 2
+        shape = f"<path d='M{num(mid - h)} {num(on_grid(mid))}H{num(mid + h)}' stroke-linecap='round'/>"
+    else:
+        low = on_grid(mid - value(w["capsuleZoomSpan"]) / 2)
+        side = box - 2 * low
+        shape = (f"<rect x='{num(low)}' y='{num(low)}' width='{num(side)}' height='{num(side)}' "
+                 f"rx='{num(value(w['capsuleZoomRadius']))}' stroke-linejoin='round'/>")
+    opacity = f" stroke-opacity='{num(alpha)}'" if alpha < 1 else ""
+    return (f"<svg xmlns='http://www.w3.org/2000/svg' width='{num(box * scale)}' height='{num(box * scale)}' "
+            f"viewBox='0 0 {num(box)} {num(box)}'><g fill='none' stroke='{colour}' stroke-width='{num(stroke)}'{opacity}>"
+            f"{shape}</g></svg>")
+
+
+def symbol_colour(p, kind, state):
+    """(colour, alpha) of a symbol in a state: the ink at rest, dimmed in the backdrop, white on Terre or the accent's text
+    colour on the accent under the pointer."""
+    if state == "rest":
+        return p["capsuleInk"], 1.0
+    if state == "backdrop":
+        return p["capsuleInk"], p["capsuleInactiveOpacity"]
+    return (p["capsuleCloseInk"] if kind == "close" else p["capsuleAccentInk"]), 1.0
+
+
+def asset_name(kind, state, scale):
+    return f"assets/{kind}-{state}" + ("@2" if scale == 2 else "") + ".svg"
+
+
+def gtk3_assets(tokens, p):
+    """GTK 3's symbol files: {relative path under gtk-3.0: SVG text}."""
+    out = {}
+    for kind in SYMBOLS:
+        for state in STATES:
+            colour, alpha = symbol_colour(p, kind, state)
+            for scale in (1, 2):
+                out[asset_name(kind, state, scale)] = symbol_svg(tokens, kind, colour, alpha, scale)
+    return out
+
+
+def data_url(svg):
+    return "data:image/svg+xml," + urllib.parse.quote(svg, safe="/:=;,.-_ '")
+
+
+def symbol_image(version, tokens, p, kind, state):
+    """The CSS image of a symbol: GTK 3 the theme's files, GTK 4 data: URLs; 1x and 2x."""
+    if version == 3:
+        return f'-gtk-scaled(url("{asset_name(kind, state, 1)}"), url("{asset_name(kind, state, 2)}"))'
+    colour, alpha = symbol_colour(p, kind, state)
+    one, two = (data_url(symbol_svg(tokens, kind, colour, alpha, s)) for s in (1, 2))
+    return f'-gtk-scaled(url("{one}"), url("{two}"))'
+
+
+BUTTONS = SYMBOLS
+# GTK's own metrics under the capsule (GTK 3.24.52 Adwaita, GTK 4.24.2 Default): the header bar's side padding (6 px; 4 px in a
+# default decoration, the frame GTK 3 draws for a window without a header bar), the header bar's content height (46 px), which
+# the box of the title buttons fills (the capsule keeps its own height by the margins above and below it), GTK 3's spacing
+# between the title buttons (the header bar's own `spacing`, 6 px: CSS cannot set it, a negative margin brings the gap back to
+# the capsule's), and the default decoration's height (its buttons' height plus 4 px above and below: no margin needed).
 GTK_BAR_PADDING = 6
 GTK_DECORATION_PADDING = 4
+GTK_BAR_HEIGHT = 46
+GTK3_BUTTON_SPACING = 6
 
 
-def capsule_css(version, hc, p):
+def capsule_css(version, hc, p, tokens):
     """The title buttons as the capsule (cahier des charges R-4.1.1 to R-4.1.3, R-4.1.7; window.* tokens): the box that holds them
-    is the capsule (radius window.capsuleRadius, window.capsulePadding inside, window.capsuleGap between the buttons), the buttons
-    are window.capsuleButtonSize circles with GTK's own symbolic icons at window.capsuleGlyphSize in the ink, always shown. A
-    window that is not active (backdrop) keeps the outline and dims the symbols. Under the pointer the button fills: close in
-    Terre with a white symbol, minimize and maximize in the accent with its text colour; GTK 4 also tints the whole capsule while
-    the pointer is over it (GTK 3 never sets :hover on the box that holds the buttons, measured: each button keeps its own
-    state). Increase Contrast doubles the outline in the ink. The capsule sits window.capsuleInsetTitlebar from the side.
-    Specificity: every button rule names its button (.close, .minimize, .maximize) and GTK 4's `.image-button`, so it outranks
-    GTK's `button.titlebutton:not(.appmenu)` (0,2,1), `.default-decoration.titlebar:not(headerbar) button.titlebutton` (0,3,2)
-    and Default's `button.image-button` (0,1,1) and `windowcontrols button:hover > image` (0,1,3)."""
+    is the capsule (window.capsuleHeight high, radius window.capsuleRadius, window.capsulePadding inside, window.capsuleGap
+    between the buttons), the buttons are window.capsuleButtonSize circles carrying the capsule's own symbols (symbol_svg),
+    always shown; GTK's icons are hidden. A window that is not active (backdrop) keeps the outline and dims the symbols. Under
+    the pointer the button fills: close in Terre with a white symbol, minimize and maximize in the accent with its text colour;
+    pressed, the disc darkens by window.capsulePressedShade. GTK 4 also tints the whole capsule while the pointer is over it
+    (GTK 3 never sets :hover on the box that holds the buttons, measured: each button keeps its own state). Increase Contrast
+    doubles the outline in the ink. The capsule sits window.capsuleInsetTitlebar from the side.
+    Specificity: every button rule names its button (.close, .minimize, .maximize) and GTK 4's `.image-button` (and the header bar
+    in GTK 4), so it outranks GTK's `button.titlebutton:not(.appmenu)` (0,2,1), `.default-decoration.titlebar:not(headerbar)
+    button.titlebutton` (0,3,2), Default's `button.image-button` (0,1,1), `windowcontrols button:hover > image` (0,1,3) and
+    `headerbar windowcontrols.end > button:last-child` (0,2,3)."""
     h, b, pad, gap, radius, glyph, inset = (p["capsuleHeight"], p["capsuleButton"], p["capsulePadding"], p["capsuleGap"],
                                             p["capsuleRadius"], p["capsuleGlyph"], p["capsuleInset"])
     edge = f"inset 0 0 0 {2 if hc else 1}px {p['capsuleInk'] if hc else p['capsuleEdge']}"
     hover_edge = f"inset 0 0 0 {2 if hc else 1}px {p['capsuleInk'] if hc else p['capsuleHoverEdge']}"
+    margin = (GTK_BAR_HEIGHT - h) // 2
+    image = lambda kind, state: symbol_image(version, tokens, p, kind, state)  # noqa: E731
     out = "\n/* Capsule (window.* tokens, as the compositor plugin's title bar and the apps draw it; cahier des charges R-4.1) */\n"
     if version == 3:
         pre = ("headerbar", ".default-decoration.titlebar")
@@ -188,62 +350,164 @@ def capsule_css(version, hc, p):
         every = ", ".join(sel(k) for k in BUTTONS)
         every_img = ", ".join(img(k) for k in BUTTONS)
         out += f"""{box} {{
-  min-height: {h}px; padding: {pad}px; border-spacing: {gap}px; border-radius: {radius}px;
+  min-height: {h - 2 * pad}px; padding: {pad}px; border-radius: {radius}px;
   background-color: {p['capsuleFill']}; box-shadow: {edge};
 }}
 {box_bd} {{ background-color: transparent; }}
+headerbar box.left, headerbar box.right {{ margin-top: {margin}px; margin-bottom: {margin}px; }}
 headerbar box.left {{ margin-left: {inset - GTK_BAR_PADDING}px; }}
 headerbar box.right {{ margin-right: {inset - GTK_BAR_PADDING}px; }}
 .default-decoration.titlebar box.left {{ margin-left: {inset - GTK_DECORATION_PADDING}px; }}
 .default-decoration.titlebar box.right {{ margin-right: {inset - GTK_DECORATION_PADDING}px; }}
 {every} {{
-  min-width: {b}px; min-height: {b}px; padding: 0; margin: 0; border: none; border-radius: 50%; background-image: none;
-  background-color: transparent; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; color: {p['capsuleInk']};
+  min-width: {b}px; min-height: {b}px; padding: 0; margin: 0; border: none; border-radius: 50%; background-color: transparent;
+  background-repeat: no-repeat; background-position: center; background-size: {glyph}px {glyph}px;
+  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; color: {p['capsuleInk']};
 }}
-{every_img} {{ -gtk-icon-size: {glyph}px; min-width: {glyph}px; min-height: {glyph}px; margin: 0; padding: 0; color: {p['capsuleInk']};
-  -gtk-icon-shadow: none; background-image: none; }}
+{", ".join(f"{x} button.titlebutton + button.titlebutton" for x in pre)} {{ margin-left: {gap - GTK3_BUTTON_SPACING}px; }}
+{every_img} {{ opacity: 0; margin: 0; padding: 0; }}
 """
         for k in BUTTONS:
-            disc, ink = (p["capsuleClose"], p["capsuleCloseInk"]) if k == "close" else (p["capsuleAccent"], p["capsuleAccentInk"])
-            out += f"{sel(k, ':backdrop')} {{ color: {p['capsuleInkInactive']}; }}\n"
-            out += f"{img(k, ':backdrop')} {{ color: {p['capsuleInkInactive']}; }}\n"
-            out += f"{sel(k, ':hover')}, {sel(k, ':hover:backdrop')}, {sel(k, ':hover:active')}, {sel(k, ':hover:active:backdrop')} {{ background-color: {disc}; color: {ink}; }}\n"
-            out += f"{img(k, ':hover')}, {img(k, ':hover:backdrop')} {{ color: {ink}; }}\n"
+            disc, pressed = ((p["capsuleClose"], p["capsuleClosePressed"]) if k == "close"
+                             else (p["capsuleAccent"], p["capsuleAccentPressed"]))
+            out += f"{sel(k)} {{ background-image: {image(k, 'rest')}; }}\n"
+            out += f"{sel(k, ':backdrop')} {{ background-image: {image(k, 'backdrop')}; }}\n"
+            out += (f"{sel(k, ':hover')}, {sel(k, ':hover:backdrop')} {{ background-color: {disc}; "
+                    f"background-image: {image(k, 'hover')}; }}\n")
+            out += f"{sel(k, ':hover:active')}, {sel(k, ':hover:active:backdrop')} {{ background-color: {pressed}; }}\n"
         return out
-    sel = lambda k, state="": f"windowcontrols > button.image-button.{k}{state}"  # noqa: E731
+    sel = lambda k, state="": (f"windowcontrols > button.image-button.{k}{state}, "  # noqa: E731
+                               f"headerbar windowcontrols > button.image-button.{k}{state}")
+    img = lambda k, state="": ", ".join(s + " > image" for s in sel(k, state).split(", "))  # noqa: E731
     every = ", ".join(sel(k) for k in BUTTONS)
-    every_img = ", ".join(sel(k) + " > image" for k in BUTTONS)
+    every_img = ", ".join(img(k) for k in BUTTONS)
     out += f"""windowcontrols {{
-  min-height: {h}px; padding: {pad}px; border-spacing: {gap}px; border-radius: {radius}px;
+  min-height: {h - 2 * pad}px; padding: {pad}px; border-spacing: {gap}px; border-radius: {radius}px;
+  margin-top: {margin}px; margin-bottom: {margin}px;
   background-color: {p['capsuleFill']}; box-shadow: {edge};
 }}
 windowcontrols:backdrop {{ background-color: transparent; }}
 windowcontrols:hover {{ background-color: {p['capsuleHoverFill']}; box-shadow: {hover_edge}; }}
 windowcontrols:hover:active {{ background-color: {p['capsulePressedFill']}; }}
-windowcontrols.start {{ margin-left: {inset - GTK_BAR_PADDING}px; }}
-windowcontrols.end {{ margin-right: {inset - GTK_BAR_PADDING}px; }}
+windowcontrols.start, headerbar windowcontrols.start {{ margin-left: {inset - GTK_BAR_PADDING}px; }}
+windowcontrols.end, headerbar windowcontrols.end {{ margin-right: {inset - GTK_BAR_PADDING}px; }}
 {every} {{
-  min-width: {b}px; min-height: {b}px; margin: 0; padding: 0; border: none; border-radius: 50%;
-  background: none; box-shadow: none; outline-offset: 0; color: {p['capsuleInk']};
+  min-width: {b}px; min-height: {b}px; margin: 0; padding: 0; border: none; border-radius: 50%; background-color: transparent;
+  background-repeat: no-repeat; background-position: center; background-size: {glyph}px {glyph}px;
+  box-shadow: none; outline-offset: 0; color: {p['capsuleInk']};
 }}
 {every_img} {{
-  min-width: {glyph}px; min-height: {glyph}px; margin: 0; padding: 0; border: none; border-radius: 0; -gtk-icon-size: {glyph}px;
-  box-shadow: none; color: {p['capsuleInk']}; background: none;
+  opacity: 0; min-width: {glyph}px; min-height: {glyph}px; margin: 0; padding: 0; border: none; border-radius: 0;
+  -gtk-icon-size: {glyph}px; box-shadow: none; background: none;
 }}
 """
     for k in BUTTONS:
-        disc, ink = (p["capsuleClose"], p["capsuleCloseInk"]) if k == "close" else (p["capsuleAccent"], p["capsuleAccentInk"])
-        out += f"{sel(k, ':backdrop')} > image {{ color: {p['capsuleInkInactive']}; }}\n"
-        out += f"{sel(k, ':hover')}, {sel(k, ':hover:backdrop')} {{ background-color: {disc}; }}\n"
-        out += f"{sel(k, ':hover')} > image, {sel(k, ':hover:backdrop')} > image {{ color: {ink}; }}\n"
+        disc, pressed = ((p["capsuleClose"], p["capsuleClosePressed"]) if k == "close"
+                         else (p["capsuleAccent"], p["capsuleAccentPressed"]))
+        out += f"{sel(k)} {{ background-image: {image(k, 'rest')}; }}\n"
+        out += f"{sel(k, ':backdrop')} {{ background-image: {image(k, 'backdrop')}; }}\n"
+        out += (f"{sel(k, ':hover')}, {sel(k, ':hover:backdrop')} {{ background-color: {disc}; "
+                f"background-image: {image(k, 'hover')}; }}\n")
+        out += f"{sel(k, ':hover:active')}, {sel(k, ':active')} {{ background-color: {pressed}; background-image: {image(k, 'hover')}; }}\n"
+        out += f"{img(k, ':hover')}, {img(k, ':active')} {{ background: none; }}\n"
     return out
 
 
+def focus_css(version, p):
+    """The keyboard focus ring (cahier des charges R-8.3; docs/design-system.md section 11): control.focusOutline wide,
+    control.focusGap off the shape, in the focus colour, opaque, keyboard focus only (GTK draws its outline only for a
+    keyboard focus: GTK 3's focus-visible window state, GTK 4's :focus-visible)."""
+    ring, wide, gap = p["focusRing"], p["focusWidth"], p["focusGap"]
+    if version == 3:
+        return f"""
+/* Focus ring (R-8.3): {wide} px outside, {gap} px off the shape */
+*:focus {{ outline-style: solid; outline-width: {wide}px; outline-offset: {gap}px; outline-color: {ring}; }}
+entry:focus, spinbutton:not(.vertical):focus, spinbutton.vertical entry:focus, combobox entry:focus {{
+  outline-style: solid; outline-width: {wide}px; outline-offset: {gap}px; outline-color: {ring};
+}}
+"""
+    return f"""
+/* Focus ring (R-8.3): {wide} px outside, {gap} px off the shape; one rule for every focus outline (specific enough to come
+   after GTK's per-widget rules) */
+*:focus:focus-visible:not(:backdrop):not(:disabled) {{
+  outline-style: solid; outline-width: {wide}px; outline-offset: {gap}px; outline-color: {ring};
+}}
+*:focus-within:not(:backdrop):not(:disabled):not(window) {{ outline-color: {ring}; }}
+entry:focus-within, spinbutton:focus-within:not(.vertical), spinbutton.vertical > text:focus-within {{
+  outline-style: solid; outline-width: {wide}px; outline-offset: {gap}px; outline-color: {ring};
+}}
+"""
+
+
+def widgets_css(version, p):
+    """Fields, buttons, tabs, menus and popovers, header bars, from the tokens (not in -hc: GTK's high-contrast drawing stays).
+    GTK's built-in stylesheets draw them in literal greys that no @define-color reaches, so each gets explicit rules."""
+    ink, field, ftext, fborder = p["ink"], p["fieldBg"], p["fieldText"], p["fieldBorder"]
+    button, bborder, bhover, bactive = p["buttonBg"], p["buttonBorder"], p["buttonHover"], p["buttonActive"]
+    control, menu, highlight, popover = p["radiusControl"], p["radiusMenu"], p["radiusHighlight"], p["radiusPopover"]
+    hl, hlt, sep, view, ground = p["highlight"], p["highlightText"], p["separator"], p["groundView"], p["groundWindow"]
+    pad = p["menuPadding"]
+    if version == 3:
+        return f"""
+/* Widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8) */
+entry, spinbutton:not(.vertical), spinbutton.vertical entry {{
+  color: {ftext}; background-color: {field}; background-image: none; border-color: {fborder}; border-radius: {control}px;
+  box-shadow: none;
+}}
+entry:backdrop, spinbutton:not(.vertical):backdrop {{ background-color: {field}; border-color: {fborder}; }}
+button, headerbar button {{
+  color: {ink}; background-color: {button}; background-image: none; border-color: {bborder}; border-radius: {control}px;
+  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
+}}
+button:hover, headerbar button:hover {{ background-color: {bhover}; background-image: none; }}
+button:active, button:checked, headerbar button:active, headerbar button:checked {{ background-color: {bactive}; background-image: none; }}
+button:backdrop, headerbar button:backdrop {{ background-color: {button}; background-image: none; border-color: {bborder}; }}
+button.flat:hover {{ background-color: {bhover}; background-image: none; border-color: transparent; box-shadow: none; }}
+notebook > header {{ background-color: {ground}; border-color: {sep}; }}
+notebook > header > tabs > tab {{ color: {ink}; }}
+notebook > header > tabs > tab:hover {{ background-color: {bhover}; }}
+notebook > header > tabs > tab:checked {{ background-color: {view}; }}
+notebook > stack:not(:only-child) {{ background-color: {view}; }}
+menu, .menu, .context-menu {{ padding: {pad}px; border-radius: {menu}px; border: none; }}
+.csd.popup decoration {{ border-radius: {menu}px; }}
+menu menuitem, .menu menuitem, .context-menu menuitem {{ border-radius: {highlight}px; min-height: {p['menuRow'] - 8}px; }}
+menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {{ color: {hlt}; background-color: {hl}; }}
+menu menuitem:hover label, .menu menuitem:hover label, .context-menu menuitem:hover label {{ color: {hlt}; }}
+popover.background {{ border-radius: {popover}px; border-color: {sep}; }}
+headerbar, .titlebar:not(headerbar) {{ border-color: {sep}; box-shadow: none; }}
+"""
+    return f"""
+/* Widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8) */
+entry, spinbutton:not(.vertical), spinbutton.vertical > text, passwordentry, searchbar entry {{
+  color: {ftext}; background-color: {field}; background-image: none; border-radius: {control}px;
+  box-shadow: inset 0 0 0 1px {fborder};
+}}
+entry > text > placeholder, text > placeholder {{ color: {p['placeholder']}; }}
+button {{ color: {ink}; background-color: {button}; background-image: none; border-radius: {control}px; box-shadow: inset 0 0 0 1px {bborder}; }}
+button:hover {{ background-color: {bhover}; }}
+button:active, button:checked {{ background-color: {bactive}; }}
+button.flat:hover, .toolbar > button:hover, headerbar button.flat:hover {{ background-color: {bhover}; }}
+button.flat:active, button.flat:checked {{ background-color: {bactive}; }}
+button.suggested-action, button.destructive-action {{ border-radius: {control}px; }}
+notebook > header {{ background-color: {ground}; box-shadow: inset 0 -1px {sep}; }}
+notebook > header > tabs > tab {{ color: {ink}; }}
+notebook > header > tabs > tab:hover {{ background-color: {bhover}; }}
+notebook > header > tabs > tab:checked {{ background-color: {view}; }}
+notebook > stack:not(:only-child) {{ background-color: {view}; }}
+popover > contents {{ border-radius: {popover}px; box-shadow: 0 0 0 1px {sep}; }}
+popover.menu > contents {{ border-radius: {menu}px; padding: {pad}px; }}
+popover.menu modelbutton, popover.menu > contents > * > * > modelbutton {{ border-radius: {highlight}px; min-height: {p['menuRow']}px; }}
+popover.menu modelbutton:hover, popover.menu modelbutton:selected, popover.menu modelbutton:focus {{ color: {hlt}; background-color: {hl}; }}
+popover.menu modelbutton:hover accelerator, popover.menu modelbutton:selected accelerator {{ color: {hlt}; }}
+headerbar, headerbar:backdrop {{ box-shadow: inset 0 -1px {sep}; border-color: {sep}; }}
+"""
+
+
 def gtk3_grounds(p):
-    """The warm grounds of GTK 3's Adwaita (not in the -hc themes): window, views and lists, menus and popovers, header bars."""
+    """The vegetal grounds of GTK 3's Adwaita (not in the -hc themes): window, views and lists, menus and popovers, header bars."""
     gw, gv, gt, ink = p["groundWindow"], p["groundView"], p["groundTitlebar"], p["ink"]
     return f"""
-/* Grounds: the warm neutrals (ADR-0040, the owner's choice of 2026-10-30) */
+/* Grounds: the vegetal grounds (cahier des charges R-5.5.2) */
 @define-color theme_bg_color {gw};
 @define-color theme_base_color {gv};
 @define-color theme_fg_color {ink};
@@ -255,6 +519,7 @@ def gtk3_grounds(p):
 list:backdrop {{ background-color: {gv}; }}
 popover.background, menu, .menu, .context-menu {{ background-color: {gv}; }}
 popover.background:backdrop, menu:backdrop, .menu:backdrop, .context-menu:backdrop {{ background-color: {gv}; }}
+stacksidebar list, stacksidebar row, .sidebar, .sidebar:backdrop, placessidebar list {{ background-color: {p["groundSidebar"]}; }}
 headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar):backdrop {{
   background-color: {gt};
   background-image: none;
@@ -262,22 +527,29 @@ headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar
 """
 
 
-def gtk3_css(name, dark, hc, p):
-    a, s, st, f, link = p["accent"], p["selection"], p["selectionText"], p["focus"], p["link"]
+def gtk3_css(name, dark, hc, p, tokens):
+    a, s, st, link = p["accent"], p["selection"], p["selectionText"], p["link"]
     hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
+    plain = "" if hc else gtk3_grounds(p) + widgets_css(3, p)
+    # A window that is not active selects in the inactive selection colour (R-4.1.8); -hc keeps the selection.
+    inactive, inactive_text = (s, st) if hc else (p["inactiveSelection"], p["ink"])
     return header(name, dark, hc, 3) + f"""@import url("{GTK3_IMPORT[dark, hc]}");
-{"" if hc else gtk3_grounds(p)}{capsule_css(3, hc, p)}
+{plain}{capsule_css(3, hc, p, tokens)}
 @define-color theme_selected_bg_color {s};
 @define-color theme_selected_fg_color {st};
-@define-color theme_unfocused_selected_bg_color {s};
-@define-color theme_unfocused_selected_fg_color {st};
+@define-color theme_unfocused_selected_bg_color {inactive};
+@define-color theme_unfocused_selected_fg_color {inactive_text};
 
 /* Selected rows and cells */
-*:selected, *:selected:focus, *:selected:backdrop, .view:selected, .view:selected:focus, .view:selected:backdrop,
-iconview:selected, treeview.view:selected, row:selected, row:selected:backdrop, flowboxchild:selected,
-calendar:selected {{
+*:selected, *:selected:focus, .view:selected, .view:selected:focus, iconview:selected, treeview.view:selected, row:selected,
+flowboxchild:selected, calendar:selected {{
   background-color: {s};
   color: {st};
+}}
+*:selected:backdrop, .view:selected:backdrop, row:selected:backdrop, treeview.view:selected:backdrop, iconview:selected:backdrop,
+flowboxchild:selected:backdrop {{
+  background-color: {inactive};
+  color: {inactive_text};
 }}
 
 /* Selected text */
@@ -327,23 +599,23 @@ levelbar block.filled, entry progress {{
 
 /* Focused fields */
 entry:focus, spinbutton:not(.vertical):focus, spinbutton.vertical entry:focus, combobox entry:focus {{
-  border-color: {f};
-  box-shadow: inset 0 0 0 1px {f};
+  border-color: {p["focus"]};
+  box-shadow: none;
 }}
-
+{focus_css(3, p)}
 /* Selected tabs */
 notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {a}; }}
 notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {a}; }}
 notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {a}; }}
 notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {a}; }}
 
-/* Menu items under the pointer */
+/* Menu items under the pointer (docs/design-system.md section 12.6) */
 menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {{
-  color: {st};
-  background-color: {s};
+  color: {hlt};
+  background-color: {hl};
 }}
 
-/* Links: blue, as macOS draws them in every accent (link buttons colour their label) */
+/* Links: one blue in every accent (link buttons colour their label) */
 *:link, button:link, button:link > label, *:link:hover, button:hover:link, button:link > label:hover, *:link:active,
 button:active:link, button:link > label:active, *:link:backdrop, button:backdrop:link, button:link > label:backdrop {{
   color: {link};
@@ -355,10 +627,10 @@ button:active:link, button:link > label:active, *:link:backdrop, button:backdrop
 
 
 def gtk4_grounds(p):
-    """The warm grounds of GTK 4's Default (not in the -hc themes): window, views and lists, popovers, header bars."""
+    """The vegetal grounds of GTK 4's Default (not in the -hc themes): window, views and lists, popovers, header bars."""
     gw, gv, gt, ink = p["groundWindow"], p["groundView"], p["groundTitlebar"], p["ink"]
     return f"""
-/* Grounds: the warm neutrals (ADR-0040, the owner's choice of 2026-10-30) */
+/* Grounds: the vegetal grounds (cahier des charges R-5.5.2) */
 @define-color window_bg_color {gw};
 @define-color window_fg_color {ink};
 @define-color view_bg_color {gv};
@@ -369,14 +641,16 @@ window.background, .background {{ color: {ink}; background-color: {gw}; }}
 .view, textview > text, iconview, listview, columnview, gridview, list, treeview.view {{ color: {ink}; background-color: {gv}; }}
 popover > contents, popover > arrow, popover.menu > contents {{ background-color: {gv}; }}
 headerbar, headerbar:backdrop {{ background-color: {gt}; background-image: none; }}
+.navigation-sidebar, stacksidebar, stacksidebar > scrolledwindow > viewport > list, .sidebar {{ background-color: {p["groundSidebar"]}; }}
 """
 
 
-def gtk4_css(name, dark, hc, p):
+def gtk4_css(name, dark, hc, p, tokens):
     a, s, st, link = p["accent"], p["selection"], p["selectionText"], p["link"]
-    hl, hlt, sb, ring, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["focusRing"], p["tabIndicator"]
+    hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
+    plain = "" if hc else gtk4_grounds(p) + widgets_css(4, p)
     return header(name, dark, hc, 4) + f"""@import url("{GTK4_IMPORT[dark, hc]}");
-{"" if hc else gtk4_grounds(p)}{capsule_css(4, hc, p)}
+{plain}{capsule_css(4, hc, p, tokens)}
 @define-color theme_selected_bg_color {s};
 @define-color theme_selected_fg_color {st};
 @define-color theme_unfocused_selected_bg_color {s};
@@ -435,21 +709,115 @@ entry > progress > trough > progress {{
   background-image: none;
   border-color: {a};
 }}
-
-/* Focus: one rule for every focus outline (specific enough to come after GTK's per-widget rules) */
-*:focus:focus-visible:not(:backdrop):not(:disabled), *:focus-within:not(:backdrop):not(:disabled):not(window) {{ outline-color: {ring}; }}
-entry:focus-within, spinbutton:focus-within:not(.vertical), spinbutton.vertical > text:focus-within {{ outline-color: {ring}; }}
-
+{focus_css(4, p)}
 /* Selected tabs */
 notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {a}; }}
 notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {a}; }}
 notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {a}; }}
 notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {a}; }}
 
-/* Links: blue, as macOS draws them in every accent */
+/* Menu items under the pointer (docs/design-system.md section 12.6) */
+popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: {hlt}; background-color: {hl}; }}
+
+/* Links: one blue in every accent */
 link, button.link, link:hover, button.link:hover, link:active, button.link:active {{ color: {link}; }}
 link:visited, button.link:visited {{ color: {link}; }}
 """
+
+
+def variant_css(version, name, dark, hc, filename, target):
+    """A variant file: the gtk.css of the theme of the same accent whose name says what GTK asks for."""
+    return (f"/* GENERATED by ui/tools/gen-gtk-themes.py (ADR-0035 D-8). Do not edit.\n"
+            f"   {theme_name(name, dark, hc)}/gtk-{version}.0/{filename}: what GTK {version} loads for this variant. */\n"
+            f'@import url("../../{target}/gtk-{version}.0/gtk.css");\n')
+
+
+# --- the libadwaita sheet (owner decision Q-26) ------------------------------------------------------------------------------
+
+def libadwaita_colours(p):
+    """libadwaita's named colours (libadwaita 1.10: its CSS variables are made from them) for one appearance."""
+    return {"accent_bg_color": p["accent"], "accent_fg_color": p["accentText"], "accent_color": p["accentInk"],
+            "window_bg_color": p["groundWindow"], "window_fg_color": p["ink"],
+            "view_bg_color": p["groundView"], "view_fg_color": p["ink"],
+            "headerbar_bg_color": p["groundTitlebar"], "headerbar_fg_color": p["ink"], "headerbar_backdrop_color": p["groundTitlebar"],
+            "headerbar_border_color": p["ink"],
+            "sidebar_bg_color": p["groundSidebar"], "sidebar_fg_color": p["ink"], "sidebar_backdrop_color": p["groundSidebar"],
+            "secondary_sidebar_bg_color": p["groundWindow"], "secondary_sidebar_fg_color": p["ink"],
+            "card_bg_color": p["groundView"], "card_fg_color": p["ink"],
+            "popover_bg_color": p["groundView"], "popover_fg_color": p["ink"],
+            "dialog_bg_color": p["groundWindow"], "dialog_fg_color": p["ink"],
+            "thumbnail_bg_color": p["groundView"], "thumbnail_fg_color": p["ink"]}
+
+
+def libadwaita_css(tokens, name):
+    """The libadwaita sheet of one accent: both appearances (the dark one under `@media (prefers-color-scheme: dark)`), the radii
+    by role, the focus ring and the capsule. It is the user's GTK 4 stylesheet, laid over every GTK 4 app at the user's priority:
+    the plain GTK 4 apps get the same values from their theme already."""
+    light, dark = palette(tokens, name, False), palette(tokens, name, True)
+
+    def colours(p, indent):
+        return "".join(f"{indent}@define-color {k} {v};\n" for k, v in libadwaita_colours(p).items())
+
+    def capsule_rules(p, indent):
+        lines = []
+        for k in BUTTONS:
+            disc = p["capsuleClose"] if k == "close" else p["capsuleAccent"]
+            pressed = p["capsuleClosePressed"] if k == "close" else p["capsuleAccentPressed"]
+            img = lambda state: symbol_image(4, tokens, p, k, state)  # noqa: E731
+            sel = f"windowcontrols > button.{k}"
+            lines += [f"{sel} {{ background-image: {img('rest')}; }}",
+                      f"{sel}:backdrop {{ background-image: {img('backdrop')}; }}",
+                      f"{sel}:hover, {sel}:hover:backdrop {{ background-color: {disc}; background-image: {img('hover')}; }}",
+                      f"{sel}:active {{ background-color: {pressed}; background-image: {img('hover')}; }}"]
+        lines += [f"windowcontrols {{ background-color: {p['capsuleFill']}; box-shadow: inset 0 0 0 1px {p['capsuleEdge']}; }}",
+                  f"windowcontrols:hover {{ background-color: {p['capsuleHoverFill']}; "
+                  f"box-shadow: inset 0 0 0 1px {p['capsuleHoverEdge']}; }}",
+                  f"windowcontrols:hover:active {{ background-color: {p['capsulePressedFill']}; }}",
+                  f"*:focus-visible {{ outline-color: {p['focusRing']}; }}",
+                  f"link, button.link, link:visited, button.link:visited {{ color: {p['link']}; }}"]
+        return "".join(indent + line + "\n" for line in lines)
+
+    p = light
+    h, b, pad, gap, radius, glyph, inset = (p["capsuleHeight"], p["capsuleButton"], p["capsulePadding"], p["capsuleGap"],
+                                            p["capsuleRadius"], p["capsuleGlyph"], p["capsuleInset"])
+    margin = (GTK_BAR_HEIGHT - h) // 2
+    return (f"/* GENERATED by ui/tools/gen-gtk-themes.py from ui/tokens/tokens.json (owner decision Q-26). Do not edit.\n"
+            f"   The libadwaita sheet of the Grassfield {name} accent: the session links ~/.config/gtk-4.0/gtk.css to it while the\n"
+            f"   Grassfield session runs (packaging/bin/grassfield-portal-config, apps/portal-settings). */\n"
+            f"{colours(light, '')}"
+            f"@media (prefers-color-scheme: dark) {{\n{colours(dark, '  ')}}}\n"
+            f":root {{ --window-radius: {p['radiusWindow']}px; }}\n"
+            f"/* libadwaita's header bar takes GTK's metrics (its content {GTK_BAR_HEIGHT} px high, no padding above and below), so\n"
+            f"   that the capsule keeps its height in libadwaita and in plain GTK 4 apps alike */\n"
+            f"headerbar:not(.default-decoration) {{ min-height: {GTK_BAR_HEIGHT}px; }}\n"
+            f"headerbar:not(.default-decoration) > windowhandle > box {{ padding-top: 0; padding-bottom: 0; }}\n"
+            f"button:not(.pill):not(.circular), entry, spinbutton, dropdown > button, splitbutton > button, "
+            f"menubutton > button:not(.pill):not(.circular) {{ border-radius: {p['radiusControl']}px; }}\n"
+            f"selection, text > selection:focus-within, label > selection {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
+            f".card, list.boxed-list, list.content, .boxed-list, preferencesgroup .card {{ border-radius: {p['radiusGroup']}px; }}\n"
+            f"popover > contents {{ border-radius: {p['radiusPopover']}px; }}\n"
+            f"popover.menu > contents {{ border-radius: {p['radiusMenu']}px; padding: {p['menuPadding']}px; }}\n"
+            f"popover.menu modelbutton {{ border-radius: {p['radiusHighlight']}px; min-height: {p['menuRow']}px; }}\n"
+            f"popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
+            f"dialog.alert sheet, dialog.alert > sheet, window.dialog.message {{ border-radius: {p['radiusAlert']}px; }}\n"
+            f"*:focus-visible {{ outline-style: solid; outline-width: {p['focusWidth']}px; outline-offset: {p['focusGap']}px; }}\n"
+            f"/* Capsule (window.* tokens; cahier des charges R-4.1) */\n"
+            f"windowcontrols {{ min-height: {h - 2 * pad}px; padding: {pad}px; border-spacing: {gap}px; border-radius: {radius}px; "
+            f"margin-top: {margin}px; margin-bottom: {margin}px; }}\n"
+            f"windowcontrols:backdrop {{ background-color: transparent; }}\n"
+            f"windowcontrols.start {{ margin-left: {inset - GTK_BAR_PADDING}px; }}\n"
+            f"windowcontrols.end {{ margin-right: {inset - GTK_BAR_PADDING}px; }}\n"
+            f"windowcontrols > button {{ min-width: {b}px; min-height: {b}px; margin: 0; padding: 0; border: none; border-radius: 50%; "
+            f"background-color: transparent; background-repeat: no-repeat; background-position: center; "
+            f"background-size: {glyph}px {glyph}px; box-shadow: none; }}\n"
+            f"windowcontrols > button > image, windowcontrols > button:hover > image, windowcontrols > button:active > image {{ "
+            f"opacity: 0; min-width: {glyph}px; min-height: {glyph}px; padding: 0; margin: 0; -gtk-icon-size: {glyph}px; "
+            f"background: none; box-shadow: none; }}\n"
+            f"{capsule_rules(light, '')}"
+            f"@media (prefers-color-scheme: dark) {{\n{capsule_rules(dark, '  ')}}}\n"
+            f"/* Increase Contrast doubles the capsule's outline in the ink (the header bar's text colour) */\n"
+            f"@media (prefers-contrast: more) {{\n"
+            f"  windowcontrols, windowcontrols:hover {{ box-shadow: inset 0 0 0 2px currentColor; }}\n}}\n")
 
 
 def index_theme(name, dark, hc):
@@ -467,11 +835,18 @@ def themes(tokens):
         for hc in (False, True):
             for dark in (False, True):
                 p = palette(tokens, name, dark)
-                out.append((theme_name(name, dark, hc), {
-                    "index.theme": index_theme(name, dark, hc),
-                    "gtk-3.0/gtk.css": gtk3_css(name, dark, hc, p),
-                    "gtk-4.0/gtk.css": gtk4_css(name, dark, hc, p),
-                }))
+                files = {"index.theme": index_theme(name, dark, hc),
+                         "gtk-3.0/gtk.css": gtk3_css(name, dark, hc, p, tokens),
+                         "gtk-4.0/gtk.css": gtk4_css(name, dark, hc, p, tokens)}
+                files.update({f"gtk-3.0/{rel}": svg for rel, svg in gtk3_assets(tokens, p).items()})
+                for filename, (want_dark, want_hc) in GTK3_VARIANTS.items():
+                    target = theme_name(name, want_dark, hc if want_hc is None else want_hc)
+                    files[f"gtk-3.0/{filename}"] = variant_css(3, name, dark, hc, filename, target)
+                for filename, (want_dark, want_hc) in GTK4_VARIANTS.items():
+                    files[f"gtk-4.0/{filename}"] = variant_css(4, name, dark, hc, filename, theme_name(name, want_dark, want_hc))
+                if not dark and not hc:
+                    files["gtk-4.0/libadwaita.css"] = libadwaita_css(tokens, name)
+                out.append((theme_name(name, dark, hc), files))
     return out
 
 

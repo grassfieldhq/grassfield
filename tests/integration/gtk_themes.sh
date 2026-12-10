@@ -131,5 +131,41 @@ for v in "${versions[@]}"; do
   desc="GTK $v: no stylesheet error [${errors[*]:-none}]"
   check test ${#errors[@]} -eq 0
 done
+
+# GTK 4 through its variant lookup, as the session runs it (no GTK_THEME): the theme named in GtkSettings after the interface's
+# colour scheme and contrast, as the Settings portal sets them; GTK 4.24 then loads gtk-dark.css, gtk-hc.css or gtk-hc-dark.css
+# and falls back to its own Default stylesheet when the file is missing (the blocking finding of the UI audit of 2026-12-09,
+# section 9). The control: the same theme copied without its variant files shows GTK's blue.
+render_variant() { # render_variant <theme> <scheme> <contrast> <png>
+  local log=$tmp/shots/$(basename "$4" .png).log
+  env -i PATH="$PATH" HOME="$tmp" DISPLAY="$display" GDK_BACKEND=x11 GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 \
+    XDG_DATA_DIRS="$tmp/share:/usr/share" XDG_RUNTIME_DIR="$tmp/run" GF_SPECIMEN_THEME="$1" GF_SPECIMEN_SCHEME="$2" \
+    GF_SPECIMEN_CONTRAST="$3" python3 -I "$root/tests/fixtures/gtk-specimen.py" 4 6 >"$log" 2>&1 &
+  local app=$!
+  wait_until 5 grep -q READY "$log"
+  sleep 1.2
+  DISPLAY=$display shot "$4"
+  kill "$app" 2>/dev/null; wait "$app" 2>/dev/null
+}
+if [[ " ${versions[*]} " == *" 4 "* ]]; then
+  mkdir -p "$tmp/share/themes/NoVariant-dark/gtk-4.0"
+  cp "$tmp/share/themes/Grassfield-blue-dark/gtk-4.0/gtk.css" "$tmp/share/themes/NoVariant-dark/gtk-4.0/gtk.css"
+  render_variant NoVariant-dark dark none "$tmp/shots/variant-control.png"
+  control_blue=$(count "$tmp/shots/variant-control.png" "${gtk_blue[@]}")
+  desc="GTK 4 variants (control): a theme without gtk-dark.css falls back to GTK's own stylesheet in the dark scheme [$control_blue px of GTK's blue]"
+  check test "$control_blue" -gt 500
+  bad=()
+  for c in "Grassfield-blue-dark dark none" "Grassfield-multicolor-dark dark none" "Grassfield-orange-hc light more" \
+    "Grassfield-graphite-hc-dark dark more" "Grassfield-purple light none"; do
+    read -r theme scheme contrast <<<"$c"
+    png=$tmp/shots/variant-$theme-$scheme-$contrast.png
+    render_variant "$theme" "$scheme" "$contrast" "$png"
+    read -r selection accent link < <(palette "$theme")
+    blue=$(count "$png" "${gtk_blue[@]}") sel=$(count "$png" "$selection") acc=$(count "$png" "$accent")
+    ((blue > 20 || sel < 300 || acc < 100)) && bad+=("$theme/$scheme/$contrast:blue=$blue,sel=$sel,accent=$acc")
+  done
+  desc="GTK 4 variants: in the dark scheme and with more contrast, every theme keeps its colours, never GTK's blue [${bad[*]:-all}]"
+  check test ${#bad[@]} -eq 0
+fi
 [[ -n ${GTK_THEMES_KEEP:-} ]] && cp -r "$tmp/shots" "$GTK_THEMES_KEEP"
 exit "$fail"

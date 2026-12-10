@@ -15,26 +15,60 @@
 #   - Omarchy's hyprland-portals.conf, and any other file of the user's, are never read, written, moved or removed. A
 #     grassfield-portals.conf that is not a link of ours (the user's own) is left as it is.
 #   - The directory is made only when it is missing; nothing else is written, no environment variable is changed.
-# Tested by tests/integration/portal_settings.sh (scenario 4c: the real frontend, with Omarchy 4.5.0's file in place).
+#
+# It also makes the user's GTK 4 stylesheet, $XDG_CONFIG_HOME/gtk-4.0/gtk.css, a link to the libadwaita sheet of the session
+# (owner decision Q-26): $XDG_RUNTIME_DIR/grassfield-libadwaita/gtk.css, which grassfield-portal-settings points at the sheet of
+# the current accent while its unit runs (RuntimeDirectory=, removed when it stops; apps/portal-settings/src/libadwaitasheet.h).
+# Outside the Grassfield session the link dangles and GTK skips it: libadwaita and GTK 4 apps of the Omarchy session look as they
+# did. A gtk.css that is the user's own file, or a link of the user's, is never read, written, moved or removed; a link of ours
+# into an older runtime directory is replaced. Never GTK_THEME.
+# Tested by tests/integration/portal_settings.sh (scenario 4c: the real frontend, with Omarchy 4.5.0's file in place; 4d: the
+# libadwaita sheet's link).
 [ "${GRASSFIELD_SESSION:-}" = 1 ] || exit 0
-src=/usr/share/grassfield/xdg/xdg-desktop-portal/hyprland-portals.conf
-[ -r "$src" ] || exit 0
 base=${XDG_CONFIG_HOME:-}
 if [ -z "$base" ]; then
   [ -n "${HOME:-}" ] || exit 0 # no home: nothing to link (never /.config)
   base=$HOME/.config
 fi
 case $base in /*) ;; *) exit 0 ;; esac
-dir=$base/xdg-desktop-portal
-dest=$dir/grassfield-portals.conf
-if [ -L "$dest" ]; then
-  target=$(readlink -- "$dest" 2>/dev/null) || exit 0
-  [ "$target" = "$src" ] && exit 0
-  # A link of ours that points somewhere older is replaced; any other link is the user's.
-  case $target in /usr/share/grassfield/xdg/*) ln -sfn -- "$src" "$dest" 2>/dev/null ;; esac
-  exit 0
-fi
-[ -e "$dest" ] && exit 0
-mkdir -p -- "$dir" 2>/dev/null || exit 0
-ln -s -- "$src" "$dest" 2>/dev/null
+
+portals() {
+  src=/usr/share/grassfield/xdg/xdg-desktop-portal/hyprland-portals.conf
+  [ -r "$src" ] || return 0
+  dir=$base/xdg-desktop-portal
+  dest=$dir/grassfield-portals.conf
+  if [ -L "$dest" ]; then
+    target=$(readlink -- "$dest" 2>/dev/null) || return 0
+    [ "$target" = "$src" ] && return 0
+    # A link of ours that points somewhere older is replaced; any other link is the user's.
+    case $target in /usr/share/grassfield/xdg/*) ln -sfn -- "$src" "$dest" 2>/dev/null ;; esac
+    return 0
+  fi
+  [ -e "$dest" ] && return 0
+  mkdir -p -- "$dir" 2>/dev/null || return 0
+  ln -s -- "$src" "$dest" 2>/dev/null
+  return 0
+}
+
+libadwaita() {
+  run=${XDG_RUNTIME_DIR:-}
+  case $run in /*) ;; *) return 0 ;; esac
+  src=$run/grassfield-libadwaita/gtk.css
+  dir=$base/gtk-4.0
+  dest=$dir/gtk.css
+  if [ -L "$dest" ]; then
+    target=$(readlink -- "$dest" 2>/dev/null) || return 0
+    [ "$target" = "$src" ] && return 0
+    # A link of ours into another runtime directory is replaced; any other link is the user's.
+    case $target in */grassfield-libadwaita/gtk.css) ln -sfn -- "$src" "$dest" 2>/dev/null ;; esac
+    return 0
+  fi
+  [ -e "$dest" ] && return 0
+  mkdir -p -- "$dir" 2>/dev/null || return 0
+  ln -s -- "$src" "$dest" 2>/dev/null
+  return 0
+}
+
+portals
+libadwaita
 exit 0

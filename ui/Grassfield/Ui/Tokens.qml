@@ -719,6 +719,8 @@ QtObject {
     readonly property int controlFocusRing: 2
     // F1 gap 13: macOS keyboard focus ring ~3.5; the one keyboard focus ring of every surface (UX-09): this width, opaque, in Appearance.focusRingColor [ref: docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets; docs/specs/ui.md]
     readonly property int controlFocusOutline: 3
+    // R-8.3: the keyboard focus ring stands 2 px off the shape it rings, the gap in the surface colour (docs/design-system.md section 11); the generated GTK themes and the libadwaita sheet draw it as outline-offset [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int controlFocusGap: 2
     // A11Y-08: the ring is opaque (it was 0.6, 2.5:1 in the light appearance); kept for hosts that blend it [ref: docs/testing/f1-reference-gaps.md § Settings and Dialogs, alerts and sheets; docs/specs/ui.md]
     readonly property real controlFocusOutlineOpacity: 1.0
     // A11Y-08 / WCAG 1.4.11: the ring is the accent where the accent holds this against the surface tint (3:1 needed over the material, 0.5 of margin for the wallpaper behind it), else the text colour (the light yellow accent); tested for every accent in tests/unit/tst_accent.qml

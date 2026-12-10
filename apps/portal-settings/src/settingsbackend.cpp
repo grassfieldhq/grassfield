@@ -38,6 +38,7 @@ namespace {
 
 const QString kAppearance = QStringLiteral("org.freedesktop.appearance");
 const QString kInterface = QStringLiteral("org.gnome.desktop.interface");
+const QString kWindowManager = QStringLiteral("org.gnome.desktop.wm.preferences");
 
 // A real grassfield.json is a few KiB (ADR-0020 §2).
 constexpr off_t kMaxFileBytes = off_t(1024) * 1024;
@@ -139,6 +140,8 @@ SettingsBackend::SettingsBackend(Options options, QObject *parent)
         loop.exec();
         m_startLoop = nullptr;
     }
+    if (m_options.applied)
+        m_options.applied(m_values);
 }
 
 SettingsBackend::~SettingsBackend()
@@ -161,6 +164,10 @@ SettingsMap SettingsBackend::toMap(const Values &v)
         {QStringLiteral("color-scheme"), v.gnomeColorScheme()},
         {QStringLiteral("enable-animations"), !v.reduceMotion},
     };
+
+    // Text Size and the side of the window controls (the UI audit of 2026-12-09, sections 9 and 10.5).
+    map[kInterface].insert(QStringLiteral("text-scaling-factor"), QVariant::fromValue(v.textScale));
+    map[kWindowManager] = QVariantMap{{QStringLiteral("button-layout"), v.buttonLayout()}};
     return map;
 }
 
@@ -282,6 +289,8 @@ void SettingsBackend::recompute()
         return;
     const SettingsMap map = toMap(next);
     m_values = next;
+    if (m_options.applied && !m_startLoop)
+        m_options.applied(m_values);
     const SettingsMap previous = std::exchange(m_map, map);
     for (auto group = map.cbegin(); group != map.cend(); ++group) {
         for (auto entry = group->cbegin(); entry != group->cend(); ++entry) {
