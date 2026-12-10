@@ -2094,8 +2094,8 @@ Scope {
                                     Loader {
                                         id: dropLoader
                                         anchors.fill: parent
-                                        active: tile.isTrash || (tile.isApp && !!tile.modelData.entry)
-                                        sourceComponent: tile.isTrash ? trashDropComponent : appDropComponent
+                                        active: tile.isTrash || tile.isFolder || (tile.isApp && !!tile.modelData.entry)
+                                        sourceComponent: tile.isTrash ? trashDropComponent : tile.isFolder ? folderDropComponent : appDropComponent
                                     }
                                 }
                                 // The drop area of the tile (null for the kinds that take none); its `highlight` lights the icon.
@@ -2629,6 +2629,73 @@ Scope {
                                             // record and tells the open Trash windows); gio trash on the isolated homes in dev.
                                             if (paths.length > 0)
                                                 Apps.runHelper((root.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
+                                        }
+                                    }
+                                }
+
+                                Component {
+                                    id: folderDropComponent
+
+                                    // Files dropped on a folder tile are copied into the folder (docs/specs/dock.md requirement 27; UI
+                                    // audit 2026-12-09 10.6), as the desktop's import copies them (cp -a --no-clobber, Stacks.copyArgvs):
+                                    // the drop ring while it takes them, the refusal mark when none can go there (the folder itself, or
+                                    // in a development session a folder outside the isolated home: Stacks.dropFolder). A drag that rests
+                                    // on the tile for drop.springDelay opens its stack, as a folder opens under a resting drag in Files.
+                                    DropArea {
+                                        id: folderDrop
+                                        keys: ["text/uri-list"]
+                                        property var paths: []
+                                        readonly property string target: Stacks.dropFolder(tile.modelData.path, Settings.dockFolders, Quickshell.env("HOME"), Stacks.dropHome(Apps.devSession, Apps.appsHome, Quickshell.env("HOME")))
+                                        // Unknown until the source hands its list over: taken (a source may give it only at the drop).
+                                        readonly property bool takes: target !== "" && (paths.length === 0 || Stacks.copyArgvs(target, paths).length > 0)
+                                        readonly property bool highlight: containsDrag && takes
+                                        readonly property bool refused: containsDrag && !takes
+                                        function read(drag: var): void {
+                                            if (paths.length === 0)
+                                                paths = Icons.parseUriList(drag.getDataAsString("text/uri-list"));
+                                        }
+                                        function answer(drag: var): void {
+                                            if (takes)
+                                                drag.accept(Qt.CopyAction);
+                                            else
+                                                drag.accept(Qt.IgnoreAction);
+                                        }
+                                        onEntered: drag => {
+                                            paths = [];
+                                            read(drag);
+                                            answer(drag);
+                                            springTimer.restart();
+                                        }
+                                        onPositionChanged: drag => {
+                                            read(drag);
+                                            answer(drag);
+                                            springTimer.restart();
+                                        }
+                                        onExited: {
+                                            paths = [];
+                                            springTimer.stop();
+                                        }
+                                        onDropped: drop => {
+                                            springTimer.stop();
+                                            const argvs = target === "" ? [] : Stacks.copyArgvs(target, Icons.parseUriList(drop.getDataAsString("text/uri-list")));
+                                            paths = [];
+                                            if (argvs.length === 0) {
+                                                drop.accepted = false;
+                                                return;
+                                            }
+                                            drop.accept(Qt.CopyAction);
+                                            for (const argv of argvs)
+                                                Quickshell.execDetached(argv);
+                                        }
+
+                                        // The resting drag's spring (drop.springDelay, design-system 12.19): the stack opens, once.
+                                        Timer {
+                                            id: springTimer
+                                            interval: Tokens.dropSpringDelay
+                                            onTriggered: {
+                                                if (folderDrop.containsDrag && !(Popups.kind === "dockstack" && Popups.data && Popups.data.path === tile.modelData.path))
+                                                    win.openStack(tile.index);
+                                            }
                                         }
                                     }
                                 }
