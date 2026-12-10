@@ -66,7 +66,7 @@ cc=$(ipc controlcenter state)
 if [[ $cc == refused ]]; then
   skip "quick settings: controlcenter state refused (not a dev session)"
 else
-  jq -e 'has("appearance") and has("dark") and has("transparency") and has("dnd") and has("nightShift")' <<<"$cc" >/dev/null 2>&1; check "quick settings: controlcenter state has its keys" $?
+  jq -e 'has("appearance") and has("dark") and has("transparency") and has("calm") and has("nightShift")' <<<"$cc" >/dev/null 2>&1; check "quick settings: controlcenter state has its keys" $?
   ipc menubar open system "$out" >/dev/null
   until_ok 5 kind_is "system@$out"; check "menu bar: the System menu opens on $out" $?
   ipc menubar close >/dev/null

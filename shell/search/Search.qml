@@ -136,9 +136,9 @@ Scope {
         {id: "desktop", title: qsTr("Desktop & Dock"), keywords: [qsTr("dock"), qsTr("dock form"), qsTr("horizon line"), qsTr("mist shelf"), qsTr("screen corners"), qsTr("tile"), qsTr("tiling"), qsTr("layouts"), qsTr("plateaus"), qsTr("window groups")]},
         {id: "menubar", title: qsTr("Menu Bar"), keywords: [qsTr("clock"), qsTr("menu bar background"), qsTr("status items"), qsTr("hide menu bar"), qsTr("battery percentage")]},
         {id: "search", title: qsTr("Search"), keywords: [qsTr("search results"), qsTr("search history")]},
-        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
+        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("calm"), qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
         // The lexicon's name (R-4.8.5: Concentration -> Calme / Calm); the former names stay keywords, so a habit still finds it.
-        {id: "focus", title: qsTr("Calm"), keywords: [qsTr("focus"), qsTr("quiet"), qsTr("do not disturb"), qsTr("silence")]},
+        {id: "calm", title: qsTr("Calm"), keywords: [qsTr("focus"), qsTr("quiet"), qsTr("do not disturb"), qsTr("silence"), qsTr("schedule")]},
         {id: "lock", title: qsTr("Lock Screen", "Settings page"), keywords: [qsTr("idle"), qsTr("password")]},
         {id: "privacy", title: qsTr("Privacy & Security"), keywords: [qsTr("permissions"), qsTr("location"), qsTr("camera"), qsTr("screen sharing"), qsTr("disk encryption"), qsTr("disk password")]},
         {id: "fingerprint", title: qsTr("Fingerprint & Key"), keywords: [qsTr("fingerprint"), qsTr("security key"), qsTr("unlock"), qsTr("sign in")]},

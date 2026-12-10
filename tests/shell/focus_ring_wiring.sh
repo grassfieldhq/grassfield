@@ -34,11 +34,11 @@ check test -z "$accent"
 desc="the Overview keeps one accent border, its drag ghost"
 check test "$(grep -cE "border\.color: Appearance\.colors\.accent$" shell/overview/OverviewWindow.qml)" -eq 1
 
-desc="the Feed's head takes the keyboard: Quiet, then Clear All, the Tab stops before the cards"
+desc="the Feed's head takes the keyboard: Calm, then Clear All, the Tab stops before the cards"
 check bash -c 'awk "/id: clearAll$/,/MouseArea \\{/" "$0" | grep -q "activeFocusOnTab: true" \
   && awk "/id: clearAll$/,/MouseArea \\{/" "$0" | grep -q "visible: clearAllFocus.active"' shell/notifications/FeedHead.qml
 desc="the Feed hands the list its head's Tab stops"
-check bash -c 'grep -q "headTarget: head.quietSwitch" "$0" && grep -q "clearTarget: head.clearAllButton" "$0"' shell/notifications/Feed.qml
+check bash -c 'grep -q "headTarget: head.calmSwitch" "$0" && grep -q "clearTarget: head.clearAllButton" "$0"' shell/notifications/Feed.qml
 
 desc="Popups.open records how the popup was opened, before the Overlay creates it"
 check bash -c 'awk "/function open\(popupKind/,/^    }$/" "$0" \

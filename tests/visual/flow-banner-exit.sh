@@ -33,7 +33,7 @@ vs_session >/dev/null
 vs_reset dark >/dev/null
 set +e
 (( rm_on )) || vs_ipc controlcenter reduceMotion false >/dev/null
-vs_ipc notifications dnd false >/dev/null
+vs_ipc notifications calm false >/dev/null
 bus=$(<"$VS_DEV/bus.address")
 send() { DBUS_SESSION_BUS_ADDRESS=$bus notify-send -a "$1" -t "$2" "$3" "Body text of $3, long enough to take a second line in the card."; }
 

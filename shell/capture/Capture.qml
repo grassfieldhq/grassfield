@@ -49,7 +49,7 @@ Scope {
             showThumbnail: Settings.captureShowThumbnail,
             rememberSelection: Settings.captureRememberSelection,
             hideDesktopIcons: Settings.captureHideDesktopIcons,
-            recordDnd: Settings.captureRecordDnd
+            recordCalm: Settings.captureRecordCalm
         })
     // The Entire Screen modes take a click on any display, Capture Selected Window a click on a window of any display: every
     // display's surface takes input then (the bar and the keyboard stay on the toolbar's display). The Selected Portion modes
@@ -179,9 +179,9 @@ Scope {
         value: root.armed
     }
 
-    // Quiet while recording (Options > Quiet While Recording) writes nothing: Notifications silences its banners while the helper
-    // records and the option is on (CaptureFile.silenced), while the screen is being filmed. The user's own Do Not Disturb is
-    // never read back or changed here.
+    // Calm while recording (Options > Calm While Recording) writes nothing: Notifications silences its banners while the helper
+    // records and the option is on (CaptureFile.recordingCalm), while the screen is being filmed. The person's own Calm is never
+    // read back or changed here.
 
     // The window list of Capture Selected Window comes from Hyprland's window data, read again when the mode shows (a window
     // moved since the shell last read it).

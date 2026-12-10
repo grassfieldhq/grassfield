@@ -93,7 +93,7 @@ ShellRoot {
         Sounds.syncBell();
         // An alert bell: the sound (held by the repeat gap here: the alert just played) and the edge flash as the setting says.
         Sounds.bell();
-        check("the edge flash follows its setting", VisualAlert.flashes === (Settings.visualAlert && !Sounds.quiet ? 1 : 0));
+        check("the edge flash follows its setting", VisualAlert.flashes === (Settings.visualAlert && !Sounds.calm ? 1 : 0));
 
         if (dev) {
             check("every volume/mute/key action refused", r.every(v => v === false));

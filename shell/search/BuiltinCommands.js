@@ -109,10 +109,10 @@ function windowCommands(t, ctx, act, refuses) {
 
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------
 
-// Wi-Fi, Bluetooth, Airplane Mode, Quiet (and for 1 hour, until tomorrow), Night Light. One row each, reading its
+// Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light. One row each, reading its
 // state in the title ("Turn Wi-Fi Off") and the subtitle ("On"). `st`: {wifi: {available, on}, bluetooth: {...}, airplane:
-// {...}, dnd: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on), dnd(on),
-// dndFor(kind), nightLight(on)}: the functions Control Center calls. An entry whose service is missing is unavailable
+// {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on), dnd(on),
+// calmFor(kind), nightLight(on)}: the functions Control Center calls. An entry whose service is missing is unavailable
 // (no Bluetooth toggle without an adapter).
 function toggleCommands(t, st, act, refuses) {
     const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle) =>
@@ -120,8 +120,8 @@ function toggleCommands(t, st, act, refuses) {
             wordsEn: wordsEn, glyph: glyph, kind: KIND_SETTING, run: run, available: available}, refuses);
     // The localized name is a keyword of every variant: whatever a language puts first in a title ("Turn ... On", "Silence
     // jusqu'à demain"), the toggle ranks before the timed ones, as in English.
-    const dndWords = (t.dndName ? [t.dndName] : []).concat(t.dndWords || []);
-    const dndSub = st.dnd.on ? (st.dnd.until > 0 ? t.stateOnUntil.arg(st.dnd.untilText) : t.stateOn) : t.stateOff;
+    const calmWords = (t.calmName ? [t.calmName] : []).concat(t.calmWords || []);
+    const calmSub = st.calm.on ? (st.calm.until > 0 ? t.stateOnUntil.arg(st.calm.untilText) : t.stateOn) : t.stateOff;
     return [
         tog("set.wifi", st.wifi.on, t.wifiTurnOff, t.wifiTurnOn, t.wifiWords, ["wifi", "wi-fi", "wireless", "network"],
             st.wifi.on ? "wifi-3" : "wifi-off", () => act.wifi(!st.wifi.on), st.wifi.available),
@@ -129,12 +129,12 @@ function toggleCommands(t, st, act, refuses) {
             "bluetooth", () => act.bluetooth(!st.bluetooth.on), st.bluetooth.available),
         tog("set.airplane", st.airplane.on, t.airplaneTurnOff, t.airplaneTurnOn, t.airplaneWords, ["airplane mode", "flight mode", "radios"],
             "airplane", () => act.airplane(!st.airplane.on), st.airplane.available),
-        tog("set.dnd", st.dnd.on, t.dndTurnOff, t.dndTurnOn, dndWords, ["quiet", "do not disturb", "dnd", "focus", "silence", "notifications"],
-            "moon", () => act.dnd(!st.dnd.on), st.dnd.available, dndSub),
-        tog("set.dnd.hour", false, "", t.dndHour, dndWords, ["quiet for 1 hour", "do not disturb for 1 hour", "dnd", "focus"],
-            "moon", () => act.dndFor("hour"), st.dnd.available && !st.dnd.on, t.stateOff),
-        tog("set.dnd.tomorrow", false, "", t.dndTomorrow, dndWords, ["quiet until tomorrow", "do not disturb until tomorrow", "dnd", "focus"],
-            "moon", () => act.dndFor("tomorrow"), st.dnd.available && !st.dnd.on, t.stateOff),
+        tog("set.calm", st.calm.on, t.calmTurnOff, t.calmTurnOn, calmWords, ["calm", "quiet", "do not disturb", "dnd", "focus", "silence", "notifications"],
+            "moon", () => act.calm(!st.calm.on), st.calm.available, calmSub),
+        tog("set.calm.hour", false, "", t.calmHour, calmWords, ["calm for 1 hour", "quiet for 1 hour", "do not disturb for 1 hour", "dnd", "focus"],
+            "moon", () => act.calmFor("hour"), st.calm.available && !st.calm.on, t.stateOff),
+        tog("set.calm.tomorrow", false, "", t.calmTomorrow, calmWords, ["calm until tomorrow", "quiet until tomorrow", "do not disturb until tomorrow", "dnd", "focus"],
+            "moon", () => act.calmFor("tomorrow"), st.calm.available && !st.calm.on, t.stateOff),
         tog("set.nightlight", st.nightLight.on, t.nightLightTurnOff, t.nightLightTurnOn, t.nightLightWords, ["night light", "warm", "blue light"],
             "sun", () => act.nightLight(!st.nightLight.on), st.nightLight.available)
     ];

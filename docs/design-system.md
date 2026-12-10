@@ -306,8 +306,9 @@ Apple sound.
   1.5 dB of each other), volume feedback −19 (played at the alert volume), events (capture, Empty Trash, Dock removal,
   power) −21, notification −23 (the most discreet). Peaks ≤ −3 dBFS. `just check-sounds` checks provenance and targets.
 - A sound never restarts while it plays (`SoundEffects.gapFor`).
-- **Quiet and Calm** hold the alert and the notification sound; the answers to the person's own action (capture, Empty
-  Trash, Dock removal, power, volume) stay (Q-28). The notification sound has its switch in Settings › Sound (Q-38).
+- **Calm** (one mode since Q-42) holds the alert and the notification sound; the answers to the person's own action
+  (capture, Empty Trash, Dock removal, power, volume) stay (Q-28). The notification sound has its switch in Settings › Sound
+  (Q-38); an app allowed during Calm keeps its banner and its sound.
 - **Visual alert** (Q-27): Settings › Accessibility › Alerts, off by default; the active display's edge lights up in
   Mist with the horizon line on each alert sound, at most three times a second, a fade under Reduce Motion (`osd.alert*`).
 
@@ -484,8 +485,9 @@ capsules' 28). A refused password reads "Incorrect password. Try again." everywh
 
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
-from the right edge; groups by app; Silence and Calm toggles at its top. Calm has one mode, Quiet: its switch is on the
-head (a Mist plate with "The Feed" in Fraunces and Clear All); a collapsed group shows its newest card and "N more". The OSD
+from the right edge; groups by app; Calm's switch at its top. Calm is one mode (Q-42: the former Quiet merged into it, with its
+schedule and its allowed apps in Settings › Calm): its switch is on the head (a Mist plate with "The Feed" in Fraunces and Clear
+All); a collapsed group shows its newest card and "N more". The OSD
 is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
 name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level).
 
@@ -567,8 +569,7 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Force Quit (menu / button) | Arrêter une app… / Arrêter | Stop an App… / Stop |
 | About This Mac | À propos de Grassfield | About Grassfield |
 | Notification Centre | Le Fil | The Feed |
-| Do Not Disturb | Silence | Quiet |
-| Focus | Calme | Calm |
+| Do Not Disturb, Focus (one mode, Q-42) | Calme | Calm |
 | Keychain | Coffre | Vault |
 | Activity Monitor | Activité | Activity |
 | Preview | Visionneuse | Viewer |

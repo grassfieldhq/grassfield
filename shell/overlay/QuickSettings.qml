@@ -11,8 +11,8 @@ import "../menubar/StatusLogic.js" as StatusLogic
 // Quick Settings (cahier des charges § 6.7, R-7.7; docs/design-system.md sections 4.3, 8 and 12.12; spec controlcenter.md): ONE
 // panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
 // reliefs"). From the top:
-//  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Quiet (the Calm mode of
-//    notifications.dnd) and Appearance as 2x1 tiles, then Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles;
+//  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Calm (calm.on, the one
+//    mode of Q-42) and Appearance as 2x1 tiles, then Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles;
 //    a toggle with nothing behind it is not shown and the others close up (a Flow, declared in row order, so Tab follows rows);
 //  * the levels: one tile of rows for the display, the keyboard backlight and the sound (mute, volume, the devices);
 //  * Now Playing, a strip across the panel;
@@ -337,19 +337,19 @@ FocusScope {
                     onExpandToggled: root.toggleSection("bluetooth")
                 }
 
-                // Quiet (cahier des charges R-4.8.5: Ne pas déranger -> Silence / Quiet), the Calm mode Grassfield has: banners
-                // are held back but critical ones (notifications.dnd, a settings key that keeps its name).
+                // Calm (cahier des charges R-4.8.5 and section 13, Q-42: one mode, the former Quiet merged into it): banners are
+                // held back but critical ones and those of its allowed apps (calm.on); its schedule is in Settings > Calm.
                 ToggleTile {
-                    id: quiet
+                    id: calm
                     cols: 2
                     iconName: "moon"
-                    title: qsTr("Quiet")
-                    subtitle: Notifications.dnd ? qsTr("On") : qsTr("Off")
-                    toggleOn: Notifications.dnd
-                    onToggled: Notifications.setDnd(!Notifications.dnd)
+                    title: qsTr("Calm")
+                    subtitle: Notifications.calm ? qsTr("On") : qsTr("Off")
+                    toggleOn: Notifications.calm
+                    onToggled: Notifications.setCalm(!Notifications.calm)
                 }
 
-                // Its own symbol, a sun on the horizon line (light and dark at once): the moon is Quiet's, and one symbol has one
+                // Its own symbol, a sun on the horizon line (light and dark at once): the moon is Calm's, and one symbol has one
                 // meaning (UI audit 2026-12-09, 5.4).
                 ToggleTile {
                     id: appearance

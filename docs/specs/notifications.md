@@ -1,12 +1,17 @@
 # Notifications spec · shell-engineer · M2
 
 UI naming (lexicon, cahier des charges R-4.8.5, owner decision Q-14; lot 6 of ADR-0068): the notification history is **Le Fil** /
-**The Feed**; Do Not Disturb is **Quiet** (fr « Silence »), the one mode of the Calm family (fr « Calme ») Grassfield has. Identifiers
-(R-4.8.3): the reworked view lost its old name, `NotificationCenter.qml` → `Feed.qml` (with its head, `FeedHead.qml`); kept, as
-wire names or names other modules read: the IPC target `notifications` and its `toggleCenter()`, `dnd(on)`, the layer namespace
-`grassfield-notification-center` (Hyprland's layer rule `gf-shell-blur` lists it), the settings key `notifications.dnd`, the
-singleton's API (`Notifications.centerOpen`, `toggleCenter`, `closeCenter`, `centerModel`, `centerScreen`, `dnd`, `setDnd`,
-`dndUntil`, `setDndFor`), the tokens `notification.center*` and `notification.titleCloseSize`.
+**The Feed**; Do Not Disturb and Focus are one mode, **Calm** (fr « Calme »; cahier des charges section 13, Q-42: the former
+Quiet / « Silence » is no longer a separate name), with its schedule and its exceptions. Identifiers (R-4.8.3): the reworked view
+lost its old name, `NotificationCenter.qml` → `Feed.qml` (with its head, `FeedHead.qml`); Q-42 renamed the mode's: the settings
+keys `calm.*` (`notifications.dnd` → `calm.on`, `menubar.showFocus` → `menubar.showCalm`, `capture.recordDnd` →
+`capture.recordCalm`, read from the former name when only that one is in the file: `SettingsContract.MOVED`), the singleton's
+`calm`, `setCalm`, `calmUntil`, `setCalmFor`, the IPC test hook `calm(on)`, `CalmMode.js` (was `DndFor.js`), the state file
+`calm-until.json` (was `dnd-until.json`: a deadline set before the update is not read back, Calm then stays as it was), the
+tokens `notification.calm*`. Kept, as wire names other modules read: the IPC target `notifications` and its `toggleCenter()`, the
+layer namespace `grassfield-notification-center` (Hyprland's layer rule `gf-shell-blur` lists it), the singleton's
+`centerOpen`, `toggleCenter`, `closeCenter`, `centerModel`, `centerScreen`, the tokens `notification.center*` and
+`notification.titleCloseSize`.
 Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belongs to the lock module.
 
 ## Le Fil and the banners (lot 6: cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4; docs/design-system.md 4.3, 8, 12.11)
@@ -16,7 +21,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   time ("now", "2m ago") at the trailing edge. They stay 5 s (alerts stay until acted on), hovering pauses the expiry, a drag to
   the right dismisses, a round x shows on hover at the top-left corner, actions as equal-width capsules. Several stack with
   `notification.bannerGap` between them. Entrance (section 8): from the right over `motion.panel` on the panel curve, 220 ms
-  exit; under Reduce Motion a fade in place within `motion.reducedMax`. Quiet holds them back but critical ones.
+  exit; under Reduce Motion a fade in place within `motion.reducedMax`. Calm holds them back but critical ones and those of its
+  allowed apps.
 - **Le Fil / The Feed** opens from the clock in the menu bar (click), `SUPER+N` or IPC: a column `notification.centerWidth`
   wide at the right edge under the bar, every surface in it Mist of the notification class. It comes in from the screen's right
   edge over `motion.panel` on `motion.curvePanel` (its control point 1.04 is the "slight overshoot" of R-7.7); under Reduce
@@ -24,9 +30,9 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 - **The head** (§ 6.7: the title line is redrawn; `FeedHead.qml`): one Mist plate across the column (`radius.banner`,
   `notification.headHeight` 48, growing with Text Size), there whenever the Feed is open. On it: "The Feed" (fr « Le Fil ») in
   Fraunces, the small heading (26/500, R-5.3.2: the Feed's own title; it ends in an ellipsis with its whole text as its
-  accessible name when a translation and Text Size leave it no room, R-8.5); Calm's switch: the moon glyph, "Quiet" written
-  beside it and a switch bound to `notifications.dnd` (`Notifications.setDnd`; a Quiet set "for 1 hour" or "until tomorrow"
-  from Search keeps its deadline until the switch is flipped); and, while there are notifications, Clear All, a round x
+  accessible name when a translation and Text Size leave it no room, R-8.5); Calm's switch: the moon glyph, "Calm" written
+  beside it and a switch bound to `calm.on` (`Notifications.setCalm`; a Calm set "for 1 hour" or "until tomorrow" from Search,
+  or turned on by its schedule, keeps its deadline until the switch is flipped); and, while there are notifications, Clear All, a round x
   (`notification.titleCloseSize`) that clears every notification (`Notifications.clearAll`). The text sits on its own Mist, so
   it holds A2 over any wallpaper at every level: no ink is read from the backdrop any more (the title of before was drawn on the
   wallpaper in an ink chosen from it, with a plate only when neither ink held).
@@ -45,7 +51,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 - **The clear model** (kept): hovering (or focusing) a card shows a small round x at its top-left corner (accessible name
   "Close", fr « Fermer »). A clear takes effect at once (history, "No notifications", the file); the column only animates it: the
   cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below
-  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Quiet, then Clear All, then each card,
+  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Calm, then Clear All, then each card,
   then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return
   on the x clears; Delete or Backspace on a focused card clears it and focuses the next card (the card that now holds its slot;
   when the group has no card left to reveal, the group's new last card, else the next group's first card, else the previous
@@ -53,7 +59,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   click outside the cards closes. The banners hide while the Feed or Quick Settings is open.
 - Widgets placed in the Feed follow the cards as Mist tiles (the panel class); the footer (Edit Widgets pill, 24 pt close
   circle) is centred under the column, `spacing.lg` below the last card (at the bottom when the list fills the column).
-- Quiet (from the Feed's head or Quick Settings) holds the banners back; the menu bar shows a moon while it is on.
+- Calm (from the Feed's head, Quick Settings, Search or its schedule) holds the banners back; the menu bar shows a moon while it is on.
 - While the screen saver shows (ADR-0032), the banners wait (`Notifications.bannersHeld`, bound in `shell.qml` to the saver's
   `shown`; UI audit 2026-12-09, 10.3): the banner window is not shown, so no sender and no preview appear on an unattended
   screen, and no banner timer runs. Nothing is dropped: the queue keeps them (at most `bannerQueueMax`, as always), a banner
@@ -67,7 +73,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),
-banners, history (ADR-0004), the Feed, Quiet (DND), the notification sound (§ Sound, Q-38). Non-goals: a sound per app or
+banners, history (ADR-0004), the Feed, Calm (Q-42), the notification sound (§ Sound, Q-38). Non-goals: a sound per app or
 per notification (the sender's sound-file and sound-name hints are not played), cross-device sync.
 
 ## Functional requirements
@@ -79,14 +85,24 @@ per notification (the sender's sound-file and sound-name hints are not played), 
 5. N5 Actions render as buttons (max 3 visible, rest in a "More" menu); each invokes the real action.
 6. N6 History persisted per ADR-0004 (0600, ≤ 200 entries, ≤ 7 days, transient not stored).
 7. N7 Le Fil / The Feed: opens from the clock or `SUPER+N`; grouped by app; per-card x, per-group "Clear All" (hover/focus) and the head's Clear All.
-8. N8 Quiet (`notifications.dnd`): the switch in the Feed's head and the Quick Settings tile; suppresses banners except critical; menu bar moon indicator. It
-   also holds the alert sounds (an application's bell) and the notification sound, never the sounds that answer the person's own
-   action (Q-28, § Sound).
+8. N8 Calm (`calm.on`; cahier des charges section 13, Q-42: Calm and the former Quiet are one mode): the switch in the Feed's head,
+   the Quick Settings tile and Settings > Calm; suppresses banners except critical ones and those of its allowed apps; menu bar
+   moon indicator. It also holds the alert sounds (an application's bell) and the notification sound, never the sounds that
+   answer the person's own action (Q-28, § Sound).
+   - **Schedule** (`calm.scheduled`, `calm.from`, `calm.until` in minutes after local midnight, an end at or before the start on
+     the next day, `calm.days` everyDay | weekdays | weekends, the day a window starts on): at a window's start Calm turns on
+     until its end (the deadline of "for a while", saved in `$stateDir/calm-until.json` with the window's start); turned off by
+     hand within the window it stays off until the next start (the handled window survives a restart); already on by hand at the
+     start, it stays on with no deadline. `shell/notifications/CalmMode.js` (`windowAt`, `nextStart`, `scheduleStep`,
+     `scheduleCheckMs`), checked at each edge and at most every `notification.calmCheckMs`.
+   - **Exceptions** (`calm.allowedApps`, at most 200 senders by name, case and blanks ignored): an allowed app's banner and its
+     notification sound come through Calm (`CalmMode.holdsBanner`, `Sounds.playNotice`); a critical banner shows through,
+     silently; a recording that asks for Calm (`capture.recordCalm`) holds every banner but critical ones, allowed apps included.
 9. N9 Markup is sanitized (allow b, i, u, a href shown as text); images limited to 256 px.
 10. N10 Never shown on the lock screen by default (L4).
 11. N11 The notification sound (Q-38, § Sound): a new banner of normal or critical urgency plays Grassfield's discreet
-   notification sound, with its own switch in Settings > Sound; never a low-urgency or silent notification, never under Quiet or
-   Calm.
+   notification sound, with its own switch in Settings > Sound; never a low-urgency or silent notification, never under Calm
+   (unless its sender is one of Calm's allowed apps).
 
 ## Acceptance criteria
 | ID | Test | Level |
@@ -98,8 +114,8 @@ per notification (the sender's sound-file and sound-name hints are not played), 
 | N9 | unit test of the sanitizer (QML TestCase) | L0 |
 
 ## Interfaces
-D-Bus `org.freedesktop.Notifications` 1.2 (spec). Settings keys `notifications.dnd`, `notifications.previews` (the default) and `notifications.appPreviews` (per-app overrides). Alert style per app: `notifications.appStyles` (`{app, style}`, `banners` default | `alerts` stay until dismissed | `none` no banner; macOS model, GF-107). History retention: `notifications.history` (`week` default | `day` | `never`), and the body of an app whose previews are Never is never written to disk (GF-113).
-IPC target `notifications`: `toggleCenter()`, `dnd(on)`.
+D-Bus `org.freedesktop.Notifications` 1.2 (spec). Settings keys `calm.*` (Q-42), `notifications.previews` (the default) and `notifications.appPreviews` (per-app overrides). Alert style per app: `notifications.appStyles` (`{app, style}`, `banners` default | `alerts` stay until dismissed | `none` no banner; macOS model, GF-107). History retention: `notifications.history` (`week` default | `day` | `never`), and the body of an app whose previews are Never is never written to disk (GF-113).
+IPC target `notifications`: `toggleCenter()`, `calm(on)` (a test hook, dev sessions only).
 
 ## Degraded behavior
 If another server owns the name (e.g. mako), show one warning and run banners-only off.
@@ -283,21 +299,23 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   names). Tests: `tst_notifhistory` (`test_safeIconName`, `test_keptAppIconAndHistoryLoad`), `tst_notifprefs`
   (`test_safeIconNameIsTheHiddenPreviewRule`), `notif_image_files` (traversal names to a FIFO and to a regular file, the
   mutant without the rule stalls the loader and fails; previews hidden for one sender drop its copy).
-- Quiet: `notifications.dnd` in grassfield.json; the Feed's head switch and the Quick Settings "Quiet" tile; moon icon in the menu bar (click turns it off).
-  Critical notifications still show; history is kept. Quiet and Calm also hold the alert sounds and the notification sound (§ Sound).
+- Calm: `calm.on` in grassfield.json (a file with only the former `notifications.dnd` loads it); the Feed's head switch, the
+  Quick Settings "Calm" tile and Settings > Calm (its schedule and allowed apps); moon icon in the menu bar (click turns it off).
+  Critical notifications still show; history is kept. Calm also holds the alert sounds and the notification sound (§ Sound).
 - Sound (cahier des charges section 13, Q-28 and Q-38; ADR-0047 A-1). `Notifications.accept` asks for the notification sound
   (`Sounds.play("notification")`, `grassfield-notification.wav`, the most discreet of the palette: docs/design-system.md section 9)
   when a banner is posted for a notification that is new (never a replacement: a progress bar updating would ring at every
   step), of normal or critical urgency, and whose sender did not ask for silence (the hint `suppress-sound`, true or a non-zero
   number: `History.bannerSound`; the server lists it in `extraHints`, so Quickshell passes it in `Notification.hints`). No
-  banner, no sound: the sender's alert style None and Quiet hold both. `SoundEffects.argvFor` then applies the switch
+  banner, no sound: the sender's alert style None and Calm hold both. `SoundEffects.argvFor` then applies the switch
   (`sound.notifications`, Settings > Sound > "Play a sound for notifications", on by default), the alert volume (0: nothing) and
-  Quiet or Calm (`Sounds.quiet`, the banners' own rule: a critical banner shows through Quiet, silently). The shell's own
+  Calm (`Sounds.calm`, the banners' own rule: a critical banner shows through Calm, silently; an allowed app's banner brings its
+  sound through, `Sounds.playNotice`). The shell's own
   notices (`postInternal`) play no sound: Grassfield makes none at start. The capture helper's notice carries `suppress-sound`
-  (the capture sound already answered). Quiet and Calm hold the calls from outside, the alert (an application's bell, its edge
+  (the capture sound already answered). Calm holds the calls from outside, the alert (an application's bell, its edge
   flash and the bell of libcanberra applications) and the notification sound; the answer to the person's own action stays: the
   capture, Empty Trash, a removal from the Dock, power connected, the volume (Q-28). Tests: `tst_notifhistory` (`test_bannerSound`),
-  `tst_soundslogic` (`test_quietAndCalmHoldTheAlertsAndKeepTheFeedback`, `test_notificationSound`), `tst_soundpalette`, `tst_settingssystem`
+  `tst_soundslogic` (`test_calmHoldsTheAlertsAndKeepsTheFeedback`, `test_notificationSound`), `tst_soundpalette`, `tst_settingssystem`
   (the switch). Not verified: the sound heard on a session (no PipeWire in the container). `notifications.previews = never` hides the title and the body: the app name and a generic "Notification" line show instead (banners and Center).
 - History (ADR-0004): `$GRASSFIELD_STATE_HOME/notifications.json` (dev) else `$XDG_STATE_HOME/grassfield/notifications.json`
   (default `~/.local/state/grassfield`). FileView cannot set a mode, so a one-shot `sh -c` Process creates the directory (`mkdir -m 700`)
@@ -305,13 +323,13 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   the 0600 mode (verified with `stat -c %a`). Max 200 entries, max 7 days (pruned on every arrival and every 30 s), `transient` and
   low-urgency non-resident notifications are not stored, images are not stored, actions are stored as labels and restored non-actionable.
   Writes are debounced 400 ms and blocked until the file was read, so a slow start never wipes the history.
-- IPC target `notifications`: `toggleCenter()`, `dnd(on)`, and test hooks `clearAll()`, `invoke(actionId)` (newest live notification; "default" =
+- IPC target `notifications`: `toggleCenter()`, and test hooks `calm(on)`, `clearAll()`, `invoke(actionId)` (newest live notification; "default" =
   banner click), `dismissAll()` (all three gated, see Clear model) and `status()`.
 
 ## Dev / nested testing (private bus)
 The nested session shares the owner's D-Bus session bus, where omarchy-shell owns `org.freedesktop.Notifications`. Never take it over:
 - In a `GRASSFIELD_DEV=1` session the server is **not created** unless `GRASSFIELD_PRIVATE_BUS=1` (log: "dev session on the shared
-  bus; server disabled"). History is still loaded and the Center and DND work.
+  bus; server disabled"). History is still loaded and the Feed and Calm work.
 - `GRASSFIELD_PRIVATE_BUS=1 scripts/dev/shell-run.sh` (or exported before `nested-up.sh`) wraps the shell in `dbus-run-session`; the bus
   address is written to `.dev/bus.address`. Send test notifications with
   `DBUS_SESSION_BUS_ADDRESS=$(cat .dev/bus.address) notify-send ...` and IPC with the same variable
@@ -331,12 +349,12 @@ cards).
 **The shell's failure notices.** A failed operation of the shell (Empty Trash, Night Light, a Bluetooth connection or
 disconnection) posts one shell notice (`Failures.report` → `shell.qml` → `postInternal`, or `postInternalAction` opening the
 Settings pane that explains): a title that says what did not happen, a body that says what to do (`shell/services/FailureNotice.js`,
-`tests/unit/tst_failurenotice.qml`). Normal urgency: Quiet holds the banner back, the Feed keeps the entry.
+`tests/unit/tst_failurenotice.qml`). Normal urgency: Calm holds the banner back, the Feed keeps the entry.
 
 ## Verified (L1, nested, private bus, 2026-10-17)
 N1 name owned by qs (`busctl --user status`: PID of qs) · N2/N3 three normal banners gone after 6 s, critical (`-t 1000`) stays ·
 N5 `notify-send -A snooze=Snooze` prints `snooze` after `ipc call notifications invoke snooze` (a test hook: needs `nested-up.sh --visual-fixtures`, refused otherwise) · N6 restart restores history, file 0600 ·
-N7 Center opens by IPC, Esc (wtype) closes · N8 DND hides banners, moon in bar, critical still shown · N9 unit tests (L0).
+N7 Center opens by IPC, Esc (wtype) closes · N8 Calm (then Do Not Disturb) hides banners, moon in bar, critical still shown · N9 unit tests (L0).
 Screenshots under `.dev/shots/` (not committed).
 
 ## Verified (L1, nested, private bus, 2026-10-19: macOS 26 clear model)

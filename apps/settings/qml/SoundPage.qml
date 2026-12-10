@@ -255,7 +255,7 @@ SettingsPage {
         }
 
         // The notification sound (cahier des charges section 13, Q-38): a banner posted plays it, never a low-urgency or silent
-        // notification, never under Quiet or Calm.
+        // notification, never under Calm (unless its app is one of Calm's allowed apps, Q-42).
         SettingsRow {
             title: qsTr("Play a sound for notifications")
 

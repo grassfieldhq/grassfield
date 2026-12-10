@@ -67,7 +67,7 @@ TestCase {
         for (const word of ["Best Result", "Recents", "Calm", "Updates"])
             verify(search.indexOf(word) >= 0, "Search says " + word);
         const builtin = strings(source("shell/search/BuiltinCommands.qml"));
-        for (const word of ["Turn Quiet On", "Turn Quiet Off", "Quiet for 1 Hour", "Quiet Until Tomorrow"])
+        for (const word of ["Turn Calm On", "Turn Calm Off", "Calm for 1 Hour", "Calm Until Tomorrow"])
             verify(builtin.indexOf(word) >= 0, "the toggles say " + word);
         // The former names stay keywords (lower case), so a habit still finds the rows.
         for (const word of ["focus", "software update", "do not disturb"])

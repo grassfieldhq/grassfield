@@ -125,7 +125,7 @@ TestCase {
         verify(text.indexOf('Accessible.name: qsTr("Capture")') >= 0, "the bar is Capture");
         for (const word of ["Picture", "Video", "Whole Screen", "One Window", "An Area", "Text in an Area", "Destination", "Delay",
                             "Show a Thumbnail Afterwards", "Keep the Last Area", "Include the Pointer", "Hide Icons on the Desktop",
-                            "Quiet While Recording", "Capture the Last Area Again", "Options", "Close", "Record"])
+                            "Calm While Recording", "Capture the Last Area Again", "Options", "Close", "Record"])
             verify(text.indexOf('qsTr("' + word + '")') >= 0, word);
         for (const copied of ["Show Floating Thumbnail", "Remember Last Selection", "Show Mouse Pointer", "Capture Previous Area",
                               "Capture Entire Screen", "Capture Selected Window", "Capture Selected Portion", "Record Entire Screen",

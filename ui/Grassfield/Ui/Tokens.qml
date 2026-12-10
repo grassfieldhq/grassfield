@@ -1015,12 +1015,12 @@ QtObject {
 
     // docs/specs/notifications.md: about 344 pt
     readonly property int notificationBannerWidth: 344
-    // Quiet's "for 1 hour" choice lasts this long, ms (Silence / Quiet, R-4.8.5 and docs/design-system.md section 13; Q-28) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
-    readonly property int notificationDndForMs: 3600000
-    // the local hour at which Quiet's "until tomorrow" choice ends: the next morning, when a working day starts (Silence / Quiet, R-4.8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
-    readonly property int notificationDndTomorrowHour: 8
-    // ms between two checks of a Do Not Disturb deadline (a timer does not count the time asleep, so a resume ends it at most this late) [ref: docs/specs/notifications.md § Functional requirements]
-    readonly property int notificationDndCheckMs: 60000
+    // Calm's "for 1 hour" choice lasts this long, ms (Calme / Calm, the one mode of Q-42; docs/design-system.md section 13) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
+    readonly property int notificationCalmForMs: 3600000
+    // the local hour at which Calm's "until tomorrow" choice ends: the next morning, when a working day starts (Calme / Calm, Q-42) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
+    readonly property int notificationCalmTomorrowHour: 8
+    // ms between two checks of Calm's deadline and schedule (a timer does not count the time asleep, so a resume ends or starts it at most this late) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
+    readonly property int notificationCalmCheckMs: 60000
     // ms to wait after the set of sender apps changes before notification-apps.json is rewritten, so a burst of new senders makes one write [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationAppsWriteMs: 500
     // the gap between two stacked banners or two cards of the Feed, px: tight enough that a stack reads as one column (docs/design-system.md section 12.11); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]

@@ -48,11 +48,16 @@ const DEFAULTS = {
     "windows.tilingGroups": true,
     "windows.stages": false,
     "windows.rebuildExtension": false,
-    "notifications.dnd": false,
     "notifications.previews": "unlocked",
     "notifications.history": "week",
     "notifications.appStyles": [],
     "notifications.appPreviews": [],
+    "calm.on": false,
+    "calm.scheduled": false,
+    "calm.from": 1320,
+    "calm.until": 420,
+    "calm.days": "everyDay",
+    "calm.allowedApps": [],
     "lock.idleMinutes": 5,
     "lock.displayOffBattery": 2,
     "lock.displayOffPower": 10,
@@ -77,7 +82,7 @@ const DEFAULTS = {
     "menubar.showSound": true,
     "menubar.showBattery": true,
     "menubar.showBatteryPercentage": true,
-    "menubar.showFocus": true,
+    "menubar.showCalm": true,
     "menubar.showScreenCapture": false,
     "menubar.clockDate": "auto",
     "menubar.clockShowDayOfWeek": true,
@@ -119,7 +124,7 @@ const DEFAULTS = {
     "capture.freeze": false,
     "capture.hideDesktopIcons": false,
     "capture.systemAudio": false,
-    "capture.recordDnd": false,
+    "capture.recordCalm": false,
     "capture.historyRetention": "week",
     "capture.format": "png",
     "capture.standardResolution": false,
@@ -215,11 +220,16 @@ const ALL_DEFAULTS = {
     "windows.tilingGroups": true,
     "windows.stages": false,
     "windows.rebuildExtension": false,
-    "notifications.dnd": false,
     "notifications.previews": "unlocked",
     "notifications.history": "week",
     "notifications.appStyles": [],
     "notifications.appPreviews": [],
+    "calm.on": false,
+    "calm.scheduled": false,
+    "calm.from": 1320,
+    "calm.until": 420,
+    "calm.days": "everyDay",
+    "calm.allowedApps": [],
     "lock.idleMinutes": 5,
     "lock.displayOffBattery": 2,
     "lock.displayOffPower": 10,
@@ -245,7 +255,7 @@ const ALL_DEFAULTS = {
     "menubar.showSound": true,
     "menubar.showBattery": true,
     "menubar.showBatteryPercentage": true,
-    "menubar.showFocus": true,
+    "menubar.showCalm": true,
     "menubar.showScreenCapture": false,
     "menubar.clockDate": "auto",
     "menubar.clockShowDayOfWeek": true,
@@ -287,7 +297,7 @@ const ALL_DEFAULTS = {
     "capture.freeze": false,
     "capture.hideDesktopIcons": false,
     "capture.systemAudio": false,
-    "capture.recordDnd": false,
+    "capture.recordCalm": false,
     "capture.historyRetention": "week",
     "capture.format": "png",
     "capture.standardResolution": false,
@@ -339,6 +349,13 @@ const ALL_DEFAULTS = {
     "wallpaper.outputs": []
 };
 
+// Keys renamed by a decision: {new key: the retired key a file written before the rename holds} (x-grassfield movedTo).
+const MOVED = {
+    "calm.on": "notifications.dnd",
+    "menubar.showCalm": "menubar.showFocus",
+    "capture.recordCalm": "capture.recordDnd"
+};
+
 // Rule of every settable key.
 const RULES = {
     "appearance": {"type": "enum", "values": ["dark", "light", "auto"]},
@@ -379,11 +396,16 @@ const RULES = {
     "windows.tilingGroups": {"type": "boolean"},
     "windows.stages": {"type": "boolean"},
     "windows.rebuildExtension": {"type": "boolean"},
-    "notifications.dnd": {"type": "boolean"},
     "notifications.previews": {"type": "enum", "values": ["always", "unlocked", "never"]},
     "notifications.history": {"type": "enum", "values": ["week", "day", "never"]},
     "notifications.appStyles": {"type": "notificationStyles"},
     "notifications.appPreviews": {"type": "notificationApps"},
+    "calm.on": {"type": "boolean"},
+    "calm.scheduled": {"type": "boolean"},
+    "calm.from": {"type": "integer", "min": 0, "max": 1439},
+    "calm.until": {"type": "integer", "min": 0, "max": 1439},
+    "calm.days": {"type": "enum", "values": ["everyDay", "weekdays", "weekends"]},
+    "calm.allowedApps": {"type": "appNames"},
     "lock.idleMinutes": {"type": "integer", "zeroIsExact": true, "min": 0, "max": 240},
     "lock.displayOffBattery": {"type": "integer", "min": 0, "max": 240},
     "lock.displayOffPower": {"type": "integer", "min": 0, "max": 240},
@@ -408,7 +430,7 @@ const RULES = {
     "menubar.showSound": {"type": "boolean"},
     "menubar.showBattery": {"type": "boolean"},
     "menubar.showBatteryPercentage": {"type": "boolean"},
-    "menubar.showFocus": {"type": "boolean"},
+    "menubar.showCalm": {"type": "boolean"},
     "menubar.showScreenCapture": {"type": "boolean"},
     "menubar.clockDate": {"type": "enum", "values": ["auto", "always", "never"]},
     "menubar.clockShowDayOfWeek": {"type": "boolean"},
@@ -450,7 +472,7 @@ const RULES = {
     "capture.freeze": {"type": "boolean"},
     "capture.hideDesktopIcons": {"type": "boolean"},
     "capture.systemAudio": {"type": "boolean"},
-    "capture.recordDnd": {"type": "boolean"},
+    "capture.recordCalm": {"type": "boolean"},
     "capture.historyRetention": {"type": "enum", "values": ["day", "week", "month"]},
     "capture.format": {"type": "enum", "values": ["png", "jpeg", "webp"]},
     "capture.standardResolution": {"type": "boolean"},
@@ -583,6 +605,10 @@ function validate(path, value) {
         const why = NotificationPrefs.problemStyles(value);
         return why === "" ? "" : path + ": " + why;
     }
+    case "appNames": {
+        const why = NotificationPrefs.problemNames(value);
+        return why === "" ? "" : path + ": " + why;
+    }
     case "pathList": {
         // Folders kept in the Dock as stacks: absolute paths or ~/ ones, as the Dock reads them (shell/dock/Stacks.js folderList).
         const ok = Array.isArray(value) && value.length <= 12 && value.every(v => typeof v === "string" && v !== "" && v.length <= 4096
@@ -627,6 +653,8 @@ function normalize(path, value) {
         return NotificationPrefs.normalize(value);
     if (rule.type === "notificationStyles")
         return NotificationPrefs.normalizeStyles(value);
+    if (rule.type === "appNames")
+        return NotificationPrefs.normalizeNames(value);
     if ((rule.type === "number" || rule.type === "integer") && typeof value === "number" && isFinite(value)) {
         if (rule.zeroIsExact && (value < 0 || (value !== 0 && Math.round(value) === 0)))
             return DEFAULTS[path];
@@ -642,13 +670,28 @@ function normalize(path, value) {
     return (rule.type === "tint" || rule.type === "folderColor" || rule.type === "pointerColor") ? value.toLowerCase() : value;
 }
 
-// The normalised value of a dotted path in parsed data; the default when absent or invalid.
-function read(data, path) {
+// The stored (raw) value of a dotted path in parsed data, undefined when absent.
+function rawAt(data, path) {
     let node = data;
     for (const part of path.split(".")) {
         if (!isObject(node))
-            return DEFAULTS[path];
+            return undefined;
         node = node[part];
     }
-    return normalize(path, node);
+    return node;
+}
+
+// The stored value a reader takes for `path`: its own, else (absent) that of the retired key it was renamed from (MOVED),
+// else undefined. `rawOf(path)` gives a stored value (the shell's store passes its own, so that its readers depend on both).
+function storedVia(rawOf, path) {
+    const own = rawOf(path);
+    if (own !== undefined || MOVED[path] === undefined)
+        return own;
+    return rawOf(MOVED[path]);
+}
+
+// The normalised value of a dotted path in parsed data; the default when absent or invalid. A key renamed by a decision
+// reads its retired name when the file has only that one (MOVED).
+function read(data, path) {
+    return normalize(path, storedVia(p => rawAt(data, p), path));
 }

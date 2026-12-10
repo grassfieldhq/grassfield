@@ -16,7 +16,7 @@ TestCase {
             clipboard: "Clipboard", preview: "Viewer", timer: "Delay", none: "None", three: "3 Seconds", five: "5 Seconds",
             ten: "10 Seconds", microphone: "Microphone", micNone: "None", micDefault: "Built-in Microphone", options: "Options",
             showThumbnail: "Show a Thumbnail Afterwards", rememberSelection: "Keep the Last Area", showPointer: "Include the Pointer",
-            hideDesktopIcons: "Hide Icons on the Desktop", doNotDisturb: "Quiet While Recording", previousArea: "Capture the Last Area Again"
+            hideDesktopIcons: "Hide Icons on the Desktop", recordCalm: "Calm While Recording", previousArea: "Capture the Last Area Again"
         })
 
     function test_modesInOrder() {
@@ -174,25 +174,25 @@ TestCase {
         const rows = Model.menuModel("recordScreen", {location: "clipboard", timer: "nope", microphone: "default", showPointer: true}, labels);
         compare(ids(rows), ["#Destination", "location:screenshots*", "location:desktop", "location:documents", "location:preview", "-",
             "#Delay", "timer:none*", "timer:3", "timer:5", "timer:10", "-", "#Microphone", "microphone:none", "microphone:default*", "-",
-            "#Options", "showThumbnail:toggle*", "showPointer:toggle*", "hideDesktopIcons:toggle", "recordDnd:toggle"]);
+            "#Options", "showThumbnail:toggle*", "showPointer:toggle*", "hideDesktopIcons:toggle", "recordCalm:toggle"]);
         compare(rows[1].text, "Videos", "a recording's default folder by its name");
         compare(rows[14].text, "Built-in Microphone", "the default input by its name");
-        compare(rows[rows.length - 1].text, "Quiet While Recording");
+        compare(rows[rows.length - 1].text, "Calm While Recording");
     }
 
-    // The frame modes hold Keep the Last Area; a recording of an area holds Quiet While Recording, never Capture the Last Area Again.
+    // The frame modes hold Keep the Last Area; a recording of an area holds Calm While Recording, never Capture the Last Area Again.
     function test_menuOptionsPerMode() {
         const only = (mode, o) => ids(Model.menuModel(mode, o || {}, labels)).filter(r => /toggle|run/.test(r));
         compare(only("screen"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle"]);
         compare(only("window"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle"]);
         compare(only("selection"), ["showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle",
             "previous:run"]);
-        compare(only("recordScreen"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle", "recordDnd:toggle"]);
+        compare(only("recordScreen"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle", "recordCalm:toggle"]);
         compare(only("recordSelection"), ["showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle",
-            "hideDesktopIcons:toggle", "recordDnd:toggle"]);
-        const on = {showThumbnail: false, rememberSelection: false, showPointer: true, hideDesktopIcons: true, recordDnd: true};
+            "hideDesktopIcons:toggle", "recordCalm:toggle"]);
+        const on = {showThumbnail: false, rememberSelection: false, showPointer: true, hideDesktopIcons: true, recordCalm: true};
         compare(only("recordSelection", on), ["showThumbnail:toggle", "rememberSelection:toggle", "showPointer:toggle*",
-            "hideDesktopIcons:toggle*", "recordDnd:toggle*"], "the checks follow the settings");
+            "hideDesktopIcons:toggle*", "recordCalm:toggle*"], "the checks follow the settings");
         compare(only("selection", {showThumbnail: "yes"}), only("selection"), "a value that is not a boolean is the default");
     }
 
@@ -234,7 +234,7 @@ TestCase {
         compare(Model.choice("rememberSelection:toggle", {rememberSelection: false}), {key: "rememberSelection", value: true});
         compare(Model.choice("hideDesktopIcons:toggle", {}), {key: "hideDesktopIcons", value: true});
         compare(Model.choice("hideDesktopIcons:toggle", {hideDesktopIcons: true}), {key: "hideDesktopIcons", value: false});
-        compare(Model.choice("recordDnd:toggle", {recordDnd: false}), {key: "recordDnd", value: true});
+        compare(Model.choice("recordCalm:toggle", {recordCalm: false}), {key: "recordCalm", value: true});
         compare(Model.choice("previous:run", o), {action: "previous"}, "an action, not a setting");
         compare(Model.choice("previous:toggle", o), null);
         compare(Model.choice("showThumbnail:on", o), null);

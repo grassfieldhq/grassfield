@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui as Ui
 import "../../apps/settings/qml/Store.js" as Store
 import "../../apps/settings/qml/Bindings.js" as Bindings
 import "../../apps/settings/qml/SysInfo.js" as SysInfo
@@ -69,10 +70,13 @@ TestCase {
     function test_schemaParity() {
         const retired = [];
         const leaves = schemaLeaves(readSchema(), "", {}, retired);
-        // The magnification is retired (R-4.2.1): named in the schema, no setting.
-        compare(retired.sort(), ["dock.magnification", "dock.magnificationEnabled"]);
+        // The magnification is retired (R-4.2.1): named in the schema, no setting. Quiet's keys are retired by Q-42, each renamed
+        // into Calm's (movedTo): a file that holds only the former name loads into the new key (SettingsContract.MOVED).
+        compare(retired.sort(), ["capture.recordDnd", "dock.magnification", "dock.magnificationEnabled", "menubar.showFocus", "notifications.dnd"]);
         for (const path of retired)
             verify(Store.RULES[path] === undefined && Store.DEFAULTS[path] === undefined, path);
+        compare(Ui.SettingsContract.MOVED, {"calm.on": "notifications.dnd", "menubar.showCalm": "menubar.showFocus", "capture.recordCalm": "capture.recordDnd"});
+        compare(Store.read({notifications: {dnd: true}}, "calm.on"), true, "the Settings app reads the former Quiet as Calm");
         // Owned by other modules: version is fixed, dock.pinned and dock.recent belong to the Dock.
         delete leaves["version"];
         delete leaves["dock.pinned"];
@@ -90,7 +94,7 @@ TestCase {
                 compare(r.min, s.minimum, path);
             if (s.maximum !== undefined)
                 compare(r.max, s.maximum, path);
-            compare(r.type === "integer" || (r.type === "enum" && typeof r.values[0] === "number") ? "integer" : r.type === "enum" || r.type === "tint" || r.type === "folderColor" || r.type === "pointerColor" || r.type === "localeName" || r.type === "plainText" || r.type === "nodeName" || r.type === "wallpaperPath" ? "string" : r.type === "wallpaperOutputs" || r.type === "dockOutputs" || r.type === "menubarOutputs" || r.type === "hotCornersOutputs" || r.type === "mainDisplays" || r.type === "notificationApps" || r.type === "notificationStyles" || r.type === "pathList" ? "array" : r.type, s.type, path);
+            compare(r.type === "integer" || (r.type === "enum" && typeof r.values[0] === "number") ? "integer" : r.type === "enum" || r.type === "tint" || r.type === "folderColor" || r.type === "pointerColor" || r.type === "localeName" || r.type === "plainText" || r.type === "nodeName" || r.type === "wallpaperPath" ? "string" : r.type === "wallpaperOutputs" || r.type === "dockOutputs" || r.type === "menubarOutputs" || r.type === "hotCornersOutputs" || r.type === "mainDisplays" || r.type === "notificationApps" || r.type === "notificationStyles" || r.type === "appNames" || r.type === "pathList" ? "array" : r.type, s.type, path);
             // Defaults satisfy their own rule.
             compare(Store.validate(path, Store.DEFAULTS[path]), "", path);
         }
@@ -107,7 +111,7 @@ TestCase {
 
     // Settings > Menu Bar: every key of the pane has the default the shell assumes and refuses a wrong value.
     function test_menuBarPaneKeys() {
-        const booleans = ["showWifi", "showSound", "showBattery", "showBatteryPercentage", "showFocus", "showNowPlaying", "showSearch",
+        const booleans = ["showWifi", "showSound", "showBattery", "showBatteryPercentage", "showCalm", "showNowPlaying", "showSearch",
             "showBackground", "showTrayItems", "clockShowAmPm", "clockFlashSeparators", "clockShowDayOfWeek", "clockShowSeconds",
             "showScreenCapture"];
         for (const k of booleans) {

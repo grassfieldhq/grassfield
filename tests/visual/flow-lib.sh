@@ -110,7 +110,7 @@ fl_jq() {
   filter=$1
   fl_json "${args[@]}" | jq -r "$filter" 2>/dev/null
 }
-# fl_notif KEY: a value of `notifications status` (server= history= banners= dnd= center= ...).
+# fl_notif KEY: a value of `notifications status` (server= history= banners= calm= center= ...).
 fl_notif() { vs_ipc notifications status 2>/dev/null | tr ' ' '\n' | sed -n "s/^$1=//p"; }
 fl_kind() { vs_ipc menubar openKind 2>/dev/null | tr -d '"'; }
 # fl_cc: Quick Settings state of the shell (controlcenter state).
@@ -174,7 +174,7 @@ fl_cleanup() {
   vs_ipc menubar close >/dev/null 2>&1 || true
   vs_ipc search close >/dev/null 2>&1 || true
   vs_ipc notifications clearAll >/dev/null 2>&1 || true
-  vs_ipc notifications dnd false >/dev/null 2>&1 || true
+  vs_ipc notifications calm false >/dev/null 2>&1 || true
   vs_ipc widgets clearDesktop >/dev/null 2>&1 || true
   vs_ipc controlcenter appearance dark >/dev/null 2>&1 || true
   vs_ipc controlcenter transparency 0.25 >/dev/null 2>&1 || true

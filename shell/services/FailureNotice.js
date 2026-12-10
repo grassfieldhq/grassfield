@@ -2,7 +2,7 @@
 
 // What a failed operation of the shell says (UI audit 2026-12-09, section 10.6: Empty Trash, Night Light and a Bluetooth
 // connection failed in silence). One notice for every such failure, posted by Failures.qml through the Feed's own path
-// (Notifications.postInternal; the banner follows Quiet): a title that says what did not happen, in sentence case without a full
+// (Notifications.postInternal; the banner follows Calm): a title that says what did not happen, in sentence case without a full
 // stop, a body that says what to do, as a sentence, and the Settings pane that explains more ("" for none; a click opens it).
 // Written sentences only: the tool's exit status or message goes to the journal (Failures.report's `detail`), never here.
 // Pure: tests/unit/tst_failurenotice.qml.

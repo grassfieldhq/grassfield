@@ -642,13 +642,15 @@ TestCase {
         wait(50);
         verify(glyphs().every(g => Qt.colorEqual(g.ink, Appearance.windowSecondary)), "not key: every symbol in the secondary ink");
         other.close();
-        // One symbol, one meaning: two sections share a symbol only for one subject (Calm and Quiet, its one mode).
+        // One symbol, one meaning: no two sections share a symbol (Q-42 made Calm and the former Quiet one pane).
         const seen = {};
         for (const s of t.win.sections) {
-            if (seen[s.icon] !== undefined)
-                verify([seen[s.icon], s.id].sort().join() === "dnd,focus", "\"" + s.icon + "\" means " + seen[s.icon] + " and " + s.id);
+            verify(seen[s.icon] === undefined, "\"" + s.icon + "\" means " + seen[s.icon] + " and " + s.id);
             seen[s.icon] = s.id;
         }
+        // The former ids of Calm open it.
+        compare(t.win.paneOf("focus"), "calm");
+        compare(t.win.paneOf("dnd"), "calm");
     }
 
     // Search results name the hub of a sub-pane after its title (UI audit of 2026-12-09, 5.10: "Keyboard" twice, one of them

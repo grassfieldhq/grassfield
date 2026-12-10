@@ -10,9 +10,9 @@ import qs.notifications
 // properties and signals plays the sender here.
 //  B-09: a replacement that changes the summary, the body and the urgency in one go is ONE update (one history write), not
 //        one per signal.
-//  B-12: a replacement that changes only the urgency (raised to critical) shows through Do Not Disturb and its banner stays
+//  B-12: a replacement that changes only the urgency (raised to critical) shows through Calm and its banner stays
 //        (timeout 0); one that changes only expire_timeout gives the banner that timeout; one that changes only the icon is
-//        seen; a replacement under Do Not Disturb lowered from critical takes its banner away.
+//        seen; a replacement under Calm lowered from critical takes its banner away.
 // Prints "notif-replace: PASS" or the failures.
 ShellRoot {
     id: root
@@ -83,7 +83,7 @@ ShellRoot {
             // The history file is read first (its load writes the history once).
             if (!Notifications.historyReady)
                 return;
-            Notifications.setDnd(false);
+            Notifications.setCalm(false);
             Notifications.accept(fake);
             const e = Notifications.history.find(x => x.summary === "file.iso");
             key = e ? e.key : "";
@@ -103,18 +103,18 @@ ShellRoot {
             phase = "timeout";
         } else if (phase === "timeout") {
             check("B-12: a replacement's own expire_timeout is the banner's timeout", bannerRow() !== null && bannerRow().timeout === 9000);
-            // Do Not Disturb, the banner gone; the replacement raises only the urgency.
-            Notifications.setDnd(true);
+            // Calm, the banner gone; the replacement raises only the urgency.
+            Notifications.setCalm(true);
             Notifications.expireBanner(key);
-            phase = "dnd";
-        } else if (phase === "dnd") {
-            if (!Notifications.dnd)
+            phase = "calm";
+        } else if (phase === "calm") {
+            if (!Notifications.calm)
                 return;
             fake.urgency = NotificationUrgency.Critical;
             phase = "critical";
         } else if (phase === "critical") {
             const r = bannerRow();
-            check("B-12: raised to critical, it shows through Do Not Disturb", r !== null);
+            check("B-12: raised to critical, it shows through Calm", r !== null);
             check("B-12: and stays (timeout 0)", r !== null && r.timeout === 0);
             fake.appIcon = "folder-download";
             phase = "icon";
@@ -124,8 +124,8 @@ ShellRoot {
             fake.urgency = NotificationUrgency.Normal;
             phase = "lowered";
         } else if (phase === "lowered") {
-            check("B-12: lowered from critical under Do Not Disturb, the banner goes", bannerRow() === null);
-            Notifications.setDnd(false);
+            check("B-12: lowered from critical under Calm, the banner goes", bannerRow() === null);
+            Notifications.setCalm(false);
             phase = "done";
             if (failures.length === 0)
                 console.log("notif-replace: PASS");

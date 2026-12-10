@@ -107,6 +107,7 @@ Scope {
         property int dock: 0
         property int windows: 0
         property int notifications: 0
+        property int calm: 0
         property int lock: 0
         property int energy: 0
         property int hotCorners: 0
@@ -131,7 +132,7 @@ Scope {
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
-        "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
+        "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
         "pointer", "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
@@ -187,7 +188,9 @@ Scope {
             void revs[root.sectionOf(path)];
             return JSON.parse(JSON.stringify(SettingsContract.DEFAULTS[path]));
         }
-        return SettingsContract.normalize(path, rawValue(path));
+        // A key renamed by a decision (SettingsContract.MOVED: notifications.dnd is calm.on since Q-42) reads its retired name
+        // when the file has only that one, so a file written before the rename loads into the new key.
+        return SettingsContract.normalize(path, SettingsContract.storedVia(p => root.rawValue(p), path));
     }
 
     // The value at a dotted key of `doc` (undefined when absent).
@@ -413,7 +416,13 @@ Scope {
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
     readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
-    readonly property bool notificationsDnd: read("notifications.dnd")
+    // Calm (cahier des charges section 13, Q-42: Calm and Quiet are one mode): its switch, its schedule and its allowed apps.
+    readonly property bool calmOn: read("calm.on")
+    readonly property bool calmScheduled: read("calm.scheduled")
+    readonly property int calmFrom: read("calm.from")
+    readonly property int calmUntil: read("calm.until")
+    readonly property string calmDays: read("calm.days")
+    readonly property var calmAllowedApps: stable("calmAllowedApps", read("calm.allowedApps"))
     readonly property var notificationsAppPreviews: stable("notificationsAppPreviews", read("notifications.appPreviews"))
     readonly property var notificationsAppStyles: stable("notificationsAppStyles", read("notifications.appStyles"))
     readonly property string notificationsHistory: read("notifications.history")
@@ -433,7 +442,7 @@ Scope {
     readonly property bool menubarShowSound: read("menubar.showSound")
     readonly property bool menubarShowBattery: read("menubar.showBattery")
     readonly property bool menubarShowBatteryPercentage: read("menubar.showBatteryPercentage")
-    readonly property bool menubarShowFocus: read("menubar.showFocus")
+    readonly property bool menubarShowCalm: read("menubar.showCalm")
     // The Screen Capture item, off by default: it opens the capture toolbar.
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
     readonly property string menubarClockDate: read("menubar.clockDate")
@@ -544,7 +553,7 @@ Scope {
     readonly property bool captureFreeze: read("capture.freeze")
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
     readonly property bool captureSystemAudio: read("capture.systemAudio")
-    readonly property bool captureRecordDnd: read("capture.recordDnd")
+    readonly property bool captureRecordCalm: read("capture.recordCalm")
     readonly property string captureHistoryRetention: read("capture.historyRetention")
     readonly property string captureFormat: read("capture.format")
     readonly property bool captureStandardResolution: read("capture.standardResolution")
@@ -718,8 +727,8 @@ Scope {
         change("pointer.size", PointerSize.snap(value));
     }
 
-    function setNotificationsDnd(value: bool): void {
-        change("notifications.dnd", value);
+    function setCalmOn(value: bool): void {
+        change("calm.on", value);
     }
 
     // One app's Show previews: always | unlocked | never, or "default" to follow the global setting again.

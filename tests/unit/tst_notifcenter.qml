@@ -147,26 +147,26 @@ TestCase {
         compare(r.height, 0);
     }
 
-    // The Feed's head is the first Tab stops (ADR-0039 step 7; docs/design-system.md 12.11): Calm's switch, Quiet, then Clear All
+    // The Feed's head is the first Tab stops (ADR-0039 step 7; docs/design-system.md 12.11): Calm's switch, then Clear All
     // while it shows, then the cards (lot 6 redrew the head: the title row's Clear All was the only stop before).
     function test_theHeadsStopsComeBeforeTheCards() {
-        compare(CenterLogic.headStep("close", true, true, true), "quiet", "Tab from the close disc: Quiet");
-        compare(CenterLogic.headStep("panel", true, true, true), "quiet", "the first Tab: Quiet");
-        compare(CenterLogic.headStep("quiet", true, true, true), "clear", "Tab from Quiet: Clear All");
+        compare(CenterLogic.headStep("close", true, true, true), "calm", "Tab from the close disc: Calm");
+        compare(CenterLogic.headStep("panel", true, true, true), "calm", "the first Tab: Calm");
+        compare(CenterLogic.headStep("calm", true, true, true), "clear", "Tab from Calm: Clear All");
         compare(CenterLogic.headStep("clear", true, true, true), "firstCard", "Tab from Clear All: the top card");
-        compare(CenterLogic.headStep("clear", false, true, true), "quiet", "Shift+Tab from Clear All: Quiet");
-        compare(CenterLogic.headStep("quiet", false, true, true), "close", "Shift+Tab from Quiet: the close disc");
+        compare(CenterLogic.headStep("clear", false, true, true), "calm", "Shift+Tab from Clear All: Calm");
+        compare(CenterLogic.headStep("calm", false, true, true), "close", "Shift+Tab from Calm: the close disc");
         compare(CenterLogic.headStep("cardsStart", false, true, true), "clear", "Shift+Tab out of the top card: Clear All");
         compare(CenterLogic.headStep("cardsEnd", true, true, true), "edit", "Tab out of the last card: the edit button");
         compare(CenterLogic.headStep("panel", false, true, true), "close", "the first Shift+Tab: the last control");
         compare(CenterLogic.headStep("close", false, true, true), "", "Shift+Tab from the close disc: Qt's own chain");
     }
 
-    // No notification to clear: Clear All is hidden and the order skips it; Quiet stays.
-    function test_withNothingToClearQuietLeadsToTheCards() {
-        compare(CenterLogic.headStep("quiet", true, true, false), "firstCard");
-        compare(CenterLogic.headStep("cardsStart", false, true, false), "quiet");
-        compare(CenterLogic.headStep("close", true, true, false), "quiet");
+    // No notification to clear: Clear All is hidden and the order skips it; Calm stays.
+    function test_withNothingToClearCalmLeadsToTheCards() {
+        compare(CenterLogic.headStep("calm", true, true, false), "firstCard");
+        compare(CenterLogic.headStep("cardsStart", false, true, false), "calm");
+        compare(CenterLogic.headStep("close", true, true, false), "calm");
     }
 
     // A list with no head (the focus tests' harness): the cards and the footer alone.
@@ -174,7 +174,7 @@ TestCase {
         compare(CenterLogic.headStep("close", true, false, false), "firstCard");
         compare(CenterLogic.headStep("panel", true, false, false), "firstCard");
         compare(CenterLogic.headStep("cardsStart", false, false, false), "close");
-        compare(CenterLogic.headStep("clear", false, false, true), "close", "Clear All with no Quiet before it");
+        compare(CenterLogic.headStep("clear", false, false, true), "close", "Clear All with no Calm before it");
         compare(CenterLogic.headStep("close", true, false, true), "clear");
     }
 }

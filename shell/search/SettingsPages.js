@@ -18,7 +18,7 @@ const PAGES = [
     {id: "menubar", icon: "control-center"},
     {id: "search", icon: "search"},
     {id: "notifications", icon: "bell"},
-    {id: "focus", icon: "moon"},
+    {id: "calm", icon: "moon"},
     {id: "lock", icon: "lock"},
     {id: "privacy", icon: "hand"},
     {id: "fingerprint", icon: "fingerprint"},

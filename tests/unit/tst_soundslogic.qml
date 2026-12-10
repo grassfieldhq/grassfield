@@ -3,13 +3,13 @@ import QtTest
 import Grassfield.Ui
 
 // ADR-0047 part B and A-1: which sound an event plays, how loud, where, and the pw-play argument vector
-// (ui/Grassfield/Ui/SoundEffects.js); what Quiet and Calm hold (cahier des charges section 13, Q-28); the repeat gap; the bell link.
+// (ui/Grassfield/Ui/SoundEffects.js); what Calm holds (cahier des charges section 13, Q-28, Q-42); the repeat gap; the bell link.
 TestCase {
     id: testCase
     name: "SoundEffects"
 
     readonly property var defaults: ({alert: "meadow", alertVolume: 0.75, effectsOutput: "", uiEffects: true, volumeFeedback: false,
-            notificationSound: true, quiet: false})
+            notificationSound: true, calm: false})
 
     function settings(over) {
         return Object.assign({}, defaults, over || {});
@@ -148,20 +148,20 @@ TestCase {
             verify(SoundEffects.DURATION_MS[SoundEffects.EVENTS[e].file] > 0, e);
     }
 
-    // Q-28 (cahier des charges section 13): Quiet (Silence) and Calm hold the calls from outside, an application's alert and a
+    // Q-28 and Q-42 (cahier des charges section 13): Calm, the one mode, holds the calls from outside, an application's alert and a
     // banner's sound; the answer to the person's own action (the capture, the Trash, the Dock, power, the volume) stays.
-    function test_quietAndCalmHoldTheAlertsAndKeepTheFeedback() {
-        const quiet = settings({quiet: true, volumeFeedback: true});
-        compare(SoundEffects.argvFor("alert", quiet, []), null, "the alert");
-        compare(SoundEffects.argvFor("notification", quiet, []), null, "the notification sound");
+    function test_calmHoldsTheAlertsAndKeepsTheFeedback() {
+        const calm = settings({calm: true, volumeFeedback: true});
+        compare(SoundEffects.argvFor("alert", calm, []), null, "the alert");
+        compare(SoundEffects.argvFor("notification", calm, []), null, "the notification sound");
         for (const ev of ["screen-capture", "trash-empty", "dock-remove", "power-plug", "volume-change"])
-            verify(SoundEffects.argvFor(ev, quiet, []) !== null, ev + " stays");
+            verify(SoundEffects.argvFor(ev, calm, []) !== null, ev + " stays");
         // Only an exact true holds them.
-        verify(SoundEffects.argvFor("alert", settings({quiet: "true"}), []) !== null);
-        verify(SoundEffects.argvFor("alert", settings({quiet: 1}), []) !== null);
+        verify(SoundEffects.argvFor("alert", settings({calm: "true"}), []) !== null);
+        verify(SoundEffects.argvFor("alert", settings({calm: 1}), []) !== null);
         // libcanberra and GSound applications: their bell goes silent too (GNOME's one switch).
-        verify(!SoundEffects.gnomeEventSounds(quiet));
-        compare(SoundEffects.gnomeArgvs(quiet)[0][4], "false");
+        verify(!SoundEffects.gnomeEventSounds(calm));
+        compare(SoundEffects.gnomeArgvs(calm)[0][4], "false");
     }
 
     // Q-38: the notification sound plays at the alert volume through the effects output, with its own switch.

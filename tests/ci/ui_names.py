@@ -14,7 +14,7 @@ Screen, Full Screen Tile; the specs keep the name as a reference). The rest of t
 visual-review section 3.1.
 Lot 6 of the direction change (cahier des charges R-4.8.1, R-4.8.5; docs/design-system.md section 13): LEXICON, the words
 of Apple's interface, English and French, that the Grassfield lexicon replaces (Get Info -> Show Card / Afficher la fiche,
-Force Quit -> Stop an App / Arrêter une app, Do Not Disturb -> Quiet / Silence, Software Update -> Updates / Mises à jour...).
+Force Quit -> Stop an App / Arrêter une app, Do Not Disturb and Focus -> Calm / Calme (Q-42), Software Update -> Updates / Mises à jour...).
 They are matched as names only, case-sensitively (a label or a sentence writes them with capitals): a lower-case search
 keyword such as "do not disturb" or "software update" keeps someone's habit finding the row the lexicon renamed, and is not
 a visible name. Exception: `ui-names-ignore` on the line.

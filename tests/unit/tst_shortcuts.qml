@@ -85,7 +85,7 @@ TestCase {
 
     function test_onlyKeyRequestsReachHandlers() {
         compare(Shortcuts.parseKey("gfkey/1 search status"), null, "a test hook is not a key");
-        compare(Shortcuts.parseKey("gfkey/1 notifications dnd true"), null);
+        compare(Shortcuts.parseKey("gfkey/1 notifications calm true"), null);
         compare(Shortcuts.parseKey("gfkey/1 lock lock"), null, "the lock key stays a qs ipc call to the security process");
         compare(Shortcuts.parseKey("gfkey/1 search constructor"), null);
         compare(Shortcuts.parseKey("gfkey/1 toString toString"), null);

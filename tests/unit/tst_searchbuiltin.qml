@@ -33,8 +33,8 @@ TestCase {
             stateOn: "On", stateOff: "Off", stateOnUntil: "On until %1", wifiTurnOn: "Turn Wi-Fi On", wifiTurnOff: "Turn Wi-Fi Off", wifiWords: ["wifi"],
             bluetoothTurnOn: "Turn Bluetooth On", bluetoothTurnOff: "Turn Bluetooth Off", bluetoothWords: [],
             airplaneTurnOn: "Turn Airplane Mode On", airplaneTurnOff: "Turn Airplane Mode Off", airplaneWords: [],
-            dndTurnOn: "Turn Do Not Disturb On", dndTurnOff: "Turn Do Not Disturb Off", dndHour: "Do Not Disturb for 1 Hour",
-            dndTomorrow: "Do Not Disturb Until Tomorrow", dndWords: ["focus"], nightLightTurnOn: "Turn Night Light On",
+            calmTurnOn: "Turn Do Not Disturb On", calmTurnOff: "Turn Do Not Disturb Off", calmHour: "Do Not Disturb for 1 Hour",
+            calmTomorrow: "Do Not Disturb Until Tomorrow", calmWords: ["focus"], nightLightTurnOn: "Turn Night Light On",
             nightLightTurnOff: "Turn Night Light Off", nightLightWords: []};
         return Object.assign(t, extra || {});
     }
@@ -58,12 +58,12 @@ TestCase {
 
     function togState(extra) {
         const base = {wifi: {available: true, on: true}, bluetooth: {available: true, on: false}, airplane: {available: true, on: false},
-            dnd: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: true, on: false}};
+            calm: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: true, on: false}};
         return Object.assign(base, extra || {});
     }
 
     function togAct() {
-        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), dnd: rec("dnd"), dndFor: rec("dndFor"), nightLight: rec("nightLight")};
+        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), calm: rec("calm"), calmFor: rec("calmFor"), nightLight: rec("nightLight")};
     }
 
     function refuses() {
@@ -201,7 +201,7 @@ TestCase {
         compare(Commands.find(r, "set.bluetooth").title, "Turn Bluetooth On");
         compare(Commands.find(r, "set.bluetooth").subtitle, "Off");
         compare(Commands.find(r, "set.airplane").title, "Turn Airplane Mode On");
-        compare(Commands.find(r, "set.dnd").title, "Turn Do Not Disturb On");
+        compare(Commands.find(r, "set.calm").title, "Turn Do Not Disturb On");
         compare(Commands.find(r, "set.nightlight").title, "Turn Night Light On");
         r = reg(Builtin.toggleCommands(words(), togState({wifi: {available: true, on: false}, nightLight: {available: true, on: true}}), togAct(), refuses));
         compare(Commands.find(r, "set.wifi").title, "Turn Wi-Fi On");
@@ -211,34 +211,34 @@ TestCase {
 
     // The order of a command's variants does not depend on the language: a language whose titles START with the name ("Ne pas
     // déranger jusqu'à demain") ranks the toggle first like English does, because the localized name is a keyword of all three.
-    function test_dndVariantsKeepTheirOrderInEveryLanguage() {
-        // The words BuiltinCommands.qml hands over: the localized name (dndName) and the other keywords, not the name in dndWords.
-        const en = reg(Builtin.toggleCommands(words({dndName: "do not disturb", dndWords: ["focus"]}), togState(), togAct(), refuses));
-        compare(Commands.match(en, "do not disturb")[0].cmd.id, "set.dnd");
-        const fr = words({dndTurnOn: "Activer Ne pas déranger", dndTurnOff: "Désactiver Ne pas déranger", dndHour: "Ne pas déranger pendant 1 heure",
-            dndTomorrow: "Ne pas déranger jusqu’à demain", dndName: "ne pas déranger", dndWords: ["concentration"]});
+    function test_calmVariantsKeepTheirOrderInEveryLanguage() {
+        // The words BuiltinCommands.qml hands over: the localized name (calmName) and the other keywords, not the name in calmWords.
+        const en = reg(Builtin.toggleCommands(words({calmName: "do not disturb", calmWords: ["focus"]}), togState(), togAct(), refuses));
+        compare(Commands.match(en, "do not disturb")[0].cmd.id, "set.calm");
+        const fr = words({calmTurnOn: "Activer Ne pas déranger", calmTurnOff: "Désactiver Ne pas déranger", calmHour: "Ne pas déranger pendant 1 heure",
+            calmTomorrow: "Ne pas déranger jusqu’à demain", calmName: "ne pas déranger", calmWords: ["concentration"]});
         const r = reg(Builtin.toggleCommands(fr, togState(), togAct(), refuses));
         const ids = Commands.match(r, "ne pas déranger").map(h => h.cmd.id);
-        compare(ids.slice(0, 3), ["set.dnd", "set.dnd.hour", "set.dnd.tomorrow"]);
+        compare(ids.slice(0, 3), ["set.calm", "set.calm.hour", "set.calm.tomorrow"]);
     }
 
-    // Lot 5 (R-4.8.5: Ne pas déranger -> Silence / Quiet): the toggles carry the lexicon's name, the toggle still ranks before the
+    // Lot 5 and Q-42 (R-4.8.5: Ne pas déranger and Concentration -> Calme / Calm, one mode): the toggles carry the lexicon's name, the toggle still ranks before the
     // timed ones for its name, and the former name still finds them (a keyword in every language and an English alias).
-    function test_quietIsTheToggleAndDoNotDisturbStillFindsIt() {
-        const en = words({dndTurnOn: "Turn Quiet On", dndTurnOff: "Turn Quiet Off", dndHour: "Quiet for 1 Hour",
-            dndTomorrow: "Quiet Until Tomorrow", dndName: "quiet", dndWords: ["do not disturb", "focus", "silence", "notifications"]});
+    function test_calmIsTheToggleAndDoNotDisturbStillFindsIt() {
+        const en = words({calmTurnOn: "Turn Calm On", calmTurnOff: "Turn Calm Off", calmHour: "Calm for 1 Hour",
+            calmTomorrow: "Calm Until Tomorrow", calmName: "calm", calmWords: ["quiet", "do not disturb", "focus", "silence", "notifications"]});
         const r = reg(Builtin.toggleCommands(en, togState(), togAct(), refuses));
-        compare(Commands.find(r, "set.dnd").title, "Turn Quiet On");
-        compare(Commands.match(r, "quiet").map(h => h.cmd.id).slice(0, 3), ["set.dnd", "set.dnd.hour", "set.dnd.tomorrow"]);
-        compare(Commands.match(r, "do not disturb")[0].cmd.id, "set.dnd");
-        const fr = words({dndTurnOn: "Activer Silence", dndTurnOff: "Désactiver Silence", dndHour: "Silence pendant 1 heure",
-            dndTomorrow: "Silence jusqu’à demain", dndName: "silence", dndWords: ["ne pas déranger", "concentration", "silence", "notifications"]});
+        compare(Commands.find(r, "set.calm").title, "Turn Calm On");
+        compare(Commands.match(r, "calm").map(h => h.cmd.id).slice(0, 3), ["set.calm", "set.calm.hour", "set.calm.tomorrow"]);
+        compare(Commands.match(r, "do not disturb")[0].cmd.id, "set.calm");
+        const fr = words({calmTurnOn: "Activer Calme", calmTurnOff: "Désactiver Calme", calmHour: "Calme pendant 1 heure",
+            calmTomorrow: "Calme jusqu’à demain", calmName: "calme", calmWords: ["silence", "ne pas déranger", "concentration", "notifications"]});
         const rf = reg(Builtin.toggleCommands(fr, togState(), togAct(), refuses));
-        compare(Commands.match(rf, "silence").map(h => h.cmd.id).slice(0, 3), ["set.dnd", "set.dnd.hour", "set.dnd.tomorrow"]);
-        compare(Commands.match(rf, "ne pas déranger")[0].cmd.id, "set.dnd");
+        compare(Commands.match(rf, "calme").map(h => h.cmd.id).slice(0, 3), ["set.calm", "set.calm.hour", "set.calm.tomorrow"]);
+        compare(Commands.match(rf, "ne pas déranger")[0].cmd.id, "set.calm");
         // The English aliases work in every language: the former name and the new one.
-        verify(Commands.match(rf, "do not disturb").some(h => h.cmd.id === "set.dnd"));
-        verify(Commands.match(rf, "quiet").some(h => h.cmd.id === "set.dnd"));
+        verify(Commands.match(rf, "do not disturb").some(h => h.cmd.id === "set.calm"));
+        verify(Commands.match(rf, "quiet").some(h => h.cmd.id === "set.calm"));
     }
 
     // The query and the title are compared without punctuation, and a no-break space is a space.
@@ -254,9 +254,9 @@ TestCase {
 
     function test_togglesCallTheControlCenterFunctionsWithTheOppositeState() {
         const r = reg(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
-        for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.dnd", "set.dnd.hour", "set.dnd.tomorrow", "set.nightlight"])
+        for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.calm", "set.calm.hour", "set.calm.tomorrow", "set.nightlight"])
             runId(r, id);
-        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "dnd:true", "dndFor:hour", "dndFor:tomorrow", "nightLight:true"]);
+        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "calm:true", "calmFor:hour", "calmFor:tomorrow", "nightLight:true"]);
     }
 
     function test_togglesNeedTheirService() {
@@ -265,16 +265,16 @@ TestCase {
         for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.nightlight"])
             verify(!runId(r, id), id);
         compare(Commands.match(r, "bluetooth").length, 0);
-        verify(runId(r, "set.dnd"));
+        verify(runId(r, "set.calm"));
     }
 
-    function test_dndForOffersOnlyWhenOffAndShowsTheDeadline() {
+    function test_calmForOffersOnlyWhenOffAndShowsTheDeadline() {
         const on = {available: true, on: true, until: 1, untilText: "3:00 PM"};
-        const r = reg(Builtin.toggleCommands(words(), togState({dnd: on}), togAct(), refuses));
-        verify(!runId(r, "set.dnd.hour"));
-        verify(!runId(r, "set.dnd.tomorrow"));
-        compare(Commands.find(r, "set.dnd").title, "Turn Do Not Disturb Off");
-        compare(Commands.find(r, "set.dnd").subtitle, "On until 3:00 PM");
+        const r = reg(Builtin.toggleCommands(words(), togState({calm: on}), togAct(), refuses));
+        verify(!runId(r, "set.calm.hour"));
+        verify(!runId(r, "set.calm.tomorrow"));
+        compare(Commands.find(r, "set.calm").title, "Turn Do Not Disturb Off");
+        compare(Commands.find(r, "set.calm").subtitle, "On until 3:00 PM");
     }
 
     function test_allIdsAreValidAndDistinct() {
