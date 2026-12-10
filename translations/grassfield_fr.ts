@@ -15819,10 +15819,6 @@
         <translation>Fin de la mise à jour…</translation>
     </message>
     <message>
-        <source>%1 of %2</source>
-        <translation>%1 sur %2</translation>
-    </message>
-    <message>
         <source>You can keep working; the update goes on if you close Settings.</source>
         <translation>Vous pouvez continuer à travailler&#xa0;; la mise à jour se poursuit si vous fermez Réglages.</translation>
     </message>
@@ -15835,16 +15831,124 @@
         <translation>La mise à jour n’a pas pu être installée.</translation>
     </message>
     <message>
-        <source>The updates were not installed. Check that this computer is online, then try Update Now again.</source>
-        <translation>Les mises à jour n’ont pas été installées. Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
-    </message>
-    <message>
         <source>The update could not be installed. Nothing was changed.</source>
         <translation>La mise à jour n’a pas pu être installée. Rien n’a été modifié.</translation>
     </message>
     <message>
         <source>Check that this computer is online, then try Update Now again.</source>
         <translation>Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1&#xa0;ko</translation>
+    </message>
+    <message>
+        <source>Updating the signing keys…</source>
+        <translation>Mise à jour des clés de signature…</translation>
+    </message>
+    <message>
+        <source>%1 of %2 packages, %3%</source>
+        <translation>%1 paquets sur %2, %3&#x202f;%</translation>
+    </message>
+    <message>
+        <source>Stopping before anything changes…</source>
+        <translation>Arrêt avant toute modification…</translation>
+    </message>
+    <message>
+        <source>It was too late to cancel: the update had started changing this computer, so it goes on to the end.</source>
+        <translation>Il était trop tard pour annuler&#xa0;: la mise à jour avait commencé à modifier cet ordinateur, elle va jusqu’au bout.</translation>
+    </message>
+    <message>
+        <source>Checking what will change, and that it works with this version of Grassfield.</source>
+        <translation>Vérification de ce qui va changer et de la compatibilité avec cette version de Grassfield.</translation>
+    </message>
+    <message>
+        <source>If something goes wrong, this computer can start from the snapshot.</source>
+        <translation>En cas de problème, cet ordinateur pourra démarrer depuis l’instantané.</translation>
+    </message>
+    <message>
+        <source>The keys that check where packages come from are brought up to date first.</source>
+        <translation>Les clés qui vérifient la provenance des paquets sont d’abord mises à jour.</translation>
+    </message>
+    <message>
+        <source>Running the last steps, such as preparing the startup files.</source>
+        <translation>Dernières étapes, comme la préparation des fichiers de démarrage.</translation>
+    </message>
+    <message>
+        <source>Running Omarchy’s steps for this update.</source>
+        <translation>Étapes d’Omarchy pour cette mise à jour.</translation>
+    </message>
+    <message>
+        <source>Running the steps you added to Omarchy’s updates.</source>
+        <translation>Étapes que vous avez ajoutées aux mises à jour d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>Updating your development tools.</source>
+        <translation>Mise à jour de vos outils de développement.</translation>
+    </message>
+    <message>
+        <source>Running Omarchy’s steps for your account.</source>
+        <translation>Étapes d’Omarchy pour votre compte.</translation>
+    </message>
+    <message>
+        <source>The package servers could not be reached. Check that this computer is online, then try again.</source>
+        <translation>Les serveurs de paquets sont injoignables. Vérifiez que cet ordinateur est en ligne, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Some updates need packages the servers don’t offer yet. This usually sorts itself out within a day; try again later.</source>
+        <translation>Certaines mises à jour demandent des paquets que les serveurs ne proposent pas encore. Cela se règle en général dans la journée&#xa0;; réessayez plus tard.</translation>
+    </message>
+    <message>
+        <source>The package manager could not work out this update. Try again later.</source>
+        <translation>Le gestionnaire de paquets n’a pas pu préparer cette mise à jour. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <source>A package could not be downloaded. Check that this computer is online, then try again.</source>
+        <translation>Un paquet n’a pas pu être téléchargé. Vérifiez que cet ordinateur est en ligne, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>A package could not be verified, so nothing was installed from it. Try again later.</source>
+        <translation>Un paquet n’a pas pu être vérifié&#xa0;; rien n’a été installé à partir de lui. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <source>The keys that verify packages could not be updated. Try again later.</source>
+        <translation>Les clés qui vérifient les paquets n’ont pas pu être mises à jour. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough free space for the packages. Free some space, then try again.</source>
+        <translation>L’espace libre ne suffit pas pour les paquets. Libérez de l’espace, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The system’s package settings could not be read.</source>
+        <translation>Les réglages de paquets du système n’ont pas pu être lus.</translation>
+    </message>
+    <message>
+        <source>The update was stopped before it changed anything. You can try again.</source>
+        <translation>La mise à jour a été arrêtée avant de modifier quoi que ce soit. Vous pouvez réessayer.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s signing key has to be added first, and you confirm it there.</source>
+        <translation>La clé de signature d’Omarchy doit d’abord être ajoutée&#xa0;; vous la confirmez dans le terminal.</translation>
+    </message>
+    <message>
+        <source>A package conflicts with one already installed, and you choose what to do there.</source>
+        <translation>Un paquet entre en conflit avec un paquet installé&#xa0;; vous choisissez quoi faire dans le terminal.</translation>
+    </message>
+    <message>
+        <source>One of Omarchy’s steps in this update asks questions, or needs your password there.</source>
+        <translation>Une étape d’Omarchy de cette mise à jour pose des questions ou demande votre mot de passe dans le terminal.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update asks them there and installs everything listed here.</source>
+        <translation>La mise à jour d’Omarchy les pose dans le terminal et installe tout ce qui est listé ici.</translation>
     </message>
     <message>
         <source>The update stopped before it finished.</source>
@@ -15879,12 +15983,24 @@
         <translation>Réessayez quand elle sera terminée.</translation>
     </message>
     <message>
+        <source>The updates were not installed.</source>
+        <translation>Les mises à jour n’ont pas été installées.</translation>
+    </message>
+    <message>
         <source>The updates are installed. Omarchy finishes them in its terminal.</source>
         <translation>Les mises à jour sont installées. Omarchy les termine dans son terminal.</translation>
     </message>
     <message>
         <source>Everything else is up to date.</source>
         <translation>Tout le reste est à jour.</translation>
+    </message>
+    <message>
+        <source>Updating here needs Grassfield’s update helper, which isn’t installed.</source>
+        <translation>Mettre à jour ici demande l’assistant de mise à jour de Grassfield, qui n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update can install everything listed here in its terminal. It asks before it starts.</source>
+        <translation>La mise à jour d’Omarchy peut installer tout ce qui est listé ici dans son terminal. Elle demande avant de commencer.</translation>
     </message>
     <message>
         <source>Checking for updates…</source>
@@ -15921,14 +16037,6 @@
     <message>
         <source>Until it works again, every system update stops, security fixes included. Turn Grassfield updates off to update the system now; you can set them up again later.</source>
         <translation>Tant qu’il ne fonctionne pas, toutes les mises à jour du système sont bloquées, correctifs de sécurité compris. Désactivez les mises à jour de Grassfield pour mettre le système à jour maintenant&#xa0;; vous pourrez les configurer de nouveau plus tard.</translation>
-    </message>
-    <message>
-        <source>the change failed</source>
-        <translation>la modification a échoué</translation>
-    </message>
-    <message>
-        <source>not allowed</source>
-        <translation>non autorisé</translation>
     </message>
     <message>
         <source>Beta updates were not changed: %1</source>
@@ -16003,14 +16111,6 @@
         <translation>Cette mise à jour pose des questions qui nécessitent le terminal d’Omarchy.</translation>
     </message>
     <message>
-        <source>The updates were not installed. Omarchy’s update asks them in its terminal and installs everything listed here.</source>
-        <translation>Les mises à jour n’ont pas été installées. La mise à jour d’Omarchy les pose dans son terminal et installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
-        <source>Nothing was changed. Omarchy’s update asks them in its terminal and installs everything listed here.</source>
-        <translation>Rien n’a été modifié. La mise à jour d’Omarchy les pose dans son terminal et installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
         <source>Nothing was changed. Omarchy’s update in its terminal shows how to finish it.</source>
         <translation>Rien n’a été modifié. La mise à jour d’Omarchy, dans son terminal, indique comment la terminer.</translation>
     </message>
@@ -16031,6 +16131,14 @@
         <translation>Le dépôt de paquets de Grassfield est inutilisable</translation>
     </message>
     <message>
+        <source>Update Now installs everything listed below. It asks for an administrator’s password and saves a snapshot first.</source>
+        <translation>«&#xa0;Mettre à jour maintenant&#xa0;» installe tout ce qui est listé ci-dessous. Le mot de passe d’un administrateur est demandé et un instantané est enregistré d’abord.</translation>
+    </message>
+    <message>
+        <source>Update Now needs Grassfield’s update helper, which this system does not have.</source>
+        <translation>«&#xa0;Mettre à jour maintenant&#xa0;» demande l’assistant de mise à jour de Grassfield, absent de ce système.</translation>
+    </message>
+    <message>
         <source>Omarchy rewrote the system’s package configuration, or it was changed by hand. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
         <translation>Omarchy a réécrit la configuration des paquets du système, ou elle a été modifiée à la main. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
     </message>
@@ -16045,6 +16153,38 @@
     <message>
         <source>The system’s package configuration points Grassfield updates elsewhere. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
         <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+    </message>
+    <message>
+        <source>Cancelling…</source>
+        <translation>Annulation…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Beta updates were not changed.</source>
+        <translation>Les mises à jour bêta n’ont pas été modifiées.</translation>
+    </message>
+    <message>
+        <source>Grassfield updates were not set up.</source>
+        <translation>Les mises à jour de Grassfield n’ont pas été configurées.</translation>
+    </message>
+    <message>
+        <source>Grassfield updates were not repaired.</source>
+        <translation>Les mises à jour de Grassfield n’ont pas été réparées.</translation>
+    </message>
+    <message>
+        <source>System updates were not allowed.</source>
+        <translation>Les mises à jour du système n’ont pas été autorisées.</translation>
+    </message>
+    <message>
+        <source>System updates were not held back.</source>
+        <translation>Les mises à jour du système n’ont pas été retenues.</translation>
+    </message>
+    <message>
+        <source>Grassfield updates were not turned off.</source>
+        <translation>Les mises à jour de Grassfield n’ont pas été désactivées.</translation>
     </message>
     <message>
         <source>Don’t restart this computer yet</source>
@@ -16063,26 +16203,6 @@
         <translation>Fermer la session…</translation>
     </message>
     <message>
-        <source>Automatic Updates</source>
-        <translation>Mises à jour automatiques</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <translation>Rechercher les mises à jour</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Désactivées</translation>
-    </message>
-    <message>
-        <source>Automatic Updates details</source>
-        <translation>Détails des mises à jour automatiques</translation>
-    </message>
-    <message>
-        <source>Beta Updates</source>
-        <translation>Mises à jour bêta</translation>
-    </message>
-    <message>
         <source>It will be offered to this computer as soon as it’s ready.</source>
         <translation>Elle sera proposée sur cet ordinateur dès qu’elle sera prête.</translation>
     </message>
@@ -16096,30 +16216,6 @@
             <numerusform>%n autre mise à jour</numerusform>
             <numerusform>%n autres mises à jour</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>System packages, updated with Omarchy’s update.</source>
-        <translation>Paquets du système, mis à jour par la mise à jour d’Omarchy.</translation>
-    </message>
-    <message>
-        <source>Update Now needs Omarchy’s update command, which this system does not have.</source>
-        <translation>Mettre à jour maintenant nécessite la commande de mise à jour d’Omarchy, absente de ce système.</translation>
-    </message>
-    <message>
-        <source>Omarchy’s update cannot run while Grassfield’s repository cannot be used.</source>
-        <translation>La mise à jour d’Omarchy ne peut pas s’exécuter tant que le dépôt de Grassfield est inutilisable.</translation>
-    </message>
-    <message>
-        <source>Omarchy’s update installs everything listed here.</source>
-        <translation>La mise à jour d’Omarchy installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
-        <source>It asks for an administrator’s password and saves a snapshot first.</source>
-        <translation>Elle demande le mot de passe d’un administrateur et enregistre d’abord un instantané.</translation>
-    </message>
-    <message>
-        <source>It runs in Omarchy’s terminal and asks before it starts.</source>
-        <translation>Elle s’exécute dans le terminal d’Omarchy et demande confirmation avant de commencer.</translation>
     </message>
     <message>
         <source>Waiting for permission…</source>
@@ -16144,14 +16240,6 @@
     <message>
         <source>Grassfield checks again when it has finished.</source>
         <translation>Grassfield vérifiera de nouveau une fois la mise à jour terminée.</translation>
-    </message>
-    <message>
-        <source>Grassfield Beta</source>
-        <translation>Grassfield bêta</translation>
-    </message>
-    <message>
-        <source>Beta Updates details</source>
-        <translation>Détails des mises à jour bêta</translation>
     </message>
     <message>
         <source>Your system already moved past the versions this Grassfield was built for. Holding comes back with the next Grassfield update.</source>
@@ -16186,6 +16274,14 @@
         <translation>Mettre à jour dans le terminal…</translation>
     </message>
     <message>
+        <source>What will change</source>
+        <translation>Ce qui va changer</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download.</source>
+        <translation>Jusqu’à %1 à télécharger.</translation>
+    </message>
+    <message>
         <source>Grassfield %1</source>
         <translation>Grassfield %1</translation>
     </message>
@@ -16196,10 +16292,6 @@
     <message>
         <source>Installed: %1</source>
         <translation>Version installée&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>More Info…</source>
-        <translation>Plus d’informations…</translation>
     </message>
     <message>
         <source>Grassfield %1 is an important security update.</source>
@@ -16216,6 +16308,58 @@
     <message>
         <source>Grassfield %1 has been withdrawn</source>
         <translation>Grassfield %1 a été retirée</translation>
+    </message>
+    <message>
+        <source>Release Notes…</source>
+        <translation>Notes de version…</translation>
+    </message>
+    <message>
+        <source>System packages, installed with the rest.</source>
+        <translation>Paquets du système, installés avec le reste.</translation>
+    </message>
+    <message>
+        <source>Show All…</source>
+        <translation>Tout afficher…</translation>
+    </message>
+    <message>
+        <source>The other updates, by name</source>
+        <translation>Les autres mises à jour, par nom</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Options</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <translation>Rechercher les mises à jour automatiquement</translation>
+    </message>
+    <message>
+        <source>Grassfield tells you when it finds updates. It never downloads or installs anything by itself.</source>
+        <translation>Grassfield vous prévient quand il trouve des mises à jour. Il ne télécharge ni n’installe jamais rien de lui-même.</translation>
+    </message>
+    <message>
+        <source>Beta versions of Grassfield</source>
+        <translation>Versions bêta de Grassfield</translation>
+    </message>
+    <message>
+        <source>Set up Grassfield updates first.</source>
+        <translation>Configurez d’abord les mises à jour de Grassfield.</translation>
+    </message>
+    <message>
+        <source>Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.</source>
+        <translation>Les mises à jour bêta restent activées tant qu’une version bêta de Grassfield est installée. Vous pourrez les désactiver une fois la version finale installée.</translation>
+    </message>
+    <message>
+        <source>Get the next version of Grassfield before its release. Turning this off keeps the version you have until a newer one is released.</source>
+        <translation>Recevez la prochaine version de Grassfield avant sa sortie. Désactivé, vous gardez votre version jusqu’à la sortie d’une plus récente.</translation>
+    </message>
+    <message>
+        <source>Grassfield’s own updates</source>
+        <translation>Mises à jour propres à Grassfield</translation>
+    </message>
+    <message>
+        <source>Turning them off removes Grassfield’s package repository from the system; nothing installed is removed.</source>
+        <translation>Les désactiver retire le dépôt de paquets de Grassfield du système&#xa0;; rien de ce qui est installé n’est supprimé.</translation>
     </message>
     <message>
         <source>System updates Grassfield hasn’t tested</source>
@@ -16240,14 +16384,6 @@
     <message>
         <source>1 other update</source>
         <translation>1 autre mise à jour</translation>
-    </message>
-    <message>
-        <source>Other updates</source>
-        <translation>Autres mises à jour</translation>
-    </message>
-    <message>
-        <source>Update Now installs everything listed here.</source>
-        <translation>Mettre à jour maintenant installe tout ce qui est listé ici.</translation>
     </message>
     <message>
         <source>Update Now</source>
@@ -18510,6 +18646,29 @@
     </message>
 </context>
 <context>
+    <name>UpdateStatus</name>
+    <message>
+        <source>Hide Details</source>
+        <translation>Masquer les détails</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
+    </message>
+    <message>
+        <source>What the update programs wrote, as they wrote it</source>
+        <translation>Ce qu’ont écrit les programmes de mise à jour, tel quel</translation>
+    </message>
+    <message>
+        <source>The update programs left no text to show.</source>
+        <translation>Les programmes de mise à jour n’ont laissé aucun texte à afficher.</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Détails</translation>
+    </message>
+</context>
+<context>
     <name>UpdatesPage</name>
     <message>
         <source>Updates</source>
@@ -19341,10 +19500,6 @@
         <translation>Position actuelle</translation>
     </message>
     <message>
-        <source>H:%1 L:%2</source>
-        <translation>Max.&#xa0;: %1 Min.&#xa0;: %2</translation>
-    </message>
-    <message>
         <source>Weather unavailable</source>
         <translation>Météo indisponible</translation>
     </message>
@@ -19353,8 +19508,8 @@
         <translation>Chargement…</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>Maint.</translation>
+        <source>High %1, low %2</source>
+        <translation>Max. %1, min. %2</translation>
     </message>
     <message>
         <source>This computer is offline</source>
@@ -19377,8 +19532,28 @@
         <translation>Ensoleillé</translation>
     </message>
     <message>
-        <source>Partly Cloudy</source>
+        <source>Partly cloudy</source>
         <translation>Partiellement nuageux</translation>
+    </message>
+    <message>
+        <source>Freezing drizzle</source>
+        <translation>Bruine verglaçante</translation>
+    </message>
+    <message>
+        <source>Heavy rain</source>
+        <translation>Fortes pluies</translation>
+    </message>
+    <message>
+        <source>Freezing rain</source>
+        <translation>Pluie verglaçante</translation>
+    </message>
+    <message>
+        <source>Heavy snow</source>
+        <translation>Fortes chutes de neige</translation>
+    </message>
+    <message>
+        <source>Blowing snow</source>
+        <translation>Rafales de neige</translation>
     </message>
     <message>
         <source>Cloudy</source>
@@ -19393,20 +19568,8 @@
         <translation>Bruine</translation>
     </message>
     <message>
-        <source>Freezing Drizzle</source>
-        <translation>Bruine verglaçante</translation>
-    </message>
-    <message>
         <source>Rain</source>
         <translation>Pluie</translation>
-    </message>
-    <message>
-        <source>Heavy Rain</source>
-        <translation>Fortes pluies</translation>
-    </message>
-    <message>
-        <source>Freezing Rain</source>
-        <translation>Pluie verglaçante</translation>
     </message>
     <message>
         <source>Sleet</source>
@@ -19417,33 +19580,12 @@
         <translation>Neige</translation>
     </message>
     <message>
-        <source>Heavy Snow</source>
-        <translation>Fortes chutes de neige</translation>
-    </message>
-    <message>
-        <source>Blowing Snow</source>
-        <translation>Rafales de neige</translation>
-    </message>
-    <message>
         <source>Blizzard</source>
         <translation>Blizzard</translation>
     </message>
     <message>
         <source>Thunderstorms</source>
         <translation>Orages</translation>
-    </message>
-    <message>
-        <source>%1AM</source>
-        <translation>%1AM</translation>
-    </message>
-    <message>
-        <source>%1PM</source>
-        <translation>%1PM</translation>
-    </message>
-    <message>
-        <source>%1</source>
-        <comment>an hour of a 24-hour clock in the row of forecast hours</comment>
-        <translation>%1 h</translation>
     </message>
 </context>
 <context>
@@ -19478,6 +19620,10 @@
     <message>
         <source>Done</source>
         <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Widget size</source>
+        <translation>Taille du widget</translation>
     </message>
     <message>
         <source>Add</source>
