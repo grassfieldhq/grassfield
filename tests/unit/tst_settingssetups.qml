@@ -461,7 +461,7 @@ TestCase {
         sheet.openSheet();
         const fields = [];
         const collect = item => {
-            if (item.echoMode !== undefined && item.placeholderText !== undefined && item.visible && item.accessibleName !== "Change the start-up disk's password")
+            if (item.echoMode !== undefined && item.placeholderText !== undefined && item.visible && item.accessibleName !== "Change the start-up disk’s password")
                 fields.push(item);
             for (let i = 0; i < (item.children || []).length; i++)
                 collect(item.children[i]);
@@ -503,7 +503,7 @@ TestCase {
             sheet.confirm();
             s.backend.failed("disk.act", late);
             s.backend.finished("disk.act", false, "");
-            compare(sheet.errorText, "The disk didn't answer in time. The password may have changed: try the new one first.", late);
+            compare(sheet.errorText, "The disk didn’t answer in time. The password may have changed: try the new one first.", late);
             sheet.cancel();
         }
     }

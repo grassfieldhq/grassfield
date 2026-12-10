@@ -302,7 +302,7 @@ TestCase {
         t.page.infoRequested.connect(topic => info.push(topic));
         shown(gf, i => i.text === "More Info…" && i.activated !== undefined).activated();
         verify(row(t.page, "Omarchy 4.0.6"));
-        compare(row(t.page, "Omarchy 4.0.6").subtitle, "Omarchy's release notes are on its project page.");
+        compare(row(t.page, "Omarchy 4.0.6").subtitle, "Omarchy’s release notes are on its project page.");
         const others = row(t.page, "2 other updates");
         verify(others);
         shown(others, i => i.accessibleName === "Other updates").clicked();
@@ -320,7 +320,7 @@ TestCase {
         t.backend.finished("update.ask", true, "ok");
         t.backend.write(testCase.stateFile, JSON.stringify(SoftwareUpdateLogic.combine(available(), answer("update-running", {}, Date.now() + 1000))));
         verify(t.updates.updateRunning);
-        verify(row(t.page, "An update is running in Omarchy's terminal"));
+        verify(row(t.page, "An update is running in Omarchy’s terminal"));
         verify(!button(t.page, "Update Now").enabled);
         t.backend.write(testCase.stateFile, JSON.stringify(answer("up-to-date", {grassfield: {installed: "1.0.1-1", available: null}, omarchy: {installed: "4.0.6-1", available: null}}, Date.now() + 2000)));
         verify(!t.updates.updateRunning);
@@ -353,7 +353,7 @@ TestCase {
         verify(!row(t.page, "This computer is up to date"), "not up to date: its release was withdrawn");
         const gone = row(t.page, "A corrected version is on its way.");
         verify(gone);
-        compare(gone.subtitle, "It will be offered to this computer as soon as it's ready.");
+        compare(gone.subtitle, "It will be offered to this computer as soon as it’s ready.");
 
         const fixed = available();
         fixed.rollout = {descriptor: "ok", cohort: 3, staged: null, withdrawn: "1.0.0-1", security: false};
@@ -409,7 +409,7 @@ TestCase {
     function test_withoutOmarchysUpdateCommand() {
         const t = make(available(), {omarchy: false});
         verify(!button(t.page, "Update Now").enabled);
-        verify(row(t.page, "Update Now needs Omarchy's update command, which this system does not have."));
+        verify(row(t.page, "Update Now needs Omarchy’s update command, which this system does not have."));
         t.updates.updateNow();
         compare(t.backend.launches, []);
     }
@@ -476,7 +476,7 @@ TestCase {
     function test_aBuildWithoutRepositoryHidesSetUp() {
         const t = make(answer("not-set-up"), {repository: testCase.repositoryPlaceholder});
         verify(row(t.page, "This computer is up to date"));
-        compare(row(t.page, "This computer is up to date").subtitle, "Grassfield's own updates are not available in this build: it has no package repository or signing key yet.");
+        compare(row(t.page, "This computer is up to date").subtitle, "Grassfield’s own updates are not available in this build: it has no package repository or signing key yet.");
         verify(!button(t.page, "Set Up…"));
         const listing = make(answer("not-set-up", {omarchy: {installed: "4.0.4-1", available: "4.0.6-1"}, others: 0, otherPackages: []}),
             {repository: testCase.repositoryPlaceholder});
@@ -497,10 +497,10 @@ TestCase {
         const custom = make(answer("up-to-date", {channel: "custom", grassfield: {installed: "1.0.1-1", available: null}, omarchy: {installed: "4.0.6-1", available: null}}));
         verify(button(custom.page, "Repair…"), "a custom channel is repaired too");
         const b = make(SoftwareUpdateLogic.combine(available(), answer("blocking", {episode: "2026-10-28T09:00:00Z"})));
-        verify(row(b.page, "Grassfield's package repository cannot be used"));
-        verify(row(b.page, "Grassfield's package repository cannot be used").subtitle.indexOf("every system update stops") > 0);
+        verify(row(b.page, "Grassfield’s package repository cannot be used"));
+        verify(row(b.page, "Grassfield’s package repository cannot be used").subtitle.indexOf("every system update stops") > 0);
         verify(!button(b.page, "Update Now").enabled, "every Omarchy update fails while blocking");
-        verify(row(b.page, "Omarchy's update cannot run while Grassfield's repository cannot be used."));
+        verify(row(b.page, "Omarchy’s update cannot run while Grassfield’s repository cannot be used."));
         b.updates.updateNow();
         compare(b.backend.launches, []);
         const off = button(b.page, "Turn Off Grassfield Updates…");
@@ -639,7 +639,7 @@ TestCase {
     function test_updateNowRunsWithoutATerminal() {
         const t = make(available(), {runner: true});
         verify(row(t.page, "Update Now installs everything listed here."));
-        compare(row(t.page, "Update Now installs everything listed here.").subtitle, "It asks for an administrator's password and saves a snapshot first.");
+        compare(row(t.page, "Update Now installs everything listed here.").subtitle, "It asks for an administrator’s password and saves a snapshot first.");
         button(t.page, "Update Now").clicked();
         compare(t.backend.launches, [["/usr/lib/grassfield/grassfield-update-run"]]);
         verify(t.updates.running);
@@ -750,19 +750,19 @@ restart kernel
         const t0 = make(available(), {hold: undefined});
         compare(t0.backend.queries.filter(q => q.tag === "update.hold").length, 1);
         compare(t0.backend.queries.filter(q => q.tag === "update.hold")[0].argv, ["/usr/lib/grassfield/grassfield-channel-set", "hold-state"]);
-        verify(!row(t0.page, "System updates Grassfield hasn't tested"), "nothing is shown until the state is read");
+        verify(!row(t0.page, "System updates Grassfield hasn’t tested"), "nothing is shown until the state is read");
         for (const none of ["none", "garbage"])
-            verify(!row(make(available(), {hold: none}).page, "System updates Grassfield hasn't tested"), none + " shows no row");
+            verify(!row(make(available(), {hold: none}).page, "System updates Grassfield hasn’t tested"), none + " shows no row");
         // Held: Allow…
         const t = make(available(), {hold: "held"});
-        verify(row(t.page, "System updates Grassfield hasn't tested"));
+        verify(row(t.page, "System updates Grassfield hasn’t tested"));
         verify(!button(t.page, "Hold Again"));
         const allow = button(t.page, "Allow…");
         verify(allow && allow.enabled);
         allow.clicked();
         compare(t.backend.actions, [{argv: ["/usr/lib/grassfield/grassfield-channel-set", "unhold"], tag: "update.hold.act"}]);
         verify(t.updates.waitingForPermission);
-        compare(row(t.page, "System updates Grassfield hasn't tested").subtitle, "Waiting for permission…");
+        compare(row(t.page, "System updates Grassfield hasn’t tested").subtitle, "Waiting for permission…");
         verify(!button(t.page, "Allow…").enabled, "one change at a time");
         // A refusal: one line, the state read again.
         t.backend.endAction("update.hold.act", false, "grassfield-channel-set: not allowed: the authentication was cancelled or refused, or no authentication agent answered");
@@ -780,7 +780,7 @@ restart kernel
         // Moved past the bounds: greyed, with the reason.
         const m = make(available(), {hold: "allowed-moved"});
         verify(!button(m.page, "Hold Again").enabled);
-        compare(row(m.page, "System updates Grassfield hasn't tested").subtitle,
+        compare(row(m.page, "System updates Grassfield hasn’t tested").subtitle,
             "Your system already moved past the versions this Grassfield was built for. Holding comes back with the next Grassfield update.");
     }
 
@@ -792,20 +792,20 @@ restart kernel
         const day = 24 * 60 * 60 * 1000;
         for (const age of [0, 3 * day, 7 * day - 60000]) {
             const soon = make(Object.assign(available(), {holdRefusedAt: Date.now() - age}), {runner: true, hold: "held", files: files});
-            compare(row(soon.page, "This update needs a newer version of Grassfield, which isn't available yet.").subtitle,
-                "A compatible Grassfield update is expected soon. You'll be told when it's ready.");
+            compare(row(soon.page, "This update needs a newer version of Grassfield, which isn’t available yet.").subtitle,
+                "A compatible Grassfield update is expected soon. You’ll be told when it’s ready.");
             const only = [];
             find(soon.page, i => { if (i.visible && i.text === "Allow…" && i.push === true && only.indexOf(i) < 0) only.push(i); return false; });
             compare(only.length, 1, "within 7 days only the hold row offers Allow…");
         }
         // No record at all: not over either.
-        compare(row(make(available(), {runner: true, hold: "held", files: files}).page, "This update needs a newer version of Grassfield, which isn't available yet.").subtitle,
-            "A compatible Grassfield update is expected soon. You'll be told when it's ready.");
+        compare(row(make(available(), {runner: true, hold: "held", files: files}).page, "This update needs a newer version of Grassfield, which isn’t available yet.").subtitle,
+            "A compatible Grassfield update is expected soon. You’ll be told when it’s ready.");
         // From the 7th day on: Allow… comes forward.
         const held = make(Object.assign(available(), {holdRefusedAt: Date.now() - 7 * day - 60000}), {runner: true, hold: "held", files: files});
-        const r = row(held.page, "This update needs a newer version of Grassfield, which isn't available yet.");
+        const r = row(held.page, "This update needs a newer version of Grassfield, which isn’t available yet.");
         verify(r);
-        compare(r.subtitle, "It's taking longer than expected. You can allow system updates Grassfield hasn't tested.");
+        compare(r.subtitle, "It’s taking longer than expected. You can allow system updates Grassfield hasn’t tested.");
         const buttons = [];
         find(held.page, i => { if (i.visible && i.text === "Allow…" && i.push === true && buttons.indexOf(i) < 0) buttons.push(i); return false; });
         compare(buttons.length, 2, "the outcome's and the hold row's");
@@ -814,15 +814,15 @@ restart kernel
         // Not held (allowed, no hold installed): the sentence alone.
         for (const h of ["allowed", "none", "allowed-moved"]) {
             const t = make(Object.assign(available(), {holdRefusedAt: Date.now() - 30 * day}), {runner: true, hold: h, files: files});
-            compare(row(t.page, "This update needs a newer version of Grassfield, which isn't available yet.").subtitle, "Grassfield checks again later and tells you when it's ready.");
+            compare(row(t.page, "This update needs a newer version of Grassfield, which isn’t available yet.").subtitle, "Grassfield checks again later and tells you when it’s ready.");
         }
     }
 
     // U28-U30: what an ended run says, with its one action; the same sentence when Settings opens again.
     function test_whatARunSays() {
         const cases = [
-            ["incompatible", "This update needs a newer version of Grassfield, which isn't available yet.", ""],
-            ["terminal", "This update asks questions that need Omarchy's terminal.", "Update in Terminal…"],
+            ["incompatible", "This update needs a newer version of Grassfield, which isn’t available yet.", ""],
+            ["terminal", "This update asks questions that need Omarchy’s terminal.", "Update in Terminal…"],
             ["failed", "The update could not be installed. Nothing was changed.", ""],
             ["failed-partial", "The update stopped before it finished.", ""],
             ["space", "This computer needs 10 GB of free space to update.", ""],
@@ -855,8 +855,8 @@ restart kernel
         verify(row(fs.page, "The update could not be installed."));
         verify(!row(fs.page, "The update could not be installed. Nothing was changed."));
         synced[testCase.runFile] = runState("done", "terminal", {synced: true});
-        compare(row(make(available(), {runner: true, files: synced}).page, "This update asks questions that need Omarchy's terminal.").subtitle,
-            "The updates were not installed. Omarchy's update asks them in its terminal and installs everything listed here.");
+        compare(row(make(available(), {runner: true, files: synced}).page, "This update asks questions that need Omarchy’s terminal.").subtitle,
+            "The updates were not installed. Omarchy’s update asks them in its terminal and installs everything listed here.");
         const files = {};
         files[testCase.runFile] = runState("done", "failed-partial", {snapshot: "made"});
         compare(row(make(available(), {runner: true, files: files}).page, "The update stopped before it finished.").subtitle,
@@ -870,11 +870,11 @@ restart kernel
         // A migration left: Finish in Terminal… runs Omarchy's migrations there.
         files[testCase.runFile] = runState("done", "done", {deferred: ["migrations", "aur"]});
         const mig = make(answer("up-to-date"), {runner: true, files: files});
-        verify(row(mig.page, "Some of Omarchy's last steps need its terminal."));
+        verify(row(mig.page, "Some of Omarchy’s last steps need its terminal."));
         button(mig.page, "Finish in Terminal…").clicked();
         compare(mig.backend.launches, [["omarchy-launch-floating-terminal-with-presentation", "omarchy-migrate"]]);
         files[testCase.runFile] = runState("done", "done", {deferred: ["aur"]});
-        verify(row(make(answer("up-to-date"), {runner: true, files: files}).page, "Apps from the AUR are updated in Omarchy's terminal."));
+        verify(row(make(answer("up-to-date"), {runner: true, files: files}).page, "Apps from the AUR are updated in Omarchy’s terminal."));
         // Nothing to say after a cancelled dialog or an update with nothing to install.
         for (const quiet of ["cancelled", "up-to-date", "done"]) {
             files[testCase.runFile] = runState("done", quiet);
@@ -885,7 +885,7 @@ restart kernel
         files[testCase.runFile] = runState("done", "bootimage", {restart: "restart"});
         files["/home/u/.local/state/omarchy/reboot-required"] = "";
         const boot = make(answer("up-to-date"), {runner: true, files: files});
-        verify(row(boot.page, "Don't restart this computer yet"));
+        verify(row(boot.page, "Don’t restart this computer yet"));
         verify(!boot.updates.restartNeeded);
         verify(!button(boot.page, "Restart…"));
         // A log out is enough when only Grassfield changed.
@@ -899,7 +899,7 @@ restart kernel
     // Without the runner installed (a build before step 3, or no pkexec), Update Now is Omarchy's terminal (U11).
     function test_withoutTheRunnerUpdateNowOpensTheTerminal() {
         const t = make(available(), {runner: false});
-        verify(row(t.page, "Omarchy's update installs everything listed here."));
+        verify(row(t.page, "Omarchy’s update installs everything listed here."));
         button(t.page, "Update Now").clicked();
         compare(t.backend.launches, [["omarchy-launch-floating-terminal-with-presentation", "omarchy-update"]]);
     }

@@ -198,7 +198,7 @@ Dialog {
                     width: grid.cellWidth
                     height: grid.cellHeight
                     Accessible.role: Accessible.ListItem
-                    Accessible.name: tile.isScreen ? tile.label : (tile.blocked ? qsTr("%1, %2, can't be shared").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label) : qsTr("%1, %2").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label))
+                    Accessible.name: tile.isScreen ? tile.label : (tile.blocked ? qsTr("%1, %2, can’t be shared").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label) : qsTr("%1, %2").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label))
                     Accessible.selected: tile.selected
                     Accessible.onPressAction: root.choose(tile.index)
 
@@ -265,7 +265,7 @@ Dialog {
                             width: Math.min(implicitWidth, tile.width - Tokens.menuIconSize - Tokens.spacingXs)
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
-                            text: tile.blocked ? qsTr("This window can't be shared") : tile.label
+                            text: tile.blocked ? qsTr("This window can’t be shared") : tile.label
                             color: tile.blocked ? Appearance.colors.textSecondary : Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyMenuSize

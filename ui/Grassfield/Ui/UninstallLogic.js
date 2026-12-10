@@ -73,12 +73,12 @@ function reason(map, id) {
     case "notApp":
     case "notFromRepository":
     case "source":
-        return qsTr("The Store can't remove this app.");
+        return qsTr("The Store can’t remove this app.");
     case "dev":
     case "missing":
-        return qsTr("Apps can't be removed in this session.");
+        return qsTr("Apps can’t be removed in this session.");
     }
-    return qsTr("The Store can't remove this app now.");
+    return qsTr("The Store can’t remove this app now.");
 }
 
 // The arguments of the Store that asks for the removal of an entry, null for an id that is not one.

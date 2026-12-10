@@ -38,9 +38,9 @@ Sheet {
         case "notes":
             return root.notes.length === 0 ? qsTr("Release notes are not available.") : "";
         case "others":
-            return qsTr("Omarchy's update installs these packages too.");
+            return qsTr("Omarchy’s update installs these packages too.");
         }
-        return qsTr("Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy's update, which asks before it starts.");
+        return qsTr("Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy’s update, which asks before it starts.");
     }
     confirmText: qsTr("Done")
     showCancel: false
@@ -72,7 +72,7 @@ Sheet {
             SettingsGroup {
                 visible: root.topic === "beta"
                 footnote: root.betaLocked ? qsTr("Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.")
-                    : root.updates.channel !== "off" && root.updates.channel !== "" ? qsTr("Turning them off removes Grassfield's package repository from the system; nothing installed is removed.") : ""
+                    : root.updates.channel !== "off" && root.updates.channel !== "" ? qsTr("Turning them off removes Grassfield’s package repository from the system; nothing installed is removed.") : ""
 
                 SettingsRow {
                     title: qsTr("Beta updates")

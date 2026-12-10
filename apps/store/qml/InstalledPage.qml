@@ -60,7 +60,7 @@ ScrollPage {
         topPadding: Tokens.storeEmptyTop
         horizontalAlignment: Text.AlignHCenter
         textFormat: Text.PlainText
-        text: qsTr("No apps from the Store's sources are installed.")
+        text: qsTr("No apps from the Store’s sources are installed.")
         wrapMode: Text.Wrap
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily

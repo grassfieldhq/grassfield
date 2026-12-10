@@ -107,7 +107,7 @@ Window {
         anchors.centerIn: parent
         visible: root.history.unavailable
         textFormat: Text.PlainText
-        text: qsTr("Usage history isn't available.")
+        text: qsTr("Usage history isn’t available.")
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize

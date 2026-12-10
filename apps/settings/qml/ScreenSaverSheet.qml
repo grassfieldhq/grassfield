@@ -108,7 +108,7 @@ Sheet {
                             anchors.verticalCenter: parent.verticalCenter
                             push: true
                             text: qsTr("Choose…")
-                            Accessible.name: qsTr("Choose the slideshow's folder")
+                            Accessible.name: qsTr("Choose the slideshow’s folder")
                             onClicked: folderDialog.open()
                         }
                     }

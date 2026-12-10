@@ -79,7 +79,7 @@ SettingsPage {
     PaneBanner {
         icon: "bell"
         tileColor: "red"
-        text: qsTr("Choose how notifications appear, how long they are kept, and how each app's notifications show.")
+        text: qsTr("Choose how notifications appear, how long they are kept, and how each app’s notifications show.")
     }
 
     SettingsGroup {

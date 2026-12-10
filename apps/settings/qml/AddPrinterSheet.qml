@@ -15,7 +15,7 @@ Sheet {
     signal picked(var printer)
 
     title: qsTr("Add Printer")
-    message: qsTr("Printers on your network that print without a driver are listed. Adding one asks for an administrator's password.")
+    message: qsTr("Printers on your network that print without a driver are listed. Adding one asks for an administrator’s password.")
     confirmText: qsTr("Add")
 
     function openWith(): void {
