@@ -13,7 +13,7 @@ import Grassfield.Ui
 //  * Open again during the exit: the way in starts from wherever the exit has got to (no jump); closed during the way in, the
 //    exit starts from there too.
 // The compositor does not fade these surfaces as well (one owner of the motion): config/hypr/grassfield/windows.lua gives their
-// layers no_anim, or (the Overlay, whose menus keep the compositor's fade) the panel has left before its layer unmaps.
+// layers no_anim (gf-panels-no-anim, gf-overlay-no-anim).
 QtObject {
     id: root
 

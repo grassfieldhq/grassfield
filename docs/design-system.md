@@ -308,7 +308,7 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Switch desktop | Horizontal slide of the whole desktop | 350 ms, standard | 100 ms fade |
 | Panel, sheet, Le Fil | Enters from its edge with a slight overshoot; leaves back towards it (a centred panel or a popover fades where it stands). Input stops as it starts to leave; it stays drawn and mapped until gone; opened again, it comes back from where it is (`PanelMotion`) | 650 ms, panel curve; exit 220 ms, exit curve | 100 ms fade, in and out |
 | Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
-| Menus | Instant; 120 ms fade out | — | same |
+| Menus | Instant; fades out where it stands, drawn by the shell (status menus and dialogs too). Input stops as it closes; another menu opens at once, never after the fade | 120 ms, standard | same |
 | Hover (every control, the Dock, the capsule) | The hover fill fades in and out; the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | 120 ms, standard | same, no movement |
 | Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
 | Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |

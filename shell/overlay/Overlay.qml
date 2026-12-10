@@ -16,12 +16,13 @@ import "../services/PopupKinds.js" as PopupKinds
 // exclusive keyboard focus, closes on a click outside and hands the menu bar strip to that output's
 // bar so the user can switch menus by hover or click (the global menu bar's habit, cahier des charges § 6.1). Content is
 // declared in Popups (kind, anchor, payload).
-// A panel (Quick Settings, the Now Playing and ongoing popovers, Emoji & Characters) runs its own exit (PanelMotion,
-// docs/design-system.md section 8): once it closes, the surface stays mapped and the panel loaded and drawn, in its place,
-// until the exit ends, while the keyboard and the input already go (`engaged` follows `open`; a press is swallowed). Opened again
-// on this output during the exit, the same panel comes back from where it is. Menus and dialogs go at once and keep the
-// compositor's fade of motion.fast (looknfeel.lua layersOut): this layer is animated by the compositor, and a panel has left
-// (nothing is drawn) before the layer unmaps, so the two never fade the same pixels.
+// Leaving (docs/design-system.md section 8; the shell owns it, the compositor adds no fade: windows.lua gf-overlay-no-anim):
+//  * a panel (Quick Settings, the Now Playing and ongoing popovers, Emoji & Characters) runs its own exit (PanelMotion); opened
+//    again on this output during the exit, the same panel comes back from where it is;
+//  * a menu, a status menu or a dialog fades out over motion.fast on the standard curve (Popups.leavingKind keeps its kind and
+//    payload); any popup opening ends that fade at once and opens with no wait, the same menu again included (a new instance);
+// meanwhile the surface stays mapped and the popup loaded and drawn in its place, while the keyboard and the input already go
+// (`engaged` follows `open`; a press is swallowed).
 Variants {
     id: root
 
@@ -61,9 +62,41 @@ Variants {
         // The loaded panel's way in and out (a kind that has one), else null.
         readonly property PanelMotion panelMotion: (holder.item as QuickSettings)?.panelMotion ?? (holder.item as NowPlayingPopover)?.panelMotion ?? (holder.item as OngoingPopover)?.panelMotion ?? (holder.item as EmojiPanel)?.panelMotion ?? null
         // Closed here, its panel still leaving. Read from the panel's presence, so it already holds in the turn the popup closes.
-        readonly property bool leaving: !open && panelMotion !== null && panelMotion.presence > 0
-        // The kind drawn here: the open popup's, or the leaving panel's.
-        readonly property string drawnKind: open ? Popups.kind : leaving ? lastKind : ""
+        readonly property bool panelLeaving: !open && panelMotion !== null && panelMotion.presence > 0
+        // Closed here, a menu, a status menu or a dialog fading out (Popups.leavingKind, set in the turn it closes).
+        readonly property bool menuLeaving: !open && Popups.leavingKind !== "" && Popups.leavingScreen === (modelData ? modelData.name : "")
+        readonly property bool leaving: panelLeaving || menuLeaving
+        // The kind drawn here: the open popup's, or the leaving one's.
+        readonly property string drawnKind: open ? Popups.kind : panelLeaving ? lastKind : menuLeaving ? Popups.leavingKind : ""
+
+        // The fade of a closing menu, status menu or dialog: 1 to 0 over motion.fast on the standard curve ("Menus: instant;
+        // 120 ms fade out"; under Reduce Motion the same, already within motion.reducedMax). It ends the leaving popup.
+        property real menuFade: 1
+        onMenuLeavingChanged: {
+            if (menuLeaving) {
+                menuFade = 1;
+                menuFadeOut.restart();
+            } else {
+                menuFadeOut.stop();
+                menuFade = 1;
+            }
+        }
+
+        NumberAnimation {
+            id: menuFadeOut
+
+            target: win
+            property: "menuFade"
+            from: 1
+            to: 0
+            duration: Appearance.duration(Tokens.motionFast)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
+            onFinished: {
+                if (win.menuLeaving)
+                    Popups.leaveDone();
+            }
+        }
 
         // The panel leaves when its popup closes here, and comes back if it opens again during the exit.
         Binding {
@@ -124,8 +157,9 @@ Variants {
         mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough
         // Quick Settings lists its Mist surfaces (one panel, cahier des charges § 6.7): a region each, on the surface itself, so the
         // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
-        // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge, not through a fade (PanelMotion.blurred).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.leaving && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
+        // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge, never through a fade (PanelMotion.blurred;
+        // a fading menu's blur goes as its fade starts, so it never outlives the Mist).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.panelLeaving && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out
@@ -403,7 +437,7 @@ Variants {
             active: win.open || win.leaving
             x: win.open ? placed.x : heldPlace.x
             y: win.open ? placed.y : heldPlace.y
-            opacity: item ? 1 : 0
+            opacity: (item ? 1 : 0) * win.menuFade
             // A centred dialog (About, Force Quit, a confirmation) is an alert: it grows from motion.alertFrom (96 %) while it fades
             // in, in motion.normal on the enter curve (docs/design-system.md section 8, Alert; the UI audit of 2026-12-09, T5: it
             // only faded in 120 ms). Under Reduce Motion it fades where it stands within motion.reducedMax.
@@ -413,7 +447,8 @@ Variants {
             // Menus and the menu bar's popovers appear at once (cahier des charges R-7.7: menus are instant; Quick Settings runs its
             // own entrance).
             Behavior on opacity {
-                enabled: Popups.align === "center"
+                // The alert's fade in; its fade out is the menus' (menuFade), drawn as it comes.
+                enabled: Popups.align === "center" && !win.menuLeaving
 
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionNormal)
