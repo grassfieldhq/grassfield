@@ -150,7 +150,7 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 - **R-4.2.6** **Silhouette** : le Dock reste **flottant et centré en bas**, mais avec une **forme originale**. Deux formes au choix dans Réglages › Bureau et Dock › Forme du Dock, appliquées en direct :
   - **Ligne d'horizon** (par défaut) : pas d'étagère ; les icônes reposent sur une ligne de 2 px qui s'épaissit à 4 px sous les apps ouvertes ;
   - **Étagère en Brume** : une étagère arrondie (rayon 24) en Brume, avec grain, liseré, traits et séparateur.
-- **R-4.2.7** Conservés : un seul Dock qui suit l'écran actif, vraie réduction vers le Dock, compteurs, barre de progression, glisser-déposer, masquage automatique, Dock à gauche ou à droite.
+- **R-4.2.7** Conservés : vraie réduction vers le Dock, compteurs, barre de progression, glisser-déposer, masquage automatique, Dock à gauche ou à droite. **Un Dock sur chaque écran** par défaut ; un réglage garde un seul Dock qui suit l'écran actif (décision Q-21). L'**écran actif** est celui qui tient la fenêtre active ; sans fenêtre active, celui du pointeur. L'OSD, les bannières, Le Fil et la Recherche s'ouvrent sur l'écran actif (Q-22).
 - **R-4.2.8** **L'attention ne fait pas sauter l'icône** : le voile pulse trois fois (période de 1,5 s), puis reste en plaque fixe jusqu'à ce que l'utilisateur réponde.
 
 ### 4.3 Réduction de fenêtre [design § 8]
@@ -441,7 +441,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 
 **Contraintes**
 - Construit pour Omarchy 4 : Hyprland 0.56.x ou 0.57.x (configuration en Lua), Quickshell 0.3.x, Qt 6.11.
-- Session séparée : rien n'est modifié dans Omarchy, qui reste choisissable à la connexion.
+- Session séparée : rien n'est modifié dans Omarchy, qui reste choisissable à la connexion. Seule exception : l'option « Accorder l'apparence », désactivée par défaut et expliquée dans Réglages, applique le thème et le fond de Grassfield à la session Omarchy quand la personne la choisit (Q-29).
 - Plugin compositeur optionnel, avec un mode réduit annoncé.
 - Performance : tests P1 (CPU au repos), P2 (mémoire), P3 (images à l'heure), P5 (session utilisable en 2 s ou moins). Inchangés.
 - Code maintenable et documenté. Les ADR existantes sont respectées, **sauf les points remplacés par l'ADR-0068**. Les règles de travail sont dans `CLAUDE.md`.
@@ -534,6 +534,27 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-17 | 1er déc. | Fenêtre active | **Ligne d'horizon adoptée** (R-4.1.8). |
 | Q-18 | 1er déc. | Langue des fichiers de règles et de design | **Anglais** (R-0.6). |
 | Q-19 | 9 déc. | Matière de la barre de menus | **Transparente par défaut** (§ 6.1) ; la Brume de la classe barre quand une bande est nécessaire. |
+| Q-20 | 10 déc. | Icônes des apps tierces | **MacTahoe gardé** comme couche par défaut ; le risque est porté à la revue juridique D1c. |
+| Q-21 | 10 déc. | Dock sur plusieurs écrans | **Un Dock par écran** par défaut ; un seul Dock qui suit l'écran actif reste un réglage (R-4.2.7). |
+| Q-22 | 10 déc. | Écran actif | **L'écran de la fenêtre active**, sinon celui du pointeur ; règle de l'OSD, des bannières, du Fil et de la Recherche (R-4.2.7). |
+| Q-23 | 10 déc. | Entrée des panneaux | **Dépassement d'environ 1,7 %** (courbe `0.3, 0.9, 0.3, 1.08`) ; un fondu sous Réduire les animations (R-7.7). |
+| Q-24 | 10 déc. | Périmètre de la 1.0 | **Tout est gardé** : fenêtres annexes d'Activité, effet Rétrécissement, vue Automatique, Store sans catalogue. |
+| Q-25 | 10 déc. | Noms | L'app de capture s'appelle **Capture** (FR et EN) ; l'outil « Focus » de l'éditeur devient **Halo** ; le sélecteur d'émojis s'ouvre par **« Émojis et caractères… »** (EN « Emoji & Characters… »). |
+| Q-26 | 10 déc. | Apps libadwaita | **Une feuille générée depuis les jetons** (`~/.config/gtk-4.0/gtk.css`), sans `GTK_THEME`. |
+| Q-27 | 10 déc. | Alerte visuelle | **Un réglage d'Accessibilité, désactivé par défaut** : le bord de l'écran s'éclaire en Brume lors d'une alerte sonore ; un fondu sous Réduire les animations. |
+| Q-28 | 10 déc. | Silence et sons | **Silence et Calme coupent aussi les sons d'alerte des apps** ; les retours d'une action de la personne (capture, corbeille, volume) restent. |
+| Q-29 | 10 déc. | « Accorder l'apparence » | **Gardée**, au choix de la personne ; seule exception au « rien n'est modifié dans Omarchy » (§ 10). |
+| Q-30 | 10 déc. | Écran de connexion | **SDDM abandonné** : toutes les installations passent par greetd ; l'installeur bascule les anciennes (revue R12). |
+| Q-31 | 10 déc. | Plusieurs comptes | **Choix de compte** sur l'écran de connexion quand il y en a plusieurs, au clavier (revue R12). |
+| Q-32 | 10 déc. | Imprimer | **Fichier › Imprimer… et Super+P** dans la Visionneuse et Mémos, sur la feuille d'impression recomposée. |
+| Q-33 | 10 déc. | Papier des mémos | **Six papiers tirés de la palette** (Or, Lichen, Sauge, Lac, Terre, Surface claire), dans un ordre propre ; les mémos existants migrent. |
+| Q-34 | 10 déc. | Droite à gauche | **Après la 1.0** ; une ADR et une pseudo-langue avant toute langue de ce type. |
+| Q-35 | 10 déc. | Formes à recomposer | **Directions de l'audit** (`docs/testing/ui-audit-2026-12-09.md`), captures à chaque changement. |
+| Q-36 | 10 déc. | Panneau Apps au clavier | **F4**. |
+| Q-37 | 10 déc. | Effacer l'historique du presse-papiers | **Toujours confirmé**, comme dans Réglages. |
+| Q-38 | 10 déc. | Son des notifications | **Un son discret de la famille Grassfield**, coupé par Silence et Calme, avec son interrupteur dans Réglages › Son. |
+| Q-39 | 10 déc. | Configuration Hyprland personnelle | **Un avis au premier lancement** et un fichier `~/.config/grassfield/hypr/user.lua` inclus pour les ajouts personnels. |
+| Q-40 | 10 déc. | Mises à jour et installations d'outils | **Une interface Grassfield** pilote les étapes (progression, erreurs) à la place du terminal d'Omarchy (revue R12). |
 
 Toutes les questions de direction sont tranchées.
 
