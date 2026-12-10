@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Check box (QtQuick.Templates CheckBox): a 16-pt box (macOS 27 Settings), accent when checked (check mark) or partially checked (minus,
+// Check box (QtQuick.Templates CheckBox): a 16-pt box, accent when checked (check mark) or partially checked (minus,
 // `tristate`), with the caption (`text`) on its right. The box toggles itself when clicked or on Space; `toggled()` and
 // `checkStateChanged` report it. Return and Enter do not toggle (as AppKit).
 T.CheckBox {
@@ -10,7 +10,7 @@ T.CheckBox {
     property string accessibleName: ""
     // Checked: the accent only while the window looks key, inside an app window (Appearance.accentShown, UI audit 2026-11-05 U17).
     readonly property bool keyLook: Appearance.accentShown(root.Window.window, root.Window.active)
-    // Not key, a checked box keeps its plain look and its mark takes the text colour (macOS 27).
+    // Not key, a checked box keeps its plain look and its mark takes the text colour.
     readonly property bool accentFill: root.checkState !== Qt.Unchecked && root.keyLook
 
     // Whole pixels, so that the next control in a row stays on the pixel grid.

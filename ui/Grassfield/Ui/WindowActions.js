@@ -114,7 +114,7 @@ function zoomOnRelease(heldMs, delayMs) {
 }
 
 // ADR-0015 Q4(b): minimize needs the compositor plugin (Hyprland does nothing on set_minimized), so an app greys its
-// minimize light when the plugin is absent, as macOS greys an unavailable action. The shell writes its capabilities to one
+// minimize light when the plugin is absent, as every unavailable action is greyed. The shell writes its capabilities to one
 // small file (apps/chromecaps.h holds the location and the same rule in C++). `text` is the file's content, "" when there is
 // none. Only a readable file that says the plugin is absent, or lacks the "minimize" feature, greys the light; anything else
 // is "not known" and leaves it enabled.

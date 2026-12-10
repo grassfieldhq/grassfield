@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Grassfield.Ui
 
-// The determinate progress indicator of every app (ADR-0039 D4: the Store's ring, shared since step 24; macOS 27's download
+// The determinate progress indicator of every app (ADR-0039 D4: the Store's ring, shared since step 24; the download
 // ring, in an app's button place in the Store, spec SR13, SR18): the track, and the accent arc of `value` (0 to 1), or a
 // short arc that turns while the operation waits or has no count yet (still with Reduce Motion). `stop`: a square inside,
 // for an operation that can still leave the queue.

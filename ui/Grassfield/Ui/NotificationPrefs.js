@@ -1,6 +1,6 @@
 .pragma library
 
-// Per-app notification previews (ADR-0004, C-NOTIF-2; macOS: System Settings > Notifications > <app> > Show previews).
+// Per-app notification previews (ADR-0004, C-NOTIF-2; Settings > Notifications > <app> > Show previews).
 // The global `notifications.previews` (always | unlocked | never) is the default; `notifications.appPreviews` lists the apps
 // that override it: [{app, previews}], `app` being the sender's name (Notification.appName, the key the Notifications
 // column groups by). Pure functions, no I/O; shared by the shell store, the Settings app and the notification service.
@@ -131,7 +131,7 @@ function appsToList(seen, list) {
     return out.sort((a, b) => a.localeCompare(b));
 }
 
-// ---- alert style per app (GF-107; macOS: System Settings > Notifications > <app> > Banners / Alerts / None) ----------
+// ---- alert style per app (GF-107; Settings > Notifications > <app> > Banners / Alerts / None) ----------
 // `notifications.appStyles` lists the apps that do not use the default style: [{app, style}]. "banners" (the default)
 // disappear after a few seconds, "alerts" stay until they are dismissed, "none" shows no banner at all (the
 // notification still collects in the Notifications panel).
@@ -228,7 +228,7 @@ function historyMaxAge(value) {
 }
 
 // What a notification shows: with previews hidden the app name is the title (`generic` when the sender has no name) and
-// `generic` is the only line of text, never the sender's title or body (macOS); otherwise title and body as sent.
+// `generic` is the only line of text, never the sender's title or body (privacy); otherwise title and body as sent.
 function display(shown, summary, body, appName, generic) {
     if (shown)
         return {title: summary, body: body};
@@ -260,7 +260,7 @@ function appIconShown(shown, appIcon) {
     return safeIconName(appIcon);
 }
 
-// The sender's action buttons: shown once the content may be shown (macOS), none while previews are hidden.
+// The sender's action buttons: shown once the content may be shown, none while previews are hidden.
 function actionsShown(shown, actionsJson) {
     return shown ? actionsJson : "[]";
 }

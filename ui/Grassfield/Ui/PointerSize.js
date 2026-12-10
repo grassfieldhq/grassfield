@@ -2,7 +2,7 @@
 
 // Pointer size (Settings > Accessibility > Pointer, ADR-0014). Pure functions, no I/O, shared by the Settings app
 // (validation, slider mapping) and the shell (what it asks the compositor for).
-// The value is a cursor size in pixels, the slider range of the macOS pointer size (Normal ... Large, 1x to 4x of the
+// The value is a cursor size in pixels, the slider range of the pointer size (Normal ... Large, 1x to 4x of the
 // 24 px default). The hyprcursor theme is SVG (size independent), so Hyprland takes any size in the range.
 
 const MIN = 24;
@@ -22,7 +22,7 @@ function normalize(size) {
 
 // A value read from grassfield.json (any JSON type) to the size the shell uses, the way every reader of the settings
 // contract reads a number (ADR-0020, SettingsContract.read): a number is rounded to an integer and clamped to the range
-// (macOS clamps a defaults value that is out of range); anything else (a string, a boolean, null, NaN) is the default.
+// (a value out of range is clamped, never refused); anything else (a string, a boolean, null, NaN) is the default.
 // tests/shell/settings_vectors holds this reader to the contract's vectors.
 function fromStored(raw) {
     if (typeof raw !== "number" || !isFinite(raw))

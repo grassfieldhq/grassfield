@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// The chevron of a toolbar's Back and Forward (macOS 27: 8 x 14 pt, a 1.5-pt round stroke; ss-004-005). Drawn, not a symbolic
+// The chevron of a toolbar's Back and Forward (8 x 14 pt, a 1.5-pt round stroke; ss-004-005). Drawn, not a symbolic
 // glyph: the glyph set's chevron is 4.3 x 8.7 pt at toolbar size and thickens when scaled. `forward` points it right.
 Item {
     id: root

@@ -29,7 +29,7 @@ T.ProgressBar {
         Rectangle {
             id: fill
             readonly property real sweep: root.width / 3
-            // Never narrower than it is tall: a sliver of a pill drew an oval blob. It grows smoothly to a new value (macOS).
+            // Never narrower than it is tall: a sliver of a pill drew an oval blob. It grows smoothly to a new value.
             visible: root.indeterminate || root.visualPosition > 0
             width: root.indeterminate ? fill.sweep : Math.max(parent.height, root.visualPosition * parent.width)
             height: parent.height

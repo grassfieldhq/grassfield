@@ -8,7 +8,7 @@ import QtQuick
 // icon size). `interactive` (a layout of the popover's Layouts section, TL27): each zone takes the pointer, zoneHovered
 // (-1 when it leaves) and zoneClicked report it, and each is a button named by `zoneNames`; `numbered` shows each zone's
 // number (the number keys, TL26). `disabledZones` (indices) are unavailable: drawn at the disabled opacity, taking no
-// pointer and no press (a zone the window does not fit, ADR-0036 D69; macOS greys a tile it cannot make, never hides it).
+// pointer and no press (a zone the window does not fit, ADR-0036 D69: greyed, never hidden).
 Item {
     id: root
 

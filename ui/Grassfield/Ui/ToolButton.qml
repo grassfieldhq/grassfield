@@ -34,10 +34,10 @@ T.ToolButton {
     property real glyphSize: Tokens.controlToolIconSize
     // Glyphs drawn by the app (a view glyph, a theme icon): centred in the button, in `glyphColor`.
     default property alias glyph: slot.data
-    // What the tooltip under the button says while the pointer rests on it: an icon-only button names itself (macOS; ADR-0039
+    // What the tooltip under the button says while the pointer rests on it: an icon-only button names itself (ADR-0039
     // step 14). A host that shows its own tooltip for the button sets "".
     property string tooltip: root.text === "" ? root.accessibleName : ""
-    // A press dismisses the tooltip until the pointer leaves (macOS): a button that opens a menu would otherwise keep its tooltip
+    // A press dismisses the tooltip until the pointer leaves: a button that opens a menu would otherwise keep its tooltip
     // on top of the menu, the pointer still resting on it.
     property bool tipDismissed: false
     onDownChanged: {
@@ -49,12 +49,12 @@ T.ToolButton {
             root.tipDismissed = false;
     }
 
-    // Not key: a toolbar's glyphs dim, as macOS 27 (ADR-0039 step 17); disabled and not key dim together.
+    // Not key: a toolbar's glyphs dim (ADR-0039 step 17); disabled and not key dim together.
     readonly property bool windowInactive: root.Window.window !== null && !Appearance.looksKey(root.Window.window, root.Window.active)
     readonly property real dimAlpha: (root.enabled ? 1 : Tokens.materialDisabledOpacity) * (root.windowInactive ? Appearance.inactiveTextOpacity : 1)
     // Icon, caption and text colour of the button's own content, dimmed (disabled, not key).
     readonly property color foreground: root.dimAlpha === 1 ? root.tint : Appearance.withAlpha(root.tint, root.dimAlpha)
-    // A glyph's colour, dimmed as `foreground` and a dark grey as macOS 27 draws toolbar glyphs (token control.toolGlyphOpacity).
+    // A glyph's colour, dimmed as `foreground` and a dark grey for toolbar glyphs (token control.toolGlyphOpacity).
     // The dimming is in the colour, never in an item opacity: Qt applies an opacity to each part of a glyph drawn from several
     // items, so their overlaps would draw darker. The glyphs of ViewGlyph, Glyph, Icon and ThemeIcon inside the button take it
     // by default (Appearance.glyphTint); a host that colours its own glyph uses this.

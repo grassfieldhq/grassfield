@@ -3,12 +3,12 @@ import QtQuick
 import "MenuNav.js" as MenuNav
 import "MenuPlace.js" as MenuPlace
 
-// macOS-style menu on the frosted material. The host window supplies the blur region (see Material).
+// Menu on the frosted material. The host window supplies the blur region (see Material).
 // model: [{id, text, name?, shortcut?, detail?, iconName?, glyph?, enabled?, checked?, destructive?, separator?, header?,
 //          submenu?: [...], alternate?: {...}}]
 // name: an item's name put in place of text's "%1", shortened in its middle to menu.nameMaxWidth (MenuItem.name).
 // glyph: a tiling glyph ({zones, own}, MenuItem) in the icon's place. header: a section title row (text only, never selected).
-// alternate: the row shown instead while Alt is held (macOS Option alternates: Window > Move & Resize > Arrange), in this
+// alternate: the row shown instead while Alt is held (Option alternates: Window > Move & Resize > Arrange), in this
 // menu and in its submenus.
 // A row may also be a swatch row (SwatchRow): {id, swatches: [{id, color, name, state}], caption?, enabled?, accessibleName?};
 // choosing a swatch activates the swatch object itself (its own id).
@@ -22,7 +22,7 @@ FocusScope {
     // The swatch under the keyboard cursor when the current row is a swatch row.
     property int swatchIndex: 0
     property bool isSubmenu: false
-    // Whether Alt (Option) is down, live while the menu has the keyboard (a host shows its Option variants, macOS Dock menu).
+    // Whether Alt (Option) is down, live while the menu has the keyboard (a host shows its Option variants: the Dock menu).
     // A submenu does not accept the Alt events, so they reach the top-level menu through the item tree.
     property bool altHeld: false
     // Alt held in the menu that opened this submenu (a submenu opened by the pointer never has the keyboard).
@@ -52,7 +52,7 @@ FocusScope {
     // Esc on the top-level menu.
     signal closeRequested
     // Right on a row without a submenu (also inside a submenu) or Left in the top-level menu: the menu bar opens the
-    // next (+1) or previous (-1) title's menu (macOS). Other hosts ignore it.
+    // next (+1) or previous (-1) title's menu. Other hosts ignore it.
     signal menuStepRequested(int direction)
 
     readonly property Item surface: material
@@ -85,10 +85,10 @@ FocusScope {
 
     onDisplayModelChanged: Qt.callLater(measure)
 
-    // Per row: whether the menu holds a checkable row, so that every label starts after the check column (macOS: the check
+    // Per row: whether the menu holds a checkable row, so that every label starts after the check column (the check
     // hangs in a fixed leading column). A row is checkable when its model entry has a `checked` field.
     readonly property var checkColumns: {
-        // The check sits in a leading column that the whole menu keeps (macOS): once any row is checkable, every label of the
+        // The check sits in a leading column that the whole menu keeps: once any row is checkable, every label of the
         // menu starts after that column, so a checked window title lines up with Minimize, Zoom and the other rows.
         const out = [];
         const m = root.displayModel;
@@ -103,7 +103,7 @@ FocusScope {
         root.forceActiveFocus();
     }
 
-    // `byKey`: opened with the keyboard, so its first row is highlighted (macOS); opened by the pointer it has no highlight
+    // `byKey`: opened with the keyboard, so its first row is highlighted; opened by the pointer it has no highlight
     // until the pointer or a key selects a row.
     property bool submenuByKey: false
 
@@ -136,7 +136,7 @@ FocusScope {
             root.activated(item.swatches[swatch], byPointer);
     }
 
-    // ---- Pointer relay (macOS press, drag, release) ----
+    // ---- Pointer relay (press, drag, release) ----
     // The pointer is held by another surface (the menu bar: its implicit grab, while the button that opened this menu is
     // down), so the rows get no pointer events of their own. That surface reports the pointer here, in the coordinates of
     // this menu's window (scene), and the menu does what hovering and clicking would do.

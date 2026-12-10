@@ -1,7 +1,7 @@
 .pragma library
 
 // The main display (ADR-0044): which of the connected displays holds the Dock, the desktop icons and the notification banners
-// (macOS: Displays > "Use as" > Main display). Pure functions, no I/O, shared by the Settings app (what it writes), the shell
+// (Settings > Displays > "Use as" > Main display). Pure functions, no I/O, shared by the Settings app (what it writes), the shell
 // (what it reads) and the tests. Untrusted input: the stored value goes through normalize(); a bad entry is dropped.
 //
 // Stored in grassfield.json as `displays.main`: a list of remembered choices, newest first, at most MAX_ENTRIES:
@@ -225,7 +225,7 @@ function withMain(entries, displays, mainKey) {
     return [{set: set, main: mainKey}].concat(rest).slice(0, MAX_ENTRIES);
 }
 
-// The display that takes the main role when the display keyed `key` gives it up (macOS: Use as > Extended display on the main
+// The display that takes the main role when the display keyed `key` gives it up (Use as > Extended display on the main
 // display): the built-in panel when it is another display, else the first other display in the compositor's order; "" when
 // there is no other display.
 function successor(displays, key) {

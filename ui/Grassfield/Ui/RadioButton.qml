@@ -10,7 +10,7 @@ T.RadioButton {
     property string accessibleName: ""
     // Checked: the accent only while the window looks key, inside an app window (Appearance.accentShown, UI audit 2026-11-05 U17).
     readonly property bool keyLook: Appearance.accentShown(root.Window.window, root.Window.active)
-    // Not key, a checked radio button keeps its plain look and its dot takes the text colour (macOS 27).
+    // Not key, a checked radio button keeps its plain look and its dot takes the text colour.
     readonly property bool accentFill: root.checked && root.keyLook
 
     // Whole pixels, so that the next control in a row stays on the pixel grid.
@@ -30,7 +30,7 @@ T.RadioButton {
         root.click()
 
     // The arrow keys move to the previous or next radio button of the group (the siblings under one parent), check it and
-    // give it the focus, without wrapping (macOS).
+    // give it the focus, without wrapping.
     function step(direction: int): void {
         const siblings = root.parent ? root.parent.children : [];
         const mine = [];
