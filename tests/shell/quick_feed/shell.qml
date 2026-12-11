@@ -4,6 +4,7 @@ import Quickshell
 import Grassfield.Ui
 import qs.notifications
 import qs.overlay
+import qs.services
 
 // Lot 6 of ADR-0068 on the real components (scripts/dev/test.sh: `qs -p tests/shell/quick_feed`, offscreen, a dev session without
 // the D-Bus server; see the dev-session marker file): Quick Settings (shell/overlay/QuickSettings.qml) and the head of Le Fil / The
@@ -150,8 +151,10 @@ ShellRoot {
             // is opened a second time. Hiding the panel's parent stands for the window being unmapped between two openings: it
             // turns every child's effective `visible` false, which a tile built on the rows' `visible` could not recover from.
             const levels = root.childNamed(root.quick, "levels");
-            root.wanted = root.quick.levelDisplay || root.quick.levelKeyboard || root.quick.levelSound;
+            root.wanted = root.quick.brightnessTarget.kind !== "none" || Brightness.kbdAvailable || Audio.ready;
             root.check("the levels tile exists", levels !== null);
+            // The fixtures (the visual-fixtures marker) give the machine a sink and a backlight: the check below always has a row.
+            root.check("a level row exists under the fixtures (the check is not empty)", root.wanted);
             root.check("first opening: the tile shows when a level row exists (" + root.wanted + ")", levels !== null && levels.visible === root.wanted);
             host.visible = false;
             root.check("closed, nothing of the panel shows", levels !== null && !levels.visible);

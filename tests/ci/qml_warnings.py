@@ -3,8 +3,8 @@
 
   python3 -I tests/ci/qml_warnings.py            read a test run's output on stdin, list the offending lines, exit 1 when any
   python3 -I tests/ci/qml_warnings.py --selftest the filter on fixed samples
-  python3 -I tests/ci/qml_warnings.py --allow-loop PROP ...   the same, but a binding loop on property PROP is expected (a test
-                                                 that provokes loops on purpose names them in a `binding-loops` marker file)
+  python3 -I tests/ci/qml_warnings.py --allow-loop PROP@FILE ...   the same, but a binding loop on PROP in the item of FILE is
+                                                 expected (a test that provokes loops on purpose names them in a `binding-loops` marker file)
 
 An offending line is a warning (QWARN, or a qs `WARN` line) that names a product file (shell/, ui/, apps/ of this tree) and
 a runtime failure: TypeError, ReferenceError, "Binding loop", "Unable to assign", "is not a function" or "is not a
@@ -29,6 +29,12 @@ ALLOW = [
 TEST_FILE = re.compile(r"(?:^|[ /(])tests/[A-Za-z0-9_./-]+\.(?:qml|js)")
 
 
+def loop_allowed(line, allowance):
+    """An allowance is PROP@FILE: the loop on PROP in the scene item defined in FILE (as the log names it: services/Popups.qml)."""
+    prop, _, name = allowance.partition("@")
+    return 'Binding loop detected for property "%s"' % prop in line and bool(name) and ("@%s[" % name) in line
+
+
 def offending(lines, allowed_loops=()):
     out = []
     for line in lines:
@@ -40,7 +46,7 @@ def offending(lines, allowed_loops=()):
             continue
         if any(a.search(line) for a in ALLOW):
             continue
-        if any('Binding loop detected for property "%s"' % p in line for p in allowed_loops):
+        if any(loop_allowed(line, a) for a in allowed_loops):
             continue
         out.append(line.rstrip())
     return out
@@ -72,7 +78,8 @@ def selftest():
         bad += 1
         print("qml_warnings selftest: mixed output")
     loop = samples[3][0]
-    if offending([loop], ["leaving"]) or not offending([loop], ["other"]):
+    # PROP@FILE: both must match; the same property in another file, or another property in the file, still fails.
+    if offending([loop], ["leaving@notifications/Feed.qml"]) or not offending([loop], ["leaving@overlay/Overlay.qml"]) or not offending([loop], ["active@notifications/Feed.qml"]) or not offending([loop], ["leaving"]):
         bad += 1
         print("qml_warnings selftest: --allow-loop")
     print("qml_warnings selftest: PASS" if bad == 0 else "qml_warnings selftest: FAIL (%d)" % bad)
