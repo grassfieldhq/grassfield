@@ -1680,11 +1680,11 @@ Status: proposed (UI audit remediation, 2026-12-10; R12 review required: the hel
 ## Decision
 Owner decision Q-40 (cahier des charges § 13: a Grassfield interface drives updates and tool setups, progress and errors, in
 place of Omarchy's terminal). Settings' Update Now never opens a terminal; Omarchy's terminal is offered only by a note that
-says why, for the steps that ask a person (docs/specs/updates.md U41-U43). For that, s3.1's "its argument vector is its only
+says why, for the steps that ask a person (docs/specs/updates.md U44-U46). For that, s3.1's "its argument vector is its only
 input" gains one yes-or-no question, and s3.5's files gain fixed words:
 - the helper's progress gains `migrating`; its exit file gains `reason <kind>` (one token of a fixed list, read from pacman's
   English lines as the conflict lines were) and `cancelled`; a conflict in the plan is `needs conflict`, exit 7;
-- the runner's state gains `reason`, `need` and `step`, copied only from those tokens;
+- the runner's state gains `reason`, `need` and `userStep`, copied only from those tokens (`step` is U41's, the stalled step);
 - the helper honours the person's Cancel while nothing has changed: at fixed points before the snapshot it asks whether
   `/run/user/<uid>/grassfield/software-update-cancel.<op-id>` is a regular file of `<uid>` (pkexec's caller, 1000 or more), not
   a link, in a folder of `<uid>` that is not a link (one stat that follows no link, at most two seconds); it reads nothing from it, and finding it ends the run with exit 8, nothing changed.

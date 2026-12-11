@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <numeric>
 
 #include "runmode.h"
@@ -1107,6 +1108,45 @@ QString Backend::softwareUpdateRunFile() const
 {
     const QString run = envDir("XDG_RUNTIME_DIR");
     return run.isEmpty() ? QString() : run + QStringLiteral("/grassfield/software-update-run.json");
+}
+
+bool Backend::flockHeld(const QString &path, const QByteArray &procLocks)
+{
+    struct stat st {};
+    if (path.isEmpty() || ::stat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISREG(st.st_mode))
+        return false;
+    const quint64 major = ::major(st.st_dev);
+    const quint64 minor = ::minor(st.st_dev);
+    const quint64 inode = st.st_ino;
+    // "1: FLOCK  ADVISORY  WRITE 4242 00:1f:123456 0 EOF"; a waiter's line has "->" after the number.
+    for (const QByteArray &line : procLocks.split('\n')) {
+        const QList<QByteArray> f = line.simplified().split(' ');
+        if (f.size() < 6 || f.at(1) != "FLOCK")
+            continue;
+        for (const QByteArray &field : f) {
+            const QList<QByteArray> id = field.split(':');
+            if (id.size() != 3)
+                continue;
+            bool ok1 = false, ok2 = false, ok3 = false;
+            if (id.at(0).toULongLong(&ok1, 16) == major && id.at(1).toULongLong(&ok2, 16) == minor && id.at(2).toULongLong(&ok3, 10) == inode && ok1
+                && ok2 && ok3)
+                return true;
+            break;
+        }
+    }
+    return false;
+}
+
+bool Backend::updateLockHeld() const
+{
+    // Cannot tell (no runtime folder, no /proc/locks): the checker's answer stands, as before U41.
+    const QString run = envDir("XDG_RUNTIME_DIR");
+    if (run.isEmpty())
+        return true;
+    QFile locks(QStringLiteral("/proc/locks"));
+    if (!locks.open(QIODevice::ReadOnly))
+        return true;
+    return flockHeld(run + QStringLiteral("/omarchy-update.lock"), locks.readAll());
 }
 
 QString Backend::displaysStateFile() const

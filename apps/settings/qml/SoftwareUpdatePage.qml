@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// General > Updates (docs/specs/updates.md U8, U11-U14, U21, U22, U41-U43; ADR-0033; owner decision Q-40; UI audit 2026-12-09,
+// General > Updates (docs/specs/updates.md U8, U11-U14, U21, U22, U44-U46; ADR-0033; owner decision Q-40; UI audit 2026-12-09,
 // sections 10.5 and 10.6). Composed in Grassfield's own form, top to bottom:
 //   - what finishes the last update (Restart… or Log Out…, asked first in Main.qml: endSessionRequested), when one is needed;
 //   - the status group: UpdateStatus says where things stand in one sentence (up to date, N updates, checking, a failure, a
@@ -15,7 +15,7 @@ import Grassfield.Ui
 //   - the options as plain switch rows, each with its line: checking automatically, beta versions of Grassfield; and turning
 //     Grassfield's own updates off;
 //   - the hold on system updates Grassfield hasn't tested (ADR-0041 step 2a).
-// Update Now runs without a terminal (U24-U30, owner decision SU-M1) and never opens one (Q-40, U41). The pane checks when it
+// Update Now runs without a terminal (U24-U30, owner decision SU-M1) and never opens one (Q-40, U44). The pane checks when it
 // opens unless a check finished less than a minute ago (U8). Fraunces only in the page's heading (SettingsPage).
 SettingsPage {
     id: root
@@ -42,6 +42,8 @@ SettingsPage {
     // Update Now's run (SoftwareUpdateState.run) and whether it goes on.
     readonly property var run: root.updates.run
     readonly property bool running: root.updates.running
+    // U41: the run goes on but is stuck past a bound; the status says so instead of a bar (failure below).
+    readonly property bool stalled: root.run.state === "stalled"
     // The releases found by the last success, kept through a failure, an update and `blocking` (ADR-0033 d.6).
     readonly property bool hasReleases: root.view.grassfield !== null || root.view.omarchy !== null || root.view.others > 0
     // How many releases and packages the list holds (the status's count).
@@ -76,7 +78,7 @@ SettingsPage {
         || (root.view.omarchy !== null && root.view.omarchySize < 0) ? -1
         : root.view.downloadSize - Math.max(0, root.view.grassfieldSize) - Math.max(0, root.view.omarchySize)
 
-    // --- A run (U25, U41) ---------------------------------------------------------------------------------------------------
+    // --- A run (U25, U44) ---------------------------------------------------------------------------------------------------
 
     // The phase of a run as the pane says it.
     readonly property string runHeadline: {
@@ -102,7 +104,7 @@ SettingsPage {
     readonly property string runDetail: root.run.total > 0 ? qsTr("%1 of %2 packages, %3%").arg(root.run.done).arg(root.run.total).arg(Math.max(0, root.run.percent))
         : root.run.phase === "authorizing" || root.run.phase === "" ? qsTr("Enter an administrator’s password to start the update.")
         : qsTr("You can keep working; the update goes on if you close Settings.")
-    // The step the run is at, in plain words (U41).
+    // The step the run is at, in plain words (U44).
     readonly property string runStep: {
         if (root.updates.cancelState === "asked")
             return qsTr("Stopping before anything changes…");
@@ -120,8 +122,8 @@ SettingsPage {
         case "migrating":
             return qsTr("Running Omarchy’s steps for this update.");
         case "configuring":
-            return root.run.step === "hook" ? qsTr("Running the steps you added to Omarchy’s updates.")
-                : root.run.step === "tools" ? qsTr("Updating your development tools.")
+            return root.run.userStep === "hook" ? qsTr("Running the steps you added to Omarchy’s updates.")
+                : root.run.userStep === "tools" ? qsTr("Updating your development tools.")
                 : qsTr("Running Omarchy’s steps for your account.");
         }
         return "";
@@ -130,7 +132,7 @@ SettingsPage {
     // ADR-0041 step 2a (R7-INS-03): 7 days after the first refused update of a toolkit move (the shell's record), "Allow…" comes forward.
     readonly property bool holdWaitOver: root.updates.hold === "held" && SoftwareUpdateLogic.holdWaitOver(root.updates.file, Date.now())
 
-    // Q-40 (U41): the kind of a failure the helper named, as a sentence of the pane's own. Never the programs' words.
+    // Q-40 (U44): the kind of a failure the helper named, as a sentence of the pane's own. Never the programs' words.
     function reasonText(reason: string): string {
         switch (reason) {
         case "servers":
@@ -155,7 +157,7 @@ SettingsPage {
         return qsTr("Check that this computer is online, then try Update Now again.");
     }
 
-    // Q-40 (U43): why Omarchy's terminal is needed, in plain words.
+    // Q-40 (U46): why Omarchy's terminal is needed, in plain words.
     function needText(need: string): string {
         switch (need) {
         case "keyring":
@@ -171,10 +173,49 @@ SettingsPage {
     // What the last run says when it failed (U26-U30): {title, detail, action ("allow" or ""), details}; null for an end that is
     // no failure (installed, up to date, cancelled) or one the terminal note says (terminalNote).
     readonly property var failure: {
+        // U41: a run that still goes on but is stuck past a bound says where, and what to do (never to restart mid-way).
+        if (root.run.state === "stalled") {
+            switch (root.run.step) {
+            case "transaction":
+                return { title: qsTr("The update is taking much longer than expected."),
+                    detail: qsTr("It is still installing. Keep this computer on and connected to power, and don’t restart it until the update ends."), action: "", details: false };
+            case "configure":
+                return { title: qsTr("Omarchy’s last steps are not responding."),
+                    detail: qsTr("The updates are installed. Log out and back in to finish."), action: "", details: false };
+            case "authorization":
+                return { title: qsTr("The password request is not responding."),
+                    detail: qsTr("Nothing was changed. Log out and back in, then try Update Now again."), action: "", details: false };
+            }
+            // "start": polkit said yes but no helper started in time; its root unit may still start, so the pane does not
+            // claim that nothing changed (R12 review of 26944e65).
+            return { title: qsTr("The update is not responding."),
+                detail: qsTr("It may still start in the background. Log out and back in, then check for updates before you try again."), action: "", details: false };
+        }
         if (root.run.state !== "done")
             return null;
         const r = root.run.result;
         switch (r) {
+        // U41: the password request and the runs that stopped making progress, each said as such; Omarchy's terminal is the
+        // person's own choice where it can help (Q-40), never opened by itself.
+        case "noauth":
+            return { title: qsTr("No one answered the password request."),
+                detail: qsTr("Nothing was changed. Try Update Now again, or update in Omarchy’s terminal."), action: "terminal", details: false };
+        case "noagent":
+            return { title: qsTr("The password request could not be shown."),
+                detail: qsTr("Nothing was changed. Log out and back in, then try Update Now again, or update in Omarchy’s terminal."), action: "terminal", details: true };
+        case "nostart":
+            return { title: qsTr("The update could not start."),
+                detail: qsTr("Nothing was changed. Try Update Now again, or update in Omarchy’s terminal."), action: "terminal", details: false };
+        case "stalled":
+            if (root.run.step === "prepare")
+                return { title: qsTr("The update stopped responding while it was getting ready."),
+                    detail: qsTr("Nothing was changed. Try Update Now again."), action: "", details: true };
+            return { title: qsTr("The download stopped making progress."),
+                detail: root.run.synced ? qsTr("The updates were not installed. Check that this computer is online, then try Update Now again.")
+                    : qsTr("Nothing was changed. Check that this computer is online, then try Update Now again."), action: "", details: true };
+        case "lost":
+            return { title: qsTr("The update ended without saying how it went."),
+                detail: qsTr("Check for updates to see what is left to install."), action: "", details: true };
         case "incompatible":
             return { title: qsTr("This update needs a newer version of Grassfield, which isn’t available yet."),
                 detail: root.updates.hold !== "held" ? qsTr("Grassfield checks again later and tells you when it’s ready.")
@@ -199,7 +240,7 @@ SettingsPage {
         return null;
     }
 
-    // What only Omarchy's terminal can do (U28, U43): {text, detail, action ("terminal" or "finish"), details}, or null. Without
+    // What only Omarchy's terminal can do (U28, U46): {text, detail, action ("terminal" or "finish"), details}, or null. Without
     // Omarchy's launcher the note still says it, with no button.
     readonly property var terminalNote: {
         if (root.running)
@@ -238,6 +279,8 @@ SettingsPage {
                                                              : qsTr("This computer is up to date")
     // The status's sentence and the line under it.
     readonly property string headline: {
+        if (root.stalled && root.failure !== null)
+            return root.failure.title;
         if (root.running)
             return root.runHeadline;
         if (root.failure !== null)
@@ -246,6 +289,9 @@ SettingsPage {
         case "checking":
             return qsTr("Checking for updates…");
         case "update-running":
+            // U41: no live process holds Omarchy's lock any more; the pane checks again.
+            if (root.updates.staleRunning)
+                return qsTr("The update in Omarchy’s terminal has ended");
             return qsTr("An update is running in Omarchy’s terminal");
         case "up-to-date":
             return root.upToDateText;
@@ -268,6 +314,8 @@ SettingsPage {
 
     readonly property string detail: {
         const installed = root.view.installed;
+        if (root.stalled && root.failure !== null)
+            return root.failure.detail;
         if (root.running)
             return root.runDetail;
         if (root.waiting && root.updates.lastAction !== "beta" && root.updates.lastAction !== "allow" && root.updates.lastAction !== "holdagain")
@@ -276,6 +324,8 @@ SettingsPage {
             return root.failure.detail;
         switch (root.view.kind) {
         case "update-running":
+            if (root.updates.staleRunning)
+                return qsTr("Check for updates to see what is left to install.");
             return qsTr("Grassfield checks again when it has finished.");
         case "up-to-date":
         case "available":
@@ -339,12 +389,14 @@ SettingsPage {
     readonly property bool canInstall: root.hasReleases && root.updates.canUpdate && !root.running && root.view.kind !== "blocking" && root.view.kind !== "checking"
     // The one primary action: Turn Off… while blocking, else Update Now when there is something to install, else the fix.
     readonly property string primary: root.running ? "" : root.fix === "off" ? "off" : root.canInstall ? "update" : root.fix
-    // The other action: Cancel while a run prepares (U42), the fix beside Update Now, or the hold's Allow… after a refusal.
+    // The other action: Cancel while a run prepares (U45), the fix beside Update Now, or the hold's Allow… after a refusal.
     readonly property string secondary: {
         if (root.running)
             return root.run.cancellable || root.updates.cancelState === "asked" ? "cancel" : "";
         if (root.failure !== null && root.failure.action === "allow")
             return "allow";
+        if (root.failure !== null && root.failure.action === "terminal" && root.updates.canUseTerminal)
+            return "terminal";
         return root.primary === "update" ? root.fix : "";
     }
 
@@ -360,6 +412,8 @@ SettingsPage {
             return qsTr("Turn Off Grassfield Updates…");
         case "allow":
             return qsTr("Allow…");
+        case "terminal":
+            return qsTr("Update in Terminal…");
         case "cancel":
             return root.updates.cancelState === "asked" ? qsTr("Cancelling…") : qsTr("Cancel");
         }
@@ -383,6 +437,9 @@ SettingsPage {
         case "allow":
             root.updates.setHold(true);
             break;
+        case "terminal":
+            root.updates.updateInTerminal();
+            break;
         case "cancel":
             root.updates.cancel();
             break;
@@ -391,7 +448,7 @@ SettingsPage {
 
     // An action of the status may wait: the polkit dialog of a channel change is up, or (Update Now) an update runs elsewhere.
     function enabledFor(action: string): bool {
-        if (action === "update")
+        if (action === "update" || action === "terminal")
             return !root.updates.updateRunning;
         if (action === "cancel")
             return root.updates.cancelState === "";
@@ -455,17 +512,19 @@ SettingsPage {
         }
     }
 
-    // The status (U41), the terminal's exception (U43), when the last check ran and Check Now (U8).
+    // The status (U44), the terminal's exception (U46), when the last check ran and Check Now (U8).
     SettingsGroup {
         UpdateStatus {
             id: status
             objectName: "updateStatus"
             text: root.headline
             detail: root.detail
-            step: root.running ? root.runStep : ""
+            step: root.running && !root.stalled ? root.runStep : ""
             glyph: root.glyph
-            busy: !root.running && (root.view.kind === "checking" || root.view.kind === "update-running") && root.failure === null
-            progress: root.running
+            // Never on a stuck run, nor on an update-running answer whose lock no live process holds (U41).
+            busy: !root.running && !root.stalled && root.failure === null
+                && (root.view.kind === "checking" || (root.view.kind === "update-running" && !root.updates.staleRunning))
+            progress: root.running && !root.stalled
             percent: root.run.percent
             actionText: root.label(root.primary)
             actionDestructive: root.primary === "off"

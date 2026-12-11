@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Updates' status (owner decision Q-40; docs/specs/updates.md U41; UI audit 2026-12-09, section 10.5): where the updates stand,
+// Updates' status (owner decision Q-40; docs/specs/updates.md U44; UI audit 2026-12-09, section 10.5): where the updates stand,
 // as the first row of the pane's status group, in the voice of the shared state form (docs/design-system.md section 12.20):
 //   - the indicator: the shared ProgressRing while a run goes on (its arc the run's percentage, the turning arc while nothing is
 //     counted), the shared Spinner while a check runs, else a symbol of the shared set in the secondary colour;

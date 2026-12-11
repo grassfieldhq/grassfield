@@ -19,7 +19,9 @@
 # Per app on the list that is installed (Evince: GTK3 header bar; Nautilus: GTK4/libadwaita; Chromium's browser window:
 # its GTK integration; Obsidian: Electron, its starter window and a vault window on a temporary vault), one at a time at
 # the same place:
-#   T  SESSION  its class carries the Hyprland tag grassfield-client-chrome (rule gf-client-chrome-third-party)
+#   T  SESSION  its class carries the Hyprland tag grassfield-client-chrome (rule gf-client-chrome-third-party; for Chromium,
+#               on its own frame in this fresh profile, the plugin's tag from its client_side request, P9c: chromium_frame.sh
+#               checks both of its title bar modes, ADR-0015 amendment 2026-12-09)
 #   S  PLUGIN   no plugin strip above it (the measurement of client_chrome.sh)
 #   Z  SESSION  its own zoom button zooms it, a second press restores it. Zoom is Fill (ADR-0036 D78, ADR-0015 Q4 amended):
 #               with the plugin's zoom-fill the request is the plugin's (fullscreen 0, larger on both axes; a window of fixed

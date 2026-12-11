@@ -1497,7 +1497,7 @@ the file after "Remove…". Reported upstream: not yet (owner's call). Omarchy 4
 above ("Upstream base", 4.5.0 review). The device-first assumptions of the two paragraphs above hold for both.
 
 ## Software Update's run in the pane (owner decision Q-40; R12 review required)
-Settings > Updates tells an Update Now run in its own words (docs/specs/updates.md U41-U43): progress, failures and the person's
+Settings > Updates tells an Update Now run in its own words (docs/specs/updates.md U44-U46): progress, failures and the person's
 Cancel, instead of Omarchy's terminal. The privilege path is unchanged: the runner `grassfield-update-run` (the user's),
 `pkexec` and the polkit action `org.grassfield.packages.update-system` (an administrator's password every time), the root
 helper `grassfield-update-helper` in its transient unit, the polkit rule and sudo of SU-M2. No new program runs as root, no
@@ -1509,7 +1509,7 @@ argument is added to the helper's vector, no polkit action or rule changes.
   the transaction. The kinds come from one-word searches on pacman's English lines (LC_ALL=C), as the conflict lines did before;
   nothing of those lines is copied.
 - What the runner adds to its state (`$XDG_RUNTIME_DIR/grassfield/software-update-run.json`, the user's, 0600): `reason`,
-  `need` (keyring, conflict, migration, scan, pending) and `step` (migrate, hook, tools), each copied only when it is one token
+  `need` (keyring, conflict, migration, scan, pending) and `userStep` (migrate, hook, tools; `step` is U41's stalled step), each copied only when it is one token
   of its fixed list (the exit file's `reason <kind>`, `needs <what>`), else "".
 - How Settings reads them: strictly, as before (`SoftwareUpdateLogic.parseRun`, `parseProgress`): a token outside its list reads
   as none, and the pane then says its general sentence; the pane's sentences are its own (`qsTr`). Show Details reads the end of

@@ -12,13 +12,15 @@ import Grassfield.Ui
 //     kernel's modules (U14, read only).
 //   - The actions, through SystemService (never in a dev session): the channel changes (the polkit dialog: one at a time,
 //     Backend.pendingActions), Update Now (U24-U30: grassfield-update-run, which owns the update without a terminal; owner
-//     decision Q-40: Update Now never opens a terminal, U41), Cancel while the run prepares (U42: a request file the helper
+//     decision Q-40: Update Now never opens a terminal, U44), Cancel while the run prepares (U45: a request file the helper
 //     looks for, nothing more), Update in Terminal… and Finish in Terminal… (Omarchy's terminal, chosen by the person for what
-//     only it can ask, U43), Log Out… and Restart… (grassfield-session-end, after the window's confirmation sheet).
+//     only it can ask, U46), Log Out… and Restart… (grassfield-session-end, after the window's confirmation sheet).
 //   - The run of Update Now: the runner's state (Backend.softwareUpdateRunFile) and the root helper's progress
 //     (/run/grassfield-update/<op>.progress), read every 500 ms while it runs and when the window opens: closing Settings
-//     stops nothing, and opening it again shows the run where it is (ADR-0033 s3.5). The run's own text (the helper's and the
-//     runner's logs) is read only for Show Details, its end alone (runDetails).
+//     stops nothing, and opening it again shows the run where it is (ADR-0033 s3.5). Never a wait without end (U41): a
+//     runner that never wrote its state, one that ended without its outcome, a phase past its bound and the helper's
+//     quiet-transaction marker are each said; an `update-running` answer whose lock no live process holds is not waited on.
+//     The run's own text (the helper's and the runner's logs) is read only for Show Details, its end alone (runDetails).
 QtObject {
     id: root
 
@@ -77,17 +79,29 @@ QtObject {
     property bool launched: false
     // Update Now started the runner (ms; 0 when not): "Waiting for permission…" until its state names a run started since.
     property double runLaunchedAt: 0
-    // The run of Update Now, SoftwareUpdateLogic.runView: state none | running | done, phase, done, total, percent, result,
-    // restart, deferred.
+    // The runner Update Now started wrote no state in time (ms of that click; 0 when not): the run is "nostart" (U41) until a
+    // state of a run started since appears.
+    property double launchFailedAt: 0
+    // The run of Update Now, SoftwareUpdateLogic.runView: state none | running | stalled | done, phase, done, total, percent,
+    // result, step, changing, restart, deferred.
     property var run: SoftwareUpdateLogic.runView(null, false, null, false)
-    readonly property bool running: root.run.state === "running" || root.runLaunchedAt > 0
-    readonly property bool updateRunning: root.launched || root.running || root.file.state === "update-running"
+    // A run goes on and the system may change: running, or stuck in its transaction (U41: never stopped there).
+    readonly property bool running: root.run.state === "running" || (root.run.state === "stalled" && root.run.changing) || root.runLaunchedAt > 0
+    // Omarchy's update lock is held by a live process (Backend.updateLockHeld, read-only); true until read, and with a backend
+    // that cannot say (the old rule: the checker's answer alone).
+    property bool lockHeld: true
+    // The checker said `update-running` but no process holds Omarchy's lock any more (its holder ended: U41): the answer is
+    // stale, the pane does not wait on it and checks again.
+    readonly property bool staleRunning: root.file.state === "update-running" && !root.lockHeld && !root.launched
+    readonly property bool updateRunning: root.launched || root.running || root.run.state === "stalled" || (root.file.state === "update-running" && !root.staleRunning)
+    // The stale answer this window already checked again for (its checkedAt): once per answer.
+    property string staleCheckedFor: ""
     // Update Now runs without a terminal: the runner, its helper and pkexec are installed. Without them there is no Update Now
-    // (Q-40, U41): the pane says why and offers Omarchy's terminal as the person's own choice.
+    // (Q-40, U44): the pane says why and offers Omarchy's terminal as the person's own choice.
     readonly property bool withoutTerminal: root.backend.updateRunner === true
     readonly property bool canUpdate: root.withoutTerminal
     readonly property bool canUseTerminal: root.backend.omarchyUpdate === true
-    // Q-40 (U42): the person chose Cancel while the run prepared; "" when not, "asked" until the run ends, "late" once the
+    // Q-40 (U45): the person chose Cancel while the run prepared; "" when not, "asked" until the run ends, "late" once the
     // run went past the last point where the helper honours it (the system then changes until the end).
     property string cancelState: ""
     // Where the runner keeps its files (its state's folder); Cancel's request goes there.
@@ -113,6 +127,23 @@ QtObject {
             root.settle();
         if (root.launched && SoftwareUpdateLogic.answered(before, root.file) && root.file.state !== "update-running")
             root.launched = false;
+        root.verifyLock();
+    }
+
+    // U41: an `update-running` answer is only as good as the lock behind it. Omarchy's lock is a flock, so a holder that
+    // ended (a crash, a killed terminal) releases it: read whether a live process holds it, and when none does, check again
+    // once for that answer (the checker tests the lock itself).
+    function verifyLock(): void {
+        if (root.file.state !== "update-running") {
+            root.lockHeld = true;
+            return;
+        }
+        root.lockHeld = typeof root.backend.updateLockHeld === "function" ? root.backend.updateLockHeld() : true;
+        const at = String(root.file.checkedAt || "");
+        if (root.staleRunning && !root.checking && !root.running && root.staleCheckedFor !== at) {
+            root.staleCheckedFor = at;
+            root.check();
+        }
     }
 
     function settle(): void {
@@ -152,16 +183,29 @@ QtObject {
             const last = root.backend.readText(root.helperDir + "/last");
             state = SoftwareUpdateLogic.helperRun(last.ok ? last.text : "");
         }
-        // Until the runner writes a run started since Update Now, the last one is not this one.
+        // Until the runner writes a run started since Update Now, the last one is not this one. A runner that wrote nothing in
+        // time never started (U41: "nostart", said until a run started since that click appears).
         if (root.runLaunchedAt > 0) {
-            if (state !== null && state.startedAt >= root.runLaunchedAt - Tokens.softwareUpdateRunClockSlackMs)
+            if (state !== null && state.startedAt >= root.runLaunchedAt - Tokens.softwareUpdateRunClockSlackMs) {
                 root.runLaunchedAt = 0;
-            else if (Date.now() - root.runLaunchedAt > Tokens.softwareUpdateRunStartMs)
+            } else if (Date.now() - root.runLaunchedAt > Tokens.softwareUpdateRunStartMs) {
+                root.launchFailedAt = root.runLaunchedAt;
                 root.runLaunchedAt = 0;
-            else
+            } else {
                 state = null;
+            }
         }
-        let runnerAlive = false, progress = null, helperAlive = false;
+        if (root.launchFailedAt > 0) {
+            if (state !== null && state.startedAt >= root.launchFailedAt - Tokens.softwareUpdateRunClockSlackMs) {
+                root.launchFailedAt = 0;
+            } else {
+                root.run = SoftwareUpdateLogic.runView({ op: "", pid: 0, startTime: "", phase: "done", phaseAt: 0, result: "nostart", step: "", restart: "",
+                    snapshot: "", synced: false, deferred: [], startedAt: 0, finishedAt: 0 }, false, null, false);
+                root.poll.running = false;
+                return;
+            }
+        }
+        let runnerAlive = false, progress = null, helperAlive = false, marker = "";
         if (state !== null && state.phase !== "done") {
             runnerAlive = root.alive(state.pid, state.startTime);
             const p = root.backend.readText(root.helperDir + "/" + state.op + ".progress");
@@ -171,20 +215,29 @@ QtObject {
                 const f = started.text.trim().split(" ");
                 helperAlive = f.length === 2 && /^[0-9]{1,9}$/.test(f[0]) && root.alive(Number(f[0]), f[1]);
             }
+            const m = root.backend.readText(root.helperDir + "/" + state.op + ".stalled");
+            marker = m.ok ? m.text.trim() : "";
         }
         const before = root.run.state;
-        root.run = SoftwareUpdateLogic.runView(state, runnerAlive, progress, helperAlive);
-        // A Cancel the helper can no longer honour: the run went past its last point (U42); a run that ended forgets it.
+        root.run = SoftwareUpdateLogic.runView(state, runnerAlive, progress, helperAlive, {
+            now: Date.now(),
+            marker: marker,
+            authorizeMs: Tokens.softwareUpdateRunAuthorizeStallMs,
+            startMs: Tokens.softwareUpdateRunHelperStartStallMs,
+            configureMs: Tokens.softwareUpdateRunConfigureStallMs
+        });
+        // A Cancel the helper can no longer honour: the run went past its last point (U45); a run that ended forgets it.
         if (root.cancelState === "asked" && root.run.state === "running" && root.run.phase !== "checking" && root.run.phase !== "authorizing")
             root.cancelState = "late";
-        else if (root.run.state !== "running")
+        else if (root.run.state !== "running" && root.run.state !== "stalled")
             root.cancelState = "";
-        if (before === "running" && root.run.state === "done") {
+        if ((before === "running" || before === "stalled") && root.run.state === "done") {
             root.readRestart();
             root.readHold();
             root.runFinished(root.run.result, root.run.restart);
         }
-        root.poll.running = root.running;
+        // A stuck run is still read: it may go on, or end.
+        root.poll.running = root.running || root.run.state === "stalled";
     }
 
     // U8: the pane opening checks unless a check finished less than paneFreshMs ago or one runs.
@@ -220,7 +273,7 @@ QtObject {
         return root.system.act("software update: " + (allow ? "allow untested system updates" : "hold untested system updates") + " (grassfield-channel-set " + verb + ")", ["/usr/lib/grassfield/grassfield-channel-set", verb], root.holdTag);
     }
 
-    // Update Now (U24): the runner, which asks for the password and owns the run. Never a terminal (Q-40, U41): without the
+    // Update Now (U24): the runner, which asks for the password and owns the run. Never a terminal (Q-40, U44): without the
     // runner it does nothing, and the pane offers Update in Terminal… instead.
     function updateNow(): bool {
         if (!root.canUpdate || root.updateRunning || root.file.state === "blocking")
@@ -229,12 +282,13 @@ QtObject {
             return false;
         root.runLaunchedAt = Date.now();
         root.cancelState = "";
+        root.launchFailedAt = 0;
         root.run = SoftwareUpdateLogic.runView(null, false, null, false);
         root.poll.running = true;
         return true;
     }
 
-    // Cancel (Q-40, U42), while the helper prepares (run.cancellable): the request file the helper looks for at the fixed points
+    // Cancel (Q-40, U45), while the helper prepares (run.cancellable): the request file the helper looks for at the fixed points
     // of its plan, in the runner's folder, named for the run's operation. Nothing else is asked of it; the run ends with
     // `cancelled` when the helper reaches its next point. Never in a dev session (no run is started there either).
     function cancel(): bool {
@@ -254,7 +308,7 @@ QtObject {
         return true;
     }
 
-    // Show Details (Q-40, U41): the end of the last run's own text, the root helper's log then the runner's, as they wrote it
+    // Show Details (Q-40, U44): the end of the last run's own text, the root helper's log then the runner's, as they wrote it
     // (English, a program's): never the pane's sentence, read only when asked. "" when neither can be read.
     function runDetails(): string {
         const op = /^[0-9a-f]{32}$/.test(root.run.op) ? root.run.op : "";
@@ -268,7 +322,7 @@ QtObject {
         return parts.join("\n\n");
     }
 
-    // Update in Terminal… (U28, U43): Omarchy's own update, chosen by the person for an update that needs one; then the check
+    // Update in Terminal… (U28, U46): Omarchy's own update, chosen by the person for an update that needs one; then the check
     // that waits for its lock.
     function updateInTerminal(): bool {
         if (!root.canUseTerminal || root.updateRunning)
@@ -280,7 +334,7 @@ QtObject {
         return true;
     }
 
-    // Finish in Terminal… (U28, U43): Omarchy's migrations a run could not finish, in Omarchy's terminal, chosen by the person.
+    // Finish in Terminal… (U28, U46): Omarchy's migrations a run could not finish, in Omarchy's terminal, chosen by the person.
     function finishInTerminal(): bool {
         if (!root.canUseTerminal || root.updateRunning)
             return false;
@@ -306,6 +360,14 @@ QtObject {
         interval: Tokens.softwareUpdateRunPollMs
         repeat: true
         onTriggered: root.readRun()
+    }
+
+    // While the answer is `update-running`: whether a live process still holds Omarchy's lock (U41).
+    readonly property Timer lockPoll: Timer {
+        interval: Tokens.softwareUpdateLockPollMs
+        repeat: true
+        running: root.file.state === "update-running" && !root.running
+        onTriggered: root.verifyLock()
     }
 
     // The shell's check has no answer in time (it was busy, or it died): the pane stops waiting.
@@ -362,6 +424,7 @@ QtObject {
                     root.launched = false;
                 root.checking = false;
                 root.deadline.stop();
+                root.verifyLock();
             } else if (tag === root.channelTag) {
                 // Switching installs nothing (O2); the pane then checks (U12). The value follows the file, watched.
                 root.readChannel();

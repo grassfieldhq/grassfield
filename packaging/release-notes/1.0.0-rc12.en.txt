@@ -1,0 +1,4 @@
+On Omarchy 4.6, Chromium and Google Chrome have their close, minimize and zoom buttons again.
+In the Grassfield session, apps that use GTK always show their window buttons, on the left.
+Update Now in Settings no longer spins without end: when something blocks it, Settings says what happened, and offers Update in Terminal… when it can.
+A download that stops making progress is interrupted with nothing installed; the installation itself is never cut short.

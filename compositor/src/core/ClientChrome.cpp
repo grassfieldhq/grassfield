@@ -4,13 +4,21 @@
 
 namespace gf::chrome {
 
-    bool hasClientChromeTag(const std::set<std::string>& tags) {
-        return std::ranges::any_of(tags, [](const std::string& tag) {
-            std::string_view name = tag;
-            if (name.ends_with('*'))
-                name.remove_suffix(1);
-            return name == kTag;
+    bool hasTag(const std::set<std::string>& tags, std::string_view name) {
+        return std::ranges::any_of(tags, [name](const std::string& tag) {
+            std::string_view held = tag;
+            if (held.ends_with('*'))
+                held.remove_suffix(1);
+            return held == name;
         });
+    }
+
+    bool hasClientChromeTag(const std::set<std::string>& tags) {
+        return hasTag(tags, kTag);
+    }
+
+    bool csdChrome(bool marked, bool noAppId, bool clientHasMarkedWindow) {
+        return marked || (noAppId && clientHasMarkedWindow);
     }
 
     double band(bool clientChrome) {
@@ -24,6 +32,8 @@ namespace gf::chrome {
     bool drawsOwnTitlebar(const DecorationRequest& request) {
         if (request.kdeObject && request.kdeRequested == kKdeModeClient)
             return true; // a GTK header bar
+        if (request.csdChrome && request.xdgObject)
+            return request.xdgRequested == kXdgModeClientSide; // P9c: Chromium's own frame, or its system title bar
         if (request.xdgObject || request.kdeObject)
             return false; // a request that proves no bar (xdg client_side included) or a server-side one
         // A manager bound and no decoration object at all in the client: Qt's frameless window. It draws its own title bar only

@@ -7,10 +7,11 @@ hl.window_rule({ name = "gf-float-all", match = { class = ".*" }, float = true }
 -- Only a client-chrome window (ADR-0015, apps/windowchrome.h; the gf-client-chrome matches below) is exempt: its own zoom
 -- control sends the request, and it is the only one that window has. Hyprland toggles the maximized mode on any maximize
 -- request, so one request per press zooms and unzooms. Every other window, tagged by its toolkit or not, keeps the
--- suppression. Two rules make the negation of those matches (any class but Grassfield's, the third-party list below and
--- Firefox; or no xdg tag and not in those) without reading the tag itself: the tag is a dynamic effect, the suppression a
--- static one read at map. Firefox left the third-party list for the plugin's reading of its negotiation (ADR-0015
--- amendment 2026-11-08) and keeps its exemption: its own zoom control sends the request when it draws its own frame.
+-- suppression. Two rules make the negation of those matches (any class but Grassfield's, the Chromium browsers of
+-- gf-csd-chrome, the third-party list below and Firefox; or no xdg tag and not in those) without reading the tag itself: the
+-- tag is a dynamic effect, the suppression a static one read at map. Firefox left the third-party list for the plugin's
+-- reading of its negotiation (ADR-0015 amendment 2026-11-08), and Chromium and Google Chrome for gf-csd-chrome (amendment
+-- 2026-12-09); both keep their exemption: their own zoom control sends the request when they draw their own frame.
 -- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists.
 hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|firefox|org\\.mozilla\\.firefox)$" }, suppress_event = "maximize" })
 hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
@@ -33,22 +34,22 @@ hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield
 -- geometry lies inside its surface: Telegram and its shadow margins, which therefore needs no entry here, and is better
 -- without one: with its "Use system window frame" it asks for server-side decorations and draws no bar). A frameless window
 -- that draws nothing keeps the plugin's titlebar (rc7 audit R7-REQ-01: every window has its controls). An xdg client_side
--- request proves nothing (foot -o csd.preferred=client asks it and draws nothing under Hyprland), so Chromium-family browsers
--- and Electron apps stay this list's. Only apps whose
+-- request proves nothing on its own (foot -o csd.preferred=client asks it and draws nothing under Hyprland), so Electron apps
+-- stay this list's and Chromium-family browsers have their own mark (gf-csd-chrome below). Only apps whose
 -- own close, minimize and zoom were seen to work in the nested session with the session's GTK button layout
 -- (close,minimize,maximize: on the left, packaging/dconf/grassfield.d/20-window-buttons.conf;
--- tests/compositor/third_party_chrome.sh): Chromium's browser window (its --app web apps draw no frame and keep the
--- plugin's titlebar), Obsidian (its controls top right, in its own order), Evince (GTK3 header bar) and Nautilus
--- (GTK4/libadwaita). Firefox (`firefox`; `org.mozilla.firefox` for the Flatpak) joined on the owner's rc1-22 screenshot,
--- 2026-11-04 (with the plugin's bar it showed a second set of controls, its own, in its tab strip) and left on the rc7 audit,
+-- tests/compositor/third_party_chrome.sh): Obsidian (its controls top right, in its own order), Evince (GTK3 header bar)
+-- and Nautilus (GTK4/libadwaita); Chromium's browser window was on it until 2026-12-09. Firefox (`firefox`;
+-- `org.mozilla.firefox` for the Flatpak) joined on the owner's rc1-22 screenshot, 2026-11-04 (with the plugin's bar it showed a second set of controls, its own, in its tab strip) and left on the rc7 audit,
 -- 2026-11-08: listed, its "Title Bar" option (Customize Toolbar) left a window with no controls at all, since Firefox then
 -- draws none and the list withheld the plugin's. Firefox is GTK 3: its own frame asks KDE server-decoration for client mode
 -- (GTK's client-side decorations, an empty title bar widget) and the plugin tags it; its Title Bar mode asks for server mode
 -- and gets the plugin's titlebar (tests/compositor/frameless_chrome.sh F4, F5, with GTK 3 stand-ins; Firefox itself NOT
 -- VERIFIED: not installed on the dev machine, the owner checks it on the second machine).
 -- Google Chrome (`google-chrome`, the app id of its desktop file and the class Omarchy's own browser rule names,
--- /usr/share/omarchy/default/hypr/apps/browser.lua) joined on the owner's 1.0.0-rc6 report: it is Chromium's code, so its frame
--- and controls are Chromium's, seen here; not run on the dev machine (not installed): the owner checks it.
+-- /usr/share/omarchy/default/hypr/apps/browser.lua) joined on the owner's 1.0.0-rc6 report and follows Chromium to
+-- gf-csd-chrome: it is Chromium's code, so its frame, controls and request are Chromium's, seen here; not run on the dev
+-- machine (not installed): the owner checks it.
 -- The traffic lights themselves come from the Grassfield GTK themes (ui/tools/gen-gtk-themes.py, window.* tokens), which
 -- GTK 3 and plain GTK 4 apps and Chromium's GTK appearance read (measured nested at 1.25: tests/compositor/gtk_lights.sh;
 -- a new Chromium profile is "Classic" and draws plain grey buttons: Chromium gives new profiles its GTK appearance only on
@@ -67,11 +68,31 @@ hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield
 -- minimize button needs the plugin to offer minimize in xdg wm_capabilities (plugin work item P8; without the plugin
 -- Hyprland offers no minimize and GTK4 greys it). Others join only once verified. Same tag as Grassfield's apps: no
 -- plugin titlebar, no band in Overview and Stages, the app's own minimize and zoom work (exempt from the maximize
--- suppression above). An app set to use the system title bar (Chromium's "Use system title bar and borders") draws no
--- controls: take it out of this list. Known limit (ADR-0015 amendment 2026-10-25): the GTK apps and Chromium draw the
--- buttons of the GTK button layout, so a user layout without minimize or zoom leaves them a partial set (none without
--- any button).
-hl.window_rule({ name = "gf-client-chrome-third-party", match = { class = "^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus)$" }, tag = "+grassfield-client-chrome" })
+-- suppression above). An app that can be set to use the system title bar draws no controls then: it does not belong in this
+-- list, whose tag would withhold the plugin's capsule; it goes in gf-csd-chrome below when its request tells the two modes
+-- apart. The GTK apps and Chromium draw the buttons of the GTK button layout, which the Grassfield session pins
+-- (ADR-0015 amendment 2026-12-09: a lock in its own dconf database, so Omarchy 4.6's ':' cannot empty them here).
+hl.window_rule({ name = "gf-client-chrome-third-party", match = { class = "^(md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus)$" }, tag = "+grassfield-client-chrome" })
+
+-- Chromium and Google Chrome (P9c, ADR-0015 amendment 2026-12-09): their xdg-decoration request tells their two title bar
+-- modes apart (measured nested with Chromium 159): their own frame asks client_side (a window geometry inset for its shadow,
+-- close, minimize and zoom drawn in the tab strip); "Use system title bar and borders", which Omarchy 4.6 sets in every
+-- profile (omarchy-install-chromium-system-title-bar), asks server_side and draws no controls. The rule only marks them; the
+-- plugin gives them `grassfield-client-chrome` while they ask client_side, and its capsule otherwise. Known limit: Chromium
+-- sends no new request for a window already open when the option is switched (measured): that window keeps what it opened
+-- with until it is reopened (no controls after a switch to the system title bar, two sets after a switch back); new windows
+-- follow the option. An xdg client_side request alone proves nothing for other clients (foot -o csd.preferred=client draws nothing),
+-- so the mark goes only to apps measured this way. Their --app web apps (class chrome-<site>-<profile>) are not matched: they
+-- draw no frame and keep the plugin's titlebar. Without the plugin there is no capsule for any window, and none is tagged.
+hl.window_rule({ name = "gf-csd-chrome", match = { class = "^(chromium|google-chrome)$" }, tag = "+grassfield-csd-chrome" })
+-- Their secondary windows (measured nested, Chromium 159, both modes): a window.open popup, detached DevTools and the Task
+-- Manager carry the class, ask server_side and draw no controls: the capsule, one set. Picture in picture sets no app id
+-- (class ""), asks client_side in both modes and draws its own close and back-to-tab buttons over the video: with the
+-- capsule as well it had two sets. Its title is localized (measured: "Picture in picture", fr "Mode PIP
+-- (Picture-in-Picture)", de "Bild im Bild", es "Imagen en imagen"), so no rule matches it: the plugin treats a window
+-- without an app id as marked when a window of the same Wayland client carries the mark (core csdChrome, P9c), which is
+-- Chromium's own connection whatever the language. Firefox's PiP is not concerned: P9 decides for it (NOT VERIFIED: not
+-- installed).
 
 -- The Open and Save panels (grassfield-portal, ADR-0035 D-4) draw a sheet's frame and no lights; a panel takes the Wayland app
 -- id of the application it belongs to (its Dock tile, its menu bar), so its xdg tag alone says it is one: no plugin

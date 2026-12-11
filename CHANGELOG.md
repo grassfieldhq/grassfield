@@ -4,6 +4,29 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc12 (release candidate, 2026-12-10)
+
+Window controls on Omarchy 4.6 (ADR-0015 amendment 2026-12-09): Omarchy 4.6 puts every Chromium and Google Chrome profile
+on "Use system title bar and borders", and Grassfield then gave those windows no controls at all. Grassfield now reads which
+frame the browser itself asks for: on the system title bar it gets Grassfield's capsule (close, minimize, zoom at the top
+left), on its own frame it keeps its own controls in the tab strip. After switching the option, close and reopen the
+browser window: Chromium does not tell Grassfield about the switch for a window that is already open. Chromium's Picture in
+picture window no longer shows Grassfield's controls on top of its own. Omarchy 4.6 also hides the close, minimize and zoom
+buttons of GTK apps (Files from GNOME, Document Viewer) and of Chromium's own frame; in the Grassfield session they are always shown on the left now, and the Omarchy session keeps its
+own setting.
+
+Software Update (docs/specs/updates.md U41; R12: update helper, flagged for the security review): Update Now can no longer
+spin without end. The password request is bounded at five minutes: no answer says "No one answered the password
+request.", and a session with no authentication agent says "The password request could not be shown.", each with Update
+in Terminal…; a dismissed request now says "The update was cancelled.". The update helper downloads each update in a
+pacman run of its own (download only, the same plan) before installing it from the cache: a download that makes no
+progress for ten minutes (no line, no byte written) is interrupted with nothing installed ("The download stopped making
+progress."), while a slow download that keeps going is never cut, and the installation itself is never interrupted: one
+silent for thirty minutes is said ("The update is taking much longer than expected.", with no restart offered). pacman-key, paccache, snapper, Omarchy's pending-migration reader and pacman's local query have time
+limits, and pacman's "unable to lock database" says "Another update is running.". Settings says when a run never started,
+ended without its outcome, or stays stuck in a phase past its bound, and no longer waits on an "update running" answer
+whose lock no live process holds.
+
 ## 1.0.0-rc11 (release candidate, 2026-12-09)
 
 Login on Omarchy 4.6 and later (ADR-0071, owner decision "Écran Grassfield"; R12 security review): Omarchy 4.6 replaced

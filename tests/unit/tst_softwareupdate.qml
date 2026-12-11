@@ -420,6 +420,18 @@ TestCase {
         compare(Logic.parseRun(JSON.stringify(good)).synced, false);
         compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "done", result: "stalelock", synced: true}))).synced, true);
         compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {synced: "true"}))).synced, false, "only a JSON true");
+        // U41: the phase after the password, when a phase began, the bounded ends and the step that stalled.
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "installing"}))).phase, "installing");
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phaseAt: 5000}))).phaseAt, 5000);
+        compare(Logic.parseRun(JSON.stringify(good)).phaseAt, 0, "a runner before U41: none");
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phaseAt: "5000"}))).phaseAt, 0, "a number only");
+        for (const r of ["noauth", "noagent", "stalled"])
+            compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "done", result: r}))).result, r, r);
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "done", result: "stalled", step: "download"}))).step, "download");
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "done", result: "stalled", step: "prepare"}))).step, "prepare");
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "done", result: "stalled", step: "../x"}))).step, "", "only a known step");
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "done", result: "failed", step: "download"}))).step, "", "a step only for stalled");
+        compare(Logic.parseRun(JSON.stringify(Object.assign({}, good, {phase: "done", result: "lost"}))), null, "lost is the pane's word, never the runner's");
         // The helper `last` names, without a runner's state.
         compare(Logic.helperRun(op + "\n").op, op);
         compare(Logic.helperRun(op).phase, "authorizing");
@@ -467,7 +479,7 @@ TestCase {
         compare(Logic.runNotice(done("terminal")), "terminal");
         compare(Logic.runNotice(done("stalelock")), "terminal");
         compare(Logic.runNotice(done("failed-partial")), "stopped");
-        for (const r of ["failed", "space", "power", "busy"])
+        for (const r of ["failed", "space", "power", "busy", "noauth", "noagent", "stalled"])
             compare(Logic.runNotice(done(r)), "failed", r);
         for (const r of ["up-to-date", "cancelled", "denied"])
             compare(Logic.runNotice(done(r)), "", r);
@@ -476,7 +488,7 @@ TestCase {
             phase: "configuring", result: "", restart: "", deferred: [], startedAt: 1, finishedAt: 0}))), "", "a run going on");
     }
 
-    // Owner decision Q-40 (U41-U43): the runner's reason, need and step, each one token of a fixed list; anything else reads "".
+    // Owner decision Q-40 (U44-U46): the runner's reason, need and step, each one token of a fixed list; anything else reads "".
     function test_runReasonNeedAndStep() {
         const op = "0123456789abcdef0123456789abcdef";
         const run = extra => Logic.parseRun(JSON.stringify(Object.assign({version: 1, op: op, pid: 1, startTime: "1", phase: "done", result: "failed",
@@ -491,21 +503,23 @@ TestCase {
         compare(run({}).reason, "", "an older runner's state has none");
         compare(run({}).need, "");
         const configuring = step => Logic.parseRun(JSON.stringify({version: 1, op: op, pid: 1, startTime: "1", phase: "configuring", result: "",
-            restart: "", deferred: [], step: step, startedAt: 1, finishedAt: 0}));
+            restart: "", deferred: [], userStep: step, startedAt: 1, finishedAt: 0}));
         for (const s of ["migrate", "hook", "tools"])
-            compare(configuring(s).step, s, s);
-        compare(configuring("rm").step, "");
-        compare(run({step: "hook"}).step, "", "a step only while configuring");
+            compare(configuring(s).userStep, s, s);
+        compare(configuring("rm").userStep, "");
+        compare(run({userStep: "hook"}).userStep, "", "a step only while configuring");
+        // `step` is U41's (the step that stalled), never Omarchy's step for the user.
+        compare(configuring("hook").step, "");
         // The view carries them; a run going on has none of the end's.
         const v = Logic.runView(run({reason: "signature"}), false, null, false);
         compare([v.state, v.op, v.reason, v.need], ["done", op, "signature", ""]);
         const c = Logic.runView(configuring("tools"), true, null, false);
-        compare([c.phase, c.step, c.reason], ["configuring", "tools", ""]);
+        compare([c.phase, c.userStep, c.reason], ["configuring", "tools", ""]);
         compare(Logic.parseProgress("migrating"), {phase: "migrating", done: 0, total: 0});
         compare(Logic.percentOf("migrating", 0, 0), 96);
     }
 
-    // Q-40 (U42): Cancel is offered only while the helper prepares (its `checking`, it runs): the password was given and nothing
+    // Q-40 (U45): Cancel is offered only while the helper prepares (its `checking`, it runs): the password was given and nothing
     // has changed. Never while the dialog is up, never from the snapshot on, never for a helper that is gone.
     function test_runCancellable() {
         const run = phase => Logic.parseRun(JSON.stringify({version: 1, op: "0123456789abcdef0123456789abcdef", pid: 42, startTime: "777",
@@ -546,7 +560,7 @@ TestCase {
         compare(Logic.sizeParts("12"), null);
     }
 
-    // Q-40 (U41): Show Details shows the end of a log, from a line's start, without control characters.
+    // Q-40 (U44): Show Details shows the end of a log, from a line's start, without control characters.
     function test_logTail() {
         compare(Logic.logTail("one\ntwo\nthree\n", 100), "one\ntwo\nthree");
         compare(Logic.logTail("one\ntwo\nthree", 9), "two\nthree", "the last 9 characters start a line: kept whole");
@@ -567,10 +581,45 @@ TestCase {
         const dl = Logic.runView(run("authorizing"), true, Logic.parseProgress("downloading 1 4"), true);
         compare([dl.state, dl.phase, dl.done, dl.total, dl.percent], ["running", "downloading", 1, 4, 15]);
         compare(Logic.runView(run("configuring"), true, Logic.parseProgress("finishing"), false).phase, "configuring");
-        compare(Logic.runView(run("authorizing"), false, null, false).state, "none", "a runner gone, no helper: nothing");
+        const lost = Logic.runView(run("authorizing"), false, null, false);
+        compare([lost.state, lost.result], ["done", "lost"], "a runner gone without its last state, no helper: it ended without saying how (U41)");
+        compare(Logic.runView(Logic.helperRun("0123456789abcdef0123456789abcdef"), false, null, false).state, "none", "known from the helper's last only: nothing");
+        compare(Logic.runView(run("installing"), true, null, false).phase, "checking", "the password given, the helper not yet started");
         compare(Logic.runView(run("authorizing"), false, Logic.parseProgress("installing 1 2"), true).phase, "installing", "the helper outlives the runner");
         const done = Logic.runView(run("done"), false, null, false);
         compare([done.state, done.result], ["done", "terminal"]);
+    }
+
+    // U41: where a run that still goes on is stuck, past the bound of what it waits for there; never a slow download.
+    function test_runStall() {
+        const at = 1000000;
+        const run = (phase, phaseAt) => Logic.parseRun(JSON.stringify({version: 1, op: "0123456789abcdef0123456789abcdef", pid: 42, startTime: "777",
+            phase: phase, phaseAt: phaseAt, result: "", restart: "", deferred: [], startedAt: 1000, finishedAt: 0}));
+        const watch = (now, marker) => ({now: now, marker: marker || "", authorizeMs: 360000, startMs: 180000, configureMs: 2400000});
+        const view = (r, alive, progress, helper, w) => Logic.runView(r, alive, progress, helper, w);
+        // The password request: within the bound, waiting; past it with no helper, stuck at the authorization.
+        compare(view(run("authorizing", at), true, null, false, watch(at + 360000)).state, "running");
+        const auth = view(run("authorizing", at), true, null, false, watch(at + 360001));
+        compare([auth.state, auth.step, auth.changing], ["stalled", "authorization", false]);
+        compare(view(run("authorizing", 0), true, null, false, watch(1000 + 360001)).step, "authorization", "a runner before U41: from its start");
+        compare(view(run("authorizing", at), true, Logic.parseProgress("downloading 1 9"), true, watch(at + 99999999)).state, "running",
+            "the helper runs (a slow download): its own watchdogs decide");
+        compare(view(run("authorizing", at), true, null, false, watch(at + 99999999, "transaction")).state, "stalled",
+            "the runner alone, the marker without a helper alive counts for nothing");
+        compare(view(run("authorizing", at), true, null, false, watch(at + 99999999, "transaction")).step, "authorization");
+        // The helper never started after the password.
+        compare(view(run("installing", at), true, null, false, watch(at + 180000)).state, "running");
+        compare(view(run("installing", at), true, null, false, watch(at + 180001)).step, "start");
+        // Omarchy's steps for the user, past the sum of their limits.
+        compare(view(run("configuring", at), true, Logic.parseProgress("finishing"), false, watch(at + 2400000)).state, "running");
+        compare(view(run("configuring", at), true, Logic.parseProgress("finishing"), false, watch(at + 2400001)).step, "configure");
+        // A quiet transaction (the helper's marker): stuck while the system changes, whatever the runner's phase.
+        const tx = view(run("installing", at), true, Logic.parseProgress("installing 3 9"), true, watch(at + 1, "transaction"));
+        compare([tx.state, tx.step, tx.changing, tx.phase, tx.done], ["stalled", "transaction", true, "installing", 3]);
+        compare(view(run("installing", at), true, Logic.parseProgress("installing 3 9"), true, watch(at + 1, "")).state, "running", "unmarked: going on");
+        // Without a watch (the shell), never stuck; a runner gone: done.
+        compare(view(run("authorizing", at), true, null, false).state, "running");
+        compare(view(run("authorizing", at), false, null, false, watch(at + 99999999)).result, "lost");
     }
 
     // ADR-0050: the staged rollout's explanation, from the checker's `rollout` (U34-U36).

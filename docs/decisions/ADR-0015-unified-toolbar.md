@@ -1019,3 +1019,118 @@ made or removed there woke Files, Activity Monitor and Settings, and Settings' b
 - ADR-0015 line 744 and ADR-0031 line 25 read `$XDG_RUNTIME_DIR/grassfield/capabilities.json`.
 - Upgrade: a shell and apps of different versions disagree on the path for one session at most; a missing file means
   "not known" (the minimize light stays enabled), so nothing breaks.
+
+## Amendment 2026-12-09: Chromium's two title bar modes from its xdg request (P9c); the GTK button layout locked in the Grassfield session
+
+Date: 2026-12-09 · Status: accepted (delegated decision under the cahier des charges' rule "familiar habit, Grassfield form":
+every window has its controls, top left, in Grassfield's capsule; pending the integrator's review)
+
+### Context
+Omarchy 4.6 (`omarchy 4.6.0-1`) made two changes that left windows of the Grassfield session without any controls:
+- It sets `browser.custom_chrome_frame = false` ("Use system title bar and borders") in every Chromium-family profile
+  (`bin/omarchy-install-chromium-system-title-bar`, migrations 1795870526 and 1795964473; a profile that chose either way is
+  left alone, a browser with no profile gets one that starts that way). Chromium then draws no frame and no controls. S1b
+  tagged `chromium` and `google-chrome` by class whatever they negotiated, so the plugin's capsule was withheld too: no
+  controls at all. The 2026-11-08 amendment had accepted that as a limit for a user who picks the option; Omarchy 4.6 makes
+  it every user's default.
+- It sets the GTK `org.gnome.desktop.wm.preferences button-layout` to `':'` (no buttons) in the user's dconf database on a
+  fresh install (`install/user/first-run/gtk-window-buttons.sh`) and on an update from GNOME's default `'appmenu:close'`
+  (migration 1795967957). The Grassfield profile reads the user's database first (`user-db:user`, then Grassfield's
+  `file-db`), so `':'` beat Grassfield's unlocked default `close,minimize,maximize:`: header bars (Nautilus, Evince) and a
+  Chromium on its own frame showed no buttons.
+
+### Measured (nested, Hyprland 0.57.2, Chromium 159.0.8154.58, `WAYLAND_DEBUG=client`, a throwaway `--user-data-dir`)
+- `custom_chrome_frame` false: `zxdg_toplevel_decoration_v1.set_mode(2)` (server_side), window geometry the whole surface
+  (`0, 0, 900, 520`), no controls drawn.
+- `custom_chrome_frame` true: `set_mode(1)` (client_side), window geometry inset for its shadow (`16, 10, 868, 478`, then
+  `10, 10, 880, 500`), its own close, minimize and zoom in the tab strip.
+- Both bind `zxdg_decoration_manager_v1` and `org_kde_kwin_server_decoration_manager` and make no KDE decoration object.
+  Hyprland answers `configure(2)` to both. The 2026-11-08 table's "Chromium: client_side in both of its modes" no longer
+  holds for Chromium 159 (not re-measured for older builds).
+- Hyprland 0.57.2 window rules have no decoration key (`src/desktop/rule/Rule.hpp`: class, title, tag, xdg tag, content,
+  ...): a rule alone cannot follow the mode.
+
+### Decision
+1. **P9c.** The session rule `gf-csd-chrome` marks `chromium` and `google-chrome` with a tag of their own,
+   `grassfield-csd-chrome` (not `grassfield-client-chrome`), and they leave S1b. On a marked window that has an xdg
+   decoration object, the plugin's `drawsOwnTitlebar` answers from the latest xdg request alone: client_side, its own frame,
+   so the plugin adds `grassfield-client-chrome` as for any P9 window (no capsule, no band in Overview and Stages, its own
+   minimize and zoom bridged, P5 and P8); server_side, 0 or anything else, the plugin's capsule. The request is read at map,
+   at a commit that changes the surface size or the window geometry and on `window.updateRules`. A KDE client request still
+   proves a header bar first; without an xdg object the general P9 rules decide. The browsers keep their maximize exemption
+   (S2).
+   - Why the request and not the class: it is what the browser itself says about the frame of each window, and it is the
+     same for every profile. Why not the frame read: Hyprland tells the browser it is maximized and tiled (its menu offers
+     "Restore"), and the browser then drops its shadow inset at once (`set_window_geometry(0, 0, 1036, 529)` measured on its
+     own frame), so the frame read cannot tell its two modes apart. Why not the profile's `Preferences`: it is the browser's
+     private state, rewritten when it exits, not the state of the running window, and says nothing about a profile chosen
+     by flag or an `--app` window; reading another program's files would also be a new coupling the protocol makes
+     unnecessary, and it would not see a switch any sooner (written later than the switch).
+   - Known limit, measured: switching the option from the tab strip's menu changes an open window's frame at once but sends
+     no new `set_mode` for it (only `set_min_size` and `set_max_size`), and no geometry change. That window keeps what it
+     opened with until it is closed: after a switch to the system title bar it has no controls (keyboard close, the Dock's
+     Quit and Force Quit remain), after a switch to its own frame two sets. A window opened after the switch asks the new
+     mode (Ctrl+N measured: `set_mode(2)`, the capsule), and so does every window at the next start. Under S1b the first case
+     was the same and the second had one set.
+   - Why a mark and not "client_side proves a bar" for every client: `foot -o csd.preferred=client` asks client_side and
+     draws nothing (the 2026-11-07 review). The mark goes only to apps measured to tell their modes apart this way.
+   - Residual risk: a Chromium build that asked client_side on its system title bar again would have no controls there, as
+     every build had under S1b (never worse than before); `tests/compositor/chromium_frame.sh` fails on it (check W).
+   - Secondary windows (measured after the independent review, nested, Chromium 159, both modes, `WAYLAND_DEBUG=client`
+     per toplevel):
+
+     | Window | class | request, `custom_chrome_frame` false / true | its own controls | result |
+     |---|---|---|---|---|
+     | `window.open` popup | `chromium` | server_side / server_side | none | the capsule, one set |
+     | detached DevTools | `chromium` | server_side / server_side | none | the capsule, one set |
+     | Task Manager (Shift+Esc) | `chromium` | server_side / server_side | none | the capsule, one set |
+     | Picture in picture | `""` (no app id), a localized title | client_side / client_side | close, back to tab | two sets before the fix (the capsule too: no rule matched it, under S1b either) |
+
+     Picture in picture's title follows the browser's language (measured with `--lang` and `LANGUAGE`: en-US "Picture in
+     picture", fr "Mode PIP (Picture-in-Picture)", de "Bild im Bild", es "Imagen en imagen"), so a title rule (the first fix,
+     `gf-csd-chrome-pip`, English only) left every other language with two sets. A list of translations was rejected: it
+     would miss every language not measured and change with Chromium's strings. Candidates examined:
+     - an empty class with a client_side request alone: too broad. Any client without an app id that asks client_side and
+       draws nothing (P9's foot `csd.preferred=client` case, without its app id) would lose the capsule: the invariant breaks.
+     - Chromium's pid or initial title in a rule: Hyprland 0.57.2 rules match a window's own properties (`Rule.hpp`: class,
+       title, initial class and title, tag, xdg tag, content, exec token and pid of its launch), nothing that ties it to
+       another window's process, and the initial title is the same localized string.
+     - **chosen: the browser's Wayland connection.** The plugin counts a window without an app id as marked when a mapped
+       window of the same `wl_client` carries the mark (core `csdChrome`). Picture in picture is made on the browser's own
+       connection, whatever the language; another program cannot use that connection, and a window with an app id (a
+       `--app` web app of the same browser) is never marked this way. Its request then decides as for the browser window:
+       tagged while client_side, its own buttons, one set, in both modes and in French (`chromium_frame.sh`: en-US in both
+       modes and fr; no window rule names Picture in picture, `client_chrome_rules.sh`). Limit: a Picture in picture left
+       open after every marked window of its browser closed is read again only at its next size change, and then gets the
+       capsule as well (not observed: the browser keeps a window while the video plays).
+   - Order: the session rule's mark is on the window at the plugin's first read (window.open), so no bar is shown first and
+     then taken back: the plugin's DEBUG line written right after Hyprland's "Newly mapped window" line already says "csd
+     rule" for the browser window in both modes and for Picture in picture (`chromium_frame.sh` K0; a line held back by the
+     plugin's log budget is counted not verified, never passed; its control on the unmarked `--app` window fails as it must).
+2. **The GTK button layout is locked in Grassfield's database** (`packaging/dconf/grassfield.d/locks/window-buttons`), as the
+   icon theme already is (ADR-0017). The lock binds only where `DCONF_PROFILE` names that database, which only
+   `env-grassfield` exports in the Grassfield session: the user's own database keeps `':'` (or whatever it holds), the Omarchy
+   session goes on reading it, and removing the package removes the database and the profile, so Omarchy is unchanged.
+   Inside the Grassfield session the layout cannot be changed (`gsettings set` answers "The key is not writable"); this
+   replaces the 2026-10-25 amendment's "a default, not a lock" and its known limit (a user layout without buttons left the
+   header bars without them). Omarchy's migration 1795967957 run from a Grassfield terminal reads the locked value and
+   writes nothing; Omarchy's first-run step that writes `':'` is not run by the Grassfield session (its autostart does not
+   start `omarchy-provision-first-run`). An administrator's `system-db:local` (profile-local, GF-117) cannot change the key
+   in the Grassfield session either, as for the icon theme.
+   - Alternatives rejected: a second writable database for the session (it would hide every other setting the user made in
+     Omarchy); writing the user's database at login (it would change Omarchy's own session); a settings.ini or the settings
+     portal (unsandboxed GTK reads GSettings, and GSettings wins over settings.ini).
+
+### Consequences
+- Chromium and Google Chrome have one set of controls in both modes: Grassfield's capsule on the system title bar, their own
+  in the tab strip on their own frame. Google Chrome is not installed here: NOT VERIFIED (same code as Chromium).
+- Brave and Microsoft Edge (also switched by Omarchy 4.6) are not marked: on their system title bar they ask server_side and
+  keep the capsule already; on their own frame they would show two sets. They join `gf-csd-chrome` once measured.
+- Header bars show close, minimize and zoom on the left in the Grassfield session whatever Omarchy wrote.
+- Tests: units `ClientChromeDecoration.AMarkedBrowserDrawsItsOwnBarExactlyWhileItAsksClientSide`,
+  `.TheCsdMarkDecidesOnlyForAMarkedWindowWithAnXdgObject`, `ClientChromeTag.TheCsdMarkIsNotTheClientChromeTag` (mutation
+  checks: the rule disabled fails the first, the mark ignored fails the second and three P9 tests); nested
+  `tests/compositor/chromium_frame.sh` (both modes, the request, the mark, the tag, the strip, captures; a `--app` window as
+  the negative control); `tests/shell/client_chrome_rules.sh` (the mark, its class list, S1b without the browsers, both
+  maximize negations); `tests/shell/dconf_profile.sh` (Omarchy 4.6's `':'` in a scratch user database: the Grassfield
+  profile reads the Grassfield layout, no profile reads `':'`, the write fails; without the lock `':'` wins).

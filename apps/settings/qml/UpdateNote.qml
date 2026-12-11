@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 
 // A row of Updates' status group that says, in plain words, what only Omarchy's terminal can do for this update, with the
-// button that opens it (owner decision Q-40; docs/specs/updates.md U43): the terminal is the exception the person chooses,
+// button that opens it (owner decision Q-40; docs/specs/updates.md U46): the terminal is the exception the person chooses,
 // never a step Update Now takes by itself. The shared state form (StateMessage, leading), at a row's inset: a symbol, one
 // sentence, the line that says why, the one action, and Show Details for the programs' own text when there is some.
 Item {

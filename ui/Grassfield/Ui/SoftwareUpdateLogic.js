@@ -485,16 +485,18 @@ function answered(before, after) {
 // --- Update Now without a terminal (ADR-0033 "Step 3", owner decision SU-M1; docs/specs/updates.md U24-U30) ---------------
 // grassfield-update-run's state ($XDG_RUNTIME_DIR/grassfield/software-update-run.json) and grassfield-update-helper's files
 // (/run/grassfield-update/<op>.progress, .exit, .started), read by Settings.
-const RUN_PHASES = ["authorizing", "configuring", "done"];
+const RUN_PHASES = ["authorizing", "installing", "configuring", "done"];
 const RUN_RESULTS = ["up-to-date", "done", "failed-partial", "busy", "space", "power", "incompatible", "terminal", "stalelock",
-    "failed", "cancelled", "denied", "bootimage"];
+    "failed", "cancelled", "denied", "noagent", "noauth", "stalled", "bootimage"];
+// What made a `stalled` run stop (the helper's watchdogs, U41).
+const RUN_STEPS = ["download", "prepare"];
 const HELPER_PHASES = ["checking", "snapshot", "keyring", "downloading", "installing", "finishing", "migrating"];
-// Owner decision Q-40 (docs/specs/updates.md U41-U43): the runner's `reason` (the kind of a failure the helper named), `need`
-// (what made the run Omarchy's terminal's) and `step` (Omarchy's step for the user while configuring), each one token of these
-// lists; anything else reads as "" (Settings then says the general sentence). The pane words each kind itself.
+// Owner decision Q-40 (docs/specs/updates.md U44-U46): the runner's `reason` (the kind of a failure the helper named), `need`
+// (what made the run Omarchy's terminal's) and `userStep` (Omarchy's step for the user while configuring), each one token of
+// these lists; anything else reads as "" (Settings then says the general sentence). The pane words each kind itself.
 const RUN_REASONS = ["servers", "dependencies", "plan", "download", "signature", "keyring", "space", "config", "stopped", "pacman"];
 const RUN_NEEDS = ["keyring", "conflict", "migration", "scan", "pending"];
-const RUN_STEPS = ["migrate", "hook", "tools"];
+const RUN_USER_STEPS = ["migrate", "hook", "tools"];
 const MAX_RUN_TEXT = 4096;
 
 // The runner's state, or null when the text is not one.
@@ -517,7 +519,10 @@ function parseRun(text) {
         pid: Number.isInteger(v.pid) && v.pid > 0 ? v.pid : 0,
         startTime: /^[0-9]{1,20}$/.test(String(v.startTime)) ? String(v.startTime) : "",
         phase: v.phase,
+        // When the phase began (0 from a runner before U41: the run's start counts).
+        phaseAt: typeof v.phaseAt === "number" && v.phaseAt > 0 ? v.phaseAt : 0,
         result: result,
+        step: result === "stalled" && RUN_STEPS.indexOf(v.step) >= 0 ? v.step : "",
         restart: v.restart === "restart" || v.restart === "logout" ? v.restart : "",
         snapshot: v.snapshot === "made" || v.snapshot === "none" || v.snapshot === "failed" ? v.snapshot : "",
         // The checked sync databases became the system's before the run stopped: "nothing was changed" is then not said.
@@ -525,7 +530,7 @@ function parseRun(text) {
         deferred: Array.isArray(v.deferred) ? v.deferred.filter(d => d === "migrations" || d === "aur") : [],
         reason: RUN_REASONS.indexOf(v.reason) >= 0 ? v.reason : "",
         need: RUN_NEEDS.indexOf(v.need) >= 0 ? v.need : "",
-        step: v.phase === "configuring" && RUN_STEPS.indexOf(v.step) >= 0 ? v.step : "",
+        userStep: v.phase === "configuring" && RUN_USER_STEPS.indexOf(v.userStep) >= 0 ? v.userStep : "",
         startedAt: typeof v.startedAt === "number" ? v.startedAt : 0,
         finishedAt: typeof v.finishedAt === "number" ? v.finishedAt : 0
     };
@@ -572,30 +577,37 @@ function percentOf(phase, done, total) {
     return -1;
 }
 
-// What the pane shows of a run: {state, op, phase, done, total, percent, result, restart, snapshot, synced, deferred, reason,
-// need, step, cancellable}. `state`: "none", "running" (authorizing, the helper's phases, configuring) or "done". `run`:
-// parseRun's; `alive`: the runner's process is still the one the state names; `progress`: parseProgress of the helper's file
-// for run.op; `helperAlive`: the helper of run.op still runs (its .started process). A runner that ended without its last state
-// (a log out) shows the helper while it runs, then nothing. `cancellable` (Q-40): the helper is preparing (its `checking`),
-// the only phase where the person's Cancel is honoured: the password was given and nothing has changed yet.
-function runView(run, alive, progress, helperAlive) {
-    const none = { state: "none", op: "", phase: "", done: 0, total: 0, percent: -1, result: "", restart: "", snapshot: "", synced: false, deferred: [],
-        reason: "", need: "", step: "", cancellable: false };
+// What the pane shows of a run: {state, op, phase, done, total, percent, result, step, changing, restart, snapshot, synced,
+// deferred, reason, need, userStep, cancellable}. `state`: "none", "running" (authorizing, the helper's phases, configuring),
+// "stalled" (it still goes on, past a bound: `step` says where, `changing` whether the system changes meanwhile) or "done".
+// `run`: parseRun's; `alive`: the runner's process is still the one the state names; `progress`: parseProgress of the helper's
+// file for run.op; `helperAlive`: the helper of run.op still runs (its .started process); `watch` (optional, U41): {now,
+// marker (the helper's <op>.stalled, "" when none), authorizeMs, startMs, configureMs}, runStall's. A runner that ended
+// without its last state shows the helper while it runs; once neither runs, the run is "done" with the result "lost" (it
+// ended without saying how), except a run known only from the helper's `last` (a log out took the runner's folder), which
+// shows nothing. `cancellable` (Q-40): the helper is preparing (its `checking`) and not stuck, the only phase where the
+// person's Cancel is honoured: the password was given and nothing has changed yet.
+function runView(run, alive, progress, helperAlive, watch) {
+    const none = { state: "none", op: "", phase: "", done: 0, total: 0, percent: -1, result: "", step: "", changing: false, restart: "", snapshot: "",
+        synced: false, deferred: [], reason: "", need: "", userStep: "", cancellable: false };
     if (run === null)
         return none;
     if (run.phase === "done")
-        return { state: "done", op: run.op, phase: "done", done: 0, total: 0, percent: -1, result: run.result, restart: run.restart, snapshot: run.snapshot,
-            synced: run.synced === true, deferred: run.deferred, reason: run.reason || "", need: run.need || "", step: "", cancellable: false };
+        return { state: "done", op: run.op, phase: "done", done: 0, total: 0, percent: -1, result: run.result, step: run.step || "", changing: false,
+            restart: run.restart, snapshot: run.snapshot, synced: run.synced === true, deferred: run.deferred, reason: run.reason || "", need: run.need || "",
+            userStep: "", cancellable: false };
     if (!alive && !helperAlive)
-        return none;
+        return run.pid > 0 ? Object.assign({}, none, { state: "done", op: run.op, phase: "done", result: "lost" }) : none;
     let phase = run.phase === "configuring" ? "configuring" : progress !== null ? progress.phase : "authorizing";
-    if (run.phase === "authorizing" && !alive && progress === null)
+    if ((run.phase === "authorizing" && !alive || run.phase === "installing") && progress === null)
         phase = "checking";
     const done = phase === "downloading" || phase === "installing" ? progress.done : 0;
     const total = phase === "downloading" || phase === "installing" ? progress.total : 0;
-    return { state: "running", op: run.op, phase: phase, done: done, total: total, percent: percentOf(phase, done, total), result: "", restart: "", snapshot: "",
-        synced: false, deferred: [], reason: "", need: "", step: phase === "configuring" ? (run.step || "") : "",
-        cancellable: phase === "checking" && progress !== null && helperAlive === true };
+    const step = watch ? runStall(run, alive, progress, helperAlive, watch) : "";
+    return { state: step !== "" ? "stalled" : "running", op: run.op, phase: phase, done: done, total: total, percent: percentOf(phase, done, total), result: "",
+        step: step, changing: step === "transaction", restart: "", snapshot: "", synced: false, deferred: [], reason: "", need: "",
+        userStep: phase === "configuring" ? (run.userStep || "") : "",
+        cancellable: phase === "checking" && progress !== null && helperAlive === true && step === "" };
 }
 
 // Q-40: the end of a program's log for Show Details: at most `max` characters, from the start of a line, control characters
@@ -615,6 +627,29 @@ function logTail(text, max) {
         t = cut;
     }
     return t.replace(/\s+$/, "");
+}
+
+// Where a run that still goes on is stuck (U41), "" when it is not. The helper's marker: its transaction has been silent past
+// its bound (it is never stopped there: "transaction"). The runner's own phases, each past the bound of what the runner
+// itself waits for there: "authorization" (no answer to the password request and no helper, past the runner's bound and a
+// margin), "start" (polkit said yes but no helper started: its root unit may still start, so nothing is said to be unchanged),
+// "configure" (Omarchy's steps for the user past the sum of their
+// time limits). While the helper runs, its own watchdogs decide (a slow download is never called stuck here).
+function runStall(run, alive, progress, helperAlive, watch) {
+    if (run === null || run.phase === "done")
+        return "";
+    if (helperAlive && watch.marker === "transaction")
+        return "transaction";
+    if (!alive || helperAlive || progress !== null && run.phase !== "configuring")
+        return "";
+    const since = watch.now - (run.phaseAt > 0 ? run.phaseAt : run.startedAt);
+    if (run.phase === "authorizing" && since > watch.authorizeMs)
+        return "authorization";
+    if (run.phase === "installing" && since > watch.startMs)
+        return "start";
+    if (run.phase === "configuring" && since > watch.configureMs)
+        return "configure";
+    return "";
 }
 
 // The notice the end of an Update Now run deserves when the shell saw it going on (docs/specs/updates.md U33, ADR-0033
@@ -642,6 +677,10 @@ function runNotice(run) {
     case "space":
     case "power":
     case "busy":
+    // U41: the password request nobody answered or no agent could show, and a step that stopped making progress.
+    case "noauth":
+    case "noagent":
+    case "stalled":
         return "failed";
     }
     return "";
@@ -654,6 +693,6 @@ function helperRun(lastText) {
     const op = String(lastText || "").trim();
     if (!/^[0-9a-f]{32}$/.test(op))
         return null;
-    return { op: op, pid: 0, startTime: "", phase: "authorizing", result: "", restart: "", snapshot: "", synced: false, deferred: [], reason: "", need: "",
-        step: "", startedAt: 0, finishedAt: 0 };
+    return { op: op, pid: 0, startTime: "", phase: "authorizing", phaseAt: 0, result: "", step: "", restart: "", snapshot: "", synced: false, deferred: [],
+        reason: "", need: "", userStep: "", startedAt: 0, finishedAt: 0 };
 }

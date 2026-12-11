@@ -4,7 +4,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > General > Updates (ADR-0033; docs/specs/updates.md U8, U10-U14, U19, U21, U22, U41-U43; A11; owner decision Q-40):
+// Settings > General > Updates (ADR-0033; docs/specs/updates.md U8, U10-U14, U19, U21, U22, U44-U46; A11; owner decision Q-40):
 // the badge of the General row, the check when the pane opens (the shell asked first, the checker run here without one), what
 // each state shows in the status (one sentence, its detail, one primary action), the exact commands of Set Up…, Repair…,
 // Turn Off…, the beta switch and Update Now, the password's wait and the written refusal with Show Details, Log Out… and
@@ -65,6 +65,11 @@ TestCase {
             property var asks: []
             property var runs: []
             property var writes: []
+            // Omarchy's update lock held by a live process (Backend.updateLockHeld, U41).
+            property bool lockHeld: true
+            function updateLockHeld(): bool {
+                return lockHeld;
+            }
             signal finished(string tag, bool ok, string output)
             signal failed(string tag, string reason)
             signal failureDetail(string tag, string detail)
@@ -185,7 +190,8 @@ TestCase {
         const files = Object.assign({"/proc/osrelease": "6.18.1-arch1-1\n", "/modules/6.18.1-arch1-1": "", "/usr/share/grassfield/pacman/repository.conf": o.repository ?? testCase.repositoryReady}, o.files || {});
         if (file !== null)
             files[testCase.stateFile] = JSON.stringify(file);
-        const backend = createTemporaryObject(fakeBackend, testCase, {devSession: o.dev === true, omarchyUpdate: o.omarchy !== false, updateRunner: o.runner !== false, files: files});
+        const backend = createTemporaryObject(fakeBackend, testCase, {devSession: o.dev === true, omarchyUpdate: o.omarchy !== false, updateRunner: o.runner !== false, files: files,
+            lockHeld: o.lockHeld !== false});
         const system = createTemporaryObject(serviceComp, testCase, {backend: backend});
         const store = createTemporaryObject(storeComp, testCase);
         const updates = createTemporaryObject(stateComp, testCase, {backend: backend, system: system});
@@ -465,6 +471,31 @@ TestCase {
         compare(held.backend.asks, ["update.ask"]);
     }
 
+    // U41: an update-running answer whose lock no live process holds any more (its holder ended) is not waited on: no spinner,
+    // Update Now back, and one check for that answer.
+    function test_anUpdateRunningWithoutItsLockIsNotWaitedOn() {
+        const stale = SoftwareUpdateLogic.combine(available(Date.now() - 3600 * 1000), answer("update-running", {}, Date.now() - 10 * 1000));
+        const t = make(stale, {lockHeld: false});
+        verify(t.updates.staleRunning);
+        compare(t.backend.asks, ["update.ask"], "checked again at once");
+        t.updates.settle();
+        compare(status(t.page).text, "The update in Omarchy’s terminal has ended");
+        compare(status(t.page).detail, "Check for updates to see what is left to install.");
+        verify(!status(t.page).busy, "no spinner");
+        verify(button(t.page, "Update Now").enabled, "Update Now does not wait on a lock nobody holds");
+        t.updates.verifyLock();
+        compare(t.backend.asks, ["update.ask"], "once per answer");
+        verify(t.updates.lockPoll.running, "the lock is read again while the answer says update-running");
+        // Held again (another update took it): waited on, as before.
+        t.backend.lockHeld = true;
+        t.updates.verifyLock();
+        verify(!t.updates.staleRunning);
+        compare(status(t.page).text, "An update is running in Omarchy’s terminal");
+        verify(!button(t.page, "Update Now").enabled);
+        // A held lock is never checked again by itself.
+        compare(make(stale).backend.asks, []);
+    }
+
     // Grassfield updates off still offers the system's updates (the integrator's decision of 2026-10-28): Omarchy's release,
     // the other updates and Update Now, with Set Up… beside it.
     function test_turnedOffStillOffersTheSystemsUpdates() {
@@ -736,7 +767,7 @@ TestCase {
         return f;
     }
 
-    // U24-U25, U41: Update Now starts the runner, once, then shows the run's phase, the step in plain words, its count and
+    // U24-U25, U44: Update Now starts the runner, once, then shows the run's phase, the step in plain words, its count and
     // percentage on the shared ring and line, from the files it reads.
     function test_updateNowRunsWithoutATerminal() {
         const t = make(available());
@@ -795,7 +826,7 @@ TestCase {
         t.updates.readRun();
         compare(s.step, "Running Omarchy’s steps for this update.");
         t.backend.write(helperFile("exit"), "0\nsnapshot made\npackages 10\nrestart kernel\n");
-        t.backend.write(testCase.runFile, runState("configuring", "", {step: "tools"}));
+        t.backend.write(testCase.runFile, runState("configuring", "", {userStep: "tools"}));
         t.updates.readRun();
         compare(s.text, "Finishing the update…");
         compare(s.step, "Updating your development tools.");
@@ -816,7 +847,7 @@ TestCase {
         verify(button(t.page, "Check Now").enabled);
     }
 
-    // Q-40 (U42): Cancel while the helper prepares writes the one request it looks for, in the runner's folder, named for the
+    // Q-40 (U45): Cancel while the helper prepares writes the one request it looks for, in the runner's folder, named for the
     // run; the button waits; a run that went past the last point says it goes on; a cancelled run says nothing more.
     function test_cancelWhilePreparing() {
         const t = make(available(), {files: runningFiles("checking")});
@@ -869,10 +900,13 @@ TestCase {
         // The runner ended without its last state (a log out): the helper still runs, so the run is shown.
         const orphan = Object.assign({}, running, {"/proc/4242/stat": undefined});
         verify(make(available(), {files: orphan}).updates.running);
-        // Neither runs (a crash, a reboot left the state): nothing is shown, Update Now is back.
+        // Neither runs (the runner was killed, a crash): it ended without its last state, which the pane says (U41); Update
+        // Now is back.
         const gone = Object.assign({}, orphan, {"/proc/5151/stat": undefined});
         const g = make(available(), {files: gone});
         verify(!g.updates.running);
+        compare(status(g.page).text, "The update ended without saying how it went.");
+        compare(status(g.page).detail, "Check for updates to see what is left to install.");
         verify(button(g.page, "Update Now").enabled);
         // A pid reused by another process (another start time) is not the runner.
         const reused = Object.assign({}, gone, {"/proc/4242/stat": testCase.runnerStat.replace(" 777 ", " 999 ")});
@@ -972,7 +1006,7 @@ TestCase {
         }
     }
 
-    // U26-U30, U41: what an ended run says: a written sentence for each kind of failure, the programs' text behind Show Details
+    // U26-U30, U44: what an ended run says: a written sentence for each kind of failure, the programs' text behind Show Details
     // (the end of the helper's and the runner's logs), Update Now to try again; never the programs' words on the status.
     function test_whatARunSays() {
         const cases = [
@@ -982,7 +1016,11 @@ TestCase {
             ["space", "This computer needs 10 GB of free space to update."],
             ["power", "Connect this computer to power to update."],
             ["busy", "Another update is running."],
-            ["denied", "Updating this computer was not allowed."]
+            ["denied", "Updating this computer was not allowed."],
+            // U41: the password request, said as such; the runs that stopped making progress; a run that ended unsaid.
+            ["noauth", "No one answered the password request."],
+            ["noagent", "The password request could not be shown."],
+            ["stalled", "The download stopped making progress."]
         ];
         for (const c of cases) {
             const files = {};
@@ -994,7 +1032,7 @@ TestCase {
             verify(!note(t.page), c[0] + " offers no terminal");
             verify(button(t.page, "Update Now").enabled, c[0] + ": Update Now can be tried again");
         }
-        // Each kind of failure the helper names is its own sentence (Q-40, U41).
+        // Each kind of failure the helper names is its own sentence (Q-40, U44).
         const reasons = {
             servers: "The package servers could not be reached. Check that this computer is online, then try again.",
             dependencies: "Some updates need packages the servers don’t offer yet. This usually sorts itself out within a day; try again later.",
@@ -1035,6 +1073,28 @@ TestCase {
         files[testCase.runFile] = runState("done", "failed-partial", {snapshot: "made"});
         compare(status(make(available(), {files: files}).page).detail,
             "Try Update Now again. The snapshot saved before the update can be chosen when the computer starts.");
+        // U41: what each says next, and which step stopped; Omarchy's terminal offered beside Update Now where it can help,
+        // chosen by the person (Q-40), never opened by itself.
+        const said = (result, extra) => {
+            const f = {};
+            f[testCase.runFile] = runState("done", result, extra);
+            return make(available(), {files: f});
+        };
+        compare(status(said("noauth").page).detail, "Nothing was changed. Try Update Now again, or update in Omarchy’s terminal.");
+        compare(status(said("noagent").page).detail,
+            "Nothing was changed. Log out and back in, then try Update Now again, or update in Omarchy’s terminal.");
+        compare(status(said("stalled", {step: "download"}).page).detail,
+            "Nothing was changed. Check that this computer is online, then try Update Now again.");
+        compare(status(said("stalled", {step: "download", synced: true}).page).detail,
+            "The updates were not installed. Check that this computer is online, then try Update Now again.");
+        compare(status(said("stalled", {step: "prepare"}).page).text, "The update stopped responding while it was getting ready.");
+        compare(status(said("stalled", {step: "prepare"}).page).detail, "Nothing was changed. Try Update Now again.");
+        const na = said("noauth");
+        compare(status(na.page).secondaryText, "Update in Terminal…");
+        compare(na.backend.launches, [], "nothing opened by itself");
+        status(na.page).secondaryTriggered();
+        compare(na.backend.launches, [["omarchy-launch-floating-terminal-with-presentation", "omarchy-update"]]);
+        compare(status(said("stalled", {step: "download"}).page).secondaryText, "", "no terminal for a download that stalled");
         // Nothing to say after a cancelled dialog or an update with nothing to install.
         for (const quiet of ["cancelled", "up-to-date", "done"]) {
             files[testCase.runFile] = runState("done", quiet);
@@ -1057,7 +1117,91 @@ TestCase {
         verify(row(l.page, "Log out to finish updating Grassfield"));
     }
 
-    // Q-40 (U43): what only Omarchy's terminal can do is said in plain words, with the button that opens it: the exception
+    // U41: a runner that writes no state in time never started: said, with Omarchy's terminal beside Update Now; a run started
+    // since that click is shown again.
+    function test_aRunnerThatNeverStartsSaysSo() {
+        const t = make(available());
+        button(t.page, "Update Now").clicked();
+        verify(t.updates.running);
+        t.updates.runLaunchedAt = Date.now() - Tokens.softwareUpdateRunStartMs - 1;
+        t.updates.readRun();
+        verify(!t.updates.running);
+        verify(!t.updates.poll.running);
+        compare(status(t.page).text, "The update could not start.");
+        compare(status(t.page).detail, "Nothing was changed. Try Update Now again, or update in Omarchy’s terminal.");
+        compare(status(t.page).secondaryText, "Update in Terminal…");
+        verify(button(t.page, "Update Now").enabled);
+        // An older run's state does not hide it; a run started since that click does.
+        t.backend.write(testCase.runFile, runState("done", "up-to-date", {startedAt: Date.now() - 3600 * 1000}));
+        t.updates.readRun();
+        compare(status(t.page).text, "The update could not start.", "an older run is not this click's");
+        t.backend.write(testCase.runFile, runState("authorizing"));
+        t.backend.write("/proc/4242/stat", testCase.runnerStat);
+        t.updates.readRun();
+        verify(t.updates.running);
+        verify(status(t.page).text !== "The update could not start.");
+        // Update Now again starts afresh.
+        t.backend.write(testCase.runFile, runState("done", "noauth"));
+        t.updates.readRun();
+        button(t.page, "Update Now").clicked();
+        compare(t.updates.launchFailedAt, 0);
+    }
+
+    // U41: a run that still goes on past the bound of what it waits for says where, with no bar; it is still read, and its end
+    // shown. A quiet transaction is never called over: no restart, no Update Now, until it ends.
+    function test_aStuckRunSaysWhere() {
+        const files = {"/home/u/.local/state/omarchy/reboot-required": ""};
+        files[testCase.runFile] = runState("authorizing", "", {phaseAt: Date.now() - Tokens.softwareUpdateRunAuthorizeStallMs - 1000});
+        files["/proc/4242/stat"] = testCase.runnerStat;
+        const t = make(available(), {files: files});
+        compare([t.updates.run.state, t.updates.run.step], ["stalled", "authorization"]);
+        compare(status(t.page).text, "The password request is not responding.");
+        compare(status(t.page).detail, "Nothing was changed. Log out and back in, then try Update Now again.");
+        verify(!status(t.page).progress, "no bar");
+        verify(t.updates.poll.running, "still read");
+        verify(!button(t.page, "Update Now") || !button(t.page, "Update Now").enabled, "its runner still holds the lock");
+        // Within the bound: waiting for permission, as before.
+        files[testCase.runFile] = runState("authorizing", "", {phaseAt: Date.now()});
+        compare(status(make(available(), {files: files}).page).text, "Waiting for permission…");
+        // Its end is shown.
+        const finished = [];
+        t.updates.runFinished.connect((result, restart) => finished.push(result));
+        t.backend.write(testCase.runFile, runState("done", "noauth"));
+        t.updates.readRun();
+        compare(finished, ["noauth"]);
+        compare(status(t.page).text, "No one answered the password request.");
+        // The helper never started after the password; Omarchy's steps for the user past their limits.
+        files[testCase.runFile] = runState("installing", "", {phaseAt: Date.now() - Tokens.softwareUpdateRunHelperStartStallMs - 1000});
+        // polkit said yes: the helper's unit may still start, so "Nothing was changed" is not said (R12 review of 26944e65).
+        const st = status(make(available(), {files: files}).page);
+        compare(st.text, "The update is not responding.");
+        compare(st.detail, "It may still start in the background. Log out and back in, then check for updates before you try again.");
+        files[testCase.runFile] = runState("configuring", "", {phaseAt: Date.now() - Tokens.softwareUpdateRunConfigureStallMs - 1000});
+        const c = status(make(available(), {files: files}).page);
+        compare(c.text, "Omarchy’s last steps are not responding.");
+        compare(c.detail, "The updates are installed. Log out and back in to finish.");
+        // A quiet transaction (the helper's marker): said, never a restart or Update Now while it lasts.
+        files[testCase.runFile] = runState("installing", "", {phaseAt: Date.now() - 3600 * 1000});
+        files[helperFile("started")] = "5151 888\n";
+        files["/proc/5151/stat"] = testCase.helperStat;
+        files[helperFile("progress")] = "installing 3 9\n";
+        files[helperFile("stalled")] = "transaction\n";
+        const x = make(available(), {files: files});
+        compare([x.updates.run.state, x.updates.run.step, x.updates.running], ["stalled", "transaction", true]);
+        compare(status(x.page).text, "The update is taking much longer than expected.");
+        compare(status(x.page).detail,
+            "It is still installing. Keep this computer on and connected to power, and don’t restart it until the update ends.");
+        verify(!status(x.page).progress, "no bar");
+        verify(!button(x.page, "Restart…").enabled, "no restart while it may still install");
+        verify(!button(x.page, "Update Now"));
+        // pacman prints again: the marker goes, the run is shown going on.
+        x.backend.write(helperFile("stalled"), null);
+        x.updates.readRun();
+        compare(status(x.page).text, "Installing updates…");
+        compare(status(x.page).detail, "3 of 9 packages, 62%");
+    }
+
+    // Q-40 (U46): what only Omarchy's terminal can do is said in plain words, with the button that opens it: the exception
     // the person chooses, never a step Update Now takes. Update Now stays available beside it (U30).
     function test_theTerminalIsTheExceptionThePersonChooses() {
         const needs = {
