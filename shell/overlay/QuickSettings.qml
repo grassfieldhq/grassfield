@@ -36,6 +36,10 @@ FocusScope {
     // What the Display level drives (ADR-0045 OC-4): the built-in display's backlight, else the main display when it answers DDC/CI
     // ({kind: "ddc", output}), else nothing (hidden).
     readonly property var brightnessTarget: BrightnessLogic.sliderTarget(Brightness.outputNames, Brightness.available, Brightness.ddc, MainDisplay.screenName)
+    // Which level rows exist: each row's own condition (the rows' `visible` is the effective visibility, never read for this).
+    readonly property bool levelDisplay: brightnessTarget.kind !== "none"
+    readonly property bool levelKeyboard: Brightness.kbdAvailable
+    readonly property bool levelSound: Audio.ready
 
     readonly property real gap: Tokens.quicksettingsGap
     readonly property real pad: Tokens.quicksettingsPadding
@@ -397,7 +401,9 @@ FocusScope {
                 rows: 0
                 radius: Tokens.quicksettingsRadiusSlider
                 contentHeight: levelColumn.implicitHeight + 2 * Tokens.spacingXs
-                visible: root.expanded === "" && (displayRow.visible || keyboardRow.visible || soundRow.visible)
+                // From the rows' own conditions (levelDisplay, levelKeyboard, levelSound), never from their `visible`: that is the
+                // effective visibility, false whenever the panel is hidden (a re-open, or its exit), and it latched the tile off.
+                visible: root.expanded === "" && (root.levelDisplay || root.levelKeyboard || root.levelSound)
 
                 Column {
                     id: levelColumn
@@ -407,7 +413,7 @@ FocusScope {
 
                     LevelRow {
                         id: displayRow
-                        visible: root.brightnessTarget.kind !== "none"
+                        visible: root.levelDisplay
 
                         LevelGlyph {
                             name: "sun"
@@ -440,7 +446,7 @@ FocusScope {
 
                     LevelRow {
                         id: keyboardRow
-                        visible: Brightness.kbdAvailable
+                        visible: root.levelKeyboard
 
                         LevelGlyph {
                             name: "keyboard"
@@ -469,7 +475,7 @@ FocusScope {
 
                     LevelRow {
                         id: soundRow
-                        visible: Audio.ready
+                        visible: root.levelSound
 
                         // The sound's glyph is its mute button.
                         NavItem {

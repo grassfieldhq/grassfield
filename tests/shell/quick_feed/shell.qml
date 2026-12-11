@@ -30,6 +30,7 @@ ShellRoot {
     property real leftX: -1
     property var asked: []
     property int cleared: 0
+    property bool wanted: false
 
     function check(name: string, ok: bool): void {
         if (!ok)
@@ -145,6 +146,19 @@ ShellRoot {
         }, Tokens.motionPanel + Tokens.motionFast);
         step(() => {
             root.check("and settles at its place", Math.abs(root.quick.surfaces[0].x) < 0.5);
+            // The brightness and volume tile (rc13, finding D): it reads its rows' own conditions, so it is back when the panel
+            // is opened a second time. Hiding the panel's parent stands for the window being unmapped between two openings: it
+            // turns every child's effective `visible` false, which a tile built on the rows' `visible` could not recover from.
+            const levels = root.childNamed(root.quick, "levels");
+            root.wanted = root.quick.levelDisplay || root.quick.levelKeyboard || root.quick.levelSound;
+            root.check("the levels tile exists", levels !== null);
+            root.check("first opening: the tile shows when a level row exists (" + root.wanted + ")", levels !== null && levels.visible === root.wanted);
+            host.visible = false;
+            root.check("closed, nothing of the panel shows", levels !== null && !levels.visible);
+            host.visible = true;
+            root.check("second opening: the tile shows again when a level row exists", levels !== null && levels.visible === root.wanted);
+        }, 50);
+        step(() => {
             root.quick.destroy();
             // 4. Reduce Motion: no slide, a fade within motion.reducedMax.
             Appearance.reduceMotion = true;
