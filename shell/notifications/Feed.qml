@@ -53,8 +53,30 @@ Variants {
         readonly property bool open: Notifications.centerOpen && Notifications.centerScreen === (modelData ? modelData.name : "")
         // The column's way in and out (CenterContent.panelMotion), while it is loaded.
         readonly property PanelMotion panelMotion: (content.item as CenterContent)?.panelMotion ?? null
-        // Closed here, the column still playing its exit. Read from its presence, so it already holds in the turn it closes.
-        readonly property bool leaving: !open && panelMotion !== null && panelMotion.presence > 0
+        // The column is kept loaded: from the turn it opens until its exit has ended. A state of its own, set by handlers, not
+        // read from panelMotion.presence: that comes from content.item, which the Loader's `active` (kept) decides, so reading it
+        // here made a binding loop. Opened, it holds before the close, so it already holds in the turn it closes.
+        property bool kept: false
+        // Closed here, the column still playing its exit.
+        readonly property bool leaving: !open && kept
+        // Closed with no column loaded (it failed to load while open): no exit will come, so nothing keeps the window mapped.
+        onOpenChanged: {
+            if (open)
+                kept = true;
+            else if (content.item === null)
+                kept = false;
+        }
+        Component.onCompleted: if (open)
+            kept = true
+
+        Connections {
+            target: win.panelMotion
+
+            function onFinished(): void {
+                if (!win.open)
+                    win.kept = false;
+            }
+        }
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
@@ -77,7 +99,7 @@ Variants {
         // qmllint disable missing-type
         mask: win.open ? openMask : passThrough
         // The blur follows the column out to its edge; under Reduce Motion (a fade) it goes as the fade starts (PanelMotion.blurred).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.leaving && win.panelMotion.blurred)) && content.item ? blur : null
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.leaving && win.panelMotion !== null && win.panelMotion.blurred)) && content.item ? blur : null
         // qmllint enable missing-type
 
         Region {
@@ -122,7 +144,12 @@ Variants {
         Loader {
             id: content
             anchors.fill: parent
-            active: win.open || win.leaving
+            active: win.open || win.kept
+            // A column that failed to load, or is gone, has no exit to wait for: nothing keeps the window mapped for it.
+            onStatusChanged: if (status === Loader.Error && !win.open)
+                win.kept = false
+            onItemChanged: if (item === null && !win.open)
+                win.kept = false
             sourceComponent: CenterContent {}
         }
 

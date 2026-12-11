@@ -914,6 +914,7 @@
  {"path": "tests/visual/scenarios/apps.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/scenarios/controlcenter-detail.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/scenarios/controlcenter.sh", "layer": "visual", "runner": "bare"},
+ {"path": "tests/visual/scenarios/controlcenter-reopen.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/scenarios/dock.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/scenarios/files.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/scenarios/lock.sh", "layer": "visual", "runner": "bare"},

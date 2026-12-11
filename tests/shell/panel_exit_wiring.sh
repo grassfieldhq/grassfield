@@ -42,9 +42,12 @@ check bash -c 'for f in NowPlayingPopover OngoingPopover EmojiPanel; do
     && ! awk "/PanelMotion \\{/,/\\}/" shell/overlay/QuickSettings.qml | grep -q "fades: true"'
 
 desc="Overlay: a closed panel stays loaded, drawn in its place and mapped until its exit ends, with no keys and no input"
-check bash -c 'grep -q "readonly property bool panelLeaving: !open && panelMotion !== null && panelMotion.presence > 0" "$0" \
+check bash -c 'grep -q "readonly property bool panelLeaving: !open && panelKept" "$0" \
+  && grep -q "property bool panelKept: false" "$0" \
+  && ! grep -v "^ *//" "$0" | grep -q "panelMotion.presence" \
+  && grep -q "win.panelKept = false;" "$0" \
   && grep -q "readonly property string drawnKind: open ? Popups.kind : panelLeaving ? lastKind : " "$0" \
-  && grep -q "visible: release.mapped || win.leaving" "$0" \
+  && grep -q "visible: release.mapped || leaveHold.mapped" "$0" \
   && grep -q "active: win.open || win.leaving" "$0" \
   && grep -q "switch (win.drawnKind) {" "$0" \
   && grep -q "x: win.open ? placed.x : heldPlace.x" "$0" \
@@ -54,11 +57,18 @@ check bash -c 'grep -q "readonly property bool panelLeaving: !open && panelMotio
   && awk "/^        Binding \\{/,/^        \\}/" "$0" | grep -q "property: \"shown\"" \
   && awk "/^        Binding \\{/,/^        \\}/" "$0" | grep -q "value: win.open"' shell/overlay/Overlay.qml
 
+desc="Overlay: the surface stays mapped one more hold after a popup's exit unloaded it (rc13: a ScreencopyView torn down after its window crashed the shell)"
+check bash -c 'grep -q "id: leaveHold" "$0" \
+  && grep -q "shown: win.leaving" "$0" \
+  && ! grep -q "visible: release.mapped || win.leaving" "$0"' shell/overlay/Overlay.qml
+
 desc="Le Fil: the column leaves by its PanelMotion; loaded and mapped until the exit ends; input and keys follow open; late presses swallowed"
 check bash -c 'grep -q "shown: win.open$" "$0" \
-  && grep -q "readonly property bool leaving: !open && panelMotion !== null && panelMotion.presence > 0" "$0" \
+  && grep -q "readonly property bool leaving: !open && kept" "$0" \
+  && grep -q "property bool kept: false" "$0" \
+  && ! grep -v "^ *//" "$0" | grep -q "panelMotion.presence" \
   && grep -q "visible: release.mapped || leaving" "$0" \
-  && grep -q "active: win.open || win.leaving" "$0" \
+  && grep -q "active: win.open || win.kept" "$0" \
   && grep -q "mask: win.open ? openMask : passThrough" "$0" \
   && grep -q "WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None" "$0" \
   && grep -B3 -A3 "visible: !win.open" "$0" | grep -q "z: 1000"' shell/notifications/Feed.qml
@@ -104,7 +114,7 @@ check bash -c 'grep -q "readonly property bool menuLeaving: !open && Popups.leav
   && grep -q "easing.bezierCurve: Appearance.curve$" /tmp/pew-fade.$$ \
   && grep -q "Popups.leaveDone();" /tmp/pew-fade.$$ \
   && grep -q "opacity: (item ? 1 : 0) \* win.menuFade" "$0" \
-  && grep -q "(win.open || (win.panelLeaving && win.panelMotion.blurred))" "$0"; r=$?; rm -f /tmp/pew-fade.$$; exit $r' shell/overlay/Overlay.qml
+  && grep -q "(win.open || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred))" "$0"; r=$?; rm -f /tmp/pew-fade.$$; exit $r' shell/overlay/Overlay.qml
 
 desc="A fading menu draws the kind it was opened as; a fading confirmation never counts on"
 check bash -c '[ "$(grep -c "Popups.shownKind" "$0")" -ge 3 ] && ! grep -q "Popups.kind" "$0" \

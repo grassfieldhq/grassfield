@@ -61,8 +61,30 @@ Variants {
         }
         // The loaded panel's way in and out (a kind that has one), else null.
         readonly property PanelMotion panelMotion: (holder.item as QuickSettings)?.panelMotion ?? (holder.item as NowPlayingPopover)?.panelMotion ?? (holder.item as OngoingPopover)?.panelMotion ?? (holder.item as EmojiPanel)?.panelMotion ?? null
-        // Closed here, its panel still leaving. Read from the panel's presence, so it already holds in the turn the popup closes.
-        readonly property bool panelLeaving: !open && panelMotion !== null && panelMotion.presence > 0
+        // A panel is the popup open here, loaded: set when it is, kept until its exit has ended. A state of its own, not read
+        // from panelMotion.presence: that comes from holder.item, which the Loader's `active` decides, so reading it made a
+        // binding loop (panelLeaving -> leaving -> active -> item -> panelMotion). Set before the popup closes, so it already
+        // holds in the turn it closes.
+        property bool panelKept: false
+        // Closed here, its panel still leaving.
+        readonly property bool panelLeaving: !open && panelKept
+        function syncPanelKept(): void {
+            if (win.open)
+                win.panelKept = win.panelMotion !== null;
+        }
+        onOpenChanged: syncPanelKept()
+        onPanelMotionChanged: syncPanelKept()
+        // A popup already open when the shell starts.
+        Component.onCompleted: syncPanelKept()
+
+        Connections {
+            target: win.panelMotion
+
+            function onFinished(): void {
+                if (!win.open)
+                    win.panelKept = false;
+            }
+        }
         // Closed here, a menu, a status menu or a dialog fading out (Popups.leavingKind, set in the turn it closes).
         readonly property bool menuLeaving: !open && Popups.leavingKind !== "" && Popups.leavingScreen === (modelData ? modelData.name : "")
         readonly property bool leaving: panelLeaving || menuLeaving
@@ -137,8 +159,8 @@ Variants {
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
-        // keyboard focus. Mapped too while a panel plays its exit.
-        visible: release.mapped || win.leaving
+        // keyboard focus. Mapped too while a popup plays its exit, and for a moment after it (leaveHold).
+        visible: release.mapped || leaveHold.mapped
         anchors {
             top: true
             bottom: true
@@ -159,7 +181,7 @@ Variants {
         // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
         // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge, never through a fade (PanelMotion.blurred;
         // a fading menu's blur goes as its fade starts, so it never outlives the Mist).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.panelLeaving && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out
@@ -178,6 +200,16 @@ Variants {
         KeyboardRelease {
             id: release
             shown: win.open
+        }
+
+        // The exit's end unloads the popup and, with `release` already spent (the fade lasts as long as its hold), would unmap
+        // the surface in the same turn: Quickshell then destroys the window with the popup's scene graph nodes still queued for
+        // deletion, and a live capture in it (the tiling suggestions' and the share picker's ScreencopyView) is torn down after the
+        // window's GL context: SIGSEGV in QSGNode::destroy (1.0.0-rc13 nested pass, tests/compositor/tiling.sh). The surface stays
+        // mapped, empty and click-through, one more hold: a render pass frees the nodes first, as when a popup closes with no exit.
+        KeyboardRelease {
+            id: leaveHold
+            shown: win.leaving
         }
 
         // Whether the compositor gave this window the keyboard (read by the dev hook `menubar keyboardHolder`).
@@ -441,6 +473,11 @@ Variants {
             }
 
             active: win.open || win.leaving
+            // A panel that failed to load, or is gone, has no exit to wait for: nothing keeps the window mapped for it.
+            onStatusChanged: if (status === Loader.Error && !win.open)
+                win.panelKept = false
+            onItemChanged: if (item === null && !win.open)
+                win.panelKept = false
             x: win.open ? placed.x : heldPlace.x
             y: win.open ? placed.y : heldPlace.y
             opacity: (item ? 1 : 0) * win.menuFade

@@ -34,7 +34,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
   2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
      `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,
-     whose glyph is its mute button and whose chevron opens the sound devices. Each row: its glyph (`quicksettings.levelGlyph`
+     whose glyph is its mute button and whose chevron opens the sound devices. The tile shows from the rows' own conditions (`levelDisplay`, `levelKeyboard`, `levelSound`), never from their `visible`: that is the effective visibility, false while the panel is hidden, and a tile built on it stayed off from the second opening (rc13; `tests/shell/quick_feed`). Each row: its glyph (`quicksettings.levelGlyph`
      18), the knobless slider shared with the sound menu (`Slider.knobless`, `control.sliderTrackCompact`), named by its
      accessible name. Every row keeps one leading column (the mute button's width) and one trailing column (the devices
      chevron's), empty where the row has no control there, so the tracks start and end on one vertical (UI audit 2026-12-09,
