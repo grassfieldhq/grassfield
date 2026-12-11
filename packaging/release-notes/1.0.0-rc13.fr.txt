@@ -1,0 +1,5 @@
+Grassfield se ressemble davantage : une ligne du Dock plus nette, ses propres commandes de fenêtre, des panneaux recomposés et un seul mouvement, calme, partout.
+La mise à jour se fait maintenant dans Réglages : elle dit ce qu’elle fait et pourquoi elle s’arrête, et vous pouvez annuler avant tout changement.
+L’écran de connexion vous laisse choisir votre compte, et Ne pas déranger et Concentration ne font plus qu’un seul mode, Calme.
+Fichier › Imprimer… arrive dans la Visionneuse et Mémos, les apps GTK, libadwaita, Qt et KDE suivent les couleurs de Grassfield, et les curseurs sont nouveaux.
+Sur Omarchy avant la 4.6, Grassfield demande désormais l’écran de connexion greetd d’Omarchy : le script d’installation propose d’abord la mise à jour d’Omarchy.

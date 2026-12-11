@@ -33,7 +33,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Checksum: `SHA256: 36744fade373a9e284b73d5e11608847567dc328896b6e8da12ba06f7cd60625` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256`; the site and the README will carry it at the announcement (SITE.PLACEHOLDER, README.PLACEHOLDER).
+Checksum: `SHA256: eda7ef2123b3b6fa27b832c3b1471d655c4c5de6477953d7044b745fc4095131` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256`; the site and the README will carry it at the announcement (SITE.PLACEHOLDER, README.PLACEHOLDER).
 
 **What each form protects against, and what it does not**
 - *The one line* runs whatever the host serves at that moment. You rely on the TLS connection to the host and on the host
@@ -139,7 +139,7 @@ sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 Limite connue : la seule somme publiée aujourd'hui est servie par le même hôte que le script ; elle protège d'un téléchargement
 abîmé, pas d'un hôte compromis. Une copie indépendante (site, README) viendra avec l'annonce.
 
-Somme de contrôle : `SHA256: 36744fade373a9e284b73d5e11608847567dc328896b6e8da12ba06f7cd60625` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) ; le site et le README la porteront à l'annonce (SITE.PLACEHOLDER, README.PLACEHOLDER).
+Somme de contrôle : `SHA256: eda7ef2123b3b6fa27b832c3b1471d655c4c5de6477953d7044b745fc4095131` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) ; le site et le README la porteront à l'annonce (SITE.PLACEHOLDER, README.PLACEHOLDER).
 
 **Ce que chaque forme protège, et ce qu'elle ne protège pas**
 - *La ligne unique* exécute ce que l'hôte sert à cet instant. Tu t'appuies sur la connexion TLS vers l'hôte et sur l'hôte

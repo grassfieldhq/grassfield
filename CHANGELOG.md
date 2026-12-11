@@ -4,9 +4,35 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc13 (release candidate, 2026-12-11)
 
-Control Center: the brightness and volume sliders are back on every opening. From the second opening on they were
+The remediation of the UI audit of 2026-12-09 (`docs/testing/ui-audit-2026-12-09.md`, PR #64), with the owner's decisions
+Q-20 to Q-42 (`docs/cahier-des-charges.md` § 13); `docs/design-system.md` § 14 and § 16.3 record each lot.
+
+Grassfield's signatures hold on screen: the Dock's horizon line, the capsule's own symbols and one close glyph, Fraunces
+headings, the menu bar's forms (transparent by default, Q-19). Every token source now names a Grassfield role, none a macOS
+measurement. The app switcher, the volume and brightness display, the capture bar, Search, the Store, What's New, Weather
+and Calendar take their recomposed forms; Settings rows share one anatomy; Activity gathers its side windows as views of
+its main window: Processes, Performance, App History (Q-41); Memos get six papers drawn from the palette (Q-33, existing
+memos migrate). Motion has one scale: every panel enters with a slight overshoot (Q-23) and leaves by its own exit, menus
+fade out in the shell, and each has its Reduce Motion form. Keyboard and text: one focus ring with its gap, the menu bar
+and toolbars reachable from the keyboard, long labels elided instead of overflowing, Text Size checked at 1366 x 768 in
+French. Removed: Dock magnification and dead tokens and components. Do Not Disturb and Focus are one mode, Calm, with its
+schedules and exceptions (Q-42); Calm also mutes apps' alert sounds (Q-28). New: a discreet notification sound with its
+switch in Settings › Sound (Q-38), a visual alert in Accessibility, off by default (Q-27), File › Print… and Super+P in
+the Viewer and Memos (Q-32), F4 for the Apps panel (Q-36), and a personal Hyprland file,
+`~/.config/grassfield/hypr/user.lua`, announced at first start (Q-39). GTK 3 and 4 apps, libadwaita apps (a sheet generated
+from the tokens, Q-26), Qt and KDE apps follow Grassfield's colours, and the cursors are redrawn.
+
+Security surfaces and login (R12 review for rc13): polkit requests, the secret sheets and safe mode share one alert form,
+and an app's name is quoted in its request. Software Update runs its steps in the Settings pane, with written reasons and
+a Cancel before any change, and never opens a terminal by itself (Q-40, docs/specs/updates.md U44 to U46); the bounded
+waits of rc12 stay. The login screen offers an account picker, from the keyboard, when the machine has several accounts
+(Q-31). SDDM is no longer supported (Q-30): on Omarchy before 4.6, the install script offers Omarchy's own update first,
+which moves the login screen to greetd, and changes nothing of Grassfield if the login manager is still not greetd; a
+machine that stays on SDDM starts Omarchy at login, and `grassfield-login-check` says how to move to greetd.
+
+Fixes found before release in a nested check of PR #64 (PR #65). Control Center: the brightness and volume sliders are back on every opening. From the second opening on they were
 missing. The panels (Control Center, Notification Center and the menu bar's popovers) also leave by their own exit
 without the shell logging binding loops any more; the motion is the same (220 ms, menus 120 ms, a fade under Reduce
 Motion).

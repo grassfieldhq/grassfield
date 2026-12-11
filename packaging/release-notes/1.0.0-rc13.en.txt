@@ -1,0 +1,5 @@
+Grassfield looks more like itself: a clearer Dock line, its own window controls, recomposed panels, and one calm motion throughout.
+Software Update now runs in Settings, says what it is doing and why it stopped, and lets you cancel before anything changes.
+The login screen lets you choose your account, and Do Not Disturb and Focus are now one mode, Calm.
+File › Print… arrives in the Viewer and Memos, GTK, libadwaita, Qt and KDE apps follow Grassfield's colours, and the cursors are new.
+On Omarchy before 4.6, Grassfield now needs Omarchy's greetd login screen: the install script offers Omarchy's update first.
