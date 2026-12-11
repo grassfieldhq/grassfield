@@ -12,11 +12,13 @@ StateMessage {
     property var tab: null
     property var model: null
 
-    readonly property bool searching: (root.tab !== null && root.tab.searchText !== "") || (root.model !== null && root.model.isFileSearch && root.model.error === "")
-    readonly property bool failed: !root.searching && root.model !== null && root.model.error !== ""
+    // A model or tab without these properties (a view still being built, a test's stand-in) reads as none: never undefined.
+    readonly property string modelError: root.model !== null ? (root.model.error ?? "") : ""
+    readonly property bool searching: (root.tab !== null && (root.tab.searchText ?? "") !== "") || (root.model !== null && root.model.isFileSearch === true && root.modelError === "")
+    readonly property bool failed: !root.searching && root.modelError !== ""
 
     glyph: root.searching ? "search" : root.failed ? "exclamationmark-triangle" : "folder"
     alert: root.failed
-    text: root.searching ? qsTr("No results") : root.failed ? root.model.error : qsTr("This folder is empty.")
+    text: root.searching ? qsTr("No results") : root.failed ? root.modelError : qsTr("This folder is empty.")
     details: root.failed ? (root.model.errorDetail ?? "") : ""
 }

@@ -22,12 +22,19 @@ Item {
 
     readonly property int shown: root.pending >= 0 ? root.pending : root.current
     // The choice the slider stands on: the pointer's while it drags, else the one shown.
-    readonly property int pointed: root.choices.length > 0 ? Math.max(0, Math.min(root.choices.length - 1, Math.round(slider.shown))) : -1
+    // Read from the slider only while it is held: otherwise the host's choice, so that a choice made at the release (which
+    // drops the slider's held value) does not have this binding read the slider while it changes (a binding loop on `shown`).
+    readonly property int pointed: root.choices.length === 0 ? -1 : slider.pressed ? root.stopAt(slider.shown) : Math.max(0, Math.min(root.choices.length - 1, root.shown))
     readonly property string valueText: {
         const c = root.pointed >= 0 ? root.choices[root.pointed] : null;
         if (!c)
             return "";
         return c.isDefault ? qsTr("Looks like %1 × %2 (default)").arg(c.width).arg(c.height) : qsTr("Looks like %1 × %2").arg(c.width).arg(c.height);
+    }
+
+    // The stop nearest a slider position.
+    function stopAt(position: real): int {
+        return Math.max(0, Math.min(root.choices.length - 1, Math.round(position)));
     }
 
     // The slider stands on `index`: it shows the host's choice again, and the host hears of a new one.
@@ -95,7 +102,7 @@ Item {
                 if (!slider.pressed)
                     root.choose(Math.round(v));
             }
-            onReleased: root.choose(root.pointed)
+            onReleased: root.choose(root.stopAt(slider.shown))
         }
 
         Item {

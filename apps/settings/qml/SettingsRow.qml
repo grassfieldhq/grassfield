@@ -109,7 +109,7 @@ T.AbstractButton {
     // row with a push button is a one-line row's height (UI audit 2026-11-05 U19).
     readonly property real controlPad: Math.max(0, Math.min(Tokens.spacingSm, (Tokens.settingsRowHeight - Tokens.controlButtonHeight) / 2))
     readonly property real bodyHeight: root.stacked ? Tokens.spacingSm + root.labelsHeight + Tokens.spacingSm + slot.implicitHeight + root.controlPad
-        : Math.max(labels.implicitHeight + 2 * Tokens.spacingSm, Math.max(slot.implicitHeight, root.leadHeight, valueLabel.visible ? valueLabel.implicitHeight : 0) + 2 * root.controlPad)
+        : Math.max(labels.implicitHeight + 2 * Tokens.spacingSm, Math.max(slot.implicitHeight, root.leadHeight, root.valueText !== "" ? Math.ceil(valueLine.height) : 0) + 2 * root.controlPad)
     // The labels' middle in a side-by-side row; the top of the labels in a stacked one.
     readonly property real middle: root.separator + (root.height - root.separator) / 2
 
@@ -341,6 +341,13 @@ T.AbstractButton {
             id: valueMetrics
             font: valueLabel.font
             text: root.valueText
+        }
+
+        // The value's one line, from its font: the row's height never reads the label's own layout (its implicit height,
+        // re-laid while the row's height moves it, made a binding loop on bodyHeight in the sheets).
+        FontMetrics {
+            id: valueLine
+            font: valueLabel.font
         }
     }
 }
