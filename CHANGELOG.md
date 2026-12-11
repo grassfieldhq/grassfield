@@ -11,6 +11,10 @@ missing. The panels (Control Center, Notification Center and the menu bar's popo
 without the shell logging binding loops any more; the motion is the same (220 ms, menus 120 ms, a fade under Reduce
 Motion).
 
+The shell no longer crashes when the window suggestions of a Split View (or the share picker) close, for instance when the
+screen locks while they are open: a popup that fades out keeps its surface a moment longer, so its live window thumbnails
+are freed before the surface goes.
+
 ## 1.0.0-rc12 (release candidate, 2026-12-10)
 
 Window controls on Omarchy 4.6 (ADR-0015 amendment 2026-12-09): Omarchy 4.6 puts every Chromium and Google Chrome profile

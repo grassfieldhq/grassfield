@@ -47,7 +47,7 @@ check bash -c 'grep -q "readonly property bool panelLeaving: !open && panelKept"
   && ! grep -v "^ *//" "$0" | grep -q "panelMotion.presence" \
   && grep -q "win.panelKept = false;" "$0" \
   && grep -q "readonly property string drawnKind: open ? Popups.kind : panelLeaving ? lastKind : " "$0" \
-  && grep -q "visible: release.mapped || win.leaving" "$0" \
+  && grep -q "visible: release.mapped || leaveHold.mapped" "$0" \
   && grep -q "active: win.open || win.leaving" "$0" \
   && grep -q "switch (win.drawnKind) {" "$0" \
   && grep -q "x: win.open ? placed.x : heldPlace.x" "$0" \
@@ -56,6 +56,11 @@ check bash -c 'grep -q "readonly property bool panelLeaving: !open && panelKept"
   && grep -q "visible: !win.hasPopup" "$0" \
   && awk "/^        Binding \\{/,/^        \\}/" "$0" | grep -q "property: \"shown\"" \
   && awk "/^        Binding \\{/,/^        \\}/" "$0" | grep -q "value: win.open"' shell/overlay/Overlay.qml
+
+desc="Overlay: the surface stays mapped one more hold after a popup's exit unloaded it (rc13: a ScreencopyView torn down after its window crashed the shell)"
+check bash -c 'grep -q "id: leaveHold" "$0" \
+  && grep -q "shown: win.leaving" "$0" \
+  && ! grep -q "visible: release.mapped || win.leaving" "$0"' shell/overlay/Overlay.qml
 
 desc="Le Fil: the column leaves by its PanelMotion; loaded and mapped until the exit ends; input and keys follow open; late presses swallowed"
 check bash -c 'grep -q "shown: win.open$" "$0" \

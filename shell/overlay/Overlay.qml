@@ -159,8 +159,8 @@ Variants {
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
-        // keyboard focus. Mapped too while a panel plays its exit.
-        visible: release.mapped || win.leaving
+        // keyboard focus. Mapped too while a popup plays its exit, and for a moment after it (leaveHold).
+        visible: release.mapped || leaveHold.mapped
         anchors {
             top: true
             bottom: true
@@ -200,6 +200,16 @@ Variants {
         KeyboardRelease {
             id: release
             shown: win.open
+        }
+
+        // The exit's end unloads the popup and, with `release` already spent (the fade lasts as long as its hold), would unmap
+        // the surface in the same turn: Quickshell then destroys the window with the popup's scene graph nodes still queued for
+        // deletion, and a live capture in it (the tiling suggestions' and the share picker's ScreencopyView) is torn down after the
+        // window's GL context: SIGSEGV in QSGNode::destroy (1.0.0-rc13 nested pass, tests/compositor/tiling.sh). The surface stays
+        // mapped, empty and click-through, one more hold: a render pass frees the nodes first, as when a popup closes with no exit.
+        KeyboardRelease {
+            id: leaveHold
+            shown: win.leaving
         }
 
         // Whether the compositor gave this window the keyboard (read by the dev hook `menubar keyboardHolder`).
