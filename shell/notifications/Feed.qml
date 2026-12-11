@@ -94,7 +94,7 @@ Variants {
         // qmllint disable missing-type
         mask: win.open ? openMask : passThrough
         // The blur follows the column out to its edge; under Reduce Motion (a fade) it goes as the fade starts (PanelMotion.blurred).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.leaving && win.panelMotion.blurred)) && content.item ? blur : null
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.leaving && win.panelMotion !== null && win.panelMotion.blurred)) && content.item ? blur : null
         // qmllint enable missing-type
 
         Region {
@@ -140,6 +140,11 @@ Variants {
             id: content
             anchors.fill: parent
             active: win.open || win.kept
+            // A column that failed to load, or is gone, has no exit to wait for: nothing keeps the window mapped for it.
+            onStatusChanged: if (status === Loader.Error && !win.open)
+                win.kept = false
+            onItemChanged: if (item === null && !win.open)
+                win.kept = false
             sourceComponent: CenterContent {}
         }
 

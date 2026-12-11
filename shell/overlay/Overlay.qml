@@ -74,6 +74,8 @@ Variants {
         }
         onOpenChanged: syncPanelKept()
         onPanelMotionChanged: syncPanelKept()
+        // A popup already open when the shell starts.
+        Component.onCompleted: syncPanelKept()
 
         Connections {
             target: win.panelMotion
@@ -179,7 +181,7 @@ Variants {
         // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
         // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge, never through a fade (PanelMotion.blurred;
         // a fading menu's blur goes as its fade starts, so it never outlives the Mist).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.panelLeaving && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out
@@ -461,6 +463,11 @@ Variants {
             }
 
             active: win.open || win.leaving
+            // A panel that failed to load, or is gone, has no exit to wait for: nothing keeps the window mapped for it.
+            onStatusChanged: if (status === Loader.Error && !win.open)
+                win.panelKept = false
+            onItemChanged: if (item === null && !win.open)
+                win.panelKept = false
             x: win.open ? placed.x : heldPlace.x
             y: win.open ? placed.y : heldPlace.y
             opacity: (item ? 1 : 0) * win.menuFade
