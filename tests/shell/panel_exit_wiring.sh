@@ -109,7 +109,7 @@ check bash -c 'grep -q "readonly property bool menuLeaving: !open && Popups.leav
   && grep -q "easing.bezierCurve: Appearance.curve$" /tmp/pew-fade.$$ \
   && grep -q "Popups.leaveDone();" /tmp/pew-fade.$$ \
   && grep -q "opacity: (item ? 1 : 0) \* win.menuFade" "$0" \
-  && grep -q "(win.open || (win.panelLeaving && win.panelMotion.blurred))" "$0"; r=$?; rm -f /tmp/pew-fade.$$; exit $r' shell/overlay/Overlay.qml
+  && grep -q "(win.open || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred))" "$0"; r=$?; rm -f /tmp/pew-fade.$$; exit $r' shell/overlay/Overlay.qml
 
 desc="A fading menu draws the kind it was opened as; a fading confirmation never counts on"
 check bash -c '[ "$(grep -c "Popups.shownKind" "$0")" -ge 3 ] && ! grep -q "Popups.kind" "$0" \
