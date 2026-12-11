@@ -3,6 +3,8 @@
 
   python3 -I tests/ci/qml_warnings.py            read a test run's output on stdin, list the offending lines, exit 1 when any
   python3 -I tests/ci/qml_warnings.py --selftest the filter on fixed samples
+  python3 -I tests/ci/qml_warnings.py --allow-loop PROP ...   the same, but a binding loop on property PROP is expected (a test
+                                                 that provokes loops on purpose names them in a `binding-loops` marker file)
 
 An offending line is a warning (QWARN, or a qs `WARN` line) that names a product file (shell/, ui/, apps/ of this tree) and
 a runtime failure: TypeError, ReferenceError, "Binding loop", "Unable to assign", "is not a function" or "is not a
@@ -27,7 +29,7 @@ ALLOW = [
 TEST_FILE = re.compile(r"(?:^|[ /(])tests/[A-Za-z0-9_./-]+\.(?:qml|js)")
 
 
-def offending(lines):
+def offending(lines, allowed_loops=()):
     out = []
     for line in lines:
         if not (line.startswith("QWARN") or " WARN " in line or line.startswith("WARN") or line.startswith("QDEBUG")):
@@ -37,6 +39,8 @@ def offending(lines):
         if TEST_FILE.search(line) and not PRODUCT.search(TEST_FILE.sub("", line)):
             continue
         if any(a.search(line) for a in ALLOW):
+            continue
+        if any('Binding loop detected for property "%s"' % p in line for p in allowed_loops):
             continue
         out.append(line.rstrip())
     return out
@@ -67,6 +71,10 @@ def selftest():
     if len(offending(mixed)) != 1:
         bad += 1
         print("qml_warnings selftest: mixed output")
+    loop = samples[3][0]
+    if offending([loop], ["leaving"]) or not offending([loop], ["other"]):
+        bad += 1
+        print("qml_warnings selftest: --allow-loop")
     print("qml_warnings selftest: PASS" if bad == 0 else "qml_warnings selftest: FAIL (%d)" % bad)
     return 1 if bad else 0
 
@@ -74,7 +82,9 @@ def selftest():
 def main():
     if "--selftest" in sys.argv[1:]:
         return selftest()
-    bad = offending(sys.stdin.read().splitlines())
+    args = sys.argv[1:]
+    allowed = [args[i + 1] for i in range(len(args) - 1) if args[i] == "--allow-loop"]
+    bad = offending(sys.stdin.read().splitlines(), allowed)
     for line in bad:
         print("QML runtime error in product code:", line)
     if bad:

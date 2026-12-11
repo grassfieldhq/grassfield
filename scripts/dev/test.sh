@@ -195,8 +195,13 @@ for dir in tests/shell/*/ tests/security/*/; do
     timeout "$limit" qs -p "$dir" --no-color 2>&1) || { echo "$out"; echo "FAIL: $dir"; status=1; record "$layer" "${dir}shell.qml" fail; continue; }
   echo "$out" | grep -E "PASS|FAIL|SKIP" || { echo "$out"; status=1; }
   collect_skips "$out"
-  # Gate Q2 (see the unit run above).
-  python3 -I tests/ci/qml_warnings.py <<<"$out" || { status=1; record "$layer" "${dir}shell.qml" fail; continue; }
+  # Gate Q2 (see the unit run above). A test that provokes binding loops on purpose (the shell's own recovery from one) names
+  # the properties in a `binding-loops` marker file, one per line; any other loop fails.
+  loops=()
+  if [[ -f ${dir}binding-loops ]]; then
+    while IFS= read -r prop; do [[ -n $prop ]] && loops+=(--allow-loop "$prop"); done <"${dir}binding-loops"
+  fi
+  python3 -I tests/ci/qml_warnings.py "${loops[@]}" <<<"$out" || { status=1; record "$layer" "${dir}shell.qml" fail; continue; }
   if grep -q "FAIL" <<<"$out"; then
     # A timing budget measured on a saturated machine says nothing about the code: a test with a `load-sensitive`
     # marker that fails while the 1-minute load is above the core count is reported as not judged (a SKIP, never a
