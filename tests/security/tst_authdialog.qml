@@ -304,7 +304,11 @@ TestCase {
             // The ring fits inside the list (never cut by its edges).
             const list = row.parent.parent.parent;
             const p = rings[1].mapToItem(list, 0, 0);
-            verify(p.x >= 0 && p.x + rings[1].width <= list.width, "inside the list horizontally");
+            // The ring meets the list's edges exactly (the column's padding is the ring's outset): within half a pixel, for
+            // the floating point of a scaled density.
+            const slack = 0.5;
+            verify(p.x >= -slack && p.x + rings[1].width <= list.width + slack,
+                "inside the list horizontally: x " + p.x + ", ring " + rings[1].width + ", list " + list.width);
         } finally {
             flowMock.identities = identities;
             dialog.focusField();
