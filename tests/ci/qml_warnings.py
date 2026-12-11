@@ -15,7 +15,9 @@ every entry says why:
 import re
 import sys
 
-PRODUCT = re.compile(r"(?:^|[ /(])(?:shell|ui|apps)/[A-Za-z0-9_./-]+\.(?:qml|js)")
+# The running shell names its files in Quickshell's own forms too: `@notifications/Feed.qml[47:5]` (scene warnings) and
+# `qs:@/qs/notifications/Feed.qml:57:9` (a binding's location), relative to shell/.
+PRODUCT = re.compile(r"(?:^|[ /(])(?:shell|ui|apps)/[A-Za-z0-9_./-]+\.(?:qml|js)|@/qs/[A-Za-z0-9_./-]+\.(?:qml|js)|\bat @[A-Za-z0-9_./-]+\.(?:qml|js)")
 FAILURE = re.compile(r"TypeError|ReferenceError|Binding loop|Unable to assign|is not a function|is not a constructor")
 ALLOW = [
     re.compile(r"Invalid image provider: image://"),
@@ -45,6 +47,8 @@ def selftest():
         ("QWARN  : qmltestrunner::X::test_y() file:///w/apps/files/qml/TagDots.qml:20: TypeError: Cannot read property 'length' of undefined", True),
         ("QWARN  : qmltestrunner::X::test_y() file:///w/apps/files/qml/GlobalMenu.qml:204:13: Unable to assign [undefined] to bool", True),
         ("WARN scene: file:///w/shell/menubar/MenuBar.qml:12:5: QML Item: Binding loop detected for property \"width\"", True),
+        ("WARN scene: QML PanelWindow at @notifications/Feed.qml[47:5]: Binding loop detected for property \"leaving\": qs:@/qs/notifications/Feed.qml:57:9", True),
+        ("WARN scene: QML Item at @notifications/Feed.qml[47:5]: Some other warning", False),
         ("QWARN  : qmltestrunner::X::test_y() file:///w/ui/Grassfield/Ui/Foo.qml:3: ReferenceError: x is not defined", True),
         ("QWARN  : qmltestrunner::X::test_y() file:///w/apps/preview/qml/Viewer.qml:623:25: QML Image: Invalid image provider: image://preview/thumb/0", False),
         ("QWARN  : qmltestrunner::X::test_y() file:///w/ui/Grassfield/Ui/TintedIcon.qml:80:5: QML Image: Invalid image provider: image://icon/folder", False),

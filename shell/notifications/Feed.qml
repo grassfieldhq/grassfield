@@ -53,8 +53,25 @@ Variants {
         readonly property bool open: Notifications.centerOpen && Notifications.centerScreen === (modelData ? modelData.name : "")
         // The column's way in and out (CenterContent.panelMotion), while it is loaded.
         readonly property PanelMotion panelMotion: (content.item as CenterContent)?.panelMotion ?? null
-        // Closed here, the column still playing its exit. Read from its presence, so it already holds in the turn it closes.
-        readonly property bool leaving: !open && panelMotion !== null && panelMotion.presence > 0
+        // The column is kept loaded: from the turn it opens until its exit has ended. A state of its own, set by handlers, not
+        // read from panelMotion.presence: that comes from content.item, which the Loader's `active` (kept) decides, so reading it
+        // here made a binding loop. Opened, it holds before the close, so it already holds in the turn it closes.
+        property bool kept: false
+        // Closed here, the column still playing its exit.
+        readonly property bool leaving: !open && kept
+        onOpenChanged: if (open)
+            kept = true
+        Component.onCompleted: if (open)
+            kept = true
+
+        Connections {
+            target: win.panelMotion
+
+            function onFinished(): void {
+                if (!win.open)
+                    win.kept = false;
+            }
+        }
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
@@ -122,7 +139,7 @@ Variants {
         Loader {
             id: content
             anchors.fill: parent
-            active: win.open || win.leaving
+            active: win.open || win.kept
             sourceComponent: CenterContent {}
         }
 

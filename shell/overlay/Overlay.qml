@@ -61,8 +61,28 @@ Variants {
         }
         // The loaded panel's way in and out (a kind that has one), else null.
         readonly property PanelMotion panelMotion: (holder.item as QuickSettings)?.panelMotion ?? (holder.item as NowPlayingPopover)?.panelMotion ?? (holder.item as OngoingPopover)?.panelMotion ?? (holder.item as EmojiPanel)?.panelMotion ?? null
-        // Closed here, its panel still leaving. Read from the panel's presence, so it already holds in the turn the popup closes.
-        readonly property bool panelLeaving: !open && panelMotion !== null && panelMotion.presence > 0
+        // A panel is the popup open here, loaded: set when it is, kept until its exit has ended. A state of its own, not read
+        // from panelMotion.presence: that comes from holder.item, which the Loader's `active` decides, so reading it made a
+        // binding loop (panelLeaving -> leaving -> active -> item -> panelMotion). Set before the popup closes, so it already
+        // holds in the turn it closes.
+        property bool panelKept: false
+        // Closed here, its panel still leaving.
+        readonly property bool panelLeaving: !open && panelKept
+        function syncPanelKept(): void {
+            if (win.open)
+                win.panelKept = win.panelMotion !== null;
+        }
+        onOpenChanged: syncPanelKept()
+        onPanelMotionChanged: syncPanelKept()
+
+        Connections {
+            target: win.panelMotion
+
+            function onFinished(): void {
+                if (!win.open)
+                    win.panelKept = false;
+            }
+        }
         // Closed here, a menu, a status menu or a dialog fading out (Popups.leavingKind, set in the turn it closes).
         readonly property bool menuLeaving: !open && Popups.leavingKind !== "" && Popups.leavingScreen === (modelData ? modelData.name : "")
         readonly property bool leaving: panelLeaving || menuLeaving
