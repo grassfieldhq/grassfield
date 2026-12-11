@@ -59,8 +59,13 @@ Variants {
         property bool kept: false
         // Closed here, the column still playing its exit.
         readonly property bool leaving: !open && kept
-        onOpenChanged: if (open)
-            kept = true
+        // Closed with no column loaded (it failed to load while open): no exit will come, so nothing keeps the window mapped.
+        onOpenChanged: {
+            if (open)
+                kept = true;
+            else if (content.item === null)
+                kept = false;
+        }
         Component.onCompleted: if (open)
             kept = true
 
