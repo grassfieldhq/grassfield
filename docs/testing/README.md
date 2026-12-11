@@ -200,6 +200,12 @@ The end of every run prints one line per selected layer: `pass fail skip manual`
 reports nothing but skips fails the run (`--layer nested` without a session). In the default run the nested layer is not
 gated (its scripts SKIP without a session by design); a layer with only bare commands (`visual`) is reported, not gated.
 
+Two things of the environment decide many results and are said at the start of a run (`NOTE:`), never changed: the umask
+must give no write to group or others (022; under 0000 the code rightly refuses the folders the tests make:
+`compositor_rebuild`, `compositor_vet_cache`, `store_helper_e2e`, `dev_bus`, `gtk_themes`), and PID 1 must reap orphans (a
+container whose PID 1 is `sleep infinity` leaves zombies, which `kill -0` reads as alive: `stack_helper`,
+`watch_applications_pdeathsig`, `terminal_theme`, the SIGKILL case of `capture`). Run a container with `--init`.
+
 ## Moving a test down a layer
 
 A test that starts a nested session only to drive shell QML logic (no compositor behaviour, no capture, no real input)

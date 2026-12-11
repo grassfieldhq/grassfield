@@ -97,6 +97,15 @@ load_above_cores() { awk -v n="$(nproc)" '{ exit !($1 > n) }' /proc/loadavg; }
 # Offscreen tests must not load the desktop's platform theme (QT_QPA_PLATFORMTHEME=gtk3 calls gtk_init, which
 # needs a display and fails inside the Claude Code sandbox).
 unset QT_QPA_PLATFORMTHEME
+# The environment the security checks assume: a umask that gives no write to group or others (the code refuses folders others
+# can write, so under umask 0000 a dozen tests fail for the right reason), and an init that reaps orphans (tests that check a
+# child died with its parent read a zombie as alive). Said once, before anything runs; nothing is changed.
+if (( (8#$(umask) & 8#022) == 8#022 )); then :; else
+  echo "NOTE: umask $(umask) lets group or others write: the folder checks refuse what this run makes (use umask 022; docs/testing/README.md)" >&2
+fi
+if [[ $(ps -o comm= -p 1 2>/dev/null) == sleep ]]; then
+  echo "NOTE: PID 1 is sleep, which reaps no orphan: the parent-death checks will see zombies as alive (docs/testing/README.md)" >&2
+fi
 # Scratch dir for tests that write files (removed on exit).
 export GRASSFIELD_TEST_TMP="$root/.dev/test-tmp.$$"
 mkdir -p "$GRASSFIELD_TEST_TMP"
