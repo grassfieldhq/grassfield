@@ -72,10 +72,11 @@ FocusScope {
             width: Tokens.panelAlertIconFrame
             height: Tokens.panelAlertIconFrame
 
+            // The subject's symbol, as every alert shows (the Grassfield mark stays in its own few places, ADR-0040 IQ-B1 B).
             Icon {
                 anchors.centerIn: parent
                 size: Tokens.panelAlertIconGlyph
-                name: "grassfield-logo"
+                name: "sparkle"
                 color: Appearance.colors.accentGlass
             }
         }

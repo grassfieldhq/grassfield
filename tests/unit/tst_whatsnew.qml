@@ -274,7 +274,8 @@ TestCase {
         compare(material.elevation, "alert");
         compare(material.radius, Tokens.radiusAlert, "the alert's corner");
         compare(p.cornerRadius, Tokens.radiusAlert);
-        verify(find(p, i => i.name === "grassfield-logo") !== null, "the Grassfield symbol in the alert's symbol frame");
+        verify(find(p, i => i.name === "sparkle") !== null, "the subject's symbol in the alert's symbol frame");
+        verify(find(p, i => i.name === "grassfield-logo") === null, "not the Grassfield mark (ADR-0040 IQ-B1 B: its few places)");
         verify(find(p, i => i.gap === Tokens.controlAlertButtonGap && i.stacked !== undefined) !== null, "the alert's buttons (AlertButtons)");
     }
 

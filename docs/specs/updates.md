@@ -405,7 +405,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
 - U40. After an update, the first time the shell runs the new version it presents that release's signed notes once, in a
   window on the main display, as a simple alert in the one alert form (`AlertFrame`, `AlertButtons`; docs/design-system.md
-  12.10 and 12.17; UI audit 2026-12-09, 5.8): the Grassfield symbol, the bold title "What's New", "Grassfield 1.0.1", three new
+  12.10 and 12.17; UI audit 2026-12-09, 5.8): the sparkle symbol (the subject's, as every alert; the Grassfield mark keeps its few places, ADR-0040 IQ-B1 B), the bold title "What's New", "Grassfield 1.0.1", three new
   things and "Continue" (fr « Quoi de neuf », « Grassfield 1.0.1 », « Continuer »). It enters as every alert, from
   `motion.alertFrom` while it fades in (a fade within `motion.reducedMax` under Reduce Motion), and leaves by a fade; it does not
   sprout (R-7.2: nothing on screen started it). Absent or invalid notes: no window.

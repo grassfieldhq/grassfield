@@ -42,6 +42,9 @@ set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 fail=0
 say() { printf '%s\n' "$*"; }
+# A service's own words, and the dev guard's, come marked raw (systembus rawReason: a leading U+001F): the Settings Backend
+# turns them into a written reason and keeps the words for Show Details (074e104). The probe prints the mark as it is.
+export RAW=$'\037'
 check() { # <description> <command...>
   local what=$1
   shift
@@ -294,11 +297,11 @@ check "a refused activation gives the page a reason ($out)" test "$out" = "faile
 stop_service nm
 start_service nm --fail 'Disconnect=org.freedesktop.NetworkManager.Device.NotActive|The device is not active'
 out=$(probe act '{"op":"wifi.disconnect"}')
-check "the service's own message is the reason ($out)" test "$out" = "failed: The device is not active"
+check "the service's own message is the reason ($out)" test "$out" = "failed: ${RAW}The device is not active"
 stop_service bluez
 start_service bluez --fail 'Connect=org.bluez.Error.Failed|Software caused connection abort'
 out=$(probe act '{"op":"bt.connect","mac":"11:22:33:44:55:66","connect":true}')
-check "a failed Bluetooth connect gives BlueZ's message ($out)" test "$out" = "failed: Software caused connection abort"
+check "a failed Bluetooth connect gives BlueZ's message ($out)" test "$out" = "failed: ${RAW}Software caused connection abort"
 
 say ""
 say "[7] dev guard"
@@ -315,7 +318,7 @@ fine=1
 for op in '{"op":"wifi.radio","on":false}' '{"op":"wifi.connectKnown","uuid":"0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"}' '{"op":"wifi.connectOpen","hex":"43616665"}' '{"op":"wifi.disconnect"}' '{"op":"wifi.scan"}' \
   '{"op":"bt.power","on":false}' '{"op":"bt.connect","mac":"11:22:33:44:55:66","connect":true}'; do
   out=$(probe --dev act "$op")
-  case $out in "failed: dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+  case $out in "failed: ${RAW}dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
 done
 check "in a dev session every action is refused by the guard" test "$fine" -eq 1
 check "... and none of them reached either bus service: only reads in the logs" bash -c '! grep -qE "\"member\": \"(Set|ActivateConnection|AddAndActivateConnection|Disconnect|RequestScan|Connect)\"" "$1" "$2"' _ "$work/nm.log" "$work/bluez.log"
@@ -390,7 +393,7 @@ fine=1
 for op in '{"op":"host.setName","name":"Dev"}' '{"op":"time.ntp","on":false}' '{"op":"time.zone","zone":"UTC"}' '{"op":"time.set","usec":"1800000000000000"}' \
   '{"op":"user.enable","unit":"sync.service","on":false}'; do
   out=$(probe --dev act "$op")
-  case $out in "failed: dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+  case $out in "failed: ${RAW}dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
 done
 check "in a dev session every General change is refused by the guard" test "$fine" -eq 1
 check "... a dev session still reads hostname1 and timedate1" py "$(probe --dev time-state)" 'j["zone"] == "Europe/Paris"'
@@ -438,7 +441,7 @@ fine=1
 for op in '{"op":"wifi.connectSecure","hex":"486F6D65","psk":"correct horse"}' '{"op":"wifi.forget","uuid":"0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"}' \
   '{"op":"vpn.connect","uuid":"5b6c7d8e-9f00-4a1b-8c2d-3e4f5a6b7c8e","on":true}'; do
   out=$(probe --dev act "$op")
-  case $out in "failed: dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+  case $out in "failed: ${RAW}dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
 done
 check "in a dev session a join, a Forget and a VPN switch are refused by the guard" test "$fine" -eq 1
 check "... a dev session still reads net-state" py "$(probe --dev net-state)" 'len(j["devices"]) == 2'
@@ -469,7 +472,7 @@ before=$(calls bluez)
 fine=1
 for op in '{"op":"bt.discover","on":true}' '{"op":"bt.pair","mac":"33:33:33:33:33:33"}' '{"op":"bt.forget","mac":"AA:BB:CC:DD:EE:FF"}'; do
   out=$(probe --dev act "$op")
-  case $out in "failed: dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+  case $out in "failed: ${RAW}dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
 done
 check "in a dev session discovery, pairing and Forget are refused by the guard" test "$fine" -eq 1
 check "... and none of them reached BlueZ" bash -c 'tail -n +$(($2 + 1)) "$1" | grep -qE "\"member\": \"(StartDiscovery|Pair|RemoveDevice|Set|Connect)\"" && exit 1 || exit 0' _ "$work/bluez.log" "$before"
@@ -492,7 +495,7 @@ check "... EnableChargeThreshold(true) on the battery" logged upower EnableCharg
 check "... and it reads enabled" py "$(probe power-state)" 'j["limitEnabled"] is True'
 before=$(calls upower)
 out=$(probe --dev act '{"op":"power.chargeLimit","on":false}')
-check "in a dev session the charge limit is refused by the guard ($out)" bash -c '[[ $1 == "failed: dev guard"* ]]' _ "$out"
+check "in a dev session the charge limit is refused by the guard ($out)" bash -c '[[ $1 == "failed: ${RAW}dev guard"* ]]' _ "$out"
 check "... a dev session still reads the battery" py "$(probe --dev power-state)" 'j["present"] is True'
 check "... and no EnableChargeThreshold reached UPower" bash -c 'tail -n +$(($2 + 1)) "$1" | grep -q EnableChargeThreshold && exit 1 || exit 0' _ "$work/upower.log" "$before"
 stop_service upower
@@ -514,7 +517,7 @@ out=$(probe act '{"op":"printer.delete","name":"GF_Studio"}')
 check "Remove Printer: ok ($out)" test "$out" = ok
 check "... PrinterDelete('GF_Studio')" logged cupspk PrinterDelete / "'GF_Studio'"
 out=$(probe act '{"op":"printer.delete","name":"GF_Studio"}')
-check "removing it again: CUPS's own message is the reason ($out)" test "$out" = "failed: client-error-not-found"
+check "removing it again: CUPS's own message is the reason ($out)" test "$out" = "failed: ${RAW}client-error-not-found"
 before=$(calls cupspk)
 fine=1
 for op in '{"op":"printer.add","name":"-x","uri":"ipp://192.0.2.7/ipp/print","info":"X"}' '{"op":"printer.add","name":"X","uri":"usb://Brother/HL","info":"X"}'   '{"op":"printer.add","name":"X","uri":"ipp://192.0.2.7/ipp/print","info":""}' '{"op":"printer.delete","name":"a b"}'; do
@@ -525,7 +528,7 @@ check "a bad name, a URI cupsd would not make driverless, no description: refuse
 fine=1
 for op in "$add" '{"op":"printer.delete","name":"GF_Office"}'; do
   out=$(probe --dev act "$op")
-  case $out in "failed: dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+  case $out in "failed: ${RAW}dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
 done
 check "in a dev session Add and Remove are refused by the guard" test "$fine" -eq 1
 check "... and none of these reached cups-pk-helper" test "$(calls cupspk)" -eq "$before"
@@ -548,7 +551,7 @@ check "Resume: ok ($out), PrinterSetEnabled then PrinterSetAcceptJobs on the que
 check "... with the queue's name" logged cupspk PrinterSetAcceptJobs / "'GF_Office', true, ''"
 out=$(probe --dev act '{"op":"printer.resume","name":"GF_Office"}')
 made=$(members cupspk)
-check "in a dev session Resume is refused by the guard ($out), nothing more reached the helper" bash -c '[[ $1 == "failed: dev guard"* && $2 == PrinterSetEnabled,PrinterSetAcceptJobs ]]' _ "$out" "$made"
+check "in a dev session Resume is refused by the guard ($out), nothing more reached the helper" bash -c '[[ $1 == "failed: ${RAW}dev guard"* && $2 == PrinterSetEnabled,PrinterSetAcceptJobs ]]' _ "$out" "$made"
 stop_service cupspk
 
 say ""
@@ -610,14 +613,14 @@ before=$(grep -vc '"member": "\(Lookup\|List\)"' "$work/permstore.log")
 fine=1
 for op in '{"op":"privacy.allow","category":"camera","app":"org.example.Meet","on":false}' '{"op":"privacy.forget","kind":"screencast","token":"abc"}'; do
   out=$(probe --dev act "$op")
-  case $out in "failed: dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+  case $out in "failed: ${RAW}dev guard"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
 done
 check "in a dev session a switch and Remove are refused by the guard" test "$fine" -eq 1
 check "... and the store got no write" test "$(grep -vc '"member": "\(Lookup\|List\)"' "$work/permstore.log")" -eq "$before"
 stop_service permstore
 start_service permstore --fail 'SetPermission=org.freedesktop.portal.Error.Failed|Unable to write the permission database'
 out=$(probe act '{"op":"privacy.allow","category":"camera","app":"org.example.Meet","on":false}')
-check "the store's own error is the reason ($out)" test "$out" = "failed: Unable to write the permission database"
+check "the store's own error is the reason ($out)" test "$out" = "failed: ${RAW}Unable to write the permission database"
 stop_service permstore
 
 say ""

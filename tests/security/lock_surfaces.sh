@@ -268,7 +268,10 @@ expect("shell/desktop/DesktopWidgets.qml: the widget menu refuses while locked f
 # Closing when the lock engages.
 def closes(path, pattern, what):
     expect(f"{path}: {what}", re.search(pattern, code(read(path)), re.S) is not None)
-closes("shell/services/Popups.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.close\(\)", "closes when the session locks")
+closes("shell/services/Popups.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.closeNow\(\)", "closes when the session locks, at once (closeNow: no fade outlives the lock)")
+# closeNow() is close() and the end of any fade, in that order (lot D: a closing menu fades out, never across the lock).
+expect("shell/services/Popups.qml: closeNow() closes and ends the fade at once",
+       re.search(r"root\.close\(\);\s*root\.leaveDone\(\);", code(function(read("shell/services/Popups.qml"), "closeNow") or "")) is not None)
 closes("shell/search/Search.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
 closes("shell/apps/AppsController.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
 closes("shell/notifications/Notifications.qml", r"onSessionLockedChanged:.*?sessionLocked\s*&&\s*centerOpen.*?closeCenter\(\)", "closes the Center when the session locks")
